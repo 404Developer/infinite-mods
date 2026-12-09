@@ -1,0 +1,8 @@
+# Infinite Kinetic
+
+items.Kinetic_Shaft.name = Shaft
+items.Kinetic_Shaft.description = Carries rotation in a straight line.
+items.Kinetic_Cogwheel.name = Cogwheel
+items.Kinetic_Cogwheel.description = A shaft with teeth. Turns cogwheels beside it the other way.
+items.Kinetic_Creative_Motor.name = Creative Motor
+items.Kinetic_Creative_Motor.description = Turns whatever is connected to its output at 16 RPM, without limit.

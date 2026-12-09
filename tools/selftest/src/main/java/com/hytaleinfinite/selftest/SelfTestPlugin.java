@@ -1,0 +1,35 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.event.EventPriority;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.annotation.Nonnull;
+
+/** Runs {@link SelfTest} once, in the first world that starts. */
+public final class SelfTestPlugin extends JavaPlugin {
+    private final AtomicBoolean started = new AtomicBoolean();
+
+    public SelfTestPlugin(@Nonnull JavaPluginInit init) {
+        super(init);
+    }
+
+    @Override
+    protected void setup() {
+        getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, event -> {
+            if (started.compareAndSet(false, true)) {
+                World world = event.getWorld();
+                SelfTest test = new SelfTest(world, getLogger());
+                WorldTicks.register(w -> {
+                    if (w == world) {
+                        test.tick();
+                    }
+                });
+                test.begin();
+            }
+        });
+    }
+}

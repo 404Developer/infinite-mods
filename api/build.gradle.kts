@@ -1,0 +1,21 @@
+plugins {
+    id("infinite.mod")
+}
+
+version = "0.1.0"
+
+infiniteMod {
+    name = "API"
+    displayName = "Infinite API"
+    description = "The shared standard behind the Infinite mods: rotational power, energy, and the tools to inspect them. Any mod can use it."
+    mainClass = "com.hytaleinfinite.api.InfiniteApiPlugin"
+    dependencies.putAll(
+        mapOf(
+            "Hytale:AssetModule" to "*",
+            "Hytale:BlockAnimationModule" to "*",
+            "Hytale:BlockModule" to "*",
+            "Hytale:EntityModule" to "*",
+            "Hytale:InteractionModule" to "*",
+        )
+    )
+}

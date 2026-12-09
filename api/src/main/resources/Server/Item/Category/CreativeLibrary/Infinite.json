@@ -1,0 +1,36 @@
+{
+  "Icon": "Icons/ItemCategories/Infinite.png",
+  "Order": 50,
+  "Children": [
+    {
+      "Id": "Power",
+      "Name": "infinite.ui.itemcategory.power",
+      "Icon": "Icons/ItemCategories/Infinite-Power.png"
+    },
+    {
+      "Id": "Transmission",
+      "Name": "infinite.ui.itemcategory.transmission",
+      "Icon": "Icons/ItemCategories/Infinite-Transmission.png"
+    },
+    {
+      "Id": "Machines",
+      "Name": "infinite.ui.itemcategory.machines",
+      "Icon": "Icons/ItemCategories/Infinite-Machines.png"
+    },
+    {
+      "Id": "Logistics",
+      "Name": "infinite.ui.itemcategory.logistics",
+      "Icon": "Icons/ItemCategories/Infinite-Logistics.png"
+    },
+    {
+      "Id": "Materials",
+      "Name": "infinite.ui.itemcategory.materials",
+      "Icon": "Icons/ItemCategories/Infinite-Materials.png"
+    },
+    {
+      "Id": "Tools",
+      "Name": "infinite.ui.itemcategory.tools",
+      "Icon": "Icons/ItemCategories/Infinite-Tools.png"
+    }
+  ]
+}

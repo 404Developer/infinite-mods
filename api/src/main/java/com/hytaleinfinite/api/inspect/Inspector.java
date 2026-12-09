@@ -1,0 +1,36 @@
+package com.hytaleinfinite.api.inspect;
+
+import com.hypixel.hytale.server.core.universe.world.World;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import javax.annotation.Nonnull;
+
+/**
+ * What the Infinite Probe tells a player about a block. Every mod can add its own lines: a
+ * machine's progress, a tank's contents, a cable's load.
+ */
+public final class Inspector {
+    /** Adds lines about the block at x, y, z, if it knows anything about it. Called on the world's thread. */
+    @FunctionalInterface
+    public interface Contributor {
+        void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines);
+    }
+
+    private static final List<Contributor> CONTRIBUTORS = new CopyOnWriteArrayList<>();
+
+    private Inspector() {}
+
+    public static void register(@Nonnull Contributor contributor) {
+        CONTRIBUTORS.add(contributor);
+    }
+
+    @Nonnull
+    public static List<String> inspect(@Nonnull World world, int x, int y, int z) {
+        List<String> lines = new ArrayList<>();
+        for (Contributor contributor : CONTRIBUTORS) {
+            contributor.inspect(world, x, y, z, lines);
+        }
+        return lines;
+    }
+}

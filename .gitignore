@@ -1,0 +1,18 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+out/
+
+# Python (tools/art)
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

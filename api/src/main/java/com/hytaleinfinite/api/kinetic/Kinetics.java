@@ -1,0 +1,49 @@
+package com.hytaleinfinite.api.kinetic;
+
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import java.util.List;
+
+/** Wires rotation networks into the server. Called by the API plugin only. */
+public final class Kinetics {
+    private Kinetics() {}
+
+    /** From the plugin's setup: before block assets load, so blocks can name the component. */
+    public static void setup(JavaPlugin plugin) {
+        KineticBlock.setComponentType(
+            plugin.getChunkStoreRegistry().registerComponent(KineticBlock.class, KineticBlock.ID, KineticBlock.CODEC)
+        );
+    }
+
+    /** From the plugin's start. */
+    public static void start(JavaPlugin plugin) {
+        plugin.getChunkStoreRegistry().registerSystem(new KineticSystem());
+        WorldTicks.register(world -> KineticNetworks.of(world).tick());
+        Inspector.register(Kinetics::inspect);
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        KineticNetworks.Node node = KineticNetworks.of(world).node(x, y, z);
+        if (node == null) {
+            return;
+        }
+        float speed = node.speed();
+        String direction = speed > 0 ? " (counterclockwise from its front)" : speed < 0 ? " (clockwise from its front)" : "";
+        lines.add("Speed: " + Format.number(Math.abs(speed)) + " RPM" + direction);
+        KineticNetworks.Network network = node.network();
+        String status = switch (network.status()) {
+            case RUNNING -> "running";
+            case IDLE -> "idle: nothing drives it";
+            case OVERSTRESSED -> "overstressed: its machines need more than its sources give";
+            case JAMMED -> "jammed: its parts disagree on direction or speed";
+            case TOO_LARGE -> "stopped: more than " + KineticNetworks.MAX_NETWORK_SIZE + " blocks";
+        };
+        lines.add("Network: " + status + ", " + network.size() + (network.size() == 1 ? " block" : " blocks"));
+        if (network.capacity() > 0 || network.stress() > 0) {
+            lines.add("Stress: " + Format.number(network.stress()) + " / " + Format.number(network.capacity()) + " SU");
+        }
+    }
+}

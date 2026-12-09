@@ -1,0 +1,33 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Creative_Motor.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Creative_Motor.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Creative_Motor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Creative_Motor.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "UpDownNESW",
+    "HitboxType": "Kinetic_Creative_Motor",
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Face",
+          "Speed": 16,
+          "Capacity": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+package com.hytaleinfinite.api.world;
+
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Holder;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import java.util.Objects;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/**
+ * Reading and changing blocks through chunk sections, which is how the server stores them. Every
+ * method returns null (or does nothing) when the block's chunk isn't loaded. Call these on the
+ * world's thread.
+ */
+public final class Blocks {
+    /** The state every block starts in. */
+    public static final String DEFAULT_STATE = "default";
+
+    private Blocks() {}
+
+    @Nullable
+    public static Ref<ChunkStore> sectionRef(@Nonnull World world, int x, int y, int z) {
+        if (y < ChunkUtil.MIN_Y) {
+            return null;
+        }
+        Ref<ChunkStore> ref = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+        return ref != null && ref.isValid() ? ref : null;
+    }
+
+    @Nullable
+    public static BlockSection section(@Nonnull World world, int x, int y, int z) {
+        Ref<ChunkStore> ref = sectionRef(world, x, y, z);
+        return ref == null ? null : world.getChunkStore().getStore().getComponent(ref, BlockSection.getComponentType());
+    }
+
+    @Nullable
+    public static BlockType type(@Nonnull World world, int x, int y, int z) {
+        BlockSection section = section(world, x, y, z);
+        return section == null ? null : BlockType.getAssetMap().getAsset(section.get(x, y, z));
+    }
+
+    @Nonnull
+    public static RotationTuple rotation(@Nonnull World world, int x, int y, int z) {
+        BlockSection section = section(world, x, y, z);
+        return section == null ? RotationTuple.NONE : section.getRotation(x, y, z);
+    }
+
+    /** The block's model-space vector turned the way the block is placed. */
+    @Nonnull
+    public static Vector3i rotate(@Nonnull RotationTuple rotation, int x, int y, int z) {
+        Vector3i v = new Vector3i(x, y, z);
+        rotation.applyRotationTo(v);
+        return v;
+    }
+
+    /**
+     * The component of this type that the block type declares in its block entity (the values
+     * from its JSON), looking through states to the block they belong to. Null if it has none.
+     */
+    @Nullable
+    public static <T extends Component<ChunkStore>> T template(@Nullable BlockType type, @Nullable ComponentType<ChunkStore, T> componentType) {
+        if (type == null || componentType == null) {
+            return null;
+        }
+        T found = fromHolder(type.getBlockEntity(), componentType);
+        if (found == null && type.isState()) {
+            BlockType base = type.getBlockForState(DEFAULT_STATE);
+            if (base != null && base != type) {
+                found = fromHolder(base.getBlockEntity(), componentType);
+            }
+        }
+        return found;
+    }
+
+    @Nullable
+    private static <T extends Component<ChunkStore>> T fromHolder(@Nullable Holder<ChunkStore> holder, ComponentType<ChunkStore, T> componentType) {
+        return holder == null ? null : holder.getComponent(componentType);
+    }
+
+    /** The first rotation that turns a model's +Y toward the given face. */
+    public static int rotationFacing(@Nonnull Direction direction) {
+        for (RotationTuple rotation : RotationTuple.VALUES) {
+            if (Direction.of(rotate(rotation, 0, 1, 0)) == direction) {
+                return rotation.index();
+            }
+        }
+        return RotationTuple.NONE_INDEX;
+    }
+
+    /**
+     * Puts a block (or "air") with its model's +Y toward {@code facing}. The chunk must be loaded.
+     * Returns whether it was placed.
+     */
+    public static boolean place(@Nonnull World world, int x, int y, int z, @Nonnull String id, @Nonnull Direction facing) {
+        Ref<ChunkStore> section = sectionRef(world, x, y, z);
+        if (section == null) {
+            return false;
+        }
+        BlockType type;
+        int blockId;
+        if ("air".equalsIgnoreCase(id) || BlockType.EMPTY_KEY.equals(id)) {
+            type = BlockType.EMPTY;
+            blockId = BlockType.EMPTY_ID;
+        } else {
+            type = BlockType.getAssetMap().getAsset(id);
+            if (type == null) {
+                return false;
+            }
+            blockId = BlockType.getAssetMap().getIndex(id);
+        }
+        return BlockOperations.setBlock(
+            world.getChunkStore(), section, x, y, z, blockId, type, rotationFacing(facing), FillerBlockUtil.NO_FILLER, 0);
+    }
+
+    /** The block's current state, or {@link #DEFAULT_STATE}. */
+    @Nonnull
+    public static String state(@Nonnull World world, int x, int y, int z) {
+        BlockType type = type(world, x, y, z);
+        if (type == null || !type.isState()) {
+            return DEFAULT_STATE;
+        }
+        return Objects.requireNonNullElse(type.getCurrentInteractionState(), DEFAULT_STATE);
+    }
+
+    /** Switches the block's state (and with it its model, texture or animation). No-op if it's already in it. */
+    public static void setState(@Nonnull World world, int x, int y, int z, @Nonnull String state) {
+        if (state.equals(state(world, x, y, z))) {
+            return;
+        }
+        Ref<ChunkStore> ref = sectionRef(world, x, y, z);
+        BlockType type = type(world, x, y, z);
+        if (ref == null || type == null) {
+            return;
+        }
+        BlockOperations.setBlockInteractionState(world.getChunkStore(), ref, x, y, z, type, state, true);
+    }
+}

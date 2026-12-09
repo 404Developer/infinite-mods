@@ -1,0 +1,11 @@
+# Infinite API: shared names for the whole family of Infinite mods.
+
+ui.itemcategory.power = Power
+ui.itemcategory.transmission = Transmission
+ui.itemcategory.machines = Machines
+ui.itemcategory.logistics = Logistics
+ui.itemcategory.materials = Materials
+ui.itemcategory.tools = Tools
+
+items.Infinite_Probe.name = Infinite Probe
+items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.

@@ -1,0 +1,6 @@
+# Infinite Circuitry
+
+items.Circuitry_Dynamo.name = Dynamo
+items.Circuitry_Dynamo.description = Turns rotation into energy and hands it to the blocks around it. Connect a shaft to its top.
+items.Circuitry_Battery.name = Battery
+items.Circuitry_Battery.description = Stores up to 100,000 E.
