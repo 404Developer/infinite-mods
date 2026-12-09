@@ -29,9 +29,12 @@ The [roadmap](docs/roadmap.md) lists what comes next.
 
 ## Play
 
-1. Build the jars (below) or take them from a release, and put `Infinite-API`, `Infinite-Kinetic` and
-   `Infinite-Circuitry` in `%APPDATA%\Hytale\UserData\Mods`.
-2. Turn the mods on for your world.
+The mods come with the [Hytale: Infinite](https://github.com/404Developer/hytale-infinite) pack,
+switched on in every world. To use them in plain Hytale or another pack instead:
+
+1. Take the jars from a [release](https://github.com/404Developer/infinite-mods/releases) and put
+   `Infinite-API`, `Infinite-Kinetic` and `Infinite-Circuitry` in `%APPDATA%\Hytale\UserData\Mods`.
+2. Tick them in your world's Mods settings.
 3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
    shafts, cogwheels, dynamos and batteries under Tinkering, the Probe under Tools.
 
@@ -44,7 +47,7 @@ compiling needs no game install; the tasks that run the mods need Hytale install
 
 ```sh
 ./gradlew build      # jars land in api/build/libs and mods/*/build/libs
-./gradlew deploy     # copies them into Hytale's Mods folder
+./gradlew deploy     # copies them into the Hytale: Infinite pack's instance in the launcher
 ./gradlew checkMods  # loads them in the real server and fails on any plugin or asset error
 ./gradlew selfTest   # starts a headless server with a world, builds test machines, checks them
 ```

@@ -1,15 +1,19 @@
 // Tasks for the whole family. Each mod's own build lives in its folder (see build-logic/).
 //
 //   gradlew checkMods   load every mod in the real Hytale server (no world) and fail on any error
-//   gradlew deploy      copy every mod into Hytale's Mods folder to play-test it
+//   gradlew selfTest    build test machines in a headless world and check them
+//   gradlew deploy      copy every mod into the Hytale: Infinite pack's instance to play-test it
 //
-// Both find Hytale in its default place; pass -Phytale.home=... or -Pinfinite.deployDir=... to change that.
+// They find Hytale and the launcher's data in their default places; pass -Phytale.home=... or
+// -Pinfinite.deployDir=... to change that.
 
 val appData: String = System.getenv("APPDATA") ?: ""
 val hytaleHome = providers.gradleProperty("hytale.home")
     .orElse("$appData/Hytale/install/release/package/game/latest")
+// The official pack's instance in the Hytale: Infinite launcher, which switches its mods on in all of
+// its worlds. Plain Hytale's own Mods folder stays untouched.
 val deployDir = providers.gradleProperty("infinite.deployDir")
-    .orElse("$appData/Hytale/UserData/Mods")
+    .orElse("$appData/HytaleInfinite/instances/hytale-infinite/UserData/Mods")
 
 // What players get: every mod but the test-only self-test.
 val releaseProjects = subprojects.filter { it.name != "selftest" }
@@ -20,7 +24,7 @@ val modJars = provider {
 
 tasks.register("deploy") {
     group = "infinite"
-    description = "Builds every mod and copies it into Hytale's Mods folder, replacing older Infinite jars."
+    description = "Builds every mod and copies it into the Hytale: Infinite pack's instance, replacing older Infinite jars."
     dependsOn(releaseProjects.map { "${it.path}:jar" })
     doLast {
         val dir = file(deployDir.get())
