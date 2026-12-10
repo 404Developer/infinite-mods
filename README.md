@@ -15,7 +15,7 @@ pack.
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
 | **Circuitry** | `Infinite:Circuitry` | Electric industry: generators, batteries, cables, processing machines and large multiblock builds. |
 
-All three are at 0.1, the first playable slice, with 0.2 under way:
+All three are at 0.2. In them so far:
 
 - **Shaft**, **Cogwheel**, **Large Cogwheel**, **Gearbox**, **Speed Gauge**, **Stress Gauge**,
   **Creative Motor**, **Hand Crank**, **Water Wheel** and **Dynamo** (Kinetic). Cogwheels side by
@@ -75,7 +75,7 @@ recipes by `python tools/recipes/build.py`. All three make the same files every 
 
 ## Make your mod work with Infinite
 
-Add `"Infinite:API": ">=0.1.0"` to your manifest's dependencies, then:
+Add `"Infinite:API": ">=0.2.0"` to your manifest's dependencies, then:
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.

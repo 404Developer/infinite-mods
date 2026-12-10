@@ -3,13 +3,8 @@
 Each version is a small, playable step. It's tested in game before the next one starts, and the
 order changes as play-testing shows what matters. Ticked items are done.
 
-## Next: 0.2
+## Next: 0.3
 
-- **API:** an item transfer standard, so chutes, belts, pipes and machines from any mod can pass
-  items to each other, and machine recipes that packs can add to (built, in testing).
-- **Kinetic:** hand crank, water wheel, large cogwheel, gearbox, stress gauge and a speed screen
-  for the creative motor (done); the first machine, a millstone, and chutes to feed it (built, in
-  testing).
 - **Circuitry:** cables, a solid-fuel generator, a powered furnace and a pulverizer.
 
 ## Infinite API
