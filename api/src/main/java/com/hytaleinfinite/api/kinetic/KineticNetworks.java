@@ -8,9 +8,14 @@ import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
+import it.unimi.dsi.fastutil.longs.LongLists;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -27,11 +32,23 @@ public final class KineticNetworks {
 
     private static final float EPSILON = 1.0e-4f;
     private static final Map<World, KineticNetworks> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * How long after a network changes its angles are all sent again, in nanoseconds. A block just
+     * placed, or switched to its Reverse state, gets a new model in each player's game, which may
+     * still be building when the block's angle arrives; so the angles go again a moment later, and
+     * once more to be sure.
+     */
+    private static final long[] RESEND_AFTER = {250_000_000L, 1_000_000_000L};
 
     private final World world;
     private final LongOpenHashSet dirty = new LongOpenHashSet();
+    /** Blocks whose angle to send again, for players just sent their chunk. Filled from any thread. */
+    private final LongOpenHashSet toRefresh = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Node> nodes = new Long2ObjectOpenHashMap<>();
+    /** Networks whose angles are to be sent again, and when. */
+    private final ArrayList<Resend> resends = new ArrayList<>();
     private long solves;
+    private long angleSends;
 
     private KineticNetworks(World world) {
         this.world = world;
@@ -56,8 +73,17 @@ public final class KineticNetworks {
         TOO_LARGE
     }
 
-    /** A solved network, shared by all its blocks. */
-    public record Network(Status status, int size, float stress, float capacity) {}
+    /**
+     * A solved network, shared by all its blocks.
+     *
+     * @param blocks where its blocks are, packed by {@link BlockPos#pack}
+     */
+    public record Network(Status status, float stress, float capacity, LongList blocks) {
+        /** How many blocks it has. */
+        public int size() {
+            return blocks.size();
+        }
+    }
 
     /**
      * A solved block: its speed in RPM about its own axis (positive is counterclockwise looking at
@@ -79,6 +105,17 @@ public final class KineticNetworks {
         markDirty(x, y, z);
         for (Direction d : Direction.ALL) {
             markDirty(x + d.dx, y + d.dy, z + d.dz);
+        }
+    }
+
+    /**
+     * Sends the angles of the block's network again next tick, if it's part of one: for a player who
+     * is just being sent its chunk. The whole network's, at one moment, so the block meets the parts
+     * of it in chunks the player already has. Safe to call from any thread.
+     */
+    public void refreshLater(int x, int y, int z) {
+        synchronized (toRefresh) {
+            toRefresh.add(BlockPos.pack(x, y, z));
         }
     }
 
@@ -104,20 +141,76 @@ public final class KineticNetworks {
         return solves;
     }
 
-    /** Solves every network with a dirty block. Called once per tick. */
+    /** How many block angles the game's animations have taken in this world so far: for tests. */
+    public long angleSendCount() {
+        return angleSends;
+    }
+
+    /**
+     * Solves every network with a dirty block, then sends again the angles that are due: of networks
+     * that changed a moment ago, and of those with blocks in chunks just sent to a player. Called
+     * once per tick.
+     */
     void tick() {
-        if (dirty.isEmpty()) {
+        if (!dirty.isEmpty()) {
+            long[] pending = dirty.toLongArray();
+            dirty.clear();
+            LongOpenHashSet solved = new LongOpenHashSet();
+            for (long pos : pending) {
+                if (!solved.contains(pos)) {
+                    solve(pos, solved);
+                }
+            }
+        }
+        long[] refresh;
+        synchronized (toRefresh) {
+            refresh = toRefresh.toLongArray();
+            toRefresh.clear();
+        }
+        if (refresh.length == 0 && resends.isEmpty()) {
             return;
         }
-        long[] pending = dirty.toLongArray();
-        dirty.clear();
-        LongOpenHashSet solved = new LongOpenHashSet();
-        for (long pos : pending) {
-            if (!solved.contains(pos)) {
-                solve(pos, solved);
+        Set<Network> due = Collections.newSetFromMap(new IdentityHashMap<>());
+        if (!resends.isEmpty()) {
+            long now = System.nanoTime();
+            resends.removeIf(resend -> {
+                if (now - resend.at() < 0) {
+                    return false;
+                }
+                due.add(resend.network());
+                return true;
+            });
+        }
+        for (long pos : refresh) {
+            Node node = nodes.get(pos);
+            if (node != null) {
+                due.add(node.network());
+            }
+        }
+        for (Network network : due) {
+            resend(network);
+        }
+    }
+
+    /** Sends every block still in the network its angle again, all at this moment. */
+    private void resend(Network network) {
+        LongList blocks = network.blocks();
+        for (int i = 0; i < blocks.size(); i++) {
+            long pos = blocks.getLong(i);
+            Node node = nodes.get(pos);
+            if (node == null || node.network() != network) {
+                continue; // Solved again since (and sent its angle then), or unloaded.
+            }
+            Part part = read(pos);
+            if (part != null && KineticAnimation.refresh(
+                world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.block, part.front, node.speed())) {
+                angleSends++;
             }
         }
     }
+
+    /** A network whose angles are to be sent again at {@code at}, on {@link System#nanoTime}. */
+    private record Resend(long at, Network network) {}
 
     /** What the solver needs to know about one block. */
     private record Part(KineticBlock block, Direction front) {}
@@ -265,8 +358,11 @@ public final class KineticNetworks {
             status = Status.RUNNING;
         }
         boolean turning = status == Status.RUNNING;
-        Network network = new Network(status, order.size(), stress, capacity);
+        Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order));
 
+        // Every block is sent its angle at this one moment, the unchanged ones too: each player's
+        // game plays a block on from the last angle it was sent, on a clock that can fall behind
+        // ours, and the blocks already turning must meet the new ones where our clock says.
         for (int i = 0; i < order.size(); i++) {
             long pos = order.getLong(i);
             solved.add(pos);
@@ -276,9 +372,19 @@ public final class KineticNetworks {
                 speed = 0; // no negative zero
             }
             Node old = nodes.put(pos, new Node(speed, network));
-            if (old == null || Math.abs(old.speed() - speed) > EPSILON) {
-                KineticAnimation.apply(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.block, speed, old == null);
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
+            boolean sent = old == null || Math.abs(old.speed() - speed) > EPSILON
+                ? KineticAnimation.apply(world, x, y, z, part.block, part.front, speed)
+                : KineticAnimation.refresh(world, x, y, z, part.block, part.front, speed);
+            if (sent) {
+                angleSends++;
             }
+        }
+        long now = System.nanoTime();
+        for (long after : RESEND_AFTER) {
+            resends.add(new Resend(now + after, network));
         }
     }
 }

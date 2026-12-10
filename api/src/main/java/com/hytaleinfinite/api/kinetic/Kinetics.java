@@ -21,6 +21,7 @@ public final class Kinetics {
     /** From the plugin's start. */
     public static void start(JavaPlugin plugin) {
         plugin.getChunkStoreRegistry().registerSystem(new KineticSystem());
+        plugin.getChunkStoreRegistry().registerSystem(new KineticChunkSync());
         WorldTicks.register(world -> KineticNetworks.of(world).tick());
         Inspector.register(Kinetics::inspect);
     }

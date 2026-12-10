@@ -94,7 +94,33 @@ Turning blocks share one animation, so that every mod's parts spin in step:
 
 The API does the rest. It sets each block's animation speed from its RPM and switches to the
 `Reverse` state when the block turns backwards. All parts follow one clock, so connected parts stay
-lined up. `Rotor_Spin` is one counterclockwise turn of `Rotor` about +Y every 60 frames.
+lined up: whenever a network changes, every block in it is sent its angle at the same moment, and
+again a moment later, so a part added to a turning network meets the others. `Rotor_Spin` is one
+counterclockwise turn of `Rotor` about +Y every 60 frames.
+
+The standard cogwheel has 10 teeth, and its first tooth points along +X in the model. A gear of
+your own meshes with it when its teeth are as many, or it says how many it has in `Teeth`.
+
+### Gauges
+
+A block can show its speed on a gauge, read the same way on every block:
+
+1. In the model, put the needle under a node named `Needle`, at the dial's centre, unturned. Build
+   the needle under it pointing at the bottom of the scale: 225 degrees counterclockwise from +X,
+   seen from the front of the dial (+Z in the node's frame). The scale sweeps 270 degrees clockwise
+   from there. A second dial, on the back of the block, has its needle under `Needle_Back`, in a
+   node turned to face the other way, so it too reads clockwise.
+2. In the block type, add a state for each reading, using the shared animations, which turn `Rotor`
+   as `Rotor_Spin` does and hold `Needle` and `Needle_Back` at the reading:
+   ```json
+   "Gauge_0": { "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_0.blockyanim" },
+   "Reverse_Gauge_0": { "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_0.blockyanim" },
+   ```
+   and so on up to `Gauge_12` and `Reverse_Gauge_12`, in place of the `Reverse` state.
+
+The API switches the block to the state for its reading whenever its speed changes. Readings go up
+evenly to 2 at 8 RPM, then by 2 for each doubling: 16 RPM reads 4, 64 RPM reads 8, and 256 RPM,
+the top of the scale, reads 12. `KineticAnimation.gaugeLevel(speed)` gives the reading for a speed.
 
 ## Energy
 

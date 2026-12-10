@@ -1,12 +1,12 @@
 {
   "TranslationProperties": {
-    "Name": "circuitry.items.Circuitry_Dynamo.name",
-    "Description": "circuitry.items.Circuitry_Dynamo.description"
+    "Name": "kinetic.items.Kinetic_Dynamo.name",
+    "Description": "kinetic.items.Kinetic_Dynamo.description"
   },
   "Categories": [
     "Infinite.Power"
   ],
-  "Icon": "Icons/ItemsGenerated/Circuitry_Dynamo.png",
+  "Icon": "Icons/ItemsGenerated/Kinetic_Dynamo.png",
   "IconProperties": {
     "Scale": 0.58823,
     "Rotation": [
@@ -45,10 +45,10 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/Infinite/Circuitry/Dynamo.blockymodel",
+    "CustomModel": "Blocks/Infinite/Kinetic/Dynamo.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/Infinite/Circuitry/Dynamo.png",
+        "Texture": "Blocks/Infinite/Kinetic/Dynamo.png",
         "Weight": 1
       }
     ],
@@ -56,10 +56,10 @@
     "CustomModelAnimationSpeed": 0,
     "Looping": true,
     "VariantRotation": "UpDownNESW",
-    "HitboxType": "Circuitry_Dynamo",
+    "HitboxType": "Kinetic_Dynamo",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#a95a32",
+    "ParticleColor": "#b21e1e",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -71,7 +71,7 @@
           "Shape": "Face",
           "Impact": 4
         },
-        "CircuitryDynamo": {
+        "KineticDynamo": {
           "EnergyPerRpm": 0.5,
           "Buffer": 2000,
           "MaxOutput": 256

@@ -17,11 +17,12 @@ pack.
 
 All three are at 0.1, the first playable slice:
 
-- **Shaft**, **Cogwheel** and **Creative Motor** (Kinetic). Cogwheels side by side mesh and turn the
-  other way. A network shows its speed on every part and stops when it is jammed (two sources
-  disagree) or overstressed (machines need more than its sources give).
-- **Dynamo** and **Battery** (Circuitry). A dynamo driven by a shaft makes energy and hands it to
-  the blocks it touches.
+- **Shaft**, **Cogwheel**, **Speed Gauge**, **Creative Motor** and **Dynamo** (Kinetic). Cogwheels
+  side by side mesh and turn the other way. A network shows its speed on every part and stops when
+  it is jammed (two sources disagree) or overstressed (machines need more than its sources give). A
+  speed gauge on a shaft reads how fast it turns. A dynamo driven by a shaft turns rotation into
+  energy and hands it to the blocks it touches.
+- **Battery** (Circuitry). Stores energy from any generator.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress or
   stored energy.
 
@@ -36,7 +37,7 @@ switched on in every world. To use them in plain Hytale or another pack instead:
    `Infinite-API`, `Infinite-Kinetic` and `Infinite-Circuitry` in `%APPDATA%\Hytale\UserData\Mods`.
 2. Tick them in your world's Mods settings.
 3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
-   shafts, cogwheels, dynamos and batteries under Tinkering, the Probe under Tools.
+   shafts, cogwheels, speed gauges, dynamos and batteries under Tinkering, the Probe under Tools.
 
 Machines run in the parts of the world near players, like the rest of the game.
 

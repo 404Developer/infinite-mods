@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.Blocks;
@@ -36,7 +37,11 @@ final class SelfTest {
     private int passes;
     private int tick = -1;
     private long solvesBefore;
+    private long sendsBefore;
+    private long sendsAfterJoin;
+    private long solvesAfterJoin;
     private int wakes;
+    private long chargedTo;
 
     SelfTest(World world, HytaleLogger logger) {
         this.world = world;
@@ -85,8 +90,13 @@ final class SelfTest {
             expect(walks == 3, "three new networks are each walked once, with no churn from state changes (" + walks + " walks)");
         });
         steps.put(20, this::checkRunning);
+        steps.put(21, this::checkAngles);
+        steps.put(45, this::joinRunning);
+        steps.put(48, this::checkJoined);
+        steps.put(58, this::checkResent);
         steps.put(60, this::checkCharging);
         steps.put(61, () -> place(OX + 2, OY, OZ, "air", Direction.UP));
+        steps.put(64, this::checkCharged);
         steps.put(75, this::checkSplit);
         steps.put(110, this::checkSettled);
         steps.put(111, this::finish);
@@ -122,13 +132,15 @@ final class SelfTest {
                 }
             }
         }
-        // Row A: motor, three shafts, a cogwheel meshing with one above it, a dynamo and a battery.
+        // Row A: motor, a speed gauge and two shafts, a cogwheel meshing with one above it, a dynamo
+        // and a battery.
         place(OX, OY, OZ, "Kinetic_Creative_Motor", Direction.EAST);
-        for (int x = OX + 1; x <= OX + 3; x++) {
+        place(OX + 1, OY, OZ, "Kinetic_Speed_Gauge", Direction.EAST);
+        for (int x = OX + 2; x <= OX + 3; x++) {
             place(x, OY, OZ, "Kinetic_Shaft", Direction.EAST);
         }
         place(OX + 4, OY, OZ, "Kinetic_Cogwheel", Direction.EAST);
-        place(OX + 5, OY, OZ, "Circuitry_Dynamo", Direction.WEST);
+        place(OX + 5, OY, OZ, "Kinetic_Dynamo", Direction.WEST);
         place(OX + 6, OY, OZ, "Circuitry_Battery", Direction.UP);
         place(OX + 4, OY + 1, OZ, "Kinetic_Cogwheel", Direction.EAST);
         place(OX + 5, OY + 1, OZ, "Kinetic_Shaft", Direction.EAST);
@@ -140,7 +152,7 @@ final class SelfTest {
 
         // Row S: a motor too weak for the dynamo it drives.
         place(OX, OY, OZ + 6, "SelfTest_Weak_Motor", Direction.EAST);
-        place(OX + 1, OY, OZ + 6, "Circuitry_Dynamo", Direction.WEST);
+        place(OX + 1, OY, OZ + 6, "Kinetic_Dynamo", Direction.WEST);
         log("built the test machines");
     }
 
@@ -159,13 +171,14 @@ final class SelfTest {
     private void checkRunning() {
         KineticNetworks networks = KineticNetworks.of(world);
         KineticNetworks.Node first = networks.node(OX + 1, OY, OZ);
-        if (!expect(first != null, "the first shaft joined a network")) {
+        if (!expect(first != null, "the speed gauge joined a network")) {
             return;
         }
         expect(first.network().status() == KineticNetworks.Status.RUNNING, "row A runs (" + first.network().status() + ")");
         expect(first.network().size() == 8, "row A has 8 blocks (" + first.network().size() + ")");
         expectSpeed(OX, OY, OZ, RPM, "motor");
-        for (int x = OX + 1; x <= OX + 3; x++) {
+        expectSpeed(OX + 1, OY, OZ, RPM, "speed gauge");
+        for (int x = OX + 2; x <= OX + 3; x++) {
             expectSpeed(x, OY, OZ, RPM, "shaft at x+" + (x - OX));
         }
         expectSpeed(OX + 4, OY, OZ, RPM, "lower cogwheel");
@@ -181,6 +194,17 @@ final class SelfTest {
         expectAnimation(OX + 5, OY + 1, OZ, RPM / 60, "the reversed shaft animates at the same rate");
         expect(BlockModule.getComponent(KineticBlock.getComponentType(), world, OX + 5, OY + 1, OZ) != null,
             "a block keeps its kinetic component after switching state");
+        expectState(OX + 1, OY, OZ, "Gauge_4", "the speed gauge reads 16 RPM");
+        expectAnimation(OX + 1, OY, OZ, RPM / 60, "the speed gauge still turns at speed/60 while showing its reading");
+        expectState(OX, OY, OZ, Blocks.DEFAULT_STATE, "the motor, with no gauge, stays in its default state");
+        expectAnimation(OX, OY, OZ, RPM / 60, "and its gears turn at speed/60");
+        expectState(OX + 5, OY, OZ, "Reverse", "the dynamo, turning backwards, switches to its Reverse state");
+        expectAnimation(OX + 5, OY, OZ, RPM / 60, "and turns at the same rate");
+        int[][] readings = {{0, 0}, {4, 1}, {8, 2}, {16, 4}, {-64, 8}, {256, 12}, {10_000, 12}};
+        for (int[] r : readings) {
+            expect(KineticAnimation.gaugeLevel(r[0]) == r[1],
+                "a gauge reads " + r[1] + " at " + r[0] + " RPM (" + KineticAnimation.gaugeLevel(r[0]) + ")");
+        }
 
         KineticNetworks.Node jammed = networks.node(OX + 1, OY, OZ + 3);
         expect(jammed != null && jammed.network().status() == KineticNetworks.Status.JAMMED,
@@ -193,6 +217,76 @@ final class SelfTest {
         expectSpeed(OX + 1, OY, OZ + 6, 0, "an overstressed dynamo is still");
     }
 
+    /** The angles every turning block is shown at: in step, meshed, lined up. */
+    private void checkAngles() {
+        expectNear(KineticAnimation.frame(0.25, false), 15, "a quarter turn is frame 15 of 60");
+        expectNear(KineticAnimation.frame(0.25, true), 45, "and frame 45 of the backward animation");
+        expectNear(KineticAnimation.frame(-1.25, false), 45, "angles wrap round whole turns");
+        expectNear(KineticAnimation.frame(3.0, true), 0, "a whole turn is frame 0");
+
+        KineticBlock cog = KineticBlock.of(Blocks.type(world, OX + 4, OY, OZ));
+        KineticBlock shaft = KineticBlock.of(Blocks.type(world, OX + 3, OY, OZ));
+        if (!expect(cog != null && shaft != null, "the cogwheel and shaft are kinetic")) {
+            return;
+        }
+        expect(cog.teeth() == KineticAnimation.STANDARD_TEETH, "the cogwheel has the standard " + KineticAnimation.STANDARD_TEETH + " teeth (" + cog.teeth() + ")");
+        KineticNetworks networks = KineticNetworks.of(world);
+        float lower = networks.speed(OX + 4, OY, OZ);
+        float upper = networks.speed(OX + 4, OY + 1, OZ);
+        float halfTooth = 0.5f / cog.teeth();
+        for (double t : new double[] {0, 1.234, 987.65}) {
+            // About the world's +X, which both cogs face: their teeth meet where the two angles add
+            // up to half a tooth (mod a tooth), and they turn opposite ways, so that sum never moves.
+            double sum = KineticAnimation.angle(cog, Direction.EAST, OX + 4, OY, OZ, lower, t)
+                + KineticAnimation.angle(cog, Direction.EAST, OX + 4, OY + 1, OZ, upper, t);
+            double inTooth = (sum - Math.floor(sum * cog.teeth()) / cog.teeth());
+            expectNear((float) inTooth, halfTooth, "meshed cogs stay half a tooth apart at " + t + " s (" + inTooth + ")");
+
+            double a = KineticAnimation.angle(shaft, Direction.EAST, OX + 3, OY, OZ, lower, t);
+            double b = KineticAnimation.angle(cog, Direction.EAST, OX + 4, OY, OZ, lower, t);
+            expectNear((float) (a - b), 0, "a shaft and the cog on its axis line up at " + t + " s");
+
+            // The same shaft placed facing the other way turns the other way about its own front,
+            // and must still show the same angle in the world.
+            double east = KineticAnimation.angle(shaft, Direction.EAST, OX + 1, OY + 1, OZ, RPM, t);
+            double west = -KineticAnimation.angle(shaft, Direction.WEST, OX + 1, OY + 1, OZ, -RPM, t);
+            expectNear((float) (east - west), 0, "a shaft shows the same angle whichever way it faces, at " + t + " s");
+        }
+    }
+
+    /** Adds a speed gauge to row A while it turns, behind the shaft behind the upper cogwheel. */
+    private void joinRunning() {
+        sendsBefore = KineticNetworks.of(world).angleSendCount();
+        place(OX + 6, OY + 1, OZ, "Kinetic_Speed_Gauge", Direction.EAST);
+    }
+
+    /** When a block joins a turning network, every block in it is sent its angle, so they all meet. */
+    private void checkJoined() {
+        KineticNetworks networks = KineticNetworks.of(world);
+        KineticNetworks.Node joined = networks.node(OX + 6, OY + 1, OZ);
+        if (!expect(joined != null && joined.network().status() == KineticNetworks.Status.RUNNING,
+            "a speed gauge placed onto a turning network joins it")) {
+            return;
+        }
+        int size = joined.network().size();
+        expect(size == 9, "row A has 9 blocks with it (" + size + ")");
+        expectSpeed(OX + 6, OY + 1, OZ, -RPM, "the joined gauge turns with the shaft it touches");
+        long sent = networks.angleSendCount() - sendsBefore;
+        expect(sent >= size, "every block in the network is sent its angle when one joins (" + sent + " sent)");
+        sendsAfterJoin = networks.angleSendCount();
+        solvesAfterJoin = networks.solveCount();
+    }
+
+    /** And again a moment later, for a player's game that was still building the new block's model. */
+    private void checkResent() {
+        KineticNetworks networks = KineticNetworks.of(world);
+        long sent = networks.angleSendCount() - sendsAfterJoin;
+        long solves = networks.solveCount() - solvesAfterJoin;
+        expect(solves == 0 && sent >= 9,
+            "the network's angles are sent again a moment later (" + sent + " sent, " + solves + " solves since)");
+        expectState(OX + 6, OY + 1, OZ, "Reverse_Gauge_4", "the joined gauge, turning backwards, reads 16 RPM");
+    }
+
     private void checkCharging() {
         EnergyStorage battery = EnergyLookup.find(world, OX + 6, OY, OZ, null);
         if (!expect(battery != null, "the battery is energy storage")) {
@@ -201,10 +295,28 @@ final class SelfTest {
         long energy = battery.getAmount();
         log("battery holds " + energy + " E after ~60 ticks");
         expect(energy >= 8 * 30, "the dynamo charges the battery at about 8 E a tick (" + energy + " E)");
+        expectState(OX + 6, OY, OZ, "Charge_1", "a battery with a little charge lights its first row of cells");
         EnergyStorage dynamo = EnergyLookup.find(world, OX + 5, OY, OZ, null);
         expect(dynamo != null, "the dynamo is still a dynamo after switching state");
         EnergyStorage idle = EnergyLookup.find(world, OX + 1, OY, OZ + 6, null);
         expect(idle != null && idle.getAmount() == 0, "the overstressed dynamo makes nothing");
+
+        // Fill it to 7/16, a transfer at a time, for checkCharged to read back once its cells change:
+        // four rows of eight, with room for what the dynamo adds before it stops.
+        long target = battery.getCapacity() * 7 / 16;
+        for (int i = 0; i < 100 && battery.getAmount() < target; i++) {
+            battery.insert(target - battery.getAmount(), false);
+        }
+        chargedTo = battery.getAmount();
+        log("battery filled to " + chargedTo + " E of " + battery.getCapacity());
+    }
+
+    /** Its cells follow its charge, and switching them keeps the charge. */
+    private void checkCharged() {
+        expectState(OX + 6, OY, OZ, "Charge_4", "a battery 7/16 full lights four rows of cells");
+        EnergyStorage battery = EnergyLookup.find(world, OX + 6, OY, OZ, null);
+        expect(battery != null && battery.getAmount() >= chargedTo,
+            "the battery keeps its energy as its cells change (" + (battery == null ? "none" : battery.getAmount()) + " E)");
     }
 
     private void checkSplit() {
@@ -216,6 +328,7 @@ final class SelfTest {
         expectSpeed(OX + 3, OY, OZ, 0, "the cut-off shaft stops");
         expectSpeed(OX + 4, OY + 1, OZ, 0, "the cut-off cogwheel stops");
         expectSpeed(OX + 5, OY, OZ, 0, "the cut-off dynamo stops");
+        expectState(OX + 6, OY + 1, OZ, "Reverse_Gauge_0", "the cut-off speed gauge falls back to 0");
         KineticNetworks.Node tail = networks.node(OX + 3, OY, OZ);
         expect(tail != null && tail.network().status() == KineticNetworks.Status.IDLE,
             "the cut-off part is idle (" + (tail == null ? "no network" : tail.network().status()) + ")");

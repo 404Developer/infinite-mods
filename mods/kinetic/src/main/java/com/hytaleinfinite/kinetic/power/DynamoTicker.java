@@ -1,4 +1,4 @@
-package com.hytaleinfinite.circuitry.energy;
+package com.hytaleinfinite.kinetic.power;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;

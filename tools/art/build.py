@@ -2,12 +2,20 @@
 
     python tools/art/build.py
 
-The output is committed, so building the mods doesn't need Python. Art is made here, in code,
-so it stays consistent across the family and anyone can restyle it in one place.
+The output is committed, so building the mods doesn't need Python. Art is made here, in code, so it
+stays consistent across the family and anyone can restyle it in one place.
+
+Everything is hard-edged pixel art at the game's own density, 32 texels to a block side: every
+texel is a colour of its mod's ramps (infinite_art/pixel.py), and every part is built from chunky
+stepped boxes (infinite_art/shapes.py). Sizes are in model units, a texel each. The build checks
+the rules as it goes: no colour off the ramps, no flat patch wider than 8x8 texels, no stretched
+texels, and no more nodes than the game takes.
 """
 
 from __future__ import annotations
 
+import json
+import math
 import sys
 from pathlib import Path
 
@@ -16,8 +24,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from infinite_art import anim, glyph  # noqa: E402
-from infinite_art import paint as p  # noqa: E402
-from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, quat, save_png, write_json  # noqa: E402
+from infinite_art import pixel as px  # noqa: E402
+from infinite_art import shapes as sh  # noqa: E402
+from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
+from infinite_art.pixel import AMBER, BRASS, COBALT, COPPER, DEEP_TEAL, EMERALD, FRAME, GRAPHITE, IVORY, PEARL, RED, STEEL, TEAL, VIOLET  # noqa: E402
 from infinite_art.render import render_icon  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,231 +35,964 @@ API = ROOT / "api/src/main/resources"
 KINETIC = ROOT / "mods/kinetic/src/main/resources"
 CIRCUITRY = ROOT / "mods/circuitry/src/main/resources"
 
+CORNERS = ((-1, -1), (1, -1), (-1, 1), (1, 1))
 
-# --- painters --------------------------------------------------------------------------------
-
-
-def seeded(fn):
-    """Gives each painted face its own stable seed, from the box and face it paints."""
-    counter = {"n": 0}
-
-    def wrapper(*args, **kwargs):
-        def painter(face, w, h):
-            counter["n"] += 1
-            return fn(face, w, h, 1000 + counter["n"] * 17, *args, **kwargs)
-
-        return painter
-
-    return wrapper
+# Gauges read in GAUGE_LEVELS steps over a 270-degree sweep, on the log scale of
+# KineticAnimation.gaugeLevel: two steps for each doubling from 8 RPM, 256 at the top.
+GAUGE_LEVELS = 12
+GAUGE_SWEEP = 270.0
 
 
-@seeded
-def metal(face, w, h, seed, material=p.IRON, rivets=False, edge=True):
-    img = p.surface(w, h, material, seed)
-    if edge:
-        img = p.bevel(img, 0.16, 0.30)
-    if rivets and w >= 8 and h >= 8:
-        img = p.rivet_corners(img, 1, p.BRONZE)
+# --- painters: plumbing ----------------------------------------------------------------------
+
+_made = [0]
+
+
+def _seed() -> int:
+    _made[0] += 1
+    return 1000 + 37 * _made[0]
+
+
+def painter(fn):
+    """A face painter made from fn(face, w, h, seed, ...). Faces of one size share its picture."""
+
+    def make(*args, **kwargs):
+        seed = _seed()
+
+        def paint(face, w, h):
+            return fn(face, w, h, seed, *args, **kwargs)
+
+        return paint
+
+    return make
+
+
+def spatial(fn):
+    """A painter that also gets where each texel sits in the model: fn(face, w, h, where, seed, ...).
+    The boxes of one part share its pattern, so a ring stays a ring across them."""
+
+    def make(*args, **kwargs):
+        seed = _seed()
+
+        def paint(face, w, h, where):
+            return fn(face, w, h, where, seed, *args, **kwargs)
+
+        paint.spatial = True
+        return paint
+
+    return make
+
+
+class Frame:
+    """A part's own axes in the model: its centre, and how it is turned (local Y is its axis)."""
+
+    def __init__(self, centre=(0.0, 0.0, 0.0), rot=None):
+        self.centre = np.array(centre, dtype=float)
+        self.m = qmatrix(rot) if rot is not None else np.eye(3)
+
+    def local(self, where):
+        p = (where - self.centre) @ self.m
+        return p[..., 0], p[..., 1], p[..., 2]
+
+
+MODEL = Frame()
+ROTOR = Frame((0, 16, 0))
+
+
+def _depth(mask: np.ndarray, border: bool = False) -> np.ndarray:
+    """How many 4-connected steps each cell lies inside the mask: 0 on its outline, 99 outside."""
+    p = np.pad(mask, 1, constant_values=border)
+    d = np.full(p.shape, 99)
+    cur, k = p.copy(), 0
+    while cur.any() and k < 40:
+        nxt = cur.copy()
+        nxt[1:, :] &= cur[:-1, :]
+        nxt[:-1, :] &= cur[1:, :]
+        nxt[:, 1:] &= cur[:, :-1]
+        nxt[:, :-1] &= cur[:, 1:]
+        d[cur & ~nxt] = k
+        cur, k = nxt, k + 1
+    return d[1:-1, 1:-1]
+
+
+class Outline:
+    """Where each texel of a flat face lies in its part's outline: `edge`, steps in from the outer
+    edge; `rim`, steps out from `hole` (where something stands on the face, or a hole in it)."""
+
+    def __init__(self, mask: np.ndarray, frame: Frame = MODEL, hole: np.ndarray | None = None):
+        self.w, self.d = mask.shape
+        self.frame = frame
+        self.edge = _depth(mask | hole if hole is not None else mask)
+        self.rim = _depth(~hole, border=True) if hole is not None else np.full(mask.shape, 99)
+
+    def at(self, where):
+        a, h, b = self.frame.local(where)
+        i = np.clip(np.floor(a + self.w / 2 + 1e-6).astype(int), 0, self.w - 1)
+        j = np.clip(np.floor(b + self.d / 2 + 1e-6).astype(int), 0, self.d - 1)
+        return self.edge[i, j], self.rim[i, j], a, h, b
+
+
+def wall_u(face: str, a, b):
+    """Where a texel lies along a wall, rising to the right as you face it."""
+    return {"front": a, "back": -a, "right": -b, "left": b}.get(face, a)
+
+
+def _row(h, y1):
+    """Rows of a wall counted down from its top, which is at height y1."""
+    return (int(round(y1)) - 1) - np.floor(h + 1e-6).astype(int)
+
+
+def stamp(img, a, b, a0: int, b0: int, pattern: dict) -> None:
+    """Paints pattern[(da, db)] at the texels lying in cell (a0 + da, b0 + db) of the face's plane."""
+    fa, fb = np.floor(a + 1e-6).astype(int), np.floor(b + 1e-6).astype(int)
+    for (da, db), colour in pattern.items():
+        img[(fa == a0 + da) & (fb == b0 + db), :3] = colour
+
+
+def rivet_pattern(ramp=BRASS) -> dict:
+    return {(0, 0): ramp(ramp.top), (1, 0): ramp(ramp.key), (0, 1): ramp(ramp.key - 1), (1, 1): ramp(1)}
+
+
+def bolt_pattern(ramp=STEEL) -> dict:
+    tones = ((2, 3, 1), (3, 4, 1), (1, 1, 0))
+    return {(i, j): ramp(t) for j, row in enumerate(tones) for i, t in enumerate(row)}
+
+
+def screw_pattern(ramp=PEARL) -> dict:
+    return {(0, 0): ramp(0), (1, 0): ramp(0), (0, 1): ramp(1), (1, 1): ramp(0)}
+
+
+def glint_row(t, u, row, seed, row_index: int, tone: int, every: int = 6):
+    """Bright 1-2 texel dashes along one row of a wall: light catching its upper edge."""
+    cell = np.floor_divide(np.floor(u + 1e-6).astype(int), 2)
+    hit = px.hash2(cell, row_index, seed) < 2.0 / every
+    return np.where((row == row_index) & hit, tone, t)
+
+
+def ring_glints(t, a, b, mask, seed, tone, share=0.3):
+    """Bright dashes spread evenly round a turning part's edge: no side of it is lit more."""
+    ang = np.degrees(np.arctan2(-b, a)) % 360
+    cell = np.floor(ang / 15).astype(int)
+    hit = px.hash2(cell, 5, seed) < share
+    return np.where(mask & hit, tone, t)
+
+
+def socket(a, b):
+    """Where the shaft's stepped section lies, about a part's axis: where a shaft keys in."""
+    aa, bb = np.abs(a), np.abs(b)
+    return (aa < 4) & (bb < 4) & ~((aa > 3) & (bb > 3))
+
+
+# --- painters: Kinetic -----------------------------------------------------------------------
+
+
+@spatial
+def enamel_wall(face, w, h, where, seed, ramp, frame, y0, y1, corner=None, shaded_top=True, decorate=None, streak=True):
+    """A casing wall in glossy enamel: tiles a tone apart, a seam under whatever stands on it, a lit
+    upper edge with glints, a highlight streak down wide walls, a dark foot; brass trim on the
+    stepped corners (those beyond `corner`, x and z from the axis)."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    k = ramp.key
+    t = k + px.tiles(u, hh, seed, tw=4, th=2, p=0.35, up=0.35)
+    lit = 1 if shaded_top else 0
+    if shaded_top:
+        t = np.where(row == 0, 0, t)
+    t = np.where(row == lit, k + 1, t)
+    t = glint_row(t, u, row, seed, lit, ramp.top)
+    t = np.where(row == lit + 1, np.minimum(t, k), t)
+    t = np.where(row == n - 1, 0, t)
+    t = np.where(row == n - 2, np.minimum(t, k - 1), t)
+    ur = np.floor(u - u.min() + 1e-6).astype(int)
+    if streak and w >= 10 and n >= 8:
+        # The glossy streak: two texels wide, brightest near the top, ending well above the foot.
+        s0 = max(2, w // 5)
+        on = (ur >= s0) & (ur <= s0 + 1) & (row > lit + 1) & (row < n * 0.6)
+        t = np.where(on, k + 1, t)
+        t = np.where(on & (ur == s0) & (row < n * 0.35), ramp.top, t)
+    img = px.image(ramp, t)
+    if corner is not None:
+        trim = (np.abs(a) > corner[0] - 1e-6) & (np.abs(b) > corner[1] - 1e-6)
+        if trim.any():
+            bt = np.where(np.floor(hh + 1e-6).astype(int) % 4 == 0, 2, 3)
+            bt = np.where(row <= lit, 4, np.where(row >= n - 1, 0, bt))
+            bt = np.where(shaded_top & (row == 0), 1, bt)
+            img[trim, :3] = BRASS.map(bt)[trim]
+    if decorate is not None:
+        decorate(img, face, w, h)
     return img
 
 
-@seeded
-def rod(face, w, h, seed):
-    """A steel shaft; one side carries a bronze inlay so its turning is easy to see."""
-    img = p.surface(w, h, p.STEEL, seed)
-    img = p.bevel(img, 0.20, 0.32)
+@spatial
+def enamel_top(face, w, h, where, seed, ramp, outline, rivets=(), shade=None):
+    """The top of an enamel part: lit along its outer edge with glints, a dark lip where something
+    stands on it, brass rivets. `shade` (a mask function of a and b) darkens where something
+    overhangs it."""
+    e, rim, a, _, b = outline.at(where)
+    k = ramp.key
+    t = k + px.tiles(a, b, seed, tw=4, th=3, p=0.35, up=0.35)
+    t = np.where(e == 0, k + 1, np.where(e == 1, np.minimum(t, k), t))
+    edge_glint = (e == 0) & (px.hash2(np.floor(a).astype(int) // 2, np.floor(b).astype(int) // 2, seed) < 0.3)
+    t = np.where(edge_glint, ramp.top, t)
+    t = np.where(rim == 0, 0, np.where(rim == 1, np.minimum(t, k - 1), t))
+    if shade is not None:
+        t = np.where(shade(a, b), np.minimum(t, k - 1), t)
+    img = px.image(ramp, t)
+    for ra, rb in rivets:
+        stamp(img, a, b, ra, rb, rivet_pattern())
+    return img
+
+
+@spatial
+def plinth_top(face, w, h, where, seed, outline, bolts=()):
+    """A dark steel plinth seen from above: brushed tiles, a lit edge, hex bolts."""
+    e, _, a, _, b = outline.at(where)
+    t = 1 + px.tiles(a, b, seed, tw=3, th=2, p=0.4, up=0.3)
+    t = np.where(e == 0, 2, np.where(e == 1, 1, t))
+    t = np.where((e == 0) & (a + b < 0.5), 3, t)
+    img = px.image(STEEL, t)
+    for ba, bb in bolts:
+        stamp(img, a, b, ba, bb, bolt_pattern())
+    return img
+
+
+@spatial
+def steel_wall(face, w, h, where, seed, frame, y0, y1, dark=True):
+    """A steel band's side: a lit upper lip, brushed tiles, a dark foot."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    base = 1 if dark else 2
+    t = base + px.tiles(u, hh, seed, tw=3, th=2, p=0.4, up=0.4)
+    t = np.where(row == 0, base + 2, np.where(row == n - 1, 0, t))
+    return px.image(STEEL, t)
+
+
+@spatial
+def brass_wall(face, w, h, where, seed, frame, y0, y1, tone=2):
+    """The side of a brass part: a lit upper edge, columns a tone apart (polished, not flat), a dark
+    foot. `tone` sets how bright it is: 2 for walls that face the light, 1 for walls in the gaps."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    t = tone + px.tiles(u, np.zeros_like(u), seed, tw=2, th=4, p=0.5, up=0.5)
+    if n >= 2:
+        t = np.where(row == n - 1, 0, t)
+    if n >= 4:
+        t = np.where(row == n - 2, np.minimum(t, tone), t)
+    t = np.where(row == 0, min(4, tone + 2), t)
+    return px.image(BRASS, np.clip(t, 0, 4))
+
+
+@spatial
+def brass_face(face, w, h, where, seed, outline, lit=False, rivets=(), lip=1):
+    """The flat face of a brass part: a bright outer edge, polished tiles, a dark lip round whatever
+    stands on it. Turning parts get glints spread all round their edge; still (`lit`) ones are lit
+    on their upper left and shadowed on their lower right."""
+    e, rim, a, _, b = outline.at(where)
+    t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.45, up=0.35)
+    t = np.where(e == 0, 3, t)
+    if lit:
+        t = np.where((e == 0) & (a + b < 0.5), 4, t)
+        t = np.where((e == 0) & (a + b > 0.5), 2, t)
+    else:
+        t = ring_glints(t, a, b, e == 0, seed, 4, share=0.55)
+    t = np.where(rim == 0, lip, np.where(rim == 1, np.minimum(t, 2), t))
+    img = px.image(BRASS, t)
+    for ra, rb in rivets:
+        stamp(img, a, b, ra, rb, rivet_pattern(STEEL))
+    return img
+
+
+@spatial
+def socket_face(face, w, h, where, seed, outline):
+    """A coupling's face: polished brass round the end of the steel shaft it holds."""
+    e, _, a, _, b = outline.at(where)
+    t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.4, up=0.35)
+    t = ring_glints(t, a, b, e == 0, seed, 4, share=0.55)
+    end = socket(a, b)
+    lip = socket(a * 0.8, b * 0.8) & ~end
+    t = np.where(lip, 1, t)
+    img = px.image(BRASS, t)
+    aa, bb = np.abs(a), np.abs(b)
+    st = np.where((aa > 3) | (bb > 3), 1, np.where((aa > 2) | (bb > 2), 3, 2))
+    st = np.where((aa < 1) & (bb < 1), 0, st)
+    img[end, :3] = STEEL.map(st)[end]
+    return img
+
+
+@painter
+def tooth(face, w, h, seed, kind):
+    """A gear tooth's face: a lit top, a mid end, dark flanks, darkest underneath."""
+    if kind == "top":
+        t = np.full((h, w), 3)
+        t[0, :], t[:, 0] = 4, 4
+        t[-1, :], t[:, -1] = 2, 2
+    elif kind == "end":
+        t = np.full((h, w), 2)
+        t[0, :] = 4
+        t[-1, :] = 0
+        if h >= 4:
+            t[1, :] = 3
+    elif kind == "bar_top":
+        # Two teeth end to end, the second turned half round: each lit along the same side as it turns.
+        t = np.full((h, w), 3)
+        half = w // 2
+        t[0, half:], t[-1, half:] = 4, 2
+        t[0, :half], t[-1, :half] = 2, 4
+        t[:, 0], t[:, -1] = 2, 2
+    elif kind == "flank":
+        t = np.full((h, w), 1)
+        t[0, :] = 2
+        t[-1, :] = 0
+    else:
+        t = np.full((h, w), 0)
+    return px.image(BRASS, t)
+
+
+def tooth_paint() -> dict:
+    flank = tooth(kind="flank")
+    return {"top": tooth(kind="top"), "right": tooth(kind="end"), "front": flank, "back": flank, "bottom": tooth(kind="bottom")}
+
+
+def tooth_bar_paint() -> dict:
+    """Two opposite teeth in one bar: a tooth's faces at both ends."""
+    end, flank = tooth(kind="end"), tooth(kind="flank")
+    return {"top": tooth(kind="bar_top"), "bottom": tooth(kind="bottom"), "left": end, "right": end, "front": flank, "back": flank}
+
+
+@spatial
+def recess_face(face, w, h, where, seed, outline):
+    """A dark recess seen from above: graphite, darkest in the shadow of the rim round it."""
+    e, _, a, _, b = outline.at(where)
+    t = 1 + px.tiles(a, b, seed, tw=2, th=2, p=0.3, up=0.5)
+    t = np.where(e <= 0, 0, t)
+    return px.image(GRAPHITE, t)
+
+
+@spatial
+def graphite_wall(face, w, h, where, seed, frame, y0, y1):
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    t = 1 + px.tiles(u, hh, seed, tw=2, th=2, p=0.4)
+    t = np.where(row == 0, 2, np.where(row == n - 1, 0, t))
+    return px.image(GRAPHITE, t)
+
+
+@painter
+def spoke_paint(face, w, h, seed, ramp=STEEL):
+    """A chunky spoke: its top lit with a bright edge, its sides darker, a dark foot."""
+    if face in ("top", "bottom"):
+        t = np.full((h, w), 2)
+        t[0, :], t[:, 0] = 3, 3
+        t[-1, :], t[:, -1] = 1, 1
+    else:
+        t = np.full((h, w), 1)
+        t[0, :] = 3
+        t[-1, :] = 0
+    return px.image(ramp, t)
+
+
+@spatial
+def shaft_wall(face, w, h, where, seed, frame, half=4, shadows=()):
+    """One side of the stepped steel shaft: brushed in streaks along its length, dark steps at its
+    corners, and down one face the highlight streak that shows it turning. `shadows` are (row,
+    tone): lines where parts meet it."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    col = np.floor(u + 1e-6).astype(int)
+    y = np.floor(hh + 1e-6).astype(int)
+    seg = np.floor_divide(y + (px.hash2(col, 7, seed) * 14).astype(int), 14)
+    v = px.hash2(col, seg, seed)
+    t = np.where(v < 0.3, 0, np.where(v < 0.85, 1, 2))
+    on_x = a > half - 0.01
+    t = np.where(on_x & (np.abs(b) < 1), 4, np.where(on_x & (np.abs(b) < 2), 3, t))
+    t = np.where(on_x & (np.abs(b) >= 2), np.maximum(t, 2), t)
+    chamfer = (np.abs(a) > half - 1.01) & (np.abs(b) > half - 1.01)
+    t = np.where(chamfer, 0, t)
+    for row, tone in shadows:
+        t = np.where(y == row, np.minimum(t, tone), t)
+    return px.image(STEEL, t)
+
+
+@spatial
+def bar_end(face, w, h, where, seed, frame):
+    """The end of the shaft: steel, its rim bright, the dark socket of its key in the middle."""
+    a, _, b = frame.local(where)
+    t = np.full(a.shape, 1)
+    t = np.where((np.abs(a) > 3) | (np.abs(b) > 3), 2, t)
+    t = np.where((np.abs(a) < 2) & (np.abs(b) < 2), 0, t)
+    t = np.where((np.abs(a) < 1) & (np.abs(b) < 1), 1, t)
+    return px.image(STEEL, t)
+
+
+@spatial
+def coil_wall(face, w, h, where, seed, frame, y0, y1, slots=4):
+    """Copper windings: turns of wire alternating light and dark, a glint here and there, the dark
+    slots of the armature (which show it turning), and a steel band at each end."""
+    a, hh, b = frame.local(where)
+    ang = np.degrees(np.arctan2(-b, a)) % 360
+    y = np.floor(hh + 1e-6).astype(int)
+    t = np.where(y % 2 == 0, 3, 2)
+    cell = np.floor(ang / 7.5).astype(int)
+    t = np.where((t == 3) & (px.hash2(cell, y, seed) < 0.3), 4, t)
+    t = np.where((t == 2) & (px.hash2(cell, y, seed + 1) < 0.25), 1, t)
+    pitch = 360 / slots
+    off = np.abs(((ang - pitch / 2) % pitch) - pitch / 2)
+    t = np.where(off < 5, 0, np.where(off < 9, 1, t))
+    img = px.image(COPPER, t)
+    img[y == int(round(y1)) - 1, :3] = STEEL(2)
+    img[y == int(round(y0)), :3] = STEEL(1)
+    return img
+
+
+@spatial
+def dial_face(face, w, h, where, seed, frame, radius, levels=GAUGE_LEVELS, danger=10):
+    """A pressure gauge's ivory face: a tick for every reading (longer every other one, red at the
+    top of the scale), shadowed under the bezel on its upper left and lit on its lower right, a
+    gleam on its glass. No numbers."""
+    a, _, b = frame.local(where)
+    x, y = a, -b
+    r = np.hypot(x, y)
+    t = np.full(r.shape, 2)
+    t = np.where((r >= radius - 1) & (y - x > 1), 1, t)
+    t = np.where((r >= radius - 1) & (y - x < -3), 3, t)
+    gleam = (r > radius - 4.5) & (r < radius - 2.5) & (y - x > radius * 0.75)
+    t = np.where(gleam, 3, t)
+    img = px.image(IVORY, t)
+    for k in range(levels + 1):
+        ang = math.radians(225.0 - GAUGE_SWEEP * k / levels)
+        ink = RED(2) if k >= danger else GRAPHITE(0)
+        reach = (radius - 1.5, radius - 2.5) if k % 2 == 0 else (radius - 1.5,)
+        for rr in reach:
+            stamp(img, x, y, int(math.floor(rr * math.cos(ang))), int(math.floor(rr * math.sin(ang))), {(0, 0): ink})
+    return img
+
+
+@painter
+def needle_paint(face, w, h, seed, part="pointer"):
+    """The gauge's needle: red enamel, its tip brightest; a brass cap over its pivot."""
+    if part == "cap":
+        t = np.full((h, w), 3)
+        t[0, :], t[:, 0] = 4, 4
+        t[-1, :], t[:, -1] = 1, 1
+        return px.image(BRASS, t)
+    t = np.full((h, w), 3 if face == "front" else 1)
+    if face == "front" and h >= 4:
+        t[0, :] = 4
+        t[-2:, :] = 2
+    return px.image(RED, t)
+
+
+@painter
+def lamp_glass(face, w, h, seed, ramp=TEAL):
+    """An indicator lamp's glass: a bright core, a darker rim."""
+    t = np.full((h, w), ramp.key)
+    if face in ("front", "back", "top"):
+        t[:, :] = ramp.key + 1
+        t[0, 0] = ramp.top
+        t[-1, :], t[:, -1] = ramp.key - 1, ramp.key - 1
+    return px.image(ramp, t)
+
+
+@painter
+def plain(face, w, h, seed, ramp, tone=None, light=1, dark=1):
+    """A small part in one material: raised, lit along its top and left, shadowed below and right."""
+    k = ramp.key if tone is None else tone
+    t = k + px.tiles(*px.grid(w, h), seed, tw=2, th=2, p=0.3)
+    if h >= 2:
+        t[0, :] = k + light
+        t[-1, :] = k - dark
+    if w >= 3:
+        t[:, 0] = np.maximum(t[:, 0], k)
+    return px.image(ramp, np.clip(t, 0, ramp.top))
+
+
+@painter
+def foot_paint(face, w, h, seed):
+    """A brass foot: a lit cap with a bolt through it, dark at its base."""
+    if face == "bottom":
+        return px.image(BRASS, np.full((h, w), 1))
+    if face == "top":
+        t = np.full((h, w), 3)
+        t[0, :], t[:, 0] = 4, 4
+        t[-1, :], t[:, -1] = 2, 2
+        img = px.image(BRASS, t)
+        img[h // 2, w // 2, :3] = BRASS(0)
+        return img
+    t = np.full((h, w), 2)
+    t[0, :] = 4
+    t[-1, :] = 0
+    t[1:-1, 0] = 3
+    return px.image(BRASS, t)
+
+
+@painter
+def plate(face, w, h, seed, ramp=BRASS):
+    """A riveted plate: a raised rim, a rivet at each end."""
+    t = np.full((h, w), ramp.key) + px.tiles(*px.grid(w, h), seed, tw=3, th=2, p=0.3)
+    img = px.image(ramp, np.clip(t, 0, ramp.top))
+    if w >= 3 and h >= 3:
+        px.raised(img, ramp, 0, 0, w - 1, h - 1)
+    if w >= 8 and h >= 4:
+        px.rivet(img, 1, h // 2 - 1, STEEL)
+        px.rivet(img, w - 3, h // 2 - 1, STEEL)
+    return img
+
+
+# --- painters: Circuitry ---------------------------------------------------------------------
+
+
+@spatial
+def pearl_wall(face, w, h, where, seed, frame, y0, y1, seams=(), screws=()):
+    """White steel: clean panels a tone apart, crisp lit edges, seams, recessed screws."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    ur = np.floor(u - u.min() + 1e-6).astype(int)
+    t = 2 + px.tiles(u, hh, seed, tw=3, th=4, p=0.55, up=0.25)
+    t = np.where(ur == 0, 4, np.where(ur == 1, np.maximum(t, 3), np.where(ur == ur.max(), np.minimum(t, 0), t)))
+    t = np.where(row == 0, 4, np.where(row == n - 1, 0, np.where(row == n - 2, np.minimum(t, 1), t)))
+    for s in seams:
+        t = np.where(row == s, 0, np.where(row == s + 1, 3, t))
+    img = px.image(PEARL, t)
+    if w >= 4:
+        cols = (ur == w // 2 - 1) | (ur == w // 2)
+        for s in screws:
+            img[(row == s) & cols, :3] = PEARL(0)
+            img[(row == s + 1) & cols, :3] = PEARL(1)
+    return img
+
+
+@spatial
+def pearl_top(face, w, h, where, seed, outline, screws=()):
+    e, rim, a, _, b = outline.at(where)
+    t = 2 + px.tiles(a, b, seed, tw=3, th=3, p=0.4, up=0.45)
+    t = np.where(e == 0, 4, np.where(e == 1, np.maximum(t, 3), t))
+    t = np.where(rim == 0, 0, np.where(rim == 1, np.minimum(t, 1), t))
+    img = px.image(PEARL, t)
+    for sa, sb in screws:
+        stamp(img, a, b, sa, sb, screw_pattern())
+    return img
+
+
+@spatial
+def frame_wall(face, w, h, where, seed, frame, y0, y1, strip=None, top_tone=4):
+    """A graphite frame's side: a lit upper lip, tiles, a charcoal foot; `strip` puts a violet
+    indicator strip (from, to) along its front."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    t = 2 + px.tiles(u, hh, seed, tw=3, th=2, p=0.35)
+    t = np.where(row == 0, top_tone if n > 1 else 3, np.where(row == n - 1, 0, t))
+    img = px.image(FRAME, t)
+    if strip is not None and face == "front":
+        x0, x1 = strip
+        on = (u >= x0) & (u < x1) & (row < n - 1)
+        img[on, :3] = VIOLET(1)
+        img[on & (row == 0), :3] = VIOLET(3)
+        img[on & (np.floor(u + 1e-6) == x1 - 1), :3] = VIOLET(0)
+    return img
+
+
+@spatial
+def frame_top(face, w, h, where, seed, outline, lip_tone=1):
+    """A graphite ledge seen from above: lit at its edge, a dark lip where something stands on it."""
+    e, rim, a, _, b = outline.at(where)
+    t = 2 + px.tiles(a, b, seed, tw=3, th=2, p=0.35)
+    t = np.where(e == 0, 4, np.where(e == 1, 3, t))
+    t = np.where(rim == 0, lip_tone, t)
+    return px.image(FRAME, t)
+
+
+@spatial
+def core_wall(face, w, h, where, seed, frame, window=(6, 22), cells=((-6, -1), (1, 6))):
+    """The battery's walls between its white pillars: graphite round a window of deep teal, with a
+    teal inner frame round each cell's slot. Lit cells stand in the slots; an empty one is dark
+    glass with a streak of reflection."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    y = np.floor(hh + 1e-6).astype(int)
+    ui = np.floor(u + 1e-6).astype(int)
+    t = 2 + px.tiles(u, hh, seed, tw=3, th=2, p=0.35)
+    img = px.image(FRAME, t)
+    lo, hi = window
+    in_window = (y >= lo) & (y < hi) & (ui >= -7) & (ui < 7)
+    img[in_window, :3] = DEEP_TEAL(3)
+    in_slot = np.zeros(ui.shape, dtype=bool)
+    for c0, c1 in cells:
+        slot = (y >= lo) & (y < hi) & (ui >= c0) & (ui < c1)
+        in_slot |= slot
+        img[slot, :3] = DEEP_TEAL(0)
+        img[slot & (ui == c0 + 1) & ((y - lo) % 5 != 4), :3] = DEEP_TEAL(1)
+        img[slot & (ui == c1 - 1), :3] = FRAME(0)
+    img[in_window & ~in_slot & (ui == -7), :3] = DEEP_TEAL(4)
+    img[in_window & ~in_slot & (y == hi - 1), :3] = DEEP_TEAL(4)
+    img[in_window & ~in_slot & (y == lo), :3] = DEEP_TEAL(1)
+    return img
+
+
+@painter
+def bar_paint(face, w, h, seed, kind="bottom", screen=False):
+    """A frame bar across the battery's window. The top one is a deep teal panel (with a violet
+    screen let into it on the narrow sides); the bottom one graphite. Lit above, a charcoal shadow
+    below."""
+    ramp = DEEP_TEAL if kind == "top" else FRAME
+    base = 1 if kind == "top" else 2
+    t = base + px.tiles(*px.grid(w, h), seed, tw=3, th=2, p=0.35)
     if face == "front":
-        mid = w // 2
-        img[:, mid - 1 : mid + 1] = p.bevel(p.surface(2, h, p.BRONZE, seed + 1), 0.1, 0.1)
+        t[0, :] = 3 if kind == "top" else 4
+        t[-1, :] = 0
+        if w >= 4:
+            t[:, 0] = np.maximum(t[:, 0], base + 1)
+            t[:, -1] = 0
+    elif face == "top":
+        t[:, :] = 3
+        t[0, :] = 2
+    else:
+        t[:, :] = 0
+    img = px.image(ramp, np.clip(t, 0, 4))
+    if screen and face == "front" and w >= 8:
+        c = w // 2
+        px.rect(img, VIOLET, 1, c - 2, 0, c + 1, h - 1)
+        px.rect(img, VIOLET, 3, c - 2, 0, c - 1, 0)
+        px.put(img, VIOLET, 0, c + 1, h - 1)
     return img
 
 
-@seeded
-def coupling(face, w, h, seed):
-    """Bronze collar where shafts meet: a groove round its middle, bolt heads on its faces."""
-    img = p.surface(w, h, p.BRONZE, seed)
-    img = p.bevel(img, 0.20, 0.35)
-    if face in ("top", "bottom"):
-        img = p.inset(img, w // 2 - 3, h // 2 - 3, w // 2 + 2, h // 2 + 2, depth=0.35, fill=-0.15)
-        img[h // 2 - 2 : h // 2 + 2, w // 2 - 2 : w // 2 + 2] = p.surface(4, 4, p.STEEL, seed + 2)
-        img = p.rivet(img, 1, 1, p.BRASS_DARK)
-        img = p.rivet(img, w - 3, h - 3, p.BRASS_DARK)
-    elif h >= 3:
-        img[h // 2] = p.shade(img[h // 2 : h // 2 + 1], -0.25)[0]
-    return img
+@painter
+def cell_paint(face, w, h, seed):
+    """A lit cell: saturated emerald glass, darker at its edges, a pale hot core up its middle."""
+    if face in ("front", "back"):
+        cols = [1, 2, 3, 2, 0] if w == 5 else ([1] + [2] * max(0, w - 2) + [0])[:w]
+        t = np.tile(np.array(cols)[None, :], (h, 1))
+        if w == 5:
+            t[0, 2] = 4
+    elif face == "top":
+        t = np.full((h, w), 3)
+        t[:, 0] = 2
+    elif face == "bottom":
+        t = np.full((h, w), 0)
+    else:
+        t = np.full((h, w), 1)
+        t[:, 0] = 2
+    return px.image(EMERALD, t)
 
 
-@seeded
-def cog_disc(face, w, h, seed):
-    img = p.surface(w, h, p.BRONZE, seed)
-    img = p.patina(img, seed + 5, coverage=0.30)
-    if face in ("top", "bottom"):
-        img = p.inset(img, 3, 3, w - 4, h - 4, depth=0.20, fill=-0.05)
-    return p.bevel(img, 0.15, 0.30)
+@spatial
+def gem_paint(face, w, h, where, seed, frame):
+    """The crown's core: a cross of white-hot light glowing out to darker green corners."""
+    a, _, b = frame.local(where)
+    if face == "top":
+        m = np.maximum(np.abs(a), np.abs(b))
+        cross = (np.abs(a) < 1) | (np.abs(b) < 1)
+        t = np.where(cross & (m < 1), 4, np.where(cross & (m < 3), 3, np.where(m < 2, 2, 1)))
+        t = np.where(~cross & (m >= 3), 0, t)
+    else:
+        t = np.full((h, w), 2)
+        t[0, :] = 3
+        t[-1, :] = 1
+    return px.image(EMERALD, t)
 
 
-@seeded
-def cog_tooth(face, w, h, seed):
-    img = p.surface(w, h, p.BRONZE, seed)
-    img = p.bevel(img, 0.25, 0.30)
-    if face in ("front", "back", "top", "bottom") and w > 12:
-        # Brighter, worn tips at both ends of the bar: the parts that mesh.
-        img[:, :3] = p.shade(img[:, :3], 0.18)
-        img[:, -3:] = p.shade(img[:, -3:], 0.18)
-    return img
-
-
-@seeded
-def hub(face, w, h, seed):
-    img = p.surface(w, h, p.IRON, seed)
-    img = p.bevel(img, 0.18, 0.30)
-    if face in ("top", "bottom") and w >= 8:
-        img = p.rivet_corners(img, 2, p.BRONZE)
-    return img
-
-
-@seeded
-def casing_side(face, w, h, seed, glow=True):
-    """The motor body: dark plates, a bronze strap, and slots showing the bright core."""
-    img = p.surface(w, h, p.CASING, seed)
-    img = p.inset(img, 2, 2, w - 3, h - 3, depth=0.18, fill=-0.04)
-    if glow and w >= 14 and h >= 12:
-        gap = 3
-        slot_w = 2
-        count = 4
-        total = count * slot_w + (count - 1) * gap
-        x = (w - total) // 2
-        rects = []
-        for i in range(count):
-            rects.append((x + i * (slot_w + gap), 5, x + i * (slot_w + gap) + slot_w - 1, h - 6))
-        img = p.glow_slots(img, rects, seed + 9)
-    img = p.rivet_corners(img, 3, p.BRONZE)
-    return p.rim(img, 0.4)
-
-
-@seeded
-def plate(face, w, h, seed, material=p.IRON, rivets=True):
-    img = p.surface(w, h, material, seed)
-    img = p.bevel(img, 0.18, 0.32)
-    if rivets and face in ("top", "bottom") and w >= 10 and h >= 10:
-        img = p.rivet_corners(img, 2, p.BRONZE)
-    return img
-
-
-@seeded
-def pillar(face, w, h, seed):
-    img = p.surface(w, h, p.BRONZE, seed)
-    img = p.patina(img, seed + 1, coverage=0.25)
-    img = p.bevel(img, 0.22, 0.32)
-    for y in range(3, h - 2, 6):
-        img = p.rivet(img, max(0, w // 2 - 1), y, p.BRASS_DARK)
-    return img
-
-
-@seeded
-def coil(face, w, h, seed):
-    """Copper windings: tight horizontal turns with dark gaps."""
-    img = p.surface(w, h, p.COPPER, seed)
-    for y in range(h):
-        if y % 2 == 1:
-            img[y] = p.shade(img[y : y + 1], -0.30)[0]
+@painter
+def amber_cap(face, w, h, seed):
+    """A solid amber corner cap, lit on its top and left, with a dark inset in each face."""
+    t = np.full((h, w), 2)
+    t[0, :] = 3
+    t[:, 0] = np.maximum(t[:, 0], 3)
+    t[-1, :] = 1
+    t[:, -1] = np.minimum(t[:, -1], 1)
+    if face == "top":
+        t[0, :], t[:, 0] = 4, 4
+    img = px.image(AMBER, t)
+    if w >= 4 and h >= 3:
+        cx = w // 2 - 1
+        if face == "top":
+            px.rect(img, FRAME, 0, cx, h // 2 - 1, cx + 1, h // 2)
+            px.put(img, AMBER, 4, cx + 2, h // 2)
+            px.put(img, AMBER, 4, cx, h // 2 + 1)
         else:
-            img[y] = p.shade(img[y : y + 1], 0.08)[0]
-    img = p.bevel(img, 0.10, 0.25)
+            px.rect(img, FRAME, 0, cx, 1, cx + 1, 1)
     return img
 
 
-@seeded
-def strap(face, w, h, seed):
-    img = p.surface(w, h, p.IRON, seed)
-    img = p.bevel(img, 0.2, 0.35)
-    for y in range(2, h - 1, 5):
-        img = p.rivet(img, max(0, w // 2 - 1), y, p.STEEL)
-    return img
+# --- the Kinetic parts -----------------------------------------------------------------------
+
+SHAFT = sh.rounded(8, 8, (1,))
+"""The shaft's section: eight texels across, its corners stepped."""
+
+TEETH = tooth_paint()
+TOOTH_BARS = tooth_bar_paint()
 
 
-@seeded
-def glow(face, w, h, seed):
-    img = p.surface(w, h, p.GLOW, seed)
-    return p.bevel(img, 0.25, 0.15)
+def around(d: int, inner: np.ndarray) -> np.ndarray:
+    """A pixel circle d across with `inner` cut out of its middle."""
+    m = sh.disc(d)
+    o = (d - inner.shape[0]) // 2
+    m[o : o + inner.shape[0], o : o + inner.shape[1]] &= ~inner
+    return m
 
 
-@seeded
-def battery_side(face, w, h, seed):
-    """A window onto stacked cells, framed in dark steel."""
-    img = p.surface(w, h, p.CASING, seed)
-    img = p.bevel(img, 0.14, 0.30)
-    x0, x1 = 5, w - 6
-    y0, y1 = 5, h - 6
-    img = p.inset(img, x0 - 1, y0 - 1, x1 + 1, y1 + 1, depth=0.4, fill=0.0)
-    cells = p.surface(x1 - x0 + 1, y1 - y0 + 1, p.GLOW, seed + 3)
-    cells = p.shade(cells, -0.35)
-    for cy in range(0, cells.shape[0], 5):
-        cells[cy] = p.shade(cells[cy : cy + 1], -0.55)[0]
-    img[y0 : y1 + 1, x0 : x1 + 1] = cells
-    img = p.rivet_corners(img, 1, p.BRONZE)
-    return p.rim(img, 0.4)
+def hole_of(d: int, inner: np.ndarray) -> np.ndarray:
+    """`inner` in the middle of a d x d mask: where something stands on, or goes through, a part."""
+    m = np.zeros((d, d), dtype=bool)
+    o = (d - inner.shape[0]) // 2
+    m[o : o + inner.shape[0], o : o + inner.shape[1]] = inner
+    return m
 
 
-@seeded
-def timber(face, w, h, seed):
-    vertical = face in ("left", "right", "front", "back") and h > w
-    img = p.wood_planks(w, h, seed, plank=max(3, min(w, h) // 2 + 1), vertical=vertical)
-    return p.bevel(img, 0.12, 0.25)
+def shaft_parts(y0: float = -16, y1: float = 16, shadows=(), caps=True, name="Shaft") -> list[Box]:
+    """The stepped steel shaft along the rotor's axis, from y0 to y1 (rotor space)."""
+    end = bar_end(ROTOR)
+    return sh.slab(name, SHAFT, y0, y1, {"top": end, "bottom": end, "*": shaft_wall(ROTOR, shadows=shadows)}, top=caps, bottom=caps)
 
 
-# --- shared parts ----------------------------------------------------------------------------
+def bearing_parts(name: str, y: float, d: int = 14, thick: int = 4) -> list[Box]:
+    """A brass bearing collar on the shaft at y (rotor space), stepped: a graphite lip on each side
+    of it where the shaft goes in."""
+    ring = around(d, SHAFT)
+    lip = around(10, SHAFT)
+    y0, y1 = y - thick / 2, y + thick / 2
+    face = brass_face(Outline(ring, ROTOR, hole=hole_of(d, sh.disc(10))))
+    lip_face = plain(GRAPHITE, tone=3, light=1, dark=1)
+    lip_wall = graphite_wall(ROTOR, 0, 1)
+    return [
+        *sh.slab(f"{name}_Ring", ring, y0, y1, {"top": face, "bottom": face, "*": brass_wall(ROTOR, y0, y1, tone=2)}),
+        *sh.slab(f"{name}_Lip_Top", lip, y1, y1 + 1, {"top": lip_face, "*": lip_wall}, bottom=False),
+        *sh.slab(f"{name}_Lip_Bottom", lip, y0 - 1, y0, {"bottom": lip_face, "*": lip_wall}, top=False),
+    ]
 
 
-def shaft_parts(length_top: float = 16, length_bottom: float = 16, top_coupling=True, bottom_coupling=True) -> list[Box]:
-    """A turning shaft along +Y through the rotor's pivot, with couplings at its ends."""
-    parts = []
-    lo = -length_bottom + (3 if bottom_coupling else 0)
-    hi = length_top - (3 if top_coupling else 0)
-    parts.append(Box("Shaft", pos=(0, (lo + hi) / 2, 0), size=(6, int(hi - lo), 6), paint=rod(), faces=SIDES))
-    if top_coupling:
-        parts.append(Box("Coupling_Top", pos=(0, length_top - 1.5, 0), size=(10, 3, 10), paint=coupling()))
-    if bottom_coupling:
-        parts.append(Box("Coupling_Bottom", pos=(0, -length_bottom + 1.5, 0), size=(10, 3, 10), paint=coupling()))
-    return parts
-
-
-def rotor(*children: Box) -> Node:
+def rotor(*children: Node) -> Node:
     """The node every Infinite spin animation turns: it must be named Rotor and sit on the axis."""
     return Node(anim.ROTOR, pos=(0, 16, 0), children=list(children))
 
 
-def octagon(name: str, y: float, width: int, height: int, painter, painter45=None) -> list[Box]:
+# How far a part stands proud of another's face that would otherwise lie in the same plane: the game
+# would draw both at one depth, and they would flicker.
+PROUD = 0.1
+# Brass seen from underneath, where a part overhangs.
+UNDERSIDE = plain(BRASS, tone=1, light=0, dark=0)
+
+COG_TEETH = 10
+COG_RIM, COG_HOLE, COG_HUB = 24, 18, 12
+
+
+def cog_parts() -> list[Box]:
+    """A cogwheel round the shaft: ten chunky stepped teeth on a thick brass rim, a dark recess
+    crossed by four steel spokes, a brass hub standing proud of it.
+
+    The teeth reach a texel past the block's edge, into the gaps of the next cogwheel's, and end
+    well short of its rim; each narrows at its tip, so neighbours turned half a tooth apart (as
+    KineticAnimation turns them) never touch as they turn.
+    """
+    rim = sh.ring(COG_RIM, COG_HOLE)
+    rim_face = brass_face(Outline(rim, ROTOR, hole=~sh.disc(COG_RIM) | hole_of(COG_RIM, sh.disc(COG_HOLE))), lip=0)
+    hub = around(COG_HUB, SHAFT)
+    hub_face = brass_face(Outline(hub, ROTOR, hole=hole_of(COG_HUB, SHAFT)), lip=1)
+    web = around(COG_HOLE, sh.disc(COG_HUB))
+    web_face = recess_face(Outline(web, ROTOR, hole=hole_of(COG_HOLE, sh.disc(COG_HUB))))
+    spoke = spoke_paint()
     return [
-        Box(f"{name}_A", pos=(0, y, 0), size=(width, height, width), paint=painter),
-        Box(f"{name}_B", pos=(0, y, 0), size=(width, height, width), rot=quat("y", 45), paint=painter45 or painter),
+        *shaft_parts(shadows=((5, 1), (-6, 0))),
+        *sh.slab("Hub", hub, -5, 5, {"top": hub_face, "bottom": hub_face, "*": brass_wall(ROTOR, -5, 5, tone=2)}),
+        *sh.slab("Web", web, -1, 1, {"top": web_face, "bottom": web_face, "*": graphite_wall(ROTOR, -1, 1)}),
+        Box("Spoke_X", size=(COG_HOLE, 4, 4), paint=spoke, faces=("front", "back", "top", "bottom")),
+        Box("Spoke_Z", size=(4, 4, COG_HOLE), paint=spoke, faces=("left", "right", "top", "bottom")),
+        *sh.slab("Rim", rim, -4, 4, {"top": rim_face, "bottom": rim_face, "*": brass_wall(ROTOR, -4, 4, tone=1)}),
+        *sh.teeth("Tooth", COG_TEETH, [(11, 14, 6, 8 - 2 * PROUD), (14, 17, 4, 6)], TEETH),
+    ]
+
+
+@spatial
+def gear_face(face, w, h, where, seed, outline, r_hub, phase, rim_w=2, spokes=4):
+    """The face of a small brass gear: a polished rim with glints round its edge and a dark lip,
+    then a dark recess crossed by steel spokes round its hub."""
+    e, _, a, _, b = outline.at(where)
+    t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.4, up=0.35)
+    t = ring_glints(t, a, b, e == 0, seed, 4, share=0.6)
+    t = np.where(e == rim_w - 1, np.minimum(t, 2), t)
+    img = px.image(BRASS, t)
+    r = np.hypot(a, b)
+    recess = (e >= rim_w) & (r > r_hub - 0.01)
+    shade = recess & (e == rim_w)
+    img[recess, :3] = GRAPHITE(1)
+    img[shade, :3] = GRAPHITE(0)
+    if spokes:
+        ang = np.radians(np.degrees(np.arctan2(-b, a)) - phase - 180 / spokes)
+        pitch = 2 * np.pi / spokes
+        off = np.abs(((ang + pitch / 2) % pitch) - pitch / 2) * r
+        on = recess & (off < 0.9)
+        img[on, :3] = STEEL(2)
+        img[on & (off < 0.5) & ~shade, :3] = STEEL(3)
+    return img
+
+
+@spatial
+def hub_face(face, w, h, where, seed, outline):
+    """A gear's hub seen end on: a lit brass ring round the dark socket of its axle."""
+    e, _, a, _, b = outline.at(where)
+    t = np.where(e == 0, 3, 2)
+    t = ring_glints(t, a, b, e == 0, seed, 4, share=0.6)
+    img = px.image(BRASS, t)
+    img[(np.abs(a) < 1) & (np.abs(b) < 1), :3] = GRAPHITE(0)
+    return img
+
+
+def face_gear(name: str, pos, facing: str, teeth: int, plate_d: int, hub_d: int, thick: int = 3, phase: float = 0.0, reach: int = 3, rim_w: int = 2, inset: float = 0.0) -> Node:
+    """A brass gear standing on a casing's face at pos, its face turned to `facing`: a thick plate
+    with chunky teeth round it, its recess and spokes painted on, a hub standing a texel proud.
+    It turns in a node of its own, named `name`.
+
+    Opposite teeth are one bar through the plate, which stands PROUD of them above and below so the
+    two never draw in one plane. `inset` sets the teeth in further: for the smaller of two gears
+    whose teeth pass between each other's. Everything is drawn underneath too, where the gear
+    overhangs the casing's corners."""
+    frame = Frame(pos, sh.FACING[facing])
+    plate = sh.disc(plate_d)
+    hub = sh.disc(hub_d)
+    r = plate_d / 2
+    face = gear_face(Outline(plate, frame), hub_d / 2, phase, rim_w=rim_w)
+    parts = [
+        *sh.slab(f"{name}_Plate", plate, -PROUD, thick + PROUD, {"top": face, "bottom": UNDERSIDE, "*": brass_wall(frame, 0, thick, tone=1)}),
+        *sh.slab(f"{name}_Hub", hub, thick, thick + 1, {"top": hub_face(Outline(hub, frame)), "*": brass_wall(frame, thick, thick + 1, tone=2)}, bottom=False),
+        *sh.bars(f"{name}_Tooth", teeth, r + reach, 2, thick - 2 * inset, TOOTH_BARS, phase, y=thick / 2),
+    ]
+    return sh.standing(name, pos, facing, parts, spin=name)
+
+
+def phase_toward(facing: str, direction) -> float:
+    """The turn about a standing part's own axis that points its first tooth along `direction`."""
+    lx, _, lz = qmatrix(sh.FACING[facing]).T @ np.array(direction, dtype=float)
+    return math.degrees(math.atan2(-lz, lx))
+
+
+def plinth_parts(mask=None, y1: float = 2, bolts=()) -> list[Box]:
+    """The dark steel plate a Kinetic machine stands on, bolted down."""
+    mask = sh.rounded(30, 30, (2, 1)) if mask is None else mask
+    return sh.slab("Plinth", mask, 0, y1, {"top": plinth_top(Outline(mask), bolts=bolts), "bottom": plinth_top(Outline(mask)), "*": steel_wall(MODEL, 0, y1)})
+
+
+def feet_parts(at: float = 13, y0: float = 2, size: int = 3) -> list[Box]:
+    """Brass feet at a casing's corners, bolted through."""
+    paint = foot_paint()
+    return [
+        Box(f"Foot_{i}", pos=(sx * at, y0 + size / 2, sz * at), size=(size, size, size), paint=paint, faces=SIDES + ("top", "bottom"))
+        for i, (sx, sz) in enumerate(CORNERS)
     ]
 
 
 # --- writers ---------------------------------------------------------------------------------
 
 
-def block(out: Path, mod: str, name: str, item_id: str, model: Model, hitbox, icon_rotation=None):
+def spin_poses(turns: dict[str, tuple[str, int]], steps=(1 / 48, 1 / 24, 1 / 16)) -> list[dict]:
+    """Poses partway round an animation's loop, for the seam checks: {node: (axis, turns a loop)}."""
+    return [{name: quat(axis, 360.0 * n * f) for name, (axis, n) in turns.items()} for f in steps]
+
+
+def write_report(name: str, model: Model, ramps, poses=()) -> None:
+    """Prints the model's numbers and stops the build if it breaks an art rule, or if any face would
+    flicker or could be seen through, at rest or in any of `poses` (see Model.seams)."""
+    r = model.report(ramps)
+    flicker, see_through = model.seams(poses)
+    print(
+        f"  {name}: texture {model.texture.shape[1]}x{model.texture.shape[0]}, {len(model.placed)} faces, {r['nodes']} nodes, "
+        f"widest flat {r['widest_flat']} ({r['widest_at']}), off-palette {r['off_palette']}, "
+        f"{len(flicker)} flickering, {len(see_through)} see-through"
+    )
+    problems = []
+    if flicker:
+        problems.append(f"faces that flicker: {flicker[:4]}")
+    if see_through:
+        problems.append(f"faces you can see through: {see_through[:4]}")
+    if r["off_palette"]:
+        problems.append(f"{r['off_palette']} texels off the palette")
+    if r["widest_flat"] > px.FLAT_MAX:
+        problems.append(f"a flat patch {r['widest_flat']} wide at {r['widest_at']}")
+    if r["stretched"]:
+        problems.append(f"stretched texels on {r['stretched'][:4]}")
+    if r["nodes"] > 255:
+        problems.append(f"{r['nodes']} nodes")
+    if problems:
+        raise SystemExit(f"{name} breaks the art rules: " + "; ".join(problems))
+
+
+MODELS: dict[str, tuple[Model, object]] = {}
+
+
+def block(out: Path, mod: str, name: str, item_id: str, model: Model, hitbox, ramps, icon_rotation=None, poses=()):
     model.pack()
+    write_report(item_id, model, ramps, poses)
     model.save(out / f"Common/Blocks/Infinite/{mod}/{name}.blockymodel", out / f"Common/Blocks/Infinite/{mod}/{name}.png")
     save_png(render_icon(model, model_rotation=icon_rotation), out / f"Common/Icons/ItemsGenerated/{item_id}.png")
     write_json(out / f"Server/Item/Block/Hitboxes/Infinite/{item_id}.json", hitbox_json(hitbox))
-    print(f"  {item_id}: texture {model.texture.shape[1]}x{model.texture.shape[0]}")
+    MODELS[item_id] = (model, icon_rotation)
 
 
 def tilt(axis: str, degrees: float) -> np.ndarray:
-    from infinite_art.model import qmatrix
-
     return qmatrix(quat(axis, degrees))
 
 
-# --- the API -----------------------------------------------------------------------------------
+def edit_item(out: Path, item_id: str, change) -> None:
+    """Applies `change` to the block type of an item's definition, in place."""
+    path = out / f"Server/Item/Items/Infinite/{item_id}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    change(data["BlockType"])
+    write_json(path, data)
+
+
+def spin_states(animation: str) -> dict:
+    """The Reverse state of a turning block, playing its own animation backwards."""
+    return {"Reverse": {"CustomModelAnimation": animation.replace(".blockyanim", "_Reverse.blockyanim")}}
+
+
+def gauge_states() -> dict:
+    """A gauged block's states: one per reading, each way it can turn."""
+    states = spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")
+    for k in range(GAUGE_LEVELS + 1):
+        states[f"Gauge_{k}"] = {"CustomModelAnimation": f"Blocks/Infinite/Gauge/Spin_{k}.blockyanim"}
+        states[f"Reverse_Gauge_{k}"] = {"CustomModelAnimation": f"Blocks/Infinite/Gauge/Spin_Reverse_{k}.blockyanim"}
+    return states
+
+
+# --- the API ---------------------------------------------------------------------------------
+
+
+@painter
+def grip_paint(face, w, h, seed):
+    """The probe's grip: graphite ribs across it."""
+    xx, yy = px.grid(w, h)
+    t = np.where(xx % 3 == 0, 4, np.where(xx % 3 == 1, 2, 1))
+    t[-1, :] = 0
+    return px.image(GRAPHITE, t)
+
+
+@painter
+def crystal_paint(face, w, h, seed):
+    t = np.full((h, w), 2)
+    t[0, :], t[:, 0] = 3, 3
+    t[-1, :], t[:, -1] = 1, 1
+    if w >= 3 and h >= 3:
+        t[1, 1] = 3
+    return px.image(TEAL, t)
 
 
 def build_api():
     print("API")
     write_json(API / "Common/Blocks/Infinite/Rotor_Spin.blockyanim", anim.spin(False))
     write_json(API / "Common/Blocks/Infinite/Rotor_Spin_Reverse.blockyanim", anim.spin(True))
+    for k in range(GAUGE_LEVELS + 1):
+        write_json(API / f"Common/Blocks/Infinite/Gauge/Spin_{k}.blockyanim", anim.gauge_spin(k, GAUGE_LEVELS, GAUGE_SWEEP))
+        write_json(API / f"Common/Blocks/Infinite/Gauge/Spin_Reverse_{k}.blockyanim", anim.gauge_spin(k, GAUGE_LEVELS, GAUGE_SWEEP, reverse=True))
 
     icons = API / "Common/Icons/ItemCategories"
     save_png(glyph.infinity(), icons / "Infinite.png")
@@ -266,101 +1009,380 @@ def build_api():
         pos=(0, -22, 0),
         rot=(-0.5, -0.5, 0.5, 0.5),
         children=[
-            Box("Grip", pos=(-4, 0, 0), size=(16, 5, 5), paint=timber()),
-            Box("Ferrule", pos=(5, 0, 0), size=(3, 6, 6), paint=metal(material=p.BRONZE)),
-            Box("Stem", pos=(11, 0, 0), size=(10, 3, 3), paint=metal(material=p.STEEL)),
-            Box("Cage", pos=(18, 0, 0), size=(5, 8, 8), paint=metal(material=p.BRONZE)),
-            Box("Crystal", pos=(21, 0, 0), size=(5, 5, 5), rot=quat("x", 45), paint=glow()),
+            Box("Grip", pos=(-4, 0, 0), size=(16, 5, 5), paint=grip_paint()),
+            Box("Grip_Band", pos=(-12.5, 0, 0), size=(1, 6, 6), paint=plain(BRASS)),
+            Box("Ferrule", pos=(5.5, 0, 0), size=(3, 6, 6), paint=plain(BRASS)),
+            Box("Stem", pos=(12, 0, 0), size=(10, 3, 3), paint=plain(STEEL)),
+            Box("Cage", pos=(18.5, 0, 0), size=(5, 8, 8), paint=plate(BRASS)),
+            Box("Crystal", pos=(21, 0, 0), size=(5, 5, 5), rot=quat("x", 45), paint=crystal_paint(), shading="fullbright"),
         ],
     )
     origin_item = Node("Origin_Item", pos=(0, -30.41, 7.78), rot=(-0.383, 0, 0, 0.924), children=[head])
     origin_projectile = Node("Origin_Projectile", pos=(0, 49, 16), rot=(0.383, 0, 0, 0.924), children=[origin_item])
     probe = Model([Node("R-Attachment", pos=(0, 13, 0), children=[origin_projectile])], fmt="character")
     probe.pack()
+    write_report("Infinite_Probe", probe, px.KINETIC)
     probe.save(API / "Common/Items/Infinite/Probe.blockymodel", API / "Common/Items/Infinite/Probe.png")
     save_png(render_icon(probe, yaw=-90, pitch=0, model_rotation=tilt("x", -40)), API / "Common/Icons/ItemsGenerated/Infinite_Probe.png")
-    print(f"  Infinite_Probe: texture {probe.texture.shape[1]}x{probe.texture.shape[0]}")
 
 
 # --- Kinetic -----------------------------------------------------------------------------------
 
+# The motor's gear train: on its front and back a 12-tooth gear meshes with an 8-tooth one up and
+# across from it; each side has a 12-tooth gear of its own. A 12-tooth gear turns twice a loop and
+# an 8-tooth one three times, so their teeth pass together. With 2-texel teeth reaching 3 past
+# their plates, 14 apart, they interleave by a texel and never touch (checked by rasterizing the
+# pair through a whole tooth's turn).
+BIG = dict(teeth=12, plate_d=14, hub_d=6, rim_w=3)
+SMALL = dict(teeth=8, plate_d=8, hub_d=4, rim_w=2)
+MESH = 14.5  # between the pair's centres: their teeth interleave 2.5 deep and only graze in passing
+BODY_Y = (2, 28)
+BIG_TIP = BIG["plate_d"] / 2 + 3  # how far each gear's teeth reach from its centre
+SMALL_TIP = SMALL["plate_d"] / 2 + 3
+# The pair is as steep as the face allows: a tenth clear of the plinth below and the band above,
+# whatever angle their teeth turn to; and centred across the face.
+_RISE = (BODY_Y[1] - SMALL_TIP - 0.1) - (BODY_Y[0] + BIG_TIP + 0.1)
+_RUN = math.sqrt(MESH**2 - _RISE**2)
+BIG_AT = ((BIG_TIP - _RUN - SMALL_TIP) / 2, BODY_Y[0] + BIG_TIP + 0.1)
+SMALL_AT = (BIG_AT[0] + _RUN, BIG_AT[1] + _RISE)
+GEAR_FACES = {"Front": ("+Z", (1, 0, 0), (0, 0, 1)), "Back": ("-Z", (-1, 0, 0), (0, 0, -1))}
+SIDE_GEARS = {"Right": ("+X", (1, 0, 0)), "Left": ("-X", (-1, 0, 0))}
+MOTOR_TURNS: dict[str, tuple[str, int]] = {}
+
+
+def motor_model() -> Model:
+    """The creative motor: a tall cobalt gearbox. Brass trims its stepped corners and its lid;
+    brass gears turn on every side, meshing in pairs on its front and back; its output is a brass
+    coupling set into the lid, beside a teal lamp."""
+    blue = COBALT
+    y0, y1 = BODY_Y
+    body = sh.rounded(24, 24, (2, 1))
+    band = sh.rounded(26, 26, (2, 1))
+    lid = sh.rounded(22, 22, (2, 1))
+    coupling = sh.disc(14)
+    face_z = 12
+
+    def decorate(img, face, w, h):
+        if w == 20:
+            for x, y in ((1, 2), (w - 3, 2), (1, h - 5), (w - 3, h - 5)):
+                px.rivet(img, x, y)
+
+    band_outline = Outline(band, hole=hole_of(26, lid))
+    lid_outline = Outline(lid, hole=hole_of(22, sh.disc(16)))
+    rivets = [(-10, -10), (8, -10), (-10, 8), (8, 8)]
+
+    @spatial
+    def lid_top(face, w, h, where, seed):
+        """The lid, solid under the coupling: the gap round it painted in, dark."""
+        img = enamel_top(blue, lid_outline, rivets=rivets)(face, w, h, where)
+        _, _, a, _, b = lid_outline.at(where)
+        img[np.hypot(a, b) < 8.2, :3] = GRAPHITE(0)
+        return img
+
+    MOTOR_TURNS.clear()
+    MOTOR_TURNS["Rotor"] = ("y", 1)
+    gears = []
+    for tag, (facing, right, normal) in GEAR_FACES.items():
+        right, normal = np.array(right, float), np.array(normal, float)
+        big = right * BIG_AT[0] + np.array([0, BIG_AT[1], 0]) + normal * face_z
+        small = right * SMALL_AT[0] + np.array([0, SMALL_AT[1], 0]) + normal * face_z
+        towards = small - big
+        gears.append(face_gear(f"Gear_{tag}_Big", tuple(big), facing, phase=phase_toward(facing, towards), **BIG))
+        gears.append(face_gear(f"Gear_{tag}_Small", tuple(small), facing, phase=phase_toward(facing, -towards) + 180 / SMALL["teeth"], inset=PROUD, **SMALL))
+        MOTOR_TURNS[f"Gear_{tag}_Big"] = ("z", 2)
+        MOTOR_TURNS[f"Gear_{tag}_Small"] = ("z", -3)
+    for tag, (facing, normal) in SIDE_GEARS.items():
+        at = np.array(normal, float) * face_z + np.array([0, (y0 + y1) / 2, 0])
+        gears.append(face_gear(f"Gear_{tag}", tuple(at), facing, **BIG))
+        MOTOR_TURNS[f"Gear_{tag}"] = ("x", 2 if tag == "Right" else -2)
+
+    return Model(
+        [
+            *plinth_parts(bolts=[(-1, 12), (-1, -15), (12, -1), (-15, -1)]),
+            *feet_parts(),
+            *sh.slab("Body", body, y0, y1, {"*": enamel_wall(blue, MODEL, y0, y1, corner=(9, 9), decorate=decorate)}, top=False, bottom=False),
+            *sh.slab("Band", band, y1, y1 + 1, {"top": brass_face(band_outline, lit=True), "bottom": brass_face(Outline(band, hole=hole_of(26, body)), lit=True), "*": brass_wall(MODEL, y1, y1 + 1, tone=3)}),
+            *sh.slab("Lid", lid, y1 + 1, y1 + 3, {"top": lid_top(), "*": enamel_wall(blue, MODEL, y1 + 1, y1 + 3, shaded_top=False, streak=False)}, bottom=False),
+            Box("Lamp", pos=(0, y1 + 2, 11.5), size=(2, 2, 1), paint=lamp_glass(), faces=("front", "top", "left", "right"), shading="fullbright"),
+            *gears,
+            rotor(*sh.slab("Coupling", coupling, 13, 16, {"top": socket_face(Outline(coupling, ROTOR)), "*": brass_wall(ROTOR, 13, 16, tone=2)}, bottom=False)),
+        ]
+    )
+
+
+def dynamo_model() -> Model:
+    """The dynamo: a red enamel drum on a steel plinth. Through windows in its side the copper
+    armature turns; a brass rim trims its top, and on top a spoked brass flywheel takes the drive
+    from the shaft. Terminals and a lamp on its front."""
+    red = RED
+    drum = sh.disc(26)
+    c = np.arange(26) + 0.5 - 13
+    cut = (np.abs(c)[:, None] < 6) | (np.abs(c)[None, :] < 6)
+    pillars = drum & ~cut
+    rim = sh.disc(28)
+    lid = sh.disc(22)
+    wheel = sh.ring(24, 18)
+    hub = sh.disc(12)
+    win = (7, 20)
+    enamel = enamel_wall(red, MODEL, *win, shaded_top=True, streak=False)
+
+    @spatial
+    def pillar_wall(face, w, h, where, seed):
+        """The drum's walls between its windows: enamel outside, trimmed in brass at the windows'
+        edges; dark inside."""
+        a, hh, b = MODEL.local(where)
+        img = enamel(face, w, h, where)
+        row = _row(hh, win[1])
+        inner = np.minimum(np.abs(a), np.abs(b)) < 6.01
+        dark = px.image(GRAPHITE, np.where(row == 0, 0, 1 + (px.hash2(np.floor(hh).astype(int), 3, seed) < 0.3)))
+        img[inner] = dark[inner]
+        edge = ~inner & (np.abs(wall_u(face, a, b)) < 7.01)
+        bt = np.where(row == 0, 1, np.where(row == 1, 4, 3))
+        img[edge, :3] = BRASS.map(bt)[edge]
+        return img
+
+    floor = Outline(drum)
+
+    @spatial
+    def drum_top(face, w, h, where, seed):
+        """The drum's floor, seen through its windows: dark, lit at its rim."""
+        e, _, a, _, b = floor.at(where)
+        img = px.image(RED, np.where(e == 0, 3, 1))
+        img[e >= 1, :3] = GRAPHITE(0)
+        return img
+
+    spoke = plain(RED, tone=2)
+    spokes = [Box(f"Spoke_{i}", pos=(0, 13 - PROUD, 0), rot=quat("y", 60 * i), size=(18, 2 - 2 * PROUD, 2), paint=spoke) for i in range(3)]
+    return Model(
+        [
+            *plinth_parts(),
+            *feet_parts(),
+            *sh.slab("Drum_Low", drum, 2, win[0], {"top": drum_top(), "*": enamel_wall(red, MODEL, 2, win[0], shaded_top=False, streak=False)}, bottom=False),
+            *sh.slab("Pillar", pillars, *win, {"*": pillar_wall()}, top=False, bottom=False),
+            *sh.slab("Drum_High", drum, win[1], 24, {"bottom": plain(GRAPHITE, tone=0, light=1, dark=0), "*": enamel_wall(red, MODEL, win[1], 24, shaded_top=False)}, top=False),
+            *sh.slab("Rim", rim, 24, 25, {"top": brass_face(Outline(rim, hole=hole_of(28, lid)), lit=True), "bottom": brass_face(Outline(rim, hole=hole_of(28, drum)), lit=True), "*": brass_wall(MODEL, 24, 25, tone=3)}),
+            *sh.slab("Lid", lid, 25, 27, {"top": enamel_top(red, Outline(lid), shade=lambda a, b: np.hypot(a, b) < 9.5), "*": enamel_wall(red, MODEL, 25, 27, shaded_top=False, streak=False)}, bottom=False),
+            Box("Terminals", pos=(0, 4.5, 13.5), size=(10, 3, 1), paint=plain(GRAPHITE, tone=1)),
+            *[Box(f"Terminal_{i}", pos=(sx * 3, 4.5, 14.5), size=(2, 2, 1), paint=plain(COPPER, tone=3), faces=("front", "top", "bottom", "left", "right")) for i, sx in enumerate((-1, 1))],
+            Box("Lamp", pos=(0, 4.5, 14.5), size=(2, 2, 1), paint=lamp_glass(), faces=("front", "top", "bottom", "left", "right"), shading="fullbright"),
+            rotor(
+                *sh.slab("Coil", sh.disc(20), win[0] - 16, win[1] - 16, {"*": coil_wall(ROTOR, win[0] - 16, win[1] - 16)}, top=False, bottom=False),
+                *sh.slab("Flywheel", wheel, 11, 14, {"top": brass_face(Outline(wheel, ROTOR, hole=~sh.disc(24) | hole_of(24, sh.disc(18))), lip=0), "bottom": brass_face(Outline(wheel, ROTOR)), "*": brass_wall(ROTOR, 11, 14, tone=2)}),
+                *spokes,
+                *sh.slab("Hub", hub, 11, 16, {"top": socket_face(Outline(hub, ROTOR)), "*": brass_wall(ROTOR, 11, 16, tone=2)}, bottom=False),
+            ),
+        ]
+    )
+
+
+def gauge_model() -> Model:
+    """The speed gauge: a red enamel case round the shaft, trimmed in brass, with a pressure gauge
+    on its front and back whose needle shows how fast the shaft turns."""
+    red = RED
+    case = sh.rounded(24, 14, (2, 1))
+    cap = sh.rounded(20, 10, (1,))
+    bearing = around(12, SHAFT)
+    y0, y1 = 5, 27
+
+    def decorate(img, face, w, h):
+        if face in ("left", "right") and w == 10:
+            px.rect(img, GRAPHITE, 0, 1, 6, w - 2, 15)
+            px.vent(img, GRAPHITE, 1, 6, w - 2, 15)
+        if face in ("front", "back") and w == 20:
+            for x, y in ((0, 1), (w - 2, 1), (0, h - 4), (w - 2, h - 4)):
+                px.rivet(img, x, y)
+
+    def dial(tag: str, needle: str) -> Node:
+        """A pressure gauge on the case's front (the back one is the same, turned round): a brass
+        bezel, an ivory face, a red needle on a node of its own for the gauge animations."""
+        rot = quat("x", 90)
+        back = tag == "Back"
+        frame = Frame((0, 16, -7 if back else 7), qmul(quat("y", 180), rot) if back else rot)
+        bezel = sh.ring(22, 16)
+        bezel_face = brass_face(Outline(bezel, frame, hole=~sh.disc(22) | hole_of(22, sh.disc(16))), lit=True, lip=0)
+        parts = [
+            *sh.slab(f"Bezel_{tag}", bezel, 0, 2, {"top": bezel_face, "bottom": UNDERSIDE, "*": brass_wall(frame, 0, 2, tone=2)}),
+            *sh.slab(f"Dial_{tag}", sh.disc(16), 0, 1, {"top": dial_face(frame, 8)}, bottom=False, sides=False),
+        ]
+        arm = Node(
+            f"{needle}_Arm",
+            rot=quat("z", 225 - 90),
+            children=[
+                Box(f"{needle}_Pointer", pos=(0, 2.5, 0.5), size=(1, 8, 1), paint=needle_paint(), faces=("front", "left", "right", "top")),
+                Box(f"{needle}_Weight", pos=(0, -2, 0.5 - PROUD), size=(2, 2, 1 - 2 * PROUD), paint=needle_paint(), faces=("front", "left", "right", "top", "bottom")),
+            ],
+        )
+        cap_box = Box(f"{needle}_Cap", pos=(0, 0, 1.5), size=(2, 2, 1), paint=needle_paint(part="cap"))
+        stood = Node(f"Dial_{tag}_Body", pos=(0, 16, 7), rot=rot, children=parts)
+        return Node(f"Gauge_{tag}", rot=quat("y", 180) if back else quat("y", 0), children=[stood, Node(needle, pos=(0, 16, 8), children=[arm, cap_box])])
+
+    # The bearings turn with the shaft (its corners would cut through them if they stood still), so
+    # they are built round the rotor.
+    b0, b1 = y0 - 16, y1 - 16
+    bearing_face = brass_face(Outline(bearing, ROTOR, hole=hole_of(12, SHAFT)))
+    return Model(
+        [
+            *sh.slab("Case", case, y0, y1, {"top": enamel_top(red, Outline(case, hole=np.pad(cap, 2))), "bottom": enamel_top(red, Outline(case)), "*": enamel_wall(red, MODEL, y0, y1, corner=(9, 4), shaded_top=False, decorate=decorate)}),
+            *sh.slab("Cap_Top", cap, y1, y1 + 1, {"top": brass_face(Outline(cap), lit=True), "*": brass_wall(MODEL, y1, y1 + 1, tone=3)}, bottom=False),
+            *sh.slab("Cap_Bottom", cap, y0 - 1, y0, {"bottom": brass_face(Outline(cap), lit=True), "*": brass_wall(MODEL, y0 - 1, y0, tone=2)}, top=False),
+            dial("Front", "Needle"),
+            dial("Back", "Needle_Back"),
+            rotor(
+                *shaft_parts(shadows=((14, 1), (-15, 0))),
+                *sh.slab("Bearing_Top", bearing, b1 + 1, b1 + 3, {"top": bearing_face, "bottom": bearing_face, "*": steel_wall(ROTOR, b1 + 1, b1 + 3, dark=False)}),
+                *sh.slab("Bearing_Bottom", bearing, b0 - 3, b0 - 1, {"bottom": bearing_face, "top": bearing_face, "*": steel_wall(ROTOR, b0 - 3, b0 - 1, dark=False)}),
+            ),
+        ]
+    )
+
 
 def build_kinetic():
     print("Kinetic")
-    shaft = Model([rotor(*shaft_parts())])
-    block(KINETIC, "Kinetic", "Shaft", "Kinetic_Shaft", shaft, [((-6, 0, -6), (6, 32, 6))], icon_rotation=tilt("z", -60))
+    ramps = px.KINETIC
+    ROTOR_POSES = spin_poses({anim.ROTOR: ("y", 1)})
+    # The needles at three readings, as the gauge's animations hold them, while the shaft turns.
+    gauge_poses = [
+        dict(pose, **{needle: quat("z", -GAUGE_SWEEP * level / GAUGE_LEVELS) for needle in anim.NEEDLES})
+        for pose, level in zip(ROTOR_POSES, (4, 8, 12))
+    ]
+    # The collars turn with the shaft: they are clamped to it, and its corners would cut through
+    # them if they stood still.
+    shaft = Model([rotor(*shaft_parts(shadows=((11, 1), (4, 0), (-5, 1), (-12, 0))), *bearing_parts("Bearing_A", 8), *bearing_parts("Bearing_B", -8))])
+    block(KINETIC, "Kinetic", "Shaft", "Kinetic_Shaft", shaft, [((-7, 0, -7), (7, 32, 7))], ramps, icon_rotation=tilt("z", -60), poses=ROTOR_POSES)
+    edit_item(KINETIC, "Kinetic_Shaft", lambda b: b.update(ParticleColor="#8c8f94"))
 
-    cog = Model(
-        [
-            rotor(
-                *shaft_parts(),
-                *octagon("Hub", 0, 12, 10, hub()),
-                *octagon("Disc", 0, 20, 6, cog_disc()),
-                *[
-                    Box(f"Teeth_{i}", pos=(0, 0, 0), size=(32, 5, 4), rot=quat("y", 45 * i), paint=cog_tooth())
-                    for i in range(4)
-                ],
-            )
-        ]
-    )
-    block(
-        KINETIC,
-        "Kinetic",
-        "Cogwheel",
-        "Kinetic_Cogwheel",
-        cog,
-        [((-16, 12.5, -16), (16, 19.5, 16)), ((-6, 0, -6), (6, 32, 6))],
-        icon_rotation=tilt("x", 55),
-    )
+    cog = Model([rotor(*cog_parts())])
+    block(KINETIC, "Kinetic", "Cogwheel", "Kinetic_Cogwheel", cog, [((-16, 12, -16), (16, 20, 16)), ((-4, 0, -4), (4, 32, 4))], ramps, icon_rotation=tilt("x", 55), poses=ROTOR_POSES)
 
-    motor = Model(
-        [
-            Box("Base", pos=(0, 2, 0), size=(32, 4, 32), paint=plate(material=p.IRON)),
-            Box("Body", pos=(0, 15, 0), size=(26, 22, 26), paint={"*": casing_side(), "top": plate(), "bottom": plate()}),
-            *[
-                Box(f"Pillar_{i}", pos=(sx * 13, 15, sz * 13), size=(4, 22, 4), paint=pillar())
-                for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))
-            ],
-            Box("Cap", pos=(0, 27, 0), size=(30, 2, 30), paint=plate(material=p.IRON)),
-            Box("Collar", pos=(0, 29, 0), size=(12, 2, 12), paint=metal(material=p.BRONZE)),
-            rotor(Box("Coupling", pos=(0, 14.5, 0), size=(10, 3, 10), paint=coupling())),
-        ]
-    )
-    block(KINETIC, "Kinetic", "Creative_Motor", "Kinetic_Creative_Motor", motor, [((-16, 0, -16), (16, 32, 16))])
+    def cog_item(b):
+        b["ParticleColor"] = "#d4af37"
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = COG_TEETH
+
+    edit_item(KINETIC, "Kinetic_Cogwheel", cog_item)
+
+    motor = motor_model()
+    motor_anim = "Blocks/Infinite/Kinetic/Creative_Motor_Spin.blockyanim"
+    write_json(KINETIC / "Common" / motor_anim, anim.turns(MOTOR_TURNS))
+    write_json(KINETIC / "Common" / motor_anim.replace(".blockyanim", "_Reverse.blockyanim"), anim.turns(MOTOR_TURNS, reverse=True))
+    block(KINETIC, "Kinetic", "Creative_Motor", "Kinetic_Creative_Motor", motor, [((-16, 0, -16), (16, 32, 16))], ramps, poses=spin_poses(MOTOR_TURNS))
+
+    def motor_item(b):
+        b["ParticleColor"] = "#123d8f"
+        b["CustomModelAnimation"] = motor_anim
+        b["State"] = {"Definitions": spin_states(motor_anim)}
+
+    edit_item(KINETIC, "Kinetic_Creative_Motor", motor_item)
+
+    block(KINETIC, "Kinetic", "Dynamo", "Kinetic_Dynamo", dynamo_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=ROTOR_POSES)
+
+    def dynamo_item(b):
+        b["ParticleColor"] = "#b21e1e"
+        b["CustomModelAnimation"] = "Blocks/Infinite/Rotor_Spin.blockyanim"
+        b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
+
+    edit_item(KINETIC, "Kinetic_Dynamo", dynamo_item)
+
+    block(KINETIC, "Kinetic", "Speed_Gauge", "Kinetic_Speed_Gauge", gauge_model(), [((-12, 2, -9), (12, 30, 9)), ((-4, 0, -4), (4, 32, 4))], ramps, poses=gauge_poses)
+
+    def gauge_item(b):
+        b["ParticleColor"] = "#b21e1e"
+        b["State"] = {"Definitions": gauge_states()}
+
+    edit_item(KINETIC, "Kinetic_Speed_Gauge", gauge_item)
 
 
 # --- Circuitry ---------------------------------------------------------------------------------
 
+SIDE_TAGS = (("S", 0), ("E", 90), ("N", 180), ("W", 270))
+CELLS = 8
+CELL_X = (-3.5, 3.5)
+CELL_Y0 = 6
+
+TOP_BAR = bar_paint(kind="top")
+TOP_BAR_SCREEN = bar_paint(kind="top", screen=True)
+BOTTOM_BAR = bar_paint(kind="bottom")
+CELL = cell_paint()
+AMBER_CAP = amber_cap()
+
+
+def battery_side(tag: str, degrees: float) -> Node:
+    """One side of the battery, built facing +Z and turned into place: the frame bars above and
+    below its window, and the cells that light with its charge, named Cell_<side>_<column>_<row>
+    for its animations. Each cell is eight segments: lit together, they make one tall tube."""
+    narrow = tag in ("E", "W")
+    children: list[Node] = [
+        Box(f"Bar_{tag}_Top", pos=(0, 23, 11.5), size=(14, 2, 1), paint=TOP_BAR_SCREEN if narrow else TOP_BAR, faces=("front", "top", "bottom")),
+        Box(f"Bar_{tag}_Bottom", pos=(0, 5, 11.5), size=(14, 2, 1), paint=BOTTOM_BAR, faces=("front", "top", "bottom")),
+    ]
+    for col, cx in enumerate(CELL_X):
+        for i in range(CELLS):
+            children.append(
+                Box(
+                    f"Cell_{tag}_{col}_{i}",
+                    pos=(cx, CELL_Y0 + 2 * i + 1, 11.5),
+                    size=(5, 2, 1),
+                    paint=CELL,
+                    faces=("front", "top", "bottom", "left", "right"),
+                    shading="fullbright",
+                )
+            )
+    return Node(f"Side_{tag}", rot=quat("y", degrees), children=children)
+
+
+def cell_names() -> list[tuple[str, int]]:
+    """Every cell segment's node name, with its row: row i lights when the charge reaches i + 1 eighths."""
+    return [(f"Cell_{tag}_{col}_{i}", i) for tag, _ in SIDE_TAGS for col in range(len(CELL_X)) for i in range(CELLS)]
+
+
+def battery_model() -> Model:
+    """The battery: a graphite cell framed in white steel. Its charge fills tall emerald cells on
+    every side from the bottom up; on top, a stepped crown holds its glowing core in a raised
+    graphite frame, between solid amber corner caps."""
+    base = sh.rounded(30, 30, (2, 1))
+    step = sh.rounded(28, 28, (2, 1))
+    core = sh.rounded(22, 22, (1,))
+    crown = sh.rounded(26, 26, (2, 1))
+    ring = sh.square_ring(24, 16, (2, 1))
+    frame = sh.square_ring(16, 8, (1,))
+    gem = sh.rounded(8, 8, (1,))
+    pillars = []
+    for i, (sx, sz) in enumerate(CORNERS):
+        m = np.ones((5, 5), dtype=bool)
+        m[0 if sx < 0 else 4, 0 if sz < 0 else 4] = False
+        pillars += sh.slab(f"Pillar_{i}", m, 3, 25, {"*": pearl_wall(MODEL, 3, 25, seams=(7, 15), screws=(2, 19))}, centre=(sx * 9.5, sz * 9.5), top=False, bottom=False)
+    return Model(
+        [
+            *sh.slab("Base", base, 0, 2, {"top": frame_top(Outline(base, hole=hole_of(30, step))), "bottom": frame_top(Outline(base)), "*": frame_wall(MODEL, 0, 2, strip=(-4, 4))}),
+            *sh.slab("Step", step, 2, 3, {"top": frame_top(Outline(step, hole=hole_of(28, core)), lip_tone=0), "*": frame_wall(MODEL, 2, 3)}, bottom=False),
+            *sh.slab("Core", core, 3, 25, {"*": core_wall(MODEL)}, top=False, bottom=False),
+            *pillars,
+            *[battery_side(tag, degrees) for tag, degrees in SIDE_TAGS],
+            *sh.slab("Crown", crown, 25, 27, {"top": frame_top(Outline(crown, hole=hole_of(26, sh.rounded(24, 24, (2, 1)))), lip_tone=0), "bottom": frame_top(Outline(crown)), "*": frame_wall(MODEL, 25, 27, top_tone=3)}),
+            *sh.slab("Crown_Ring", ring, 27, 28, {"top": pearl_top(Outline(ring, hole=hole_of(24, np.ones((16, 16), bool)))), "*": pearl_wall(MODEL, 27, 28)}, bottom=False),
+            *sh.slab("Core_Frame", frame, 27, 30, {"top": frame_top(Outline(frame, hole=hole_of(16, np.ones((8, 8), bool))), lip_tone=0), "*": frame_wall(MODEL, 27, 30)}, bottom=False),
+            *sh.slab("Core_Floor", ~gem, 27, 28, {"top": plain(DEEP_TEAL, tone=1, light=0, dark=1)}, bottom=False, sides=False),
+            *sh.slab("Core_Gem", gem, 27, 29, {"top": gem_paint(MODEL), "*": gem_paint(MODEL)}, bottom=False, shading="fullbright"),
+            *[Box(f"Cap_{i}", pos=(sx * 10, 29.5, sz * 10), size=(4, 3, 4), paint={"bottom": plain(AMBER, tone=1, light=0, dark=0), "*": AMBER_CAP}) for i, (sx, sz) in enumerate(CORNERS)],
+        ]
+    )
+
 
 def build_circuitry():
     print("Circuitry")
-    dynamo = Model(
-        [
-            Box("Base", pos=(0, 2, 0), size=(32, 4, 32), paint=plate(material=p.IRON)),
-            *octagon("Coil", 15, 22, 20, coil()),
-            *[
-                Box(f"Strap_{i}", pos=(sx * 11.5, 15, sz * 11.5), size=(3, 22, 3), paint=strap())
-                for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))
-            ],
-            Box("Terminal_Front", pos=(0, 8, 12.5), size=(6, 4, 3), paint=glow()),
-            Box("Terminal_Back", pos=(0, 8, -12.5), size=(6, 4, 3), paint=glow()),
-            Box("Cap", pos=(0, 26.5, 0), size=(28, 3, 28), paint=plate(material=p.IRON)),
-            Box("Collar", pos=(0, 29, 0), size=(12, 2, 12), paint=metal(material=p.BRONZE)),
-            rotor(Box("Coupling", pos=(0, 14.5, 0), size=(10, 3, 10), paint=coupling())),
-        ]
-    )
-    block(CIRCUITRY, "Circuitry", "Dynamo", "Circuitry_Dynamo", dynamo, [((-16, 0, -16), (16, 32, 16))])
+    block(CIRCUITRY, "Circuitry", "Battery", "Circuitry_Battery", battery_model(), [((-16, 0, -16), (16, 32, 16))], px.CIRCUITRY)
+    for k in range(CELLS + 1):
+        shown = {name: row < k for name, row in cell_names()}
+        write_json(CIRCUITRY / f"Common/Blocks/Infinite/Circuitry/Battery_Charge_{k}.blockyanim", anim.visibility(shown))
 
-    battery = Model(
-        [
-            Box("Frame", pos=(0, 15, 0), size=(30, 26, 30), paint={"*": battery_side(), "top": plate(), "bottom": plate()}),
-            Box("Base", pos=(0, 1, 0), size=(32, 2, 32), paint=plate(material=p.IRON, rivets=False)),
-            Box("Lid", pos=(0, 29, 0), size=(32, 2, 32), paint=plate(material=p.IRON)),
-            Box("Terminal_A", pos=(-8, 31, 0), size=(5, 2, 5), paint=metal(material=p.COPPER)),
-            Box("Terminal_B", pos=(8, 31, 0), size=(5, 2, 5), paint=metal(material=p.BRONZE)),
-        ]
-    )
-    block(CIRCUITRY, "Circuitry", "Battery", "Circuitry_Battery", battery, [((-16, 0, -16), (16, 32, 16))])
+    def battery_item(b):
+        b["ParticleColor"] = "#e6e8ea"
+        b["CustomModelAnimation"] = "Blocks/Infinite/Circuitry/Battery_Charge_0.blockyanim"
+        b["Looping"] = True
+        b["State"] = {
+            "Definitions": {f"Charge_{k}": {"CustomModelAnimation": f"Blocks/Infinite/Circuitry/Battery_Charge_{k}.blockyanim"} for k in range(1, CELLS + 1)}
+        }
+
+    edit_item(CIRCUITRY, "Circuitry_Battery", battery_item)
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@
     "HitboxType": "Circuitry_Battery",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#3b3e45",
+    "ParticleColor": "#e6e8ea",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -71,6 +71,36 @@
         "CircuitryBattery": {
           "Capacity": 100000,
           "MaxTransfer": 1000
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_0.blockyanim",
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Charge_1": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_1.blockyanim"
+        },
+        "Charge_2": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_2.blockyanim"
+        },
+        "Charge_3": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_3.blockyanim"
+        },
+        "Charge_4": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_4.blockyanim"
+        },
+        "Charge_5": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_5.blockyanim"
+        },
+        "Charge_6": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_6.blockyanim"
+        },
+        "Charge_7": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_7.blockyanim"
+        },
+        "Charge_8": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_8.blockyanim"
         }
       }
     }

@@ -1,4 +1,4 @@
-package com.hytaleinfinite.circuitry.energy;
+package com.hytaleinfinite.kinetic.power;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
@@ -10,11 +10,11 @@ import com.hytaleinfinite.api.world.BlockConfigSync;
 import javax.annotation.Nonnull;
 
 /**
- * "CircuitryDynamo": turns rotation into energy, in proportion to its speed, and offers it to the
+ * "KineticDynamo": turns rotation into energy, in proportion to its speed, and offers it to the
  * blocks around it.
  */
 public final class Dynamo implements Component<ChunkStore>, EnergyStorage, BlockConfigSync.Configurable<Dynamo> {
-    public static final String ID = "CircuitryDynamo";
+    public static final String ID = "KineticDynamo";
 
     public static final BuilderCodec<Dynamo> CODEC = BuilderCodec.builder(Dynamo.class, Dynamo::new)
         .documentation("Generates energy from rotation.")

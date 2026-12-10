@@ -59,7 +59,7 @@
     "HitboxType": "Kinetic_Cogwheel",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#a26d35",
+    "ParticleColor": "#d4af37",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -69,7 +69,7 @@
       "Components": {
         "InfiniteKinetic": {
           "Shape": "Cog",
-          "Teeth": 8
+          "Teeth": 10
         }
       }
     },

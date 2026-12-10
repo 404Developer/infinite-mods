@@ -7,8 +7,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - **API:** an item transfer standard (inventories on block faces), so belts, pipes and machines
   from any mod can pass items to each other.
-- **Kinetic:** hand crank, water wheel, large cogwheel, gearbox, speed and stress gauges, and the
-  first machine, a millstone.
+- **Kinetic:** hand crank, water wheel, large cogwheel, gearbox, a stress gauge, and the first
+  machine, a millstone.
 - **Circuitry:** cables, a solid-fuel generator, a powered furnace and a pulverizer.
 
 ## Infinite API
@@ -35,12 +35,16 @@ Mechanical power.
 - [ ] Windmill: a bearing that turns a sail build
 - [ ] Steam engine on a heated boiler
 
+**Energy**
+- [x] Dynamo: rotation to energy, for any mod's batteries and machines
+
 **Transmission**
 - [x] Shaft, cogwheel
 - [ ] Large cogwheel (2:1 with a cogwheel), gearbox, encased shafts and cogs
 - [ ] Clutch, gearshift, sequenced gearshift, speed controller
 - [ ] Belts between shafts, chain drives
-- [ ] Speed and stress gauges
+- [x] Speed gauge
+- [ ] Stress gauge
 
 **Processing**
 - [ ] Millstone and crushing wheels
@@ -69,7 +73,6 @@ Mechanical power.
 Electric industry.
 
 **Generators**
-- [x] Dynamo: rotation to energy, the bridge from Kinetic
 - [ ] Solid-fuel, liquid-fuel, lava and bio generators
 - [ ] Large solar array
 - [ ] Steam turbine

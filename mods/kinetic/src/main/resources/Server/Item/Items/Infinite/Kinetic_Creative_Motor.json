@@ -31,14 +31,14 @@
         "Weight": 1
       }
     ],
-    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Creative_Motor_Spin.blockyanim",
     "CustomModelAnimationSpeed": 0,
     "Looping": true,
     "VariantRotation": "UpDownNESW",
     "HitboxType": "Kinetic_Creative_Motor",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#5fe3ff",
+    "ParticleColor": "#123d8f",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -56,7 +56,7 @@
     "State": {
       "Definitions": {
         "Reverse": {
-          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Creative_Motor_Spin_Reverse.blockyanim"
         }
       }
     }

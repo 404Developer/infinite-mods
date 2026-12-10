@@ -56,7 +56,7 @@
     "HitboxType": "Kinetic_Shaft",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#8a8f99",
+    "ParticleColor": "#8c8f94",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"

@@ -6,3 +6,7 @@ items.Kinetic_Cogwheel.name = Cogwheel
 items.Kinetic_Cogwheel.description = A shaft with teeth. Turns cogwheels beside it the other way.
 items.Kinetic_Creative_Motor.name = Creative Motor
 items.Kinetic_Creative_Motor.description = Turns whatever is connected to its output at 16 RPM, without limit.
+items.Kinetic_Dynamo.name = Dynamo
+items.Kinetic_Dynamo.description = Turns rotation into energy and hands it to the blocks around it. Connect a shaft to its top.
+items.Kinetic_Speed_Gauge.name = Speed Gauge
+items.Kinetic_Speed_Gauge.description = A shaft with a dial on each side, showing how fast it turns.
