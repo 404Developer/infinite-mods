@@ -29,7 +29,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     public static final BuilderCodec<KineticBlock> CODEC = BuilderCodec.builder(KineticBlock.class, KineticBlock::new)
         .documentation("Makes a block part of an Infinite rotation network.")
         .append(new KeyedCodec<>("Shape", Codec.STRING), KineticBlock::setShape, b -> pretty(b.shape))
-        .documentation("Shaft (both ends of the axis), Cog (a shaft that also meshes with cogs beside it) or Face (front end only).")
+        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only) or Back (back end only).")
         .add()
         .append(new KeyedCodec<>("Speed", Codec.FLOAT), (b, v) -> b.speed = v, b -> b.speed)
         .documentation("Makes the block a source that drives its network at this many RPM. Positive turns it counterclockwise looking at its front.")
@@ -43,7 +43,18 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Teeth", Codec.INTEGER), (b, v) -> b.teeth = v, b -> b.teeth)
         .documentation("Teeth on the block's gear, if it has one: neighbours are turned half a tooth apart so they mesh.")
         .add()
+        .append(new KeyedCodec<>("Gauge", Codec.STRING), KineticBlock::setGauge, b -> pretty(b.gauge))
+        .documentation("What a block with gauge states (Gauge_0 to Gauge_12) shows: Speed (its own) or Stress (its network's load against what its sources can carry).")
+        .add()
         .build();
+
+    /** What a gauge shows. */
+    public enum Gauge {
+        /** The block's own speed, either way. */
+        SPEED,
+        /** How much of its network's capacity its machines use; full when it's overstressed. */
+        STRESS
+    }
 
     private static ComponentType<ChunkStore, KineticBlock> type;
 
@@ -52,6 +63,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private float capacity;
     private float impact;
     private int teeth;
+    private Gauge gauge = Gauge.SPEED;
 
     public KineticBlock() {}
 
@@ -61,6 +73,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         capacity = other.capacity;
         impact = other.impact;
         teeth = other.teeth;
+        gauge = other.gauge;
     }
 
     public static ComponentType<ChunkStore, KineticBlock> getComponentType() {
@@ -102,13 +115,28 @@ public final class KineticBlock implements Component<ChunkStore> {
         return teeth;
     }
 
+    public Gauge gauge() {
+        return gauge;
+    }
+
     private void setShape(String value) {
         shape = KineticShape.valueOf(value.trim().toUpperCase(Locale.ROOT));
     }
 
-    private static String pretty(KineticShape shape) {
-        String name = shape.name();
-        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
+    private void setGauge(String value) {
+        gauge = Gauge.valueOf(value.trim().toUpperCase(Locale.ROOT));
+    }
+
+    /** "LARGE_COG" as blocks write it: "Large_Cog". */
+    private static String pretty(Enum<?> value) {
+        StringBuilder out = new StringBuilder();
+        for (String word : value.name().split("_")) {
+            if (!out.isEmpty()) {
+                out.append('_');
+            }
+            out.append(word.charAt(0)).append(word.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return out.toString();
     }
 
     @Override

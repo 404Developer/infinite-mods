@@ -1,0 +1,108 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Hand_Crank.name",
+    "Description": "kinetic.items.Kinetic_Hand_Crank.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Hand_Crank.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Hand_Crank.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Hand_Crank.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "UpDownNESW",
+    "HitboxType": "Kinetic_Hand_Crank",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#d4af37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Back",
+          "Capacity": 8
+        },
+        "InfiniteKineticSource": {
+          "Speed": 0
+        },
+        "KineticHandCrank": {
+          "Speed": 32
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.crank",
+    "Interactions": {
+      "Use": {
+        "Cooldown": {
+          "Id": "Kinetic_Crank",
+          "Cooldown": 0.2
+        },
+        "Interactions": [
+          {
+            "Type": "Kinetic_Crank"
+          }
+        ]
+      }
+    }
+  }
+}

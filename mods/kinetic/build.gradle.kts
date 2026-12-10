@@ -7,13 +7,14 @@ version = "0.1.0"
 infiniteMod {
     name = "Kinetic"
     displayName = "Infinite Kinetic"
-    description = "Rotational power: shafts, cogwheels, cranks and motors, and the machines they drive."
+    description = "Rotational power: shafts, cogwheels, gearboxes, cranks, water wheels and motors, and the machines they drive."
     mainClass = "com.hytaleinfinite.kinetic.KineticPlugin"
     dependencies.putAll(
         mapOf(
             "Infinite:API" to ">=0.1.0",
             "Hytale:BlockModule" to "*",
             "Hytale:EntityModule" to "*",
+            "Hytale:InteractionModule" to "*",
         )
     )
 }

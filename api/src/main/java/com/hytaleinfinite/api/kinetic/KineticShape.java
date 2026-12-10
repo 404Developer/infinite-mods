@@ -7,13 +7,43 @@ package com.hytaleinfinite.api.kinetic;
 public enum KineticShape {
     /** Connects at both ends of its axis, like a shaft. */
     SHAFT,
-    /** A shaft with teeth: also meshes with cogs beside it that share its axis, turning them the other way. */
+    /**
+     * A shaft with a small gear: also meshes with cogs beside it that share its axis, turning them
+     * the other way, and with large cogs one block away diagonally across its axis.
+     */
     COG,
+    /**
+     * A shaft with a gear twice a cog's size: meshes with cogs one block away diagonally across its
+     * axis (they turn twice as fast, the other way), and with large cogs at right angles to it one
+     * block away diagonally, where their rims meet.
+     */
+    LARGE_COG,
     /** Connects only at its front: motor outputs and machine inputs. */
-    FACE;
+    FACE,
+    /**
+     * Connects only at its back: a block mounted on what it turns, its front facing away, like a
+     * hand crank.
+     */
+    BACK,
+    /**
+     * Connects on the four sides round its axis, not at its ends, and turns rotation round corners:
+     * looking at each side from outside, neighbouring sides turn opposite ways and opposite sides
+     * the same way, so a shaft straight through comes out reversed.
+     */
+    GEARBOX;
 
     /** Whether the block connects at its front (true) or back (false) end. */
     public boolean connectsAt(boolean front) {
-        return front || this != FACE;
+        return switch (this) {
+            case FACE -> front;
+            case BACK -> !front;
+            case GEARBOX -> false;
+            default -> true;
+        };
+    }
+
+    /** Whether the block has a gear that meshes with gears beside it. */
+    public boolean isGear() {
+        return this == COG || this == LARGE_COG;
     }
 }

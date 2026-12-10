@@ -24,6 +24,10 @@ public final class BlockPos {
         return pack(x(pos) + d.dx, y(pos) + d.dy, z(pos) + d.dz);
     }
 
+    public static long offset(long pos, int dx, int dy, int dz) {
+        return pack(x(pos) + dx, y(pos) + dy, z(pos) + dz);
+    }
+
     public static String toString(long pos) {
         return x(pos) + ", " + y(pos) + ", " + z(pos);
     }

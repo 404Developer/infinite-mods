@@ -13,8 +13,11 @@ import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.power.HandCranks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -29,6 +32,13 @@ final class SelfTest {
     private static final int OY = 120;
     private static final int OZ = 2048;
     private static final float RPM = 16;
+    // Rows built once the first ones are done: large cogs, a gearbox, stress gauges, a hand crank
+    // and a water wheel, each in its own row along Z.
+    private static final int LZ = OZ + 9;
+    private static final int GZ = OZ + 13;
+    private static final int TZ = OZ + 16;
+    private static final int CZ = OZ + 20;
+    private static final int WZ = OZ + 23;
 
     private final World world;
     private final HytaleLogger logger;
@@ -99,7 +109,23 @@ final class SelfTest {
         steps.put(64, this::checkCharged);
         steps.put(75, this::checkSplit);
         steps.put(110, this::checkSettled);
-        steps.put(111, this::finish);
+        steps.put(112, this::buildMore);
+        steps.put(122, this::checkGears);
+        steps.put(123, () -> turnCrank(false));
+        steps.put(126, this::checkCranked);
+        steps.put(127, this::overspeed);
+        steps.put(130, this::checkTooFast);
+        steps.put(133, this::checkUnderSpeed);
+        steps.put(136, this::checkOldMotor);
+        steps.put(140, this::checkStream);
+        steps.put(170, this::checkWaterfall);
+        steps.put(175, this::checkCrankStopped);
+        steps.put(176, () -> turnCrank(true));
+        steps.put(179, this::checkCrankedBack);
+        steps.put(185, this::replaceInPlace);
+        steps.put(188, this::checkReplaced);
+        steps.put(200, this::checkStillWater);
+        steps.put(201, this::finish);
     }
 
     /**
@@ -125,10 +151,13 @@ final class SelfTest {
     // --- the machines -------------------------------------------------------------------------
 
     private void build() {
+        // The world is kept between runs: clear everything the last run left, its 0.2 rows and
+        // water too, before anything is counted.
         for (int x = OX - 1; x <= OX + 8; x++) {
-            for (int y = OY - 1; y <= OY + 2; y++) {
-                for (int z = OZ - 1; z <= OZ + 8; z++) {
+            for (int y = OY - 2; y <= OY + 3; y++) {
+                for (int z = OZ - 1; z <= WZ + 2; z++) {
                     Blocks.place(world, x, y, z, "air", Direction.UP);
+                    Fluids.set(world, x, y, z, null, 0);
                 }
             }
         }
@@ -186,7 +215,7 @@ final class SelfTest {
         expectSpeed(OX + 5, OY + 1, OZ, -RPM, "shaft behind the upper cogwheel");
         expectSpeed(OX + 5, OY, OZ, -RPM, "dynamo (faces the other way, so its own speed is negative)");
         expectNear(first.network().stress(), 4 * RPM, "stress is the dynamo's 4 SU per RPM (" + first.network().stress() + ")");
-        expectNear(first.network().capacity(), 65536 * RPM, "capacity is the motor's (" + first.network().capacity() + ")");
+        expectNear(first.network().capacity(), 16384 * RPM, "capacity is the motor's 16384 SU per RPM (" + first.network().capacity() + ")");
 
         expectAnimation(OX + 2, OY, OZ, RPM / 60, "shaft animation plays at speed/60");
         expectState(OX + 2, OY, OZ, Blocks.DEFAULT_STATE, "a forward shaft stays in its default state");
@@ -231,25 +260,32 @@ final class SelfTest {
         }
         expect(cog.teeth() == KineticAnimation.STANDARD_TEETH, "the cogwheel has the standard " + KineticAnimation.STANDARD_TEETH + " teeth (" + cog.teeth() + ")");
         KineticNetworks networks = KineticNetworks.of(world);
-        float lower = networks.speed(OX + 4, OY, OZ);
-        float upper = networks.speed(OX + 4, OY + 1, OZ);
+        KineticNetworks.Node lowerNode = networks.node(OX + 4, OY, OZ);
+        KineticNetworks.Node upperNode = networks.node(OX + 4, OY + 1, OZ);
+        KineticNetworks.Node shaftNode = networks.node(OX + 3, OY, OZ);
+        if (!expect(lowerNode != null && upperNode != null && shaftNode != null, "the cogwheels and the shaft are in a network")) {
+            return;
+        }
+        float lower = lowerNode.speed();
+        float upper = upperNode.speed();
         float halfTooth = 0.5f / cog.teeth();
         for (double t : new double[] {0, 1.234, 987.65}) {
             // About the world's +X, which both cogs face: their teeth meet where the two angles add
             // up to half a tooth (mod a tooth), and they turn opposite ways, so that sum never moves.
-            double sum = KineticAnimation.angle(cog, Direction.EAST, OX + 4, OY, OZ, lower, t)
-                + KineticAnimation.angle(cog, Direction.EAST, OX + 4, OY + 1, OZ, upper, t);
+            double sum = KineticAnimation.angle(lowerNode.rest(), Direction.EAST, lower, t)
+                + KineticAnimation.angle(upperNode.rest(), Direction.EAST, upper, t);
             double inTooth = (sum - Math.floor(sum * cog.teeth()) / cog.teeth());
             expectNear((float) inTooth, halfTooth, "meshed cogs stay half a tooth apart at " + t + " s (" + inTooth + ")");
 
-            double a = KineticAnimation.angle(shaft, Direction.EAST, OX + 3, OY, OZ, lower, t);
-            double b = KineticAnimation.angle(cog, Direction.EAST, OX + 4, OY, OZ, lower, t);
+            double a = KineticAnimation.angle(shaftNode.rest(), Direction.EAST, lower, t);
+            double b = KineticAnimation.angle(lowerNode.rest(), Direction.EAST, lower, t);
             expectNear((float) (a - b), 0, "a shaft and the cog on its axis line up at " + t + " s");
 
             // The same shaft placed facing the other way turns the other way about its own front,
             // and must still show the same angle in the world.
-            double east = KineticAnimation.angle(shaft, Direction.EAST, OX + 1, OY + 1, OZ, RPM, t);
-            double west = -KineticAnimation.angle(shaft, Direction.WEST, OX + 1, OY + 1, OZ, -RPM, t);
+            double rest = KineticAnimation.restAngle(shaft.teeth(), 0, OX + 1, OY + 1, OZ);
+            double east = KineticAnimation.angle(rest, Direction.EAST, RPM, t);
+            double west = -KineticAnimation.angle(rest, Direction.WEST, -RPM, t);
             expectNear((float) (east - west), 0, "a shaft shows the same angle whichever way it faces, at " + t + " s");
         }
     }
@@ -340,6 +376,184 @@ final class SelfTest {
     private void checkSettled() {
         long solves = KineticNetworks.of(world).solveCount() - solvesBefore;
         expect(solves == 0, "networks settle: nothing re-solved while nothing changed (" + solves + " solves)");
+    }
+
+    // --- 0.2: large cogs, the gearbox, stress gauges, the hand crank and the water wheel -------
+
+    private void buildMore() {
+        // Row L: a motor drives a large cog, which turns cogs at two of its diagonals and a large
+        // cog at right angles to it, meshed at their rims.
+        place(OX, OY, LZ, "Kinetic_Creative_Motor", Direction.EAST);
+        place(OX + 1, OY, LZ, "Kinetic_Shaft", Direction.EAST);
+        place(OX + 2, OY, LZ, "Kinetic_Large_Cogwheel", Direction.EAST);
+        place(OX + 2, OY + 1, LZ + 1, "Kinetic_Cogwheel", Direction.EAST);
+        place(OX + 2, OY - 1, LZ - 1, "Kinetic_Cogwheel", Direction.EAST);
+        place(OX + 3, OY, LZ + 1, "Kinetic_Large_Cogwheel", Direction.SOUTH);
+
+        // Row G: a motor drives an upright gearbox from the west; shafts leave its other three sides.
+        place(OX, OY, GZ, "Kinetic_Creative_Motor", Direction.EAST);
+        place(OX + 1, OY, GZ, "Kinetic_Gearbox", Direction.UP);
+        place(OX + 2, OY, GZ, "Kinetic_Shaft", Direction.EAST);
+        place(OX + 1, OY, GZ + 1, "Kinetic_Shaft", Direction.SOUTH);
+        place(OX + 1, OY, GZ - 1, "Kinetic_Shaft", Direction.NORTH);
+
+        // Row T: stress gauges between a motor and a dynamo, once with a creative motor and once
+        // with one too weak for it.
+        place(OX, OY, TZ, "Kinetic_Creative_Motor", Direction.EAST);
+        place(OX + 1, OY, TZ, "Kinetic_Stress_Gauge", Direction.EAST);
+        place(OX + 2, OY, TZ, "Kinetic_Dynamo", Direction.WEST);
+        place(OX, OY, TZ + 2, "SelfTest_Weak_Motor", Direction.EAST);
+        place(OX + 1, OY, TZ + 2, "Kinetic_Stress_Gauge", Direction.EAST);
+        place(OX + 2, OY, TZ + 2, "Kinetic_Dynamo", Direction.WEST);
+
+        // Row C: a hand crank facing west, mounted on the end of a shaft.
+        place(OX, OY, CZ, "Kinetic_Hand_Crank", Direction.WEST);
+        place(OX + 1, OY, CZ, "Kinetic_Shaft", Direction.EAST);
+
+        // Row W: a water wheel on an east-west axle with stone either side of it, and a stream on
+        // top of it flowing south, from level 6 to 4.
+        place(OX + 1, OY + 1, WZ, "Kinetic_Water_Wheel", Direction.EAST);
+        place(OX + 2, OY + 1, WZ, "Kinetic_Shaft", Direction.EAST);
+        place(OX + 1, OY + 1, WZ - 1, "Rock_Stone", Direction.UP);
+        place(OX + 1, OY + 1, WZ + 1, "Rock_Stone", Direction.UP);
+        water(OX + 1, OY + 2, WZ - 1, "Water", 6);
+        water(OX + 1, OY + 2, WZ, "Water", 5);
+        water(OX + 1, OY + 2, WZ + 1, "Water", 4);
+        log("built the 0.2 test machines");
+    }
+
+    private void checkGears() {
+        KineticNetworks networks = KineticNetworks.of(world);
+        // Large cogs.
+        expectSpeed(OX + 2, OY, LZ, RPM, "a large cog turns with its shaft");
+        expectSpeed(OX + 2, OY + 1, LZ + 1, -2 * RPM, "a cog at a large cog's diagonal turns twice as fast, the other way");
+        expectSpeed(OX + 2, OY - 1, LZ - 1, -2 * RPM, "and so does one at its opposite diagonal");
+        expectSpeed(OX + 3, OY, LZ + 1, RPM, "a large cog at right angles turns at the same speed");
+        KineticNetworks.Node large = networks.node(OX + 2, OY, LZ);
+        KineticNetworks.Node square = networks.node(OX + 3, OY, LZ + 1);
+        KineticNetworks.Node small = networks.node(OX + 2, OY + 1, LZ + 1);
+        if (expect(large != null && square != null && small != null, "row L's gears are in a network")) {
+            expect(large.network().status() == KineticNetworks.Status.RUNNING, "row L runs (" + large.network().status() + ")");
+            expectNear((float) large.rest(), 0.5f / 16, "the large cog rests half a tooth round, as its place says (" + large.rest() + ")");
+            expectNear((float) small.rest(), 0.5f / 8, "the cog at its diagonal rests half its own tooth round (" + small.rest() + ")");
+            // Both large cogs' places say "offset"; large cogs at right angles mesh only when
+            // exactly one is, so the one no cog holds is turned back.
+            expectNear((float) square.rest(), 0, "the large cog at right angles is turned back half a tooth to mesh (" + square.rest() + ")");
+        }
+
+        // Gearbox: straight through reverses; round a corner, as its sides turn.
+        expectSpeed(OX + 2, OY, GZ, -RPM, "a shaft straight through a gearbox turns the other way");
+        expectSpeed(OX + 1, OY, GZ + 1, RPM, "a shaft leaving its south side turns counterclockwise looking at it");
+        expectSpeed(OX + 1, OY, GZ - 1, RPM, "and one leaving its north side the same way, looking at it");
+        expectState(OX + 1, OY, GZ, "Reverse", "the gearbox, its west and east gears turning backwards, plays its Reverse spin");
+
+        // Stress gauges.
+        expectState(OX + 1, OY, TZ, "Gauge_1", "a stress gauge shows a light load as its first step");
+        expectState(OX + 1, OY, TZ + 2, "Gauge_12", "a stress gauge on an overstressed network shows the top of its red");
+        // Row G's motor: as if placed before motors had a speed of their own.
+        var entity = BlockModule.getBlockEntity(world, OX, OY, GZ);
+        if (entity != null) {
+            world.getChunkStore().getStore().tryRemoveComponent(entity, KineticSource.getComponentType());
+            networks.markDirty(OX, OY, GZ);
+        }
+    }
+
+    private void turnCrank(boolean back) {
+        try {
+            expect(HandCranks.turn(world, OX, OY, CZ, back), "the hand crank takes a turn" + (back ? " backwards" : ""));
+        } catch (LinkageError e) {
+            fail("the self-test can't reach the Kinetic mod: " + e);
+        }
+    }
+
+    private void checkCranked() {
+        expectSpeed(OX + 1, OY, CZ, 2 * RPM, "a turned crank drives its shaft at 32 RPM, clockwise looking at the crank");
+        KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 1, OY, CZ);
+        expect(node != null && Math.abs(node.network().capacity() - 8 * 32) < 1.0e-3f,
+            "a crank carries 8 SU per RPM (" + (node == null ? "no network" : node.network().capacity()) + ")");
+    }
+
+    /** Row L's motor at 256 RPM would turn its small cogs at 512. */
+    private void overspeed() {
+        expect(KineticSource.set(world, OX, OY, LZ, 256), "a motor's speed can be set");
+        expect(!KineticSource.set(world, OX + 1, OY, LZ, 256), "a shaft has no speed of its own to set");
+    }
+
+    private void checkTooFast() {
+        KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 2, OY, LZ);
+        expect(node != null && node.network().status() == KineticNetworks.Status.TOO_FAST,
+            "a network whose gears would turn a block faster than 256 RPM stops (" + (node == null ? "no network" : node.network().status()) + ")");
+        expectSpeed(OX + 2, OY + 1, LZ + 1, 0, "and its cogs stand still");
+        KineticSource.set(world, OX, OY, LZ, 300);
+        Float clamped = KineticSource.get(world, OX, OY, LZ);
+        expect(clamped != null && clamped == 256, "a motor can't be set past 256 RPM (" + clamped + ")");
+        KineticSource.set(world, OX, OY, LZ, RPM);
+    }
+
+    private void checkUnderSpeed() {
+        expectSpeed(OX + 2, OY + 1, LZ + 1, -2 * RPM, "set back to 16 RPM, row L turns again");
+        // Row G's motor lost its own speed at checkGears: it must turn at its type's.
+        expectSpeed(OX + 2, OY, GZ, -RPM, "a motor placed before motors had a speed of their own still turns at 16 RPM");
+        expect(KineticSource.set(world, OX, OY, GZ, 24), "and its speed can be set, which gives it one");
+    }
+
+    private void checkOldMotor() {
+        expectSpeed(OX + 2, OY, GZ, -24, "the older motor now drives at the speed it was set to");
+        expect(BlockModule.getComponent(KineticSource.getComponentType(), world, OX, OY, GZ) != null, "and keeps it with the block");
+    }
+
+    /** The stream over the wheel turns it; then it's drained, and water falls past its north side. */
+    private void checkStream() {
+        expectSpeed(OX + 2, OY + 1, WZ, 8, "water flowing south over a wheel turns it counterclockwise looking east, at 8 RPM");
+        KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 2, OY + 1, WZ);
+        expect(node != null && Math.abs(node.network().capacity() - 32 * 8) < 1.0e-3f,
+            "a water wheel carries 32 SU per RPM (" + (node == null ? "no network" : node.network().capacity()) + ")");
+        water(OX + 1, OY + 2, WZ, null, 0);
+        place(OX + 1, OY + 1, WZ - 1, "air", Direction.UP);
+        water(OX + 1, OY + 1, WZ - 1, "Water", 8);
+        water(OX + 1, OY + 2, WZ - 1, "Water", 8);
+    }
+
+    /** Water falling past its north side turns it the other way; then every block of water is made still. */
+    private void checkWaterfall() {
+        expectSpeed(OX + 2, OY + 1, WZ, -8, "water falling past the wheel's north side turns it the other way");
+        water(OX + 1, OY + 1, WZ - 1, "Water_Source", 1);
+        water(OX + 1, OY + 2, WZ - 1, "Water_Source", 1);
+        water(OX + 1, OY + 2, WZ, "Water_Source", 1);
+        water(OX + 1, OY, WZ, "Water_Source", 1);
+    }
+
+    private void checkStillWater() {
+        expectSpeed(OX + 2, OY + 1, WZ, 0, "still water doesn't turn a water wheel");
+    }
+
+    private void checkCrankStopped() {
+        expectSpeed(OX + 1, OY, CZ, 0, "a crank stops soon after it was last turned");
+    }
+
+    private void checkCrankedBack() {
+        expectSpeed(OX + 1, OY, CZ, -2 * RPM, "a crank turned while crouching turns the other way");
+    }
+
+    private void water(int x, int y, int z, String fluid, int level) {
+        if (!Fluids.set(world, x, y, z, fluid, level)) {
+            fail("could not set " + fluid + " at " + x + " " + y + " " + z);
+        }
+    }
+
+    /**
+     * Replaces a stress gauge and the gearbox with fresh copies of themselves within one tick, as a
+     * builder's paste would. The new blocks start in their default state, so they must be sent their
+     * reading and spin again, though nothing in their networks changed.
+     */
+    private void replaceInPlace() {
+        place(OX + 1, OY, TZ, "Kinetic_Stress_Gauge", Direction.EAST);
+        place(OX + 1, OY, GZ, "Kinetic_Gearbox", Direction.UP);
+    }
+
+    private void checkReplaced() {
+        expectState(OX + 1, OY, TZ, "Gauge_1", "a stress gauge replaced by a fresh copy of itself shows its reading again");
+        expectState(OX + 1, OY, GZ, "Reverse", "a gearbox replaced by a fresh copy of itself spins backwards again");
     }
 
     private void finish() {

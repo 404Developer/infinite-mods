@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.Blocks;
 import java.util.List;
 
 /** Wires rotation networks into the server. Called by the API plugin only. */
@@ -15,6 +16,9 @@ public final class Kinetics {
     public static void setup(JavaPlugin plugin) {
         KineticBlock.setComponentType(
             plugin.getChunkStoreRegistry().registerComponent(KineticBlock.class, KineticBlock.ID, KineticBlock.CODEC)
+        );
+        KineticSource.setComponentType(
+            plugin.getChunkStoreRegistry().registerComponent(KineticSource.class, KineticSource.ID, KineticSource.CODEC)
         );
     }
 
@@ -32,14 +36,22 @@ public final class Kinetics {
             return;
         }
         float speed = node.speed();
-        String direction = speed > 0 ? " (counterclockwise from its front)" : speed < 0 ? " (clockwise from its front)" : "";
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        boolean gearbox = block != null && block.shape() == KineticShape.GEARBOX;
+        String direction = gearbox ? "" : speed > 0 ? " (counterclockwise from its front)" : speed < 0 ? " (clockwise from its front)" : "";
         lines.add("Speed: " + Format.number(Math.abs(speed)) + " RPM" + direction);
+        Float own = KineticSource.get(world, x, y, z);
+        if (own != null) {
+            String way = own > 0 ? " counterclockwise from its front" : own < 0 ? " clockwise from its front" : "";
+            lines.add("Drives at: " + Format.number(Math.abs(own)) + " RPM" + way);
+        }
         KineticNetworks.Network network = node.network();
         String status = switch (network.status()) {
             case RUNNING -> "running";
             case IDLE -> "idle: nothing drives it";
             case OVERSTRESSED -> "overstressed: its machines need more than its sources give";
             case JAMMED -> "jammed: its parts disagree on direction or speed";
+            case TOO_FAST -> "stopped: its gears would turn a block faster than " + Format.number(KineticSource.MAX_SPEED) + " RPM";
             case TOO_LARGE -> "stopped: more than " + KineticNetworks.MAX_NETWORK_SIZE + " blocks";
         };
         lines.add("Network: " + status + ", " + network.size() + (network.size() == 1 ? " block" : " blocks"));

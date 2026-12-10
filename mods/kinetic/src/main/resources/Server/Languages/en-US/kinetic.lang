@@ -3,10 +3,28 @@
 items.Kinetic_Shaft.name = Shaft
 items.Kinetic_Shaft.description = Carries rotation in a straight line.
 items.Kinetic_Cogwheel.name = Cogwheel
-items.Kinetic_Cogwheel.description = A shaft with teeth. Turns cogwheels beside it the other way.
+items.Kinetic_Cogwheel.description = A shaft with teeth. Turns cogwheels beside it the other way, and large cogwheels at its corners at half its speed.
 items.Kinetic_Creative_Motor.name = Creative Motor
-items.Kinetic_Creative_Motor.description = Turns whatever is connected to its output at 16 RPM, without limit.
+items.Kinetic_Creative_Motor.description = Turns whatever is connected to its output, without limit. Use it to set its speed, up to 256 RPM either way.
 items.Kinetic_Dynamo.name = Dynamo
 items.Kinetic_Dynamo.description = Turns rotation into energy and hands it to the blocks around it. Connect a shaft to its top.
 items.Kinetic_Speed_Gauge.name = Speed Gauge
 items.Kinetic_Speed_Gauge.description = A shaft with a dial on each side, showing how fast it turns.
+items.Kinetic_Large_Cogwheel.name = Large Cogwheel
+items.Kinetic_Large_Cogwheel.description = A shaft with a gear two blocks across. Turns cogwheels at its corners twice as fast the other way, and large cogwheels at right angles to it.
+items.Kinetic_Gearbox.name = Gearbox
+items.Kinetic_Gearbox.description = Passes rotation to shafts on its four sides, round a corner or straight through, which reverses it.
+items.Kinetic_Stress_Gauge.name = Stress Gauge
+items.Kinetic_Stress_Gauge.description = A shaft with a dial on each side, showing how much of its network's capacity is in use. Red means overloaded.
+items.Kinetic_Hand_Crank.name = Hand Crank
+items.Kinetic_Hand_Crank.description = Turns what it's mounted on while you hold Use on it. Crouch to turn it the other way.
+items.Kinetic_Water_Wheel.name = Water Wheel
+items.Kinetic_Water_Wheel.description = Turns its shaft at 8 RPM while water flows past its paddles. Still water won't move it.
+
+interactionHints.motor = Press [{key}] to set its speed
+interactionHints.crank = Hold [{key}] to turn
+
+customUI.motorSpeed.title = Creative Motor
+customUI.motorSpeed.counterclockwise = Counterclockwise, looking at its shaft
+customUI.motorSpeed.clockwise = Clockwise, looking at its shaft
+customUI.motorSpeed.reverse = Reverse

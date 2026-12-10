@@ -49,7 +49,10 @@
         "InfiniteKinetic": {
           "Shape": "Face",
           "Speed": 16,
-          "Capacity": 65536
+          "Capacity": 16384
+        },
+        "InfiniteKineticSource": {
+          "Speed": 16
         }
       }
     },
@@ -58,6 +61,20 @@
         "Reverse": {
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Creative_Motor_Spin_Reverse.blockyanim"
         }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.motor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Motor_Speed"
+            }
+          }
+        ]
       }
     }
   }

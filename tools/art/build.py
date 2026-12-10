@@ -783,12 +783,15 @@ PROUD = 0.1
 # Brass seen from underneath, where a part overhangs.
 UNDERSIDE = plain(BRASS, tone=1, light=0, dark=0)
 
-COG_TEETH = 10
+# Eight teeth on a cog and sixteen on a large cog: a quarter turn must hold whole teeth on both, or
+# a large cog can't mesh with the cogs at all four of its diagonals at once (see KineticAnimation).
+COG_TEETH = 8
 COG_RIM, COG_HOLE, COG_HUB = 24, 18, 12
+COG_TOOTH = [(11, 14, 7, 8 - 2 * PROUD), (14, 17, 5, 6)]
 
 
 def cog_parts() -> list[Box]:
-    """A cogwheel round the shaft: ten chunky stepped teeth on a thick brass rim, a dark recess
+    """A cogwheel round the shaft: eight chunky stepped teeth on a thick brass rim, a dark recess
     crossed by four steel spokes, a brass hub standing proud of it.
 
     The teeth reach a texel past the block's edge, into the gaps of the next cogwheel's, and end
@@ -809,7 +812,7 @@ def cog_parts() -> list[Box]:
         Box("Spoke_X", size=(COG_HOLE, 4, 4), paint=spoke, faces=("front", "back", "top", "bottom")),
         Box("Spoke_Z", size=(4, 4, COG_HOLE), paint=spoke, faces=("left", "right", "top", "bottom")),
         *sh.slab("Rim", rim, -4, 4, {"top": rim_face, "bottom": rim_face, "*": brass_wall(ROTOR, -4, 4, tone=1)}),
-        *sh.teeth("Tooth", COG_TEETH, [(11, 14, 6, 8 - 2 * PROUD), (14, 17, 4, 6)], TEETH),
+        *sh.teeth("Tooth", COG_TEETH, COG_TOOTH, TEETH),
     ]
 
 
@@ -1175,10 +1178,11 @@ def dynamo_model() -> Model:
     )
 
 
-def gauge_model() -> Model:
+def gauge_model(red=RED, dial_paint=None) -> Model:
     """The speed gauge: a red enamel case round the shaft, trimmed in brass, with a pressure gauge
-    on its front and back whose needle shows how fast the shaft turns."""
-    red = RED
+    on its front and back whose needle shows how fast the shaft turns. Another gauge gets its own
+    case colour and dial: `dial_paint(frame, radius)` paints the dial's face."""
+    dial_paint = dial_paint or dial_face
     case = sh.rounded(24, 14, (2, 1))
     cap = sh.rounded(20, 10, (1,))
     bearing = around(12, SHAFT)
@@ -1202,7 +1206,7 @@ def gauge_model() -> Model:
         bezel_face = brass_face(Outline(bezel, frame, hole=~sh.disc(22) | hole_of(22, sh.disc(16))), lit=True, lip=0)
         parts = [
             *sh.slab(f"Bezel_{tag}", bezel, 0, 2, {"top": bezel_face, "bottom": UNDERSIDE, "*": brass_wall(frame, 0, 2, tone=2)}),
-            *sh.slab(f"Dial_{tag}", sh.disc(16), 0, 1, {"top": dial_face(frame, 8)}, bottom=False, sides=False),
+            *sh.slab(f"Dial_{tag}", sh.disc(16), 0, 1, {"top": dial_paint(frame, 8)}, bottom=False, sides=False),
         ]
         arm = Node(
             f"{needle}_Arm",
@@ -1234,6 +1238,223 @@ def gauge_model() -> Model:
             ),
         ]
     )
+
+
+# --- 0.2: the large cogwheel, gearbox, hand crank, water wheel and stress gauge ------------------
+
+LARGE_TEETH = 2 * COG_TEETH
+LARGE_RIM, LARGE_HOLE, LARGE_HUB, LARGE_AXLE = 54, 42, 20, 10
+# One step, its root hidden in the rim. Diagonally across the axis a cog's centre is 32 * sqrt(2)
+# away: teeth any wider would graze its tooth roots as they pass, and any shorter would barely mesh
+# with a large cog at right angles.
+LARGE_TOOTH = (26, 31, 4, 4)
+
+
+@spatial
+def axle_end(face, w, h, where, seed, outline):
+    """The end of a round steel axle: brushed steel, lit round its edge, a dark socket a shaft keys
+    into. Round, so a shaft meets it alike at any angle."""
+    e, _, a, _, b = outline.at(where)
+    t = np.where(e == 0, 3, 2 + (px.hash2(np.floor(a).astype(int), np.floor(b).astype(int), seed) < 0.3))
+    t = ring_glints(t, a, b, e == 0, seed, 4, share=0.5)
+    img = px.image(STEEL, t)
+    r = np.hypot(a, b)
+    img[r < 3.2, :3] = GRAPHITE(0)
+    return img
+
+
+def large_cog_parts() -> list[Box]:
+    """A large cogwheel, two blocks across: sixteen teeth on a heavy brass rim, a dark recess crossed
+    by eight steel spokes, a brass hub ring, and a round steel axle from end to end.
+
+    Its teeth stand half a tooth round from its model's axes. A cog has a tooth along its axes, so
+    the same rest rule (KineticAnimation.restsOffset) meshes the two at all four diagonals. A large
+    cog rests half its own (smaller) tooth from a shaft's angle on every other block, which a
+    square axle would show where the shafts join it: its axle is round instead."""
+    rim = sh.ring(LARGE_RIM, LARGE_HOLE)
+    rim_face = brass_face(Outline(rim, ROTOR, hole=~sh.disc(LARGE_RIM) | hole_of(LARGE_RIM, sh.disc(LARGE_HOLE))), lip=0)
+    axle = sh.disc(LARGE_AXLE)
+    # The hub and the web are whole discs, the axle through them and the hub on the web: what they
+    # hide of each other costs no boxes.
+    hub = sh.disc(LARGE_HUB)
+    hub_face = brass_face(Outline(hub, ROTOR, hole=hole_of(LARGE_HUB, axle)), lip=1)
+    web = sh.disc(LARGE_HOLE)
+    web_face = recess_face(Outline(web, ROTOR, hole=hole_of(LARGE_HOLE, sh.disc(LARGE_HUB))))
+    end = axle_end(Outline(axle, ROTOR))
+    spoke = spoke_paint()
+    r0, r1, width, thick = LARGE_TOOTH
+    # Four bars through the middle make eight spokes; the hub hides where they cross. The rim's
+    # inside steps at the diagonals, so the diagonal bars reach a little further into it.
+    spokes = [
+        Box(f"Spoke_{k}", rot=quat("y", 45 * k), size=(LARGE_HOLE + 2 * (k % 2), 4, 4), paint=spoke, faces=("front", "back", "top", "bottom"))
+        for k in range(4)
+    ]
+    return [
+        *sh.slab("Axle", axle, -16, 16, {"top": end, "bottom": end, "*": steel_wall(ROTOR, -16, 16, dark=False)}),
+        *sh.slab("Hub", hub, -4, 4, {"top": hub_face, "bottom": hub_face, "*": brass_wall(ROTOR, -4, 4, tone=2)}),
+        *sh.slab("Web", web, -1, 1, {"top": web_face, "bottom": web_face, "*": graphite_wall(ROTOR, -1, 1)}, sides=False),
+        *spokes,
+        *sh.slab("Rim", rim, -3, 3, {"top": rim_face, "bottom": rim_face, "*": brass_wall(ROTOR, -3, 3, tone=1)}),
+        *sh.teeth("Tooth", LARGE_TEETH, [(r0, r1, width, thick)], TEETH, phase=180 / LARGE_TEETH),
+    ]
+
+
+GEARBOX_GEAR = dict(teeth=12, plate_d=16, hub_d=8, rim_w=2)
+# Looking at each side from outside, the gears its model's X axis points through turn
+# counterclockwise when the gearbox turns forward, and the other two clockwise: the way bevel gears
+# meshed in a ring round its axis turn. KineticNetworks' Node.speed is the first pair's.
+GEARBOX_TURNS: dict[str, tuple[str, int]] = {"Gear_PX": ("x", 1), "Gear_NX": ("x", -1), "Gear_PZ": ("z", -1), "Gear_NZ": ("z", 1)}
+
+
+def gearbox_model() -> Model:
+    """The gearbox: a squat red enamel case, enamel lids in brass bands at both ends of its axis,
+    and on each of its four sides a brass gear where a shaft plugs in, turning as bevel gears in a
+    ring inside would turn them: each side the other way from its neighbours. Red, where the guide's
+    is cobalt: the creative motor already wears that look."""
+    red = RED
+    body = sh.rounded(24, 24, (2, 1))
+    band = sh.rounded(28, 28, (2, 1))
+    lid = sh.rounded(22, 22, (2, 1))
+    face = 12
+
+    def decorate(img, face_name, w, h):
+        if w == 20:
+            for x, y in ((1, 1), (w - 3, 1), (1, h - 4), (w - 3, h - 4)):
+                px.rivet(img, x, y)
+
+    lid_top = enamel_top(red, Outline(lid), rivets=[(-9, -9), (7, -9), (-9, 7), (7, 7)])
+    gears = []
+    for name, facing, normal in (("Gear_PX", "+X", (1, 0, 0)), ("Gear_NX", "-X", (-1, 0, 0)), ("Gear_PZ", "+Z", (0, 0, 1)), ("Gear_NZ", "-Z", (0, 0, -1))):
+        at = np.array(normal, float) * face + np.array([0.0, 16.0, 0.0])
+        gears.append(face_gear(name, tuple(at), facing, **GEARBOX_GEAR))
+    return Model(
+        [
+            *sh.slab("Lid_Bottom", lid, 0, 2, {"bottom": lid_top, "*": enamel_wall(red, MODEL, 0, 2, shaded_top=False, streak=False)}, top=False),
+            *sh.slab("Band_Bottom", band, 2, 4, {"top": brass_face(Outline(band, hole=hole_of(28, body)), lit=True), "bottom": brass_face(Outline(band, hole=hole_of(28, lid)), lit=True), "*": brass_wall(MODEL, 2, 4, tone=2)}),
+            *sh.slab("Body", body, 4, 28, {"*": enamel_wall(red, MODEL, 4, 28, corner=(9, 9), decorate=decorate)}, top=False, bottom=False),
+            *sh.slab("Band_Top", band, 28, 30, {"top": brass_face(Outline(band, hole=hole_of(28, lid)), lit=True), "bottom": brass_face(Outline(band, hole=hole_of(28, body)), lit=True), "*": brass_wall(MODEL, 28, 30, tone=3)}),
+            *sh.slab("Lid_Top", lid, 30, 32, {"top": lid_top, "*": enamel_wall(red, MODEL, 30, 32, shaded_top=False, streak=False)}, bottom=False),
+            *gears,
+        ]
+    )
+
+
+@painter
+def grip_enamel(face, w, h, seed):
+    """A crank's grip: red enamel, lit down one side, dark down the other, a glint near its top."""
+    t = np.full((h, w), 2)
+    t[:, 0] = 3
+    t[:, -1] = 1
+    t[-1, :] = 0
+    if h >= 6 and w >= 3:
+        t[1:3, 1] = 4
+    return px.image(RED, t)
+
+
+def crank_model() -> Model:
+    """The hand crank: a steel bracket bolted to what it turns, and on its axle a brass arm with a
+    red enamel grip and a brass knob. Its axle goes in at its back, so it drives what it's mounted
+    on; it turns while someone holds it."""
+    bracket = sh.rounded(18, 18, (2, 1))
+    collar = around(12, SHAFT)
+    grip = sh.rounded(4, 4, (1,))
+    end = bar_end(ROTOR)
+    collar_face = brass_face(Outline(collar, ROTOR, hole=hole_of(12, SHAFT)))
+    arm_paint = {"top": plain(BRASS, tone=3, light=1, dark=1), "bottom": UNDERSIDE, "*": brass_wall(ROTOR, -4, -1, tone=2)}
+    return Model(
+        [
+            *sh.slab("Bracket", bracket, 0, 3, {"top": plinth_top(Outline(bracket), bolts=[(-8, -8), (6, -8), (-8, 6), (6, 6)]), "bottom": plinth_top(Outline(bracket)), "*": steel_wall(MODEL, 0, 3)}),
+            rotor(
+                *sh.slab("Axle", SHAFT, -13, -4, {"top": end, "*": shaft_wall(ROTOR, shadows=((-11, 0),))}, bottom=False),
+                *sh.slab("Collar", collar, -13, -10, {"top": collar_face, "*": brass_wall(ROTOR, -13, -10, tone=2)}, bottom=False),
+                Box("Arm", pos=(5, -2.5, 0), size=(18, 3, 5), paint=arm_paint),
+                *sh.slab("Grip", grip, -1, 10, {"*": grip_enamel()}, centre=(11, 0), bottom=False, top=False),
+                Box("Knob", pos=(11, 10.5, 0), size=(5, 1, 5), paint={"top": plain(BRASS, tone=3, light=1, dark=1), "bottom": UNDERSIDE, "*": brass_wall(ROTOR, 10, 11, tone=3)}),
+            ),
+        ]
+    )
+
+
+WHEEL_PADDLES = 8
+WHEEL_RIM_Y = 9  # each rim's height from the wheel's middle, along its axle
+WHEEL_RIM_R = 20  # the middle of each rim's boards, from the axle
+WHEEL_PADDLE = (12, 27)  # each paddle's reach from the axle
+
+
+@spatial
+def paddle_paint(face, w, h, where, seed, frame, cap_from):
+    """A paddle: red enamel plates a tone apart along the axle with dark seams between them, darker
+    toward the axle, and a brass cap from `cap_from` out from the axle to its outer end."""
+    a, hh, b = frame.local(where)
+    r = np.hypot(a, b)
+    band = np.floor(hh + 1e-6).astype(int)
+    t = np.where(np.floor_divide(band, 6) % 2 == 0, 2, 3)
+    t = np.where(band % 6 == 5, 1, t)
+    t = np.where(r < cap_from - 9, np.minimum(t, 1), t)
+    img = px.image(RED, t)
+    cap = r >= cap_from
+    tone = np.where(band % 6 == 5, 1, np.where(r >= cap_from + 1, 2, 3))
+    img[cap, :3] = BRASS.map(tone)[cap]
+    return img
+
+
+def water_wheel_model() -> Model:
+    """The water wheel: eight red enamel paddles capped in brass between two brass rims, each rim
+    eight straight boards on two crossed steel spokes, round a brass hub on the shaft. The paddles
+    reach well past its block, into the water flowing past it."""
+    hub = around(14, SHAFT)
+    hub_face = brass_face(Outline(hub, ROTOR, hole=hole_of(14, SHAFT)))
+    spoke = spoke_paint()
+    rim = spoke_paint(BRASS)
+    board_len = 2 * (WHEEL_RIM_R - 1.5) * math.tan(math.radians(180 / WHEEL_PADDLES)) + 2
+    parts = [
+        *shaft_parts(shadows=((10, 1), (-11, 0))),
+        *sh.slab("Hub", hub, -11, 11, {"top": hub_face, "bottom": hub_face, "*": brass_wall(ROTOR, -11, 11, tone=2)}),
+    ]
+    for side, y in (("A", WHEEL_RIM_Y), ("B", -WHEEL_RIM_Y)):
+        for j in range(2):
+            # The pair cross inside the hub, which hides where they overlap; their ends sink into the
+            # rim where its boards meet.
+            parts.append(Box(f"Spoke_{side}_{j}", pos=(0, y, 0), rot=quat("y", 90 * j), size=(2 * WHEEL_RIM_R + 1, 2, 3), paint=spoke, faces=("front", "back", "top", "bottom")))
+        for k in range(WHEEL_PADDLES):
+            a = 180 / WHEEL_PADDLES + 360 * k / WHEEL_PADDLES
+            # Neighbouring boards overlap at their ends: every other one a little thinner, so no
+            # two faces lie in one plane.
+            thin = 2 * PROUD if k % 2 else 0
+            parts.append(Box(f"Board_{side}_{k}", pos=sh.turned((WHEEL_RIM_R, y, 0), a), rot=quat("y", a), size=(3, 3 - thin, board_len - thin), paint=rim))
+    paddle = paddle_paint(ROTOR, WHEEL_PADDLE[1] - 2)
+    for k in range(WHEEL_PADDLES):
+        a = 360 * k / WHEEL_PADDLES
+        r0, r1 = WHEEL_PADDLE
+        parts.append(Box(f"Paddle_{k}", pos=sh.turned(((r0 + r1) / 2, 0, 0), a), rot=quat("y", a), size=(r1 - r0, 24, 2), paint=paddle))
+    return Model([rotor(*parts)])
+
+
+@spatial
+def stress_dial_face(face, w, h, where, seed, frame, radius, levels=GAUGE_LEVELS):
+    """A stress gauge's ivory face: a band round its scale, emerald for a light load, amber past
+    half its capacity and red past three quarters, with a dark tick for every other reading. Shaded
+    and lit as dial_face. No numbers."""
+    a, _, b = frame.local(where)
+    x, y = a, -b
+    r = np.hypot(x, y)
+    t = np.full(r.shape, 2)
+    t = np.where((r >= radius - 1) & (y - x > 1), 1, t)
+    t = np.where((r >= radius - 1) & (y - x < -3), 3, t)
+    gleam = (r > radius - 4.5) & (r < radius - 3.5) & (y - x > radius * 0.75)
+    t = np.where(gleam, 3, t)
+    img = px.image(IVORY, t)
+    along = (225.0 - np.degrees(np.arctan2(y, x))) % 360
+    level = along / GAUGE_SWEEP * levels
+    band = (r >= radius - 2.6) & (r < radius - 1.2) & (along <= GAUGE_SWEEP + 6)
+    img[band & (level < levels / 2), :3] = EMERALD(1)
+    img[band & (level >= levels / 2) & (level < levels * 3 / 4), :3] = AMBER(1)
+    img[band & (level >= levels * 3 / 4), :3] = RED(2)
+    for k in range(0, levels + 1, 2):
+        ang = math.radians(225.0 - GAUGE_SWEEP * k / levels)
+        rr = radius - 3.5
+        stamp(img, x, y, int(math.floor(rr * math.cos(ang))), int(math.floor(rr * math.sin(ang))), {(0, 0): GRAPHITE(0)})
+    return img
 
 
 def build_kinetic():
@@ -1289,6 +1510,52 @@ def build_kinetic():
         b["State"] = {"Definitions": gauge_states()}
 
     edit_item(KINETIC, "Kinetic_Speed_Gauge", gauge_item)
+
+    block(KINETIC, "Kinetic", "Stress_Gauge", "Kinetic_Stress_Gauge", gauge_model(COBALT, stress_dial_face), [((-12, 2, -9), (12, 30, 9)), ((-4, 0, -4), (4, 32, 4))], ramps + (EMERALD, AMBER), poses=gauge_poses)
+
+    def stress_gauge_item(b):
+        b["ParticleColor"] = "#123d8f"
+        b["State"] = {"Definitions": gauge_states()}
+
+    edit_item(KINETIC, "Kinetic_Stress_Gauge", stress_gauge_item)
+
+    large = Model([rotor(*large_cog_parts())])
+    block(KINETIC, "Kinetic", "Large_Cogwheel", "Kinetic_Large_Cogwheel", large, [((-16, 13, -16), (16, 19, 16)), ((-6, 0, -6), (6, 32, 6))], ramps, icon_rotation=tilt("x", 55), poses=ROTOR_POSES)
+
+    def large_item(b):
+        b["ParticleColor"] = "#d4af37"
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = LARGE_TEETH
+        b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
+
+    edit_item(KINETIC, "Kinetic_Large_Cogwheel", large_item)
+
+    gearbox_anim = "Blocks/Infinite/Kinetic/Gearbox_Spin.blockyanim"
+    write_json(KINETIC / "Common" / gearbox_anim, anim.turns(GEARBOX_TURNS))
+    write_json(KINETIC / "Common" / gearbox_anim.replace(".blockyanim", "_Reverse.blockyanim"), anim.turns(GEARBOX_TURNS, reverse=True))
+    block(KINETIC, "Kinetic", "Gearbox", "Kinetic_Gearbox", gearbox_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=spin_poses(GEARBOX_TURNS))
+
+    def gearbox_item(b):
+        b["ParticleColor"] = "#b21e1e"
+        b["CustomModelAnimation"] = gearbox_anim
+        b["State"] = {"Definitions": spin_states(gearbox_anim)}
+
+    edit_item(KINETIC, "Kinetic_Gearbox", gearbox_item)
+
+    block(KINETIC, "Kinetic", "Hand_Crank", "Kinetic_Hand_Crank", crank_model(), [((-9, 0, -9), (9, 3, 9)), ((-14, 3, -14), (14, 28, 14))], ramps, poses=ROTOR_POSES)
+
+    def crank_item(b):
+        b["ParticleColor"] = "#d4af37"
+        b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
+
+    edit_item(KINETIC, "Kinetic_Hand_Crank", crank_item)
+
+    block(KINETIC, "Kinetic", "Water_Wheel", "Kinetic_Water_Wheel", water_wheel_model(), [((-16, 4, -16), (16, 28, 16)), ((-4, 0, -4), (4, 32, 4))], ramps, icon_rotation=tilt("z", -90), poses=ROTOR_POSES)
+
+    def wheel_item(b):
+        b["ParticleColor"] = "#b21e1e"
+        b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
+
+    edit_item(KINETIC, "Kinetic_Water_Wheel", wheel_item)
 
 
 # --- Circuitry ---------------------------------------------------------------------------------
@@ -1367,8 +1634,14 @@ def battery_model() -> Model:
     )
 
 
+# Where each mod's painters start counting their seeds: fixed, so adding a block to one mod never
+# reshuffles the textures of another's.
+CIRCUITRY_SEEDS = 131
+
+
 def build_circuitry():
     print("Circuitry")
+    _made[0] = CIRCUITRY_SEEDS
     block(CIRCUITRY, "Circuitry", "Battery", "Circuitry_Battery", battery_model(), [((-16, 0, -16), (16, 32, 16))], px.CIRCUITRY)
     for k in range(CELLS + 1):
         shown = {name: row < k for name, row in cell_names()}

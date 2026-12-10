@@ -7,8 +7,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - **API:** an item transfer standard (inventories on block faces), so belts, pipes and machines
   from any mod can pass items to each other.
-- **Kinetic:** hand crank, water wheel, large cogwheel, gearbox, a stress gauge, and the first
-  machine, a millstone.
+- **Kinetic:** hand crank, water wheel, large cogwheel, gearbox, stress gauge and a speed screen
+  for the creative motor (built, in testing); then the first machine, a millstone.
 - **Circuitry:** cables, a solid-fuel generator, a powered furnace and a pulverizer.
 
 ## Infinite API
@@ -17,6 +17,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Shared spin animation with phase sync
 - [x] Energy storage, lookup and pushing
 - [x] Probe, inspector lines, `/infinite` commands, the Infinite creative tab
+- [x] Sources with a speed of their own, large cogs and gearboxes, a 256 RPM limit, stress gauges
+- [x] Reading fluids and the way they flow
 - [ ] Item transfer standard
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
 - [ ] Heat standard for burners, boilers and furnaces
@@ -29,9 +31,11 @@ order changes as play-testing shows what matters. Ticked items are done.
 Mechanical power.
 
 **Sources**
-- [x] Creative motor
-- [ ] Hand crank and valve handle
-- [ ] Water wheel and large water wheel
+- [x] Creative motor, with a screen to set its speed
+- [x] Hand crank
+- [ ] Valve handle
+- [x] Water wheel
+- [ ] Large water wheel
 - [ ] Windmill: a bearing that turns a sail build
 - [ ] Steam engine on a heated boiler
 
@@ -40,11 +44,12 @@ Mechanical power.
 
 **Transmission**
 - [x] Shaft, cogwheel
-- [ ] Large cogwheel (2:1 with a cogwheel), gearbox, encased shafts and cogs
+- [x] Large cogwheel (2:1 with a cogwheel), gearbox
+- [ ] Encased shafts and cogs
 - [ ] Clutch, gearshift, sequenced gearshift, speed controller
 - [ ] Belts between shafts, chain drives
 - [x] Speed gauge
-- [ ] Stress gauge
+- [x] Stress gauge
 
 **Processing**
 - [ ] Millstone and crushing wheels
