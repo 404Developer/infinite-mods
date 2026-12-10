@@ -54,7 +54,9 @@ public final class KineticSystem extends RefSystem<ChunkStore> {
         }
         KineticNetworks networks = KineticNetworks.of(world(commandBuffer));
         if (reason == RemoveReason.UNLOAD) {
-            networks.forget(pos.x, pos.y, pos.z);
+            // Its section unloaded, or went to sleep with no player near: kept until its chunk is
+            // gone, so if it only slept it carries on from the angle it stood at.
+            networks.park(pos.x, pos.y, pos.z);
         } else {
             networks.markDirtyAround(pos.x, pos.y, pos.z);
         }

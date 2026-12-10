@@ -3,6 +3,7 @@ package com.hytaleinfinite.api.kinetic;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -14,6 +15,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongLists;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -58,6 +60,8 @@ public final class KineticNetworks {
      * once more to be sure.
      */
     private static final long[] RESEND_AFTER = {250_000_000L, 1_000_000_000L};
+    /** How often to look for parked blocks whose chunk has gone, in nanoseconds. */
+    private static final long PARKED_CHECK_NANOS = 2_000_000_000L;
 
     private final World world;
     private final LongOpenHashSet dirty = new LongOpenHashSet();
@@ -72,6 +76,13 @@ public final class KineticNetworks {
     private final Long2LongOpenHashMap gaugeSentAt = new Long2LongOpenHashMap();
     /** Networks whose angles are to be sent again, and when. */
     private final ArrayList<Resend> resends = new ArrayList<>();
+    /**
+     * Blocks whose block entity went with its section: unloaded, or put to sleep with no player
+     * near. Their nodes are kept until their chunk is gone, so a block that only slept carries on
+     * from the angle it stood at.
+     */
+    private final LongOpenHashSet parked = new LongOpenHashSet();
+    private long parkedCheckedAt = System.nanoTime();
     private long solves;
     private long angleSends;
 
@@ -213,9 +224,12 @@ public final class KineticNetworks {
         }
     }
 
-    /** Forgets a block whose chunk unloaded, without touching its network. */
-    void forget(int x, int y, int z) {
-        drop(BlockPos.pack(x, y, z));
+    /**
+     * Parks a block whose block entity went with its section, without touching its network: its
+     * node is kept until its chunk is gone, so if it comes back it carries on where it was.
+     */
+    void park(int x, int y, int z) {
+        parked.add(BlockPos.pack(x, y, z));
     }
 
     /**
@@ -226,6 +240,7 @@ public final class KineticNetworks {
         long pos = BlockPos.pack(x, y, z);
         fresh.add(pos);
         dirty.add(pos);
+        parked.remove(pos);
     }
 
     private void drop(long pos) {
@@ -280,6 +295,7 @@ public final class KineticNetworks {
             }
         }
         moveGauges();
+        forgetUnloaded();
         long[] refresh;
         synchronized (toRefresh) {
             refresh = toRefresh.toLongArray();
@@ -307,6 +323,25 @@ public final class KineticNetworks {
         }
         for (Network network : due) {
             resend(network);
+        }
+    }
+
+    /** Forgets the parked blocks whose chunk has unloaded, every couple of seconds. */
+    private void forgetUnloaded() {
+        if (parked.isEmpty()) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (now - parkedCheckedAt < PARKED_CHECK_NANOS) {
+            return;
+        }
+        parkedCheckedAt = now;
+        for (LongIterator it = parked.iterator(); it.hasNext(); ) {
+            long pos = it.nextLong();
+            if (Blocks.sectionRef(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null) {
+                drop(pos);
+                it.remove();
+            }
         }
     }
 
@@ -338,6 +373,12 @@ public final class KineticNetworks {
         boolean sent = full
             ? KineticAnimation.apply(world, x, y, z, front, node, level)
             : KineticAnimation.refresh(world, x, y, z, front, node, level);
+        if (sent && BlockAnimations.afterChange(world, x, y, z)) {
+            // The game had started its count of the section's changes again, and setting it past
+            // the old one dropped the angle just set: set it again.
+            KineticAnimation.refresh(world, x, y, z, front, node, level);
+            BlockAnimations.afterChange(world, x, y, z);
+        }
         if (sent) {
             angleSends++;
             if (node.isGauge()) {

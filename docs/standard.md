@@ -265,6 +265,13 @@ version, will carry it between them.
 - **Dormant blocks.** The game keeps block entities dormant in parts of the world that no player
   is near. Systems see such blocks unload when the player leaves and load again when the player
   returns. Keep a machine's state in its component and carry on from it when the block loads.
+- **Block animations.** The game counts the changes to each chunk section's block animations and
+  sends the count with each change, so players' games can drop late ones. When the last animated
+  block in a section goes, the game forgets the count and starts again from 1, and players who saw
+  the old count ignore what comes after: a machine rebuilt where one stood stays still for them.
+  The API keeps kinetic blocks right. Code that animates other blocks through the game's
+  `BlockAnimationModule` should call `BlockAnimations.afterChange(world, x, y, z)` after each
+  change, and set the block's phase again when it returns true.
 - **Settings and state.** Read settings (speeds, capacities, rates) from the block's type, and keep
   only state (stored energy, progress, a speed players or the world change) in the placed block.
   Then balance changes reach blocks that are already built.

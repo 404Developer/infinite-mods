@@ -46,6 +46,8 @@ final class SelfTest {
     private static final int WZ = OZ + 23;
     // Row P: blocks to place by hand, for the placement rules.
     private static final int PZ = OZ + 28;
+    // A section of its own, below the others: a machine built, broken and built again.
+    private static final int SY = OY - 32;
 
     private final World world;
     private final HytaleLogger logger;
@@ -62,6 +64,9 @@ final class SelfTest {
     private long chargedTo;
     private KineticNetworks.Node crankTurning;
     private KineticNetworks.Node crankStopped;
+    /** The crank's shaft as first solved stopped, before any solve since (as a section waking). */
+    private KineticNetworks.Node crankFirstStopped;
+    private long countBefore;
 
     SelfTest(World world, HytaleLogger logger) {
         this.world = world;
@@ -90,6 +95,7 @@ final class SelfTest {
             return;
         }
         boolean woke = wake();
+        watchCrank();
         Runnable step = steps.remove(tick);
         tick++;
         if (step != null && woke) {
@@ -146,30 +152,37 @@ final class SelfTest {
         steps.put(185, this::replaceInPlace);
         steps.put(188, this::checkReplaced);
         steps.put(190, this::checkPlacement);
+        steps.put(191, this::buildAlone);
+        steps.put(193, this::breakAlone);
+        steps.put(194, this::buildAlone);
+        steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
         steps.put(201, this::finish);
     }
 
     /**
      * The game keeps block entities dormant in sections no player is near (they carry NonTicking).
-     * A headless server has no players, so the test keeps its own section awake each tick, as a
+     * A headless server has no players, so the test keeps its own sections awake each tick, as a
      * player standing beside the machines would.
      */
     private boolean wake() {
-        var ref = Blocks.sectionRef(world, OX, OY, OZ);
-        if (ref == null || !ref.isValid()) {
-            return false;
-        }
-        var store = world.getChunkStore().getStore();
-        var nonTicking = ChunkStore.REGISTRY.getNonTickingComponentType();
-        if (store.getComponent(ref, nonTicking) != null) {
-            store.tryRemoveComponent(ref, nonTicking);
-            if (wakes++ < 3) {
-                log("woke the test section at tick " + tick);
+        boolean woke = false;
+        for (int y : new int[] {OY, SY}) {
+            var ref = Blocks.sectionRef(world, OX, y, OZ);
+            if (ref == null || !ref.isValid()) {
+                continue;
             }
-            return true;
+            var store = world.getChunkStore().getStore();
+            var nonTicking = ChunkStore.REGISTRY.getNonTickingComponentType();
+            if (store.getComponent(ref, nonTicking) != null) {
+                store.tryRemoveComponent(ref, nonTicking);
+                if (wakes++ < 3) {
+                    log("woke the test section at y " + y + " at tick " + tick);
+                }
+                woke = true;
+            }
         }
-        return false;
+        return woke;
     }
 
     // --- the machines -------------------------------------------------------------------------
@@ -185,6 +198,9 @@ final class SelfTest {
                     Fluids.set(world, x, y, z, null, 0);
                 }
             }
+        }
+        for (int x = OX + 2; x <= OX + 3; x++) {
+            Blocks.place(world, x, SY, OZ + 2, "air", Direction.UP);
         }
         // Row A: motor, a speed gauge and two shafts, a cogwheel meshing with one above it, a dynamo
         // and a battery.
@@ -592,13 +608,25 @@ final class SelfTest {
         expectSpeed(OX + 2, OY + 1, WZ, 0, "still water doesn't turn a water wheel");
     }
 
+    /** Notes the turned crank's shaft as it is first solved stopped. */
+    private void watchCrank() {
+        if (crankTurning == null || crankFirstStopped != null) {
+            return;
+        }
+        KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 1, OY, CZ);
+        if (node != null && node.speed() == 0) {
+            crankFirstStopped = node;
+        }
+    }
+
     private void checkCrankStopped() {
         expectSpeed(OX + 1, OY, CZ, 0, "a crank stops soon after it was last turned");
         crankStopped = KineticNetworks.of(world).node(OX + 1, OY, CZ);
         if (crankTurning == null || !expect(crankStopped != null, "the stopped crank's shaft is still in a network")) {
             return;
         }
-        double stoppedAt = crankStopped.network().solvedAt();
+        // When it stopped: its network may have been solved again since, still stopped.
+        double stoppedAt = (crankFirstStopped != null ? crankFirstStopped : crankStopped).network().solvedAt();
         double held = KineticAnimation.angle(crankStopped, Direction.EAST, stoppedAt);
         expectSameAngle(held, KineticAnimation.angle(crankTurning, Direction.EAST, stoppedAt),
             "a crank stops at the angle it had turned to, not at its rest angle");
@@ -698,6 +726,43 @@ final class SelfTest {
             "not even a gauge at its corner");
         expectRefused("Kinetic_Shaft", lx + 1, OY, lz - 1, Direction.UP, null, "but a shaft can stand at its corner");
         expectRefused("Rock_Stone", lx + 1, OY + 1, lz, Direction.UP, null, "and anything above it");
+    }
+
+    /** A motor and a shaft in a section of their own. */
+    private void buildAlone() {
+        place(OX + 2, SY, OZ + 2, "Kinetic_Creative_Motor", Direction.EAST);
+        place(OX + 3, SY, OZ + 2, "Kinetic_Shaft", Direction.EAST);
+    }
+
+    private void breakAlone() {
+        countBefore = animationCount(OX + 3, SY, OZ + 2);
+        place(OX + 2, SY, OZ + 2, "air", Direction.UP);
+        place(OX + 3, SY, OZ + 2, "air", Direction.UP);
+        if (animationCount(OX + 3, SY, OZ + 2) >= 0) {
+            log("the game kept the section's animation count when its last animated block went");
+        }
+    }
+
+    /**
+     * The game drops a section's count of animation changes when its last animated block goes, and
+     * starts again from 1; players who saw the old count would ignore the new changes.
+     */
+    private void checkCountRising() {
+        long count = animationCount(OX + 3, SY, OZ + 2);
+        expect(countBefore > 0 && count > countBefore,
+            "a machine rebuilt where the game dropped its section's animation count counts on past the old one, so players' games take its changes (" + countBefore + " then " + count + ")");
+        expectAnimation(OX + 3, SY, OZ + 2, RPM / 60, "and its shaft turns");
+    }
+
+    /** How many changes the game has counted to the block's section's animations; -1 if it keeps none. */
+    private long animationCount(int x, int y, int z) {
+        BlockAnimationModule module = BlockAnimationModule.get();
+        var ref = Blocks.sectionRef(world, x, y, z);
+        if (module == null || ref == null) {
+            return -1;
+        }
+        var section = world.getChunkStore().getStore().getComponent(ref, module.getBlockAnimationSectionComponentType());
+        return section == null ? -1 : section.getRevision();
     }
 
     private void finish() {
