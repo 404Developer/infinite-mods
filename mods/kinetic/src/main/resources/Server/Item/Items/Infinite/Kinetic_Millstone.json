@@ -1,0 +1,103 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Millstone.name",
+    "Description": "kinetic.items.Kinetic_Millstone.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Millstone.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Rock",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Millstone.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Millstone.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "HitboxType": "Kinetic_Millstone",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Back_Cog",
+          "Teeth": 8,
+          "Impact": 4,
+          "Sound": "SFX_Kinetic_Millstone",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34,
+          "SoundWhen": "Working"
+        },
+        "KineticMillstone": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.millstone",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Millstone"
+          }
+        ]
+      }
+    }
+  }
+}

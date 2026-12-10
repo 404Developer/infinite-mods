@@ -57,6 +57,7 @@ final class SelfTest {
     private final HytaleLogger logger;
     private final TreeMap<Integer, Runnable> steps = new TreeMap<>();
     private final List<String> failures = new ArrayList<>();
+    private final MachineTests machines;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -75,6 +76,7 @@ final class SelfTest {
     SelfTest(World world, HytaleLogger logger) {
         this.world = world;
         this.logger = logger;
+        machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
     }
 
     void begin() {
@@ -162,7 +164,16 @@ final class SelfTest {
         steps.put(194, this::buildAlone);
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
-        steps.put(201, this::finish);
+        int last = machines.schedule(113);
+        steps.put(Math.max(201, last), this::finish);
+    }
+
+    /** Runs a step at a tick, after any that's already to run then. */
+    void step(int at, Runnable step) {
+        steps.merge(at, step, (first, second) -> () -> {
+            first.run();
+            second.run();
+        });
     }
 
     /**
@@ -688,7 +699,7 @@ final class SelfTest {
     /** What a player standing by row A hears: its turning machines, but not its shafts. */
     private void checkSounds() {
         List<String> sounds = new ArrayList<>(List.of("SFX_Kinetic_Water_Wheel", "SFX_Kinetic_Crank", KineticPlacement.REFUSED_SOUND));
-        for (String machine : new String[] {"Gears", "Large_Gears", "Gearbox", "Motor", "Dynamo"}) {
+        for (String machine : new String[] {"Gears", "Large_Gears", "Gearbox", "Motor", "Dynamo", "Millstone"}) {
             for (int band = 1; band <= KineticSounds.BAND_RPM.size(); band++) {
                 sounds.add("SFX_Kinetic_" + machine + "_" + band);
             }
@@ -751,7 +762,7 @@ final class SelfTest {
 
     /** The sound a listener at a block hears by that name, or null. */
     @Nullable
-    private KineticSounds.Heard heardAt(int x, int y, int z, String sound) {
+    KineticSounds.Heard heardAt(int x, int y, int z, String sound) {
         for (KineticSounds.Heard heard : KineticSounds.of(world).heard(x + 0.5, y + 0.5, z + 0.5)) {
             if (heard.sound().equals(sound)) {
                 return heard;
@@ -803,6 +814,20 @@ final class SelfTest {
         expectSpot("Kinetic_Cogwheel", above, new Vector3d(lx + 0.2, OY + 3, lz + 0.2), down,
             null, null, "a cog can't go to a large cog's corner when something is there");
 
+        // Cogs on a millstone, which has a cog's gear round it and stands upright.
+        int mx = OX + 4;
+        int mz = WZ + 1;
+        place(mx, OY, mz, "Kinetic_Millstone", Direction.UP);
+        Vector3d north = new Vector3d(0, 0, -1);
+        expectSpot("Kinetic_Cogwheel", new Vector3i(mx, OY, mz + 1), new Vector3d(mx + 0.5, OY + 0.5, mz + 3), north,
+            new Vector3i(mx, OY, mz + 1), Direction.UP, "a cog put on a millstone's side stands upright, to mesh");
+        expectSpot("Kinetic_Cogwheel", new Vector3i(mx, OY + 1, mz), new Vector3d(mx + 0.9, OY + 3, mz + 0.5), down,
+            new Vector3i(mx + 1, OY, mz), Direction.UP, "and one put on its top goes to the side pointed at");
+        expectSpot("Kinetic_Large_Cogwheel", new Vector3i(mx, OY, mz + 1), new Vector3d(mx + 0.8, OY + 0.5, mz + 3), north,
+            new Vector3i(mx + 1, OY, mz + 1), Direction.UP, "a large cog put on its side goes to the corner pointed at");
+        expectFacing("Kinetic_Creative_Motor", mx, OY - 1, mz, from, west, false, Direction.UP, "a motor under a millstone turns its shaft up to it");
+        place(mx, OY, mz, "air", Direction.UP);
+
         // Room for wide blocks, and for the blocks round them.
         expectRefused("Kinetic_Large_Cogwheel", OX + 7, OY, PZ + 2, Direction.UP, KineticPlacement.NO_ROOM,
             "a large cog needs the blocks round it clear");
@@ -813,6 +838,8 @@ final class SelfTest {
         expectRefused("Kinetic_Speed_Gauge", lx + 1, OY, lz - 1, Direction.UP, KineticPlacement.IN_THE_WAY,
             "not even a gauge at its corner");
         expectRefused("Kinetic_Shaft", lx + 1, OY, lz - 1, Direction.UP, null, "but a shaft can stand at its corner");
+        expectRefused("Kinetic_Millstone", lx + 1, OY, lz - 1, Direction.UP, null, "and so can a millstone, to mesh with it");
+        expectRefused("Kinetic_Chute", lx + 1, OY, lz - 1, Direction.UP, KineticPlacement.IN_THE_WAY, "but a chute can't");
         expectRefused("Rock_Stone", lx + 1, OY + 1, lz, Direction.UP, null, "and anything above it");
 
         // A water wheel's paddles sweep even its corners, east of row W.
@@ -840,6 +867,8 @@ final class SelfTest {
 
         // A large cog's teeth reach only partway into the blocks round it: two can share one.
         place(wx, OY + 2, WZ, "Kinetic_Large_Cogwheel", Direction.EAST);
+        expectRefused("Kinetic_Millstone", wx, OY + 1, WZ + 1, Direction.UP, KineticPlacement.IN_THE_WAY,
+            "a millstone can't stand at the corner of a large cog that turns upright: they wouldn't mesh");
         expectRefused("Kinetic_Large_Cogwheel", wx, OY + 2, WZ + 2, Direction.EAST, null,
             "two large cogs can share a block between them, their teeth clear of each other");
         expectRefused("Kinetic_Water_Wheel", wx, OY + 2, WZ + 2, Direction.EAST, KineticPlacement.WHEELS_MEET,
@@ -899,13 +928,13 @@ final class SelfTest {
 
     // --- helpers ------------------------------------------------------------------------------
 
-    private void place(int x, int y, int z, String id, Direction facing) {
+    void place(int x, int y, int z, String id, Direction facing) {
         if (!Blocks.place(world, x, y, z, id, facing)) {
             fail("could not place " + id + " at " + x + " " + y + " " + z);
         }
     }
 
-    private void expectSpeed(int x, int y, int z, float expected, String what) {
+    void expectSpeed(int x, int y, int z, float expected, String what) {
         float actual = KineticNetworks.of(world).speed(x, y, z);
         expect(Math.abs(actual - expected) < 1.0e-3f, what + ": " + expected + " RPM (got " + actual + ")");
     }
@@ -972,7 +1001,7 @@ final class SelfTest {
         expect(Math.abs(actual - expected) <= Math.max(1.0e-3f, Math.abs(expected) * 1.0e-4f), what);
     }
 
-    private boolean expect(boolean ok, String what) {
+    boolean expect(boolean ok, String what) {
         if (ok) {
             passes++;
             log("PASS " + what);
@@ -982,12 +1011,12 @@ final class SelfTest {
         return ok;
     }
 
-    private void fail(String what) {
+    void fail(String what) {
         failures.add(what);
         log("FAIL " + what);
     }
 
-    private void log(String message) {
+    void log(String message) {
         logger.atInfo().log("[SelfTest] %s", message);
     }
 }

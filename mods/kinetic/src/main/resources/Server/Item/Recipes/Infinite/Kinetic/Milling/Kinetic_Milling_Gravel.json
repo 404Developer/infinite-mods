@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Gravel",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Millstone"
+    }
+  ],
+  "TimeSeconds": 4
+}

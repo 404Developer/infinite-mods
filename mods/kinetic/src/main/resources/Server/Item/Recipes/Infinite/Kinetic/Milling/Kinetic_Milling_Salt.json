@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Salt",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Salt",
+    "Quantity": 10
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Salt",
+      "Quantity": 10
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Millstone"
+    }
+  ],
+  "TimeSeconds": 5
+}

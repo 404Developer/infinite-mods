@@ -5,10 +5,11 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 ## Next: 0.2
 
-- **API:** an item transfer standard (inventories on block faces), so belts, pipes and machines
-  from any mod can pass items to each other.
+- **API:** an item transfer standard, so chutes, belts, pipes and machines from any mod can pass
+  items to each other, and machine recipes that packs can add to (built, in testing).
 - **Kinetic:** hand crank, water wheel, large cogwheel, gearbox, stress gauge and a speed screen
-  for the creative motor (built, in testing); then the first machine, a millstone.
+  for the creative motor (done); the first machine, a millstone, and chutes to feed it (built, in
+  testing).
 - **Circuitry:** cables, a solid-fuel generator, a powered furnace and a pulverizer.
 
 ## Infinite API
@@ -23,7 +24,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Reading fluids and the way they flow
 - [x] Sounds for turning blocks, by speed, quiet as soon as they stop; an error sound when a block
   can't go somewhere
-- [ ] Item transfer standard
+- [x] Item transfer standard: ports on machines, and on the game's chests and furnaces
+- [x] Machine recipes that any mod or pack can add to
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
 - [ ] Heat standard for burners, boilers and furnaces
 - [ ] In-game guide scenes that show how each block works, built from real blocks
@@ -56,14 +58,17 @@ Mechanical power.
 - [x] Stress gauge
 
 **Processing**
-- [ ] Millstone and crushing wheels
+- [x] Millstone
+- [ ] Crushing wheels
 - [ ] Press, mixer and basin, burner
 - [ ] Fan processing: washing, smoking, blasting
 - [ ] Saw, drill, harvester, plough
 - [ ] Deployer (uses items like a player) and a mechanical crafting grid
 
 **Logistics and fluids**
-- [ ] Belts, depots, chutes, funnels, tunnels, ejectors, robot arms, vaults
+- [x] Chutes
+- [ ] Slanted chutes, and ones that sort
+- [ ] Belts, depots, funnels, tunnels, ejectors, robot arms, vaults
 - [ ] Pipes, pumps, tanks, spouts, drains, hose pulley
 - [ ] Addressed packages carried around a base, with a stock ledger
 

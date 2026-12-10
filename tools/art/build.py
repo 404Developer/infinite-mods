@@ -1537,6 +1537,200 @@ def stress_dial_face(face, w, h, where, seed, frame, radius, levels=DIAL_TICKS):
     return img
 
 
+# --- 0.2: the millstone and the chute ----------------------------------------------------------
+
+
+def furrows(a, b):
+    """Which texels of a millstone's face lie in a furrow (0), on its lit edge (1) or on the land
+    between (2): three parallel lines in each quarter, each quarter turned a quarter from the last,
+    as millstones are dressed."""
+    v = np.select([(a > 0) & (b >= 0), (a <= 0) & (b > 0), (a < 0) & (b <= 0)], [b, -a, -b], default=a)
+    return np.floor(v + 1e-6).astype(int) % 3
+
+
+@spatial
+def stone_top(face, w, h, where, seed, outline, eye):
+    """A millstone seen from above: stone in chips a tone apart, cut by its furrows, with a dark
+    eye in the middle."""
+    e, _, a, _, b = outline.at(where)
+    line = furrows(a, b)
+    t = 2 + px.tiles(a, b, seed, tw=2, th=2, p=0.45, up=0.5)
+    t = np.where(e == 0, np.maximum(t, 3), t)
+    t = np.where(line == 1, np.maximum(t, 3), t)
+    t = np.where(line == 0, 0, t)
+    img = px.image(STEEL, t)
+    img[np.hypot(a, b) < eye, :3] = GRAPHITE(0)
+    return img
+
+
+@spatial
+def stone_wall(face, w, h, where, seed, frame, y0, y1):
+    """A millstone's side: chipped stone, lit along its upper edge, where its furrows run out."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    t = 2 + px.tiles(u, hh, seed, tw=2, th=2, p=0.5, up=0.35)
+    t = np.where(row == 0, 3, t)
+    t = np.where((furrows(a, b) == 0) & (row <= 1), 0, t)
+    t = np.where(row >= int(round(y1 - y0)) - 1, 0, t)
+    return px.image(STEEL, t)
+
+
+@spatial
+def tyre_wall(face, w, h, where, seed, frame, y0, y1, rivets=8):
+    """The brass tyre round a millstone, with a steel rivet at every eighth of its way round: they
+    show it turning."""
+    a, hh, b = frame.local(where)
+    row = _row(hh, y1)
+    t = 2 + px.tiles(wall_u(face, a, b), np.zeros_like(a), seed, tw=2, th=4, p=0.4, up=0.6)
+    t = np.where(row == 0, np.minimum(t + 1, 4), np.where(row == int(round(y1 - y0)) - 1, 1, t))
+    img = px.image(BRASS, t)
+    pitch = 360 / rivets
+    ang = np.degrees(np.arctan2(-b, a)) % 360
+    off = np.abs(((ang + pitch / 2) % pitch) - pitch / 2)
+    img[off < 4, :3] = STEEL.map(np.where(row == 0, 4, 1))[off < 4]
+    return img
+
+
+@spatial
+def pan_top(face, w, h, where, seed, outline, lip):
+    """The pan a millstone turns in: a brass lip `lip` texels wide, lit on its upper left, round a
+    dark recess."""
+    e, _, a, _, b = outline.at(where)
+    t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.45, up=0.35)
+    t = np.where((e == 0) & (a + b < 0.5), 4, np.where((e == 0) & (a + b > 0.5), 2, t))
+    img = px.image(BRASS, t)
+    img[e == lip, :3] = GRAPHITE(1)
+    img[e > lip, :3] = GRAPHITE(0)
+    return img
+
+
+def millstone_model() -> Model:
+    """The millstone: a cobalt drum bolted in brass on a round steel plinth. Round its middle turns
+    a brass gear the size of a cogwheel's, for a cogwheel beside it to drive; above, in a brass-
+    lipped pan, its stone turns with it, dressed with furrows and bound in a brass tyre, with a
+    brass eye for grain to fall into."""
+    blue = COBALT
+    plinth, drum, gear = sh.disc(30), sh.disc(28), sh.disc(COG_RIM)
+    pan, lip = sh.disc(26), sh.disc(28)
+    stone, tyre, eye = sh.disc(20), sh.disc(22), sh.disc(8)
+    rim_face = brass_face(Outline(gear, ROTOR))
+    neck = graphite_wall(MODEL, 10, 22)
+    bolted = plate()
+    tyre_face = brass_face(Outline(tyre, ROTOR))
+
+    @spatial
+    def eye_top(face, w, h, where, seed):
+        """The stone's eye: a brass ring round the dark hole grain falls into, a cross spanning it."""
+        a, _, b = ROTOR.local(where)
+        r = np.hypot(a, b)
+        t = ring_glints(np.full(r.shape, 3), a, b, r > 3, seed, 4, share=0.5)
+        img = px.image(BRASS, t)
+        img[r < 2.9, :3] = GRAPHITE(0)
+        img[(r < 2.9) & ((np.abs(a) < 1) | (np.abs(b) < 1)), :3] = BRASS(2)
+        return img
+
+    return Model(
+        [
+            *sh.slab("Plinth", plinth, 0, 2, {"top": plinth_top(Outline(plinth)), "bottom": plinth_top(Outline(plinth)), "*": steel_wall(MODEL, 0, 2)}),
+            *sh.slab("Drum", drum, 2, 11, {"top": enamel_top(blue, Outline(drum), shade=lambda a, b: np.hypot(a, b) < 13), "*": enamel_wall(blue, MODEL, 2, 11, shaded_top=False)}, bottom=False),
+            *[Box(f"Plate_{i}", pos=(sx * 14.5, 6, sz * 14.5), size=(1 if sx else 10, 5, 1 if sz else 10), paint=bolted) for i, (sx, sz) in enumerate(((0, 1), (0, -1), (1, 0), (-1, 0)))],
+            # Seen only through the gaps above and below the gear: what its turning parts hang on.
+            Box("Neck", pos=(0, 16, 0), size=(18, 12, 18), paint=neck, faces=SIDES),
+            Box("Neck_X", pos=(0, 16, 0), size=(22, 12, 8), paint=neck, faces=SIDES),
+            Box("Neck_Z", pos=(0, 16, 0), size=(8, 12, 22), paint=neck, faces=SIDES),
+            *sh.slab("Pan", pan, 21, 25, {"bottom": enamel_top(blue, Outline(pan)), "*": enamel_wall(blue, MODEL, 21, 25, shaded_top=False)}, top=False),
+            *sh.slab("Lip", lip, 25, 26, {"top": pan_top(Outline(lip), 2), "bottom": brass_face(Outline(lip, hole=hole_of(28, pan)), lit=True), "*": brass_wall(MODEL, 25, 26, tone=1)}),
+            rotor(
+                *sh.slab("Rim", gear, -4, 4, {"top": rim_face, "bottom": rim_face, "*": brass_wall(ROTOR, -4, 4, tone=1)}),
+                *sh.teeth("Tooth", COG_TEETH, COG_TOOTH, TEETH),
+                *sh.slab("Stone", stone, 10, 15, {"top": stone_top(Outline(stone, ROTOR), 3), "*": stone_wall(ROTOR, 10, 15)}, bottom=False),
+                *sh.slab("Tyre", tyre, 11, 13, {"top": tyre_face, "bottom": tyre_face, "*": tyre_wall(ROTOR, 11, 13)}),
+                *sh.slab("Eye", eye, 15, 16, {"top": eye_top(), "*": brass_wall(ROTOR, 15, 16, tone=2)}, bottom=False),
+            ),
+        ]
+    )
+
+
+@spatial
+def pipe_wall(face, w, h, where, seed, frame, y0, y1, half):
+    """The side of a square steel pipe: brushed along its length, a highlight down each side, dark
+    at its stepped corners and in the shadow at its top."""
+    a, hh, b = frame.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    col = np.floor(u + 1e-6).astype(int)
+    t = 2 + px.tiles(hh, u, seed, tw=4, th=1, p=0.5, up=0.4)
+    t = np.where(col == -4, 4, np.where(col == -3, np.maximum(t, 3), t))
+    t = np.where(col >= half - 4, np.minimum(t, 1), t)
+    t = np.where((np.abs(a) > half - 1.01) & (np.abs(b) > half - 2.01) | (np.abs(b) > half - 1.01) & (np.abs(a) > half - 2.01), 1, t)
+    t = np.where(row == 0, 0, np.where(row == 1, np.minimum(t, 1), t))
+    return px.image(STEEL, t)
+
+
+def chute_model() -> Model:
+    """The chute: a square steel pipe flanged in brass, opening at its top into a red enamel funnel
+    with a riveted brass rim, its mouth dark. Stacked, each chute's pipe drops into the next one's
+    funnel."""
+    red = RED
+    pipe, flange = sh.rounded(18, 18, (2, 1)), sh.rounded(20, 20, (2, 1))
+    funnel, mouth, rim = sh.rounded(26, 26, (2, 1)), sh.square_ring(26, 20, (2, 1)), sh.square_ring(28, 20, (2, 1))
+    y_neck, y_floor, y_rim = 16, 23, 29
+
+    def decorate(img, face, w, h):
+        """Rivets at the corners of the funnel's plates, each plate in two boxes, one over the other."""
+        if w == 20:
+            for x in (1, w - 3):
+                px.rivet(img, x, 2 if h == y_rim - y_floor else h - 4)
+
+    enamel = enamel_wall(red, MODEL, y_neck, y_rim, corner=(10, 10), decorate=decorate)
+
+    @spatial
+    def mouth_wall(face, w, h, where, seed):
+        """The funnel's wall round its mouth: enamel outside, dark inside."""
+        a, hh, b = MODEL.local(where)
+        img = enamel(face, w, h, where)
+        inner = np.maximum(np.abs(a), np.abs(b)) < 10.01
+        t = np.where(px.hash2(np.floor(a + b).astype(int), np.floor(hh).astype(int), seed) < 0.25, 2, 1)
+        dark = px.image(GRAPHITE, t)
+        img[inner] = dark[inner]
+        return img
+
+    @spatial
+    def mouth_floor(face, w, h, where, seed):
+        """The bottom of the funnel, stepping down to the dark pipe."""
+        a, _, b = MODEL.local(where)
+        d = np.maximum(np.abs(a), np.abs(b))
+        img = px.image(STEEL, np.where(d > 9, 0, 1))
+        img[d < 8, :3] = GRAPHITE(2)
+        img[d < 7, :3] = GRAPHITE(1)
+        img[d < 6, :3] = GRAPHITE(0)
+        return img
+
+    @spatial
+    def pipe_end(face, w, h, where, seed):
+        """The pipe's open end seen from below: a steel edge round the dark inside."""
+        a, _, b = MODEL.local(where)
+        d = np.maximum(np.abs(a), np.abs(b))
+        img = px.image(BRASS, np.where(d > 9, 2, 3))
+        img[d < 8, :3] = STEEL(1)
+        img[d < 7, :3] = GRAPHITE(0)
+        return img
+
+    rim_rivets = [(sx * 12 - 1, sz * 12 - 1) for sx in (-1, 1) for sz in (-1, 1)]
+    flange_face = brass_face(Outline(flange, hole=hole_of(20, pipe)), lit=True)
+    return Model(
+        [
+            *sh.slab("Flange", flange, 0, 3, {"top": flange_face, "bottom": pipe_end(), "*": brass_wall(MODEL, 0, 3, tone=2)}),
+            *sh.slab("Pipe", pipe, 3, y_neck, {"*": pipe_wall(MODEL, 3, y_neck, 9)}, top=False, bottom=False),
+            *sh.slab("Collar", flange, 13, y_neck, {"bottom": flange_face, "*": brass_wall(MODEL, 13, y_neck, tone=2)}, top=False),
+            *sh.slab("Funnel", funnel, y_neck, y_floor, {"top": mouth_floor(), "bottom": enamel_top(red, Outline(funnel)), "*": enamel}),
+            *sh.slab("Mouth", mouth, y_floor, y_rim, {"*": mouth_wall()}, top=False, bottom=False),
+            *sh.slab("Rim", rim, y_rim, 32, {"top": brass_face(Outline(rim, hole=hole_of(28, np.ones((20, 20), bool))), lit=True, lip=1, rivets=rim_rivets), "bottom": brass_face(Outline(rim)), "*": brass_wall(MODEL, y_rim, 32, tone=2)}),
+        ]
+    )
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -1660,6 +1854,9 @@ def build_kinetic():
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Water_Wheel", wheel_item)
+
+    block(KINETIC, "Kinetic", "Millstone", "Kinetic_Millstone", millstone_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=ROTOR_POSES)
+    block(KINETIC, "Kinetic", "Chute", "Kinetic_Chute", chute_model(), [((-14, 16, -14), (14, 32, 14)), ((-10, 0, -10), (10, 16, 10))], ramps)
 
 
 # --- Circuitry ---------------------------------------------------------------------------------

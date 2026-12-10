@@ -263,6 +263,18 @@ def dynamo(k: int, rng: np.random.Generator) -> np.ndarray:
     return grain(bed, rng, -20 + SPEED_DB[k], low(sparks, 6000, order=4), -15)
 
 
+def millstone(k: int, rng: np.random.Generator) -> np.ndarray:
+    """A millstone at work: stone rubbing heavily on stone, swelling a little and dying away as it
+    turns, with grain crunching softly between, over a low rumble."""
+    m = SPEEDS[k]
+    n = 3 * RATE
+    rub = band(pink(n, rng), 140 * m, 800 * m) * (0.75 + 0.25 * wobble(n, rng, 5 * m))
+    rumble = band(rng.standard_normal(n), 45, 130)
+    bed = low(at_rms(rub, 0) + at_rms(rumble, -5), 2200 * m, order=4)
+    crunch = taps(n, rng, (22, 30, 40, 54)[k], ((300 * m, 0.012, 1.0), (620 * m, 0.007, 0.6), (1250 * m, 0.003, 0.25)), attack=0.003, jitter=0.7)
+    return grain(bed, rng, -20 + SPEED_DB[k], low(crunch, 2200 * m, order=4), -8)
+
+
 def water_wheel(rng: np.random.Generator) -> np.ndarray:
     """Water turning a wheel: a running stream, a slap of water as each paddle dips with drops
     after it, and a creak of the axle once a turn."""
@@ -395,6 +407,7 @@ def main() -> None:
     make_by_speed("Gearbox", gearbox, "SFX_Attn_Quiet", -1, seed=17, pitch=0.2, wobble_db=0.5)
     make_by_speed("Motor", motor, "SFX_Attn_Quiet", -3.5, seed=12)
     make_by_speed("Dynamo", dynamo, "SFX_Attn_Quiet", -2, seed=13)
+    make_by_speed("Millstone", millstone, "SFX_Attn_Quiet", -3, seed=18, pitch=0.2, wobble_db=0.5)
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
 

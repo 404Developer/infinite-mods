@@ -1,0 +1,25 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Kinetic/Millstone_4_1.ogg",
+        "Sounds/Infinite/Kinetic/Millstone_4_2.ogg",
+        "Sounds/Infinite/Kinetic/Millstone_4_3.ogg",
+        "Sounds/Infinite/Kinetic/Millstone_4_4.ogg",
+        "Sounds/Infinite/Kinetic/Millstone_4_5.ogg",
+        "Sounds/Infinite/Kinetic/Millstone_4_6.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 2,
+      "RandomSettings": {
+        "MinPitch": -0.2,
+        "MaxPitch": 0.2,
+        "MinVolume": -0.5,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -3,
+  "MaxInstance": 6,
+  "Parent": "SFX_Attn_Quiet"
+}

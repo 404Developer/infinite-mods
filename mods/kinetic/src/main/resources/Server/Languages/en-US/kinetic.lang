@@ -20,9 +20,14 @@ items.Kinetic_Hand_Crank.name = Hand Crank
 items.Kinetic_Hand_Crank.description = Turns what it's mounted on while you hold Use on it. Crouch to turn it the other way.
 items.Kinetic_Water_Wheel.name = Water Wheel
 items.Kinetic_Water_Wheel.description = Turns its shaft at 8 RPM while water flows past its paddles. Still water won't move it.
+items.Kinetic_Millstone.name = Millstone
+items.Kinetic_Millstone.description = Grinds wheat into flour, stone into gravel and flowers into petals, faster the faster it turns. Connect a shaft underneath, or a cogwheel at its side.
+items.Kinetic_Chute.name = Chute
+items.Kinetic_Chute.description = Drops items from the block above it into the block below it, and takes in items dropped on its top.
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn
+interactionHints.millstone = Press [{key}] to put in or take out
 
 customUI.motorSpeed.title = Creative Motor
 customUI.motorSpeed.counterclockwise = Counterclockwise, looking at its shaft
