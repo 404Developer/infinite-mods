@@ -49,6 +49,15 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (b, v) -> b.wide = v, b -> b.wide)
         .documentation("Whether the block's model reaches into the eight blocks round it across its axis, as a large cogwheel's or a water wheel's does. Players can place it only where those are clear, cogs and shafts aside at the corners, and can't build into them while it stands.")
         .add()
+        .append(new KeyedCodec<>("SweepsCorners", Codec.BOOLEAN), (b, v) -> b.sweepsCorners = v, b -> b.sweepsCorners)
+        .documentation("Whether a Wide block's model also sweeps through the four blocks at its corners, as a water wheel's paddles do: then those must be clear too, with no cog or shaft there.")
+        .add()
+        .append(new KeyedCodec<>("Sound", Codec.STRING), (b, v) -> b.sound = v, b -> b.sound)
+        .documentation("The sound event the block makes while it turns, played near players again and again, higher the faster it turns. Each play should last a little longer than KineticSounds' period and fade in and out, so they run together. Leave it out for a quiet block, as a shaft.")
+        .add()
+        .append(new KeyedCodec<>("SoundPitch", Codec.FLOAT), (b, v) -> b.soundPitch = v, b -> b.soundPitch)
+        .documentation("How high the block's sound plays against another's at the same speed: 1 as made (the default), lower for a bigger gear.")
+        .add()
         .build();
 
     /** What a gauge shows. */
@@ -70,6 +79,9 @@ public final class KineticBlock implements Component<ChunkStore> {
     private int teeth;
     private Gauge gauge = Gauge.NONE;
     private boolean wide;
+    private boolean sweepsCorners;
+    private String sound;
+    private float soundPitch = 1;
 
     public KineticBlock() {}
 
@@ -81,6 +93,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         teeth = other.teeth;
         gauge = other.gauge;
         wide = other.wide;
+        sweepsCorners = other.sweepsCorners;
+        sound = other.sound;
+        soundPitch = other.soundPitch;
     }
 
     public static ComponentType<ChunkStore, KineticBlock> getComponentType() {
@@ -129,6 +144,22 @@ public final class KineticBlock implements Component<ChunkStore> {
     /** Whether the block's model reaches into the eight blocks round it across its axis. */
     public boolean wide() {
         return wide;
+    }
+
+    /** Whether the block is wide and its model sweeps through even the corners round it, leaving no room for a cog or shaft there. */
+    public boolean sweepsCorners() {
+        return wide && sweepsCorners;
+    }
+
+    /** The sound event the block makes while it turns, or null if it's quiet. */
+    @Nullable
+    public String sound() {
+        return sound == null || sound.isBlank() ? null : sound;
+    }
+
+    /** How high the block's sound plays against another's at the same speed; 1 as made. */
+    public float soundPitch() {
+        return soundPitch > 0 ? soundPitch : 1;
     }
 
     private void setShape(String value) {

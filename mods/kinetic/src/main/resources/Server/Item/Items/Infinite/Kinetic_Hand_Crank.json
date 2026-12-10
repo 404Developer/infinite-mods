@@ -99,7 +99,10 @@
         },
         "Interactions": [
           {
-            "Type": "Kinetic_Crank"
+            "Type": "Kinetic_Crank",
+            "Effects": {
+              "WorldSoundEventId": "SFX_Kinetic_Crank"
+            }
           }
         ]
       }

@@ -40,6 +40,9 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Teeth` | count | Teeth on the block's gear, if it has one. Neighbouring gears are turned half a tooth apart so they look meshed. |
 | `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
+| `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there. Default `false`. |
+| `Sound` | sound event | The sound the block makes while it turns (see Sounds). Leave it out for a quiet block, like a shaft. |
+| `SoundPitch` | number | How high the block's sound plays against another's at the same speed. Default 1; the large cogwheel's is 0.75. |
 
 The values always come from the block's type, not from the placed block. When an update changes
 them, blocks that are already placed change too. The one exception is a source's own speed, below.
@@ -120,7 +123,8 @@ places it as it comes, with no help.
   it isn't placed.
 - A `Wide` block needs the eight blocks round it across its axis clear: air, water, or a plain cog
   or shaft at the corners. While it stands, nothing else can be built into those blocks, except a
-  cog or shaft at a corner.
+  cog or shaft at a corner. A block that `SweepsCorners`, like the water wheel, three blocks
+  across, needs its corners clear as well, and keeps them clear.
 
 The player is told why when a block can't go where they put it.
 
@@ -199,6 +203,21 @@ gives the reading for a speed.
 With `"Gauge": "Stress"` the block shows its network's load instead: a step for each 48th of its
 capacity in use, rounded up so any load shows, 48 when it's overstressed, and 0 when nothing
 drives it. `KineticAnimation.stressLevel(network)` gives the reading.
+
+### Sounds
+
+A block with a `Sound` plays it while it turns, again every 1.4 seconds, so make each play last
+about 1.6 seconds and fade in and out over the first and last 0.2: one runs into the next. It plays
+as made at 64 RPM, half an octave lower at 16 RPM or less and half an octave higher at 256, and a
+little quieter the slower it turns. Each player hears the four turning blocks with a sound nearest
+them, out to 16 blocks, so a big machine sounds like one machine, not a hundred.
+`KineticSounds.of(world).heard(x, y, z)` says what a listener at a point would hear.
+
+The Kinetic mod's sounds are made by `tools/sound/build.py`, from scratch: gears for cogwheels,
+large cogwheels and the gearbox, a hum for the creative motor, a whine with sparks for the dynamo,
+water and a creaking axle for the water wheel, and a ratchet for the hand crank, which clicks each
+time it's turned (an `Effects` entry on its Use interaction). A player who places a block where it
+can't go hears the game's error sound with the message.
 
 ## Energy
 

@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -18,6 +19,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
@@ -41,8 +43,9 @@ import org.joml.Vector3i;
  *       the one on the side of the gear the player points at. Placed on a gear's axle, it goes on
  *       that axle.
  *   <li>A {@link KineticBlock#wide() wide} block needs the eight blocks round it across its axis
- *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes. And nothing
- *       else can be built into them while it stands.
+ *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
+ *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
+ *       into them while it stands.
  * </ul>
  *
  * <p>Runs when a player places any block, before it's placed. {@link #decide} holds the rules, for
@@ -58,6 +61,8 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     private static final double AXLE = 0.2;
     /** Where a player's eyes are above their feet when their model doesn't say. */
     private static final double EYE_HEIGHT = 1.6;
+    /** What a player hears when a block can't go where they put it: the game's own error sound. */
+    public static final String REFUSED_SOUND = "SFX_Creative_Play_Error";
 
     public KineticPlacement() {
         super(PlaceBlockEvent.class);
@@ -107,6 +112,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null) {
                 player.sendMessage(Message.translation(placement.refusal()));
+                SoundUtil.playSoundEvent2dToPlayer(player, REFUSED_SOUND, SoundCategory.UI);
             }
             return;
         }
@@ -362,7 +368,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     continue;
                 }
                 boolean corner = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 2;
-                if (corner && isSmallPart(KineticBlock.of(type))) {
+                if (corner && !block.sweepsCorners() && isSmallPart(KineticBlock.of(type))) {
                     continue;
                 }
                 return NO_ROOM;
@@ -386,8 +392,8 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     if (otherFront == null || new int[] {dx, dy, dz}[otherFront.axis()] != 0) {
                         continue; // not across its axis: clear of its wheel
                     }
-                    if (steps == 2 && isSmallPart(block)) {
-                        continue; // a cog or shaft at its corner
+                    if (steps == 2 && !other.sweepsCorners() && isSmallPart(block)) {
+                        continue; // a cog or shaft at its corner, clear of its wheel
                     }
                     return IN_THE_WAY;
                 }

@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -254,6 +255,19 @@ public final class KineticNetworks {
     public int shownReading(int x, int y, int z) {
         long pos = BlockPos.pack(x, y, z);
         return shown.containsKey(pos) ? shown.get(pos) : -1;
+    }
+
+    /** Something to do with each solved block. */
+    @FunctionalInterface
+    interface NodeAction {
+        void accept(long pos, Node node);
+    }
+
+    /** Does {@code action} with every block in a network, on the world's thread. */
+    void forEachNode(NodeAction action) {
+        for (Long2ObjectMap.Entry<Node> entry : nodes.long2ObjectEntrySet()) {
+            action.accept(entry.getLongKey(), entry.getValue());
+        }
     }
 
     /** The block's solved state, or null if it isn't part of a network (yet). */

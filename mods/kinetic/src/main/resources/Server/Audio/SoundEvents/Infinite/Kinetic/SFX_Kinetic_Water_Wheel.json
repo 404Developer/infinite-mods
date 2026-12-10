@@ -1,0 +1,22 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Kinetic/Water_Wheel_1.ogg",
+        "Sounds/Infinite/Kinetic/Water_Wheel_2.ogg",
+        "Sounds/Infinite/Kinetic/Water_Wheel_3.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 1,
+      "RandomSettings": {
+        "MinPitch": -0.5,
+        "MaxPitch": 0.5,
+        "MinVolume": -1,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -2,
+  "MaxInstance": 8,
+  "Parent": "SFX_Attn_Moderate"
+}

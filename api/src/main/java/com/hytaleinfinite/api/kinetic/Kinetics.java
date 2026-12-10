@@ -28,6 +28,7 @@ public final class Kinetics {
         plugin.getChunkStoreRegistry().registerSystem(new KineticChunkSync());
         plugin.getEntityStoreRegistry().registerSystem(new KineticPlacement());
         WorldTicks.register(world -> KineticNetworks.of(world).tick());
+        WorldTicks.register(world -> KineticSounds.of(world).tick());
         Inspector.register(Kinetics::inspect);
     }
 

@@ -295,10 +295,11 @@ def brass_wall(face, w, h, where, seed, frame, y0, y1, tone=2):
 
 
 @spatial
-def brass_face(face, w, h, where, seed, outline, lit=False, rivets=(), lip=1):
+def brass_face(face, w, h, where, seed, outline, lit=False, rivets=(), lip=1, bolts=()):
     """The flat face of a brass part: a bright outer edge, polished tiles, a dark lip round whatever
     stands on it. Turning parts get glints spread all round their edge; still (`lit`) ones are lit
-    on their upper left and shadowed on their lower right."""
+    on their upper left and shadowed on their lower right. `rivets` (2 texels across) and `bolts`
+    (3) are steel, each at the face cell of its top left."""
     e, rim, a, _, b = outline.at(where)
     t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.45, up=0.35)
     t = np.where(e == 0, 3, t)
@@ -311,6 +312,8 @@ def brass_face(face, w, h, where, seed, outline, lit=False, rivets=(), lip=1):
     img = px.image(BRASS, t)
     for ra, rb in rivets:
         stamp(img, a, b, ra, rb, rivet_pattern(STEEL))
+    for ba, bb in bolts:
+        stamp(img, a, b, ba, bb, bolt_pattern())
     return img
 
 
@@ -1381,10 +1384,13 @@ def crank_model() -> Model:
     )
 
 
-WHEEL_PADDLES = 8
-WHEEL_RIM_Y = 9  # each rim's height from the wheel's middle, along its axle
-WHEEL_RIM_R = 20  # the middle of each rim's boards, from the axle
-WHEEL_PADDLE = (12, 27)  # each paddle's reach from the axle
+WHEEL_PADDLES = 12
+WHEEL_SHROUD = (30, 38)  # each shroud's inner and outer edge, from the axle: inside, two blocks across
+WHEEL_SHROUD_Y = (11, 14)  # each shroud's faces, along the axle from the wheel's middle
+WHEEL_ARM = 7.5  # how far each of a shroud's four arms runs from the axle, framing the hub: their sides between texels, clear of the plate's
+WHEEL_PADDLE = (26, 46)  # each paddle's reach from the axle: out to the far side of the blocks round it
+WHEEL_PADDLE_W = 27  # each paddle's width along the axle, just inside the shrouds' faces
+WHEEL_HUB, WHEEL_PLATE = 14, 22  # across the hub, and the square plate over the arms' crossings
 
 
 @spatial
@@ -1404,35 +1410,97 @@ def paddle_paint(face, w, h, where, seed, frame, cap_from):
     return img
 
 
+@spatial
+def shroud_paint(face, w, h, where, seed, frame, angle, r_in, r_out, rim):
+    """A board of a water wheel's shroud, at `angle` round the axle: red enamel plates across its
+    faces, dark at the inner edge, a dark seam and then brass trim at the outer; `rim`, a brass
+    wall, round the rim; dark red where it faces the axle."""
+    a, hh, b = frame.local(where)
+    ux, _, uz = sh.turned((1, 0, 0), angle)
+    out = a * ux + b * uz
+    if face in ("top", "bottom"):
+        t = 2 + px.tiles(a, b, seed, tw=3, th=2, p=0.35)
+        t = np.where(out < r_in + 1, 1, t)
+        t = np.where((out >= r_out - 3) & (out < r_out - 2), 0, t)
+        img = px.image(RED, t)
+        trim = out >= r_out - 2
+        img[trim, :3] = BRASS.map(np.where(out >= r_out - 1, 4, 3))[trim]
+        return img
+    if face == "right":
+        return rim(face, w, h, where)
+    t = np.full((h, w), 1)
+    t[0, :] = 2
+    t[-1, :] = 0
+    return px.image(RED, t)
+
+
+@painter
+def clamp_paint(face, w, h, seed, ramp=STEEL):
+    """A clamp: a chunky steel block lit along its upper edges, a bolt through the middle of the
+    faces across the axle."""
+    t = np.full((h, w), 2)
+    t[0, :], t[:, 0] = 3, 3
+    t[-1, :], t[:, -1] = 1, 1
+    img = px.image(ramp, t)
+    if face in ("top", "bottom") and w >= 3 and h >= 3:
+        x0, y0 = (w - 3) // 2, (h - 3) // 2
+        for (i, j), colour in bolt_pattern(ramp).items():
+            img[y0 + j, x0 + i, :3] = colour
+    return img
+
+
 def water_wheel_model() -> Model:
-    """The water wheel: eight red enamel paddles capped in brass between two brass rims, each rim
-    eight straight boards on two crossed steel spokes, round a brass hub on the shaft. The paddles
-    reach well past its block, into the water flowing past it."""
-    hub = around(14, SHAFT)
-    hub_face = brass_face(Outline(hub, ROTOR, hole=hole_of(14, SHAFT)))
-    spoke = spoke_paint()
-    rim = spoke_paint(BRASS)
-    board_len = 2 * (WHEEL_RIM_R - 1.5) * math.tan(math.radians(180 / WHEEL_PADDLES)) + 2
+    """The water wheel, three blocks across: twelve red enamel paddles capped in brass reach out
+    from between two shrouds, broad red enamel rings trimmed in brass, steel clamps holding each
+    paddle at the rim. On each shroud four steel arms cross in a square round the hub, under a
+    bolted brass plate. Inside its shrouds the wheel is two blocks across; its paddles sweep through
+    all eight blocks round it, and the water flowing there."""
+    r_in, r_out = WHEEL_SHROUD
+    y_in, y_out = WHEEL_SHROUD_Y
+    # The boards meet at the paddles; each is long enough to reach the next at the outer edge.
+    board_len = math.ceil(2 * r_out * math.tan(math.radians(180 / WHEEL_PADDLES)))
+    arm = spoke_paint()
+    clamp = clamp_paint()
+    # The arms run into the shroud, their ends hidden in its boards.
+    arm_len = 2 * math.floor(math.sqrt(((r_in + r_out) / 2) ** 2 - WHEEL_ARM**2))
+    plate = sh.rounded(WHEEL_PLATE, WHEEL_PLATE, (2, 1))
+    k = WHEEL_ARM
+    # A bolt through each crossing of the arms, under the plate.
+    near, far = int(k - 1.5), int(-k - 1.5)
+    bolts = [(near, near), (far, near), (near, far), (far, far)]
+    plate_face = brass_face(Outline(plate, ROTOR, hole=hole_of(WHEEL_PLATE, SHAFT)), bolts=bolts)
+    hub = sh.disc(WHEEL_HUB)
     parts = [
-        *shaft_parts(shadows=((10, 1), (-11, 0))),
-        *sh.slab("Hub", hub, -11, 11, {"top": hub_face, "bottom": hub_face, "*": brass_wall(ROTOR, -11, 11, tone=2)}),
+        *shaft_parts(shadows=((y_out + 0.5, 1), (-y_out - 1.5, 0))),
+        # The hub runs into the plates, which hide its ends.
+        *sh.slab("Hub", hub, -y_in - 1, y_in + 1, {"*": brass_wall(ROTOR, -y_in - 1, y_in + 1, tone=1)}, top=False, bottom=False),
     ]
-    for side, y in (("A", WHEEL_RIM_Y), ("B", -WHEEL_RIM_Y)):
-        for j in range(2):
-            # The pair cross inside the hub, which hides where they overlap; their ends sink into the
-            # rim where its boards meet.
-            parts.append(Box(f"Spoke_{side}_{j}", pos=(0, y, 0), rot=quat("y", 90 * j), size=(2 * WHEEL_RIM_R + 1, 2, 3), paint=spoke, faces=("front", "back", "top", "bottom")))
-        for k in range(WHEEL_PADDLES):
-            a = 180 / WHEEL_PADDLES + 360 * k / WHEEL_PADDLES
+    for side, sign in (("A", 1), ("B", -1)):
+        y = sign * (y_in + y_out) / 2
+        s0, s1 = sorted((sign * y_in, sign * y_out))
+        rim = brass_wall(ROTOR, s0, s1, tone=2)
+        p0, p1 = sorted((sign * (y_in - 0.5), sign * (y_out + 0.5)))
+        parts += sh.slab(f"Plate_{side}", plate, p0, p1, {"top": plate_face, "bottom": plate_face, "*": brass_wall(ROTOR, p0, p1, tone=2)})
+        for j, (along, off) in enumerate((("x", k), ("x", -k), ("z", k), ("z", -k))):
+            # Set half a texel into the shroud's faces, so theirs never meet its boards' in a plane.
+            size = (arm_len, y_out - y_in - 1, 4) if along == "x" else (4, y_out - y_in - 1, arm_len)
+            pos = (0, y, off) if along == "x" else (off, y, 0)
+            parts.append(Box(f"Arm_{side}_{j}", pos=pos, size=size, paint=arm, faces=("front", "back", "top", "bottom") if along == "x" else ("left", "right", "top", "bottom")))
+        for n in range(WHEEL_PADDLES):
+            a = 180 / WHEEL_PADDLES + 360 * n / WHEEL_PADDLES
             # Neighbouring boards overlap at their ends: every other one a little thinner, so no
             # two faces lie in one plane.
-            thin = 2 * PROUD if k % 2 else 0
-            parts.append(Box(f"Board_{side}_{k}", pos=sh.turned((WHEEL_RIM_R, y, 0), a), rot=quat("y", a), size=(3, 3 - thin, board_len - thin), paint=rim))
-    paddle = paddle_paint(ROTOR, WHEEL_PADDLE[1] - 2)
-    for k in range(WHEEL_PADDLES):
-        a = 360 * k / WHEEL_PADDLES
+            thin = 2 * PROUD if n % 2 else 0
+            parts.append(Box(f"Board_{side}_{n}", pos=sh.turned(((r_in + r_out) / 2, y, 0), a), rot=quat("y", a),
+                             size=(r_out - r_in, y_out - y_in - thin, board_len - thin), paint=shroud_paint(ROTOR, a, r_in, r_out, rim)))
+        for n in range(WHEEL_PADDLES):
+            a = 360 * n / WHEEL_PADDLES
+            parts.append(Box(f"Clamp_{side}_{n}", pos=sh.turned((r_out, y, 0), a), rot=quat("y", a), size=(5, y_out - y_in + 2, 5), paint=clamp))
+    paddle = paddle_paint(ROTOR, WHEEL_PADDLE[1] - 3)
+    for n in range(WHEEL_PADDLES):
+        a = 360 * n / WHEEL_PADDLES
         r0, r1 = WHEEL_PADDLE
-        parts.append(Box(f"Paddle_{k}", pos=sh.turned(((r0 + r1) / 2, 0, 0), a), rot=quat("y", a), size=(r1 - r0, 24, 2), paint=paddle))
+        parts.append(Box(f"Paddle_{n}", pos=sh.turned(((r0 + r1) / 2, 0, 0), a), rot=quat("y", a), size=(r1 - r0, WHEEL_PADDLE_W, 3), paint=paddle))
     return Model([rotor(*parts)])
 
 
@@ -1484,6 +1552,7 @@ def build_kinetic():
     def cog_item(b):
         b["ParticleColor"] = "#d4af37"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = COG_TEETH
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Gears"
 
     edit_item(KINETIC, "Kinetic_Cogwheel", cog_item)
 
@@ -1497,6 +1566,7 @@ def build_kinetic():
         b["ParticleColor"] = "#123d8f"
         b["CustomModelAnimation"] = motor_anim
         b["State"] = {"Definitions": spin_states(motor_anim)}
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Motor"
 
     edit_item(KINETIC, "Kinetic_Creative_Motor", motor_item)
 
@@ -1506,6 +1576,7 @@ def build_kinetic():
         b["ParticleColor"] = "#b21e1e"
         b["CustomModelAnimation"] = "Blocks/Infinite/Rotor_Spin.blockyanim"
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Dynamo"
 
     edit_item(KINETIC, "Kinetic_Dynamo", dynamo_item)
 
@@ -1534,6 +1605,8 @@ def build_kinetic():
         b["ParticleColor"] = "#d4af37"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = LARGE_TEETH
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Gears"
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["SoundPitch"] = 0.75
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Large_Cogwheel", large_item)
@@ -1547,6 +1620,8 @@ def build_kinetic():
         b["ParticleColor"] = "#b21e1e"
         b["CustomModelAnimation"] = gearbox_anim
         b["State"] = {"Definitions": spin_states(gearbox_anim)}
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Gears"
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["SoundPitch"] = 0.85
 
     edit_item(KINETIC, "Kinetic_Gearbox", gearbox_item)
 
@@ -1555,14 +1630,20 @@ def build_kinetic():
     def crank_item(b):
         b["ParticleColor"] = "#d4af37"
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
+        # Its ratchet clicks with every turn.
+        for interaction in b["Interactions"]["Use"]["Interactions"]:
+            if interaction.get("Type") == "Kinetic_Crank":
+                interaction["Effects"] = {"WorldSoundEventId": "SFX_Kinetic_Crank"}
 
     edit_item(KINETIC, "Kinetic_Hand_Crank", crank_item)
 
-    block(KINETIC, "Kinetic", "Water_Wheel", "Kinetic_Water_Wheel", water_wheel_model(), [((-16, 4, -16), (16, 28, 16)), ((-4, 0, -4), (4, 32, 4))], ramps, icon_rotation=tilt("z", -90), poses=ROTOR_POSES)
+    block(KINETIC, "Kinetic", "Water_Wheel", "Kinetic_Water_Wheel", water_wheel_model(), [((-16, 2, -16), (16, 30, 16)), ((-4, 0, -4), (4, 32, 4))], ramps, icon_rotation=tilt("z", -90), poses=ROTOR_POSES)
 
     def wheel_item(b):
         b["ParticleColor"] = "#b21e1e"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["SweepsCorners"] = True
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Water_Wheel"
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Water_Wheel", wheel_item)

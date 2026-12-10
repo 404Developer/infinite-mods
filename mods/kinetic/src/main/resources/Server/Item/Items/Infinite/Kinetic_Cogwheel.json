@@ -69,7 +69,8 @@
       "Components": {
         "InfiniteKinetic": {
           "Shape": "Cog",
-          "Teeth": 8
+          "Teeth": 8,
+          "Sound": "SFX_Kinetic_Gears"
         }
       }
     },

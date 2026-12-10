@@ -5,6 +5,7 @@ import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -16,7 +17,9 @@ import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.kinetic.KineticSounds;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
@@ -127,6 +130,7 @@ final class SelfTest {
         });
         steps.put(20, this::checkRunning);
         steps.put(21, this::checkAngles);
+        steps.put(22, this::checkSounds);
         steps.put(45, this::joinRunning);
         steps.put(48, this::checkJoined);
         steps.put(58, this::checkResent);
@@ -672,6 +676,32 @@ final class SelfTest {
         expectState(OX + 1, OY, GZ, "Reverse", "a gearbox replaced by a fresh copy of itself spins backwards again");
     }
 
+    /** What a player standing by row A hears: its turning machines, but not its shafts. */
+    private void checkSounds() {
+        String[] sounds = {"SFX_Kinetic_Gears", "SFX_Kinetic_Motor", "SFX_Kinetic_Dynamo", "SFX_Kinetic_Water_Wheel", "SFX_Kinetic_Crank", KineticPlacement.REFUSED_SOUND};
+        for (String sound : sounds) {
+            expect(SoundEvent.getAssetMap().getIndexOrDefault(sound, -1) >= 0, "the sound " + sound + " exists");
+        }
+        List<KineticSounds.Heard> heard = KineticSounds.of(world).heard(OX + 4.5, OY + 0.5, OZ + 0.5);
+        List<String> where = new ArrayList<>();
+        for (KineticSounds.Heard h : heard) {
+            where.add(BlockPos.toString(h.pos()) + " " + h.sound());
+        }
+        java.util.Set<Long> spots = new java.util.HashSet<>();
+        heard.forEach(h -> spots.add(h.pos()));
+        expect(heard.size() == KineticSounds.PER_PLAYER
+                && heard.get(0).pos() == BlockPos.pack(OX + 4, OY, OZ)
+                && spots.equals(java.util.Set.of(BlockPos.pack(OX + 4, OY, OZ), BlockPos.pack(OX + 4, OY + 1, OZ), BlockPos.pack(OX + 5, OY, OZ), BlockPos.pack(OX, OY, OZ))),
+            "a player by row A hears its cogwheels, dynamo and motor, nearest first, and not its shafts or gauge " + where);
+        boolean tuned = !heard.isEmpty();
+        for (KineticSounds.Heard h : heard) {
+            tuned &= Math.abs(h.pitch() - KineticSounds.pitch(RPM)) < 1.0e-6f && Math.abs(h.volume() - KineticSounds.volume(RPM)) < 1.0e-6f;
+        }
+        expect(tuned, "each plays at the pitch and loudness for 16 RPM (" + KineticSounds.pitch(RPM) + ", " + KineticSounds.volume(RPM) + ")");
+        expect(KineticSounds.pitch(256) > KineticSounds.pitch(64) && KineticSounds.pitch(64) > KineticSounds.pitch(16) && KineticSounds.pitch(64) == 1f,
+            "turning sounds play higher the faster their block turns, and as made at 64 RPM");
+    }
+
     /** Where and which way blocks go when a player places them, by {@link KineticPlacement#decide}. */
     private void checkPlacement() {
         // A shaft running east to west, a large cog standing on its own, and a cog.
@@ -726,6 +756,19 @@ final class SelfTest {
             "not even a gauge at its corner");
         expectRefused("Kinetic_Shaft", lx + 1, OY, lz - 1, Direction.UP, null, "but a shaft can stand at its corner");
         expectRefused("Rock_Stone", lx + 1, OY + 1, lz, Direction.UP, null, "and anything above it");
+
+        // A water wheel's paddles sweep even its corners, east of row W.
+        int wx = OX + 7;
+        place(wx, OY + 1, WZ + 1, "Kinetic_Shaft", Direction.EAST);
+        expectRefused("Kinetic_Water_Wheel", wx, OY + 2, WZ, Direction.EAST, KineticPlacement.NO_ROOM,
+            "a water wheel can't go with a shaft at its corner, which its paddles sweep");
+        expectRefused("Kinetic_Large_Cogwheel", wx, OY + 2, WZ, Direction.EAST, null, "where a large cog can");
+        place(wx, OY + 1, WZ + 1, "air", Direction.UP);
+        place(wx, OY + 2, WZ, "Kinetic_Water_Wheel", Direction.EAST);
+        expectRefused("Kinetic_Shaft", wx, OY + 1, WZ + 1, Direction.EAST, KineticPlacement.IN_THE_WAY,
+            "and not even a shaft can be put at a water wheel's corner");
+        expectRefused("Kinetic_Shaft", wx + 1, OY + 2, WZ, Direction.EAST, null, "but one can go on its axle");
+        place(wx, OY + 2, WZ, "air", Direction.UP);
     }
 
     /** A motor and a shaft in a section of their own. */

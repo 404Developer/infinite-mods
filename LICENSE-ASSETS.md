@@ -1,7 +1,8 @@
 # Art licence
 
-The models, textures, animations, icons and other art of the Infinite mods (everything under
-`src/main/resources/Common/`, and the generators in `tools/art/`) are licensed under the
+The models, textures, animations, icons, sounds and other art of the Infinite mods (everything
+under `src/main/resources/Common/`, and the generators in `tools/art/` and `tools/sound/`) are
+licensed under the
 [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 You may share and adapt them for any purpose, including commercially, as long as you give

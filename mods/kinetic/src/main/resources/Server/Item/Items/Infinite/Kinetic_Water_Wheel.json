@@ -74,7 +74,9 @@
         "InfiniteKinetic": {
           "Shape": "Shaft",
           "Capacity": 32,
-          "Wide": true
+          "Wide": true,
+          "Sound": "SFX_Kinetic_Water_Wheel",
+          "SweepsCorners": true
         },
         "InfiniteKineticSource": {
           "Speed": 0

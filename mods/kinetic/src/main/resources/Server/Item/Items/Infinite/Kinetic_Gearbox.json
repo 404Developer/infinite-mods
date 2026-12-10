@@ -68,7 +68,9 @@
     "BlockEntity": {
       "Components": {
         "InfiniteKinetic": {
-          "Shape": "Gearbox"
+          "Shape": "Gearbox",
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundPitch": 0.85
         }
       }
     },
