@@ -252,7 +252,7 @@ def write_event(name: str, files: list[str], parent: str, volume: float, pitch: 
         "Parent": parent,
     }
     EVENTS.mkdir(parents=True, exist_ok=True)
-    (EVENTS / f"{name}.json").write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8")
+    (EVENTS / f"{name}.json").write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def make(name: str, sound, variants: int, parent: str, volume: float, seed: int, pitch: float = 0.5, max_instance: int = 8) -> None:
