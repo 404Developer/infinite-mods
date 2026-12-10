@@ -140,11 +140,13 @@ final class MachineTests {
 
         // A chest of wheat, a chute, a millstone with a cogwheel turning it from the side, a chute
         // and a chest for the flour; and another millstone against its other side, meshed with it.
+        // The cogwheel stands on a gearbox, as it must for a water wheel, whose axle lies flat.
         chestColumn(column, oy - 3, oy + 2);
         place(column[0], oy, column[1], MILL);
         place(column[0] - 1, oy, column[1], MILL);
         place(column[0] + 1, oy, column[1], "Kinetic_Cogwheel");
-        place(column[0] + 1, oy - 1, column[1], "Kinetic_Creative_Motor");
+        test.place(column[0] + 1, oy - 1, column[1], "Kinetic_Gearbox", Direction.EAST);
+        test.place(column[0] + 1, oy - 1, column[1] + 1, "Kinetic_Creative_Motor", Direction.NORTH);
 
         // Millstones on motors.
         for (int[] rig : new int[][] {timed, slow, full}) {
@@ -258,7 +260,7 @@ final class MachineTests {
     }
 
     private void speedUp() {
-        KineticSource.set(world, column[0] + 1, oy - 1, column[1], 128);
+        KineticSource.set(world, column[0] + 1, oy - 1, column[1] + 1, 128);
         KineticSource.set(world, timed[0], oy - 1, timed[1], 64);
         KineticSource.set(world, full[0], oy - 1, full[1], 256);
     }
