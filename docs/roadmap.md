@@ -5,13 +5,16 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 ## Next: 0.3
 
-- **Circuitry:** cables, a solid-fuel generator, a powered furnace and a pulverizer.
+- [x] **Cables:** carry energy to batteries and machines.
+- [ ] **Fuel generator:** burns furnace fuel to make energy.
+- [ ] **Powered furnace:** smelts like a furnace, faster, with energy.
+- [ ] **Pulverizer:** grinds ore into dust, for more metal from each ore.
 
 ## Infinite API
 
 - [x] Rotation networks: shafts, cogs, fronts, jams, stress, solving only on change
 - [x] Shared spin animation with phase sync
-- [x] Energy storage, lookup and pushing
+- [x] Energy storage, lookup and pushing, and cables that carry it
 - [x] Probe, inspector lines, `/infinite` commands, the Infinite creative tab
 - [x] Sources with a speed of their own, large cogs and gearboxes, a 256 RPM limit, stress gauges
 - [x] Placement help: one-ended blocks face what they connect to, gears go where they mesh, wide
@@ -89,7 +92,8 @@ Electric industry.
 
 **Storage and transport**
 - [x] Battery
-- [ ] Cables in tiers, up to a lossless top tier
+- [x] Cables
+- [ ] Faster cables, in tiers
 - [ ] Item and fluid pipes
 - [ ] Long-range transport by drone
 

@@ -1,0 +1,28 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Battery.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Battery.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Battery.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Battery.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Battery",
+    "BlockEntity": {
+      "Components": {
+        "SelfTestStorage": {
+          "Capacity": 300,
+          "Gives": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Battery.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Battery.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Cable/Cable.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Battery",
+    "BlockEntity": {
+      "Components": {
+        "InfiniteCable": {
+          "MaxTransfer": 100
+        }
+      }
+    }
+  }
+}

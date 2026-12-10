@@ -2,11 +2,15 @@ package com.hytaleinfinite.api.energy;
 
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nonnull;
@@ -35,23 +39,50 @@ public final class EnergyLookup {
 
     /**
      * The block's storage as seen through {@code side} (null: the block as a whole), or null. Changes
-     * made through it are saved with the block's chunk. Call on the world's thread.
+     * made through it are saved with the block's chunk. A block that fills several block spaces is
+     * found from any of them. Call on the world's thread.
      */
     @Nullable
     public static EnergyStorage find(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
+        long base = Blocks.base(world, x, y, z);
+        int bx = BlockPos.x(base);
+        int by = BlockPos.y(base);
+        int bz = BlockPos.z(base);
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
-            Component<ChunkStore> component = BlockModule.getComponent(type, world, x, y, z);
+            Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof EnergyStorage storage) {
-                return new Saved(storage, world, x, y, z);
+                return new Saved(storage, world, bx, by, bz);
             }
         }
         for (EnergyProvider provider : PROVIDERS) {
-            EnergyStorage storage = provider.find(world, x, y, z, side);
+            EnergyStorage storage = provider.find(world, bx, by, bz, side);
             if (storage != null) {
                 return storage;
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a cable on {@code side} of the block joins it: whether the block has energy. It goes by
+     * the block's type where it can, so it's the same for one asleep, with no player near.
+     */
+    public static boolean connects(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
+        BlockType type = Blocks.type(world, x, y, z);
+        if (type == null) {
+            return false;
+        }
+        for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> component : COMPONENTS) {
+            if (Blocks.template(type, component) != null) {
+                return true;
+            }
+        }
+        for (EnergyProvider provider : PROVIDERS) {
+            if (provider.find(world, x, y, z, side) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -62,20 +93,52 @@ public final class EnergyLookup {
         if (amount <= 0) {
             return 0;
         }
-        EnergyStorage[] targets = new EnergyStorage[Direction.ALL.length];
-        int count = 0;
+        List<EnergyStorage> targets = new ArrayList<>(Direction.ALL.length);
         for (Direction d : Direction.ALL) {
             EnergyStorage target = find(world, x + d.dx, y + d.dy, z + d.dz, d.opposite());
-            if (target != null && target.canInsert() && target.insert(amount, true) > 0) {
-                targets[count++] = target;
+            if (target != null && target.canInsert()) {
+                targets.add(target);
             }
         }
-        long moved = 0;
-        for (int i = 0; i < count && moved < amount; i++) {
-            long share = (amount - moved) / (count - i);
-            moved += targets[i].insert(Math.max(share, 1), false);
+        return share(targets, amount, false);
+    }
+
+    /**
+     * Splits up to {@code amount} evenly between storages, what one has no room for going to the
+     * rest, and returns how much they took. With {@code simulate}, nothing changes: it only reports
+     * how much they would take.
+     */
+    public static long share(@Nonnull List<? extends EnergyStorage> targets, long amount, boolean simulate) {
+        EnergyStorage[] takers = new EnergyStorage[targets.size()];
+        long[] rooms = new long[targets.size()];
+        long total = 0;
+        int count = 0;
+        for (EnergyStorage target : targets) {
+            long room = target.insert(amount, true);
+            if (room <= 0) {
+                continue;
+            }
+            total += room;
+            // Least room first: each takes an even share of what's left by then.
+            int i = count++;
+            for (; i > 0 && rooms[i - 1] > room; i--) {
+                rooms[i] = rooms[i - 1];
+                takers[i] = takers[i - 1];
+            }
+            rooms[i] = room;
+            takers[i] = target;
         }
-        return moved;
+        if (simulate) {
+            return Math.min(total, amount);
+        }
+        long left = amount;
+        for (int i = 0; i < count && left > 0; i++) {
+            long part = Math.min(rooms[i], left / (count - i));
+            if (part > 0) {
+                left -= takers[i].insert(part, false);
+            }
+        }
+        return amount - left;
     }
 
     /** A block component's storage that flags the block's chunk for saving whenever it changes. */

@@ -19,6 +19,7 @@ public final class SelfTestPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        TestStorage.setup(this);
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, event -> {
             if (started.compareAndSet(false, true)) {
                 World world = event.getWorld();

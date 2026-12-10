@@ -53,12 +53,15 @@ final class SelfTest {
     private static final int PZ = OZ + 28;
     // A section of its own, below the others: a machine built, broken and built again.
     private static final int SY = OY - 32;
+    // And another, above them: cables.
+    private static final int CY = OY + 32;
 
     private final World world;
     private final HytaleLogger logger;
     private final TreeMap<Integer, Runnable> steps = new TreeMap<>();
     private final List<String> failures = new ArrayList<>();
     private final MachineTests machines;
+    private final CableTests cables;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -78,14 +81,15 @@ final class SelfTest {
         this.world = world;
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
+        cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
     }
 
     void begin() {
         log("starting in world " + world.getName());
-        loadSection(OY, () -> loadSection(SY, () -> {
+        loadSection(OY, () -> loadSection(SY, () -> loadSection(CY, () -> {
             schedule();
             tick = 0;
-        }));
+        })));
     }
 
     /** Loads the test's section at a height, and keeps it loaded; then goes on. */
@@ -176,7 +180,7 @@ final class SelfTest {
         steps.put(194, this::buildAlone);
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
-        int last = machines.schedule(113);
+        int last = Math.max(machines.schedule(113), cables.schedule(11));
         steps.put(Math.max(201, last), this::finish);
     }
 
@@ -195,7 +199,7 @@ final class SelfTest {
      */
     private boolean wake() {
         boolean woke = false;
-        for (int y : new int[] {OY, SY}) {
+        for (int y : new int[] {OY, SY, CY}) {
             var ref = Blocks.sectionRef(world, OX, y, OZ);
             if (ref == null || !ref.isValid()) {
                 continue;

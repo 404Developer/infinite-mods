@@ -2,3 +2,5 @@
 
 items.Circuitry_Battery.name = Battery
 items.Circuitry_Battery.description = Stores up to 100,000 E.
+items.Circuitry_Cable.name = Cable
+items.Circuitry_Cable.description = Carries energy to the machines and batteries it's joined to.

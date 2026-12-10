@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -12,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.Objects;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -65,6 +67,21 @@ public final class Blocks {
         return BlockPos.pack(x - FillerBlockUtil.unpackX(filler), y - FillerBlockUtil.unpackY(filler), z - FillerBlockUtil.unpackZ(filler));
     }
 
+    /** Every block space filled by the block that has its place at x, y, z, packed; that one first. */
+    @Nonnull
+    public static long[] spaces(@Nonnull World world, int x, int y, int z) {
+        BlockType type = type(world, x, y, z);
+        BlockBoundingBoxes boxes = type == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        if (boxes == null || !boxes.protrudesUnitBox()) {
+            return new long[] {BlockPos.pack(x, y, z)};
+        }
+        LongLinkedOpenHashSet spaces = new LongLinkedOpenHashSet();
+        spaces.add(BlockPos.pack(x, y, z));
+        FillerBlockUtil.forEachFillerBlock(
+            boxes.get(rotation(world, x, y, z).index()), (dx, dy, dz) -> spaces.add(BlockPos.pack(x + dx, y + dy, z + dz)));
+        return spaces.toLongArray();
+    }
+
     /** Whether a block leaves its space clear, as air does, with or without fluid in it. False for null. */
     public static boolean isClear(@Nullable BlockType type) {
         return type != null && (type.getMaterial() == BlockMaterial.Empty || type.getId().equals(BlockType.EMPTY_KEY));
@@ -100,6 +117,16 @@ public final class Blocks {
     @Nullable
     private static <T extends Component<ChunkStore>> T fromHolder(@Nullable Holder<ChunkStore> holder, ComponentType<ChunkStore, T> componentType) {
         return holder == null ? null : holder.getComponent(componentType);
+    }
+
+    /** The block type that a state belongs to; any other block type as it is. */
+    @Nullable
+    public static BlockType withoutState(@Nullable BlockType type) {
+        if (type == null || !type.isState()) {
+            return type;
+        }
+        BlockType base = type.getBlockForState(DEFAULT_STATE);
+        return base == null ? type : base;
     }
 
     /** The first rotation that turns a model's +Y toward the given face. */

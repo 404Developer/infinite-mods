@@ -1,0 +1,963 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Cable.name",
+    "Description": "circuitry.items.Circuitry_Cable.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Cable.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Cable/Cable.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Cable",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteCable": {
+          "MaxTransfer": 25000
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Sides_None": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_None.blockymodel",
+          "HitboxType": "Circuitry_Cable_None"
+        },
+        "Sides_D": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_D.blockymodel",
+          "HitboxType": "Circuitry_Cable_D"
+        },
+        "Sides_U": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_U.blockymodel",
+          "HitboxType": "Circuitry_Cable_U"
+        },
+        "Sides_DU": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DU.blockymodel",
+          "HitboxType": "Circuitry_Cable_DU"
+        },
+        "Sides_N": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_N.blockymodel",
+          "HitboxType": "Circuitry_Cable_N"
+        },
+        "Sides_DN": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DN.blockymodel",
+          "HitboxType": "Circuitry_Cable_DN"
+        },
+        "Sides_UN": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UN.blockymodel",
+          "HitboxType": "Circuitry_Cable_UN"
+        },
+        "Sides_DUN": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUN.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUN"
+        },
+        "Sides_S": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_S.blockymodel",
+          "HitboxType": "Circuitry_Cable_S"
+        },
+        "Sides_DS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DS"
+        },
+        "Sides_US": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_US.blockymodel",
+          "HitboxType": "Circuitry_Cable_US"
+        },
+        "Sides_DUS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUS"
+        },
+        "Sides_NS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NS.blockymodel",
+          "HitboxType": "Circuitry_Cable_NS"
+        },
+        "Sides_DNS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNS"
+        },
+        "Sides_UNS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNS.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNS"
+        },
+        "Sides_DUNS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNS"
+        },
+        "Sides_W": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_W.blockymodel",
+          "HitboxType": "Circuitry_Cable_W"
+        },
+        "Sides_DW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DW"
+        },
+        "Sides_UW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UW.blockymodel",
+          "HitboxType": "Circuitry_Cable_UW"
+        },
+        "Sides_DUW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUW"
+        },
+        "Sides_NW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NW.blockymodel",
+          "HitboxType": "Circuitry_Cable_NW"
+        },
+        "Sides_DNW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNW"
+        },
+        "Sides_UNW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNW.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNW"
+        },
+        "Sides_DUNW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNW"
+        },
+        "Sides_SW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_SW.blockymodel",
+          "HitboxType": "Circuitry_Cable_SW"
+        },
+        "Sides_DSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DSW"
+        },
+        "Sides_USW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_USW.blockymodel",
+          "HitboxType": "Circuitry_Cable_USW"
+        },
+        "Sides_DUSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUSW"
+        },
+        "Sides_NSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_NSW"
+        },
+        "Sides_DNSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNSW"
+        },
+        "Sides_UNSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNSW"
+        },
+        "Sides_DUNSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNSW"
+        },
+        "Sides_E": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_E.blockymodel",
+          "HitboxType": "Circuitry_Cable_E"
+        },
+        "Sides_DE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DE"
+        },
+        "Sides_UE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UE"
+        },
+        "Sides_DUE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUE"
+        },
+        "Sides_NE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NE"
+        },
+        "Sides_DNE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNE"
+        },
+        "Sides_UNE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNE"
+        },
+        "Sides_DUNE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNE"
+        },
+        "Sides_SE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_SE.blockymodel",
+          "HitboxType": "Circuitry_Cable_SE"
+        },
+        "Sides_DSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DSE"
+        },
+        "Sides_USE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_USE.blockymodel",
+          "HitboxType": "Circuitry_Cable_USE"
+        },
+        "Sides_DUSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUSE"
+        },
+        "Sides_NSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NSE"
+        },
+        "Sides_DNSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNSE"
+        },
+        "Sides_UNSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNSE"
+        },
+        "Sides_DUNSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNSE"
+        },
+        "Sides_WE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_WE.blockymodel",
+          "HitboxType": "Circuitry_Cable_WE"
+        },
+        "Sides_DWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DWE"
+        },
+        "Sides_UWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UWE"
+        },
+        "Sides_DUWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUWE"
+        },
+        "Sides_NWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NWE"
+        },
+        "Sides_DNWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNWE"
+        },
+        "Sides_UNWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNWE"
+        },
+        "Sides_DUNWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNWE"
+        },
+        "Sides_SWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_SWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_SWE"
+        },
+        "Sides_DSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DSWE"
+        },
+        "Sides_USWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_USWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_USWE"
+        },
+        "Sides_DUSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUSWE"
+        },
+        "Sides_NSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NSWE"
+        },
+        "Sides_DNSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNSWE"
+        },
+        "Sides_UNSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNSWE"
+        },
+        "Sides_DUNSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNSWE"
+        },
+        "Live_D": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_D.blockymodel",
+          "HitboxType": "Circuitry_Cable_D",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_U": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_U.blockymodel",
+          "HitboxType": "Circuitry_Cable_U",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DU": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DU.blockymodel",
+          "HitboxType": "Circuitry_Cable_DU",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_N": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_N.blockymodel",
+          "HitboxType": "Circuitry_Cable_N",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DN": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DN.blockymodel",
+          "HitboxType": "Circuitry_Cable_DN",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UN": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UN.blockymodel",
+          "HitboxType": "Circuitry_Cable_UN",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUN": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUN.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUN",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_S": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_S.blockymodel",
+          "HitboxType": "Circuitry_Cable_S",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DS",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_US": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_US.blockymodel",
+          "HitboxType": "Circuitry_Cable_US",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUS",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NS.blockymodel",
+          "HitboxType": "Circuitry_Cable_NS",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNS",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNS.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNS",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNS": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNS.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNS",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_W": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_W.blockymodel",
+          "HitboxType": "Circuitry_Cable_W",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UW.blockymodel",
+          "HitboxType": "Circuitry_Cable_UW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NW.blockymodel",
+          "HitboxType": "Circuitry_Cable_NW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNW.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_SW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_SW.blockymodel",
+          "HitboxType": "Circuitry_Cable_SW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DSW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_USW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_USW.blockymodel",
+          "HitboxType": "Circuitry_Cable_USW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUSW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_NSW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNSW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNSW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNSW": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNSW.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNSW",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_E": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_E.blockymodel",
+          "HitboxType": "Circuitry_Cable_E",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_SE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_SE.blockymodel",
+          "HitboxType": "Circuitry_Cable_SE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DSE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_USE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_USE.blockymodel",
+          "HitboxType": "Circuitry_Cable_USE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUSE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NSE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNSE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNSE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNSE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNSE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNSE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_WE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_WE.blockymodel",
+          "HitboxType": "Circuitry_Cable_WE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_SWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_SWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_SWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DSWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_USWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_USWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_USWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUSWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_NSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_NSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_NSWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DNSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DNSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DNSWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_UNSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_UNSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_UNSWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live_DUNSWE": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Cable/Cable_DUNSWE.blockymodel",
+          "HitboxType": "Circuitry_Cable_DUNSWE",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Cable/Cable_Live.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

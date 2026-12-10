@@ -284,8 +284,35 @@ EnergyLookup.registerProvider((world, x, y, z, side) -> myStorageAt(world, x, y,
 - `EnergyLookup.pushToNeighbours(world, x, y, z, amount)` offers energy to the six neighbours,
   split evenly between those that accept, and returns how much they took.
 
-Generators push what they make, while batteries and machines accept it. Cables, coming in a later
-version, will carry it between them.
+Generators push what they make, while batteries and machines accept it.
+
+### Cables
+
+New in 0.3. A cable joins any block whose energy can be found through the side facing it, so your
+storage and generators work with cables as they are. Energy pushed into a cable goes straight to
+the other blocks its network touches: first to those that only use it (`canExtract()` is false),
+then what they leave to those that store it. Cables hold no energy and lose none.
+
+To make a block a cable, give it the `InfiniteCable` component:
+
+```json
+"BlockEntity": {
+  "Components": {
+    "InfiniteCable": { "MaxTransfer": 25000 }
+  }
+}
+```
+
+`MaxTransfer` is the most energy a block can put in at once. Cables of the same kind that touch
+make one network. Different kinds pass energy on to each other, each within its own limit.
+
+A cable shows what it joins by its states. Name one for each set of sides, in the order down, up,
+north, south, west, east: `Sides_None`, `Sides_D`, `Sides_NS`, `Sides_UWE` and so on. To have it
+light up while energy goes through it, add `Live_D`, `Live_NS` and the rest. A cable without these
+states works too, and always looks the same.
+
+Cables notice blocks being placed, broken, loaded and unloaded. For a block that gains or loses its
+energy some other way, call `EnergyNetworks.of(world).refresh(x, y, z)`.
 
 ## Items
 
