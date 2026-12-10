@@ -41,6 +41,11 @@
       }
     ]
   },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",
@@ -78,6 +83,16 @@
           "EnergyPerRpm": 0.5,
           "Buffer": 2000,
           "MaxOutput": 256
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Export",
+            "North": "Export",
+            "South": "Export",
+            "West": "Export",
+            "East": "Export"
+          }
         }
       }
     },

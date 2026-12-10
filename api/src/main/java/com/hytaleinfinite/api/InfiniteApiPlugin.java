@@ -9,13 +9,14 @@ import com.hytaleinfinite.api.inspect.InspectInteraction;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.Kinetics;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.tick.WorldTickSystem;
 import javax.annotation.Nonnull;
 
 /**
  * Infinite API: the shared standard the Infinite mods are built on, open to any mod. It owns the
- * rotation networks, energy and the cables that carry it, the item lookup, machines' recipes, the
- * probe and the /infinite command.
+ * rotation networks, energy and the cables that carry it, what the sides of blocks do, the item
+ * lookup, machines' recipes, the probe, the wrench and the /infinite command.
  */
 public final class InfiniteApiPlugin extends JavaPlugin {
     public InfiniteApiPlugin(@Nonnull JavaPluginInit init) {
@@ -26,6 +27,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
     protected void setup() {
         Kinetics.setup(this);
         Energy.setup(this);
+        BlockSides.setup(this);
         ItemLookup.setup(this);
         MachineRecipes.setup(this);
         getCodecRegistry(Interaction.CODEC).register(InspectInteraction.ID, InspectInteraction.class, InspectInteraction.CODEC);

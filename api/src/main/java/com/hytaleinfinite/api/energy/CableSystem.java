@@ -29,7 +29,16 @@ public final class CableSystem extends RefSystem<ChunkStore> {
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
     ) {
-        changed(ref, commandBuffer);
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
+        if (pos == null) {
+            return;
+        }
+        EnergyNetworks networks = EnergyNetworks.of(commandBuffer.getExternalData().getWorld());
+        EnergyCable cable = commandBuffer.getComponent(ref, EnergyCable.getComponentType());
+        if (cable != null && reason == AddReason.SPAWN) {
+            networks.placed(pos.x, pos.y, pos.z, cable);
+        }
+        networks.refresh(pos.x, pos.y, pos.z);
     }
 
     @Override
@@ -39,13 +48,15 @@ public final class CableSystem extends RefSystem<ChunkStore> {
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
     ) {
-        changed(ref, commandBuffer);
-    }
-
-    private static void changed(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> commandBuffer) {
         Vector3i pos = BlockEntities.position(ref, commandBuffer);
-        if (pos != null) {
-            EnergyNetworks.of(commandBuffer.getExternalData().getWorld()).refresh(pos.x, pos.y, pos.z);
+        if (pos == null) {
+            return;
         }
+        EnergyNetworks networks = EnergyNetworks.of(commandBuffer.getExternalData().getWorld());
+        EnergyCable cable = commandBuffer.getComponent(ref, EnergyCable.getComponentType());
+        if (cable != null && reason == RemoveReason.REMOVE) {
+            networks.removed(pos.x, pos.y, pos.z, cable);
+        }
+        networks.refresh(pos.x, pos.y, pos.z);
     }
 }

@@ -4,3 +4,20 @@ items.Circuitry_Battery.name = Battery
 items.Circuitry_Battery.description = Stores up to 100,000 E.
 items.Circuitry_Cable.name = Cable
 items.Circuitry_Cable.description = Carries energy to the machines and batteries it's joined to.
+
+interactionHints.battery = Press [{key}] to set its sides
+
+customUI.battery.title = Battery
+customUI.battery.in = In
+customUI.battery.out = Out
+customUI.battery.howTo = Click a side to change what it does. Front is the side facing you.
+customUI.battery.meaning = Import lets energy in. Export sends energy out.
+customUI.battery.import = Import
+customUI.battery.export = Export
+customUI.battery.off = Off
+customUI.battery.top = Top
+customUI.battery.bottom = Bottom
+customUI.battery.front = Front
+customUI.battery.back = Back
+customUI.battery.left = Left
+customUI.battery.right = Right

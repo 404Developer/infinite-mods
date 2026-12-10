@@ -45,6 +45,11 @@
       }
     ]
   },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",
@@ -71,6 +76,16 @@
         "CircuitryBattery": {
           "Capacity": 100000,
           "MaxTransfer": 1000
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
         }
       }
     },
@@ -102,6 +117,20 @@
         "Charge_8": {
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Battery_Charge_8.blockyanim"
         }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.battery",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Battery"
+            }
+          }
+        ]
       }
     }
   }

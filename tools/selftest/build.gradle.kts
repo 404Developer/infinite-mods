@@ -23,4 +23,5 @@ infiniteMod {
 dependencies {
     compileOnly(project(":api"))
     compileOnly(project(":kinetic"))
+    compileOnly(project(":circuitry"))
 }

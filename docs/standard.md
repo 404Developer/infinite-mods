@@ -284,35 +284,83 @@ EnergyLookup.registerProvider((world, x, y, z, side) -> myStorageAt(world, x, y,
 - `EnergyLookup.pushToNeighbours(world, x, y, z, amount)` offers energy to the six neighbours,
   split evenly between those that accept, and returns how much they took.
 
-Generators push what they make, while batteries and machines accept it.
+Generators push what they make and machines accept it. Batteries do both, each side as players set
+it.
+
+### Sides
+
+New in 0.3. A block can let players set what each of its sides does with energy: take it in
+(import), give it out (export), or neither (off). List what they do to begin with:
+
+```json
+"BlockEntity": {
+  "Components": {
+    "InfiniteSides": {
+      "Energy": {
+        "Down": "Import", "Up": "Import", "North": "Export",
+        "South": "Import", "West": "Import", "East": "Import"
+      }
+    }
+  }
+}
+```
+
+These are the sides of the block's model, and turn with it. One that's left out is off. A block
+that has no `InfiniteSides` lets energy through every side.
+
+It needs no code: `find` and `pushToNeighbours` keep every block to its sides. Players set one with
+the Infinite Wrench, on that side of the block or on the end of a cable joined to it. Each use goes
+on to the next thing the block can do there, so a generator's side is only ever export or off.
+
+To set them from a screen of your own, on the world's thread:
+
+```java
+SideMode mode = BlockSides.energy(world, x, y, z, side);    // null if players can't set its sides
+BlockSides.setEnergy(world, x, y, z, side, SideMode.EXPORT);
+BlockSides.nextEnergy(world, x, y, z, side);                // as the wrench does
+```
 
 ### Cables
 
 New in 0.3. A cable joins any block whose energy can be found through the side facing it, so your
 storage and generators work with cables as they are. Energy pushed into a cable goes straight to
 the other blocks its network touches: first to those that only use it (`canExtract()` is false),
-then what they leave to those that store it. Cables hold no energy and lose none.
+then what they leave to those that store it. What none of them has room for stays in the cables, a
+little in each, and goes on as soon as there's room. None is lost.
+
+A block that both gives energy to a network and takes it from there gives only to those that use
+it. Otherwise two such batteries would pass the same energy to each other for ever.
 
 To make a block a cable, give it the `InfiniteCable` component:
 
 ```json
 "BlockEntity": {
   "Components": {
-    "InfiniteCable": { "MaxTransfer": 25000 }
+    "InfiniteCable": { "MaxTransfer": 25000, "Capacity": 200 }
   }
 }
 ```
 
-`MaxTransfer` is the most energy a block can put in at once. Cables of the same kind that touch
-make one network. Different kinds pass energy on to each other, each within its own limit.
+`MaxTransfer` is the most energy a block can put in at once, and `Capacity` the most each cable
+holds, so a longer line holds more. Cables of the same kind that touch make one network. Different
+kinds pass energy on to each other, each within its own limit.
 
 A cable shows what it joins by its states. Name one for each set of sides, in the order down, up,
 north, south, west, east: `Sides_None`, `Sides_D`, `Sides_NS`, `Sides_UWE` and so on. To have it
-light up while energy goes through it, add `Live_D`, `Live_NS` and the rest. A cable without these
-states works too, and always looks the same.
+light up while there's energy in its network, add `Live_D`, `Live_NS` and the rest. A cable without
+these states works too, and always looks the same.
 
-Cables notice blocks being placed, broken, loaded and unloaded. For a block that gains or loses its
-energy some other way, call `EnergyNetworks.of(world).refresh(x, y, z)`.
+The mod shows what a cable joins a tick after it's placed. To show it at once, so that players
+never see it unjoined:
+
+- Tag every block with energy, cables too: `"Tags": { "Infinite": ["Energy"] }` in its item. Our
+  cables then join yours as they're placed. They join a block without the tag a tick later.
+- Give a cable of your own the game's connected-block rules, with a shape for every state, its
+  default one included. Circuitry's are in `Server/Item/ConnectedBlockRuleSets/Circuitry_Cable.json`,
+  made by `tools/art/build.py`.
+
+Cables notice blocks being placed, broken, loaded and unloaded, and sides being set. For a block
+that gains or loses its energy some other way, call `EnergyNetworks.of(world).refresh(x, y, z)`.
 
 ## Items
 
@@ -417,6 +465,8 @@ CraftingRecipe recipe = MachineRecipes.find("My_Machine", stack); // null if it 
 - **Infinite Probe.** Right-clicking a block lists what the mods know about it. Add your own lines
   with `Inspector.register((world, x, y, z, lines) -> ...)`, for example a machine's progress or
   a tank's contents.
+- **Infinite Wrench.** Right-clicking a side of a block, or the end of a cable, sets what that side
+  does (see Sides).
 - **Commands.** `/infinite inspect <x> <y> <z>` prints the same lines. `/infinite place <block>
   <x> <y> <z> [facing]` places a block facing a direction, which is handy for testing builds.
 - **Creative tab.** Put items in the Infinite tab with `"Categories": ["Infinite.Power"]`, or
@@ -428,6 +478,7 @@ CraftingRecipe recipe = MachineRecipes.find("My_Machine", stack); // null if it 
   - `Fluids` reads the fluid in a block and its level, and works out which way it flows: down
     where it falls, otherwise from higher levels to lower. Sources and still pools don't flow.
   - `Blocks.base` finds where a block that fills several block spaces keeps its data.
+  - `BlockHit` works out which side of a block a player points at, and where on it.
   - The server registers systems by class, so subclass both helpers for each use, for example
     `new BlockTracker(type) {}`.
 

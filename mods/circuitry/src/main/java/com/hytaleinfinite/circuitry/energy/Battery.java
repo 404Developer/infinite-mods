@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.energy.EnergyRate;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import javax.annotation.Nonnull;
@@ -30,6 +31,11 @@ public final class Battery implements Component<ChunkStore>, EnergyStorage, Bloc
     private long maxTransfer = 1_000;
     private long energy;
 
+    /** Ticks since it loaded, and how much went in and out in the last of them. */
+    private long ticks;
+    private final EnergyRate in = new EnergyRate();
+    private final EnergyRate out = new EnergyRate();
+
     public Battery() {}
 
     private Battery(Battery other) {
@@ -44,11 +50,31 @@ public final class Battery implements Component<ChunkStore>, EnergyStorage, Bloc
         energy = Math.min(energy, capacity);
     }
 
+    /** Once a tick. */
+    void tick() {
+        ticks++;
+    }
+
+    long maxTransfer() {
+        return maxTransfer;
+    }
+
+    /** Energy going in each tick, over the last second. */
+    public long inPerTick() {
+        return in.perTick(ticks);
+    }
+
+    /** Energy going out each tick, over the last second. */
+    public long outPerTick() {
+        return out.perTick(ticks);
+    }
+
     @Override
     public long insert(long amount, boolean simulate) {
         long accepted = Math.max(0, Math.min(amount, Math.min(maxTransfer, capacity - energy)));
         if (!simulate) {
             energy += accepted;
+            in.add(ticks, accepted);
         }
         return accepted;
     }
@@ -58,6 +84,7 @@ public final class Battery implements Component<ChunkStore>, EnergyStorage, Bloc
         long given = Math.max(0, Math.min(amount, Math.min(maxTransfer, energy)));
         if (!simulate) {
             energy -= given;
+            out.add(ticks, given);
         }
         return given;
     }

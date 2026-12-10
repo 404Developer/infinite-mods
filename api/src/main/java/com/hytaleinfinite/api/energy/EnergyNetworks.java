@@ -9,13 +9,13 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -28,8 +28,12 @@ import javax.annotation.Nullable;
 /**
  * The cables of one world. Cables of one kind that touch make a network, and energy a block puts
  * into any of them goes straight to the other blocks the network touches: first to those that use
- * it, then what they leave to those that store it, split evenly between those with room. Cables
- * keep none and lose none.
+ * it, then what they leave to those that store it, split evenly between those with room. What's
+ * left of it then stays in the cables, a little in each, and goes on as soon as there's room. They
+ * lose none.
+ *
+ * <p>A block that both gives energy to a network and takes it from there, as a battery can, gives
+ * only to blocks that use it: or two of them would pass it to each other for ever.
  *
  * <p>Another kind of cable is just another block a network touches, so each kind keeps its own
  * limit on how much goes through it at once.
@@ -40,13 +44,14 @@ import javax.annotation.Nullable;
 public final class EnergyNetworks {
     /** Networks of more cables than this carry nothing, to keep working one out cheap. */
     public static final int MAX_CABLES = 8192;
-    /** How long a network's cables stay lit after energy last went through them, in ticks. */
+    /**
+     * How long cables that hold no energy stay lit after some last went through them, in ticks. Those
+     * of a network that holds some are always lit.
+     */
     public static final int LIVE_TICKS = 30;
 
     /** How many cables change their look in a tick, at most. */
     private static final int LOOKS_PER_TICK = 512;
-    /** How many ticks a network's rate is measured over. */
-    private static final int RATE_TICKS = 30;
     /** No block's position: no block is so far down. */
     private static final long NOWHERE = BlockPos.pack(0, -2048, 0);
 
@@ -63,8 +68,10 @@ public final class EnergyNetworks {
     private final LongLinkedOpenHashSet reshape = new LongLinkedOpenHashSet();
     /** Cables that may be lit when they show they aren't, or the other way round. */
     private final LongLinkedOpenHashSet relight = new LongLinkedOpenHashSet();
-    /** Networks with energy going through them, or that had a moment ago. */
+    /** Networks that are lit: with energy in them, or that had some a moment ago. */
     private final Set<Network> live = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** What the cables taken out since the last tick held, by where they were. */
+    private final Long2LongOpenHashMap takenOut = new Long2LongOpenHashMap();
     private long tick;
     private long walks;
 
@@ -80,7 +87,13 @@ public final class EnergyNetworks {
     /** Cables joined together. */
     public static final class Network {
         private final long maxTransfer;
+        /** The most each of its cables holds. */
+        private final long eachHolds;
         private final LongArrayList cables = new LongArrayList();
+        /** Those of its cables that hold energy: all but any asleep, with no player near. They fill up one after another. */
+        private final LongArrayList holders = new LongArrayList();
+        /** What they hold between them. */
+        private long energy;
         /** Where the blocks with energy its cables touch have their places, and the sides they touch. */
         private final Long2IntLinkedOpenHashMap ends = new Long2IntLinkedOpenHashMap();
         private boolean tooLarge;
@@ -94,13 +107,13 @@ public final class EnergyNetworks {
         private final List<Target> stores = new ArrayList<>();
         private long targetsAt = -1;
 
-        /** When energy last went through it, and how much did in each of the last few ticks. */
+        /** When energy last went through it, and how much does. */
         private long movedAt = Long.MIN_VALUE / 2;
-        private final long[] moved = new long[RATE_TICKS];
-        private long movedTo;
+        private final EnergyRate rate = new EnergyRate();
 
-        private Network(long maxTransfer) {
-            this.maxTransfer = maxTransfer;
+        private Network(EnergyCable cable) {
+            maxTransfer = cable.maxTransfer();
+            eachHolds = cable.capacity();
         }
 
         /** How many cables it has. */
@@ -113,51 +126,42 @@ public final class EnergyNetworks {
             return ends.size();
         }
 
+        /** Energy its cables hold between them. */
+        public long energy() {
+            return energy;
+        }
+
+        /** Most energy they can hold. */
+        public long capacity() {
+            return holders.size() * eachHolds;
+        }
+
         /** Whether it has too many cables to carry anything (see {@link #MAX_CABLES}). */
         public boolean isTooLarge() {
             return tooLarge;
         }
 
         private boolean isLive(long tick) {
-            return tick - movedAt <= LIVE_TICKS;
+            return energy > 0 || tick - movedAt <= LIVE_TICKS;
         }
 
         private void moved(long tick, long amount) {
-            forget(tick);
-            moved[(int) (tick % RATE_TICKS)] += amount;
+            rate.add(tick, amount);
             movedAt = tick;
-        }
-
-        /** Forgets what moved longer ago than its rate is measured over. */
-        private void forget(long tick) {
-            if (tick - movedTo >= RATE_TICKS) {
-                Arrays.fill(moved, 0);
-            } else {
-                for (long t = movedTo + 1; t <= tick; t++) {
-                    moved[(int) (t % RATE_TICKS)] = 0;
-                }
-            }
-            movedTo = tick;
-        }
-
-        private long rate(long tick) {
-            forget(tick);
-            long total = 0;
-            for (long amount : moved) {
-                total += amount;
-            }
-            return Math.round((double) total / RATE_TICKS);
         }
     }
 
     /** A block that takes energy, and where it is. */
     private record Target(long pos, EnergyStorage storage) {}
 
-    /** A cable, as the block on one side of it finds it. */
-    private record Port(EnergyNetworks networks, long pos, @Nullable Direction side) implements EnergyStorage {
+    /**
+     * A cable, as the block on one side of it finds it. One that doesn't {@code hold} only carries
+     * energy: so cables of different kinds find each other, or they'd pass it back and forth.
+     */
+    private record Port(EnergyNetworks networks, long pos, @Nullable Direction side, boolean hold) implements EnergyStorage {
         @Override
         public long insert(long amount, boolean simulate) {
-            return networks.insert(pos, side, amount, simulate);
+            return networks.insert(pos, side, amount, simulate, hold);
         }
 
         @Override
@@ -165,14 +169,17 @@ public final class EnergyNetworks {
             return 0;
         }
 
+        /** What its whole network holds. */
         @Override
         public long getAmount() {
-            return 0;
+            Network network = networks.network(pos);
+            return network == null ? 0 : network.energy();
         }
 
         @Override
         public long getCapacity() {
-            return 0;
+            Network network = networks.network(pos);
+            return network == null ? 0 : network.capacity();
         }
 
         @Override
@@ -184,7 +191,7 @@ public final class EnergyNetworks {
     /** Finds the cable at a block, for {@link EnergyLookup}. */
     @Nullable
     static EnergyStorage port(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
-        return EnergyCable.of(Blocks.type(world, x, y, z)) == null ? null : new Port(of(world), BlockPos.pack(x, y, z), side);
+        return EnergyCable.of(Blocks.type(world, x, y, z)) == null ? null : new Port(of(world), BlockPos.pack(x, y, z), side, true);
     }
 
     /** The network of the cable at a block, or null if there's no cable there. */
@@ -195,7 +202,7 @@ public final class EnergyNetworks {
 
     /** Energy going through a network each tick, over the last second. */
     public long rate(@Nonnull Network network) {
-        return network.rate(tick);
+        return network.rate.perTick(tick);
     }
 
     /** How many networks have been worked out in this world so far: for profiling and tests. */
@@ -212,15 +219,34 @@ public final class EnergyNetworks {
         changed.add(BlockPos.pack(x, y, z));
     }
 
-    /** Once a tick: works out what changed, and shows it. */
+    /** Notes what a cable held that's been taken out. */
+    void removed(int x, int y, int z, @Nonnull EnergyCable cable) {
+        takenOut.put(BlockPos.pack(x, y, z), cable.energy());
+    }
+
+    /**
+     * Gives a cable that's been put in what one taken out there just before it held: the game takes a
+     * cable out and puts it back to change the sides it shows joined.
+     */
+    void placed(int x, int y, int z, @Nonnull EnergyCable cable) {
+        cable.hold(Math.min(cable.energy() + takenOut.remove(BlockPos.pack(x, y, z)), cable.capacity()));
+    }
+
+    /** Once a tick: works out what changed, moves on the energy that cables hold, and shows it all. */
     void tick() {
         tick++;
+        takenOut.clear();
         if (!changed.isEmpty()) {
             workOut();
         }
         if (!live.isEmpty()) {
+            for (Network network : live.toArray(new Network[0])) {
+                if (isCurrent(network) && network.energy > 0) {
+                    passOn(network);
+                }
+            }
             live.removeIf(network -> {
-                if (network.isLive(tick)) {
+                if (isCurrent(network) && network.isLive(tick)) {
                     return false;
                 }
                 relight.addAll(network.cables);
@@ -297,6 +323,11 @@ public final class EnergyNetworks {
         return known != null && !known.stale ? known : walk(pos);
     }
 
+    /** Whether a network is still as it was worked out: not since broken up, or joined to another. */
+    private boolean isCurrent(Network network) {
+        return !network.stale && networks.get(network.cables.getLong(0)) == network;
+    }
+
     /** Works out the network of the cable at a block, from cable to cable. */
     @Nullable
     private Network walk(long start) {
@@ -308,7 +339,7 @@ public final class EnergyNetworks {
         }
         walks++;
         String kind = kind(type);
-        Network network = new Network(cable.maxTransfer());
+        Network network = new Network(cable);
         LongOpenHashSet found = new LongOpenHashSet();
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         found.add(start);
@@ -345,9 +376,9 @@ public final class EnergyNetworks {
                 network.movedAt = Math.max(network.movedAt, old.movedAt);
             }
         }
+        gather(network);
         if (network.isLive(tick)) {
-            live.add(network);
-            relight.addAll(network.cables);
+            light(network);
         }
         return network;
     }
@@ -369,8 +400,11 @@ public final class EnergyNetworks {
 
     // --- carrying energy ----------------------------------------------------------------------
 
-    /** Carries energy put into the cable at {@code pos} through {@code side} to what takes it. */
-    private long insert(long pos, @Nullable Direction side, long amount, boolean simulate) {
+    /**
+     * Carries energy put into the cable at {@code pos} through {@code side} to what takes it; and, with
+     * {@code hold}, holds in the cables what that leaves.
+     */
+    private long insert(long pos, @Nullable Direction side, long amount, boolean simulate, boolean hold) {
         Network network = network(pos);
         if (network == null || network.busy || network.tooLarge) {
             return 0;
@@ -383,20 +417,38 @@ public final class EnergyNetworks {
         network.busy = true;
         try {
             findTargets(network);
-            long taken = EnergyLookup.share(except(network.users, from), most, simulate);
-            if (taken < most) {
-                taken += EnergyLookup.share(except(network.stores, from), most - taken, simulate);
-            }
+            boolean back = takes(network, from);
+            long taken = give(network, from, most, back, simulate);
             if (taken > 0 && !simulate) {
                 network.moved(tick, taken);
-                if (live.add(network)) {
-                    relight.addAll(network.cables);
-                }
+                light(network);
             }
-            return taken;
+            return hold && !back ? taken + hold(network, most - taken, simulate) : taken;
         } finally {
             network.busy = false;
         }
+    }
+
+    /**
+     * Gives energy from the block at {@code from} to the others that a network touches, and returns
+     * how much they took. With {@code back}, only to those that use it.
+     */
+    private static long give(Network network, long from, long amount, boolean back, boolean simulate) {
+        long taken = EnergyLookup.share(except(network.users, from), amount, simulate);
+        if (taken < amount && !back) {
+            taken += EnergyLookup.share(except(network.stores, from), amount - taken, simulate);
+        }
+        return taken;
+    }
+
+    /** Whether a block that gives energy to a network stores what it takes from there too. */
+    private static boolean takes(Network network, long pos) {
+        for (Target store : network.stores) {
+            if (store.pos == pos) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Finds, once a tick, what takes energy from a network. */
@@ -410,17 +462,26 @@ public final class EnergyNetworks {
         Set<Network> others = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Long2IntMap.Entry end : network.ends.long2IntEntrySet()) {
             long pos = end.getLongKey();
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
             for (Direction side : Direction.ALL) {
                 if ((end.getIntValue() & EnergyCable.bit(side)) == 0) {
                     continue;
                 }
-                EnergyStorage storage = EnergyLookup.find(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), side);
+                EnergyStorage storage = EnergyLookup.find(world, x, y, z, side);
                 if (storage == null || !storage.canInsert()) {
                     continue;
                 }
-                // Another kind of cable counts once, however many of its cables they touch.
-                if (!(storage instanceof Port) || others.add(network(pos))) {
-                    (storage.canExtract() ? network.stores : network.users).add(new Target(pos, storage));
+                if (storage instanceof Port) {
+                    // Another kind of cable counts once, however many of its cables they touch.
+                    if (others.add(network(pos))) {
+                        network.users.add(new Target(pos, new Port(this, pos, side, false)));
+                    }
+                } else {
+                    // Whatever this side does, it's a store if it can give energy out again at all.
+                    EnergyStorage whole = EnergyLookup.find(world, x, y, z, null);
+                    (whole != null && whole.canExtract() ? network.stores : network.users).add(new Target(pos, storage));
                 }
                 break;
             }
@@ -437,9 +498,100 @@ public final class EnergyNetworks {
         return rest;
     }
 
+    // --- holding energy -----------------------------------------------------------------------
+
+    /** Adds up what the cables of a network hold. */
+    private void gather(Network network) {
+        if (network.tooLarge || network.eachHolds <= 0) {
+            return;
+        }
+        for (int i = 0; i < network.cables.size(); i++) {
+            long pos = network.cables.getLong(i);
+            EnergyCable cable = cable(pos);
+            if (cable != null) {
+                network.holders.add(pos);
+                network.energy += Math.max(0, Math.min(cable.energy(), network.eachHolds));
+            }
+        }
+        spread(network, 0, network.holders.size());
+    }
+
+    /**
+     * Holds energy in the cables of a network and, once they're full, in those of other kinds that
+     * they touch. Returns how much there was room for.
+     */
+    private long hold(Network network, long amount, boolean simulate) {
+        long held = Math.max(0, Math.min(amount, network.capacity() - network.energy));
+        if (held > 0 && !simulate) {
+            setEnergy(network, network.energy + held);
+            light(network);
+        }
+        for (Target target : network.users) {
+            Network other = held < amount && target.storage instanceof Port port ? network(port.pos) : null;
+            if (other != null && !other.busy && !other.tooLarge) {
+                other.busy = true;
+                try {
+                    findTargets(other);
+                    held += hold(other, Math.min(amount - held, other.maxTransfer), simulate);
+                } finally {
+                    other.busy = false;
+                }
+            }
+        }
+        return held;
+    }
+
+    /** Hands on what the cables of a network hold to the blocks that have room for it now. */
+    private void passOn(Network network) {
+        network.busy = true;
+        try {
+            findTargets(network);
+            long taken = give(network, NOWHERE, Math.min(network.energy, network.maxTransfer), false, false);
+            if (taken > 0) {
+                setEnergy(network, network.energy - taken);
+                network.moved(tick, taken);
+            }
+        } finally {
+            network.busy = false;
+        }
+    }
+
+    private void setEnergy(Network network, long energy) {
+        long less = Math.min(energy, network.energy);
+        long more = Math.max(energy, network.energy);
+        network.energy = energy;
+        spread(network, (int) (less / network.eachHolds), (int) ((more + network.eachHolds - 1) / network.eachHolds));
+    }
+
+    /** Puts its part of what a network holds in each of its cables from {@code first} up to {@code end}. */
+    private void spread(Network network, int first, int end) {
+        for (int i = first; i < end; i++) {
+            long pos = network.holders.getLong(i);
+            EnergyCable cable = cable(pos);
+            long part = Math.max(0, Math.min(network.energy - i * network.eachHolds, network.eachHolds));
+            if (cable != null && cable.energy() != part) {
+                cable.hold(part);
+                BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            }
+        }
+    }
+
+    /** The cable at a block; null if it's gone, or asleep with no player near. */
+    @Nullable
+    private EnergyCable cable(long pos) {
+        return BlockEntities.get(EnergyCable.getComponentType(), world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
     // --- looks --------------------------------------------------------------------------------
 
-    /** Shows a cable lit or not, as it is; and with {@code sides}, what it joins. */
+    /** Lights a network's cables. */
+    private void light(Network network) {
+        if (live.add(network)) {
+            relight.addAll(network.cables);
+        }
+    }
+
+    /** Shows a cable lit or not, as its network is; and with {@code sides}, what it joins. */
     private void show(long pos, boolean sides) {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);

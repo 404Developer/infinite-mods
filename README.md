@@ -35,11 +35,14 @@ All three are at 0.2. In them so far:
   into petals, faster the faster it turns. A chute drops items from the block above it into the
   block below: chests, furnaces, machines or more chutes. It takes only what the block at the
   bottom has a use for, so one chest of odds and ends can feed a machine.
-- **Battery** and **Cable** (Circuitry). A battery stores energy from any generator. Cables carry
-  energy from generators to batteries and machines: lay them side by side and they join up, and
-  glow green while energy goes through them.
+- **Battery** and **Cable** (Circuitry). A battery stores energy from any generator. Its screen
+  shows what it holds and how fast it fills, and sets each of its sides to import energy, export it
+  or do neither. Cables carry energy from generators to batteries and machines: lay them side by
+  side and they join up. They hold a little energy too, and glow green while there's any in them.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
+- **Infinite Wrench** (API). Right-click a side of a battery or dynamo, or the end of a cable joined
+  to one, to set what that side does.
 
 The [roadmap](docs/roadmap.md) lists what comes next.
 
@@ -52,7 +55,7 @@ switched on in every world. To use them in plain Hytale or another pack instead:
    `Infinite-API`, `Infinite-Kinetic` and `Infinite-Circuitry` in `%APPDATA%\Hytale\UserData\Mods`.
 2. Tick them in your world's Mods settings.
 3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
-   Kinetic's parts, dynamos and batteries under Tinkering, the Probe under Tools.
+   Kinetic's parts, dynamos and batteries under Tinkering, the Probe and the Wrench under Tools.
 
 Machines run in the parts of the world near players, like the rest of the game.
 

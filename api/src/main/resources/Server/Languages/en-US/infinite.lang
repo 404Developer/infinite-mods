@@ -9,8 +9,15 @@ ui.itemcategory.tools = Tools
 
 items.Infinite_Probe.name = Infinite Probe
 items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.
+items.Infinite_Wrench.name = Infinite Wrench
+items.Infinite_Wrench.description = Right-click the side of a battery or dynamo, or the end of a cable joined to it, to set that side to import, export or off.
 
 placement.noRoom = Not enough room: this needs the blocks around its axle clear.
 placement.inTheWay = A wheel beside this spot turns through it.
 placement.noMesh = Something is in the way of where that gear would mesh.
 placement.wheelsMeet = Its wheel would run into the wheel beside it.
+
+wrench.import = Import: energy goes in through this side.
+wrench.export = Export: energy comes out through this side.
+wrench.off = Off: no energy goes through this side.
+wrench.nothing = This cable isn't joined to anything with sides to set.

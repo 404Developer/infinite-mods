@@ -6,6 +6,8 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.side.BlockSides;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -38,12 +40,21 @@ public final class EnergyLookup {
     }
 
     /**
-     * The block's storage as seen through {@code side} (null: the block as a whole), or null. Changes
-     * made through it are saved with the block's chunk. A block that fills several block spaces is
-     * found from any of them. Call on the world's thread.
+     * The block's storage as seen through {@code side} (null: the block as a whole), or null. If
+     * players have set what that side does (see {@link BlockSides}), that's all it can be used for.
+     * Changes made through it are saved with the block's chunk. A block that fills several block
+     * spaces is found from any of them. Call on the world's thread.
      */
     @Nullable
     public static EnergyStorage find(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
+        EnergyStorage storage = findWhole(world, x, y, z, side);
+        SideMode mode = storage == null || side == null ? null : BlockSides.energy(world, x, y, z, side);
+        return mode == null ? storage : mode == SideMode.OFF ? null : new OneWay(storage, mode == SideMode.IMPORT);
+    }
+
+    /** The block's storage, whatever its sides are set to. */
+    @Nullable
+    private static EnergyStorage findWhole(World world, int x, int y, int z, @Nullable Direction side) {
         long base = Blocks.base(world, x, y, z);
         int bx = BlockPos.x(base);
         int by = BlockPos.y(base);
@@ -64,10 +75,16 @@ public final class EnergyLookup {
     }
 
     /**
-     * Whether a cable on {@code side} of the block joins it: whether the block has energy. It goes by
-     * the block's type where it can, so it's the same for one asleep, with no player near.
+     * Whether a cable on {@code side} of the block joins it: whether the block has energy, and players
+     * haven't set that side to let none through. It goes by the block's type where it can, so it's
+     * the same for one asleep, with no player near.
      */
     public static boolean connects(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
+        return hasEnergy(world, x, y, z, side)
+            && (side == null || BlockSides.energy(world, x, y, z, side) != SideMode.OFF);
+    }
+
+    private static boolean hasEnergy(World world, int x, int y, int z, @Nullable Direction side) {
         BlockType type = Blocks.type(world, x, y, z);
         if (type == null) {
             return false;
@@ -87,7 +104,8 @@ public final class EnergyLookup {
 
     /**
      * Offers up to {@code amount} from the block at x, y, z to its six neighbours, splitting it
-     * evenly, and returns how much they took.
+     * evenly, and returns how much they took. If players can set the block's sides (see
+     * {@link BlockSides}), only to those on sides that export.
      */
     public static long pushToNeighbours(@Nonnull World world, int x, int y, int z, long amount) {
         if (amount <= 0) {
@@ -95,6 +113,10 @@ public final class EnergyLookup {
         }
         List<EnergyStorage> targets = new ArrayList<>(Direction.ALL.length);
         for (Direction d : Direction.ALL) {
+            SideMode mode = BlockSides.energy(world, x, y, z, d);
+            if (mode != null && mode != SideMode.EXPORT) {
+                continue;
+            }
             EnergyStorage target = find(world, x + d.dx, y + d.dy, z + d.dz, d.opposite());
             if (target != null && target.canInsert()) {
                 targets.add(target);
@@ -139,6 +161,39 @@ public final class EnergyLookup {
             }
         }
         return amount - left;
+    }
+
+    /** A block's storage, as seen through a side that players have set to let energy in only, or out only. */
+    private record OneWay(EnergyStorage storage, boolean in) implements EnergyStorage {
+        @Override
+        public long insert(long amount, boolean simulate) {
+            return in ? storage.insert(amount, simulate) : 0;
+        }
+
+        @Override
+        public long extract(long amount, boolean simulate) {
+            return in ? 0 : storage.extract(amount, simulate);
+        }
+
+        @Override
+        public long getAmount() {
+            return storage.getAmount();
+        }
+
+        @Override
+        public long getCapacity() {
+            return storage.getCapacity();
+        }
+
+        @Override
+        public boolean canInsert() {
+            return in && storage.canInsert();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return !in && storage.canExtract();
+        }
     }
 
     /** A block component's storage that flags the block's chunk for saving whenever it changes. */

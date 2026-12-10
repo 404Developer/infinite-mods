@@ -5,7 +5,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 ## Next: 0.3
 
-- [x] **Cables:** carry energy to batteries and machines.
+- [x] **Cables:** carry energy to batteries and machines, and hold a little themselves.
+- [x] **Battery screen and wrench:** set each side of a battery to take energy in or give it out.
 - [ ] **Fuel generator:** burns furnace fuel to make energy.
 - [ ] **Powered furnace:** smelts like a furnace, faster, with energy.
 - [ ] **Pulverizer:** grinds ore into dust, for more metal from each ore.
@@ -14,7 +15,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - [x] Rotation networks: shafts, cogs, fronts, jams, stress, solving only on change
 - [x] Shared spin animation with phase sync
-- [x] Energy storage, lookup and pushing, and cables that carry it
+- [x] Energy storage, lookup and pushing, cables that carry it, and sides that players can set
 - [x] Probe, inspector lines, `/infinite` commands, the Infinite creative tab
 - [x] Sources with a speed of their own, large cogs and gearboxes, a 256 RPM limit, stress gauges
 - [x] Placement help: one-ended blocks face what they connect to, gears go where they mesh, wide
@@ -27,7 +28,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
 - [ ] Heat standard for burners, boilers and furnaces
 - [ ] In-game guide scenes that show how each block works, built from real blocks
-- [ ] Wrench actions (turn, pick up) and a goggles view of speed and stress
+- [x] A wrench that sets what the sides of a block do
+- [ ] More wrench actions (turn, pick up) and a goggles view of speed and stress
 - [ ] Server config for balance values
 
 ## Kinetic

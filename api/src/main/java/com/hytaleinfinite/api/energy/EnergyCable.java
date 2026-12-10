@@ -16,14 +16,14 @@ import javax.annotation.Nullable;
 
 /**
  * "InfiniteCable": makes a block a cable, carrying energy between the blocks round it and the rest
- * of its network (see {@link EnergyNetworks}). Its settings always come from the block's type, so
- * when an update changes them, cables that are already placed change too.
+ * of its network (see {@link EnergyNetworks}), and holding a little itself. Its settings always come
+ * from the block's type, so when an update changes them, cables that are already placed change too.
  *
- * <p>A cable shows which of its sides join something, and whether energy is going through it, by
+ * <p>A cable shows which of its sides join something, and whether there's energy in its network, by
  * its state: {@code Sides_} and a letter for each joined side, in the order of {@link Direction},
- * or {@code Live_} and the same while it carries energy; {@code Sides_None} when nothing joins it.
- * Its default state is what it looks like in a player's hand. A cable without one of these states
- * shows its sides unlit, or stays as it is.
+ * or {@code Live_} and the same while there's energy; {@code Sides_None} when nothing joins it. Its
+ * default state is what it looks like in a player's hand. A cable without one of these states shows
+ * its sides unlit, or stays as it is.
  */
 public final class EnergyCable implements Component<ChunkStore> {
     public static final String ID = "InfiniteCable";
@@ -34,6 +34,12 @@ public final class EnergyCable implements Component<ChunkStore> {
         .documentation("Makes a block a cable, carrying energy between the blocks round it and the rest of its network.")
         .append(new KeyedCodec<>("MaxTransfer", Codec.LONG), (c, v) -> c.maxTransfer = v, c -> c.maxTransfer)
         .documentation("Most energy a block can put in at once.")
+        .add()
+        .append(new KeyedCodec<>("Capacity", Codec.LONG), (c, v) -> c.capacity = v, c -> c.capacity)
+        .documentation("Most energy each cable holds, for when nothing its network joins has room for more.")
+        .add()
+        .append(new KeyedCodec<>("Energy", Codec.LONG), (c, v) -> c.energy = v, c -> c.energy)
+        .documentation("Energy held now.")
         .add()
         .build();
 
@@ -55,7 +61,7 @@ public final class EnergyCable implements Component<ChunkStore> {
                 }
             }
             SIDES_STATES[sides] = SIDES + (sides == 0 ? NO_SIDES : letters);
-            // A cable nothing joins has nothing to carry.
+            // A cable nothing joins has no core to light.
             LIVE_STATES[sides] = sides == 0 ? SIDES_STATES[0] : LIVE + letters;
             SIDES_OF.put(SIDES_STATES[sides], sides);
             SIDES_OF.put(LIVE_STATES[sides], sides);
@@ -65,6 +71,8 @@ public final class EnergyCable implements Component<ChunkStore> {
     private static ComponentType<ChunkStore, EnergyCable> componentType;
 
     private long maxTransfer = 25_000;
+    private long capacity = 200;
+    private long energy;
 
     public EnergyCable() {}
 
@@ -88,6 +96,20 @@ public final class EnergyCable implements Component<ChunkStore> {
         return maxTransfer;
     }
 
+    /** Most energy each cable holds. */
+    public long capacity() {
+        return capacity;
+    }
+
+    /** Energy this one holds. */
+    long energy() {
+        return energy;
+    }
+
+    void hold(long energy) {
+        this.energy = energy;
+    }
+
     /** A side's bit in a set of sides. */
     public static int bit(@Nonnull Direction side) {
         return 1 << side.ordinal();
@@ -108,6 +130,8 @@ public final class EnergyCable implements Component<ChunkStore> {
     public Component<ChunkStore> clone() {
         EnergyCable copy = new EnergyCable();
         copy.maxTransfer = maxTransfer;
+        copy.capacity = capacity;
+        copy.energy = energy;
         return copy;
     }
 }

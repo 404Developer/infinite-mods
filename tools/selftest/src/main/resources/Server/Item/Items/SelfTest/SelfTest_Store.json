@@ -4,6 +4,11 @@
   },
   "Icon": "Icons/ItemsGenerated/Circuitry_Battery.png",
   "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",

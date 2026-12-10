@@ -4,6 +4,11 @@
   },
   "Icon": "Icons/ItemsGenerated/Circuitry_Battery.png",
   "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",
@@ -19,7 +24,8 @@
     "BlockEntity": {
       "Components": {
         "InfiniteCable": {
-          "MaxTransfer": 100
+          "MaxTransfer": 100,
+          "Capacity": 50
         }
       }
     }

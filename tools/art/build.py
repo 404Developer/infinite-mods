@@ -23,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from infinite_art import anim, glyph  # noqa: E402
+from infinite_art import anim, glyph, screen  # noqa: E402
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
@@ -968,6 +968,19 @@ def edit_item(out: Path, item_id: str, change) -> None:
     write_json(path, data)
 
 
+def edit_item_of_many_states(out: Path, item_id: str, change) -> None:
+    """The same, for one with dozens of states: each goes on a line of its own."""
+    path = out / f"Server/Item/Items/Infinite/{item_id}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    change(data["BlockType"])
+    states = data["BlockType"]["State"]["Definitions"]
+    data["BlockType"]["State"]["Definitions"] = {name: f"<{name}>" for name in states}
+    text = json.dumps(data, indent=2)
+    for name, state in states.items():
+        text = text.replace(f'"<{name}>"', json.dumps(state))
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
 def write_small_json(path: Path, data: dict) -> None:
     """Without line breaks: for models there are dozens of."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1007,6 +1020,54 @@ def crystal_paint(face, w, h, seed):
     return px.image(TEAL, t)
 
 
+@painter
+def jaw_paint(face, w, h, seed):
+    """Polished steel: brushed along its length, a bright upper edge and a dark lower one, with a
+    glint on the faces that catch the light."""
+    xx, yy = px.grid(w, h)
+    t = 2 + px.tiles(xx, yy, seed, tw=4, th=1, p=0.3, up=0.6)
+    t[0, :] = 4
+    t[-1, :] = 0
+    t[:, 0] = np.maximum(t[:, 0], 3)
+    t[:, -1] = np.minimum(t[:, -1], 1)
+    if w >= 4 and h >= 4:
+        t[1, 1], t[1, 2], t[2, 1] = 4, 4, 4
+    return px.image(STEEL, t)
+
+
+def wrench_parts() -> list[Node]:
+    """The wrench, lying along X from its grip to its jaws: an open spanner, its head turned a little
+    from the line of its handle, with a lamp of the probe's teal let into it."""
+    head = [
+        Box("Neck", pos=(-0.5, 0, 0), size=(3, 8, 4), paint=jaw_paint()),
+        Box("Head", pos=(3.5, 0, 0), size=(5, 14, 5), paint=jaw_paint()),
+        Box("Lamp", pos=(2.5, 0, 0), size=(3, 3, 6), paint=crystal_paint(), shading="fullbright"),
+    ]
+    for n, side in enumerate((1, -1)):
+        head.append(Box(f"Jaw_{n}", pos=(8, side * 5, 0), size=(4, 4, 5), paint=jaw_paint()))
+        head.append(Box(f"Tip_{n}", pos=(11, side * 4.5, 0), size=(2, 3, 4), paint=jaw_paint()))
+    return [
+        Box("Pommel", pos=(-13, 0, 0), size=(2, 6, 6), paint=plain(BRASS)),
+        Box("Grip", pos=(-5, 0, 0), size=(14, 5, 5), paint=grip_paint()),
+        Box("Collar", pos=(3, 0, 0), size=(2, 6, 6), paint=plain(BRASS)),
+        Box("Shank", pos=(9.5, 0, 0), size=(11, 4, 3), paint=jaw_paint()),
+        Node("Jaws", pos=(15, 0, 0), rot=quat("z", 18), children=head),
+    ]
+
+
+def hand_tool(name: str, parts: list[Node]) -> None:
+    """A tool for the hand, held by the same attachment points as the game's own. Its parts lie
+    along X, from the grip to the far end."""
+    held = Node(name, pos=(0, -22, 0), rot=(-0.5, -0.5, 0.5, 0.5), children=parts)
+    origin_item = Node("Origin_Item", pos=(0, -30.41, 7.78), rot=(-0.383, 0, 0, 0.924), children=[held])
+    origin_projectile = Node("Origin_Projectile", pos=(0, 49, 16), rot=(0.383, 0, 0, 0.924), children=[origin_item])
+    tool = Model([Node("R-Attachment", pos=(0, 13, 0), children=[origin_projectile])], fmt="character")
+    tool.pack()
+    write_report(f"Infinite_{name}", tool, px.KINETIC)
+    tool.save(API / f"Common/Items/Infinite/{name}.blockymodel", API / f"Common/Items/Infinite/{name}.png")
+    save_png(render_icon(tool, yaw=-90, pitch=0, model_rotation=tilt("x", -40)), API / f"Common/Icons/ItemsGenerated/Infinite_{name}.png")
+
+
 def build_api():
     print("API")
     write_json(API / "Common/Blocks/Infinite/Rotor_Spin.blockyanim", anim.spin(False))
@@ -1027,12 +1088,9 @@ def build_api():
     save_png(glyph.ingot(), icons / "Infinite-Materials.png")
     save_png(glyph.probe(), icons / "Infinite-Tools.png")
 
-    # The probe: held like a tool, using the same attachment points as the game's own tools.
-    head = Node(
+    hand_tool(
         "Probe",
-        pos=(0, -22, 0),
-        rot=(-0.5, -0.5, 0.5, 0.5),
-        children=[
+        [
             Box("Grip", pos=(-4, 0, 0), size=(16, 5, 5), paint=grip_paint()),
             Box("Grip_Band", pos=(-12.5, 0, 0), size=(1, 6, 6), paint=plain(BRASS)),
             Box("Ferrule", pos=(5.5, 0, 0), size=(3, 6, 6), paint=plain(BRASS)),
@@ -1041,13 +1099,9 @@ def build_api():
             Box("Crystal", pos=(21, 0, 0), size=(5, 5, 5), rot=quat("x", 45), paint=crystal_paint(), shading="fullbright"),
         ],
     )
-    origin_item = Node("Origin_Item", pos=(0, -30.41, 7.78), rot=(-0.383, 0, 0, 0.924), children=[head])
-    origin_projectile = Node("Origin_Projectile", pos=(0, 49, 16), rot=(0.383, 0, 0, 0.924), children=[origin_item])
-    probe = Model([Node("R-Attachment", pos=(0, 13, 0), children=[origin_projectile])], fmt="character")
-    probe.pack()
-    write_report("Infinite_Probe", probe, px.KINETIC)
-    probe.save(API / "Common/Items/Infinite/Probe.blockymodel", API / "Common/Items/Infinite/Probe.png")
-    save_png(render_icon(probe, yaw=-90, pitch=0, model_rotation=tilt("x", -40)), API / "Common/Icons/ItemsGenerated/Infinite_Probe.png")
+    made, _made[0] = _made[0], WRENCH_SEEDS
+    hand_tool("Wrench", wrench_parts())
+    _made[0] = made
 
 
 # --- Kinetic -----------------------------------------------------------------------------------
@@ -1956,7 +2010,9 @@ FACE_AXIS = {face: axis for axis, faces in enumerate(AXIS_FACES) for face in fac
 # branches, the conduit, and the coupling at each side it's joined on. A plug and its pin reach on
 # into the block it's joined to: to a machine whose casing is set back from its side of the block,
 # or inside the next cable's coupling, where they can't be seen.
-CABLE_BOX, CABLE_CONDUIT, CABLE_COUPLING, CABLE_PLUG, CABLE_PIN = 7, 13, 16, 19, 22
+CABLE_BOX, CABLE_CONDUIT, CABLE_COUPLING, CABLE_PLUG, CABLE_PIN = 5.5, 13, 16, 19, 22
+# Where the arms start: inside the box, and a whole number of texels from where they end.
+CABLE_ARM = 5
 
 
 def cable_box(name: str, axis: int, sign: int, along, across, paint, ends="", shading="standard") -> Box:
@@ -2014,13 +2070,13 @@ def conduit_wall(face, w, h, where, seed, axis, start):
     r, c, n = cable_place(face, where, axis)
     out = np.where(c >= 0, c, -1 - c)
     if face == "top":
-        t = np.where(out == 3, 4, np.where(out == 2, 3, 2))
+        t = np.where(out == 2, 4, 2)
     elif face == "bottom":
-        t = np.where(out == 3, 0, 1)
+        t = np.where(out == 2, 0, 1)
     else:
-        t = np.select([c == 3, c == 2, c == 1, c == -2, c == -3], [4, 3, 2, 3, 2], 0)
+        t = np.select([c == 2, c == 1, c == -2], [4, 2, 3], 0)
     tile = px.tiles(np.floor(r), c, seed, tw=4, th=1, p=0.45, up=0.35)
-    t = np.where((out == 2) | (face in ("top", "bottom")) & (out == 1), np.clip(t + tile, 0, 3), t)
+    t = np.where(out == 1, np.clip(t + tile, 0, 3), t)
     t = np.where((r > CABLE_CONDUIT - 1) | (r < start + 1), 0, t)
     if n.max() < 2:  # A rail's side, in the slot.
         t = np.full(r.shape, 3 if face == "top" else 0)
@@ -2042,22 +2098,21 @@ def conduit_core(face, w, h, where, seed, axis, live):
 @spatial
 def coupling_wall(face, w, h, where, seed, axis):
     """The white coupling where a cable is joined: lit along its upper edge, a dark seam where the
-    next one meets it, a screw's slot in the middle of each side."""
+    next one meets it, a screw in the middle of each side."""
     r, c, n = cable_place(face, where, axis)
     e = np.floor(CABLE_COUPLING - r + 1e-6).astype(int)
-    if n.max() < 5.5:  # The notch along its corners.
+    if n.max() < 4:  # The notch along its corners.
         t = np.where(c >= 0, 3, 0) if face not in ("top", "bottom") else np.full(r.shape, 3 if face == "top" else 0)
     elif face == "top":
-        t = np.where((c == 4) | (c == -5), 4, 3)
+        t = np.where(np.abs(c) == 3, 4, 3)
     elif face == "bottom":
-        t = np.where((c == 4) | (c == -5), 0, 1)
+        t = np.where(np.abs(c) == 3, 0, 1)
     else:
-        t = np.select([c == 4, c == -5, c == -4], [4, 0, 1], np.where(c > 0, 3, 2))
+        t = np.select([c == 3, c == -3, c == -2], [4, 0, 1], np.where(c > 0, 3, 2))
     t = np.where(e == 0, np.maximum(t - 2, 0), t)
     img = px.image(PEARL, t)
-    if n.max() > 5.5:
-        slot = (e == 1) & ((c == 0) | (c == -1))
-        img[slot, :3] = FRAME(1)
+    if n.max() > 4:
+        img[(e == 1) & (c == 0), :3] = FRAME(1)
     return img
 
 
@@ -2065,12 +2120,11 @@ def coupling_wall(face, w, h, where, seed, axis):
 def coupling_end(face, w, h, where, seed, live):
     """A coupling's end: white, round a dark mouth with the core's contact in it."""
     u, v, m = square_place(face, where)
-    img = px.image(PEARL, edge_tones(face, u, v, 4, 3, 3, 1, 0))
-    img[m < 5, :3] = FRAME(1)
-    img[m < 4, :3] = FRAME(0)
-    img[m < 3, :3] = FRAME(2)
-    img[m < 2, :3] = EMERALD(2) if live else DEEP_TEAL(0)
-    img[m < 1, :3] = EMERALD(4) if live else DEEP_TEAL(1)
+    img = px.image(PEARL, edge_tones(face, u, v, 3.5, 3, 3, 1, 0))
+    img[m < 3.5, :3] = FRAME(0)
+    img[m < 2.5, :3] = FRAME(2)
+    img[m < 1.5, :3] = EMERALD(2) if live else DEEP_TEAL(0)
+    img[m < 0.5, :3] = EMERALD(4) if live else DEEP_TEAL(1)
     return img
 
 
@@ -2085,7 +2139,7 @@ def plug_wall(face, w, h, where, seed, axis):
         t = np.select([rib == 0, rib == 1], [1, 0], 1)
     else:
         t = np.select([rib == 0, rib == 1], [1, 0], 2)
-        t = np.where(c == 3, t + 2, np.where(c == -4, 0, t))
+        t = np.where(c == 2, t + 2, np.where(c == -3, 0, t))
     return px.image(FRAME, t)
 
 
@@ -2093,7 +2147,7 @@ def plug_wall(face, w, h, where, seed, axis):
 def plug_end(face, w, h, where, seed):
     """A plug's end, round its pin."""
     u, v, m = square_place(face, where)
-    t = np.where(m > 3, edge_tones(face, u, v, 3, 3, 3, 1, 0), 1)
+    t = np.where(m > 2, edge_tones(face, u, v, 2, 3, 3, 1, 0), 1)
     return px.image(FRAME, t)
 
 
@@ -2101,7 +2155,7 @@ def plug_end(face, w, h, where, seed):
 def pin_wall(face, w, h, where, seed, axis, live):
     """The pin on a plug's end, lit like the core it carries on from."""
     _, c, _ = cable_place(face, where, axis)
-    t = np.select([c == 1, c == 0, c == -1], [2, 4, 3] if live else [1, 1, 0], 1 if live else 0)
+    t = np.select([c == 1, c == 0], [3, 4] if live else [1, 1], 2 if live else 0)
     return px.image(EMERALD if live else DEEP_TEAL, t)
 
 
@@ -2109,7 +2163,7 @@ def pin_wall(face, w, h, where, seed, axis, live):
 def pin_end(face, w, h, where, seed, live):
     """The tip of a pin."""
     _, _, m = square_place(face, where)
-    t = np.where(m < 1, 4, 2) if live else np.where(m < 1, 1, 0)
+    t = np.where(m < 0.5, 4, 2) if live else np.where(m < 0.5, 1, 0)
     return px.image(EMERALD if live else DEEP_TEAL, t)
 
 
@@ -2123,16 +2177,15 @@ def junction_wall(face, w, h, where, seed):
     if n.max() < CABLE_BOX - 0.5:  # The notch along its edges.
         if face in ("top", "bottom"):
             return px.image(FRAME, np.full(u.shape, 3 if face == "top" else 0))
-        return px.image(FRAME, np.where(v > 5.9, 3, np.where(v < -5.9, 0, np.where(u < 0, 3, 1))))
-    img = px.image(FRAME, edge_tones(face, u, v, 5, 4, 3, 1, 0))
+        return px.image(FRAME, np.where(v > 4.9, 3, np.where(v < -4.9, 0, np.where(u < 0, 3, 1))))
+    img = px.image(FRAME, edge_tones(face, u, v, 3.5, 4, 3, 1, 0))
     tile = px.tiles(np.floor(u), np.floor(v), seed, tw=2, th=2, p=0.4, up=0.0)
-    down = 2 if face == "bottom" else 0
-    panel = np.where(m > 4, edge_tones(face, u, v, 4, 4, 4, 2, 1), 3 + tile - down)
-    rim = m < 5
-    img[rim] = px.image(PEARL, np.clip(panel, 0, 4))[rim]
-    socket_rim = m < 3
-    img[socket_rim] = px.image(FRAME, np.where((v > 2) | (u < -2), 0, 2 if face != "bottom" else 1))[socket_rim]
-    img[m < 2, :3] = FRAME(0)
+    panel = np.clip(edge_tones(face, u, v, 2.5, 4, 4, 2, 1) + tile, 0, 4)
+    rim = m < 3.5
+    img[rim] = px.image(PEARL, panel)[rim]
+    socket_rim = m < 2.5
+    img[socket_rim] = px.image(FRAME, np.where((v > 1.5) | (u < -1.5), 0, 2 if face != "bottom" else 1))[socket_rim]
+    img[m < 1.5, :3] = FRAME(0)
     return img
 
 
@@ -2140,16 +2193,16 @@ def junction_wall(face, w, h, where, seed):
 def lamp_lens(face, w, h, seed, live):
     """The lamp on a junction's side: emerald glass, hot in its middle; dark glass when unlit."""
     if live:
-        return px.image(EMERALD, np.array([[2, 3, 2, 1], [3, 4, 4, 2], [2, 4, 3, 1], [1, 2, 1, 0]]))
-    return px.image(DEEP_TEAL, np.array([[1, 2, 1, 0], [2, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1]]))
+        return px.image(EMERALD, np.array([[2, 3, 1], [3, 4, 2], [1, 2, 0]]))
+    return px.image(DEEP_TEAL, np.array([[1, 2, 0], [2, 1, 0], [0, 0, 1]]))
 
 
 def conduit(name: str, axis: int, sign: int, r0: float, r1: float, live: bool) -> list[Box]:
     """A length of cable: a graphite sheath of four rails round a core that lights."""
     wall, core = conduit_wall(axis, r0), conduit_core(axis, live)
-    spans = ((-4, -1), (1, 4))
+    spans = ((-3, -1), (1, 3))
     rails = [cable_box(f"Rail_{name}_{i}", axis, sign, (r0, r1), (spans[i // 2], spans[i % 2]), wall) for i in range(4)]
-    return [*rails, cable_box(f"Core_{name}", axis, sign, (r0, r1), ((-3, 3), (-3, 3)), core, shading="fullbright")]
+    return [*rails, cable_box(f"Core_{name}", axis, sign, (r0, r1), ((-2, 2), (-2, 2)), core, shading="fullbright")]
 
 
 def coupling(letter: str, live: bool) -> list[Box]:
@@ -2157,7 +2210,7 @@ def coupling(letter: str, live: bool) -> list[Box]:
     axis, sign = CABLE_SIDES[letter]
     paint = {"*": coupling_wall(axis), **dict.fromkeys(AXIS_FACES[axis], coupling_end(live))}
     along = (CABLE_CONDUIT, CABLE_COUPLING)
-    spans = (((-5, 5), (-6, 6)), ((-6, -5), (-5, 5)), ((5, 6), (-5, 5)))
+    spans = (((-3.5, 3.5), (-4.5, 4.5)), ((-4.5, -3.5), (-3.5, 3.5)), ((3.5, 4.5), (-3.5, 3.5)))
     return [cable_box(f"Coupling_{letter}_{i}", axis, sign, along, s, paint, ends="io") for i, s in enumerate(spans)]
 
 
@@ -2167,15 +2220,15 @@ def plug(letter: str, live: bool) -> list[Box]:
     body = {"*": plug_wall(axis), **dict.fromkeys(AXIS_FACES[axis], plug_end())}
     pin = {"*": pin_wall(axis, live), **dict.fromkeys(AXIS_FACES[axis], pin_end(live))}
     return [
-        cable_box(f"Plug_{letter}", axis, sign, (CABLE_COUPLING, CABLE_PLUG), ((-4, 4), (-4, 4)), body, ends="o"),
-        cable_box(f"Pin_{letter}", axis, sign, (CABLE_PLUG, CABLE_PIN), ((-2, 2), (-2, 2)), pin, ends="o", shading="fullbright"),
+        cable_box(f"Plug_{letter}", axis, sign, (CABLE_COUPLING, CABLE_PLUG), ((-3, 3), (-3, 3)), body, ends="o"),
+        cable_box(f"Pin_{letter}", axis, sign, (CABLE_PLUG, CABLE_PIN), ((-1.5, 1.5), (-1.5, 1.5)), pin, ends="o", shading="fullbright"),
     ]
 
 
 def junction_lamp(letter: str, paint) -> Box:
     """The lamp on a junction's side, a hair proud of it."""
     axis, sign = CABLE_SIDES[letter]
-    box = cable_box(f"Lamp_{letter}", axis, sign, (CABLE_BOX - 1 + PROUD, CABLE_BOX + PROUD), ((-2, 2), (-2, 2)), paint, ends="o", shading="fullbright")
+    box = cable_box(f"Lamp_{letter}", axis, sign, (CABLE_BOX - 1 + PROUD, CABLE_BOX + PROUD), ((-1.5, 1.5), (-1.5, 1.5)), paint, ends="o", shading="fullbright")
     box.faces = box.faces[-1:]
     return box
 
@@ -2189,7 +2242,7 @@ class Cable:
         lens = lamp_lens(live)
         self.junction = [Box(f"Junction_{a}", pos=(0, 16, 0), size=tuple(2 * (CABLE_BOX if b == a else k) for b in range(3)), paint=wall) for a in range(3)]
         self.lamps = {letter: junction_lamp(letter, lens) for letter in CABLE_SIDES}
-        self.arms = {letter: conduit(letter, *CABLE_SIDES[letter], CABLE_BOX, CABLE_CONDUIT, live) for letter in CABLE_SIDES}
+        self.arms = {letter: conduit(letter, *CABLE_SIDES[letter], CABLE_ARM, CABLE_CONDUIT, live) for letter in CABLE_SIDES}
         self.runs = {ends: conduit(ends, axis, 1, -CABLE_CONDUIT, CABLE_CONDUIT, live) for ends, axis in CABLE_RUNS.items()}
         self.couplings = {letter: coupling(letter, live) for letter in CABLE_SIDES}
         self.plugs = {letter: plug(letter, live) for letter in CABLE_SIDES}
@@ -2228,7 +2281,7 @@ def cable_hitbox(sides: str) -> list:
         out.append(span((-CABLE_BOX,) * 3, (CABLE_BOX,) * 3))
     for s in sides:
         axis, sign = CABLE_SIDES[s]
-        lo, hi = [-6.0] * 3, [6.0] * 3
+        lo, hi = [-4.5] * 3, [4.5] * 3
         if sides in CABLE_RUNS:
             lo[axis], hi[axis] = -CABLE_COUPLING, CABLE_COUPLING
         else:
@@ -2243,6 +2296,38 @@ def cable_side_sets() -> list[str]:
     """Every set of sides a cable can join, as the letters its states are named with."""
     letters = list(CABLE_SIDES)
     return ["".join(s for i, s in enumerate(letters) if k >> i & 1) for k in range(1 << len(letters))]
+
+
+def cable_shapes(look: str) -> dict:
+    """The state a cable goes to for each set of sides it's to join, for the game's own rules. Lit,
+    it stays lit."""
+    sets = [sides or "None" for sides in cable_side_sets()]
+    shapes = {name: {"State": f"{look if name != 'None' else 'Sides'}_{name}"} for name in sets}
+    return {"Held": {"State": "default"}, **shapes}
+
+
+def cable_rules() -> dict:
+    """The rules by which the game itself shapes a cable as it's placed, and those beside it, to join
+    whatever has energy: blocks tagged Infinite=Energy. A player's own game follows them too, so
+    the cable shows joined at once, without waiting to hear from the server."""
+    faces = {"D": "Down", "U": "Up", "N": "North", "S": "South", "W": "West", "E": "East"}
+
+    def tagged(sides) -> dict:
+        return {faces[s]: ["Infinite_Energy"] for s in sides}
+
+    everywhere = tagged(CABLE_SIDES)
+    shapes = {
+        "Energy": {"Type": "TagPattern", "TagPattern": "Infinite_Energy", "FaceTags": everywhere},
+        "Held": {"Type": "Templated", "TemplateId": "Held", "FaceTags": everywhere},
+    }
+    patterns = []
+    # The first that fits is taken: those that join the most sides come first.
+    for sides in sorted(cable_side_sets(), key=len, reverse=True):
+        name = sides or "None"
+        shapes[name] = {"Type": "Templated", "TemplateId": name, "FaceTags": everywhere}
+        joined = {"Type": "FaceTag", "FaceTags": tagged(sides or CABLE_SIDES), "MatchType": "All" if sides else "Any"}
+        patterns.append({"Rule": joined if sides else {"Type": "Not", "Rule": joined}, "Output": {"ShapeId": name}})
+    return {"Shapes": shapes, "Patterns": patterns}
 
 
 def build_cable() -> None:
@@ -2296,17 +2381,25 @@ def build_cable() -> None:
         for sides in cable_side_sets():
             name = sides or "None"
             states[f"Sides_{name}"] = {"CustomModel": f"{folder}/Cable_{name}.blockymodel", "HitboxType": f"Circuitry_Cable_{name}"}
+        rules = {"Type": "Patterned", "RuleSetId": "Circuitry_Cable"}
         for sides in cable_side_sets()[1:]:
-            states[f"Live_{sides}"] = {**states[f"Sides_{sides}"], "CustomModelTexture": [{"Texture": f"{folder}/Cable_Live.png", "Weight": 1}]}
+            states[f"Live_{sides}"] = {
+                **states[f"Sides_{sides}"],
+                "CustomModelTexture": [{"Texture": f"{folder}/Cable_Live.png", "Weight": 1}],
+                "ConnectedBlockRuleSet": {**rules, "TemplatedShapes": cable_shapes("Live")},
+            }
+        b["ConnectedBlockRuleSet"] = {**rules, "TemplatedShapes": cable_shapes("Sides")}
         b["State"] = {"Definitions": states}
 
-    edit_item(CIRCUITRY, "Circuitry_Cable", cable_item)
+    write_small_json(CIRCUITRY / "Server/Item/ConnectedBlockRuleSets/Circuitry_Cable.json", cable_rules())
+    edit_item_of_many_states(CIRCUITRY, "Circuitry_Cable", cable_item)
 
 
 # Where each mod's painters start counting their seeds: fixed, so adding a block to one mod never
 # reshuffles the textures of another's.
 CIRCUITRY_SEEDS = 131
 CABLE_SEEDS = 400
+WRENCH_SEEDS = 500
 
 
 def build_circuitry():
@@ -2326,6 +2419,7 @@ def build_circuitry():
         }
 
     edit_item(CIRCUITRY, "Circuitry_Battery", battery_item)
+    screen.save_battery(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Battery")
     build_cable()
 
 

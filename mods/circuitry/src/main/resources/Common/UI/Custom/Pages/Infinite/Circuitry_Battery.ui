@@ -1,0 +1,231 @@
+$C = "../../Common.ui";
+
+// A row of the battery's cells. The picture of it lit shows over the gauge, which has it dark.
+@Cell = Group {
+  Anchor: (Height: 38);
+
+  Group #Lit {
+    Anchor: (Height: 30, Top: 0);
+    Background: "Circuitry_Battery/Cell.png";
+    Visible: false;
+  }
+};
+
+// What a side does: one of the three of these on its button shows.
+@Mode = Group {
+  @Icon = "";
+  @Color = #8e9298;
+  @Text = "";
+
+  LayoutMode: Top;
+  Anchor: (Height: 43);
+  Visible: false;
+
+  Group {
+    LayoutMode: Center;
+    Anchor: (Height: 26);
+    Padding: (Top: 2);
+
+    Group {
+      Anchor: (Width: 24, Height: 24);
+      Background: @Icon;
+    }
+  }
+
+  Label {
+    Anchor: (Height: 17);
+    Style: (FontSize: 14, RenderBold: true, TextColor: @Color, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Text;
+  }
+};
+
+@Side = Button {
+  @Name = "";
+
+  Anchor: (Width: 96, Right: 6);
+  LayoutMode: Top;
+  Padding: (Top: 4);
+  Style: (
+    Default: (Background: "Circuitry_Battery/Side.png"),
+    Hovered: (Background: "Circuitry_Battery/SideHovered.png"),
+    Pressed: (Background: "Circuitry_Battery/SidePressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+
+  Label {
+    Anchor: (Height: 17);
+    Style: (FontSize: 13, RenderBold: true, TextColor: #d3dee3, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Name;
+  }
+
+  @Mode #Import {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Import.png");
+    @Color = #3cb4c4;
+    @Text = %circuitry.customUI.battery.import;
+  }
+
+  @Mode #Export {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Export.png");
+    @Color = #ffb02e;
+    @Text = %circuitry.customUI.battery.export;
+  }
+
+  @Mode #Off {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Off.png");
+    @Color = #b7bcc2;
+    @Text = %circuitry.customUI.battery.off;
+  }
+
+  // The name of what's joined there.
+  Label #Joined {
+    Anchor: (Height: 14);
+    Style: (FontSize: 11, TextColor: #96a9be, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 9);
+    Text: "";
+  }
+};
+
+@Hint = Label {
+  @Text = "";
+
+  FlexWeight: 1;
+  Padding: (Left: 8);
+  Style: (FontSize: 13, TextColor: #96a9be, VerticalAlignment: Center, Wrap: true);
+  Text: @Text;
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  $C.@DecoratedContainer {
+    Anchor: (Width: 540);
+
+    #Title {
+      $C.@Title {
+        @Text = %circuitry.customUI.battery.title;
+      }
+    }
+
+    #Content {
+      LayoutMode: Top;
+      Padding: (Full: 16);
+
+      Group {
+        LayoutMode: Left;
+        Anchor: (Height: 344);
+
+        Group {
+          LayoutMode: Top;
+          Anchor: (Width: 76, Right: 22);
+          Padding: (Top: 24, Horizontal: 16);
+          Background: "Circuitry_Battery/Gauge.png";
+
+          @Cell #Cell8 {}
+          @Cell #Cell7 {}
+          @Cell #Cell6 {}
+          @Cell #Cell5 {}
+          @Cell #Cell4 {}
+          @Cell #Cell3 {}
+          @Cell #Cell2 {}
+          @Cell #Cell1 {}
+        }
+
+        Group {
+          LayoutMode: Top;
+          FlexWeight: 1;
+
+          Label #Amount {
+            Anchor: (Height: 38);
+            Style: (FontSize: 24, RenderBold: true, TextColor: #d3dee3, VerticalAlignment: Center);
+            Text: "";
+          }
+
+          Group {
+            LayoutMode: Left;
+            Anchor: (Height: 24, Bottom: 18);
+
+            Label {
+              Anchor: (Width: 34);
+              Style: (FontSize: 14, RenderBold: true, TextColor: #3cb4c4, VerticalAlignment: Center);
+              Text: %circuitry.customUI.battery.in;
+            }
+
+            Label #In {
+              Anchor: (Width: 160);
+              Style: (FontSize: 14, TextColor: #b4c8c9, VerticalAlignment: Center);
+              Text: "";
+            }
+
+            Label {
+              Anchor: (Width: 40);
+              Style: (FontSize: 14, RenderBold: true, TextColor: #ffb02e, VerticalAlignment: Center);
+              Text: %circuitry.customUI.battery.out;
+            }
+
+            Label #Out {
+              FlexWeight: 1;
+              Style: (FontSize: 14, TextColor: #b4c8c9, VerticalAlignment: Center);
+              Text: "";
+            }
+          }
+
+          Group {
+            LayoutMode: Left;
+            Anchor: (Height: 84, Bottom: 6);
+
+            Group {
+              Anchor: (Width: 96, Right: 6);
+            }
+
+            @Side #TopSide {
+              @Name = %circuitry.customUI.battery.top;
+            }
+
+            @Hint {
+              @Text = %circuitry.customUI.battery.howTo;
+            }
+          }
+
+          Group {
+            LayoutMode: Left;
+            Anchor: (Height: 84, Bottom: 6);
+
+            @Side #LeftSide {
+              @Name = %circuitry.customUI.battery.left;
+            }
+
+            @Side #FrontSide {
+              @Name = %circuitry.customUI.battery.front;
+            }
+
+            @Side #RightSide {
+              @Name = %circuitry.customUI.battery.right;
+            }
+
+            @Side #BackSide {
+              @Name = %circuitry.customUI.battery.back;
+            }
+          }
+
+          Group {
+            LayoutMode: Left;
+            Anchor: (Height: 84);
+
+            Group {
+              Anchor: (Width: 96, Right: 6);
+            }
+
+            @Side #BottomSide {
+              @Name = %circuitry.customUI.battery.bottom;
+            }
+
+            @Hint {
+              @Text = %circuitry.customUI.battery.meaning;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+$C.@BackButton {}
