@@ -39,7 +39,8 @@ import javax.annotation.Nullable;
  *   <li>Along an axis, through the faces each block connects at: shafts and gears at both ends,
  *       faces at the front, gearboxes on their four sides. A shaft passes its turn straight on; a
  *       gearbox turns it round a corner (see {@link KineticShape#GEARBOX}).
- *   <li>Cogs side by side on the same axis mesh and turn opposite ways.
+ *   <li>Cogs side by side on the same axis mesh and turn opposite ways. A machine with a cog round
+ *       it ({@link KineticShape#BACK_COG}) meshes as a cog does.
  *   <li>A cog and a large cog on the same axis, one block apart diagonally across it, mesh: the cog
  *       turns twice as fast, the other way.
  *   <li>Two large cogs on axes at right angles, one block apart along each one's axis, mesh where
@@ -523,7 +524,7 @@ public final class KineticNetworks {
     static boolean connectsThrough(KineticShape shape, Direction front, Direction face) {
         return switch (shape) {
             case FACE -> face == front;
-            case BACK -> face == front.opposite();
+            case BACK, BACK_COG -> face == front.opposite();
             case GEARBOX -> face.axis() != front.axis();
             default -> face.axis() == front.axis();
         };
@@ -750,7 +751,7 @@ public final class KineticNetworks {
                     float link;
                     if (connectsThrough(part, face) && connectsThrough(other, face.opposite())) {
                         link = faceFactor(part, face) * faceFactor(other, face.opposite());
-                    } else if (part.shape() == KineticShape.COG && other.shape() == KineticShape.COG
+                    } else if (part.shape().isSmallGear() && other.shape().isSmallGear()
                         && face.axis() != part.axis() && other.axis() == part.axis()) {
                         link = -1; // Cogs side by side turn opposite ways.
                     } else {
@@ -771,8 +772,8 @@ public final class KineticNetworks {
                     if (link == 0) {
                         continue;
                     }
-                    if (part.shape() != other.shape()) {
-                        heldBySmall.add(part.shape() == KineticShape.LARGE_COG ? pos : next);
+                    if (part.shape().isSmallGear() != other.shape().isSmallGear()) {
+                        heldBySmall.add(other.shape().isSmallGear() ? pos : next);
                     } else {
                         rightAngles.computeIfAbsent(pos, k -> new LongArrayList()).add(next);
                     }

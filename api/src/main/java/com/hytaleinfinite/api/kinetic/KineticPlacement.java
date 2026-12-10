@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
-import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
@@ -45,7 +44,8 @@ import org.joml.Vector3i;
  *   <li>A {@link KineticBlock#wide() wide} block needs the eight blocks round it across its axis
  *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
  *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
- *       into them while it stands.
+ *       into them while it stands. A machine with a cog round it ({@link KineticShape#BACK_COG})
+ *       can stand at a corner too, if its axis is the same, so that the two mesh.
  *   <li>Two wide blocks can't share any of the blocks round them if either sweeps its corners: a
  *       water wheel's paddles fill them. Large cogs' teeth reach only partway into them, so two
  *       can share one, and at right angles they mesh there.
@@ -171,7 +171,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                 default -> {}
             }
         }
-        if (!at.equals(target) && !isClear(Blocks.type(world, at.x, at.y, at.z))) {
+        if (!at.equals(target) && !Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) {
             return Placement.refuse(NO_MESH);
         }
         Direction axisFront = front;
@@ -287,7 +287,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             int y = target.y + d.dy;
             int z = target.z + d.dz;
             BlockType type = Blocks.type(world, x, y, z);
-            if (type == null || isClear(type)) {
+            if (type == null || Blocks.isClear(type)) {
                 continue;
             }
             double t = entry(eye, look, x, y, z);
@@ -359,8 +359,8 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     /**
      * Whether there's room for a block here: if it's wide, the eight blocks round it across its
      * axis are clear, cogs and shafts aside at the corners; and it isn't inside the wheel of a
-     * wide block beside it, unless it's a cog or shaft at one of that block's corners. Null if
-     * there is, else why not.
+     * wide block beside it, unless it's a cog or shaft at one of that block's corners (see
+     * {@link #fitsCorner}). Null if there is, else why not.
      */
     @Nullable
     private static String room(World world, @Nullable KineticBlock block, Vector3i at, @Nullable Direction front) {
@@ -368,11 +368,12 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             int axis = front.axis();
             for (int[] d : ring(axis)) {
                 BlockType type = Blocks.type(world, at.x + d[0], at.y + d[1], at.z + d[2]);
-                if (isClear(type)) {
+                if (Blocks.isClear(type)) {
                     continue;
                 }
                 boolean corner = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 2;
-                if (corner && !block.sweepsCorners() && isSmallPart(KineticBlock.of(type))) {
+                if (corner && !block.sweepsCorners()
+                    && fitsCorner(KineticBlock.of(type), frontOf(world, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
                     continue;
                 }
                 return NO_ROOM;
@@ -396,7 +397,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     if (otherFront == null || new int[] {dx, dy, dz}[otherFront.axis()] != 0) {
                         continue; // not across its axis: clear of its wheel
                     }
-                    if (steps == 2 && !other.sweepsCorners() && isSmallPart(block)) {
+                    if (steps == 2 && !other.sweepsCorners() && fitsCorner(block, front, otherFront.axis())) {
                         continue; // a cog or shaft at its corner, clear of its wheel
                     }
                     return IN_THE_WAY;
@@ -471,15 +472,20 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         return out;
     }
 
-    /** Whether a block is thin enough to stand at a wide block's corner: a cog or a shaft, with no gauge. */
-    private static boolean isSmallPart(@Nullable KineticBlock block) {
-        return block != null && !block.wide() && block.gauge() == KineticBlock.Gauge.NONE
-            && (block.shape() == KineticShape.COG || block.shape() == KineticShape.SHAFT);
-    }
-
-    /** Whether a block leaves its space clear: air (with or without fluid in it). */
-    private static boolean isClear(@Nullable BlockType type) {
-        return type != null && (type.getMaterial() == BlockMaterial.Empty || type.getId().equals(BlockType.EMPTY_KEY));
+    /**
+     * Whether a block can stand at a corner of a wide block whose wheel turns about {@code axis}: a
+     * cog or a shaft, with no gauge, is thin enough to, whichever way it lies; a machine with a cog
+     * round it only if it turns about the same axis, its cog meeting the wheel's teeth.
+     */
+    private static boolean fitsCorner(@Nullable KineticBlock block, @Nullable Direction front, int axis) {
+        if (block == null || block.wide() || block.gauge() != KineticBlock.Gauge.NONE) {
+            return false;
+        }
+        return switch (block.shape()) {
+            case COG, SHAFT -> true;
+            case BACK_COG -> front != null && front.axis() == axis;
+            default -> false;
+        };
     }
 
     @Nullable

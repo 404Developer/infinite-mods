@@ -31,7 +31,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     public static final BuilderCodec<KineticBlock> CODEC = BuilderCodec.builder(KineticBlock.class, KineticBlock::new)
         .documentation("Makes a block part of an Infinite rotation network.")
         .append(new KeyedCodec<>("Shape", Codec.STRING), KineticBlock::setShape, b -> pretty(b.shape))
-        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only) or Back (back end only).")
+        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only) or Back_Cog (back end only, with a gear).")
         .add()
         .append(new KeyedCodec<>("Speed", Codec.FLOAT), (b, v) -> b.speed = v, b -> b.speed)
         .documentation("Makes the block a source that drives its network at this many RPM. Positive turns it counterclockwise looking at its front.")
@@ -66,6 +66,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("SoundPitch", Codec.FLOAT), (b, v) -> b.soundPitch = v, b -> b.soundPitch)
         .documentation("How high the block's sound plays against another's at the same speed: 1 as made (the default), lower for a bigger gear.")
         .add()
+        .append(new KeyedCodec<>("SoundWhen", Codec.STRING), KineticBlock::setSoundWhen, b -> pretty(b.soundWhen))
+        .documentation("When the block makes its sound: Turning (the default), all the while it turns, or Working, only while its mod says it's at work, as a machine with something to grind.")
+        .add()
         .build();
 
     /** How a block's sound follows its speed. */
@@ -80,6 +83,14 @@ public final class KineticBlock implements Component<ChunkStore> {
         BANDS,
         /** One sound, the same at any speed. */
         FIXED
+    }
+
+    /** When a block makes its sound. */
+    public enum SoundWhen {
+        /** All the while it turns. */
+        TURNING,
+        /** While it turns and is at work: while its mod calls {@link KineticSounds#working} for it. */
+        WORKING
     }
 
     /** What a gauge shows. */
@@ -106,6 +117,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private float soundEvery = DEFAULT_SOUND_EVERY;
     private SoundBySpeed soundBySpeed = SoundBySpeed.PITCH;
     private float soundPitch = 1;
+    private SoundWhen soundWhen = SoundWhen.TURNING;
 
     public KineticBlock() {}
 
@@ -122,6 +134,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         soundEvery = other.soundEvery;
         soundBySpeed = other.soundBySpeed;
         soundPitch = other.soundPitch;
+        soundWhen = other.soundWhen;
     }
 
     public static ComponentType<ChunkStore, KineticBlock> getComponentType() {
@@ -198,6 +211,11 @@ public final class KineticBlock implements Component<ChunkStore> {
         return soundPitch > 0 ? soundPitch : 1;
     }
 
+    /** When the block makes its sound. */
+    public SoundWhen soundWhen() {
+        return soundWhen;
+    }
+
     private void setShape(String value) {
         shape = KineticShape.valueOf(value.trim().toUpperCase(Locale.ROOT));
     }
@@ -208,6 +226,10 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private void setSoundBySpeed(String value) {
         soundBySpeed = SoundBySpeed.valueOf(value.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private void setSoundWhen(String value) {
+        soundWhen = SoundWhen.valueOf(value.trim().toUpperCase(Locale.ROOT));
     }
 
     /** "LARGE_COG" as blocks write it: "Large_Cog". */

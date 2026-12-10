@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,6 +39,9 @@ import org.joml.Vector3d;
  * little louder the more there are, out to {@link #RANGE} blocks and up to {@link #PER_PLAYER}
  * sounds, the nearest. A big machine sounds like a machine, not like a hundred of them. A block
  * that stops is quiet from what would have been its next play, as its last one fades out.
+ *
+ * <p>A machine can keep quiet while it only turns, and sound only at its work: its type says so
+ * ({@link KineticBlock.SoundWhen#WORKING}), and its mod calls {@link #working} each tick it works.
  */
 public final class KineticSounds {
     /** How far from a player a turning block is heard, in blocks. */
@@ -56,12 +60,16 @@ public final class KineticSounds {
     private static final int COUNTED = 64;
     /** A sound that plays as soon as it's heard. */
     private static final long NOT_DUE = Long.MIN_VALUE;
+    /** How many ticks a machine counts as at work after its mod last said so. */
+    private static final int WORKING_TICKS = 3;
 
     private static final Map<World, KineticSounds> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final World world;
     /** What each player in the world hears, by their id. */
     private final Map<UUID, Listener> listeners = new HashMap<>();
+    /** The machines at work, packed (see {@link BlockPos}), and the tick each last said so. */
+    private final Long2LongOpenHashMap working = new Long2LongOpenHashMap();
     private long ticks;
     private long plays;
 
@@ -83,8 +91,23 @@ public final class KineticSounds {
      * @param volume how loud it plays: 1 as made
      * @param count how many blocks near the listener make it
      * @param everyNanos how long from one play to the next, in nanoseconds
+     * @param when when the nearest block makes it
      */
-    public record Heard(long pos, String sound, float pitch, float volume, int count, long everyNanos) {}
+    public record Heard(long pos, String sound, float pitch, float volume, int count, long everyNanos, KineticBlock.SoundWhen when) {}
+
+    /**
+     * Says that the machine here is at work, so that it sounds if its type sounds only then. Call it
+     * every tick it works, on the world's thread.
+     */
+    public void working(int x, int y, int z) {
+        working.put(BlockPos.pack(x, y, z), ticks);
+    }
+
+    /** Whether a block that sounds at these times does at the moment: turning, and at work if it must be. */
+    private boolean isSounding(long pos, KineticBlock.SoundWhen when) {
+        KineticNetworks.Node node = KineticNetworks.of(world).node(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return node != null && node.isTurning() && (when != KineticBlock.SoundWhen.WORKING || working.containsKey(pos));
+    }
 
     /** How many turning sounds have been played in this world so far: for tests. */
     public long playCount() {
@@ -94,6 +117,9 @@ public final class KineticSounds {
     /** Once a world tick, on the world's thread. */
     void tick() {
         ticks++;
+        if (!working.isEmpty()) {
+            working.values().removeIf((long at) -> ticks - at > WORKING_TICKS);
+        }
         Collection<PlayerRef> players = world.getPlayerRefs();
         if (players.isEmpty()) {
             listeners.clear();
@@ -101,7 +127,6 @@ public final class KineticSounds {
         }
         long now = System.nanoTime();
         Store<EntityStore> store = world.getEntityStore().getStore();
-        KineticNetworks networks = KineticNetworks.of(world);
         Set<UUID> present = new HashSet<>();
         for (PlayerRef player : players) {
             Ref<EntityStore> ref = player.getReference();
@@ -122,8 +147,7 @@ public final class KineticSounds {
                 int x = BlockPos.x(pos);
                 int y = BlockPos.y(pos);
                 int z = BlockPos.z(pos);
-                KineticNetworks.Node node = networks.node(x, y, z);
-                if (node == null || !node.isTurning()) {
+                if (!isSounding(pos, heard.when())) {
                     // It's stopped since the last look: quiet, and a fresh look next tick.
                     listener.lookedAt = ticks - LOOK_EVERY_TICKS;
                     continue;
@@ -159,7 +183,7 @@ public final class KineticSounds {
 
     /**
      * The sounds a listener at ({@code x}, {@code y}, {@code z}) hears, nearest first: each once,
-     * at the nearest turning block within {@link #RANGE} that makes it, up to {@link #PER_PLAYER}.
+     * at the nearest block within {@link #RANGE} making it, up to {@link #PER_PLAYER}.
      * On the world's thread.
      */
     @Nonnull
@@ -189,7 +213,7 @@ public final class KineticSounds {
             long pos = block.pos();
             KineticBlock type = KineticBlock.of(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
             String sound = type == null ? null : sound(type, block.rpm());
-            if (sound == null) {
+            if (sound == null || type.soundWhen() == KineticBlock.SoundWhen.WORKING && !working.containsKey(pos)) {
                 continue;
             }
             counted++;
@@ -206,7 +230,7 @@ public final class KineticSounds {
             float rpm = group.nearest.rpm();
             float pitch = pitch(group.type, rpm);
             float volume = Math.min(1f, volume(rpm) * crowd(group.count));
-            heard.add(new Heard(group.nearest.pos(), entry.getKey(), pitch, volume, group.count, everyNanos(group.type, pitch)));
+            heard.add(new Heard(group.nearest.pos(), entry.getKey(), pitch, volume, group.count, everyNanos(group.type, pitch), group.type.soundWhen()));
         }
         return heard;
     }

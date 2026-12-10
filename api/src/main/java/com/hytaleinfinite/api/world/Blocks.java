@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -53,6 +54,24 @@ public final class Blocks {
     public static RotationTuple rotation(@Nonnull World world, int x, int y, int z) {
         BlockSection section = section(world, x, y, z);
         return section == null ? RotationTuple.NONE : section.getRotation(x, y, z);
+    }
+
+    /**
+     * Where the block filling x, y, z has its place, packed (see {@link BlockPos}): a block bigger
+     * than one block space, as a large chest is, keeps its data at just one of those it fills.
+     */
+    public static long base(@Nonnull World world, int x, int y, int z) {
+        BlockSection section = section(world, x, y, z);
+        int filler = section == null ? FillerBlockUtil.NO_FILLER : section.getFiller(x, y, z);
+        if (filler == FillerBlockUtil.NO_FILLER) {
+            return BlockPos.pack(x, y, z);
+        }
+        return BlockPos.pack(x - FillerBlockUtil.unpackX(filler), y - FillerBlockUtil.unpackY(filler), z - FillerBlockUtil.unpackZ(filler));
+    }
+
+    /** Whether a block leaves its space clear, as air does, with or without fluid in it. False for null. */
+    public static boolean isClear(@Nullable BlockType type) {
+        return type != null && (type.getMaterial() == BlockMaterial.Empty || type.getId().equals(BlockType.EMPTY_KEY));
     }
 
     /** The block's model-space vector turned the way the block is placed. */

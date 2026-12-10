@@ -1,8 +1,8 @@
 # The Infinite standard
 
 This page explains how to make a mod's blocks work with the Infinite mods and with each other's:
-rotation, energy, and the tools players use to inspect them. Everything here comes from
-`Infinite:API`. Depend on it in your manifest:
+rotation, energy, items, machines' recipes, and the tools players use to inspect them. Everything
+here comes from `Infinite:API`. Depend on it in your manifest:
 
 ```json
 "Dependencies": { "Infinite:API": ">=0.1.0" }
@@ -33,7 +33,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face` or `Back` | How the block connects (below). Default `Shaft`. |
+| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back` or `Back_Cog` | How the block connects (below). Default `Shaft`. |
 | `Speed` | RPM | Makes the block a source that drives its network at this speed. Positive turns it counterclockwise seen from its front. |
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
@@ -45,6 +45,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `SoundEvery` | seconds | How long from one play of the block's sound to the next, as made. Default 1.4. |
 | `SoundBySpeed` | `Pitch`, `Bands` or `Fixed` | How the block's sound follows its speed (see Sounds). Default `Pitch`. |
 | `SoundPitch` | number | How high the block's sound plays against another's at the same speed. Default 1. |
+| `SoundWhen` | `Turning` or `Working` | When the block makes its sound: all the while it turns, or only while it's at work (see Sounds). Default `Turning`. |
 
 The values always come from the block's type, not from the placed block. When an update changes
 them, blocks that are already placed change too. The one exception is a source's own speed, below.
@@ -88,6 +89,8 @@ Blocks with a front use `"DoublePipe"` (six facings, one for each way +Y can poi
 - **Face** connects only at its front: a motor's output, or a machine's input.
 - **Back** connects only at its back: a block mounted on what it drives, its front facing away,
   like a hand crank.
+- **Back_Cog** is a cog whose axle comes out only at its back: a machine with a gear round it, like
+  the millstone, turned by a shaft behind it or a cog beside it.
 
 Two neighbours connect when both connect through the face they share.
 
@@ -123,10 +126,10 @@ places it as it comes, with no help.
 
   Placed on a gear's axle, it goes on that axle. If something is in the spot where it would mesh,
   it isn't placed.
-- A `Wide` block needs the eight blocks round it across its axis clear: air, water, or a plain cog
-  or shaft at the corners. While it stands, nothing else can be built into those blocks, except a
-  cog or shaft at a corner. A block that `SweepsCorners`, like the water wheel, three blocks
-  across, needs its corners clear as well, and keeps them clear.
+- A `Wide` block needs the eight blocks round it across its axis clear: air or water, or at the
+  corners a plain cog or shaft, or a `Back_Cog` machine on the same axis, which meshes with it.
+  While it stands, nothing else can be built into those blocks. A block that `SweepsCorners`, like
+  the water wheel, three blocks across, needs its corners clear as well, and keeps them clear.
 - Two `Wide` blocks can share a block round them only if neither `SweepsCorners`: large cogs'
   teeth reach only partway into those blocks, so two can share one (and at right angles, a step
   apart along each one's axis, they mesh there), but a water wheel's paddles fill them. Two water
@@ -225,6 +228,9 @@ sooner it ends: the Kinetic mod's machines play a sound 0.48 seconds long, fadin
   to the next one's, rising as `Pitch` does, and the first below 16 RPM, the last above 128.
 - `Fixed`: one sound, the same at any speed, as the hand crank's ratchet.
 
+A block with `"SoundWhen": "Working"` is quiet while it only turns, and sounds only at its work, as
+the millstone does: its mod calls `KineticSounds.of(world).working(x, y, z)` every tick it works.
+
 A sound played higher is shorter, so it plays again that much sooner: no gaps. Turning faster, a
 block's sound is a little louder too. Each player hears each sound once, however many blocks near
 them make it: from the nearest, a little louder the more there are, out to 16 blocks and up to the
@@ -234,9 +240,10 @@ five nearest sounds. A big machine sounds like one machine, not a hundred.
 The Kinetic mod's sounds are made by `tools/sound/build.py`, from scratch: a whirr and soft knocks
 for cogwheels, deeper for large cogwheels and muffled in a case for the gearbox, a smooth hum for
 the creative motor, a hum with a soft whine and a crackle of sparks for the dynamo, each in four by
-speed; water and a creaking axle for the water wheel, pitched by speed; and a ratchet that clicks
-four times a turn for the hand crank. A player who places a block where it can't go hears the
-game's error sound with the message.
+speed; stone rumbling on stone for the millstone, in four by speed, while it grinds; water and a
+creaking axle for the water wheel, pitched by speed; and a ratchet that clicks four times a turn
+for the hand crank. A player who places a block where it can't go hears the game's error sound
+with the message.
 
 ## Energy
 
@@ -280,6 +287,104 @@ EnergyLookup.registerProvider((world, x, y, z, side) -> myStorageAt(world, x, y,
 Generators push what they make, while batteries and machines accept it. Cables, coming in a later
 version, will carry it between them.
 
+## Items
+
+New in 0.2. Items pass between blocks through **ports**. The game's chests and furnaces have them
+already, so anything that follows the standard works with those too.
+
+### Ports
+
+A port is an `ItemPort`:
+
+```java
+int insert(ItemStack stack, boolean simulate); // returns how many of the stack went in
+ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate); // null if there's none
+default boolean canInsert();  // false if nothing can ever be put in
+default boolean canExtract(); // false if nothing can ever be taken out
+```
+
+To give a block ports, implement `ItemPorts` on one of its components:
+
+```java
+public final class MyMachine implements Component<ChunkStore>, ItemPorts {
+    private final SimpleItemContainer input = new SimpleItemContainer((short) 1);
+    private final SimpleItemContainer output = new SimpleItemContainer((short) 4);
+
+    @Override
+    public ItemPort port(@Nullable Direction side) { // the face it's reached through, or null
+        return new ContainerPort(List.of(input), List.of(output));
+    }
+}
+```
+
+and register that component:
+
+```java
+type = getChunkStoreRegistry().registerComponent(MyMachine.class, "MyMachine", MyMachine.CODEC);
+ItemLookup.registerComponent(type);
+```
+
+`ContainerPort` is a port onto the game's own item containers: things go into the first list, and
+come out of the second. To have a container take only some things, give it a slot filter.
+
+For blocks that don't keep their items in a component, register an `ItemProvider`:
+
+```java
+ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, side));
+```
+
+### Moving items
+
+- `ItemLookup.find(world, x, y, z, side)` returns a block's port as seen through one of its faces,
+  or `null`. Changes made through it are saved with the block's chunk. A block that fills several
+  block spaces, like a large chest, is found from any of them.
+- `DroppedItems` handles items lying in the world: `collect` puts those in a box into a port, and
+  `drop` and `scatter` let some fall.
+- A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
+  component: `new ScatterOnBreak<>(type, MyMachine::contents) {}`.
+
+The Kinetic mod's chutes work this way. Each takes up to 16 of a thing at once from the block
+above, or of what's dropped on its top, and hands it to the block below, at four blocks a second.
+Over open space it falls out. A column of chutes takes only what the block at its bottom accepts.
+
+### Chests and furnaces
+
+- **Chests** take and give through every side. One whose loot is still to be rolled stays closed
+  until a player opens it.
+- **Furnaces**, and the game's other benches that work by themselves, take things from above and at
+  their sides, and give what they've made through any side. From above, something to work on goes
+  in first; from the side, fuel does. A bench filled through a port sets to work without a player,
+  and stops when it has nothing left to work on, to save its fuel. One a player switched on is
+  left on.
+
+## Machine recipes
+
+New in 0.2. What a machine makes is set by ordinary Hytale recipes that name the machine as their
+bench, so any mod or pack can add some with no code. Put each in a file of its own under
+`Server/Item/Recipes`:
+
+```json
+{
+  "Input": [{ "ItemId": "Plant_Crop_Wheat_Item", "Quantity": 5 }],
+  "PrimaryOutput": { "ItemId": "Ingredient_Flour", "Quantity": 1 },
+  "Output": [{ "ItemId": "Ingredient_Flour", "Quantity": 1 }],
+  "BenchRequirement": [{ "Type": "Processing", "Id": "Kinetic_Millstone" }],
+  "TimeSeconds": 5
+}
+```
+
+| Machine | Id | Time |
+| --- | --- | --- |
+| Millstone | `Kinetic_Millstone` | `TimeSeconds` at 16 RPM or less, half that at 32, and so on |
+
+A machine of your own finds what it makes of a stack, in a recipe with that as its one ingredient:
+
+```java
+CraftingRecipe recipe = MachineRecipes.find("My_Machine", stack); // null if it makes nothing of it
+```
+
+`MachineRecipes.of("My_Machine")` lists all its recipes.
+
 ## Tools for players and modders
 
 - **Infinite Probe.** Right-clicking a block lists what the mods know about it. Add your own lines
@@ -295,6 +400,7 @@ version, will carry it between them.
   - `BlockConfigSync` refreshes a placed block's settings from its type when the block loads.
   - `Fluids` reads the fluid in a block and its level, and works out which way it flows: down
     where it falls, otherwise from higher levels to lower. Sources and still pools don't flow.
+  - `Blocks.base` finds where a block that fills several block spaces keeps its data.
   - The server registers systems by class, so subclass both helpers for each use, for example
     `new BlockTracker(type) {}`.
 

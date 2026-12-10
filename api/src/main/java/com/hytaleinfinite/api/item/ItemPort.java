@@ -1,0 +1,36 @@
+package com.hytaleinfinite.api.item;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/**
+ * Somewhere items can be put into and taken out of: a chest, a machine, a chute. Chutes and
+ * machines find the ones beside them with {@link ItemLookup}.
+ *
+ * <p>A port asked to simulate changes nothing, and says what it would do if it weren't. Call on
+ * the world's thread.
+ */
+public interface ItemPort {
+    /** Puts in as much of {@code stack} as fits, and returns how many of it went in. */
+    int insert(@Nonnull ItemStack stack, boolean simulate);
+
+    /**
+     * Takes out up to {@code max} of the first kind of item that {@code filter} says yes to, and
+     * returns them; null if there's none. The filter is shown each stack as it's held, whatever its
+     * quantity.
+     */
+    @Nullable
+    ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate);
+
+    /** Whether items can ever be put in, so pushers can skip it. */
+    default boolean canInsert() {
+        return true;
+    }
+
+    /** Whether items can ever be taken out. */
+    default boolean canExtract() {
+        return true;
+    }
+}

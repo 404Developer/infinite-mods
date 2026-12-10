@@ -1,8 +1,11 @@
 package com.hytaleinfinite.api;
 
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import java.util.Locale;
+import javax.annotation.Nonnull;
 
-/** Numbers as players read them. */
+/** Numbers, and things by number, as players read them. */
 public final class Format {
     private Format() {}
 
@@ -17,5 +20,15 @@ public final class Format {
             return number((long) value);
         }
         return String.format(Locale.ROOT, "%,.1f", value);
+    }
+
+    /** How many of what: 5 of the item Plant_Crop_Wheat_Item as "5 Wheat". */
+    public static String items(@Nonnull ItemStack stack) {
+        String name = null;
+        I18nModule texts = I18nModule.get();
+        if (texts != null && stack.getItem() != null) {
+            name = texts.getMessage(I18nModule.DEFAULT_LANGUAGE, stack.getItem().getTranslationKey());
+        }
+        return number(stack.getQuantity()) + " " + (name == null || name.isBlank() ? stack.getItemId() : name);
     }
 }
