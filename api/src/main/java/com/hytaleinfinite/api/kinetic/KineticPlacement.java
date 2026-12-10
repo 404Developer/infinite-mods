@@ -46,6 +46,9 @@ import org.joml.Vector3i;
  *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
  *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
  *       into them while it stands.
+ *   <li>Two wide blocks can't share any of the blocks round them if either sweeps its corners: a
+ *       water wheel's paddles fill them. Large cogs' teeth reach only partway into them, so two
+ *       can share one, and at right angles they mesh there.
  * </ul>
  *
  * <p>Runs when a player places any block, before it's placed. {@link #decide} holds the rules, for
@@ -56,6 +59,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     public static final String NO_ROOM = "infinite.placement.noRoom";
     public static final String IN_THE_WAY = "infinite.placement.inTheWay";
     public static final String NO_MESH = "infinite.placement.noMesh";
+    public static final String WHEELS_MEET = "infinite.placement.wheelsMeet";
 
     /** How far from the middle of a gear's face, across its axis, its axle reaches. */
     private static final double AXLE = 0.2;
@@ -399,7 +403,54 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                 }
             }
         }
+        if (block != null && block.wide() && front != null && wheelsMeet(world, block, at, front.axis())) {
+            return WHEELS_MEET;
+        }
         return null;
+    }
+
+    /**
+     * Whether a wide block's wheel here, across {@code axis}, would run into another wide block's:
+     * if either sweeps its corners, the two can't share any of the blocks round them.
+     */
+    private static boolean wheelsMeet(World world, KineticBlock block, Vector3i at, int axis) {
+        int[][] mine = ring(axis);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) {
+                        continue;
+                    }
+                    int x = at.x + dx;
+                    int y = at.y + dy;
+                    int z = at.z + dz;
+                    KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+                    if (other == null || !other.wide() || !block.sweepsCorners() && !other.sweepsCorners()) {
+                        continue;
+                    }
+                    Direction otherFront = frontOf(world, x, y, z);
+                    if (otherFront != null && ringsShare(mine, new int[] {dx, dy, dz}, otherFront.axis())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a block's ring ({@link #ring}) and the ring round another block at offset {@code d}
+     * from it, across {@code otherAxis}, have a block in common.
+     */
+    private static boolean ringsShare(int[][] ring, int[] d, int otherAxis) {
+        for (int[] u : ring) {
+            int[] v = {u[0] - d[0], u[1] - d[1], u[2] - d[2]};
+            boolean round = Math.abs(v[0]) <= 1 && Math.abs(v[1]) <= 1 && Math.abs(v[2]) <= 1 && (v[0] != 0 || v[1] != 0 || v[2] != 0);
+            if (round && v[otherAxis] == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The eight blocks round a block across this axis: four beside it, four at its corners. */

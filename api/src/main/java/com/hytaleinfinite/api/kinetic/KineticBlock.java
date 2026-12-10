@@ -52,7 +52,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         .documentation("Whether the block's model reaches into the eight blocks round it across its axis, as a large cogwheel's or a water wheel's does. Players can place it only where those are clear, cogs and shafts aside at the corners, and can't build into them while it stands.")
         .add()
         .append(new KeyedCodec<>("SweepsCorners", Codec.BOOLEAN), (b, v) -> b.sweepsCorners = v, b -> b.sweepsCorners)
-        .documentation("Whether a Wide block's model also sweeps through the four blocks at its corners, as a water wheel's paddles do: then those must be clear too, with no cog or shaft there.")
+        .documentation("Whether a Wide block's model also sweeps through the four blocks at its corners, as a water wheel's paddles do: then those must be clear too, with no cog or shaft there, and it shares none of the blocks round it with another wide block, as two large cogs can.")
         .add()
         .append(new KeyedCodec<>("Sound", Codec.STRING), (b, v) -> b.sound = v, b -> b.sound)
         .documentation("The sound event the block makes while it turns, played near players over and over, a new one every SoundEvery seconds: each should last a little longer and fade in and out, so they run together. Leave it out for a quiet block, as a shaft.")

@@ -826,6 +826,24 @@ final class SelfTest {
         expectRefused("Kinetic_Shaft", wx, OY + 1, WZ + 1, Direction.EAST, KineticPlacement.IN_THE_WAY,
             "and not even a shaft can be put at a water wheel's corner");
         expectRefused("Kinetic_Shaft", wx + 1, OY + 2, WZ, Direction.EAST, null, "but one can go on its axle");
+
+        // Its paddles fill the blocks round it: no other wheel can turn through them.
+        expectRefused("Kinetic_Water_Wheel", wx, OY + 2, WZ + 2, Direction.EAST, KineticPlacement.WHEELS_MEET,
+            "a second water wheel can't go two blocks from the first, where their paddles would run into each other");
+        expectRefused("Kinetic_Water_Wheel", wx, OY, WZ, Direction.EAST, KineticPlacement.WHEELS_MEET, "nor stacked two blocks below it");
+        expectRefused("Kinetic_Water_Wheel", wx, OY + 2, WZ + 3, Direction.EAST, null, "three blocks apart they turn clear of each other");
+        expectRefused("Kinetic_Water_Wheel", wx - 1, OY + 2, WZ + 1, Direction.SOUTH, KineticPlacement.WHEELS_MEET,
+            "nor can one at right angles turn through the blocks round it");
+        expectRefused("Kinetic_Large_Cogwheel", wx, OY + 2, WZ + 2, Direction.EAST, KineticPlacement.WHEELS_MEET,
+            "nor a large cog");
+        place(wx, OY + 2, WZ, "air", Direction.UP);
+
+        // A large cog's teeth reach only partway into the blocks round it: two can share one.
+        place(wx, OY + 2, WZ, "Kinetic_Large_Cogwheel", Direction.EAST);
+        expectRefused("Kinetic_Large_Cogwheel", wx, OY + 2, WZ + 2, Direction.EAST, null,
+            "two large cogs can share a block between them, their teeth clear of each other");
+        expectRefused("Kinetic_Water_Wheel", wx, OY + 2, WZ + 2, Direction.EAST, KineticPlacement.WHEELS_MEET,
+            "but a water wheel can't share one with a large cog");
         place(wx, OY + 2, WZ, "air", Direction.UP);
     }
 

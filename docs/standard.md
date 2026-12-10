@@ -40,7 +40,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Teeth` | count | Teeth on the block's gear, if it has one. Neighbouring gears are turned half a tooth apart so they look meshed. |
 | `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
-| `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there. Default `false`. |
+| `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there, and it shares none of the blocks round it with another wide block. Default `false`. |
 | `Sound` | sound event | The sound the block makes while it turns (see Sounds). Leave it out for a quiet block, like a shaft. |
 | `SoundEvery` | seconds | How long from one play of the block's sound to the next, as made. Default 1.4. |
 | `SoundBySpeed` | `Pitch`, `Bands` or `Fixed` | How the block's sound follows its speed (see Sounds). Default `Pitch`. |
@@ -127,6 +127,10 @@ places it as it comes, with no help.
   or shaft at the corners. While it stands, nothing else can be built into those blocks, except a
   cog or shaft at a corner. A block that `SweepsCorners`, like the water wheel, three blocks
   across, needs its corners clear as well, and keeps them clear.
+- Two `Wide` blocks can share a block round them only if neither `SweepsCorners`: large cogs'
+  teeth reach only partway into those blocks, so two can share one (and at right angles, a step
+  apart along each one's axis, they mesh there), but a water wheel's paddles fill them. Two water
+  wheels side by side need their axles three blocks apart.
 
 The player is told why when a block can't go where they put it.
 
