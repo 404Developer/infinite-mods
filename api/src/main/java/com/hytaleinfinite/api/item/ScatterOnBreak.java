@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
 import java.util.List;
 import java.util.function.Function;
 import javax.annotation.Nonnull;
@@ -59,13 +60,12 @@ public abstract class ScatterOnBreak<T extends Component<ChunkStore>> extends Re
             return; // Its chunk unloaded, holding it still; or a builder took it back.
         }
         T component = commandBuffer.getComponent(ref, type);
-        BlockModule.BlockStateInfo info = commandBuffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
-        if (component == null || info == null) {
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
+        if (component == null || pos == null) {
             return;
         }
         List<ItemStack> items = List.copyOf(contents.apply(component));
-        Vector3i pos = new Vector3i();
-        if (items.isEmpty() || !info.fillWorldPos(commandBuffer, pos)) {
+        if (items.isEmpty()) {
             return;
         }
         // Blocks go while the world's entities are being worked through: new ones wait until after.

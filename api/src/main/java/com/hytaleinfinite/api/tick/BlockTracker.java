@@ -12,6 +12,7 @@ import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Collections;
@@ -55,7 +56,7 @@ public abstract class BlockTracker extends RefSystem<ChunkStore> {
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
     ) {
-        Vector3i pos = position(ref, commandBuffer);
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
         if (pos != null) {
             World world = commandBuffer.getExternalData().getWorld();
             worlds.computeIfAbsent(world, w -> new LongOpenHashSet()).add(BlockPos.pack(pos.x, pos.y, pos.z));
@@ -69,21 +70,12 @@ public abstract class BlockTracker extends RefSystem<ChunkStore> {
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
     ) {
-        Vector3i pos = position(ref, commandBuffer);
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
         if (pos != null) {
             LongOpenHashSet set = worlds.get(commandBuffer.getExternalData().getWorld());
             if (set != null) {
                 set.remove(BlockPos.pack(pos.x, pos.y, pos.z));
             }
         }
-    }
-
-    static Vector3i position(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> commandBuffer) {
-        BlockModule.BlockStateInfo info = commandBuffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
-        if (info == null) {
-            return null;
-        }
-        Vector3i pos = new Vector3i();
-        return info.fillWorldPos(commandBuffer, pos) ? pos : null;
     }
 }

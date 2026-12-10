@@ -55,12 +55,8 @@ public abstract class BlockConfigSync<T extends BlockConfigSync.Configurable<T>>
             return; // Newly placed blocks were just copied from their type.
         }
         T instance = commandBuffer.getComponent(ref, type);
-        BlockModule.BlockStateInfo info = commandBuffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
-        if (instance == null || info == null) {
-            return;
-        }
-        Vector3i pos = new Vector3i();
-        if (!info.fillWorldPos(commandBuffer, pos)) {
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
+        if (instance == null || pos == null) {
             return;
         }
         World world = commandBuffer.getExternalData().getWorld();

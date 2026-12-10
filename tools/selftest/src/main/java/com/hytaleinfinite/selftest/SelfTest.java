@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
@@ -81,9 +82,17 @@ final class SelfTest {
 
     void begin() {
         log("starting in world " + world.getName());
-        world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, OY, OZ).whenComplete((ref, error) -> world.execute(() -> {
+        loadSection(OY, () -> loadSection(SY, () -> {
+            schedule();
+            tick = 0;
+        }));
+    }
+
+    /** Loads the test's section at a height, and keeps it loaded; then goes on. */
+    private void loadSection(int y, Runnable then) {
+        world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, y, OZ).whenComplete((ref, error) -> world.execute(() -> {
             if (error != null || ref == null) {
-                fail("the test chunk did not load: " + error);
+                fail("the test section at y " + y + " did not load: " + error);
                 finish();
                 return;
             }
@@ -91,8 +100,11 @@ final class SelfTest {
             if (chunk != null) {
                 chunk.addKeepLoaded();
             }
-            schedule();
-            tick = 0;
+            ChunkSection section = world.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType());
+            if (section != null) {
+                section.addKeepLoaded();
+            }
+            then.run();
         }));
     }
 
@@ -941,7 +953,7 @@ final class SelfTest {
 
     private void expectAnimation(int x, int y, int z, float expected, String what) {
         BlockAnimationModule module = BlockAnimationModule.get();
-        OptionalDouble rate = module == null ? OptionalDouble.empty() : module.getBlockAnimationSpeedOverride(world, x, y, z);
+        OptionalDouble rate = module == null ? OptionalDouble.empty() : module.getBlockAnimationSpeedOverride(world.getChunkStore(), x, y, z);
         expect(rate.isPresent() && Math.abs(rate.getAsDouble() - expected) < 1.0e-3,
             what + ": " + expected + " (got " + (rate.isPresent() ? rate.getAsDouble() : "none") + ")");
     }

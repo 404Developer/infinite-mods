@@ -80,7 +80,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull PlaceBlockEvent event) {
-        if (event.isCancelled()) {
+        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) {
             return;
         }
         ItemStack item = event.getItemInHand();

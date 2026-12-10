@@ -94,7 +94,7 @@ public final class KineticAnimation {
         if (speed != 0) {
             Blocks.setState(world, x, y, z, reversed ? REVERSE_STATE : Blocks.DEFAULT_STATE);
         }
-        return animations.setBlockAnimationSpeed(world, x, y, z, rate, frame(node, front, shown, reversed, rate < 0, seconds()));
+        return animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, rate, frame(node, front, shown, reversed, rate < 0, seconds()));
     }
 
     /**
@@ -111,7 +111,7 @@ public final class KineticAnimation {
         }
         boolean reversed = isReversed(Blocks.state(world, x, y, z));
         boolean backwards = node.speed() < 0 && !reversed;
-        return animations.setBlockAnimationPhase(world, x, y, z, frame(node, front, shown, reversed, backwards, seconds()));
+        return animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, frame(node, front, shown, reversed, backwards, seconds()));
     }
 
     /**

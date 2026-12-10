@@ -10,6 +10,7 @@ import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
@@ -30,7 +31,7 @@ public final class KineticSystem extends RefSystem<ChunkStore> {
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
     ) {
-        Vector3i pos = position(ref, commandBuffer);
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
         if (pos != null) {
             KineticNetworks networks = KineticNetworks.of(world(commandBuffer));
             // A new block entity shows nothing yet: its solve must send it everything, even when it
@@ -48,7 +49,7 @@ public final class KineticSystem extends RefSystem<ChunkStore> {
         @Nonnull Store<ChunkStore> store,
         @Nonnull CommandBuffer<ChunkStore> commandBuffer
     ) {
-        Vector3i pos = position(ref, commandBuffer);
+        Vector3i pos = BlockEntities.position(ref, commandBuffer);
         if (pos == null) {
             return;
         }
@@ -64,14 +65,5 @@ public final class KineticSystem extends RefSystem<ChunkStore> {
 
     private static World world(CommandBuffer<ChunkStore> commandBuffer) {
         return commandBuffer.getExternalData().getWorld();
-    }
-
-    private static Vector3i position(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> commandBuffer) {
-        BlockModule.BlockStateInfo info = commandBuffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
-        if (info == null) {
-            return null;
-        }
-        Vector3i pos = new Vector3i();
-        return info.fillWorldPos(commandBuffer, pos) ? pos : null;
     }
 }

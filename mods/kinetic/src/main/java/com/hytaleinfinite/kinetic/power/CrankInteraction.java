@@ -3,15 +3,13 @@ package com.hytaleinfinite.kinetic.power;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.protocol.InteractionState;
-import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -20,7 +18,7 @@ import org.joml.Vector3i;
  * "Kinetic_Crank": turns the hand crank it's used on. A block's Use repeats it while the key is
  * held, after the cooldown its JSON gives; crouching turns the crank the other way.
  */
-public final class CrankInteraction extends SimpleBlockInteraction {
+public final class CrankInteraction extends BlockInteraction {
     public static final String ID = "Kinetic_Crank";
 
     public static final BuilderCodec<CrankInteraction> CODEC = BuilderCodec
@@ -29,14 +27,12 @@ public final class CrankInteraction extends SimpleBlockInteraction {
         .build();
 
     @Override
-    protected void interactWithBlock(
+    protected boolean interact(
         @Nonnull World world,
         @Nonnull CommandBuffer<EntityStore> commandBuffer,
-        @Nonnull InteractionType type,
         @Nonnull InteractionContext context,
-        @Nullable ItemStack itemInHand,
-        @Nonnull Vector3i target,
-        @Nonnull CooldownHandler cooldownHandler
+        @Nullable ItemStack held,
+        @Nonnull Vector3i block
     ) {
         boolean back = false;
         Ref<EntityStore> entity = context.getEntity();
@@ -44,16 +40,6 @@ public final class CrankInteraction extends SimpleBlockInteraction {
             MovementStatesComponent movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
             back = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
         }
-        boolean turned = HandCranks.turn(world, target.x, target.y, target.z, back);
-        context.getState().state = turned ? InteractionState.Finished : InteractionState.Failed;
+        return HandCranks.turn(world, block.x, block.y, block.z, back);
     }
-
-    @Override
-    protected void simulateInteractWithBlock(
-        @Nonnull InteractionType type,
-        @Nonnull InteractionContext context,
-        @Nullable ItemStack itemInHand,
-        @Nonnull World world,
-        @Nonnull Vector3i target
-    ) {}
 }

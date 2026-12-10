@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -31,9 +30,6 @@ public final class Blocks {
 
     @Nullable
     public static Ref<ChunkStore> sectionRef(@Nonnull World world, int x, int y, int z) {
-        if (y < ChunkUtil.MIN_Y) {
-            return null;
-        }
         Ref<ChunkStore> ref = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
         return ref != null && ref.isValid() ? ref : null;
     }

@@ -8,6 +8,7 @@ import com.hypixel.hytale.protocol.ToClientPacket;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
 import java.util.List;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
@@ -35,12 +36,8 @@ final class KineticChunkSync extends ChunkStore.LoadPacketDataQuerySystem {
         @Nonnull PlayerRef player,
         @Nonnull List<ToClientPacket> packets
     ) {
-        BlockModule.BlockStateInfo info = chunk.getComponent(index, BlockModule.BlockStateInfo.getComponentType());
-        if (info == null) {
-            return;
-        }
-        Vector3i pos = new Vector3i();
-        if (info.fillWorldPos(commandBuffer, pos)) {
+        Vector3i pos = BlockEntities.position(chunk.getReferenceTo(index), commandBuffer);
+        if (pos != null) {
             KineticNetworks.of(commandBuffer.getExternalData().getWorld()).refreshLater(pos.x, pos.y, pos.z);
         }
     }

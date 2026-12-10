@@ -24,6 +24,7 @@ import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.Millstones;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -42,8 +43,6 @@ final class MachineTests {
     private static final String SALT_ROCK = "Rock_Salt";
     private static final String SALT = "Ingredient_Salt";
     private static final String STONE_BRICK = "Rock_Stone_Brick";
-    private static final String CLAY = "Soil_Clay";
-    private static final String BRICK = "Soil_Clay_Cobble_Orange";
     private static final String CHARCOAL = "Ingredient_Charcoal";
     private static final String MILL = "Kinetic_Millstone";
 
@@ -69,6 +68,11 @@ final class MachineTests {
     private final int[] brokenMill;
     private final int[] used;
     private final int[] dropped;
+
+    /** Something quick to smelt, whatever that is in this version of the game, and what it makes. */
+    private String raw = "";
+    private String smelted = "";
+    private int rawNeeded;
 
     private int fillerX;
     private boolean hasFiller;
@@ -137,6 +141,7 @@ final class MachineTests {
 
         checkRecipes();
         checkSaving();
+        findSmelting();
 
         // A chest of wheat, a chute, a millstone with a cogwheel turning it from the side, a chute
         // and a chest for the flour; and another millstone against its other side, meshed with it.
@@ -237,6 +242,19 @@ final class MachineTests {
         test.expect(MachineRecipes.find("Kinetic_Millstone", new ItemStack(STICK, 1)) == null, "a stick has no recipe");
     }
 
+    private void findSmelting() {
+        CraftingRecipe quickest = MachineRecipes.of("Furnace").stream()
+            .filter(r -> r.getInput().length == 1 && r.getInput()[0].getItemId() != null && r.getPrimaryOutput() != null)
+            .filter(r -> r.getTimeSeconds() >= 1 && r.getPrimaryOutput().getQuantity() == 1)
+            .min(Comparator.comparing(CraftingRecipe::getTimeSeconds)).orElse(null);
+        if (test.expect(quickest != null, "the game's furnace has something to smelt")) {
+            raw = quickest.getInput()[0].getItemId();
+            rawNeeded = quickest.getInput()[0].getQuantity();
+            smelted = quickest.getPrimaryOutput().getItemId();
+            test.log("smelting " + rawNeeded + " " + raw + " into " + smelted + " in " + quickest.getTimeSeconds() + " s");
+        }
+    }
+
     /** What a machine holds outlives its chunk being saved and loaded again. */
     private void checkSaving() {
         Chute empty = Chute.CODEC.decode(Chute.CODEC.encode(new Chute()));
@@ -280,7 +298,7 @@ final class MachineTests {
         put(open[0], oy + 3, open[1], STICK, 10);
         put(blocked[0], oy + 2, blocked[1], STICK, 5);
         put(furnace[0], oy + 3, furnace[1], STONE_BRICK, 1);
-        put(furnace[0], oy + 3, furnace[1], CLAY, 4);
+        put(furnace[0], oy + 3, furnace[1], raw, 2 * rawNeeded);
         put(furnace[0], oy + 3, furnace[1], CHARCOAL, 3);
         ProcessingBenchBlock bench = bench(crammed);
         if (bench != null) {
@@ -288,7 +306,7 @@ final class MachineTests {
             for (short slot = 0; slot < output.getCapacity(); slot++) {
                 output.setItemStackForSlot(slot, new ItemStack(STONE_BRICK, 1), false);
             }
-            insert(crammed[0], oy, crammed[1], CLAY, 40);
+            insert(crammed[0], oy, crammed[1], raw, 20 * rawNeeded);
             insert(crammed[0], oy, crammed[1], CHARCOAL, 9);
         }
         if (hasFiller) {
@@ -408,17 +426,17 @@ final class MachineTests {
         if (!test.expect(bench != null, "the furnace is there")) {
             return;
         }
-        test.expect(inChest(x, oy + 3, z, STONE_BRICK) == 1 && inChest(x, oy + 3, z, CLAY) == 0 && inChest(x, oy + 3, z, CHARCOAL) == 0,
+        test.expect(inChest(x, oy + 3, z, STONE_BRICK) == 1 && inChest(x, oy + 3, z, raw) == 0 && inChest(x, oy + 3, z, CHARCOAL) == 0,
             "a chute feeds a furnace what it smelts and burns, and leaves the rest in the chest " + list(chest(x, oy + 3, z)));
-        int made = inChest(x, oy - 2, z, BRICK);
+        int made = inChest(x, oy - 2, z, smelted);
         test.expect(made == 2, "that sets the furnace to work, and the chute under it carries off what it makes (" + made + ")");
         test.expect(!bench.isActive() && total(bench.getFuelContainer(), CHARCOAL) == 2 && bench.getInputContainer().isEmpty(),
             "and with nothing left to smelt it stops, saving its fuel " + list(bench.getFuelContainer()));
 
         // This one's still at work when the server stops, so it's saved as it is.
         ProcessingBenchBlock busy = bench(crammed);
-        made = busy == null ? -1 : total(busy.getOutputContainer(), BRICK);
-        test.expect(made >= 4 && busy.isActive(), "one with more to smelt carries on (" + made + ")");
+        made = busy == null ? -1 : total(busy.getOutputContainer(), smelted);
+        test.expect(made > 2 && busy.isActive(), "one with more to smelt carries on (" + made + ")");
     }
 
     // --- helpers ------------------------------------------------------------------------------

@@ -8,7 +8,6 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
-import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
@@ -17,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockEntities;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -50,9 +50,8 @@ public final class MotorSpeedPage extends InteractiveCustomUIPage<MotorSpeedPage
             return null;
         }
         Store<ChunkStore> store = block.getStore();
-        BlockModule.BlockStateInfo info = store.getComponent(block, BlockModule.BlockStateInfo.getComponentType());
-        Vector3i pos = new Vector3i();
-        if (info == null || !info.fillWorldPos(store, pos)) {
+        Vector3i pos = BlockEntities.position(block, store);
+        if (pos == null) {
             return null;
         }
         World world = store.getExternalData().getWorld();
