@@ -25,6 +25,8 @@ import javax.annotation.Nullable;
 public final class KineticBlock implements Component<ChunkStore> {
     /** The name blocks use for this component in their JSON. */
     public static final String ID = "InfiniteKinetic";
+    /** Seconds from one play of a block's sound to the next, as made, when its type doesn't say. */
+    public static final float DEFAULT_SOUND_EVERY = 1.4f;
 
     public static final BuilderCodec<KineticBlock> CODEC = BuilderCodec.builder(KineticBlock.class, KineticBlock::new)
         .documentation("Makes a block part of an Infinite rotation network.")
@@ -53,12 +55,32 @@ public final class KineticBlock implements Component<ChunkStore> {
         .documentation("Whether a Wide block's model also sweeps through the four blocks at its corners, as a water wheel's paddles do: then those must be clear too, with no cog or shaft there.")
         .add()
         .append(new KeyedCodec<>("Sound", Codec.STRING), (b, v) -> b.sound = v, b -> b.sound)
-        .documentation("The sound event the block makes while it turns, played near players again and again, higher the faster it turns. Each play should last a little longer than KineticSounds' period and fade in and out, so they run together. Leave it out for a quiet block, as a shaft.")
+        .documentation("The sound event the block makes while it turns, played near players over and over, a new one every SoundEvery seconds: each should last a little longer and fade in and out, so they run together. Leave it out for a quiet block, as a shaft.")
+        .add()
+        .append(new KeyedCodec<>("SoundEvery", Codec.FLOAT), (b, v) -> b.soundEvery = v, b -> b.soundEvery)
+        .documentation("Seconds from one play of the block's sound to the next, as made: 1.4 if left out. Played higher, a sound is shorter, and the next comes that much sooner.")
+        .add()
+        .append(new KeyedCodec<>("SoundBySpeed", Codec.STRING), KineticBlock::setSoundBySpeed, b -> pretty(b.soundBySpeed))
+        .documentation("How the block's sound follows its speed: Pitch (the default), one sound, higher the faster the block turns; Bands, four sounds, the Sound's name with _1 to _4 after it, made for 16, 32, 64 and 128 RPM and each played higher up to the next; or Fixed, one sound, the same at any speed.")
         .add()
         .append(new KeyedCodec<>("SoundPitch", Codec.FLOAT), (b, v) -> b.soundPitch = v, b -> b.soundPitch)
         .documentation("How high the block's sound plays against another's at the same speed: 1 as made (the default), lower for a bigger gear.")
         .add()
         .build();
+
+    /** How a block's sound follows its speed. */
+    public enum SoundBySpeed {
+        /** One sound, played higher the faster the block turns ({@link KineticSounds#pitch(float)}). */
+        PITCH,
+        /**
+         * Four sounds, the block's sound's name with _1 to _4 after it, made for the speeds in
+         * {@link KineticSounds#BAND_RPM}: each plays from its own speed up to the next one's,
+         * higher the faster.
+         */
+        BANDS,
+        /** One sound, the same at any speed. */
+        FIXED
+    }
 
     /** What a gauge shows. */
     public enum Gauge {
@@ -81,6 +103,8 @@ public final class KineticBlock implements Component<ChunkStore> {
     private boolean wide;
     private boolean sweepsCorners;
     private String sound;
+    private float soundEvery = DEFAULT_SOUND_EVERY;
+    private SoundBySpeed soundBySpeed = SoundBySpeed.PITCH;
     private float soundPitch = 1;
 
     public KineticBlock() {}
@@ -95,6 +119,8 @@ public final class KineticBlock implements Component<ChunkStore> {
         wide = other.wide;
         sweepsCorners = other.sweepsCorners;
         sound = other.sound;
+        soundEvery = other.soundEvery;
+        soundBySpeed = other.soundBySpeed;
         soundPitch = other.soundPitch;
     }
 
@@ -157,6 +183,16 @@ public final class KineticBlock implements Component<ChunkStore> {
         return sound == null || sound.isBlank() ? null : sound;
     }
 
+    /** Seconds from one play of the block's sound to the next, as made. */
+    public float soundEvery() {
+        return soundEvery > 0 ? soundEvery : DEFAULT_SOUND_EVERY;
+    }
+
+    /** How the block's sound follows its speed. */
+    public SoundBySpeed soundBySpeed() {
+        return soundBySpeed;
+    }
+
     /** How high the block's sound plays against another's at the same speed; 1 as made. */
     public float soundPitch() {
         return soundPitch > 0 ? soundPitch : 1;
@@ -168,6 +204,10 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private void setGauge(String value) {
         gauge = Gauge.valueOf(value.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private void setSoundBySpeed(String value) {
+        soundBySpeed = SoundBySpeed.valueOf(value.trim().toUpperCase(Locale.ROOT));
     }
 
     /** "LARGE_COG" as blocks write it: "Large_Cog". */

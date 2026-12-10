@@ -71,8 +71,9 @@
           "Shape": "Large_Cog",
           "Teeth": 16,
           "Wide": true,
-          "Sound": "SFX_Kinetic_Gears",
-          "SoundPitch": 0.75
+          "Sound": "SFX_Kinetic_Large_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
         }
       }
     },

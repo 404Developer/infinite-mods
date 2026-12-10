@@ -1,0 +1,25 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Kinetic/Motor_4_1.ogg",
+        "Sounds/Infinite/Kinetic/Motor_4_2.ogg",
+        "Sounds/Infinite/Kinetic/Motor_4_3.ogg",
+        "Sounds/Infinite/Kinetic/Motor_4_4.ogg",
+        "Sounds/Infinite/Kinetic/Motor_4_5.ogg",
+        "Sounds/Infinite/Kinetic/Motor_4_6.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 2,
+      "RandomSettings": {
+        "MinPitch": -0.0,
+        "MaxPitch": 0.0,
+        "MinVolume": 0,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -3.5,
+  "MaxInstance": 6,
+  "Parent": "SFX_Attn_Quiet"
+}

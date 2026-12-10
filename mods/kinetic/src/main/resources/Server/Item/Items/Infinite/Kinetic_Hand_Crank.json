@@ -73,7 +73,10 @@
       "Components": {
         "InfiniteKinetic": {
           "Shape": "Back",
-          "Capacity": 8
+          "Capacity": 8,
+          "Sound": "SFX_Kinetic_Crank",
+          "SoundBySpeed": "Fixed",
+          "SoundEvery": 0.46875
         },
         "InfiniteKineticSource": {
           "Speed": 0
@@ -99,10 +102,7 @@
         },
         "Interactions": [
           {
-            "Type": "Kinetic_Crank",
-            "Effects": {
-              "WorldSoundEventId": "SFX_Kinetic_Crank"
-            }
+            "Type": "Kinetic_Crank"
           }
         ]
       }

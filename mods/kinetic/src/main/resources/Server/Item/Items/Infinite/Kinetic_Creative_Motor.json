@@ -50,7 +50,9 @@
           "Shape": "Face",
           "Speed": 16,
           "Capacity": 16384,
-          "Sound": "SFX_Kinetic_Motor"
+          "Sound": "SFX_Kinetic_Motor",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
         },
         "InfiniteKineticSource": {
           "Speed": 16

@@ -70,7 +70,9 @@
         "InfiniteKinetic": {
           "Shape": "Face",
           "Impact": 4,
-          "Sound": "SFX_Kinetic_Dynamo"
+          "Sound": "SFX_Kinetic_Dynamo",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
         },
         "KineticDynamo": {
           "EnergyPerRpm": 0.5,

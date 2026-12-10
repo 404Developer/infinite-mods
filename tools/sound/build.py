@@ -6,8 +6,9 @@ Needs numpy, scipy and ffmpeg (with libvorbis) on the PATH. Fixed seeds: the sam
 
     python tools/sound/build.py
 
-Turning sounds are played over and over while a block turns, a new one every PERIOD seconds (see
-KineticSounds), so each lasts a little longer and fades in and out: they run together.
+Turning sounds are played over and over while a block turns, a new one every so often (its
+block's SoundEvery, see KineticSounds), so each lasts a little longer and fades in and out: they
+run together.
 """
 
 from __future__ import annotations
@@ -28,12 +29,30 @@ SOUNDS = "Sounds/Infinite/Kinetic"
 EVENTS = KINETIC / "Server" / "Audio" / "SoundEvents" / "Infinite" / "Kinetic"
 
 RATE = 48_000
-# A turning sound lasts this long, fading in and out over FADE; KineticSounds plays the next one
-# PERIOD seconds after it (keep the two in step).
+# The water wheel's sound lasts this long, fading in and out over FADE; KineticSounds plays the
+# next one PERIOD seconds after it: its block's SoundEvery (keep the two in step).
 TURN_LENGTH = 1.6
 FADE = 0.2
 PERIOD = TURN_LENGTH - FADE
 VARIANTS = 3
+# The machines' sounds are short, so they stop soon after their block does: each lasts GRAIN
+# seconds, fading in and out over GRAIN_FADE, and the next starts GRAIN_EVERY after it (their
+# blocks' SoundEvery), as this one fades out.
+GRAIN = 0.48
+GRAIN_FADE = 0.14
+GRAIN_EVERY = GRAIN - GRAIN_FADE
+# Each band has this many to pick from, never one of the last two again: with only a few, one
+# after another, the same few would be heard over and over and sound looped.
+GRAIN_VARIANTS = 6
+# A machine has a sound of its own for each of four speed bands (its block's SoundBySpeed Bands),
+# made for the speed each starts at (KineticSounds.BAND_RPM): pitched as KineticSounds.pitch would
+# pitch one sound, and quicker and a little louder the faster. The game plays each higher up to the
+# next band's, and the plays closer together with it.
+BAND_RPM = (16, 32, 64, 128)
+SPEEDS = tuple(2 ** (np.log2(rpm / 64) / 4) for rpm in BAND_RPM)
+SPEED_DB = (-1.5, -0.5, 0.5, 1.5)
+# The crank's ratchet clicks four times a turn; it turns at 32 RPM.
+CRANK_EVERY = 60 / 32 / 4
 
 
 # --- building blocks ---------------------------------------------------------------------------
@@ -53,19 +72,6 @@ def low(x: np.ndarray, hz: float, order: int = 2) -> np.ndarray:
 
 def high(x: np.ndarray, hz: float, order: int = 2) -> np.ndarray:
     return signal.sosfilt(signal.butter(order, hz, btype="high", fs=RATE, output="sos"), x)
-
-
-def ring(partials, rng: np.random.Generator, spread: float = 0.04, length: float = 0.06) -> np.ndarray:
-    """A struck piece of metal: decaying partials (hz, decay seconds, level), each tuned a little
-    differently every strike, over a short scrape of noise."""
-    n = int(length * RATE)
-    t = seconds(n)
-    out = np.zeros(n)
-    for hz, decay, level in partials:
-        f = hz * (1 + rng.uniform(-spread, spread))
-        out += level * np.exp(-t / decay) * np.sin(2 * np.pi * f * t + rng.uniform(0, 2 * np.pi))
-    scrape = high(rng.standard_normal(n), 3000) * np.exp(-t / 0.0006) * 0.4
-    return out + scrape
 
 
 def add(buf: np.ndarray, at: float, sound: np.ndarray, level: float = 1.0) -> None:
@@ -106,64 +112,155 @@ def loudness(x: np.ndarray, rms_db: float = -20.0) -> np.ndarray:
     return 0.9 * np.tanh(x / 0.9)
 
 
+def pink(n: int, rng: np.random.Generator) -> np.ndarray:
+    """Noise falling off 3 dB an octave, softer than white."""
+    spectrum = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    spectrum[1:] /= np.sqrt(f[1:])
+    spectrum[0] = 0
+    return np.fft.irfft(spectrum, n)
+
+
+def hum(n: int, rng: np.random.Generator, partials, vibrato: float = 0.0) -> np.ndarray:
+    """A steady hum: sine partials (hz, level dB), each starting where it likes, swaying in pitch
+    by `vibrato` (a share of it) a little over once a second."""
+    t = seconds(n)
+    sway = 1 + vibrato * np.sin(2 * np.pi * 1.3 * t + rng.uniform(0, 2 * np.pi))
+    out = np.zeros(n)
+    for hz, db in partials:
+        out += 10 ** (db / 20) * np.sin(2 * np.pi * hz * np.cumsum(sway) / RATE + rng.uniform(0, 2 * np.pi))
+    return out
+
+
+def at_rms(x: np.ndarray, db: float) -> np.ndarray:
+    """x at a loudness of `db` against a full-scale sine's... near enough: against 1."""
+    return x * 10 ** (db / 20) / (np.sqrt(np.mean(x ** 2)) + 1e-12)
+
+
+def grain(source: np.ndarray, rng: np.random.Generator, rms_db: float, knocks: np.ndarray | None = None, knock_db: float = 0.0) -> np.ndarray:
+    """A machine's sound: GRAIN seconds from somewhere in a longer, steady `source`, set to
+    `rms_db` over the whole source, faded in and out over GRAIN_FADE so that one runs into the
+    next. Knocks and clicks can't be faded into each other like that (where two sounds overlapped
+    there would be twice as many), so `knocks`, a long run of them made the same way, come in
+    unfaded from a stretch of it just as long as from one sound's start to the next's, between
+    the middles of the fades: one after another they come evenly. `knock_db` is their loudness
+    against the source's."""
+    n = int(GRAIN * RATE)
+    edge = int(GRAIN_FADE * RATE)
+    trim = slice(RATE // 4, len(source) - RATE // 4)
+    gain = 10 ** (rms_db / 20) / (np.sqrt(np.mean(source[trim] ** 2)) + 1e-12)
+    start = rng.integers(RATE // 4, len(source) - n - RATE // 4)
+    x = source[start: start + n] * gain
+    env = np.ones(n)
+    # Equal power, so that two overlapping, their loudness adds up to one's; and easing in and out
+    # at the ends, where meeting silence at a corner would leave the encoder a click to smear.
+    ease = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, edge))
+    env[:edge] = np.sin(np.pi / 2 * ease)
+    env[n - edge:] = np.cos(np.pi / 2 * ease)
+    x = x * env
+    if knocks is not None:
+        level = gain * 10 ** (knock_db / 20) * np.sqrt(np.mean(source[trim] ** 2)) / (np.sqrt(np.mean(knocks[trim] ** 2)) + 1e-12)
+        a, b = edge // 2, n - edge + edge // 2
+        tail = min(n, b + edge // 2)
+        at = rng.integers(RATE // 4, len(knocks) - n - RATE // 4)
+        part = knocks[at: at + tail - a].copy()
+        # The stretch comes in quickly but not all at once: starting in the middle of a knock, it
+        # would click. Where it ends, the next sound's comes in, and what's left dies away within
+        # a few thousandths.
+        rise = int(0.003 * RATE)
+        part[:rise] *= 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, rise))
+        part[b - a:] *= np.exp(-np.arange(tail - b) / (0.004 * RATE))
+        x[a:tail] += level * part
+    return x
+
+
+def taps(n: int, rng: np.random.Generator, rate: float, partials, attack: float, jitter: float = 0.25) -> np.ndarray:
+    """Soft knocks, about `rate` a second, a little uneven: each a short rise and then partials
+    (hz, decay seconds, level) dying away."""
+    out = np.zeros(n)
+    m = int(0.12 * RATE)
+    t = seconds(m)
+    rise = np.minimum(1, t / attack)
+    at = rng.uniform(0, 1 / rate)
+    while at < n / RATE:
+        knock = np.zeros(m)
+        for hz, decay, level in partials:
+            f = hz * rng.uniform(0.96, 1.04)
+            knock += level * np.exp(-t / decay) * np.sin(2 * np.pi * f * t + rng.uniform(0, 2 * np.pi))
+        add(out, at, knock * rise, rng.uniform(0.55, 1.0))
+        at += (1 / rate) * rng.uniform(1 - jitter, 1 + jitter)
+    return out
+
+
 # --- the sounds --------------------------------------------------------------------------------
 
-def gears(rng: np.random.Generator) -> np.ndarray:
-    """Brass gears meshing: a quick, uneven patter of small metal ticks, a tooth at a time, with a
-    stronger one each time round, over a soft whirr and a low rumble."""
-    n = int(TURN_LENGTH * RATE)
-    out = np.zeros(n)
-    at = rng.uniform(0, 0.02)
-    tooth = 0
-    while at < TURN_LENGTH:
-        level = rng.uniform(0.35, 0.75) * (1.6 if tooth % 8 == 0 else 1.0)
-        tick = ring(((2150, 0.006, 1.0), (3480, 0.0045, 0.6), (5120, 0.003, 0.35), (7300, 0.002, 0.2)), rng)
-        add(out, at, tick, level)
-        tooth += 1
-        at += (1 / 22) * rng.uniform(0.8, 1.2)
-    whirr = band(rng.standard_normal(n), 250, 900) * (0.75 + 0.25 * wobble(n, rng, 6))
-    rumble = low(rng.standard_normal(n), 140, order=4)
-    out = peak(out, -6) + peak(whirr, -15) + peak(rumble, -24)
-    return faded(loudness(out), FADE, FADE)
+def gearing(k: int, rng: np.random.Generator, whirr: tuple, rate: tuple, partials: tuple, rumble: tuple, top: float, rms_db: float,
+            knock_db: float = -8, rumble_db: float = -8, box: float = 0) -> np.ndarray:
+    """Gears turning at speed band k: a soft, warm whirr of teeth meshing (pink noise in `whirr`
+    hz), the teeth knocking gently and unevenly in it (`rate` a second at each speed, `partials`
+    as taps'), a low rumble in `rumble` hz, nothing above `top` hz, and with `box` hz the hollow
+    ring of a casing round them. Pitched up with the speed."""
+    m = SPEEDS[k]
+    n = 3 * RATE
+
+    def shaped(x):
+        if box:
+            b, a = signal.iirpeak(box * m, 3, fs=RATE)
+            x = x + 1.5 * signal.lfilter(b, a, x)
+        return low(x, top * m, order=4)
+
+    mesh = band(pink(n, rng), whirr[0] * m, whirr[1] * m)
+    bed = shaped(at_rms(mesh, 0) + at_rms(band(rng.standard_normal(n), *rumble), rumble_db))
+    knocks = shaped(taps(n, rng, rate[k], tuple((hz * m, decay, level) for hz, decay, level in partials), attack=0.003))
+    return grain(bed, rng, rms_db + SPEED_DB[k], knocks, knock_db)
 
 
-def motor(rng: np.random.Generator) -> np.ndarray:
-    """An electric motor: a steady hum with its overtones, a thin whine above it and the hiss of
-    its brushes, pulsing with the hum."""
-    n = int(TURN_LENGTH * RATE)
-    t = seconds(n)
-    f0 = 118 * rng.uniform(0.98, 1.02)
-    drift = 1 + 0.002 * np.sin(2 * np.pi * 5 * t + rng.uniform(0, 6.3))
-    phase = 2 * np.pi * f0 * np.cumsum(drift) / RATE
-    hum = np.zeros(n)
-    for k in range(1, 13):
-        hum += (1 / k ** 1.2) * (0.5 if k % 2 == 0 else 1.0) * np.sin(k * phase + rng.uniform(0, 6.3))
-    whine = np.sin(14 * phase) * (0.8 + 0.2 * wobble(n, rng, 3))
-    brush = band(rng.standard_normal(n), 2000, 7000) * np.abs(np.sin(phase / 2))
-    out = peak(high(hum, 90), -10) + peak(whine, -16) + peak(brush, -20)
-    return faded(loudness(low(out, 6000)), FADE, FADE)
+def gears(k: int, rng: np.random.Generator) -> np.ndarray:
+    """A cogwheel's open brass gears: a warm whirr, soft tooth knocks, a low rumble."""
+    return gearing(k, rng, (160, 1100), (6, 8, 11, 15), ((520, 0.022, 1.0), (980, 0.012, 0.45), (1650, 0.006, 0.15)), (55, 160), 3000, -20,
+                   knock_db=-10)
 
 
-def dynamo(rng: np.random.Generator) -> np.ndarray:
-    """A dynamo: a deeper hum than the motor's, a high whine that rises and falls a little, and the
-    crackle of sparks at its brushes."""
-    n = int(TURN_LENGTH * RATE)
-    t = seconds(n)
-    f0 = 96 * rng.uniform(0.98, 1.02)
-    phase = 2 * np.pi * f0 * t
-    hum = np.zeros(n)
-    for k in range(1, 9):
-        hum += (1 / k ** 1.4) * np.sin(k * phase + rng.uniform(0, 6.3))
-    whine_hz = 2200 * (1 + 0.004 * wobble(n, rng, 1.5))
-    whine = np.sin(2 * np.pi * np.cumsum(whine_hz) / RATE) * (0.6 + 0.4 * wobble(n, rng, 2))
+def large_gears(k: int, rng: np.random.Generator) -> np.ndarray:
+    """A large cogwheel: deeper and heavier, its bigger teeth knocking slower."""
+    return gearing(k, rng, (110, 750), (3.5, 4.5, 6, 8.5), ((330, 0.03, 1.0), (640, 0.016, 0.45), (1100, 0.008, 0.15)), (40, 120), 2200, -20,
+                   knock_db=-9, rumble_db=-5)
+
+
+def gearbox(k: int, rng: np.random.Generator) -> np.ndarray:
+    """A gearbox: gears closed up in a case, muffled, with its hollow ring."""
+    return gearing(k, rng, (130, 900), (7, 9.5, 13, 17), ((420, 0.02, 1.0), (800, 0.011, 0.4)), (50, 150), 1500, -20, knock_db=-12, rumble_db=-6, box=280)
+
+
+def motor(k: int, rng: np.random.Generator) -> np.ndarray:
+    """The creative motor: a smooth, round electric hum over the soft rush of air round it; no
+    whine or buzz. Higher the faster it turns."""
+    m = SPEEDS[k]
+    n = 3 * RATE
+    f0 = 100 * m
+    tone = hum(n, rng, ((f0, 0), (2 * f0, -7), (3 * f0, -15), (4 * f0, -22), (5 * f0, -20)))
+    air = band(pink(n, rng), 120 * m, 1400 * m)
+    out = at_rms(tone, 0) + at_rms(air, 0)
+    return grain(low(out, 2500 * m, order=4), rng, -20 + SPEED_DB[k])
+
+
+def dynamo(k: int, rng: np.random.Generator) -> np.ndarray:
+    """A dynamo: a deeper hum than the motor's, a soft high whine that sways a little, and a quiet
+    crackle of sparks at its brushes, over a rush of air."""
+    m = SPEEDS[k]
+    n = 3 * RATE
+    f0 = 96 * m
+    tone = high(hum(n, rng, tuple((j * f0, -28 * np.log10(j)) for j in range(1, 9))), 60)
+    whine = hum(n, rng, ((2200 * m, 0),), vibrato=0.003)
+    air = band(pink(n, rng), 100 * m, 1200 * m)
+    bed = low(at_rms(tone, 0) + at_rms(whine, -19) + at_rms(air, -4), 5000, order=4)
     sparks = np.zeros(n)
     at = 0.0
-    while at < TURN_LENGTH:
-        at += rng.exponential(1 / 30)
-        snap = band(rng.standard_normal(int(0.004 * RATE)), 2500, 6000) * np.exp(-seconds(int(0.004 * RATE)) / 0.001)
-        add(sparks, at, snap, rng.uniform(0.2, 1.0))
-    out = peak(high(hum, 80), -10) + peak(whine, -16) + peak(sparks, -12)
-    return faded(loudness(out), FADE, FADE)
+    while at < n / RATE:
+        at += rng.exponential(1 / (20 * m))
+        q = int(0.004 * RATE)
+        add(sparks, at, band(rng.standard_normal(q), 2000, 5000) * np.exp(-seconds(q) / 0.001), rng.uniform(0.2, 1.0))
+    return grain(bed, rng, -20 + SPEED_DB[k], low(sparks, 6000, order=4), -15)
 
 
 def water_wheel(rng: np.random.Generator) -> np.ndarray:
@@ -205,17 +302,22 @@ def water_wheel(rng: np.random.Generator) -> np.ndarray:
 
 
 def crank(rng: np.random.Generator) -> np.ndarray:
-    """A hand crank's ratchet: a soft knock of the handle, then the pawl clicking over two teeth."""
+    """The hand crank's ratchet: the faint tick of its pawl lifting, then a soft, low knock as it
+    drops onto the next tooth."""
     n = int(0.25 * RATE)
+    t = seconds(n)
+
+    def knock(partials):
+        x = np.zeros(n)
+        for hz, decay, level in partials:
+            f = hz * rng.uniform(0.96, 1.04)
+            x += level * np.exp(-t / decay) * np.sin(2 * np.pi * f * t + rng.uniform(0, 2 * np.pi))
+        return x * np.minimum(1, t / 0.0015)
+
     out = np.zeros(n)
-    t = seconds(int(0.05 * RATE))
-    add(out, 0.0, np.sin(2 * np.pi * 180 * t) * np.exp(-t / 0.025), 0.3)
-    first = rng.uniform(0.005, 0.015)
-    gap = rng.uniform(0.045, 0.07)
-    for i, level in enumerate((1.0, 0.7)):
-        click = ring(((1650, 0.012, 1.0), (2700, 0.008, 0.55), (4100, 0.005, 0.3), (6200, 0.003, 0.15)), rng, length=0.08)
-        add(out, first + i * gap, click, level)
-    return faded(peak(out, -3), 0.0, 0.02)
+    add(out, 0.002, knock(((1050, 0.004, 1.0), (1900, 0.002, 0.3))), 0.3)
+    add(out, rng.uniform(0.018, 0.026), knock(((240, 0.03, 1.0), (620, 0.016, 0.7), (1400, 0.005, 0.25))), 1.0)
+    return faded(peak(low(out, 3000), -3), 0.0, 0.03)
 
 
 # --- writing -----------------------------------------------------------------------------------
@@ -237,14 +339,15 @@ def write_ogg(path: Path, samples: np.ndarray) -> None:
         )
 
 
-def write_event(name: str, files: list[str], parent: str, volume: float, pitch: float = 0.5, max_instance: int = 8) -> None:
+def write_event(name: str, files: list[str], parent: str, volume: float, pitch: float = 0.5, max_instance: int = 8, wobble_db: float = 1,
+                history: int = 1) -> None:
     event = {
         "Layers": [
             {
                 "Files": files,
                 "Volume": 0,
-                "RoundRobinHistorySize": 1 if len(files) > 1 else 0,
-                "RandomSettings": {"MinPitch": -pitch, "MaxPitch": pitch, "MinVolume": -1, "MaxVolume": 0},
+                "RoundRobinHistorySize": min(history, len(files) - 1),
+                "RandomSettings": {"MinPitch": -pitch, "MaxPitch": pitch, "MinVolume": -wobble_db, "MaxVolume": 0},
             }
         ],
         "Volume": volume,
@@ -255,26 +358,45 @@ def write_event(name: str, files: list[str], parent: str, volume: float, pitch: 
     (EVENTS / f"{name}.json").write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
-def make(name: str, sound, variants: int, parent: str, volume: float, seed: int, pitch: float = 0.5, max_instance: int = 8) -> None:
+def make(name: str, sound, variants: int, parent: str, volume: float, seed: int, pitch: float = 0.5, max_instance: int = 8, wobble_db: float = 1) -> None:
     files = []
     for v in range(variants):
         rng = np.random.default_rng(seed * 100 + v)
         file = f"{SOUNDS}/{name}_{v + 1}.ogg"
         write_ogg(KINETIC / "Common" / file, sound(rng))
         files.append(file)
-    write_event(f"SFX_Kinetic_{name}", files, parent, volume, pitch, max_instance)
+    write_event(f"SFX_Kinetic_{name}", files, parent, volume, pitch, max_instance, wobble_db)
     print(f"  SFX_Kinetic_{name}: {variants} file(s)")
+
+
+def make_by_speed(name: str, sound, parent: str, volume: float, seed: int, pitch: float = 0.0, wobble_db: float = 0) -> None:
+    """A machine's sounds, one for each speed band: SFX_Kinetic_<name>_1 to _4."""
+    for k in range(len(SPEEDS)):
+        files = []
+        for v in range(GRAIN_VARIANTS):
+            rng = np.random.default_rng(seed * 1000 + k * 100 + v)
+            file = f"{SOUNDS}/{name}_{k + 1}_{v + 1}.ogg"
+            write_ogg(KINETIC / "Common" / file, sound(k, rng))
+            files.append(file)
+        write_event(f"SFX_Kinetic_{name}_{k + 1}", files, parent, volume, pitch, 6, wobble_db, history=2)
+    print(f"  SFX_Kinetic_{name}_1 to _{len(SPEEDS)}: {GRAIN_VARIANTS} file(s) each")
 
 
 def main() -> None:
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg isn't on the PATH")
     print("Kinetic sounds")
-    make("Gears", gears, VARIANTS, "SFX_Attn_Quiet", -4, seed=1)
-    make("Motor", motor, VARIANTS, "SFX_Attn_Quiet", -6, seed=2, pitch=0.2)
-    make("Dynamo", dynamo, VARIANTS, "SFX_Attn_Quiet", -6, seed=3, pitch=0.2)
+    # Machines' sounds overlap only as one fades out and the next in: no random pitch or loudness
+    # on the hums, which would make them waver; a little on the gears' whirr.
+    # Levels, to the ear (A-weighted) at their slowest: a cogwheel 7 dB under the water wheel, the
+    # other machines 9 to 11.
+    make_by_speed("Gears", gears, "SFX_Attn_Quiet", -2, seed=11, pitch=0.2, wobble_db=0.5)
+    make_by_speed("Large_Gears", large_gears, "SFX_Attn_Quiet", -1, seed=16, pitch=0.2, wobble_db=0.5)
+    make_by_speed("Gearbox", gearbox, "SFX_Attn_Quiet", -1, seed=17, pitch=0.2, wobble_db=0.5)
+    make_by_speed("Motor", motor, "SFX_Attn_Quiet", -3.5, seed=12)
+    make_by_speed("Dynamo", dynamo, "SFX_Attn_Quiet", -2, seed=13)
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
-    make("Crank", crank, 4, "SFX_Attn_Quiet", -6, seed=5, pitch=1.0, max_instance=4)
+    make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
 
 
 if __name__ == "__main__":

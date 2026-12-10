@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.TreeMap;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -556,6 +557,9 @@ final class SelfTest {
         crankTurning = node;
         expect(node != null && Math.abs(node.network().capacity() - 8 * 32) < 1.0e-3f,
             "a crank carries 8 SU per RPM (" + (node == null ? "no network" : node.network().capacity()) + ")");
+        KineticSounds.Heard click = heardAt(OX, OY, CZ, "SFX_Kinetic_Crank");
+        expect(click != null && click.pitch() == 1f && Math.abs(click.everyNanos() - 468_750_000L) < 1_000L,
+            "a turning crank's ratchet clicks four times a turn, as made: every 0.47 seconds at 32 RPM (" + click + ")");
     }
 
     /** Row L's motor at 256 RPM would turn its small cogs at 512. */
@@ -593,6 +597,10 @@ final class SelfTest {
         KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 2, OY + 1, WZ);
         expect(node != null && Math.abs(node.network().capacity() - 32 * 8) < 1.0e-3f,
             "a water wheel carries 32 SU per RPM (" + (node == null ? "no network" : node.network().capacity()) + ")");
+        KineticSounds.Heard wheel = heardAt(OX + 1, OY + 1, WZ, "SFX_Kinetic_Water_Wheel");
+        expect(wheel != null && Math.abs(wheel.pitch() - KineticSounds.pitch(8)) < 1.0e-6f && Math.abs(wheel.volume() - 0.7f) < 1.0e-6f
+                && Math.abs(wheel.everyNanos() - 1_400_000_000L) < 1_000L,
+            "a water wheel's rush plays pitched for 8 RPM, a new one every 1.4 seconds (" + wheel + ")");
         water(OX + 1, OY + 2, WZ, null, 0);
         place(OX + 1, OY + 1, WZ - 1, "air", Direction.UP);
         water(OX + 1, OY + 1, WZ - 1, "Water", 8);
@@ -625,6 +633,7 @@ final class SelfTest {
 
     private void checkCrankStopped() {
         expectSpeed(OX + 1, OY, CZ, 0, "a crank stops soon after it was last turned");
+        expect(heardAt(OX, OY, CZ, "SFX_Kinetic_Crank") == null, "and its ratchet is quiet");
         crankStopped = KineticNetworks.of(world).node(OX + 1, OY, CZ);
         if (crankTurning == null || !expect(crankStopped != null, "the stopped crank's shaft is still in a network")) {
             return;
@@ -678,28 +687,77 @@ final class SelfTest {
 
     /** What a player standing by row A hears: its turning machines, but not its shafts. */
     private void checkSounds() {
-        String[] sounds = {"SFX_Kinetic_Gears", "SFX_Kinetic_Motor", "SFX_Kinetic_Dynamo", "SFX_Kinetic_Water_Wheel", "SFX_Kinetic_Crank", KineticPlacement.REFUSED_SOUND};
+        List<String> sounds = new ArrayList<>(List.of("SFX_Kinetic_Water_Wheel", "SFX_Kinetic_Crank", KineticPlacement.REFUSED_SOUND));
+        for (String machine : new String[] {"Gears", "Large_Gears", "Gearbox", "Motor", "Dynamo"}) {
+            for (int band = 1; band <= KineticSounds.BAND_RPM.size(); band++) {
+                sounds.add("SFX_Kinetic_" + machine + "_" + band);
+            }
+        }
+        List<String> missing = new ArrayList<>();
         for (String sound : sounds) {
-            expect(SoundEvent.getAssetMap().getIndexOrDefault(sound, -1) >= 0, "the sound " + sound + " exists");
+            if (SoundEvent.getAssetMap().getIndexOrDefault(sound, -1) < 0) {
+                missing.add(sound);
+            }
         }
+        expect(missing.isEmpty(), "every turning sound exists, each machine's in four, by speed " + missing);
+
         List<KineticSounds.Heard> heard = KineticSounds.of(world).heard(OX + 4.5, OY + 0.5, OZ + 0.5);
-        List<String> where = new ArrayList<>();
-        for (KineticSounds.Heard h : heard) {
-            where.add(BlockPos.toString(h.pos()) + " " + h.sound());
-        }
-        java.util.Set<Long> spots = new java.util.HashSet<>();
-        heard.forEach(h -> spots.add(h.pos()));
-        expect(heard.size() == KineticSounds.PER_PLAYER
-                && heard.get(0).pos() == BlockPos.pack(OX + 4, OY, OZ)
-                && spots.equals(java.util.Set.of(BlockPos.pack(OX + 4, OY, OZ), BlockPos.pack(OX + 4, OY + 1, OZ), BlockPos.pack(OX + 5, OY, OZ), BlockPos.pack(OX, OY, OZ))),
-            "a player by row A hears its cogwheels, dynamo and motor, nearest first, and not its shafts or gauge " + where);
+        expect(heard.size() == 3
+                && isHeard(heard.get(0), "SFX_Kinetic_Gears_1", OX + 4, OY, OZ, 2)
+                && isHeard(heard.get(1), "SFX_Kinetic_Dynamo_1", OX + 5, OY, OZ, 1)
+                && isHeard(heard.get(2), "SFX_Kinetic_Motor_1", OX, OY, OZ, 1),
+            "a player by row A hears its two cogwheels as one, at the nearer, then its dynamo and its motor, and not its shafts or gauge " + heard);
         boolean tuned = !heard.isEmpty();
         for (KineticSounds.Heard h : heard) {
-            tuned &= Math.abs(h.pitch() - KineticSounds.pitch(RPM)) < 1.0e-6f && Math.abs(h.volume() - KineticSounds.volume(RPM)) < 1.0e-6f;
+            float volume = Math.min(1f, KineticSounds.volume(RPM) * KineticSounds.crowd(h.count()));
+            tuned &= Math.abs(h.pitch() - 1) < 1.0e-6f && Math.abs(h.volume() - volume) < 1.0e-6f && Math.abs(h.everyNanos() - 340_000_000L) < 1_000L;
         }
-        expect(tuned, "each plays at the pitch and loudness for 16 RPM (" + KineticSounds.pitch(RPM) + ", " + KineticSounds.volume(RPM) + ")");
+        expect(tuned, "at 16 RPM each plays as made, a new one every 0.34 seconds, the cogwheels a little louder for being two");
         expect(KineticSounds.pitch(256) > KineticSounds.pitch(64) && KineticSounds.pitch(64) > KineticSounds.pitch(16) && KineticSounds.pitch(64) == 1f,
-            "turning sounds play higher the faster their block turns, and as made at 64 RPM");
+            "a sound pitched by speed plays higher the faster its block turns, and as made at 64 RPM");
+
+        // A machine's four sounds, at every speed: each its band's from its speed to the next's,
+        // played higher with the speed just as one sound pitched by speed would be, and again
+        // that much sooner, so that one always runs into the next.
+        KineticBlock cog = KineticBlock.of(Blocks.type(world, OX + 4, OY, OZ));
+        if (!expect(cog != null && cog.soundBySpeed() == KineticBlock.SoundBySpeed.BANDS, "a cogwheel's sound comes in four, by speed")) {
+            return;
+        }
+        String wrong = null;
+        int lastBand = 0;
+        for (float rpm = 1; rpm <= 512 && wrong == null; rpm += 0.5f) {
+            int band = KineticSounds.band(rpm);
+            float pitch = KineticSounds.pitch(cog, rpm);
+            float heardAs = pitch * KineticSounds.pitch(KineticSounds.BAND_RPM.get(band));
+            double every = KineticSounds.everyNanos(cog, pitch) / 1.0e9;
+            if (band < lastBand || band > 3 || rpm >= 16 && rpm < 32 && band != 0 || rpm >= 128 && band != 3) {
+                wrong = rpm + " RPM plays band " + band;
+            } else if (pitch < 1 - 1.0e-6f || pitch > Math.pow(2, 0.25) + 1.0e-6f || Math.abs(heardAs - KineticSounds.pitch(rpm)) > 1.0e-5f) {
+                wrong = rpm + " RPM plays at " + pitch + ", heard as " + heardAs + " against " + KineticSounds.pitch(rpm);
+            } else if (Math.abs(every * pitch - cog.soundEvery()) > 1.0e-6) {
+                wrong = rpm + " RPM plays every " + every + " s at " + pitch;
+            }
+            lastBand = band;
+        }
+        expect(wrong == null, "a cogwheel's sound rises smoothly with its speed from 1 to 512 RPM, its plays closer together as it rises"
+            + (wrong == null ? "" : " (" + wrong + ")"));
+        expect("SFX_Kinetic_Gears_4".equals(KineticSounds.sound(cog, 256)) && "SFX_Kinetic_Gears_1".equals(KineticSounds.sound(cog, 4)),
+            "a cogwheel plays its fourth sound at 256 RPM and its first at 4");
+    }
+
+    private static boolean isHeard(KineticSounds.Heard heard, String sound, int x, int y, int z, int count) {
+        return heard.sound().equals(sound) && heard.pos() == BlockPos.pack(x, y, z) && heard.count() == count;
+    }
+
+    /** The sound a listener at a block hears by that name, or null. */
+    @Nullable
+    private KineticSounds.Heard heardAt(int x, int y, int z, String sound) {
+        for (KineticSounds.Heard heard : KineticSounds.of(world).heard(x + 0.5, y + 0.5, z + 0.5)) {
+            if (heard.sound().equals(sound)) {
+                return heard;
+            }
+        }
+        return null;
     }
 
     /** Where and which way blocks go when a player places them, by {@link KineticPlacement#decide}. */

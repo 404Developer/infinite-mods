@@ -70,7 +70,9 @@
         "InfiniteKinetic": {
           "Shape": "Cog",
           "Teeth": 8,
-          "Sound": "SFX_Kinetic_Gears"
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
         }
       }
     },

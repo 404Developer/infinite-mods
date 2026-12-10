@@ -792,6 +792,12 @@ PROUD = 0.1
 # Brass seen from underneath, where a part overhangs.
 UNDERSIDE = plain(BRASS, tone=1, light=0, dark=0)
 
+# Turning sounds, from tools/sound: keep these in step with its GRAIN_EVERY and CRANK_EVERY. A
+# machine's lasts 0.48 seconds and fades over 0.14, so the next starts 0.34 after it; the crank's
+# ratchet clicks four times a turn, at 32 RPM.
+MACHINE_SOUND_EVERY = 0.34
+CRANK_SOUND_EVERY = 60 / 32 / 4
+
 # Eight teeth on a cog and sixteen on a large cog: a quarter turn must hold whole teeth on both, or
 # a large cog can't mesh with the cogs at all four of its diagonals at once (see KineticAnimation).
 COG_TEETH = 8
@@ -1546,13 +1552,20 @@ def build_kinetic():
     block(KINETIC, "Kinetic", "Shaft", "Kinetic_Shaft", shaft, [((-7, 0, -7), (7, 32, 7))], ramps, icon_rotation=tilt("z", -60), poses=ROTOR_POSES)
     edit_item(KINETIC, "Kinetic_Shaft", lambda b: b.update(ParticleColor="#8c8f94"))
 
+    def turning_sound(b, sound, by_speed="Bands", every=None):
+        """The sound a block makes while it turns (tools/sound makes them): a machine's comes in
+        four, by speed, and plays again every MACHINE_SOUND_EVERY seconds."""
+        kinetic = b["BlockEntity"]["Components"]["InfiniteKinetic"]
+        kinetic.pop("SoundPitch", None)
+        kinetic.update(Sound=sound, SoundBySpeed=by_speed, SoundEvery=MACHINE_SOUND_EVERY if every is None else every)
+
     cog = Model([rotor(*cog_parts())])
     block(KINETIC, "Kinetic", "Cogwheel", "Kinetic_Cogwheel", cog, [((-16, 12, -16), (16, 20, 16)), ((-4, 0, -4), (4, 32, 4))], ramps, icon_rotation=tilt("x", 55), poses=ROTOR_POSES)
 
     def cog_item(b):
         b["ParticleColor"] = "#d4af37"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = COG_TEETH
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Gears"
+        turning_sound(b, "SFX_Kinetic_Gears")
 
     edit_item(KINETIC, "Kinetic_Cogwheel", cog_item)
 
@@ -1566,7 +1579,7 @@ def build_kinetic():
         b["ParticleColor"] = "#123d8f"
         b["CustomModelAnimation"] = motor_anim
         b["State"] = {"Definitions": spin_states(motor_anim)}
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Motor"
+        turning_sound(b, "SFX_Kinetic_Motor")
 
     edit_item(KINETIC, "Kinetic_Creative_Motor", motor_item)
 
@@ -1576,7 +1589,7 @@ def build_kinetic():
         b["ParticleColor"] = "#b21e1e"
         b["CustomModelAnimation"] = "Blocks/Infinite/Rotor_Spin.blockyanim"
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Dynamo"
+        turning_sound(b, "SFX_Kinetic_Dynamo")
 
     edit_item(KINETIC, "Kinetic_Dynamo", dynamo_item)
 
@@ -1605,8 +1618,7 @@ def build_kinetic():
         b["ParticleColor"] = "#d4af37"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = LARGE_TEETH
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Gears"
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["SoundPitch"] = 0.75
+        turning_sound(b, "SFX_Kinetic_Large_Gears")
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Large_Cogwheel", large_item)
@@ -1620,8 +1632,7 @@ def build_kinetic():
         b["ParticleColor"] = "#b21e1e"
         b["CustomModelAnimation"] = gearbox_anim
         b["State"] = {"Definitions": spin_states(gearbox_anim)}
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Gears"
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["SoundPitch"] = 0.85
+        turning_sound(b, "SFX_Kinetic_Gearbox")
 
     edit_item(KINETIC, "Kinetic_Gearbox", gearbox_item)
 
@@ -1630,10 +1641,11 @@ def build_kinetic():
     def crank_item(b):
         b["ParticleColor"] = "#d4af37"
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
-        # Its ratchet clicks with every turn.
+        # Its ratchet clicks four times a turn as it turns, not each time Use repeats.
+        turning_sound(b, "SFX_Kinetic_Crank", by_speed="Fixed", every=CRANK_SOUND_EVERY)
         for interaction in b["Interactions"]["Use"]["Interactions"]:
             if interaction.get("Type") == "Kinetic_Crank":
-                interaction["Effects"] = {"WorldSoundEventId": "SFX_Kinetic_Crank"}
+                interaction.pop("Effects", None)
 
     edit_item(KINETIC, "Kinetic_Hand_Crank", crank_item)
 
@@ -1643,7 +1655,8 @@ def build_kinetic():
         b["ParticleColor"] = "#b21e1e"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["SweepsCorners"] = True
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Sound"] = "SFX_Kinetic_Water_Wheel"
+        # One sound, pitched by speed: a new one every 1.4 seconds overlaps the last well.
+        turning_sound(b, "SFX_Kinetic_Water_Wheel", by_speed="Pitch", every=1.4)
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Water_Wheel", wheel_item)

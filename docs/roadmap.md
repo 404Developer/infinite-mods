@@ -21,7 +21,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Placement help: one-ended blocks face what they connect to, gears go where they mesh, wide
   blocks keep their room; parts stop where they stopped; gauge needles swing
 - [x] Reading fluids and the way they flow
-- [x] Sounds for turning blocks, pitched by speed; an error sound when a block can't go somewhere
+- [x] Sounds for turning blocks, by speed, quiet as soon as they stop; an error sound when a block
+  can't go somewhere
 - [ ] Item transfer standard
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
 - [ ] Heat standard for burners, boilers and furnaces

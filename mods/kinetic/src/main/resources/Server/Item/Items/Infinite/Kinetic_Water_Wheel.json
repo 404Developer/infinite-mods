@@ -76,7 +76,9 @@
           "Capacity": 32,
           "Wide": true,
           "Sound": "SFX_Kinetic_Water_Wheel",
-          "SweepsCorners": true
+          "SweepsCorners": true,
+          "SoundBySpeed": "Pitch",
+          "SoundEvery": 1.4
         },
         "InfiniteKineticSource": {
           "Speed": 0

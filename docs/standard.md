@@ -42,7 +42,9 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
 | `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there. Default `false`. |
 | `Sound` | sound event | The sound the block makes while it turns (see Sounds). Leave it out for a quiet block, like a shaft. |
-| `SoundPitch` | number | How high the block's sound plays against another's at the same speed. Default 1; the large cogwheel's is 0.75. |
+| `SoundEvery` | seconds | How long from one play of the block's sound to the next, as made. Default 1.4. |
+| `SoundBySpeed` | `Pitch`, `Bands` or `Fixed` | How the block's sound follows its speed (see Sounds). Default `Pitch`. |
+| `SoundPitch` | number | How high the block's sound plays against another's at the same speed. Default 1. |
 
 The values always come from the block's type, not from the placed block. When an update changes
 them, blocks that are already placed change too. The one exception is a source's own speed, below.
@@ -206,18 +208,31 @@ drives it. `KineticAnimation.stressLevel(network)` gives the reading.
 
 ### Sounds
 
-A block with a `Sound` plays it while it turns, again every 1.4 seconds, so make each play last
-about 1.6 seconds and fade in and out over the first and last 0.2: one runs into the next. It plays
-as made at 64 RPM, half an octave lower at 16 RPM or less and half an octave higher at 256, and a
-little quieter the slower it turns. Each player hears the four turning blocks with a sound nearest
-them, out to 16 blocks, so a big machine sounds like one machine, not a hundred.
+A block with a `Sound` plays it over and over while it turns, a new one every `SoundEvery`
+seconds, so make each play last a little longer and fade in and out: one runs into the next. A
+block that stops is quiet from what would have been its next play, so the shorter the sound, the
+sooner it ends: the Kinetic mod's machines play a sound 0.48 seconds long, fading over 0.14, every
+0.34 seconds. How it follows the block's speed is up to `SoundBySpeed`:
+
+- `Pitch`: one sound, as made at 64 RPM, half an octave lower at 16 RPM or less and half an octave
+  higher at 256, a quarter of an octave for each doubling between.
+- `Bands`: four sounds, named as `Sound` with `_1` to `_4` after it, made for 16, 32, 64 and
+  128 RPM (pitched as `Pitch` would pitch one sound there). Each plays from its speed, as made, up
+  to the next one's, rising as `Pitch` does, and the first below 16 RPM, the last above 128.
+- `Fixed`: one sound, the same at any speed, as the hand crank's ratchet.
+
+A sound played higher is shorter, so it plays again that much sooner: no gaps. Turning faster, a
+block's sound is a little louder too. Each player hears each sound once, however many blocks near
+them make it: from the nearest, a little louder the more there are, out to 16 blocks and up to the
+five nearest sounds. A big machine sounds like one machine, not a hundred.
 `KineticSounds.of(world).heard(x, y, z)` says what a listener at a point would hear.
 
-The Kinetic mod's sounds are made by `tools/sound/build.py`, from scratch: gears for cogwheels,
-large cogwheels and the gearbox, a hum for the creative motor, a whine with sparks for the dynamo,
-water and a creaking axle for the water wheel, and a ratchet for the hand crank, which clicks each
-time it's turned (an `Effects` entry on its Use interaction). A player who places a block where it
-can't go hears the game's error sound with the message.
+The Kinetic mod's sounds are made by `tools/sound/build.py`, from scratch: a whirr and soft knocks
+for cogwheels, deeper for large cogwheels and muffled in a case for the gearbox, a smooth hum for
+the creative motor, a hum with a soft whine and a crackle of sparks for the dynamo, each in four by
+speed; water and a creaking axle for the water wheel, pitched by speed; and a ratchet that clicks
+four times a turn for the hand crank. A player who places a block where it can't go hears the
+game's error sound with the message.
 
 ## Energy
 

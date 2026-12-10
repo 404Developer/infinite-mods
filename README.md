@@ -28,7 +28,8 @@ All three are at 0.1, the first playable slice, with 0.2 under way:
   turns rotation into energy and hands it to the blocks it touches. Placing a gear on a gear puts
   it where they mesh, and motors, cranks and dynamos turn to face what they connect to. Turning
   machines sound like it: gears whirr, the motor hums, the dynamo whines and sparks, water splashes
-  at the wheel and the crank's ratchet clicks, all higher the faster they go.
+  at the wheel and the crank's ratchet clicks, all higher the faster they go, and quiet as soon as
+  they stop.
 - **Battery** (Circuitry). Stores energy from any generator.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress or
   stored energy.
