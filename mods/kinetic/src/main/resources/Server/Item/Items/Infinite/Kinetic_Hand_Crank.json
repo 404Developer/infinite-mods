@@ -59,7 +59,7 @@
     "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
     "CustomModelAnimationSpeed": 0,
     "Looping": true,
-    "VariantRotation": "UpDownNESW",
+    "VariantRotation": "DoublePipe",
     "HitboxType": "Kinetic_Hand_Crank",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",

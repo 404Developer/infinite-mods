@@ -9,3 +9,7 @@ ui.itemcategory.tools = Tools
 
 items.Infinite_Probe.name = Infinite Probe
 items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.
+
+placement.noRoom = Not enough room: this needs the blocks around its axle clear.
+placement.inTheWay = A wheel beside this spot turns through it.
+placement.noMesh = Something is in the way of where that gear would mesh.

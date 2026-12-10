@@ -16,23 +16,28 @@ import com.hytaleinfinite.api.world.Direction;
  * turn backwards, shows the other direction. (A gearbox's animation turns its four sides instead,
  * each about its own axis, as {@link KineticNetworks.Node#speed} describes.)
  *
- * <p>A block with a gauge has a state for each of its readings instead: {@code Gauge_0} to
- * {@code Gauge_12}, and {@code Reverse_Gauge_0} to {@code Reverse_Gauge_12} turning backwards. Each
- * plays the same turn, holding the model's {@code Needle} node (and {@code Needle_Back}, for a dial
- * on the back) at that reading; {@link #gaugeLevel} says which reading a speed shows, and
- * {@link #stressLevel} which reading a network's load shows.
+ * <p>A gauge plays a longer animation, the same for every gauge: a stretch of
+ * {@value #GAUGE_TURNS} turns of the rotor for each reading from 0 to {@value #GAUGE_LEVELS},
+ * one after the other, with the model's {@code Needle} node (and {@code Needle_Back}, for a dial on
+ * the back) held at that reading through it. A block plays one animation, and its rotor needs that
+ * clock; so a gauge is sent a frame in the stretch of the reading it shows, as far into it as its
+ * rotor's angle says, and its needle moves a step a tick by being sent into the next stretch.
+ * {@link #gaugeLevel} says which reading a speed shows, and {@link #stressLevel} which reading a
+ * network's load shows.
  *
- * <p>Every block's angle follows one clock: a block turning at {@code s} RPM has turned {@code s / 60}
- * turns a second since the clock started, from its rest angle. The game takes an angle once and
- * plays on from it, on its own clock, which can fall behind ours (while paused, or on a slow frame);
- * so when a network changes, {@link KineticNetworks} sends every block in it its angle at the same
- * moment, and again shortly after, and a block placed into a turning network meets the others at
- * the same angle. The rest angle is half a tooth on every other block across the axis, by the
- * parity of the block's two coordinates across its axis ({@link #restsOffset}): cogs beside each
- * other interlock, a large cog interlocks with the cogs diagonally beside it, and blocks stacked
- * along an axis line up. Meshed gears turn opposite ways, so their teeth keep interleaving as they
- * turn. That needs a whole number of teeth in a quarter turn: cogs have {@value #STANDARD_TEETH},
- * large cogs twice as many.
+ * <p>A block's angle follows its network: {@link KineticNetworks.Network#drive} counts the turns the
+ * network has made, and a block turns {@link KineticNetworks.Node#ratio} times for each, from its
+ * rest angle. When a network changes, the new one carries on from where the old one stood, so its
+ * blocks don't jump: a stopped crank stays where it stopped, and starts again from there. The game
+ * takes an angle once and plays on from it, on its own clock, which can fall behind ours (while
+ * paused, or on a slow frame); so when a network changes, {@link KineticNetworks} sends every block
+ * in it its angle at the same moment, and again shortly after, and a block placed into a turning
+ * network meets the others at the same angle. The rest angle is half a tooth on every other block
+ * across the axis, by the parity of the block's two coordinates across its axis
+ * ({@link #restsOffset}): cogs beside each other interlock, a large cog interlocks with the cogs
+ * diagonally beside it, and blocks stacked along an axis line up. Every block of a network turns
+ * in step with its drive, so they keep interlocking wherever it stands. That needs a whole number
+ * of teeth in a quarter turn: cogs have {@value #STANDARD_TEETH}, large cogs twice as many.
  */
 public final class KineticAnimation {
     /** RPM a spin animation shows when played at speed 1: one turn per 60 frames at 60 frames a second. */
@@ -46,76 +51,93 @@ public final class KineticAnimation {
      * offset, so they line up with the cogs on their axis.
      */
     public static final int STANDARD_TEETH = 8;
-    /** What a gauge's states are called, before their reading: {@code Gauge_0} to {@code Gauge_12}. */
-    public static final String GAUGE_STATE = "Gauge_";
     /**
-     * Readings on a gauge, over its 270-degree sweep: for speed, two for each doubling of speed from
-     * 8 RPM, so 16 RPM reads 4 and 256 RPM, the top, reads 12; for stress, a twelfth of the
-     * network's capacity each.
+     * The top reading of a gauge, over its 270-degree sweep: for speed, eight for each doubling of
+     * speed from 8 RPM, so 16 RPM reads 16 and 256 RPM, the top, reads 48; for stress, a 48th of
+     * the network's capacity each.
      */
-    public static final int GAUGE_LEVELS = 12;
+    public static final int GAUGE_LEVELS = 48;
+    /** Turns of the rotor in each reading's stretch of a gauge's animation. */
+    public static final int GAUGE_TURNS = 4;
+    /** Frames in each reading's stretch of a gauge's animation. */
+    public static final int GAUGE_SPAN_FRAMES = GAUGE_TURNS * ANIMATION_RPM_FRAMES;
 
     private static final long EPOCH = System.nanoTime();
 
     private KineticAnimation() {}
 
     /**
-     * Shows the block as solved: its reading, if it's a gauge, and its turn at the node's speed from
-     * the network's angle. False if the game's animations took nothing (its section isn't loaded).
+     * Shows the block as solved: its direction (switching to or from its Reverse state), its speed,
+     * and its angle; for a gauge, at the reading {@code shown}. False if the game's animations took
+     * nothing (its section isn't loaded).
      */
-    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node) {
+    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
         }
         float speed = node.speed();
         BlockType type = Blocks.type(world, x, y, z);
-        boolean gauged = type != null && type.getBlockForState(gaugeState(false, 0)) != null;
         float rate = Math.abs(speed) / ANIMATION_RPM;
         boolean reversed;
         if (speed < 0) {
-            reversed = type != null && type.getBlockForState(gauged ? gaugeState(true, 0) : REVERSE_STATE) != null;
+            reversed = type != null && type.getBlockForState(REVERSE_STATE) != null;
             if (!reversed) {
-                rate = -rate;
+                rate = -rate; // no Reverse state: played backwards instead
             }
         } else if (speed > 0) {
             reversed = false;
         } else {
-            // Still: back to its rest angle, in whichever direction it was last shown.
+            // Still: it holds its angle, shown whichever way it was last turning.
             reversed = isReversed(Blocks.state(world, x, y, z));
         }
-        if (gauged) {
-            Blocks.setState(world, x, y, z, gaugeState(reversed, node.reading()));
-        } else if (speed != 0) {
+        if (speed != 0) {
             Blocks.setState(world, x, y, z, reversed ? REVERSE_STATE : Blocks.DEFAULT_STATE);
         }
-        float frame = frame(angle(node.rest(), front, speed, seconds()), reversed);
-        return animations.setBlockAnimationSpeed(world, x, y, z, rate, frame);
+        return animations.setBlockAnimationSpeed(world, x, y, z, rate, frame(node, front, shown, reversed, rate < 0, seconds()));
     }
 
     /**
-     * Sets the block's angle again without changing its speed. The game takes an angle once, then
-     * plays the animation on from it, so this puts right a block whose game started it from nothing
-     * (its chunk just sent), lost the angle (its model was being rebuilt), or fell behind (paused). False
-     * if the game's animations took nothing.
+     * Sets the block's angle again (and a gauge's reading) without changing its speed. The game takes
+     * an angle once, then plays the animation on from it, so this puts right a block whose game
+     * started it from nothing (its chunk just sent), lost the angle (its model was being rebuilt), or
+     * fell behind (paused); and it moves a gauge's needle. False if the game's animations took
+     * nothing.
      */
-    static boolean refresh(World world, int x, int y, int z, Direction front, KineticNetworks.Node node) {
+    static boolean refresh(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
         }
         boolean reversed = isReversed(Blocks.state(world, x, y, z));
-        return animations.setBlockAnimationPhase(world, x, y, z, frame(angle(node.rest(), front, node.speed(), seconds()), reversed));
+        boolean backwards = node.speed() < 0 && !reversed;
+        return animations.setBlockAnimationPhase(world, x, y, z, frame(node, front, shown, reversed, backwards, seconds()));
+    }
+
+    /**
+     * The frame of the block's animation that shows it at {@code seconds}: of its spin as made, or
+     * of the backward one if {@code reversed}. A gauge's is in the stretch of the reading
+     * {@code shown}: in its first turn, which leaves the rest for the game to play on through, or in
+     * its last if the game plays it {@code backwards}.
+     */
+    public static float frame(KineticNetworks.Node node, Direction front, int shown, boolean reversed, boolean backwards, double seconds) {
+        float spin = spinFrame(angle(node, front, seconds), reversed);
+        if (!node.isGauge()) {
+            return spin;
+        }
+        int level = Math.max(0, Math.min(GAUGE_LEVELS, shown));
+        int turn = backwards ? GAUGE_TURNS - 1 : 0;
+        return level * GAUGE_SPAN_FRAMES + turn * ANIMATION_RPM_FRAMES + spin;
     }
 
     /**
      * The reading a gauge shows for {@code speed} RPM either way, 0 to {@link #GAUGE_LEVELS}: evenly
-     * up to 2 at 8 RPM, then 2 more for each doubling, to the top at 256 RPM and beyond.
+     * up to 8 at 8 RPM, then 8 more for each doubling, to the top at 256 RPM and beyond.
      */
     public static int gaugeLevel(float speed) {
         double rpm = Math.abs(speed);
         double position = rpm < 8 ? rpm / 8 : 1 + Math.log(rpm / 8) / Math.log(2);
-        return (int) Math.max(0, Math.min(GAUGE_LEVELS, Math.round(2 * position)));
+        return (int) Math.max(0, Math.min(GAUGE_LEVELS, Math.round(8 * position)));
     }
 
     /**
@@ -134,29 +156,24 @@ public final class KineticAnimation {
         return (int) Math.max(0, Math.min(GAUGE_LEVELS, Math.ceil(GAUGE_LEVELS * share - 1.0e-6)));
     }
 
-    /** The state that shows a gauge's reading, turning backwards or not. */
-    public static String gaugeState(boolean reversed, int level) {
-        return (reversed ? REVERSE_STATE + "_" : "") + GAUGE_STATE + level;
-    }
-
     /** Whether a block in this state shows its turn backwards. */
     private static boolean isReversed(String state) {
         return state.startsWith(REVERSE_STATE);
     }
 
-    /** Seconds on the clock every block's angle follows. */
+    /** Seconds on the clock networks drive by. */
     public static double seconds() {
         return (System.nanoTime() - EPOCH) / 1.0e9;
     }
 
     /**
      * The block's angle at {@code seconds} on the clock, in turns counterclockwise looking at its
-     * front, when it rests at {@code rest} (turns about the world's positive axis, as
-     * {@link KineticNetworks.Node#rest} gives it) and turns at {@code speed} RPM about its front.
+     * front: its rest angle (about the world's axis, as {@link KineticNetworks.Node#rest} gives it),
+     * and {@link KineticNetworks.Node#ratio} turns for each of its network's.
      */
-    public static double angle(double rest, Direction front, float speed, double seconds) {
+    public static double angle(KineticNetworks.Node node, Direction front, double seconds) {
         // The rest angle is set about the world's axis, the same for both ways a block can face.
-        return rest * front.sign() + speed / 60.0 * seconds;
+        return node.rest() * front.sign() + node.ratio() * node.network().drive(seconds);
     }
 
     /**
@@ -191,10 +208,10 @@ public final class KineticAnimation {
     }
 
     /**
-     * The frame of a spin animation that shows {@code angle} (in turns, counterclockwise looking at
-     * the front): of the animation as made, or of the backward one if {@code reversed}.
+     * The frame of a one-turn spin animation that shows {@code angle} (in turns, counterclockwise
+     * looking at the front): of the animation as made, or of the backward one if {@code reversed}.
      */
-    public static float frame(double angle, boolean reversed) {
+    public static float spinFrame(double angle, boolean reversed) {
         double turn = reversed ? -angle : angle;
         double frame = (turn - Math.floor(turn)) * ANIMATION_RPM_FRAMES;
         // Rounding can land on the last frame's end, which is the first's start.

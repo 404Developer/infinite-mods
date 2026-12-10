@@ -8,6 +8,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -61,6 +64,12 @@ public final class KineticNetworks {
     /** Blocks whose angle to send again, for players just sent their chunk. Filled from any thread. */
     private final LongOpenHashSet toRefresh = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Node> nodes = new Long2ObjectOpenHashMap<>();
+    /** Blocks whose next solve must send them everything, as new blocks show nothing yet. */
+    private final LongOpenHashSet fresh = new LongOpenHashSet();
+    /** Each gauge's needle: the reading it shows now, on its way to the one solved. */
+    private final Long2IntOpenHashMap shown = new Long2IntOpenHashMap();
+    /** When each gauge was last sent its angle, on {@link System#nanoTime}. */
+    private final Long2LongOpenHashMap gaugeSentAt = new Long2LongOpenHashMap();
     /** Networks whose angles are to be sent again, and when. */
     private final ArrayList<Resend> resends = new ArrayList<>();
     private long solves;
@@ -91,15 +100,62 @@ public final class KineticNetworks {
         TOO_LARGE
     }
 
-    /**
-     * A solved network, shared by all its blocks.
-     *
-     * @param blocks where its blocks are, packed by {@link BlockPos#pack}
-     */
-    public record Network(Status status, float stress, float capacity, LongList blocks) {
+    /** A solved network, shared by all its blocks. */
+    public static final class Network {
+        private final Status status;
+        private final float stress;
+        private final float capacity;
+        private final LongList blocks;
+        private final double driveAt;
+        private final double since;
+        private final double turnsPerSecond;
+
+        Network(Status status, float stress, float capacity, LongList blocks, double driveAt, double since, double turnsPerSecond) {
+            this.status = status;
+            this.stress = stress;
+            this.capacity = capacity;
+            this.blocks = blocks;
+            this.driveAt = driveAt;
+            this.since = since;
+            this.turnsPerSecond = turnsPerSecond;
+        }
+
+        public Status status() {
+            return status;
+        }
+
+        /** Stress its machines put on it, in SU. */
+        public float stress() {
+            return stress;
+        }
+
+        /** Stress its sources can carry, in SU. */
+        public float capacity() {
+            return capacity;
+        }
+
+        /** Where its blocks are, packed by {@link BlockPos#pack}. */
+        public LongList blocks() {
+            return blocks;
+        }
+
         /** How many blocks it has. */
         public int size() {
             return blocks.size();
+        }
+
+        /**
+         * How many turns the network has made by {@code seconds} on {@link KineticAnimation#seconds}:
+         * the measure its blocks' angles follow. It carries on from the network it replaced, and
+         * stands still while the network does.
+         */
+        public double drive(double seconds) {
+            return driveAt + turnsPerSecond * (seconds - since);
+        }
+
+        /** When it was solved, in seconds on {@link KineticAnimation#seconds}. */
+        public double solvedAt() {
+            return since;
         }
     }
 
@@ -110,13 +166,20 @@ public final class KineticNetworks {
      *     gearbox's is that of the two sides its model's X axis points through, each looked at from
      *     outside (the other two turn the other way).
      * @param network the network it belongs to
-     * @param rest the angle it stands at when still, in turns counterclockwise about the world's
-     *     positive axis along its own, so that its teeth mesh with its neighbours'
-     * @param reading what it shows if it's a gauge, 0 to {@link KineticAnimation#GAUGE_LEVELS}
+     * @param rest its angle when its network's drive stands at 0, in turns counterclockwise about
+     *     the world's positive axis along its own, so that its teeth mesh with its neighbours'
+     * @param ratio turns it makes about its front for each turn of its network's drive (a
+     *     gearbox: of the sides its model's X axis points through, as for {@code speed})
+     * @param reading what it shows if it's a gauge, 0 to {@link KineticAnimation#GAUGE_LEVELS};
+     *     -1 for a block without one
      */
-    public record Node(float speed, Network network, double rest, int reading) {
+    public record Node(float speed, Network network, double rest, double ratio, int reading) {
         public boolean isTurning() {
             return speed != 0;
+        }
+
+        public boolean isGauge() {
+            return reading >= 0;
         }
     }
 
@@ -152,7 +215,30 @@ public final class KineticNetworks {
 
     /** Forgets a block whose chunk unloaded, without touching its network. */
     void forget(int x, int y, int z) {
-        nodes.remove(BlockPos.pack(x, y, z));
+        drop(BlockPos.pack(x, y, z));
+    }
+
+    /**
+     * Marks a block whose block entity was just made, so its network is solved next tick and it is
+     * sent its direction, speed and angle, though they may not have changed.
+     */
+    void markFresh(int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        fresh.add(pos);
+        dirty.add(pos);
+    }
+
+    private void drop(long pos) {
+        nodes.remove(pos);
+        fresh.remove(pos);
+        shown.remove(pos);
+        gaugeSentAt.remove(pos);
+    }
+
+    /** The reading a gauge's needle shows at the moment, on its way to its node's; -1 if it isn't a gauge. */
+    public int shownReading(int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        return shown.containsKey(pos) ? shown.get(pos) : -1;
     }
 
     /** The block's solved state, or null if it isn't part of a network (yet). */
@@ -193,6 +279,7 @@ public final class KineticNetworks {
                 }
             }
         }
+        moveGauges();
         long[] refresh;
         synchronized (toRefresh) {
             refresh = toRefresh.toLongArray();
@@ -233,10 +320,85 @@ public final class KineticNetworks {
                 continue; // Solved again since (and sent its angle then), or unloaded.
             }
             Part part = read(pos);
-            if (part != null && KineticAnimation.refresh(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.front(), node)) {
-                angleSends++;
+            if (part != null) {
+                send(pos, part.front(), node, false);
             }
         }
+    }
+
+    /**
+     * Sends a block its angle, and a gauge its needle's reading: with its direction and speed too
+     * if {@code full}.
+     */
+    private void send(long pos, Direction front, Node node, boolean full) {
+        int x = BlockPos.x(pos);
+        int y = BlockPos.y(pos);
+        int z = BlockPos.z(pos);
+        int level = node.isGauge() ? shown.get(pos) : 0;
+        boolean sent = full
+            ? KineticAnimation.apply(world, x, y, z, front, node, level)
+            : KineticAnimation.refresh(world, x, y, z, front, node, level);
+        if (sent) {
+            angleSends++;
+            if (node.isGauge()) {
+                gaugeSentAt.put(pos, System.nanoTime());
+            }
+        }
+    }
+
+    /**
+     * Moves each gauge's needle a step toward its reading: a reading a tick, two while it's far off,
+     * so it swings across its whole dial in about a second. A turning gauge is also sent its angle
+     * again before the game plays on out of its reading's stretch of the animation.
+     */
+    private void moveGauges() {
+        if (shown.isEmpty()) {
+            return;
+        }
+        long now = System.nanoTime();
+        LongArrayList gone = null;
+        for (Long2IntMap.Entry entry : shown.long2IntEntrySet()) {
+            long pos = entry.getLongKey();
+            Node node = nodes.get(pos);
+            if (node == null || !node.isGauge()) {
+                if (gone == null) {
+                    gone = new LongArrayList();
+                }
+                gone.add(pos);
+                continue;
+            }
+            int level = entry.getIntValue();
+            int target = node.reading();
+            boolean due;
+            if (level != target) {
+                int step = Math.abs(target - level) >= 8 ? 2 : 1;
+                entry.setValue(level + Integer.signum(target - level) * step);
+                due = true;
+            } else {
+                due = node.isTurning() && now - gaugeSentAt.get(pos) > keepAlive(node.speed());
+            }
+            if (due) {
+                Part part = read(pos);
+                if (part != null) {
+                    send(pos, part.front(), node, false);
+                }
+            }
+        }
+        if (gone != null) {
+            for (int i = 0; i < gone.size(); i++) {
+                shown.remove(gone.getLong(i));
+                gaugeSentAt.remove(gone.getLong(i));
+            }
+        }
+    }
+
+    /**
+     * How long a gauge turning at {@code speed} RPM can go without its angle, in nanoseconds: half
+     * the turns of its reading's stretch, which leaves the other half as room for a late tick.
+     */
+    private static long keepAlive(float speed) {
+        double turnsPerSecond = Math.abs(speed) / 60.0;
+        return (long) (KineticAnimation.GAUGE_TURNS / 2.0 / turnsPerSecond * 1.0e9);
     }
 
     /** A network whose angles are to be sent again at {@code at}, on {@link System#nanoTime}. */
@@ -299,11 +461,16 @@ public final class KineticNetworks {
 
     /** Whether a part connects through the given face of its block, as a shaft would. */
     private static boolean connectsThrough(Part part, Direction face) {
-        return switch (part.shape()) {
-            case FACE -> face == part.front();
-            case BACK -> face == part.front().opposite();
-            case GEARBOX -> face.axis() != part.axis();
-            default -> face.axis() == part.axis();
+        return connectsThrough(part.shape(), part.front(), face);
+    }
+
+    /** Whether a block of this shape, its model's +Y toward {@code front}, connects through {@code face}. */
+    static boolean connectsThrough(KineticShape shape, Direction front, Direction face) {
+        return switch (shape) {
+            case FACE -> face == front;
+            case BACK -> face == front.opposite();
+            case GEARBOX -> face.axis() != front.axis();
+            default -> face.axis() == front.axis();
         };
     }
 
@@ -351,7 +518,7 @@ public final class KineticNetworks {
         solved.add(start);
         Part first = read(start);
         if (first == null) {
-            nodes.remove(start);
+            drop(start);
             return;
         }
         solves++;
@@ -411,9 +578,11 @@ public final class KineticNetworks {
             status = Status.RUNNING;
         }
         boolean turning = status == Status.RUNNING;
-        Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order));
-        int stressReading = KineticAnimation.stressLevel(network);
         LongOpenHashSet flipped = walk.flips();
+        double seconds = KineticAnimation.seconds();
+        Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order),
+            carriedDrive(walk, flipped, seconds), seconds, turning ? rootSpeed / 60.0 : 0);
+        int stressReading = KineticAnimation.stressLevel(network);
 
         // Every block is sent its angle at this one moment, the unchanged ones too: each player's
         // game plays a block on from the last angle it was sent, on a clock that can fall behind
@@ -429,27 +598,61 @@ public final class KineticNetworks {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
-            int teeth = part.block().teeth();
-            boolean offset = KineticAnimation.restsOffset(part.axis(), x, y, z) != flipped.contains(pos);
-            double rest = offset ? KineticAnimation.halfTooth(teeth) : 0;
-            int reading = part.block().gauge() == KineticBlock.Gauge.STRESS ? stressReading : KineticAnimation.gaugeLevel(speed);
-            Node node = new Node(speed, network, rest, reading);
+            double rest = restOf(pos, part, flipped);
+            double ratio = walk.ratios.get(pos) * part.ownSign();
+            int reading = switch (part.block().gauge()) {
+                case NONE -> -1;
+                case SPEED -> KineticAnimation.gaugeLevel(speed);
+                case STRESS -> stressReading;
+            };
+            Node node = new Node(speed, network, rest, ratio, reading);
             Node old = nodes.put(pos, node);
-            boolean changed = old == null
-                || Math.abs(old.speed() - speed) > EPSILON
-                || old.reading() != reading
-                || old.rest() != rest;
-            boolean sent = changed
-                ? KineticAnimation.apply(world, x, y, z, part.front(), node)
-                : KineticAnimation.refresh(world, x, y, z, part.front(), node);
-            if (sent) {
-                angleSends++;
+            if (node.isGauge() && !shown.containsKey(pos)) {
+                shown.put(pos, 0); // A new gauge's needle rises from the bottom of its scale.
             }
+            boolean changed = fresh.remove(pos)
+                || old == null
+                || Math.abs(old.speed() - speed) > EPSILON
+                || old.rest() != rest;
+            send(pos, part.front(), node, changed);
         }
         long now = System.nanoTime();
         for (long after : RESEND_AFTER) {
             resends.add(new Resend(now + after, network));
         }
+    }
+
+    /** The block's angle when its network's drive stands at 0, as {@link Node#rest} says. */
+    private static double restOf(long pos, Part part, LongOpenHashSet flipped) {
+        boolean offset = KineticAnimation.restsOffset(part.axis(), BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
+            != flipped.contains(pos);
+        return offset ? KineticAnimation.halfTooth(part.block().teeth()) : 0;
+    }
+
+    /**
+     * Where a network just walked starts its drive, so that it carries on from the one it replaces:
+     * the drive that leaves the first of its blocks that was already shown at the angle it shows,
+     * so neither it nor anything turning with it jumps. Blocks that come from other networks take
+     * up this one's angle; a network of new blocks starts from 0.
+     */
+    private double carriedDrive(Walk walk, LongOpenHashSet flipped, double now) {
+        LongArrayList order = walk.order;
+        for (int i = 0; i < order.size(); i++) {
+            long pos = order.getLong(i);
+            Node old = nodes.get(pos);
+            if (old == null) {
+                continue;
+            }
+            Part part = walk.parts.get(pos);
+            double ratio = walk.ratios.get(pos) * part.ownSign();
+            if (ratio == 0) {
+                continue;
+            }
+            double sign = part.front().sign();
+            double was = old.rest() * sign + old.ratio() * old.network().drive(now);
+            return (was - restOf(pos, part, flipped) * sign) / ratio;
+        }
+        return 0;
     }
 
     /** One walk of a network from a block: which blocks it has, and how fast each turns against the first. */

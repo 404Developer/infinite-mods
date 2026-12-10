@@ -73,7 +73,8 @@
       "Components": {
         "InfiniteKinetic": {
           "Shape": "Shaft",
-          "Capacity": 32
+          "Capacity": 32,
+          "Wide": true
         },
         "InfiniteKineticSource": {
           "Speed": 0

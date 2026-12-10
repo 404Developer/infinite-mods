@@ -1,0 +1,461 @@
+package com.hytaleinfinite.api.kinetic;
+
+import com.hypixel.hytale.component.ArchetypeChunk;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.model.config.Model;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+/**
+ * Places kinetic blocks where and the way a player means them to go, and keeps room for the wide
+ * ones. Crouching places a block as it comes, with no help.
+ *
+ * <ul>
+ *   <li>A block that connects at one end ({@link KineticShape#FACE} or {@link KineticShape#BACK})
+ *       turns to connect to the one block beside it that connects toward it; else it faces the
+ *       player, or, crouching, away. It can face any of the six ways.
+ *   <li>A cog or large cog placed on a cog or large cog goes where it meshes with it: a cog beside
+ *       a cog on the same axis; a cog and a large cog diagonally across their axis; two large cogs
+ *       at right angles, a step apart along each one's axis. Which of the places it could go is
+ *       the one on the side of the gear the player points at. Placed on a gear's axle, it goes on
+ *       that axle.
+ *   <li>A {@link KineticBlock#wide() wide} block needs the eight blocks round it across its axis
+ *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes. And nothing
+ *       else can be built into them while it stands.
+ * </ul>
+ *
+ * <p>Runs when a player places any block, before it's placed. {@link #decide} holds the rules, for
+ * tests.
+ */
+public final class KineticPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
+    /** Messages a player gets when a block can't go where they put it, in infinite.lang. */
+    public static final String NO_ROOM = "infinite.placement.noRoom";
+    public static final String IN_THE_WAY = "infinite.placement.inTheWay";
+    public static final String NO_MESH = "infinite.placement.noMesh";
+
+    /** How far from the middle of a gear's face, across its axis, its axle reaches. */
+    private static final double AXLE = 0.2;
+    /** Where a player's eyes are above their feet when their model doesn't say. */
+    private static final double EYE_HEIGHT = 1.6;
+
+    public KineticPlacement() {
+        super(PlaceBlockEvent.class);
+    }
+
+    @Override
+    public Query<EntityStore> getQuery() {
+        return PlayerRef.getComponentType();
+    }
+
+    @Override
+    public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                       @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull PlaceBlockEvent event) {
+        if (event.isCancelled()) {
+            return;
+        }
+        ItemStack item = event.getItemInHand();
+        String key = item == null ? null : item.getBlockKey();
+        BlockType held = key == null ? null : BlockType.getAssetMap().getAsset(key);
+        Vector3i target = event.getTargetBlock();
+        if (held == null || target == null) {
+            return;
+        }
+        Vector3d eye = null;
+        Vector3d look = null;
+        TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
+        HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
+        if (transform != null && head != null) {
+            ModelComponent modelComponent = chunk.getComponent(index, ModelComponent.getComponentType());
+            Model model = modelComponent == null ? null : modelComponent.getModel();
+            eye = new Vector3d(transform.getPosition());
+            eye.y += model == null ? EYE_HEIGHT : model.getEyeHeight();
+            look = new Vector3d(head.getDirection());
+        }
+        MovementStatesComponent movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
+        MovementStates states = movement == null ? null : movement.getMovementStates();
+        boolean crouching = states != null && states.crouching;
+
+        World world = store.getExternalData().getWorld();
+        Placement placement = decide(world, held, target, event.getRotation(), eye, look, crouching);
+        if (placement.refusal() != null || placement.target() != null) {
+            // The player's game may already show the block where they put it: send that spot again.
+            Blocks.resend(world, target.x, target.y, target.z);
+        }
+        if (placement.refusal() != null) {
+            event.setCancelled(true);
+            PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (player != null) {
+                player.sendMessage(Message.translation(placement.refusal()));
+            }
+            return;
+        }
+        if (placement.target() != null) {
+            event.setTargetBlock(placement.target());
+        }
+        if (placement.rotation() != null) {
+            event.setRotation(placement.rotation());
+        }
+    }
+
+    /**
+     * What placing a block should do.
+     *
+     * @param target where to place it instead; null to place it where the player put it
+     * @param rotation how to turn it instead; null to keep the game's
+     * @param refusal why it can't be placed (a translation key), or null if it can
+     */
+    public record Placement(@Nullable Vector3i target, @Nullable RotationTuple rotation, @Nullable String refusal) {
+        static Placement refuse(String why) {
+            return new Placement(null, null, why);
+        }
+    }
+
+    /**
+     * Where and how a block of type {@code held} goes when a player places it at {@code target},
+     * turned by {@code rotation} as the game chose.
+     *
+     * @param eye where the player's eyes are, or null if not known
+     * @param look which way the player looks, or null if not known
+     * @param crouching whether the player is crouching: no help, and a one-ended block faces away
+     */
+    @Nonnull
+    public static Placement decide(@Nonnull World world, @Nonnull BlockType held, @Nonnull Vector3i target,
+                                   @Nullable RotationTuple rotation, @Nullable Vector3d eye, @Nullable Vector3d look,
+                                   boolean crouching) {
+        KineticBlock block = KineticBlock.of(held);
+        Vector3i at = target;
+        Direction front = null; // the game's
+        if (block != null) {
+            switch (block.shape()) {
+                case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
+                case COG, LARGE_COG -> {
+                    if (!crouching && eye != null && look != null) {
+                        Spot spot = gearSpot(world, block.shape(), target, eye, look);
+                        if (spot != null) {
+                            at = spot.at();
+                            front = spot.front();
+                        }
+                    }
+                }
+                default -> {}
+            }
+        }
+        if (!at.equals(target) && !isClear(Blocks.type(world, at.x, at.y, at.z))) {
+            return Placement.refuse(NO_MESH);
+        }
+        Direction axisFront = front;
+        if (axisFront == null && rotation != null) {
+            axisFront = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
+        }
+        String refusal = room(world, block, at, axisFront);
+        if (refusal != null) {
+            return Placement.refuse(refusal);
+        }
+        return new Placement(at.equals(target) ? null : at, front == null ? null : RotationTuple.get(Blocks.rotationFacing(front)), null);
+    }
+
+    /**
+     * Which way a block that connects at one end faces: toward the one block beside it that
+     * connects toward it (a face block's front, a back block's back), unless the player crouches;
+     * else toward the player, or away from them crouching. Null to keep the game's.
+     */
+    @Nullable
+    private static Direction facing(World world, KineticShape shape, Vector3i at, @Nullable Vector3d look, boolean crouching) {
+        if (!crouching) {
+            Direction toward = null;
+            int found = 0;
+            for (Direction d : Direction.ALL) {
+                int x = at.x + d.dx;
+                int y = at.y + d.dy;
+                int z = at.z + d.dz;
+                KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+                Direction otherFront = other == null ? null : frontOf(world, x, y, z);
+                if (otherFront != null && KineticNetworks.connectsThrough(other.shape(), otherFront, d.opposite())) {
+                    toward = d;
+                    found++;
+                }
+            }
+            if (found == 1) {
+                return shape == KineticShape.BACK ? toward.opposite() : toward;
+            }
+        }
+        if (look == null) {
+            return null;
+        }
+        Direction looking = nearest(look.x, look.y, look.z);
+        return crouching ? looking : looking.opposite();
+    }
+
+    /** Where a gear goes to mesh with the gear the player put it on, and its front. */
+    private record Spot(Vector3i at, Direction front) {}
+
+    /**
+     * Where a cog or large cog placed on a gear meshes with it, on the side of it the player points
+     * at; null if the player didn't put it on a gear (or put it on its axle, which goes as it comes,
+     * on that axle).
+     */
+    @Nullable
+    private static Spot gearSpot(World world, KineticShape held, Vector3i target, Vector3d eye, Vector3d look) {
+        Clicked clicked = clicked(world, target, eye, look);
+        if (clicked == null) {
+            return null;
+        }
+        KineticBlock gear = KineticBlock.of(Blocks.type(world, clicked.x(), clicked.y(), clicked.z()));
+        Direction gearFront = gear == null ? null : frontOf(world, clicked.x(), clicked.y(), clicked.z());
+        if (gearFront == null || !gear.shape().isGear()) {
+            return null;
+        }
+        int axis = gearFront.axis();
+        Direction normal = clicked.normal();
+        boolean onFace = normal.axis() == axis;
+        double[] hit = hit(clicked, onFace, eye, look);
+        int u = (axis + 1) % 3;
+        int v = (axis + 2) % 3;
+        Direction along = positive(axis);
+        if (onFace && Math.abs(hit[u]) < AXLE && Math.abs(hit[v]) < AXLE) {
+            return new Spot(target, along); // on its axle
+        }
+        boolean largeHeld = held == KineticShape.LARGE_COG;
+        boolean largeClicked = gear.shape() == KineticShape.LARGE_COG;
+        int[] step = new int[3];
+        Direction front = along;
+        if (!largeHeld && !largeClicked) {
+            // Beside it, on the same axis: the side clicked, or on its face the side pointed at.
+            Direction side = onFace ? strongest(hit, u, v) : normal;
+            step[side.axis()] = side.sign();
+        } else if (largeHeld != largeClicked) {
+            // Diagonally across the axis: toward the side clicked, and the half of it pointed at.
+            step[u] = !onFace && normal.axis() == u ? normal.sign() : sign(hit[u]);
+            step[v] = !onFace && normal.axis() == v ? normal.sign() : sign(hit[v]);
+        } else {
+            // Two large cogs at right angles: a step across the clicked one's axis, toward the side
+            // pointed at, and a step along it, toward the player; the new one's axis is the step
+            // across.
+            Direction across = onFace ? strongest(hit, u, v) : normal;
+            int side = onFace ? normal.sign() : sign(eye.get(axis) - (coordinate(clicked, axis) + 0.5));
+            step[across.axis()] = across.sign();
+            step[axis] = side;
+            front = positive(across.axis());
+        }
+        return new Spot(new Vector3i(clicked.x() + step[0], clicked.y() + step[1], clicked.z() + step[2]), front);
+    }
+
+    /** The block a player clicked to place a block at {@code target}, and the face of it toward the target. */
+    private record Clicked(int x, int y, int z, Direction normal) {}
+
+    /**
+     * The block the player clicked: of the blocks beside the target, the first their line of sight
+     * passes into. Null if it passes into none of them.
+     */
+    @Nullable
+    private static Clicked clicked(World world, Vector3i target, Vector3d eye, Vector3d look) {
+        Clicked best = null;
+        double nearest = Double.MAX_VALUE;
+        for (Direction d : Direction.ALL) {
+            int x = target.x + d.dx;
+            int y = target.y + d.dy;
+            int z = target.z + d.dz;
+            BlockType type = Blocks.type(world, x, y, z);
+            if (type == null || isClear(type)) {
+                continue;
+            }
+            double t = entry(eye, look, x, y, z);
+            if (t >= 0 && t < nearest) {
+                nearest = t;
+                best = new Clicked(x, y, z, d.opposite());
+            }
+        }
+        return best;
+    }
+
+    /**
+     * How far along the line of sight it enters the block at x, y, z, in multiples of {@code look};
+     * 0 if the eye is inside it, and -1 if the line misses it.
+     */
+    private static double entry(Vector3d eye, Vector3d look, int x, int y, int z) {
+        double near = 0;
+        double far = Double.MAX_VALUE;
+        int[] min = {x, y, z};
+        for (int i = 0; i < 3; i++) {
+            double o = eye.get(i);
+            double d = look.get(i);
+            if (Math.abs(d) < 1.0e-9) {
+                if (o < min[i] || o > min[i] + 1) {
+                    return -1;
+                }
+                continue;
+            }
+            double t1 = (min[i] - o) / d;
+            double t2 = (min[i] + 1 - o) / d;
+            near = Math.max(near, Math.min(t1, t2));
+            far = Math.min(far, Math.max(t1, t2));
+            if (near > far) {
+                return -1;
+            }
+        }
+        return near;
+    }
+
+    /**
+     * Where the line of sight meets the clicked gear, from its middle, each way between -0.5 and
+     * 0.5: for a click on the gear's face, on the plane through its middle, where its disc is; for
+     * a click on its side, on that side.
+     */
+    private static double[] hit(Clicked clicked, boolean onFace, Vector3d eye, Vector3d look) {
+        double[] hit = new double[3];
+        int across = clicked.normal().axis();
+        double d = look.get(across);
+        if (Math.abs(d) < 1.0e-9) {
+            return hit;
+        }
+        double plane = coordinate(clicked, across) + 0.5 + (onFace ? 0 : 0.5 * clicked.normal().sign());
+        double t = (plane - eye.get(across)) / d;
+        for (int i = 0; i < 3; i++) {
+            double at = eye.get(i) + t * look.get(i) - (coordinate(clicked, i) + 0.5);
+            hit[i] = Math.max(-0.5, Math.min(0.5, at));
+        }
+        return hit;
+    }
+
+    private static int coordinate(Clicked clicked, int axis) {
+        return switch (axis) {
+            case 0 -> clicked.x();
+            case 1 -> clicked.y();
+            default -> clicked.z();
+        };
+    }
+
+    /**
+     * Whether there's room for a block here: if it's wide, the eight blocks round it across its
+     * axis are clear, cogs and shafts aside at the corners; and it isn't inside the wheel of a
+     * wide block beside it, unless it's a cog or shaft at one of that block's corners. Null if
+     * there is, else why not.
+     */
+    @Nullable
+    private static String room(World world, @Nullable KineticBlock block, Vector3i at, @Nullable Direction front) {
+        if (block != null && block.wide() && front != null) {
+            int axis = front.axis();
+            for (int[] d : ring(axis)) {
+                BlockType type = Blocks.type(world, at.x + d[0], at.y + d[1], at.z + d[2]);
+                if (isClear(type)) {
+                    continue;
+                }
+                boolean corner = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 2;
+                if (corner && isSmallPart(KineticBlock.of(type))) {
+                    continue;
+                }
+                return NO_ROOM;
+            }
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    int steps = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+                    if (steps == 0 || steps == 3) {
+                        continue;
+                    }
+                    int x = at.x + dx;
+                    int y = at.y + dy;
+                    int z = at.z + dz;
+                    KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+                    if (other == null || !other.wide()) {
+                        continue;
+                    }
+                    Direction otherFront = frontOf(world, x, y, z);
+                    if (otherFront == null || new int[] {dx, dy, dz}[otherFront.axis()] != 0) {
+                        continue; // not across its axis: clear of its wheel
+                    }
+                    if (steps == 2 && isSmallPart(block)) {
+                        continue; // a cog or shaft at its corner
+                    }
+                    return IN_THE_WAY;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The eight blocks round a block across this axis: four beside it, four at its corners. */
+    private static int[][] ring(int axis) {
+        int[][] out = new int[8][];
+        int n = 0;
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                if (a == 0 && b == 0) {
+                    continue;
+                }
+                int[] d = new int[3];
+                d[(axis + 1) % 3] = a;
+                d[(axis + 2) % 3] = b;
+                out[n++] = d;
+            }
+        }
+        return out;
+    }
+
+    /** Whether a block is thin enough to stand at a wide block's corner: a cog or a shaft, with no gauge. */
+    private static boolean isSmallPart(@Nullable KineticBlock block) {
+        return block != null && !block.wide() && block.gauge() == KineticBlock.Gauge.NONE
+            && (block.shape() == KineticShape.COG || block.shape() == KineticShape.SHAFT);
+    }
+
+    /** Whether a block leaves its space clear: air (with or without fluid in it). */
+    private static boolean isClear(@Nullable BlockType type) {
+        return type != null && (type.getMaterial() == BlockMaterial.Empty || type.getId().equals(BlockType.EMPTY_KEY));
+    }
+
+    @Nullable
+    private static Direction frontOf(World world, int x, int y, int z) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
+    }
+
+    private static Direction positive(int axis) {
+        return Direction.of(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0);
+    }
+
+    /** The way along {@code u} or {@code v} that a point leans furthest. */
+    private static Direction strongest(double[] hit, int u, int v) {
+        int axis = Math.abs(hit[u]) >= Math.abs(hit[v]) ? u : v;
+        int s = sign(hit[axis]);
+        return Direction.of(axis == 0 ? s : 0, axis == 1 ? s : 0, axis == 2 ? s : 0);
+    }
+
+    /** The face a direction points most nearly toward. */
+    static Direction nearest(double x, double y, double z) {
+        double ax = Math.abs(x);
+        double ay = Math.abs(y);
+        double az = Math.abs(z);
+        if (ax >= ay && ax >= az) {
+            return x >= 0 ? Direction.EAST : Direction.WEST;
+        }
+        if (ay >= az) {
+            return y >= 0 ? Direction.UP : Direction.DOWN;
+        }
+        return z >= 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    private static int sign(double value) {
+        return value < 0 ? -1 : 1;
+    }
+}

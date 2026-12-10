@@ -69,7 +69,8 @@
       "Components": {
         "InfiniteKinetic": {
           "Shape": "Large_Cog",
-          "Teeth": 16
+          "Teeth": 16,
+          "Wide": true
         }
       }
     },

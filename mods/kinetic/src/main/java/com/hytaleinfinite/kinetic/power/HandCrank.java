@@ -26,6 +26,8 @@ public final class HandCrank implements Component<ChunkStore>, BlockConfigSync.C
     /** When it was last turned (System.nanoTime), while it's turning; not saved. */
     long turnedAt;
     boolean turning;
+    /** How often it has been turned while held, on average (nanoseconds); 0 until known. Not saved. */
+    long interval;
 
     public HandCrank() {}
 

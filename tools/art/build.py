@@ -37,10 +37,16 @@ CIRCUITRY = ROOT / "mods/circuitry/src/main/resources"
 
 CORNERS = ((-1, -1), (1, -1), (-1, 1), (1, 1))
 
-# Gauges read in GAUGE_LEVELS steps over a 270-degree sweep, on the log scale of
-# KineticAnimation.gaugeLevel: two steps for each doubling from 8 RPM, 256 at the top.
-GAUGE_LEVELS = 12
+# A gauge's dial has DIAL_TICKS ticks over a 270-degree sweep, on the log scale of
+# KineticAnimation.gaugeLevel: two for each doubling from 8 RPM, 256 at the top. Its needle moves in
+# GAUGE_LEVELS steps (KineticAnimation.GAUGE_LEVELS), four to a tick, a step a tick of the server,
+# so it swings rather than jumps; and each step is a stretch of GAUGE_TURNS turns of the rotor in the
+# gauge's animation (KineticAnimation.GAUGE_TURNS).
+DIAL_TICKS = 12
+GAUGE_LEVELS = 48
+GAUGE_TURNS = 4
 GAUGE_SWEEP = 270.0
+GAUGE_ANIMATION = "Blocks/Infinite/Gauge/Spin.blockyanim"
 
 
 # --- painters: plumbing ----------------------------------------------------------------------
@@ -453,7 +459,7 @@ def coil_wall(face, w, h, where, seed, frame, y0, y1, slots=4):
 
 
 @spatial
-def dial_face(face, w, h, where, seed, frame, radius, levels=GAUGE_LEVELS, danger=10):
+def dial_face(face, w, h, where, seed, frame, radius, levels=DIAL_TICKS, danger=10):
     """A pressure gauge's ivory face: a tick for every reading (longer every other one, red at the
     top of the scale), shadowed under the bezel on its upper left and lit on its lower right, a
     gleam on its glass. No numbers."""
@@ -958,13 +964,10 @@ def spin_states(animation: str) -> dict:
     return {"Reverse": {"CustomModelAnimation": animation.replace(".blockyanim", "_Reverse.blockyanim")}}
 
 
-def gauge_states() -> dict:
-    """A gauged block's states: one per reading, each way it can turn."""
-    states = spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")
-    for k in range(GAUGE_LEVELS + 1):
-        states[f"Gauge_{k}"] = {"CustomModelAnimation": f"Blocks/Infinite/Gauge/Spin_{k}.blockyanim"}
-        states[f"Reverse_Gauge_{k}"] = {"CustomModelAnimation": f"Blocks/Infinite/Gauge/Spin_Reverse_{k}.blockyanim"}
-    return states
+def gauge_item_states(b: dict) -> None:
+    """A gauge plays the gauges' shared animation, and its Reverse state that animation backwards."""
+    b["CustomModelAnimation"] = GAUGE_ANIMATION
+    b["State"] = {"Definitions": spin_states(GAUGE_ANIMATION)}
 
 
 # --- the API ---------------------------------------------------------------------------------
@@ -993,9 +996,12 @@ def build_api():
     print("API")
     write_json(API / "Common/Blocks/Infinite/Rotor_Spin.blockyanim", anim.spin(False))
     write_json(API / "Common/Blocks/Infinite/Rotor_Spin_Reverse.blockyanim", anim.spin(True))
-    for k in range(GAUGE_LEVELS + 1):
-        write_json(API / f"Common/Blocks/Infinite/Gauge/Spin_{k}.blockyanim", anim.gauge_spin(k, GAUGE_LEVELS, GAUGE_SWEEP))
-        write_json(API / f"Common/Blocks/Infinite/Gauge/Spin_Reverse_{k}.blockyanim", anim.gauge_spin(k, GAUGE_LEVELS, GAUGE_SWEEP, reverse=True))
+    gauges = API / "Common" / GAUGE_ANIMATION
+    for old in gauges.parent.glob("Spin_*.blockyanim"):
+        if old.name != "Spin_Reverse.blockyanim":
+            old.unlink()  # one animation for each reading, before the needle moved in steps
+    write_json(gauges, anim.gauge(GAUGE_LEVELS, GAUGE_SWEEP, GAUGE_TURNS))
+    write_json(gauges.with_name("Spin_Reverse.blockyanim"), anim.gauge(GAUGE_LEVELS, GAUGE_SWEEP, GAUGE_TURNS, reverse=True))
 
     icons = API / "Common/Icons/ItemCategories"
     save_png(glyph.infinity(), icons / "Infinite.png")
@@ -1431,7 +1437,7 @@ def water_wheel_model() -> Model:
 
 
 @spatial
-def stress_dial_face(face, w, h, where, seed, frame, radius, levels=GAUGE_LEVELS):
+def stress_dial_face(face, w, h, where, seed, frame, radius, levels=DIAL_TICKS):
     """A stress gauge's ivory face: a band round its scale, emerald for a light load, amber past
     half its capacity and red past three quarters, with a dark tick for every other reading. Shaded
     and lit as dial_face. No numbers."""
@@ -1464,7 +1470,7 @@ def build_kinetic():
     # The needles at three readings, as the gauge's animations hold them, while the shaft turns.
     gauge_poses = [
         dict(pose, **{needle: quat("z", -GAUGE_SWEEP * level / GAUGE_LEVELS) for needle in anim.NEEDLES})
-        for pose, level in zip(ROTOR_POSES, (4, 8, 12))
+        for pose, level in zip(ROTOR_POSES, (16, 32, 48))
     ]
     # The collars turn with the shaft: they are clamped to it, and its corners would cut through
     # them if they stood still.
@@ -1507,7 +1513,8 @@ def build_kinetic():
 
     def gauge_item(b):
         b["ParticleColor"] = "#b21e1e"
-        b["State"] = {"Definitions": gauge_states()}
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Gauge"] = "Speed"
+        gauge_item_states(b)
 
     edit_item(KINETIC, "Kinetic_Speed_Gauge", gauge_item)
 
@@ -1515,7 +1522,8 @@ def build_kinetic():
 
     def stress_gauge_item(b):
         b["ParticleColor"] = "#123d8f"
-        b["State"] = {"Definitions": gauge_states()}
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Gauge"] = "Stress"
+        gauge_item_states(b)
 
     edit_item(KINETIC, "Kinetic_Stress_Gauge", stress_gauge_item)
 
@@ -1525,6 +1533,7 @@ def build_kinetic():
     def large_item(b):
         b["ParticleColor"] = "#d4af37"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Teeth"] = LARGE_TEETH
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Large_Cogwheel", large_item)
@@ -1553,6 +1562,7 @@ def build_kinetic():
 
     def wheel_item(b):
         b["ParticleColor"] = "#b21e1e"
+        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
         b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
 
     edit_item(KINETIC, "Kinetic_Water_Wheel", wheel_item)

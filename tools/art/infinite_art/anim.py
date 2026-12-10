@@ -54,24 +54,43 @@ def spin(reverse: bool = False, node: str = ROTOR, frames: int = FRAMES) -> dict
 
 
 NEEDLES = ("Needle", "Needle_Back")
+# Keys a sixth of a turn apart in a gauge's animation: still well under half a turn, so the rotor
+# can only go one way round, and the file stays small for all its stretches.
+GAUGE_KEYS_PER_TURN = 6
 
 
-def gauge_spin(level: int, levels: int, sweep: float, reverse: bool = False, needles=NEEDLES) -> dict:
-    """spin(), with each gauge needle held `level` steps of `levels` round its sweep, clockwise from
-    where the model points it.
+def gauge(levels: int, sweep: float, turns: int, reverse: bool = False, needles=NEEDLES, frames: int = FRAMES) -> dict:
+    """The animation every gauge plays: for each reading from 0 to `levels`, a stretch of `turns`
+    turns of the rotor about its +Y (backwards if `reverse`), one stretch after the other, with each
+    needle held `reading` steps of `levels` round its `sweep`, clockwise from where the model points
+    it, all through its stretch.
 
-    A block plays one animation at a time, and its rotor needs that clock; so each reading of the
-    gauge is an animation of its own, picked by the block's state. A second dial, on the back of a
-    block, has its needle under Needle_Back, turned with its dial so it too reads clockwise.
+    A block plays one animation, and its rotor needs that clock; so the game is sent a frame in the
+    stretch of the reading the gauge shows, as far into it as the rotor's angle says, and the needle
+    moves by being sent into another stretch (KineticAnimation.frame). A second dial, on the back of
+    a block, has its needle under Needle_Back, turned with its dial so it too reads clockwise.
     """
-    animation = spin(reverse)
-    q = quat("z", -sweep * level / levels)
-    key = {"x": q[0], "y": q[1], "z": q[2], "w": q[3]}
-    for needle in needles:
-        animation["nodeAnimations"][needle] = _track(
-            orientation=[{"time": t, "delta": key, "interpolationType": "linear"} for t in (0, FRAMES // 2)]
-        )
-    return animation
+    span = turns * frames
+    keys = turns * GAUGE_KEYS_PER_TURN
+    sign = -1 if reverse else 1
+    rotor, needle = [], []
+    for level in range(levels + 1):
+        start = level * span
+        for i in range(keys):
+            q = quat("y", sign * 360.0 * turns * i / keys)
+            rotor.append({"time": start + i * span // keys, "delta": {"x": q[0], "y": q[1], "z": q[2], "w": q[3]}, "interpolationType": "linear"})
+        q = quat("z", -sweep * level / levels)
+        held = {"x": q[0], "y": q[1], "z": q[2], "w": q[3]}
+        needle += [{"time": t, "delta": held, "interpolationType": "linear"} for t in (start, start + span - 1)]
+    tracks = {ROTOR: _track(orientation=rotor)}
+    for name in needles:
+        tracks[name] = _track(orientation=[dict(key) for key in needle])
+    return {
+        "formatVersion": 1,
+        "duration": (levels + 1) * span,
+        "holdLastKeyframe": False,
+        "nodeAnimations": tracks,
+    }
 
 
 def visibility(shown: dict[str, bool], frames: int = FRAMES) -> dict:

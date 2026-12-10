@@ -44,12 +44,17 @@ public final class KineticBlock implements Component<ChunkStore> {
         .documentation("Teeth on the block's gear, if it has one: neighbours are turned half a tooth apart so they mesh.")
         .add()
         .append(new KeyedCodec<>("Gauge", Codec.STRING), KineticBlock::setGauge, b -> pretty(b.gauge))
-        .documentation("What a block with gauge states (Gauge_0 to Gauge_12) shows: Speed (its own) or Stress (its network's load against what its sources can carry).")
+        .documentation("What the block's gauge shows, if it has one: None (the default), Speed (its own) or Stress (its network's load against what its sources can carry). A gauge plays the shared gauge animations, whose needle the API moves.")
+        .add()
+        .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (b, v) -> b.wide = v, b -> b.wide)
+        .documentation("Whether the block's model reaches into the eight blocks round it across its axis, as a large cogwheel's or a water wheel's does. Players can place it only where those are clear, cogs and shafts aside at the corners, and can't build into them while it stands.")
         .add()
         .build();
 
     /** What a gauge shows. */
     public enum Gauge {
+        /** Nothing: the block has no gauge. */
+        NONE,
         /** The block's own speed, either way. */
         SPEED,
         /** How much of its network's capacity its machines use; full when it's overstressed. */
@@ -63,7 +68,8 @@ public final class KineticBlock implements Component<ChunkStore> {
     private float capacity;
     private float impact;
     private int teeth;
-    private Gauge gauge = Gauge.SPEED;
+    private Gauge gauge = Gauge.NONE;
+    private boolean wide;
 
     public KineticBlock() {}
 
@@ -74,6 +80,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         impact = other.impact;
         teeth = other.teeth;
         gauge = other.gauge;
+        wide = other.wide;
     }
 
     public static ComponentType<ChunkStore, KineticBlock> getComponentType() {
@@ -117,6 +124,11 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     public Gauge gauge() {
         return gauge;
+    }
+
+    /** Whether the block's model reaches into the eight blocks round it across its axis. */
+    public boolean wide() {
+        return wide;
     }
 
     private void setShape(String value) {

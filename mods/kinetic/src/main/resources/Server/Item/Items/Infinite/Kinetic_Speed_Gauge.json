@@ -56,7 +56,7 @@
         "Weight": 1
       }
     ],
-    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin.blockyanim",
     "CustomModelAnimationSpeed": 0,
     "Looping": true,
     "VariantRotation": "Pipe",
@@ -72,92 +72,15 @@
     "BlockEntity": {
       "Components": {
         "InfiniteKinetic": {
-          "Shape": "Shaft"
+          "Shape": "Shaft",
+          "Gauge": "Speed"
         }
       }
     },
     "State": {
       "Definitions": {
         "Reverse": {
-          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
-        },
-        "Gauge_0": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_0.blockyanim"
-        },
-        "Reverse_Gauge_0": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_0.blockyanim"
-        },
-        "Gauge_1": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_1.blockyanim"
-        },
-        "Reverse_Gauge_1": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_1.blockyanim"
-        },
-        "Gauge_2": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_2.blockyanim"
-        },
-        "Reverse_Gauge_2": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_2.blockyanim"
-        },
-        "Gauge_3": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_3.blockyanim"
-        },
-        "Reverse_Gauge_3": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_3.blockyanim"
-        },
-        "Gauge_4": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_4.blockyanim"
-        },
-        "Reverse_Gauge_4": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_4.blockyanim"
-        },
-        "Gauge_5": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_5.blockyanim"
-        },
-        "Reverse_Gauge_5": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_5.blockyanim"
-        },
-        "Gauge_6": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_6.blockyanim"
-        },
-        "Reverse_Gauge_6": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_6.blockyanim"
-        },
-        "Gauge_7": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_7.blockyanim"
-        },
-        "Reverse_Gauge_7": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_7.blockyanim"
-        },
-        "Gauge_8": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_8.blockyanim"
-        },
-        "Reverse_Gauge_8": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_8.blockyanim"
-        },
-        "Gauge_9": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_9.blockyanim"
-        },
-        "Reverse_Gauge_9": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_9.blockyanim"
-        },
-        "Gauge_10": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_10.blockyanim"
-        },
-        "Reverse_Gauge_10": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_10.blockyanim"
-        },
-        "Gauge_11": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_11.blockyanim"
-        },
-        "Reverse_Gauge_11": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_11.blockyanim"
-        },
-        "Gauge_12": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_12.blockyanim"
-        },
-        "Reverse_Gauge_12": {
-          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_12.blockyanim"
+          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim"
         }
       }
     }

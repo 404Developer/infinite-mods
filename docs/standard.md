@@ -38,7 +38,8 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
 | `Teeth` | count | Teeth on the block's gear, if it has one. Neighbouring gears are turned half a tooth apart so they look meshed. |
-| `Gauge` | `Speed` or `Stress` | What the block shows if it has gauge states (see Gauges). Default `Speed`. |
+| `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
+| `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
 
 The values always come from the block's type, not from the placed block. When an update changes
 them, blocks that are already placed change too. The one exception is a source's own speed, below.
@@ -67,7 +68,7 @@ The speed is saved with the block and kept to 256 RPM either way. The block's ty
 
 A block's axis is its model's +Y axis, turned the way the block was placed. Its front is the end
 of the axis that +Y points out of. Shafts usually use `"VariantRotation": "Pipe"` (three axes).
-Blocks with a front use `"UpDownNESW"` (six facings).
+Blocks with a front use `"DoublePipe"` (six facings, one for each way +Y can point).
 
 - **Shaft** connects at both ends of its axis.
 - **Cog** is a shaft with teeth. It also meshes with cogs beside it that share its axis, and
@@ -99,6 +100,30 @@ Two neighbours connect when both connect through the face they share.
 - Networks are solved again only when a part is placed, removed, loaded or unloaded, never on every
   tick, so big still networks cost nothing.
 
+### Placing blocks
+
+When a player places a block, the API decides where it goes and which way it faces. Crouching
+places it as it comes, with no help.
+
+- A **Face** or **Back** block turns to connect to the one block beside it that connects toward
+  it. If there's no such block, or more than one, it faces the player. Crouching, it faces away
+  from the player and ignores what's beside it.
+- A **Cog** or **Large_Cog** placed on a gear goes where it meshes with that gear, on the side the
+  player points at:
+  - a cog on a cog goes beside it, on the same axis;
+  - a cog on a large cog, or a large cog on a cog, goes to the corner diagonally across their
+    shared axis;
+  - a large cog on a large cog goes at right angles to it, a step across its axis and a step
+    along it toward the player.
+
+  Placed on a gear's axle, it goes on that axle. If something is in the spot where it would mesh,
+  it isn't placed.
+- A `Wide` block needs the eight blocks round it across its axis clear: air, water, or a plain cog
+  or shaft at the corners. While it stands, nothing else can be built into those blocks, except a
+  cog or shaft at a corner.
+
+The player is told why when a block can't go where they put it.
+
 Read a network from code on the world's thread:
 
 ```java
@@ -126,10 +151,12 @@ Turning blocks share one animation, so that every mod's parts spin in step:
    ```
 
 The API does the rest. It sets each block's animation speed from its RPM and switches to the
-`Reverse` state when the block turns backwards. All parts follow one clock, so connected parts stay
-lined up: whenever a network changes, every block in it is sent its angle at the same moment, and
-again a moment later, so a part added to a turning network meets the others. `Rotor_Spin` is one
-counterclockwise turn of `Rotor` about +Y every 60 frames.
+`Reverse` state when the block turns backwards. Every network keeps a count of the turns it has
+made, and each of its blocks turns in proportion to it, so connected parts stay lined up. When a
+network changes, the new one carries on from where the old one stood: a part that stops stays
+where it stopped, and starts again from there. Whenever a network changes, every block in it is
+sent its angle at the same moment, and again a moment later, so a part added to a turning network
+meets the others. `Rotor_Spin` is one counterclockwise turn of `Rotor` about +Y every 60 frames.
 
 Gears rest half a tooth round on every other block across their axis, by the parity of the block's
 two coordinates across it, so that neighbours interlock as they turn. The standard cogwheel has 8
@@ -147,21 +174,30 @@ A block can show its speed, or its network's load, on a gauge read the same way 
    seen from the front of the dial (+Z in the node's frame). The scale sweeps 270 degrees clockwise
    from there. A second dial, on the back of the block, has its needle under `Needle_Back`, in a
    node turned to face the other way, so it too reads clockwise.
-2. In the block type, add a state for each reading, using the shared animations, which turn `Rotor`
-   as `Rotor_Spin` does and hold `Needle` and `Needle_Back` at the reading:
+2. In the block type, use the shared gauge animation and its reverse, and say what the gauge
+   shows:
    ```json
-   "Gauge_0": { "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_0.blockyanim" },
-   "Reverse_Gauge_0": { "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse_0.blockyanim" },
+   "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin.blockyanim",
+   "CustomModelAnimationSpeed": 0,
+   "Looping": true,
+   "State": { "Definitions": { "Reverse": {
+     "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim"
+   } } },
+   "BlockEntity": { "Components": { "InfiniteKinetic": { "Shape": "Shaft", "Gauge": "Speed" } } }
    ```
-   and so on up to `Gauge_12` and `Reverse_Gauge_12`, in place of the `Reverse` state.
 
-The API switches the block to the state for its reading whenever it changes. A speed gauge's
-readings go up evenly to 2 at 8 RPM, then by 2 for each doubling: 16 RPM reads 4, 64 RPM reads 8,
-and 256 RPM, the top of the scale, reads 12. `KineticAnimation.gaugeLevel(speed)` gives the reading
-for a speed.
+A gauge reads from 0 to 48 over its 270-degree sweep. The shared animation has a stretch of four
+turns of `Rotor` for each reading, with the needles held at that reading through it. The API plays
+the stretch for the reading the needle shows, and moves the needle a step each tick toward the
+gauge's reading (two at a time while it's far off), so it swings across the whole dial in about a
+second. Dials are painted with 12 ticks, one for every four readings.
 
-With `"Gauge": "Stress"` the block shows its network's load instead: a step for each twelfth of
-its capacity in use, rounded up so any load shows, 12 when it's overstressed, and 0 when nothing
+A speed gauge's readings go up evenly to 8 at 8 RPM, then by 8 for each doubling: 16 RPM reads 16,
+64 RPM reads 32, and 256 RPM, the top of the scale, reads 48. `KineticAnimation.gaugeLevel(speed)`
+gives the reading for a speed.
+
+With `"Gauge": "Stress"` the block shows its network's load instead: a step for each 48th of its
+capacity in use, rounded up so any load shows, 48 when it's overstressed, and 0 when nothing
 drives it. `KineticAnimation.stressLevel(network)` gives the reading.
 
 ## Energy

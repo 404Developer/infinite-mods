@@ -25,7 +25,8 @@ All three are at 0.1, the first playable slice, with 0.2 under way:
   sources give) or too fast (a gear would pass 256 RPM). Gauges read a shaft's speed or its
   network's load. The creative motor opens a screen to set its speed; a hand crank turns while you
   hold Use on it; a water wheel turns with the water flowing past it. A dynamo driven by a shaft
-  turns rotation into energy and hands it to the blocks it touches.
+  turns rotation into energy and hands it to the blocks it touches. Placing a gear on a gear puts
+  it where they mesh, and motors, cranks and dynamos turn to face what they connect to.
 - **Battery** (Circuitry). Stores energy from any generator.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress or
   stored energy.

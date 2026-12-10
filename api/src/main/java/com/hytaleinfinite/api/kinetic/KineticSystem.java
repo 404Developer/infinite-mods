@@ -33,11 +33,11 @@ public final class KineticSystem extends RefSystem<ChunkStore> {
         Vector3i pos = position(ref, commandBuffer);
         if (pos != null) {
             KineticNetworks networks = KineticNetworks.of(world(commandBuffer));
-            // A new block entity shows nothing yet. Forget what was shown at its place, so its solve
-            // sends it everything, even when it replaced an identical block within this tick (a
-            // builder's paste) and so finds its network just as it was.
-            networks.forget(pos.x, pos.y, pos.z);
-            networks.markDirty(pos.x, pos.y, pos.z);
+            // A new block entity shows nothing yet: its solve must send it everything, even when it
+            // replaced an identical block within this tick (a builder's paste, or a section waking)
+            // and so finds its network just as it was. What its place showed is kept, so the
+            // network carries on from the angle it stood at.
+            networks.markFresh(pos.x, pos.y, pos.z);
         }
     }
 

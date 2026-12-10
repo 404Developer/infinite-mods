@@ -122,6 +122,17 @@ public final class Blocks {
             world.getChunkStore(), section, x, y, z, blockId, type, rotationFacing(facing), FillerBlockUtil.NO_FILLER, 0);
     }
 
+    /**
+     * Sends the block to players again as it is: for one whose game shows something else there, as
+     * after a placement the server moved or refused.
+     */
+    public static void resend(@Nonnull World world, int x, int y, int z) {
+        BlockSection section = section(world, x, y, z);
+        if (section != null) {
+            section.invalidateBlock(x, y, z);
+        }
+    }
+
     /** The block's current state, or {@link #DEFAULT_STATE}. */
     @Nonnull
     public static String state(@Nonnull World world, int x, int y, int z) {

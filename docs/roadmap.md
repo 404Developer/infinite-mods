@@ -18,6 +18,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Energy storage, lookup and pushing
 - [x] Probe, inspector lines, `/infinite` commands, the Infinite creative tab
 - [x] Sources with a speed of their own, large cogs and gearboxes, a 256 RPM limit, stress gauges
+- [x] Placement help: one-ended blocks face what they connect to, gears go where they mesh, wide
+  blocks keep their room; parts stop where they stopped; gauge needles swing
 - [x] Reading fluids and the way they flow
 - [ ] Item transfer standard
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with

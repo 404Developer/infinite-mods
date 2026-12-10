@@ -14,8 +14,13 @@ import javax.annotation.Nonnull;
  * moment longer; once they let go, it stops. Turning one while crouching turns it the other way.
  */
 public final class HandCranks {
-    /** How long a crank keeps turning after a turn: a little longer than Use takes to repeat. */
+    /**
+     * How long a crank keeps turning after a turn, at most: until it knows how often Use repeats,
+     * and when that's slow.
+     */
     static final long GRACE_NANOS = 600_000_000L;
+    /** How long a crank keeps turning after a turn, at least, so a late repeat doesn't stop it. */
+    static final long MIN_GRACE_NANOS = 350_000_000L;
 
     private static ComponentType<ChunkStore, HandCrank> type;
 
@@ -35,9 +40,27 @@ public final class HandCranks {
         if (crank == null) {
             return false;
         }
-        crank.turnedAt = System.nanoTime();
+        long now = System.nanoTime();
+        long gap = now - crank.turnedAt;
+        if (crank.turning && gap > 0 && gap <= GRACE_NANOS) {
+            // Use repeating while held: learn how often, so it stops soon after it's let go.
+            crank.interval = crank.interval == 0 ? gap : (3 * crank.interval + gap) / 4;
+        }
+        crank.turnedAt = now;
         crank.turning = true;
         return KineticSource.set(world, x, y, z, back ? crank.speed() : -crank.speed());
+    }
+
+    /**
+     * How long the crank keeps turning after its last turn: twice the time Use takes to repeat on
+     * it, which a repeat a little late still beats, between {@link #MIN_GRACE_NANOS} and
+     * {@link #GRACE_NANOS}.
+     */
+    static long grace(@Nonnull HandCrank crank) {
+        if (crank.interval == 0) {
+            return GRACE_NANOS;
+        }
+        return Math.max(MIN_GRACE_NANOS, Math.min(GRACE_NANOS, 2 * crank.interval));
     }
 
     /** Stops the cranks no one has turned for a moment. */
@@ -52,7 +75,7 @@ public final class HandCranks {
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
             HandCrank crank = BlockEntities.get(type, world, x, y, z);
-            if (crank == null || (crank.turning && now - crank.turnedAt <= GRACE_NANOS)) {
+            if (crank == null || (crank.turning && now - crank.turnedAt <= grace(crank))) {
                 continue;
             }
             crank.turning = false;

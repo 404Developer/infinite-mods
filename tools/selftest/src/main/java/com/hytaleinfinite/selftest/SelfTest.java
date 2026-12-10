@@ -3,6 +3,8 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.HytaleServer;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -13,6 +15,7 @@ import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -22,6 +25,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.TreeMap;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 /**
  * Builds small machines far from spawn and checks what the Infinite mods make of them, tick by
@@ -39,6 +44,8 @@ final class SelfTest {
     private static final int TZ = OZ + 16;
     private static final int CZ = OZ + 20;
     private static final int WZ = OZ + 23;
+    // Row P: blocks to place by hand, for the placement rules.
+    private static final int PZ = OZ + 28;
 
     private final World world;
     private final HytaleLogger logger;
@@ -47,11 +54,14 @@ final class SelfTest {
     private int passes;
     private int tick = -1;
     private long solvesBefore;
+    private long solvesAtBuild;
     private long sendsBefore;
     private long sendsAfterJoin;
     private long solvesAfterJoin;
     private int wakes;
     private long chargedTo;
+    private KineticNetworks.Node crankTurning;
+    private KineticNetworks.Node crankStopped;
 
     SelfTest(World world, HytaleLogger logger) {
         this.world = world;
@@ -79,9 +89,18 @@ final class SelfTest {
         if (tick < 0) {
             return;
         }
-        wake();
+        boolean woke = wake();
         Runnable step = steps.remove(tick);
         tick++;
+        if (step != null && woke) {
+            // Waking the section adds its blocks again, and their networks are solved anew next
+            // tick: check them then.
+            steps.merge(tick, step, (later, postponed) -> () -> {
+                postponed.run();
+                later.run();
+            });
+            return;
+        }
         if (step != null) {
             try {
                 step.run();
@@ -95,8 +114,9 @@ final class SelfTest {
     private void schedule() {
         steps.put(0, this::build);
         steps.put(2, this::describe);
+        steps.put(4, this::checkNeedleRising);
         steps.put(10, () -> {
-            long walks = KineticNetworks.of(world).solveCount();
+            long walks = KineticNetworks.of(world).solveCount() - solvesAtBuild;
             expect(walks == 3, "three new networks are each walked once, with no churn from state changes (" + walks + " walks)");
         });
         steps.put(20, this::checkRunning);
@@ -118,12 +138,14 @@ final class SelfTest {
         steps.put(133, this::checkUnderSpeed);
         steps.put(136, this::checkOldMotor);
         steps.put(140, this::checkStream);
+        steps.put(150, this::checkNeedleArrived);
         steps.put(170, this::checkWaterfall);
         steps.put(175, this::checkCrankStopped);
         steps.put(176, () -> turnCrank(true));
         steps.put(179, this::checkCrankedBack);
         steps.put(185, this::replaceInPlace);
         steps.put(188, this::checkReplaced);
+        steps.put(190, this::checkPlacement);
         steps.put(200, this::checkStillWater);
         steps.put(201, this::finish);
     }
@@ -133,10 +155,10 @@ final class SelfTest {
      * A headless server has no players, so the test keeps its own section awake each tick, as a
      * player standing beside the machines would.
      */
-    private void wake() {
+    private boolean wake() {
         var ref = Blocks.sectionRef(world, OX, OY, OZ);
         if (ref == null || !ref.isValid()) {
-            return;
+            return false;
         }
         var store = world.getChunkStore().getStore();
         var nonTicking = ChunkStore.REGISTRY.getNonTickingComponentType();
@@ -145,17 +167,20 @@ final class SelfTest {
             if (wakes++ < 3) {
                 log("woke the test section at tick " + tick);
             }
+            return true;
         }
+        return false;
     }
 
     // --- the machines -------------------------------------------------------------------------
 
     private void build() {
+        solvesAtBuild = KineticNetworks.of(world).solveCount();
         // The world is kept between runs: clear everything the last run left, its 0.2 rows and
         // water too, before anything is counted.
         for (int x = OX - 1; x <= OX + 8; x++) {
             for (int y = OY - 2; y <= OY + 3; y++) {
-                for (int z = OZ - 1; z <= WZ + 2; z++) {
+                for (int z = OZ - 1; z <= PZ + 4; z++) {
                     Blocks.place(world, x, y, z, "air", Direction.UP);
                     Fluids.set(world, x, y, z, null, 0);
                 }
@@ -223,13 +248,17 @@ final class SelfTest {
         expectAnimation(OX + 5, OY + 1, OZ, RPM / 60, "the reversed shaft animates at the same rate");
         expect(BlockModule.getComponent(KineticBlock.getComponentType(), world, OX + 5, OY + 1, OZ) != null,
             "a block keeps its kinetic component after switching state");
-        expectState(OX + 1, OY, OZ, "Gauge_4", "the speed gauge reads 16 RPM");
+        KineticNetworks.Node gauge = networks.node(OX + 1, OY, OZ);
+        expect(gauge != null && gauge.reading() == 16, "the speed gauge reads 16 RPM (" + (gauge == null ? "none" : gauge.reading()) + ")");
+        expect(networks.shownReading(OX + 1, OY, OZ) == 16, "and its needle has swung there (" + networks.shownReading(OX + 1, OY, OZ) + ")");
+        expectState(OX + 1, OY, OZ, Blocks.DEFAULT_STATE, "a gauge turning forward plays its default animation");
         expectAnimation(OX + 1, OY, OZ, RPM / 60, "the speed gauge still turns at speed/60 while showing its reading");
+        expect(networks.shownReading(OX + 2, OY, OZ) == -1, "a shaft has no needle");
         expectState(OX, OY, OZ, Blocks.DEFAULT_STATE, "the motor, with no gauge, stays in its default state");
         expectAnimation(OX, OY, OZ, RPM / 60, "and its gears turn at speed/60");
         expectState(OX + 5, OY, OZ, "Reverse", "the dynamo, turning backwards, switches to its Reverse state");
         expectAnimation(OX + 5, OY, OZ, RPM / 60, "and turns at the same rate");
-        int[][] readings = {{0, 0}, {4, 1}, {8, 2}, {16, 4}, {-64, 8}, {256, 12}, {10_000, 12}};
+        int[][] readings = {{0, 0}, {4, 4}, {8, 8}, {16, 16}, {-64, 32}, {256, 48}, {10_000, 48}};
         for (int[] r : readings) {
             expect(KineticAnimation.gaugeLevel(r[0]) == r[1],
                 "a gauge reads " + r[1] + " at " + r[0] + " RPM (" + KineticAnimation.gaugeLevel(r[0]) + ")");
@@ -248,10 +277,10 @@ final class SelfTest {
 
     /** The angles every turning block is shown at: in step, meshed, lined up. */
     private void checkAngles() {
-        expectNear(KineticAnimation.frame(0.25, false), 15, "a quarter turn is frame 15 of 60");
-        expectNear(KineticAnimation.frame(0.25, true), 45, "and frame 45 of the backward animation");
-        expectNear(KineticAnimation.frame(-1.25, false), 45, "angles wrap round whole turns");
-        expectNear(KineticAnimation.frame(3.0, true), 0, "a whole turn is frame 0");
+        expectNear(KineticAnimation.spinFrame(0.25, false), 15, "a quarter turn is frame 15 of 60");
+        expectNear(KineticAnimation.spinFrame(0.25, true), 45, "and frame 45 of the backward animation");
+        expectNear(KineticAnimation.spinFrame(-1.25, false), 45, "angles wrap round whole turns");
+        expectNear(KineticAnimation.spinFrame(3.0, true), 0, "a whole turn is frame 0");
 
         KineticBlock cog = KineticBlock.of(Blocks.type(world, OX + 4, OY, OZ));
         KineticBlock shaft = KineticBlock.of(Blocks.type(world, OX + 3, OY, OZ));
@@ -266,28 +295,53 @@ final class SelfTest {
         if (!expect(lowerNode != null && upperNode != null && shaftNode != null, "the cogwheels and the shaft are in a network")) {
             return;
         }
-        float lower = lowerNode.speed();
-        float upper = upperNode.speed();
         float halfTooth = 0.5f / cog.teeth();
-        for (double t : new double[] {0, 1.234, 987.65}) {
+        expectNear((float) (lowerNode.ratio() + upperNode.ratio()), 0, "meshed cogs turn opposite ways for each turn of their network");
+        double start = lowerNode.network().solvedAt();
+        for (double t : new double[] {start, start + 1.234, start + 987.65}) {
             // About the world's +X, which both cogs face: their teeth meet where the two angles add
             // up to half a tooth (mod a tooth), and they turn opposite ways, so that sum never moves.
-            double sum = KineticAnimation.angle(lowerNode.rest(), Direction.EAST, lower, t)
-                + KineticAnimation.angle(upperNode.rest(), Direction.EAST, upper, t);
+            double sum = KineticAnimation.angle(lowerNode, Direction.EAST, t) + KineticAnimation.angle(upperNode, Direction.EAST, t);
             double inTooth = (sum - Math.floor(sum * cog.teeth()) / cog.teeth());
-            expectNear((float) inTooth, halfTooth, "meshed cogs stay half a tooth apart at " + t + " s (" + inTooth + ")");
+            expectNear((float) inTooth, halfTooth, "meshed cogs stay half a tooth apart at " + (t - start) + " s (" + inTooth + ")");
 
-            double a = KineticAnimation.angle(shaftNode.rest(), Direction.EAST, lower, t);
-            double b = KineticAnimation.angle(lowerNode.rest(), Direction.EAST, lower, t);
-            expectNear((float) (a - b), 0, "a shaft and the cog on its axis line up at " + t + " s");
+            double a = KineticAnimation.angle(shaftNode, Direction.EAST, t);
+            double b = KineticAnimation.angle(lowerNode, Direction.EAST, t);
+            expectNear((float) (a - b), 0, "a shaft and the cog on its axis line up at " + (t - start) + " s");
 
             // The same shaft placed facing the other way turns the other way about its own front,
             // and must still show the same angle in the world.
             double rest = KineticAnimation.restAngle(shaft.teeth(), 0, OX + 1, OY + 1, OZ);
-            double east = KineticAnimation.angle(rest, Direction.EAST, RPM, t);
-            double west = -KineticAnimation.angle(rest, Direction.WEST, -RPM, t);
-            expectNear((float) (east - west), 0, "a shaft shows the same angle whichever way it faces, at " + t + " s");
+            KineticNetworks.Network network = shaftNode.network();
+            double east = KineticAnimation.angle(new KineticNetworks.Node(RPM, network, rest, 1, -1), Direction.EAST, t);
+            double west = -KineticAnimation.angle(new KineticNetworks.Node(-RPM, network, rest, -1, -1), Direction.WEST, t);
+            expectNear((float) (east - west), 0, "a shaft shows the same angle whichever way it faces, at " + (t - start) + " s");
         }
+
+        // A gauge's frame lies in its reading's stretch of the gauges' animation, a turn into it.
+        KineticNetworks.Node gauge = networks.node(OX + 1, OY, OZ);
+        if (expect(gauge != null && gauge.isGauge(), "the speed gauge has a needle")) {
+            float frame = KineticAnimation.frame(gauge, Direction.EAST, 5, false, false, start + 0.3);
+            float stretch = 5 * KineticAnimation.GAUGE_SPAN_FRAMES;
+            expect(frame >= stretch && frame < stretch + KineticAnimation.ANIMATION_RPM_FRAMES,
+                "a gauge reading 5 is shown in the first turn of the sixth stretch of its animation (" + frame + ")");
+            float backwards = KineticAnimation.frame(gauge, Direction.EAST, 5, false, true, start + 0.3);
+            expect(backwards >= stretch + KineticAnimation.GAUGE_SPAN_FRAMES - KineticAnimation.ANIMATION_RPM_FRAMES
+                    && backwards < stretch + KineticAnimation.GAUGE_SPAN_FRAMES,
+                "and in its last turn when the game plays it backwards (" + backwards + ")");
+        }
+    }
+
+    /** The overstressed stress gauge's needle, swinging since row T was built, is at the top by now. */
+    private void checkNeedleArrived() {
+        int shown = KineticNetworks.of(world).shownReading(OX + 1, OY, TZ + 2);
+        expect(shown == KineticAnimation.GAUGE_LEVELS, "a needle swings all the way up its dial in about a second (" + shown + ")");
+    }
+
+    /** A gauge's needle swings up to its reading a step a tick, rather than jumping. */
+    private void checkNeedleRising() {
+        int shown = KineticNetworks.of(world).shownReading(OX + 1, OY, OZ);
+        expect(shown > 0 && shown < 16, "a new speed gauge's needle is on its way up to 16, a few ticks in (" + shown + ")");
     }
 
     /** Adds a speed gauge to row A while it turns, behind the shaft behind the upper cogwheel. */
@@ -320,7 +374,9 @@ final class SelfTest {
         long solves = networks.solveCount() - solvesAfterJoin;
         expect(solves == 0 && sent >= 9,
             "the network's angles are sent again a moment later (" + sent + " sent, " + solves + " solves since)");
-        expectState(OX + 6, OY + 1, OZ, "Reverse_Gauge_4", "the joined gauge, turning backwards, reads 16 RPM");
+        expectState(OX + 6, OY + 1, OZ, "Reverse", "the joined gauge, turning backwards, plays its Reverse animation");
+        KineticNetworks.Node joined = networks.node(OX + 6, OY + 1, OZ);
+        expect(joined != null && joined.reading() == 16, "and reads 16 RPM (" + (joined == null ? "none" : joined.reading()) + ")");
     }
 
     private void checkCharging() {
@@ -364,7 +420,10 @@ final class SelfTest {
         expectSpeed(OX + 3, OY, OZ, 0, "the cut-off shaft stops");
         expectSpeed(OX + 4, OY + 1, OZ, 0, "the cut-off cogwheel stops");
         expectSpeed(OX + 5, OY, OZ, 0, "the cut-off dynamo stops");
-        expectState(OX + 6, OY + 1, OZ, "Reverse_Gauge_0", "the cut-off speed gauge falls back to 0");
+        KineticNetworks.Node cut = networks.node(OX + 6, OY + 1, OZ);
+        expect(cut != null && cut.reading() == 0, "the cut-off speed gauge reads 0");
+        expect(networks.shownReading(OX + 6, OY + 1, OZ) == 0, "and its needle has fallen back to 0 (" + networks.shownReading(OX + 6, OY + 1, OZ) + ")");
+        expectState(OX + 6, OY + 1, OZ, "Reverse", "a stopped gauge holds the way it last turned");
         KineticNetworks.Node tail = networks.node(OX + 3, OY, OZ);
         expect(tail != null && tail.network().status() == KineticNetworks.Status.IDLE,
             "the cut-off part is idle (" + (tail == null ? "no network" : tail.network().status()) + ")");
@@ -448,8 +507,13 @@ final class SelfTest {
         expectState(OX + 1, OY, GZ, "Reverse", "the gearbox, its west and east gears turning backwards, plays its Reverse spin");
 
         // Stress gauges.
-        expectState(OX + 1, OY, TZ, "Gauge_1", "a stress gauge shows a light load as its first step");
-        expectState(OX + 1, OY, TZ + 2, "Gauge_12", "a stress gauge on an overstressed network shows the top of its red");
+        KineticNetworks.Node light = networks.node(OX + 1, OY, TZ);
+        KineticNetworks.Node over = networks.node(OX + 1, OY, TZ + 2);
+        expect(light != null && light.reading() == 1, "a stress gauge shows a light load as its first step (" + (light == null ? "none" : light.reading()) + ")");
+        expect(over != null && over.reading() == KineticAnimation.GAUGE_LEVELS,
+            "a stress gauge on an overstressed network shows the top of its red (" + (over == null ? "none" : over.reading()) + ")");
+        int swinging = networks.shownReading(OX + 1, OY, TZ + 2);
+        expect(swinging > 0 && swinging < KineticAnimation.GAUGE_LEVELS, "its needle is still swinging up, ten ticks in (" + swinging + ")");
         // Row G's motor: as if placed before motors had a speed of their own.
         var entity = BlockModule.getBlockEntity(world, OX, OY, GZ);
         if (entity != null) {
@@ -469,6 +533,7 @@ final class SelfTest {
     private void checkCranked() {
         expectSpeed(OX + 1, OY, CZ, 2 * RPM, "a turned crank drives its shaft at 32 RPM, clockwise looking at the crank");
         KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 1, OY, CZ);
+        crankTurning = node;
         expect(node != null && Math.abs(node.network().capacity() - 8 * 32) < 1.0e-3f,
             "a crank carries 8 SU per RPM (" + (node == null ? "no network" : node.network().capacity()) + ")");
     }
@@ -529,10 +594,27 @@ final class SelfTest {
 
     private void checkCrankStopped() {
         expectSpeed(OX + 1, OY, CZ, 0, "a crank stops soon after it was last turned");
+        crankStopped = KineticNetworks.of(world).node(OX + 1, OY, CZ);
+        if (crankTurning == null || !expect(crankStopped != null, "the stopped crank's shaft is still in a network")) {
+            return;
+        }
+        double stoppedAt = crankStopped.network().solvedAt();
+        double held = KineticAnimation.angle(crankStopped, Direction.EAST, stoppedAt);
+        expectSameAngle(held, KineticAnimation.angle(crankTurning, Direction.EAST, stoppedAt),
+            "a crank stops at the angle it had turned to, not at its rest angle");
+        expectSameAngle(KineticAnimation.angle(crankStopped, Direction.EAST, stoppedAt + 5), held, "and stays there");
     }
 
     private void checkCrankedBack() {
         expectSpeed(OX + 1, OY, CZ, -2 * RPM, "a crank turned while crouching turns the other way");
+        KineticNetworks.Node node = KineticNetworks.of(world).node(OX + 1, OY, CZ);
+        if (crankStopped == null || node == null) {
+            fail("the crank's shaft has no network to compare");
+            return;
+        }
+        double from = node.network().solvedAt();
+        expectSameAngle(KineticAnimation.angle(node, Direction.EAST, from), KineticAnimation.angle(crankStopped, Direction.EAST, from),
+            "a crank turned again starts from where it stopped");
     }
 
     private void water(int x, int y, int z, String fluid, int level) {
@@ -543,17 +625,79 @@ final class SelfTest {
 
     /**
      * Replaces a stress gauge and the gearbox with fresh copies of themselves within one tick, as a
-     * builder's paste would. The new blocks start in their default state, so they must be sent their
-     * reading and spin again, though nothing in their networks changed.
+     * builder's paste would. The new blocks start in their default state, with no needle shown, so
+     * they must be sent their reading and spin again, though nothing in their networks changed. (A
+     * gauge turning forward is in its default state already, and the game won't place a block over
+     * the same block; so it goes, and comes back, in the one tick.)
      */
     private void replaceInPlace() {
+        place(OX + 1, OY, TZ, "air", Direction.UP);
         place(OX + 1, OY, TZ, "Kinetic_Stress_Gauge", Direction.EAST);
         place(OX + 1, OY, GZ, "Kinetic_Gearbox", Direction.UP);
     }
 
     private void checkReplaced() {
-        expectState(OX + 1, OY, TZ, "Gauge_1", "a stress gauge replaced by a fresh copy of itself shows its reading again");
+        KineticNetworks networks = KineticNetworks.of(world);
+        KineticNetworks.Node gauge = networks.node(OX + 1, OY, TZ);
+        expect(gauge != null && gauge.reading() == 1 && networks.shownReading(OX + 1, OY, TZ) == 1,
+            "a stress gauge replaced by a fresh copy of itself shows its reading again (" + networks.shownReading(OX + 1, OY, TZ) + ")");
         expectState(OX + 1, OY, GZ, "Reverse", "a gearbox replaced by a fresh copy of itself spins backwards again");
+    }
+
+    /** Where and which way blocks go when a player places them, by {@link KineticPlacement#decide}. */
+    private void checkPlacement() {
+        // A shaft running east to west, a large cog standing on its own, and a cog.
+        place(OX + 1, OY, PZ, "Kinetic_Shaft", Direction.EAST);
+        place(OX + 2, OY, PZ, "Kinetic_Shaft", Direction.EAST);
+        int lx = OX + 5;
+        int lz = PZ + 1;
+        place(lx, OY, lz, "Kinetic_Large_Cogwheel", Direction.UP);
+        place(OX + 1, OY, PZ + 3, "Kinetic_Cogwheel", Direction.UP);
+        place(OX + 8, OY, PZ + 3, "Rock_Stone", Direction.UP);
+        place(lx - 1, OY, lz - 1, "Rock_Stone", Direction.UP);
+
+        Vector3d west = new Vector3d(-1, -0.3, 0).normalize();
+        Vector3d down = new Vector3d(0, -1, 0);
+        Vector3d from = new Vector3d(OX + 5.5, OY + 1.6, PZ + 0.5);
+        expectFacing("Kinetic_Hand_Crank", OX + 3, OY, PZ, from, west, false, Direction.EAST,
+            "a crank placed at a shaft's end turns its back to the shaft");
+        expectFacing("Kinetic_Creative_Motor", OX + 3, OY, PZ, from, west, false, Direction.WEST,
+            "a motor placed at a shaft's end turns its shaft to it");
+        expectFacing("Kinetic_Creative_Motor", OX + 3, OY, PZ, from, west, true, Direction.WEST,
+            "crouching, a motor faces where the player looks, whatever is beside it");
+        expectFacing("Kinetic_Hand_Crank", OX + 3, OY, PZ, from, west, true, Direction.WEST,
+            "and so does a crank");
+        expectFacing("Kinetic_Dynamo", OX + 7, OY, PZ + 3, new Vector3d(OX + 7.5, OY + 3, PZ + 3.5), down, false, Direction.UP,
+            "a dynamo with nothing to connect to faces the player looking down on it");
+
+        // Cogs on a large cog, which lies flat: on the side the player points at.
+        Vector3i above = new Vector3i(lx, OY + 1, lz);
+        expectSpot("Kinetic_Cogwheel", above, new Vector3d(lx + 0.8, OY + 3, lz + 0.8), down,
+            new Vector3i(lx + 1, OY, lz + 1), Direction.UP, "a cog put on a large cog goes to the corner pointed at, to mesh");
+        expectSpot("Kinetic_Cogwheel", above, new Vector3d(lx + 0.2, OY + 3, lz + 0.85), down,
+            new Vector3i(lx - 1, OY, lz + 1), Direction.UP, "and to another corner, pointed at another");
+        expectSpot("Kinetic_Cogwheel", above, new Vector3d(lx + 0.55, OY + 3, lz + 0.45), down,
+            above, Direction.UP, "a cog put on a large cog's axle goes on that axle");
+        expectSpot("Kinetic_Large_Cogwheel", above, new Vector3d(lx + 0.9, OY + 3, lz + 0.55), down,
+            new Vector3i(lx + 1, OY + 1, lz), Direction.EAST, "a large cog put on a large cog goes at right angles to it, meshed at their rims");
+        expectSpot("Kinetic_Cogwheel", new Vector3i(OX + 1, OY + 1, PZ + 3), new Vector3d(OX + 1.1, OY + 3, PZ + 3.5), down,
+            new Vector3i(OX, OY, PZ + 3), Direction.UP, "a cog put on a cog goes beside it on the side pointed at, to mesh");
+        expectSpot("Kinetic_Large_Cogwheel", new Vector3i(OX + 1, OY + 1, PZ + 3), new Vector3d(OX + 1.9, OY + 3, PZ + 3.1), down,
+            new Vector3i(OX + 2, OY, PZ + 2), Direction.UP, "a large cog put on a cog goes to the corner pointed at, to mesh");
+        expectSpot("Kinetic_Cogwheel", above, new Vector3d(lx + 0.2, OY + 3, lz + 0.2), down,
+            null, null, "a cog can't go to a large cog's corner when something is there");
+
+        // Room for wide blocks, and for the blocks round them.
+        expectRefused("Kinetic_Large_Cogwheel", OX + 7, OY, PZ + 2, Direction.UP, KineticPlacement.NO_ROOM,
+            "a large cog needs the blocks round it clear");
+        expectRefused("Kinetic_Water_Wheel", OX + 8, OY + 1, PZ + 3, Direction.SOUTH, KineticPlacement.NO_ROOM,
+            "and so does a water wheel");
+        expectRefused("Rock_Stone", lx + 1, OY, lz, Direction.UP, KineticPlacement.IN_THE_WAY,
+            "nothing can be built where a large cog's wheel turns");
+        expectRefused("Kinetic_Speed_Gauge", lx + 1, OY, lz - 1, Direction.UP, KineticPlacement.IN_THE_WAY,
+            "not even a gauge at its corner");
+        expectRefused("Kinetic_Shaft", lx + 1, OY, lz - 1, Direction.UP, null, "but a shaft can stand at its corner");
+        expectRefused("Rock_Stone", lx + 1, OY + 1, lz, Direction.UP, null, "and anything above it");
     }
 
     private void finish() {
@@ -592,6 +736,52 @@ final class SelfTest {
     private void expectState(int x, int y, int z, String expected, String what) {
         String actual = Blocks.state(world, x, y, z);
         expect(expected.equals(actual), what + " (" + actual + ")");
+    }
+
+    private KineticPlacement.Placement placing(String id, Vector3i target, Direction front, Vector3d eye, Vector3d look, boolean crouching) {
+        BlockType type = BlockType.getAssetMap().getAsset(id);
+        if (type == null) {
+            fail("no block type " + id);
+            return null;
+        }
+        RotationTuple rotation = RotationTuple.get(Blocks.rotationFacing(front));
+        return KineticPlacement.decide(world, type, target, rotation, eye, look, crouching);
+    }
+
+    private void expectFacing(String id, int x, int y, int z, Vector3d eye, Vector3d look, boolean crouching, Direction expected, String what) {
+        KineticPlacement.Placement placement = placing(id, new Vector3i(x, y, z), Direction.UP, eye, look, crouching);
+        Direction front = placement == null || placement.rotation() == null ? null : Direction.of(Blocks.rotate(placement.rotation(), 0, 1, 0));
+        expect(placement != null && placement.refusal() == null && placement.target() == null && front == expected,
+            what + " (" + (placement == null ? "none" : placement.refusal() != null ? placement.refusal() : front) + ")");
+    }
+
+    /** Expects a gear placed at {@code target} to go to {@code expected}, or to be refused if that's null. */
+    private void expectSpot(String id, Vector3i target, Vector3d eye, Vector3d look, Vector3i expected, Direction front, String what) {
+        KineticPlacement.Placement placement = placing(id, target, Direction.UP, eye, look, false);
+        if (placement == null) {
+            return;
+        }
+        if (expected == null) {
+            expect(placement.refusal() != null, what + " (" + placement + ")");
+            return;
+        }
+        Vector3i at = placement.target() == null ? target : placement.target();
+        Direction facing = placement.rotation() == null ? null : Direction.of(Blocks.rotate(placement.rotation(), 0, 1, 0));
+        expect(placement.refusal() == null && at.equals(expected) && facing == front,
+            what + " (" + (placement.refusal() != null ? placement.refusal() : at.x + " " + at.y + " " + at.z + " facing " + facing) + ")");
+    }
+
+    private void expectRefused(String id, int x, int y, int z, Direction front, String why, String what) {
+        KineticPlacement.Placement placement = placing(id, new Vector3i(x, y, z), front, null, null, false);
+        expect(placement != null && java.util.Objects.equals(placement.refusal(), why),
+            what + " (" + (placement == null ? "none" : placement.refusal()) + ")");
+    }
+
+    /** Expects two angles, in turns, to show a block the same way. */
+    private void expectSameAngle(double actual, double expected, String what) {
+        double off = actual - expected;
+        off -= Math.rint(off);
+        expect(Math.abs(off) < 1.0e-6, what + " (" + actual + " against " + expected + ")");
     }
 
     private void expectNear(float actual, float expected, String what) {

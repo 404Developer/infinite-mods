@@ -34,7 +34,7 @@
     "CustomModelAnimation": "Blocks/Infinite/Kinetic/Creative_Motor_Spin.blockyanim",
     "CustomModelAnimationSpeed": 0,
     "Looping": true,
-    "VariantRotation": "UpDownNESW",
+    "VariantRotation": "DoublePipe",
     "HitboxType": "Kinetic_Creative_Motor",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
