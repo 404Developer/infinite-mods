@@ -1,0 +1,23 @@
+{
+  "AudioCategory": "AudioCat_Ambient",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Circuitry/Large_Generator.ogg"
+      ],
+      "Looping": true,
+      "Volume": 0,
+      "RandomSettings": {
+        "MinPitch": -0.2,
+        "MaxPitch": 0.2,
+        "MaxStartOffset": 8.6
+      }
+    }
+  ],
+  "Volume": 0,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Quiet",
+  "SpatialBlend": 0.4,
+  "StartAttenuationDistance": 5,
+  "MaxDistance": 18
+}

@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.NetworkChannel;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.ProtocolSettings;
+import com.hypixel.hytale.protocol.StringParamValue;
 import com.hypixel.hytale.protocol.io.ChannelConnection;
 import com.hypixel.hytale.protocol.io.ConnectionHandler;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
@@ -12,8 +13,10 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
+import com.hypixel.hytale.protocol.packets.interface_.ServerMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
+import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
 import com.hypixel.hytale.server.core.auth.PlayerAuthentication;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage;
@@ -33,9 +36,11 @@ import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
@@ -68,6 +73,9 @@ final class PretendPlayer {
     private final Map<String, List<String>> slots = new ConcurrentHashMap<>();
     private final Map<String, String> texts = new ConcurrentHashMap<>();
     private final AtomicInteger pages = new AtomicInteger();
+    /** Effects they've seen, each as its name and where it was, and what they've been told. */
+    private final List<String> particles = new CopyOnWriteArrayList<>();
+    private final List<String> messages = new CopyOnWriteArrayList<>();
     private boolean keepsUp;
     private int confirmed;
 
@@ -140,6 +148,24 @@ final class PretendPlayer {
         return texts.getOrDefault("#" + label, "");
     }
 
+    /** The effects they've seen: the name of each, and where it was. */
+    List<String> particles() {
+        return particles;
+    }
+
+    void forgetParticles() {
+        particles.clear();
+    }
+
+    /** What they've been told: the name of each message, and what's filled in to it. */
+    List<String> messages() {
+        return messages;
+    }
+
+    void forgetMessages() {
+        messages.clear();
+    }
+
     /** How many times they've been sent a page, or what's new on one. */
     int pagesSent() {
         return pages.get();
@@ -190,6 +216,14 @@ final class PretendPlayer {
             if (keepsUp) {
                 confirm();
             }
+        } else if (packet instanceof SpawnParticleSystem effect && effect.position != null) {
+            particles.add(effect.particleSystemId + " " + effect.position.x + " " + effect.position.y + " " + effect.position.z);
+        } else if (packet instanceof ServerMessage told && told.message != null) {
+            Map<String, String> filledIn = new TreeMap<>();
+            if (told.message.params != null) {
+                told.message.params.forEach((name, value) -> filledIn.put(name, value instanceof StringParamValue text ? text.value : String.valueOf(value)));
+            }
+            messages.add(told.message.messageId + (filledIn.isEmpty() ? "" : " " + filledIn));
         }
     }
 

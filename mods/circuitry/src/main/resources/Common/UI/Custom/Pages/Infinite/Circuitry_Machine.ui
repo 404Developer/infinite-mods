@@ -47,35 +47,42 @@ $C = "../../Common.ui";
   }
 };
 
-// The comma between its thousands and the rest.
+// A comma, as between its thousands and the rest.
 @Comma = Group {
-  Anchor: (Left: 422, Top: 152, Width: 4, Height: 8);
+  @Left = 422;
+
+  Anchor: (Left: @Left, Top: 152, Width: 4, Height: 8);
   Background: "Circuitry_Battery/Comma.png";
   Visible: false;
 };
 
 // How much energy the machine can hold.
 @Capacity = Label {
-  Anchor: (Left: 340, Top: 161, Width: 170, Height: 20);
+  @Left = 340;
+  @Width = 170;
+
+  Anchor: (Left: @Left, Top: 161, Width: @Width, Height: 20);
   Style: (FontSize: 14, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center);
   Text: "";
 };
 
 // Energy going in or out, made or used: what it is, and how much.
 @Rate = Label {
+  @Left = 340;
   @Top = 0;
   @Color = #d3dee3;
   @Text = "";
 
-  Anchor: (Left: 340, Top: @Top, Width: 64, Height: 24);
+  Anchor: (Left: @Left, Top: @Top, Width: 64, Height: 24);
   Style: (FontSize: 14, RenderBold: true, TextColor: @Color, VerticalAlignment: Center);
   Text: @Text;
 };
 
 @RateValue = Label {
+  @Left = 404;
   @Top = 0;
 
-  Anchor: (Left: 404, Top: @Top, Width: 122, Height: 24);
+  Anchor: (Left: @Left, Top: @Top, Width: 122, Height: 24);
   Style: (FontSize: 14, TextColor: #d3dee3, VerticalAlignment: Center);
   Text: "";
 };

@@ -56,10 +56,10 @@ public record BlockHit(@Nonnull Direction face, double x, double y, double z) {
     @Nonnull
     public static BlockHit of(@Nonnull World world, @Nonnull Vector3i block, @Nonnull Vector3d eye, @Nonnull Vector3d look) {
         // The block's boxes lie round its place, which for a big one may be another block space.
-        long base = Blocks.base(world, block.x, block.y, block.z);
-        int bx = BlockPos.x(base);
-        int by = BlockPos.y(base);
-        int bz = BlockPos.z(base);
+        long origin = Blocks.origin(world, block.x, block.y, block.z);
+        int bx = BlockPos.x(origin);
+        int by = BlockPos.y(origin);
+        int bz = BlockPos.z(origin);
         Vector3d from = new Vector3d(eye).sub(bx, by, bz);
         double near = Double.MAX_VALUE;
         Direction face = null;

@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.machine;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -37,21 +38,22 @@ public final class PoweredMachines {
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
             PoweredMachine machine = at(world, x, y, z);
-            if (machine == null) {
+            String idle = Assemblies.idleState(world, x, y, z);
+            if (machine == null || idle == null) {
                 continue;
             }
             machine.work(seconds);
             if (machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
             }
-            Blocks.setState(world, x, y, z, machine.isLit() ? WORKING : Blocks.DEFAULT_STATE);
+            Blocks.setState(world, x, y, z, machine.isLit() ? WORKING : idle);
         }
     }
 
     /** What the probe says of a machine. */
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         PoweredMachine machine = at(world, x, y, z);
-        if (machine != null) {
+        if (machine != null && Assemblies.isReady(world, x, y, z)) {
             machine.inspect(lines);
         }
     }

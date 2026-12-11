@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from .model import quat
 
 ROTOR = "Rotor"
@@ -9,9 +11,9 @@ FRAMES = 60
 STEPS = 12
 
 
-def _track(orientation=(), visible=()) -> dict:
+def _track(orientation=(), visible=(), position=()) -> dict:
     return {
-        "position": [],
+        "position": list(position),
         "orientation": list(orientation),
         "shapeStretch": [],
         "shapeVisible": list(visible),
@@ -118,27 +120,86 @@ def readings(shown: dict[str, list[bool]], frames: int = READING_FRAMES) -> dict
     }
 
 
-def machine(shown: dict[str, list[tuple[int, bool]]], spins: dict[str, tuple[str, float]] | None = None, frames: int = FRAMES) -> dict:
-    """What a machine does, looping: each named node seen or not from the frames its list gives, and
-    each in `spins` turning about its axis a whole number of times a loop (see turns)."""
+def _seen(keys: list[tuple[int, bool]], frames: int) -> list[dict]:
+    """Keys that show a node or don't, from each frame that `keys` gives to the frame before the
+    next: nothing in between the two."""
+    held = []
+    for i, (time, on) in enumerate(keys):
+        held.append({"time": time, "delta": on})
+        end = (keys[i + 1][0] if i + 1 < len(keys) else frames) - 1
+        if len(keys) > 1 and end > time:
+            held.append({"time": end, "delta": on})
+    return held
+
+
+def _offset(time: float, by) -> dict:
+    """A key that moves a node by so much from where it rests."""
+    x, y, z = (round(float(v), 4) for v in by)
+    return {"time": int(round(time)), "delta": {"x": x, "y": y, "z": z}, "interpolationType": "linear"}
+
+
+def stroke_start(phase: float) -> float:
+    """How far along its stroke, from -1 to 1, a part starts that goes to and fro."""
+    return math.sin(2 * math.pi * phase)
+
+
+def _stroke(reach, times: int, phase: float, frames: int) -> list[dict]:
+    """Keys that move a node to and fro, so many times a loop, `reach` either way of the middle of
+    its stroke; it rests where it starts, a share `phase` of the way through one (stroke_start)."""
+    steps = STEPS * times
+    along = [math.sin(2 * math.pi * (i / STEPS + phase)) - stroke_start(phase) for i in range(steps)]
+    return [_offset(i * frames / steps, [r * a for r in reach]) for i, a in enumerate(along)]
+
+
+def machine(shown: dict[str, list[tuple[int, bool]]], spins: dict[str, tuple[str, float]] | None = None, frames: int = FRAMES, strokes: dict[str, tuple] | None = None) -> dict:
+    """What a machine does, looping: each named node seen or not from the frames its list gives,
+    each in `spins` turning about its axis a whole number of times a loop (see turns), and each in
+    `strokes` going to and fro: how far (x, y, z), how many times a loop, and where it starts."""
     tracks = {}
     for name, (axis, n) in (spins or {}).items():
         assert float(n).is_integer() and abs(n) <= 3, f"{name}: whole turns only, at most three a loop"
         tracks[name] = _track(orientation=_turning(axis, n, frames))
+    for name, (reach, times, phase) in (strokes or {}).items():
+        tracks[name] = _track(position=_stroke(reach, times, phase, frames))
     for name, keys in shown.items():
-        assert name not in tracks, f"{name} both turns and flickers"
-        held = []
-        for i, (time, on) in enumerate(keys):
-            # Held to the frame before the next: nothing in between the two.
-            held.append({"time": time, "delta": on})
-            end = (keys[i + 1][0] if i + 1 < len(keys) else frames) - 1
-            if len(keys) > 1 and end > time:
-                held.append({"time": end, "delta": on})
-        tracks[name] = _track(visible=held)
+        assert name not in tracks, f"{name} both moves and flickers"
+        tracks[name] = _track(visible=_seen(keys, frames))
     return {
         "formatVersion": 1,
         "duration": frames,
         "holdLastKeyframe": False,
+        "nodeAnimations": tracks,
+    }
+
+
+# How a part moves from one place to another, by how much of the time has gone.
+EASES = {"out": lambda f: 1 - (1 - f) ** 2.4, "in": lambda f: f**2, "line": lambda f: f}
+
+
+def unfolding(moves: dict[str, list[tuple]], shown: dict[str, list[tuple[int, bool]]], frames: int) -> dict:
+    """What a machine does once, as it unfolds. Each node in `moves` goes as its steps say: each the
+    frames it starts and ends at, where from and where to, as (x, y, z) from where it rests, and how
+    it goes there (EASES; "out", slower and slower, if it doesn't say). It starts where its first
+    step does, and stays where a step leaves it. Each in `shown` is seen or not (see machine)."""
+    tracks = {}
+    for name, steps in moves.items():
+        keys = []
+        for start, end, *places in steps:
+            here, there, *how = places
+            ease = EASES[how[0] if how else "out"]
+            count = max(2, round((end - start) / 3))
+            for i in range(count + 1):
+                f = i / count
+                keys.append(_offset(start + (end - start) * f, [a + (b - a) * ease(f) for a, b in zip(here, there)]))
+        if keys[0]["time"] > 0:
+            keys.insert(0, {**keys[0], "time": 0})
+        tracks[name] = _track(position=[key for i, key in enumerate(keys) if i == 0 or key["time"] > keys[i - 1]["time"]])
+    for name, keys in shown.items():
+        tracks.setdefault(name, _track())["shapeVisible"] = _seen(keys, frames)
+    return {
+        "formatVersion": 1,
+        "duration": frames,
+        "holdLastKeyframe": True,
         "nodeAnimations": tracks,
     }
 

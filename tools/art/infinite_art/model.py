@@ -127,6 +127,8 @@ class Box(Node):
     stretch: tuple[float, float, float] = (1.0, 1.0, 1.0)
     # Not seen until an animation shows it.
     hidden: bool = False
+    # Seen only for a moment, as a machine unfolds, and not along with what it would clash with.
+    fleeting: bool = False
 
     @property
     def extent(self) -> tuple[float, float, float]:
@@ -282,8 +284,9 @@ class Model:
         rects.sort(key=lambda r: (r[3], r[2]), reverse=True)
 
         area = sum((r[2] + pad) * (r[3] + pad) for r in rects)
+        # Square, or as near as powers of two come; but no wider than the game's own, if it can be helped.
         width = 16
-        while width * width < area * 1.15 or width < max(r[2] for r in rects) + pad:
+        while (width * width < area * 1.15 and width < 256) or width < max(r[2] for r in rects) + pad:
             width *= 2
         x = y = shelf = 0
         placed = []
@@ -375,11 +378,16 @@ class Model:
 
     def seams(self, poses=()) -> tuple[list[str], list[str]]:
         """Flicker spots and see-through faces, at rest and in each pose: {node name: turn}, the turn
-        an animation gives a node that is unturned at rest. Each found once, as text."""
+        an animation gives a node that is unturned at rest, or (x, y, z), how far it moves it. Each
+        found once, as text."""
         flicker, open_ = {}, {}
         for pose in [{}, *poses]:
             nodes = {name: self.find(name) for name in pose}
+            rest = {name: node.pos for name, node in nodes.items()}
             for name, node in nodes.items():
+                if len(pose[name]) == 3:
+                    node.pos = tuple(a + b for a, b in zip(node.pos, pose[name]))
+                    continue
                 if node.rot != IDENTITY:
                     raise ValueError(f"{name} is turned at rest: a pose would replace its turn")
                 node.rot = pose[name]
@@ -389,8 +397,10 @@ class Model:
                 for face, share in self.open_faces():
                     open_.setdefault(face, f"{face} ({share:.0%} open)")
             finally:
-                for node in nodes.values():
-                    node.rot = IDENTITY
+                for name, node in nodes.items():
+                    node.pos = rest[name]
+                    if len(pose[name]) == 4:
+                        node.rot = IDENTITY
         return list(flicker.values()), list(open_.values())
 
     def flickering(self, min_area: float = 0.05) -> list[tuple[str, str, float]]:
@@ -398,7 +408,7 @@ class Model:
         the same depth, so they flicker. (face, face, area they share) for each such pair."""
         faces = []
         for node, m, origin in self._boxes():
-            if node.double_sided:
+            if node.double_sided or node.fleeting:
                 continue
             for face in node.faces:
                 corners = face_corners(node.extent, face) @ m.T + origin
@@ -433,7 +443,7 @@ class Model:
         boxes = self._solid()
         found = []
         for node, m, origin in self._boxes():
-            if node.double_sided:
+            if node.double_sided or node.fleeting:
                 continue
             for face in FACES:
                 if face in node.faces:

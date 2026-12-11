@@ -28,11 +28,11 @@
       },
       {
         "ItemId": "Ingredient_Bar_Iron",
-        "Quantity": 6
+        "Quantity": 4
       },
       {
         "ItemId": "Ingredient_Bar_Copper",
-        "Quantity": 4
+        "Quantity": 2
       },
       {
         "ItemId": "Ingredient_Crystal_Cyan",
@@ -58,15 +58,15 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace.blockymodel",
+    "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace_Base.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/Infinite/Circuitry/Powered_Furnace.png",
+        "Texture": "Blocks/Infinite/Circuitry/Powered_Furnace_Base.png",
         "Weight": 1
       }
     ],
     "VariantRotation": "NESW",
-    "HitboxType": "Circuitry_Powered_Furnace",
+    "HitboxType": "Circuitry_Machine_Part",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#e6e8ea",
@@ -84,6 +84,22 @@
           "Capacity": 10000,
           "MaxTransfer": 256
         },
+        "InfiniteAssembly": {
+          "Key": {
+            "H": "Circuitry_Heating_Coil"
+          },
+          "Layers": [
+            [
+              "*"
+            ],
+            [
+              "H"
+            ]
+          ],
+          "UnfoldTime": 1.2,
+          "Sound": "SFX_Circuitry_Unfold",
+          "Screen": "Circuitry_Powered_Furnace"
+        },
         "InfiniteSides": {
           "Energy": {
             "Down": "Import",
@@ -96,29 +112,56 @@
         }
       }
     },
-    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_Off.blockyanim",
-    "Looping": true,
     "State": {
       "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Powered_Furnace.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Powered_Furnace.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_Off.blockyanim",
+          "Looping": true,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
         "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Powered_Furnace.png",
+              "Weight": 1
+            }
+          ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_On.blockyanim",
+          "Looping": true,
           "Light": {
             "Color": "#B62"
           },
-          "AmbientSoundEventId": "SFX_Circuitry_Furnace"
+          "AmbientSoundEventId": "SFX_Circuitry_Furnace",
+          "InteractionHint": "circuitry.interactionHints.machine"
         }
       }
     },
-    "InteractionHint": "circuitry.interactionHints.machine",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
     "Interactions": {
       "Use": {
         "RequireNewClick": true,
         "Interactions": [
           {
-            "Type": "OpenCustomUI",
-            "Page": {
-              "Id": "Circuitry_Powered_Furnace"
-            }
+            "Type": "Infinite_Assembly"
           }
         ]
       }

@@ -83,7 +83,9 @@ public final class BlockSides implements Component<ChunkStore> {
 
     /** Whether players can set what the sides of a block do. */
     public static boolean canSet(@Nonnull World world, int x, int y, int z) {
-        return componentType != null && Blocks.template(Blocks.type(world, x, y, z), componentType) != null;
+        long base = Blocks.base(world, x, y, z);
+        return componentType != null
+            && Blocks.template(Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)), componentType) != null;
     }
 
     /**

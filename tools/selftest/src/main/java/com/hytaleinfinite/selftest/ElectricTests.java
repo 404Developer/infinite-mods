@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBloc
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.energy.EnergyStorage;
@@ -43,6 +44,7 @@ import org.joml.Vector3i;
 final class ElectricTests {
     private static final String GENERATOR = "Circuitry_Fuel_Generator";
     private static final String FURNACE = "Circuitry_Powered_Furnace";
+    private static final String COIL = "Circuitry_Heating_Coil";
     private static final String CABLE = "Circuitry_Cable";
     private static final String CHUTE = "Kinetic_Chute";
     private static final String CHEST = "Furniture_Crude_Chest_Small";
@@ -62,6 +64,8 @@ final class ElectricTests {
     private static final int BAR_TICKS = 5 * 30;
     /** How many ticks later than it should something may be. */
     private static final int LATE = 80;
+    /** How long a furnace takes to unfold, and a little more. */
+    private static final int UNFOLDS = 44;
 
     // Where each row is, along Z.
     private static final int BURN = 0;
@@ -94,7 +98,7 @@ final class ElectricTests {
         test.step(0, this::clear);
         test.step(from, this::build);
         test.step(from + 1, this::checkSaving);
-        int filled = from + 2;
+        int filled = from + UNFOLDS;
         test.step(filled, this::checkSpaces);
         test.step(filled, this::fill);
         test.step(filled + 1, this::checkLit);
@@ -136,29 +140,28 @@ final class ElectricTests {
         // A generator that powers a furnace.
         place(0, 0, POWER, GENERATOR);
         place(1, 0, POWER, CABLE);
-        place(2, 0, POWER, FURNACE);
+        placeFurnace(2, POWER);
 
         // And one that does by way of its upper half.
         place(0, 1, UPPER, GENERATOR);
         place(1, 1, UPPER, CABLE);
-        place(2, 0, UPPER, FURNACE);
+        placeFurnace(2, UPPER);
 
         // Furnaces: one to time, one with its output taken up, and one with too little to smelt.
-        place(0, 0, SMELT, FURNACE);
-        place(4, 0, SMELT, FURNACE);
-        place(8, 0, SMELT, FURNACE);
+        placeFurnace(0, SMELT);
+        placeFurnace(4, SMELT);
+        placeFurnace(8, SMELT);
 
         // A furnace that's fed from above and emptied from below.
         place(2, -3, CARRY, BRICK);
         place(2, -2, CARRY, CHEST);
         place(2, -1, CARRY, CHUTE);
-        place(2, 0, CARRY, FURNACE);
+        placeFurnace(2, CARRY);
         place(2, 2, CARRY, CHUTE);
         place(2, 3, CARRY, CHEST);
 
         // Some to break.
-        place(0, 0, BREAK, FURNACE);
-        place(4, 0, BREAK, FURNACE);
+        placeFurnace(0, BREAK);
         place(8, 0, BREAK, GENERATOR);
         test.log("built the electric machines");
     }
@@ -168,7 +171,7 @@ final class ElectricTests {
     /** What a machine holds outlives its chunk being saved and loaded again. */
     private void checkSaving() {
         List<String> missing = new ArrayList<>();
-        for (String item : List.of(GENERATOR, FURNACE, CHARCOAL, STICK, BRICK, ORE, BAR, GOLD_ORE, SNOW)) {
+        for (String item : List.of(GENERATOR, FURNACE, COIL, CHARCOAL, STICK, BRICK, ORE, BAR, GOLD_ORE, SNOW)) {
             if (Item.getAssetMap().getAsset(item) == null) {
                 missing.add(item);
             }
@@ -255,11 +258,9 @@ final class ElectricTests {
         furnace(2, CARRY).setEnergy(10_000);
 
         // Those to break have things in them.
-        for (int x : new int[] {0, 4}) {
-            port(x, 0, BREAK, Direction.UP).insert(new ItemStack(ORE, 7), false);
-            furnace(x, BREAK).output().setItemStackForSlot((short) 0, new ItemStack(BRICK, 3), false); // So it can't smelt.
-            furnace(x, BREAK).setEnergy(5000);
-        }
+        port(0, 0, BREAK, Direction.UP).insert(new ItemStack(ORE, 7), false);
+        furnace(0, BREAK).output().setItemStackForSlot((short) 0, new ItemStack(BRICK, 3), false); // So it can't smelt.
+        furnace(0, BREAK).setEnergy(5000);
         generator(8, BREAK).setEnergy(100_000);
         port(8, 0, BREAK, Direction.UP).insert(new ItemStack(CHARCOAL, 5), false);
     }
@@ -270,8 +271,8 @@ final class ElectricTests {
         expectState(0, BURN, Generators.BURNING, "a generator with fuel burns");
         expectState(0, SMELT, PoweredMachines.WORKING, "a furnace with ore and energy smelts");
         test.expect(isFurnace(0, SMELT) && furnace(0, SMELT) != null, "and is still two blocks high as it does");
-        expectState(4, SMELT, Blocks.DEFAULT_STATE, "one with no room for a bar doesn't");
-        expectState(8, SMELT, Blocks.DEFAULT_STATE, "nor one with too little snow");
+        expectState(4, SMELT, Assembly.BUILT, "one with no room for a bar doesn't");
+        expectState(8, SMELT, Assembly.BUILT, "nor one with too little snow");
         made = generator(0, BURN).getAmount();
     }
 
@@ -353,7 +354,7 @@ final class ElectricTests {
 
     private void checkStopped() {
         test.expect(furnace(0, SMELT).status() == Status.NO_ENERGY, "with none left, it stops (" + furnace(0, SMELT).status() + ")");
-        expectState(0, SMELT, Blocks.DEFAULT_STATE, "and goes dark");
+        expectState(0, SMELT, Assembly.BUILT, "and goes dark");
         test.expect(isFurnace(0, SMELT) && total(furnace(0, SMELT).contents(), ORE) == 2, "and keeps its two blocks and its ore");
     }
 
@@ -394,20 +395,16 @@ final class ElectricTests {
 
     private void breakThem() {
         breakBlock(0, 0, BREAK);
-        breakBlock(4, 1, BREAK);
         breakBlock(8, 0, BREAK);
     }
 
     private void checkDropped() {
-        for (int x : new int[] {0, 4}) {
-            String half = x == 0 ? "lower" : "upper";
-            test.expect(isClear(x, 0, BREAK) && isClear(x, 1, BREAK) && PoweredMachines.at(world, ox + x, oy, oz + BREAK) == null,
-                "a furnace broken at its " + half + " half goes altogether");
-            List<ItemStack> dropped = dropped(x);
-            test.expect(total(dropped, ORE) == 7 && total(dropped, BRICK) == 3 && total(dropped, FURNACE) == 1, "and drops all it held, and itself " + dropped);
-            test.expect(dropped.stream().anyMatch(s -> s.getItemId().equals(FURNACE) && ItemEnergy.get(s) == 5000), "with its energy");
-        }
-        List<ItemStack> dropped = dropped(8);
+        test.expect(isClear(0, 0, BREAK) && PoweredMachines.at(world, ox, oy, oz + BREAK) == null && Blocks.type(world, ox, oy + 1, oz + BREAK).getId().equals(COIL),
+            "a broken furnace goes, and leaves its coil");
+        List<ItemStack> dropped = dropped(0);
+        test.expect(total(dropped, ORE) == 7 && total(dropped, BRICK) == 3 && total(dropped, FURNACE) == 1 && total(dropped, COIL) == 0, "it drops all it held, and itself " + dropped);
+        test.expect(dropped.stream().anyMatch(s -> s.getItemId().equals(FURNACE) && ItemEnergy.get(s) == 5000), "with its energy");
+        dropped = dropped(8);
         test.expect(total(dropped, CHARCOAL) == 5 && total(dropped, GENERATOR) == 1
                 && dropped.stream().anyMatch(s -> s.getItemId().equals(GENERATOR) && ItemEnergy.get(s) == 100_000),
             "a broken generator drops its fuel, and itself with its energy " + dropped);
@@ -457,6 +454,12 @@ final class ElectricTests {
         test.place(ox + x, oy + y, oz + z, id, Direction.UP);
     }
 
+    /** Puts down a furnace, and the coil on top that it's built with. */
+    private void placeFurnace(int x, int z) {
+        place(x, 0, z, FURNACE);
+        place(x, 1, z, COIL);
+    }
+
     private Generator generator(int x, int z) {
         return Generators.at(world, ox + x, oy, oz + z);
     }
@@ -469,11 +472,11 @@ final class ElectricTests {
         return ItemLookup.find(world, ox + x, oy + y, oz + z, side);
     }
 
-    /** Whether there's a furnace there that fills two block spaces, one over the other. */
+    /** Whether there's a furnace there, with a coil over it that's part of it. */
     private boolean isFurnace(int x, int z) {
         BlockType lower = Blocks.withoutState(Blocks.type(world, ox + x, oy, oz + z));
         BlockType upper = Blocks.withoutState(Blocks.type(world, ox + x, oy + 1, oz + z));
-        return lower != null && upper != null && lower.getId().equals(FURNACE) && upper.getId().equals(FURNACE)
+        return lower != null && upper != null && lower.getId().equals(FURNACE) && upper.getId().equals(COIL)
             && Blocks.base(world, ox + x, oy + 1, oz + z) == BlockPos.pack(ox + x, oy, oz + z);
     }
 

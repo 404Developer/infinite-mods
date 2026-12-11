@@ -1,0 +1,456 @@
+package com.hytaleinfinite.api.assembly;
+
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.energy.EnergyNetworks;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.stream.Collectors;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/**
+ * The machines of one world that are built from parts (see {@link Assembly}). It puts each of them
+ * together once all its parts are in place, and takes it apart when one's gone. While it's
+ * together, a machine and its parts count as one block: see {@link Blocks#base}.
+ *
+ * <p>Whether a machine's built is told by the state of its block, so there's nothing more to save.
+ * Runs on the world's thread.
+ */
+public final class Assemblies {
+    /** How often all of them are looked over, in ticks, besides when one of their blocks comes or goes. */
+    private static final int CHECK_EVERY = 30;
+    private static final long[] NONE = {};
+
+    private static final Map<World, Assemblies> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private final World world;
+    /** The machines that have been awake since their chunk was loaded, by where each has its place. */
+    private final Long2ObjectOpenHashMap<Machine> machines = new Long2ObjectOpenHashMap<>();
+    /** The place of the machine that each part's built into, by where the part is. */
+    private final Long2LongOpenHashMap builtIn = new Long2LongOpenHashMap();
+    /** Where there are parts, built in or not, that are awake. */
+    private final LongOpenHashSet parts = new LongOpenHashSet();
+    private final AssemblyOutlines outlines;
+    /** Whether a machine or a part has come or gone since they were last looked over. */
+    private boolean changed;
+    private long tick;
+
+    private Assemblies(World world) {
+        this.world = world;
+        this.outlines = new AssemblyOutlines(this, world);
+    }
+
+    /** A machine, built or not. */
+    private static final class Machine {
+        /** Where its parts are, if it's built. */
+        @Nullable
+        long[] parts;
+        /** How much longer it takes to unfold, in ticks. */
+        int unfolding;
+    }
+
+    /**
+     * A part that a machine still needs.
+     *
+     * @param pos where it goes, packed
+     * @param part the id of the block that goes there
+     * @param clear whether there's nothing in the way of it
+     */
+    public record Missing(long pos, @Nonnull String part, boolean clear) {}
+
+    /** From the API plugin's setup: before block assets load, so blocks can name the components. */
+    public static void setup(@Nonnull JavaPlugin plugin) {
+        Assembly.setComponentType(plugin.getChunkStoreRegistry().registerComponent(Assembly.class, Assembly.ID, Assembly.CODEC));
+        AssemblyPart.setComponentType(plugin.getChunkStoreRegistry().registerComponent(AssemblyPart.class, AssemblyPart.ID, AssemblyPart.CODEC));
+        plugin.getCodecRegistry(Interaction.CODEC).register(AssemblyInteraction.ID, AssemblyInteraction.class, AssemblyInteraction.CODEC);
+        Inspector.register(Assemblies::inspect);
+    }
+
+    /** From the API plugin's start: before energy's, so that it finds machines as they are now. */
+    public static void start(@Nonnull JavaPlugin plugin) {
+        plugin.getChunkStoreRegistry().registerSystem(new AssemblySystem<>(Assembly.getComponentType()) {
+            @Override
+            protected void changed(Assemblies assemblies, long pos, boolean there) {
+                if (there) {
+                    assemblies.machines.computeIfAbsent(pos, p -> new Machine());
+                }
+                assemblies.changed = true;
+            }
+        });
+        plugin.getChunkStoreRegistry().registerSystem(new AssemblySystem<>(AssemblyPart.getComponentType()) {
+            @Override
+            protected void changed(Assemblies assemblies, long pos, boolean there) {
+                if (there) {
+                    assemblies.parts.add(pos);
+                } else {
+                    assemblies.parts.remove(pos);
+                }
+                assemblies.changed = true;
+            }
+        });
+        plugin.getEntityStoreRegistry().registerSystem(new AssemblyOutlines.PlacingSystem());
+        WorldTicks.register(world -> {
+            Assemblies assemblies = WORLDS.get(world);
+            if (assemblies != null) {
+                assemblies.tick();
+            }
+        });
+    }
+
+    @Nonnull
+    public static Assemblies of(@Nonnull World world) {
+        return WORLDS.computeIfAbsent(world, Assemblies::new);
+    }
+
+    // --- for other code -----------------------------------------------------------------------
+
+    /** Where the machine that the block at {@code pos} is built into has its place; {@code pos} itself, if it's built into none. */
+    public static long base(@Nonnull World world, long pos) {
+        Assemblies assemblies = WORLDS.get(world);
+        return assemblies == null ? pos : assemblies.builtIn.getOrDefault(pos, pos);
+    }
+
+    /** Where the parts of the machine at {@code pos} are; none, if there's no machine there, or it isn't built. */
+    @Nonnull
+    public static long[] parts(@Nonnull World world, long pos) {
+        Assemblies assemblies = WORLDS.get(world);
+        Machine machine = assemblies == null ? null : assemblies.machines.get(pos);
+        return machine == null || machine.parts == null ? NONE : machine.parts;
+    }
+
+    /**
+     * Whether the block at x, y, z is ready to work, so far as its parts go: if it's a machine that's
+     * built from any, whether it has them all and has unfolded.
+     */
+    public static boolean isReady(@Nonnull World world, int x, int y, int z) {
+        if (Assembly.of(Blocks.type(world, x, y, z)) == null) {
+            return true;
+        }
+        Assemblies assemblies = WORLDS.get(world);
+        Machine machine = assemblies == null ? null : assemblies.machines.get(BlockPos.pack(x, y, z));
+        return machine != null && machine.parts != null && machine.unfolding == 0;
+    }
+
+    /**
+     * The state that the machine at x, y, z is in when it's not at work: {@link Assembly#BUILT} for
+     * one that's built from parts, and {@link Blocks#DEFAULT_STATE} for any other. Null if it isn't
+     * {@link #isReady ready}, so does nothing, and its state's not to be touched.
+     */
+    @Nullable
+    public static String idleState(@Nonnull World world, int x, int y, int z) {
+        if (!isReady(world, x, y, z)) {
+            return null;
+        }
+        return Assembly.of(Blocks.type(world, x, y, z)) == null ? Blocks.DEFAULT_STATE : Assembly.BUILT;
+    }
+
+    /** Whether the machine at x, y, z has all its parts built in, though it may still be unfolding. */
+    public boolean isBuilt(int x, int y, int z) {
+        Machine machine = machines.get(BlockPos.pack(x, y, z));
+        return machine != null && machine.parts != null;
+    }
+
+    /** The parts that the machine at x, y, z still needs, in the order to build them in. */
+    @Nonnull
+    public List<Missing> missing(int x, int y, int z) {
+        Assembly assembly = Assembly.of(Blocks.type(world, x, y, z));
+        if (assembly == null) {
+            return List.of();
+        }
+        List<Missing> missing = new ArrayList<>();
+        long pos = BlockPos.pack(x, y, z);
+        RotationTuple rotation = Blocks.rotation(world, x, y, z);
+        for (Blueprint.Spot spot : assembly.blueprint().spots()) {
+            long at = spot.at(pos, rotation);
+            BlockType there = type(at);
+            if (there != null && !fits(there, at, spot.part(), pos)) {
+                missing.add(new Missing(at, spot.part(), Blocks.isClear(there)));
+            }
+        }
+        return missing;
+    }
+
+    /** The places of the machines that aren't built, and are awake. */
+    @Nonnull
+    List<Long> unbuilt() {
+        List<Long> unbuilt = new ArrayList<>();
+        machines.forEach((pos, machine) -> {
+            if (machine.parts == null && isAwake(pos)) {
+                unbuilt.add(pos);
+            }
+        });
+        return unbuilt;
+    }
+
+    /** Shows a player, for a while, where the parts go that a machine still needs. */
+    void showTo(@Nonnull PlayerRef player, long machine) {
+        outlines.watch(player, machine);
+    }
+
+    @Nonnull
+    AssemblyOutlines outlines() {
+        return outlines;
+    }
+
+    /** Parts by number, as players read them: "10x Machine Frame, 6x Piston". */
+    @Nonnull
+    static String list(@Nonnull List<Missing> missing, @Nonnull String language) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        missing.forEach(part -> counts.merge(part.part, 1, Integer::sum));
+        return counts.entrySet().stream()
+            .map(count -> {
+                Item item = Item.getAssetMap().getAsset(count.getKey());
+                return count.getValue() + "x " + (item == null ? count.getKey() : Format.name(item, language));
+            })
+            .collect(Collectors.joining(", "));
+    }
+
+    // --- putting them together ----------------------------------------------------------------
+
+    private void tick() {
+        tick++;
+        boolean all = tick % CHECK_EVERY == 0;
+        if (changed || all) {
+            changed = false;
+            for (long pos : machines.keySet().toLongArray()) {
+                check(pos);
+            }
+        }
+        if (all) {
+            for (long pos : parts.toLongArray()) {
+                checkPart(pos);
+            }
+        }
+        for (long pos : machines.keySet().toLongArray()) {
+            Machine machine = machines.get(pos);
+            if (machine.unfolding > 0 && --machine.unfolding == 0) {
+                setState(pos, Assembly.BUILT);
+            }
+        }
+        outlines.tick(tick);
+    }
+
+    /** Puts a machine together if it has all its parts now, or takes it apart if it doesn't. */
+    private void check(long pos) {
+        Machine machine = machines.get(pos);
+        BlockType type = type(pos);
+        Assembly assembly = Assembly.of(type);
+        if (assembly == null) {
+            machines.remove(pos);
+            if (type == null) {
+                forget(machine); // Its chunk has unloaded: all of it's still there.
+            } else {
+                takeApart(machine); // It's been broken.
+            }
+            return;
+        }
+        if (!isAwake(pos)) {
+            return;
+        }
+        boolean whole = true;
+        boolean certain = true;
+        RotationTuple rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        for (Blueprint.Spot spot : assembly.blueprint().spots()) {
+            long at = spot.at(pos, rotation);
+            BlockType there = type(at);
+            if (there == null) {
+                certain = false; // Not loaded.
+            } else if (!fits(there, at, spot.part(), pos) && !replace(there, at, spot.part(), pos)) {
+                whole = false;
+                break;
+            }
+        }
+        boolean shown = !Blocks.DEFAULT_STATE.equals(state(pos));
+        if (!whole) {
+            takeApart(machine);
+            setState(pos, Blocks.DEFAULT_STATE);
+        } else if (machine.parts != null || shown || certain) {
+            putTogether(pos, machine, assembly, rotation, shown);
+        }
+    }
+
+    /** Whether a block is the part that a machine needs there, and no other machine's. */
+    private boolean fits(BlockType there, long at, String part, long machine) {
+        return Blocks.withoutState(there).getId().equals(part)
+            && Blocks.origin(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) == at
+            && builtIn.getOrDefault(at, machine) == machine;
+    }
+
+    /**
+     * Puts in the part that goes where the machine itself is, if it was placed before it was built
+     * from parts, and was bigger then. Returns whether it was.
+     */
+    private boolean replace(BlockType there, long at, String part, long machine) {
+        BlockType self = Blocks.withoutState(type(machine));
+        return self != null && self == Blocks.withoutState(there)
+            && Blocks.origin(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) == machine
+            && Blocks.placeOver(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at), part, Direction.UP);
+    }
+
+    /** @param shown whether its block already shows it built, as it does if its chunk has just loaded */
+    private void putTogether(long pos, Machine machine, Assembly assembly, RotationTuple rotation, boolean shown) {
+        if (machine.parts == null) {
+            machine.parts = assembly.blueprint().spots().stream().mapToLong(spot -> spot.at(pos, rotation)).toArray();
+            for (long part : machine.parts) {
+                builtIn.put(part, pos);
+            }
+            if (!shown) {
+                unfold(pos, machine, assembly);
+            } else if (Assembly.UNFOLD.equals(state(pos))) {
+                setState(pos, Assembly.BUILT); // It was unfolding when it was last saved.
+            }
+            refresh(pos);
+        }
+        for (long part : machine.parts) {
+            setState(part, Assembly.BUILT);
+        }
+    }
+
+    private void unfold(long pos, Machine machine, Assembly assembly) {
+        int ticks = Math.round(assembly.unfoldTime() * world.getTps());
+        if (ticks > 0 && setState(pos, Assembly.UNFOLD)) {
+            machine.unfolding = ticks;
+        } else {
+            setState(pos, Assembly.BUILT);
+        }
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault(assembly.sound(), -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, BlockPos.x(pos) + 0.5, BlockPos.y(pos) + 0.5, BlockPos.z(pos) + 0.5, store);
+        }
+        if (!assembly.particles().isEmpty()) {
+            for (long part : machine.parts) {
+                Vector3d middle = new Vector3d(BlockPos.x(part) + 0.5, BlockPos.y(part) + 0.5, BlockPos.z(part) + 0.5);
+                ParticleUtil.spawnParticleEffect(assembly.particles(), middle, store);
+            }
+        }
+    }
+
+    /** Leaves a machine's parts as blocks of their own again. */
+    private void takeApart(Machine machine) {
+        long[] were = forget(machine);
+        for (long part : were) {
+            show(part);
+        }
+    }
+
+    /** Forgets where a machine's parts are, and returns it. */
+    private long[] forget(Machine machine) {
+        long[] were = machine.parts == null ? NONE : machine.parts;
+        machine.parts = null;
+        machine.unfolding = 0;
+        long pos = 0;
+        for (long part : were) {
+            pos = builtIn.remove(part);
+        }
+        if (were.length > 0) {
+            refresh(pos);
+        }
+        return were;
+    }
+
+    /** Shows a part that's hidden as if it's built into a machine, when none has it. */
+    private void checkPart(long pos) {
+        if (!builtIn.containsKey(pos) && Assembly.BUILT.equals(state(pos)) && !mayBeBuiltIn(pos)) {
+            show(pos);
+        }
+    }
+
+    /** Whether a part that's hidden may be in a machine that hasn't been looked over: one asleep, or not loaded. */
+    private boolean mayBeBuiltIn(long part) {
+        for (int dx = -Blueprint.REACH; dx <= Blueprint.REACH; dx++) {
+            for (int dy = -Blueprint.REACH; dy <= Blueprint.REACH; dy++) {
+                for (int dz = -Blueprint.REACH; dz <= Blueprint.REACH; dz++) {
+                    long pos = BlockPos.offset(part, dx, dy, dz);
+                    BlockType type = type(pos);
+                    if (type == null) {
+                        return true;
+                    }
+                    Assembly assembly = Assembly.of(type);
+                    if (assembly == null || Blocks.DEFAULT_STATE.equals(state(pos))) {
+                        continue;
+                    }
+                    RotationTuple rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                    if (assembly.blueprint().spots().stream().anyMatch(spot -> spot.at(pos, rotation) == part)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private void show(long part) {
+        if (AssemblyPart.of(type(part)) != null) {
+            setState(part, Blocks.DEFAULT_STATE);
+        }
+    }
+
+    // --- blocks -------------------------------------------------------------------------------
+
+    /** Has the cables look again at what a machine fills. */
+    private void refresh(long machine) {
+        EnergyNetworks.of(world).refresh(BlockPos.x(machine), BlockPos.y(machine), BlockPos.z(machine));
+    }
+
+    private boolean isAwake(long machine) {
+        ComponentType<ChunkStore, Assembly> type = Assembly.getComponentType();
+        return BlockEntities.get(type, world, BlockPos.x(machine), BlockPos.y(machine), BlockPos.z(machine)) != null;
+    }
+
+    @Nullable
+    private BlockType type(long pos) {
+        return Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    private String state(long pos) {
+        return Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    /** Puts a block in one of its states. Returns false if it hasn't got it. */
+    private boolean setState(long pos, String state) {
+        return Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), state);
+    }
+
+    /** What the probe says of a machine that isn't built. */
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        Assemblies assemblies = WORLDS.get(world);
+        if (assemblies == null || Assembly.of(Blocks.type(world, x, y, z)) == null || assemblies.isBuilt(x, y, z)) {
+            return;
+        }
+        List<Missing> missing = assemblies.missing(x, y, z);
+        if (!missing.isEmpty()) {
+            lines.add("Still needs: " + list(missing, I18nModule.DEFAULT_LANGUAGE));
+        }
+    }
+}

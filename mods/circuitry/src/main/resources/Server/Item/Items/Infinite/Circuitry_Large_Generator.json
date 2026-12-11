@@ -1,0 +1,183 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Large_Generator.name",
+    "Description": "circuitry.items.Circuitry_Large_Generator.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Large_Generator.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Fuel_Generator",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Large_Generator_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Large_Generator_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryGenerator": {
+          "Capacity": 1000000,
+          "MaxTransfer": 4096,
+          "EnergyPerTick": 512,
+          "BurnSpeed": 4,
+          "FuelSlots": 3
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame",
+            "P": "Circuitry_Piston",
+            "S": "Circuitry_Chimney"
+          },
+          "Layers": [
+            [
+              "FFF",
+              "FFF",
+              "F*F"
+            ],
+            [
+              "PSP",
+              "PFP",
+              "PFP"
+            ]
+          ],
+          "UnfoldTime": 3,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Large_Generator"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Export",
+            "North": "Export",
+            "South": "Export",
+            "West": "Export",
+            "East": "Export"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Generator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Generator.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Generator_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Generator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Generator.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Generator_Off.blockyanim",
+          "Looping": true,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Burning": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Generator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Generator.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Generator_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#B62"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Generator_Smoke",
+              "TargetNodeName": "Smoke"
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Circuitry_Large_Generator",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  }
+}

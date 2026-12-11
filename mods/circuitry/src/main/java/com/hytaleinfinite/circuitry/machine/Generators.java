@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.machine;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -41,7 +42,8 @@ public final class Generators {
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
             Generator generator = at(world, x, y, z);
-            if (generator == null) {
+            String idle = Assemblies.idleState(world, x, y, z);
+            if (generator == null || idle == null) {
                 continue;
             }
             boolean changed = generator.burn(seconds);
@@ -53,14 +55,14 @@ public final class Generators {
             if (changed) {
                 BlockEntities.markChanged(world, x, y, z);
             }
-            Blocks.setState(world, x, y, z, generator.isLit() ? BURNING : Blocks.DEFAULT_STATE);
+            Blocks.setState(world, x, y, z, generator.isLit() ? BURNING : idle);
         }
     }
 
     /** What the probe says of a generator. */
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Generator generator = at(world, x, y, z);
-        if (generator != null) {
+        if (generator != null && Assemblies.isReady(world, x, y, z)) {
             generator.inspect(lines);
         }
     }

@@ -18,7 +18,7 @@ public final class BatteryPage extends EnergyScreen<Battery> {
     public static final String ID = "Circuitry_Battery";
 
     private BatteryPage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, Batteries::at);
+        super(player, world, block, ID, 6, Batteries::at);
     }
 
     /** The screen for the block a player used, or null (and nothing opens) if it's no battery. */

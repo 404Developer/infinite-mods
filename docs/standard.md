@@ -1,7 +1,8 @@
 # The Infinite standard
 
 This page explains how to make a mod's blocks work with the Infinite mods and with each other's:
-rotation, energy, items, machines' recipes, screens, and the tools players use to inspect them.
+rotation, energy, items, machines' recipes, screens, machines that players build from parts, and
+the tools they use to inspect them.
 Everything here comes from `Infinite:API`. Depend on it in your manifest:
 
 ```json
@@ -563,6 +564,90 @@ ItemGrid #Input {
 
 The mods' own screens each look like the front of their block. That's one picture, drawn by
 `tools/art` like the block's textures, with the buttons, lights and words set on top of it.
+
+## Machines built from parts
+
+New in 0.3. A machine can be one that players build. They place it, then put each of its parts,
+which are blocks of their own, where it goes: a glowing outline shows them where. With the last
+part in, the machine unfolds, and its own model takes the place of theirs. Break any of them and
+it folds up again, with what it holds still in it.
+
+It needs no code. The machine's block has the `InfiniteAssembly` component, and uses the
+`Infinite_Assembly` interaction:
+
+```json
+"BlockType": {
+  "CustomModel": "Blocks/MyMod/Engine_Base.blockymodel",
+  "VariantRotation": "NESW",
+  "BlockEntity": {
+    "Components": {
+      "InfiniteAssembly": {
+        "Key": { "F": "My_Frame", "P": "My_Piston" },
+        "Layers": [["FFF", "F*F"], ["PPP", "   "]],
+        "UnfoldTime": 1.5,
+        "Sound": "My_Unfolding_Sound",
+        "Particles": "My_Puff_Of_Steam",
+        "Screen": "My_Engine"
+      }
+    }
+  },
+  "Interactions": { "Use": { "Interactions": [{ "Type": "Infinite_Assembly" }] } },
+  "State": {
+    "Definitions": {
+      "Unfold": {
+        "CustomModel": "Blocks/MyMod/Engine.blockymodel",
+        "CustomModelAnimation": "Blocks/MyMod/Engine_Unfold.blockyanim"
+      },
+      "Built": { "CustomModel": "Blocks/MyMod/Engine.blockymodel" }
+    }
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `Key` | The block that each letter in its `Layers` stands for. |
+| `Layers` | Where its parts go, in layers from the bottom up. Each is rows from back to front, and each row goes from left to right, as someone sees it who stands before the model's front, its +Z side. `*` is the machine itself, and a space is nothing. A part can be up to 4 blocks from it. |
+| `UnfoldTime` | How long it takes to unfold, in seconds. Leave it out, or the state `Unfold`, and it's built at once. |
+| `Sound` | The sound event that's heard as it starts to unfold. |
+| `Particles` | The particle system that's seen where each of its parts was, as it starts to unfold. |
+| `Screen` | The screen it opens once it's built: the name that `BlockScreen.register("My_Engine", MyScreen::open)` gave one. |
+
+A part is any block with the `InfinitePart` component. Many machines can use the same parts, and
+Circuitry's are yours to use: `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil`,
+`Circuitry_Piston` and `Circuitry_Chimney`.
+
+```json
+"BlockType": {
+  "Material": "Solid",
+  "Opacity": "Transparent",
+  "BlockEntity": { "Components": { "InfinitePart": { "Outline": "My_Frame_Outline" } } },
+  "State": {
+    "Definitions": {
+      "Built": {
+        "CustomModel": "Blocks/MyMod/Nothing.blockymodel",
+        "Interactions": { "Use": { "Interactions": [{ "Type": "Infinite_Assembly" }] } }
+      }
+    }
+  }
+}
+```
+
+It's in the state `Built` while it's in a machine: still solid, but with nothing to see. `Outline`
+is the particle system that shows a player where one goes, round the middle of the block's place.
+
+While a machine's built, it and its parts count as one block. Energy, items, sides, the Probe and
+the Wrench all reach it through any of them, and `Blocks.base` finds it from any. Until it's built,
+nothing puts energy or items in it or takes any out. Code that works a machine each tick waits for
+that, and sets it back to the right state when it stops:
+
+```java
+String idle = Assemblies.idleState(world, x, y, z);
+if (idle == null) {
+    return; // It isn't built, or is still unfolding.
+}
+Blocks.setState(world, x, y, z, works ? "Working" : idle);
+```
 
 ## Tools for players and modders
 

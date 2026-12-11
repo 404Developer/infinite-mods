@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -54,6 +55,9 @@ public final class ItemLookup {
         int bx = BlockPos.x(base);
         int by = BlockPos.y(base);
         int bz = BlockPos.z(base);
+        if (!Assemblies.isReady(world, bx, by, bz)) {
+            return null; // A machine that isn't built of all its parts yet.
+        }
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof ItemPorts ports) {

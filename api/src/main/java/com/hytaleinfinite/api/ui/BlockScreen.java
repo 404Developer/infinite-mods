@@ -68,6 +68,8 @@ public abstract class BlockScreen extends CustomUIPage {
     /** How often all of a screen is brought up to date, in ticks. */
     private static final int UPDATE_EVERY = 30;
 
+    /** Those that have an id. */
+    private static final Map<String, Maker> MAKERS = new ConcurrentHashMap<>();
     /** All those that players have open. */
     private static final Set<BlockScreen> OPEN = ConcurrentHashMap.newKeySet();
     private static PacketFilter listener;
@@ -137,6 +139,40 @@ public abstract class BlockScreen extends CustomUIPage {
         public static Slot output(@Nonnull String grid, @Nonnull ItemContainer items, int slot) {
             return new Slot(grid, items, (short) slot, stack -> false);
         }
+    }
+
+    /** Makes a screen for a block; null if it's no block that has that screen. */
+    @FunctionalInterface
+    public interface Maker {
+        @Nullable
+        BlockScreen make(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block);
+    }
+
+    /**
+     * Gives a screen an id, for the {@code Screen} of a machine that's built from parts (see
+     * {@link com.hytaleinfinite.api.assembly.Assembly}) to open it by.
+     */
+    public static void register(@Nonnull String id, @Nonnull Maker maker) {
+        MAKERS.put(id, maker);
+    }
+
+    /** Opens for a player the screen with this id, of a block. Returns false if there's no such screen. */
+    public static boolean open(
+        @Nonnull String id,
+        @Nonnull Ref<EntityStore> entity,
+        @Nonnull Store<EntityStore> store,
+        @Nonnull World world,
+        @Nonnull Vector3i block
+    ) {
+        Maker maker = MAKERS.get(id);
+        Player player = store.getComponent(entity, Player.getComponentType());
+        PlayerRef ref = store.getComponent(entity, PlayerRef.getComponentType());
+        BlockScreen screen = maker == null || player == null || ref == null ? null : maker.make(ref, world, block);
+        if (screen == null) {
+            return false;
+        }
+        player.getPageManager().openCustomPage(entity, store, screen);
+        return true;
     }
 
     /** Starts to bring the screens that players have open up to date, and to listen to what they click. */

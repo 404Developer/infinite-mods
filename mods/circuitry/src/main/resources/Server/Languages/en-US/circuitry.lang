@@ -4,13 +4,24 @@ items.Circuitry_Battery.name = Battery
 items.Circuitry_Battery.description = Stores up to 100,000 E.
 items.Circuitry_Cable.name = Cable
 items.Circuitry_Cable.description = Carries energy to the machines and batteries it's joined to.
+items.Circuitry_Chimney.name = Chimney
+items.Circuitry_Chimney.description = A part for building machines.
 items.Circuitry_Fuel_Generator.name = Fuel Generator
 items.Circuitry_Fuel_Generator.description = Burns what a furnace burns to make energy: 64 E per tick.
+items.Circuitry_Heating_Coil.name = Heating Coil
+items.Circuitry_Heating_Coil.description = A part for building machines.
+items.Circuitry_Large_Generator.name = Large Generator
+items.Circuitry_Large_Generator.description = Burns what a furnace burns to make energy: 512 E per tick. Place it, then build it from 10 Machine Frames, 6 Pistons and a Chimney.
+items.Circuitry_Machine_Frame.name = Machine Frame
+items.Circuitry_Machine_Frame.description = A part for building machines.
+items.Circuitry_Piston.name = Piston
+items.Circuitry_Piston.description = A part for building machines.
 items.Circuitry_Powered_Furnace.name = Powered Furnace
-items.Circuitry_Powered_Furnace.description = Smelts what a furnace does, twice as fast, on energy instead of fuel.
+items.Circuitry_Powered_Furnace.description = Smelts what a furnace does, twice as fast, on energy instead of fuel. Place it, then put a Heating Coil on top.
 
 interactionHints.battery = Press [{key}] to set its sides
 interactionHints.machine = Press [{key}] to open it
+interactionHints.unbuilt = Press [{key}] to see what it needs
 
 customUI.sides.import = Import
 customUI.sides.export = Export
@@ -34,6 +45,12 @@ customUI.generator.out = Out
 customUI.generator.empty = Put fuel in to burn
 customUI.generator.burning = Burning: {seconds} s left
 customUI.generator.full = Full: it burns nothing until energy goes out
+
+customUI.largeGenerator.title = Large Generator
+customUI.largeGenerator.running = Running: enough fuel for {time}
+
+customUI.time.seconds = {seconds} s
+customUI.time.minutes = {minutes} min {seconds} s
 
 customUI.furnace.title = Powered Furnace
 customUI.furnace.in = In

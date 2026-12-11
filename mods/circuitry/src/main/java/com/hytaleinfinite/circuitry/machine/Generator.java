@@ -41,6 +41,12 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         .append(new KeyedCodec<>("EnergyPerTick", Codec.LONG), (g, v) -> g.energyPerTick = v, g -> g.energyPerTick)
         .documentation("Energy it makes each tick while it burns.")
         .add()
+        .append(new KeyedCodec<>("BurnSpeed", Codec.DOUBLE), (g, v) -> g.burnSpeed = v, g -> g.burnSpeed)
+        .documentation("How many times as fast as a furnace it burns its fuel.")
+        .add()
+        .append(new KeyedCodec<>("FuelSlots", Codec.INTEGER), (g, v) -> g.fuelSlots = v, g -> g.fuelSlots)
+        .documentation("How many slots for fuel it has, up to 4.")
+        .add()
         .append(new KeyedCodec<>("Energy", Codec.LONG), (g, v) -> g.energy = v, g -> g.energy)
         .documentation("Energy stored now.")
         .add()
@@ -61,12 +67,17 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     private static final double NO_TIME = 1e-6;
     /** How long it looks lit after it last burned, in ticks: one that's nearly full burns on and off. */
     private static final int LIT_TICKS = 30;
+    /** The most slots for fuel that a generator has. */
+    public static final int MAX_FUEL_SLOTS = 4;
 
     private long capacity = 100_000;
     private long maxTransfer = 512;
     private long energyPerTick = 64;
+    private double burnSpeed = 1;
+    private int fuelSlots = 1;
     private long energy;
-    private final SimpleItemContainer fuel = new SimpleItemContainer((short) 1);
+    /** What it has to burn, in the first of these slots: as many of them as it has. */
+    private final SimpleItemContainer fuel = new SimpleItemContainer((short) MAX_FUEL_SLOTS);
     private double burning;
     private double burnTime;
 
@@ -77,7 +88,9 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     private final EnergyRate out = new EnergyRate();
 
     public Generator() {
-        fuel.setSlotFilter(FilterActionType.ADD, (short) 0, (action, container, slot, stack) -> burnTime(stack) > 0);
+        for (short slot = 0; slot < MAX_FUEL_SLOTS; slot++) {
+            fuel.setSlotFilter(FilterActionType.ADD, slot, (action, container, at, stack) -> at < fuelSlots && burnTime(stack) > 0);
+        }
     }
 
     private Generator(Generator other) {
@@ -94,6 +107,8 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         capacity = template.capacity;
         maxTransfer = template.maxTransfer;
         energyPerTick = template.energyPerTick;
+        burnSpeed = template.burnSpeed;
+        fuelSlots = template.fuelSlots;
         energy = Math.min(energy, capacity);
     }
 
@@ -117,7 +132,7 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         if (isFull() || burning <= 0 && !light()) {
             return false;
         }
-        burning -= seconds;
+        burning -= seconds * burnSpeed;
         if (burning < NO_TIME) {
             burning = 0;
         }
@@ -130,19 +145,26 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     /** Sets light to the next of its fuel. Returns false if there's none. */
     private boolean light() {
-        double time = burnTime(fuel.getItemStack((short) 0));
-        if (time <= 0 || !fuel.removeItemStackFromSlot((short) 0, 1).succeeded()) {
-            return false;
+        for (short slot = 0; slot < MAX_FUEL_SLOTS; slot++) {
+            double time = burnTime(fuel.getItemStack(slot));
+            if (time > 0 && fuel.removeItemStackFromSlot(slot, 1).succeeded()) {
+                burning = time;
+                burnTime = time;
+                return true;
+            }
         }
-        burning = time;
-        burnTime = time;
-        return true;
+        return false;
     }
 
-    /** What it has to burn, in its one slot. */
+    /** What it has to burn, in the first {@link #fuelSlots()} of its slots. */
     @Nonnull
     public SimpleItemContainer fuel() {
         return fuel;
+    }
+
+    /** How many slots for fuel it has. */
+    public int fuelSlots() {
+        return Math.max(1, Math.min(fuelSlots, MAX_FUEL_SLOTS));
     }
 
     public boolean isFull() {
@@ -156,10 +178,20 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     /** How much longer what it's burning lasts, in seconds: 0 if it isn't burning anything. */
     public double burning() {
-        return burning;
+        return burning / Math.max(0.01, burnSpeed);
     }
 
-    /** How much of that there's left, from 0 to 1. */
+    /** How much longer it can burn with all the fuel it has, in seconds. */
+    public double fuelLeft() {
+        double left = burning;
+        for (short slot = 0; slot < MAX_FUEL_SLOTS; slot++) {
+            ItemStack stack = fuel.getItemStack(slot);
+            left += ItemStack.isEmpty(stack) ? 0 : burnTime(stack) * stack.getQuantity();
+        }
+        return left / Math.max(0.01, burnSpeed);
+    }
+
+    /** How much of what it's burning there's left, from 0 to 1. */
     public double burningShare() {
         return burning <= 0 || burnTime <= 0 ? 0 : Math.min(1, burning / burnTime);
     }
@@ -231,7 +263,7 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         if (isFull()) {
             lines.add("Full, so it burns nothing");
         } else if (burning > 0) {
-            lines.add("Making: " + Format.number(energyPerTick) + " E per tick, for " + (int) Math.ceil(burning) + " s more");
+            lines.add("Making: " + Format.number(energyPerTick) + " E per tick, for " + (int) Math.ceil(burning()) + " s more");
         } else {
             lines.add("Nothing to burn");
         }

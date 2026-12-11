@@ -42,10 +42,15 @@ All three are at 0.2. In them so far:
   while there's any in them. An arrow on a cable's end shows which way energy goes there: blue into
   the machine, amber out of it.
 - **Fuel Generator** and **Powered Furnace** (Circuitry). A fuel generator burns what a furnace does
-  to make energy, and stops when it's full so that no fuel is wasted. A powered furnace, two blocks
-  high, smelts what a furnace does, twice as fast, on energy instead of fuel. Click things on their
-  screens to put them in and take them out, or have chutes do it. Both keep their energy when they're
-  broken.
+  to make energy, and stops when it's full so that no fuel is wasted. A powered furnace smelts what a
+  furnace does, twice as fast, on energy instead of fuel. Click things on their screens to put them
+  in and take them out, or have chutes do it. Both keep their energy when they're broken.
+- **Large Generator** (Circuitry). An engine of eighteen blocks, three wide, three deep and two high,
+  with pistons that pump as it runs. It makes eight times the energy of a fuel generator, and twice
+  as much from each piece of fuel.
+- **Machine Frame**, **Heating Coil**, **Piston** and **Chimney** (Circuitry). The parts that you
+  build machines from. Place a powered furnace or a large generator, and glowing outlines show where
+  its parts go. Once the last one's in, the machine unfolds.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
 - **Infinite Wrench** (API). Right-click a side of a battery, generator or electric machine, or the

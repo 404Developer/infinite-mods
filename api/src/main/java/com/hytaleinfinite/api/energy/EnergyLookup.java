@@ -6,12 +6,14 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -43,7 +45,8 @@ public final class EnergyLookup {
      * The block's storage as seen through {@code side} (null: the block as a whole), or null. If
      * players have set what that side does (see {@link BlockSides}), that's all it can be used for.
      * Changes made through it are saved with the block's chunk. A block that fills several block
-     * spaces is found from any of them. Call on the world's thread.
+     * spaces is found from any of them, and a machine built from parts from any of those; until it's
+     * built, it isn't found at all. Call on the world's thread.
      */
     @Nullable
     public static EnergyStorage find(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
@@ -59,6 +62,9 @@ public final class EnergyLookup {
         int bx = BlockPos.x(base);
         int by = BlockPos.y(base);
         int bz = BlockPos.z(base);
+        if (!Assemblies.isReady(world, bx, by, bz)) {
+            return null;
+        }
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof EnergyStorage storage) {
@@ -85,7 +91,8 @@ public final class EnergyLookup {
     }
 
     private static boolean hasEnergy(World world, int x, int y, int z, @Nullable Direction side) {
-        BlockType type = Blocks.type(world, x, y, z);
+        long base = Blocks.base(world, x, y, z);
+        BlockType type = Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
         if (type == null) {
             return false;
         }
@@ -103,23 +110,33 @@ public final class EnergyLookup {
     }
 
     /**
-     * Offers up to {@code amount} from the block at x, y, z to its six neighbours, splitting it
-     * evenly, and returns how much they took. If players can set the block's sides (see
-     * {@link BlockSides}), only to those on sides that export.
+     * Offers up to {@code amount} from the block that has its place at x, y, z to the blocks that
+     * touch it, splitting it evenly, and returns how much they took. If players can set the block's
+     * sides (see {@link BlockSides}), only to those on sides that export.
      */
     public static long pushToNeighbours(@Nonnull World world, int x, int y, int z, long amount) {
         if (amount <= 0) {
             return 0;
         }
+        long[] spaces = Blocks.spaces(world, x, y, z);
+        LongOpenHashSet done = new LongOpenHashSet(spaces); // Its own spaces, and the blocks offered some.
         List<EnergyStorage> targets = new ArrayList<>(Direction.ALL.length);
         for (Direction d : Direction.ALL) {
             SideMode mode = BlockSides.energy(world, x, y, z, d);
             if (mode != null && mode != SideMode.EXPORT) {
                 continue;
             }
-            EnergyStorage target = find(world, x + d.dx, y + d.dy, z + d.dz, d.opposite());
-            if (target != null && target.canInsert()) {
-                targets.add(target);
+            for (long space : spaces) {
+                int nx = BlockPos.x(space) + d.dx;
+                int ny = BlockPos.y(space) + d.dy;
+                int nz = BlockPos.z(space) + d.dz;
+                if (done.contains(BlockPos.pack(nx, ny, nz))) {
+                    continue;
+                }
+                EnergyStorage target = find(world, nx, ny, nz, d.opposite());
+                if (target != null && target.canInsert() && done.add(Blocks.base(world, nx, ny, nz))) {
+                    targets.add(target);
+                }
             }
         }
         return share(targets, amount, false);

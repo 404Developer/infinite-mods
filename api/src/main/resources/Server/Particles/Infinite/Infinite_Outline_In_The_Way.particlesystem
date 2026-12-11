@@ -1,0 +1,53 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Infinite_Outline_In_The_Way",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0.51
+      }
+    },
+    {
+      "SpawnerId": "Infinite_Outline_In_The_Way",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": -0.51
+      }
+    },
+    {
+      "SpawnerId": "Infinite_Outline_In_The_Way",
+      "PositionOffset": {
+        "X": 0.51,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Infinite_Outline_In_The_Way",
+      "PositionOffset": {
+        "X": -0.51,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Infinite_Outline_In_The_Way_Flat",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0.51,
+        "Z": 0
+      }
+    }
+  ],
+  "LifeSpan": 2.0,
+  "BoundingRadius": 2,
+  "IsImportant": true
+}

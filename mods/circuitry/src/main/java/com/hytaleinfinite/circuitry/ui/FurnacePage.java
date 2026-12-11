@@ -1,9 +1,7 @@
 package com.hytaleinfinite.circuitry.ui;
 
-import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import java.util.List;
@@ -21,13 +19,13 @@ public final class FurnacePage extends EnergyScreen<PoweredMachine> {
     private static final int COIL = 8;
 
     private FurnacePage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, PoweredMachines::at);
+        super(player, world, block, ID, 6, PoweredMachines::at);
     }
 
-    /** The screen for the block a player used, or null (and nothing opens) if it's no powered machine. */
+    /** The screen of a block, or null if it's no powered machine. */
     @Nullable
-    public static FurnacePage open(@Nonnull PlayerRef player, @Nullable Ref<ChunkStore> block) {
-        return open(block, PoweredMachines::at, (world, pos) -> new FurnacePage(player, world, pos));
+    public static FurnacePage open(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block) {
+        return PoweredMachines.at(world, block.x, block.y, block.z) == null ? null : new FurnacePage(player, world, block);
     }
 
     @Nonnull

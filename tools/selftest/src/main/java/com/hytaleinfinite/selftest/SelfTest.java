@@ -65,6 +65,7 @@ final class SelfTest {
     private final CableTests cables;
     private final ElectricTests electric;
     private final ScreenTests screens;
+    private final AssemblyTests assemblies;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -85,7 +86,8 @@ final class SelfTest {
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
-        screens = new ScreenTests(this, world, OX + 28, CY, OZ + 4);
+        assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
+        screens = new ScreenTests(this, assemblies, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
@@ -185,7 +187,7 @@ final class SelfTest {
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
-        steps.put(Math.max(201, last), () -> screens.use(this::finish));
+        steps.put(Math.max(Math.max(201, last), assemblies.schedule(16)), () -> screens.use(this::finish));
     }
 
     /** Runs a step at a tick, after any that's already to run then. */

@@ -6,6 +6,7 @@ drawer is pulled out, with what the player carries.
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -111,14 +112,14 @@ FIRE = (48, 48)
 _TONGUES = ((4, 21, 7, 1), (14, 36, 9, -2), (25, 47, 10, 2), (36, 33, 9, -1), (44, 23, 7, -2))
 
 
-def _fire_shape(share: float, narrow: float = 0.0) -> np.ndarray:
+def _fire_shape(share: float, narrow: float = 0.0, size: tuple[int, int] = FIRE, tongues=_TONGUES) -> np.ndarray:
     """Where the fire is at a share of its height; or the part of it that's `narrow` in from its
     edge and as much lower."""
-    w, h = FIRE
+    w, h = size
     xx, yy = px.grid(w, h)
     up = h - 1 - yy
     on = up < 5 * share - narrow * 0.6
-    for at, tall, wide, lean in _TONGUES:
+    for at, tall, wide, lean in tongues:
         tall = tall * share - narrow * 1.7
         wide = wide - narrow
         if tall <= 0 or wide <= 0:
@@ -296,11 +297,151 @@ def _furnace_top(img: np.ndarray) -> None:
         paste(img, fin, 60 + round(k * (180 - 11) / 9), 0)
 
 
+# --- the large generator -------------------------------------------------------------------------
+
+RISE = 24
+"""How much taller its screen is than the others: its pistons stand on the lid, so everything from
+there down is as much lower on it."""
+LARGE_PANEL = (34, 55, 147, 122)
+LARGE_DISPLAY = (152, 55, 265, 122)
+LARGE_DIGITS = 7
+LARGE_DIGIT_AT = (157, 60)
+FUELS = 3
+FUEL_AT = (44, 60)
+"""Where the first of its slots is, and how far apart they are."""
+FUEL_PITCH = 32
+FIREBOX_AT = (45, 99)
+"""Where the inside of its firebox is, and how big."""
+FIREBOX = (92, 19)
+FIRES = 2
+"""How many looks its fire has."""
+STROKES = 8
+"""How many pictures there are of its pistons, through one stroke."""
+STROKE_AT = (26, 0)
+"""Where those are, and how big."""
+STROKE = (248, 18)
+LAMPS_AT = (137, 27)
+"""Where its lamps are, and how big."""
+LAMPS = (26, 7)
+
+# Where each piston's cylinder is, from the left of the screen, and how far through its stroke the
+# piston starts: as on the block itself (piston_phase, in the art's build).
+_CYLINDERS = ((26, 2 / 3), (58, 1 / 3), (90, 0), (182, 1 / 2), (214, 5 / 6), (246, 1 / 6))
+_CYLINDER = 28
+_PISTON = (22, 10)
+_REACH = 8
+
+_WIDE_TONGUES = (
+    ((2, 13, 7, 2), (13, 20, 9, -2), (25, 14, 8, 2), (37, 22, 10, -3), (49, 15, 8, 2), (60, 21, 10, 3), (71, 14, 8, -2), (82, 19, 9, 2), (91, 12, 7, -2)),
+    ((3, 17, 8, -2), (14, 14, 8, 2), (24, 21, 10, 2), (36, 15, 8, 2), (47, 22, 10, -3), (58, 14, 8, -2), (69, 20, 10, 2), (80, 14, 8, -2), (90, 17, 8, 2)),
+)
+
+
+def firebox(look: int) -> np.ndarray:
+    """The inside of the firebox, behind its bars: dark bricks, and the fire in one of its looks,
+    the first being 1; or none at 0."""
+    w, h = FIREBOX
+    img = _bricks(w, h, 257)
+    px.rect(img, FRAME, 0, 0, 0, w - 1, 1)
+    if look:
+        for tone, narrow in ((0, 0), (1, 1.2), (2, 2.6), (3, 4.4), (4, 6)):
+            ink(img, _fire_shape(0.8, narrow, FIREBOX, _WIDE_TONGUES[look - 1]), (AMBER, tone))
+    for y in (6, 13):
+        for j, tone in enumerate((4, 1, 0)):
+            px.rect(img, FRAME, tone, 0, y + j, w - 1, y + j)
+    return img
+
+
+def strokes(picture: int) -> np.ndarray:
+    """The pistons at one moment of their stroke, the first being 1."""
+    img = clear(*STROKE)
+    pw, ph = _PISTON
+    for x, phase in _CYLINDERS:
+        share = (1 - math.cos(2 * math.pi * ((picture - 1) / STROKES + phase))) / 2
+        y = _REACH - round(_REACH * share)
+        left = x - STROKE_AT[0] + (_CYLINDER - pw) // 2
+        rod = relief(box(10, STROKE[1] - y - ph + 1), PEARL, 2, light=3, dark=0, rim=(FRAME, 0))
+        paste(img, rod, left + 6, y + ph - 1)
+        head = relief(box(pw, ph, 1), PEARL, 3, light=4, dark=1, rim=(FRAME, 0))
+        for groove in (3, 6):
+            px.rect(head, FRAME, 1, 1, groove, pw - 2, groove)
+        px.rect(head, AMBER, 2, 8, 0, pw - 9, 0)
+        paste(img, head, left, y)
+    return img
+
+
+def lamps() -> np.ndarray:
+    """Its lamps, lit."""
+    img = clear(*LAMPS)
+    for x in (0, 10, 20):
+        lamp = relief(box(6, 7), EMERALD, 2, light=3, dark=1)
+        px.rect(lamp, EMERALD, 4, 1, 1, 2, 2)
+        paste(img, lamp, x, 0)
+    return img
+
+
+def _cylinder(img: np.ndarray, x: int, bottom: int, seed: int) -> None:
+    """One of the cylinders, from in front, standing on `bottom`."""
+    n = _CYLINDER
+    paste(img, relief(box(n, 4, 1, "top"), FRAME, 2, light=4, dark=1, rim=(FRAME, 0)), x, bottom - 4)
+    barrel = relief(box(n - 4, 14), PEARL, tiled(n - 4, 14, seed, 3, tw=4, p=0.25), light=4, dark=1, rim=(FRAME, 0))
+    paste(barrel, relief(box(n - 6, 6), AMBER, 2, light=3, dark=0), 1, 5)
+    px.rect(barrel, FRAME, 0, (n - 4) // 2 - 3, 7, (n - 4) // 2 + 2, 8)
+    px.rect(barrel, AMBER, 3, (n - 4) // 2 - 3, 9, (n - 4) // 2 + 2, 9)
+    paste(img, barrel, x + 2, bottom - 17)
+    paste(img, relief(box(20, 5, 1, "top"), FRAME, 1, light=3, dark=0, rim=(FRAME, 0)), x + 4, bottom - 21)
+
+
+def _large_panel(img: np.ndarray) -> None:
+    x0, y0, x1, y1 = LARGE_PANEL
+    paste(img, _plate(x1 - x0 + 1, y1 - y0 + 1, 241), x0, y0)
+    # Its slots, in one frame, over the firebox.
+    n = MACHINE_SLOT + 6
+    w = n + (FUELS - 1) * FUEL_PITCH
+    x, y = FUEL_AT
+    paste(img, relief(box(w, n, 2), PEARL, tiled(w, n, 251, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), x - 3, y - 3)
+    for k in range(FUELS):
+        paste(img, slot(MACHINE_SLOT, machine=True), x + k * FUEL_PITCH, y)
+    x, y = FIREBOX_AT
+    w, h = FIREBOX
+    mouth = relief(box(w + 8, h + 8, 2), FRAME, tiled(w + 8, h + 8, 263, 3, tw=4, th=3, p=0.2, up=0.4), light=4, dark=1, rim=(FRAME, 0))
+    paste(mouth, well(w + 2, h + 2, FRAME, 0, (FRAME, 0), (FRAME, 4)), 3, 3)
+    paste(mouth, firebox(0), 4, 4)
+    paste(img, mouth, x - 4, y - 4)
+
+
+def _large_top(img: np.ndarray) -> None:
+    w = SIZE[0]
+    top = LID[0] + RISE
+    # The chimney, behind all the rest.
+    paste(img, relief(box(34, 16), FRAME, tiled(34, 16, 269, 1, tw=6, th=4, p=0.25, up=0.5), light=3, dark=0, rim=(FRAME, 0)), 133, 4)
+    for y, tone in ((12, 3), (13, 2), (14, 1)):
+        px.rect(img, AMBER, tone, 134, y, 165, y)
+    paste(img, relief(box(42, 8, 1), PEARL, tiled(42, 8, 271, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), 129, 0)
+    # The spine, with the end of the drum on it, between the cylinders.
+    paste(img, relief(box(56, 18, 1, "top"), PEARL, tiled(56, 18, 277, 3, tw=7, th=4, p=0.22), light=4, dark=1, rim=(FRAME, 0)), 122, 22)
+    paste(img, relief(box(60, 5, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0)), 120, 19)
+    cap = relief(box(22, 15, 1, "top"), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
+    paste(cap, relief(box(14, 12, 1), AMBER, 2, light=4, dark=1, rim=(AMBER, 0)), 4, 2)
+    px.rect(cap, FRAME, 0, 9, 6, 13, 8)
+    px.rect(cap, AMBER, 3, 9, 9, 13, 9)
+    paste(img, cap, 139, 6)
+    glass = well(LAMPS[0] + 6, LAMPS[1] + 4, DEEP_TEAL, 1, (DEEP_TEAL, 0), (DEEP_TEAL, 4))
+    for x in (3, 13, 23):
+        paste(glass, relief(box(6, 7), DEEP_TEAL, 2, light=3, dark=0), x, 2)
+    paste(img, glass, LAMPS_AT[0] - 3, LAMPS_AT[1] - 2)
+    # The deck they all stand on.
+    paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 281, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 5)
+    for k, (x, _) in enumerate(_CYLINDERS):
+        _cylinder(img, x, top - 5, 283 + k)
+
+
 # --- the front ---------------------------------------------------------------------------------
 
 
-def front(top, panel) -> np.ndarray:
-    """A machine's whole screen, with nothing lit: `top` and `panel` draw what's only that machine's."""
+def front(top, panel, display_at=DISPLAY, rise: int = 0) -> np.ndarray:
+    """A machine's whole screen, with nothing lit: `top` and `panel` draw what's only that
+    machine's. `rise` is how much taller than the others it is, over its lid."""
     w, h = SIZE
     img = clear(w, h)
 
@@ -332,7 +473,7 @@ def front(top, panel) -> np.ndarray:
     px.rect(img, FRAME, 0, bx0, by0, bx0, by1)
 
     panel(img)
-    x0, y0, x1, y1 = DISPLAY
+    x0, y0, x1, y1 = display_at
     dw, dh = x1 - x0 + 1, y1 - y0 + 1
     display = relief(box(dw, dh, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
     paste(display, well(dw - 4, dh - 4, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 3)), 2, 2)
@@ -346,7 +487,6 @@ def front(top, panel) -> np.ndarray:
 
     # The graphite strip under the lid.
     paste(img, relief(box(w - 8, STRIP - LID[1] + 2, 1, "bottom"), FRAME, tiled(w - 8, STRIP - LID[1] + 2, 103, 2, tw=8, p=0.15), light=4, dark=1, rim=(FRAME, 0)), 4, LID[1] - 1)
-    top(img)
 
     # The lid: pearl, with the plate for the machine's name in the middle.
     lw, lh = w - 4, LID[1] - LID[0] + 1
@@ -370,7 +510,11 @@ def front(top, panel) -> np.ndarray:
         px.rect(img, EMERALD, 2, x, ny0 + 6, x + 2, ny0 + 8)
         px.put(img, EMERALD, 4, x, ny0 + 6)
         px.put(img, EMERALD, 1, x + 2, ny0 + 8)
-    return img
+
+    # What's on top of the machine is behind its lid.
+    whole = clear(w, h + rise)
+    top(whole)
+    return paste(whole, img, 0, rise)
 
 
 def generator_front() -> np.ndarray:
@@ -381,9 +525,14 @@ def furnace_front() -> np.ndarray:
     return front(_furnace_top, _furnace_panel)
 
 
-def digit_x(place: int) -> int:
-    """Where a digit of the display is, from the left, the first being 0."""
-    return DIGIT_AT[0] + place * DIGIT_PITCH + (COMMA if place >= DIGITS // 2 else 0)
+def large_generator_front() -> np.ndarray:
+    return front(_large_top, _large_panel, LARGE_DISPLAY, RISE)
+
+
+def digit_x(place: int, digits: int = DIGITS, first: int = DIGIT_AT[0]) -> int:
+    """Where a digit of a display is, from the left, the first being 0."""
+    commas = sum((digits - before) % 3 == 0 for before in range(1, place + 1))
+    return first + place * DIGIT_PITCH + commas * COMMA
 
 
 def save_all(pages: Path) -> None:
@@ -404,3 +553,10 @@ def save_all(pages: Path) -> None:
     save(furnace_front(), furnace / "Front@2x.png")
     for part in range(1, COIL + 1):
         save(coil(part), furnace / f"Coil{part}@2x.png")
+    large = pages / "Circuitry_Large_Generator"
+    save(large_generator_front(), large / "Front@2x.png")
+    save(lamps(), large / "Lamps@2x.png")
+    for picture in range(1, STROKES + 1):
+        save(strokes(picture), large / f"Stroke{picture}@2x.png")
+    for look in range(1, FIRES + 1):
+        save(firebox(look), large / f"Fire{look}@2x.png")

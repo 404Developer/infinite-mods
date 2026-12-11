@@ -1,0 +1,204 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+// Its pistons, on top of it, at one moment of their stroke.
+@Stroke = Group {
+  Anchor: (Left: 52, Top: 0, Width: 496, Height: 36);
+  Visible: false;
+};
+
+// Its fire, in one of its looks.
+@Fire = Group {
+  Anchor: (Left: 90, Top: 198, Width: 184, Height: 38);
+  Visible: false;
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 792);
+    Background: "Circuitry_Large_Generator/Front.png";
+
+    @Stroke #Stroke1 {
+      Background: "Circuitry_Large_Generator/Stroke1.png";
+    }
+
+    @Stroke #Stroke2 {
+      Background: "Circuitry_Large_Generator/Stroke2.png";
+    }
+
+    @Stroke #Stroke3 {
+      Background: "Circuitry_Large_Generator/Stroke3.png";
+    }
+
+    @Stroke #Stroke4 {
+      Background: "Circuitry_Large_Generator/Stroke4.png";
+    }
+
+    @Stroke #Stroke5 {
+      Background: "Circuitry_Large_Generator/Stroke5.png";
+    }
+
+    @Stroke #Stroke6 {
+      Background: "Circuitry_Large_Generator/Stroke6.png";
+    }
+
+    @Stroke #Stroke7 {
+      Background: "Circuitry_Large_Generator/Stroke7.png";
+    }
+
+    @Stroke #Stroke8 {
+      Background: "Circuitry_Large_Generator/Stroke8.png";
+    }
+
+    Group #Lamps {
+      Anchor: (Left: 274, Top: 54, Width: 52, Height: 14);
+      Background: "Circuitry_Large_Generator/Lamps.png";
+      Visible: false;
+    }
+
+    // The rest is as on the other machines' screens, but lower.
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
+
+      $M.@Title {
+        @Text = %circuitry.customUI.largeGenerator.title;
+      }
+
+      $M.@MachineSlot #Fuel1 {
+        @Left = 88;
+        @Top = 120;
+      }
+
+      $M.@MachineSlot #Fuel2 {
+        @Left = 152;
+        @Top = 120;
+      }
+
+      $M.@MachineSlot #Fuel3 {
+        @Left = 216;
+        @Top = 120;
+      }
+
+      @Fire #Fire1 {
+        Background: "Circuitry_Large_Generator/Fire1.png";
+      }
+
+      @Fire #Fire2 {
+        Background: "Circuitry_Large_Generator/Fire2.png";
+      }
+
+      $M.@Digit #Digit1 {
+        @Left = 314;
+      }
+
+      $M.@Digit #Digit2 {
+        @Left = 350;
+      }
+
+      $M.@Digit #Digit3 {
+        @Left = 378;
+      }
+
+      $M.@Digit #Digit4 {
+        @Left = 406;
+      }
+
+      $M.@Digit #Digit5 {
+        @Left = 442;
+      }
+
+      $M.@Digit #Digit6 {
+        @Left = 470;
+      }
+
+      $M.@Digit #Digit7 {
+        @Left = 498;
+      }
+
+      $M.@Comma #Comma {
+        @Left = 432;
+      }
+
+      $M.@Comma #Comma2 {
+        @Left = 340;
+      }
+
+      $M.@Capacity #Capacity {
+        @Left = 314;
+        @Width = 206;
+      }
+
+      $M.@Rate {
+        @Left = 314;
+        @Top = 189;
+        @Color = #8aeea8;
+        @Text = %circuitry.customUI.generator.made;
+      }
+
+      $M.@RateValue #Made {
+        @Left = 378;
+        @Top = 189;
+      }
+
+      $M.@Rate {
+        @Left = 314;
+        @Top = 214;
+        @Color = #ffb02e;
+        @Text = %circuitry.customUI.generator.out;
+      }
+
+      $M.@RateValue #Out {
+        @Left = 378;
+        @Top = 214;
+      }
+
+      $M.@Status #Status {}
+
+      $M.@Side #TopSide {
+        @Name = %circuitry.customUI.sides.top;
+        @Left = 68;
+      }
+
+      $M.@Side #BottomSide {
+        @Name = %circuitry.customUI.sides.bottom;
+        @Left = 146;
+      }
+
+      $M.@Side #LeftSide {
+        @Name = %circuitry.customUI.sides.left;
+        @Left = 224;
+      }
+
+      $M.@Side #RightSide {
+        @Name = %circuitry.customUI.sides.right;
+        @Left = 302;
+      }
+
+      $M.@Side #FrontSide {
+        @Name = %circuitry.customUI.sides.front;
+        @Left = 380;
+      }
+
+      $M.@Side #BackSide {
+        @Name = %circuitry.customUI.sides.back;
+        @Left = 458;
+      }
+
+      $M.@Pockets #Storage {
+        @Top = 408;
+        @Height = 236;
+      }
+
+      $M.@Pockets #Hotbar {
+        @Top = 652;
+        @Height = 56;
+      }
+
+      $M.@Close #Close {}
+    }
+  }
+}

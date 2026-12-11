@@ -23,3 +23,7 @@ wrench.import = Import: energy goes in through this side.
 wrench.export = Export: energy comes out through this side.
 wrench.off = Off: no energy goes through this side.
 wrench.nothing = This cable isn't joined to anything with sides to set.
+
+assembly.needs = Still needs: {parts}. They go where it glows.
+assembly.inTheWay = Something is in the way, where it glows red.
+assembly.standing = You're standing where that goes.

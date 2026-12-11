@@ -1,0 +1,17 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Circuitry/Unfold.ogg"
+      ],
+      "Volume": 0,
+      "RandomSettings": {
+        "MinPitch": -0.3,
+        "MaxPitch": 0.3
+      }
+    }
+  ],
+  "Volume": -1,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Quiet"
+}

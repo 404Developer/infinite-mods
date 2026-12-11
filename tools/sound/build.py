@@ -11,7 +11,8 @@ block's SoundEvery, see KineticSounds), so each lasts a little longer and fades 
 run together.
 
 Circuitry's machines each have one long sound, which the game itself plays round and round for as
-long as they work: its end runs on into its start.
+long as they work: its end runs on into its start. Those built from parts have another, which is
+heard once, as they unfold.
 """
 
 from __future__ import annotations
@@ -338,13 +339,16 @@ def crank(rng: np.random.Generator) -> np.ndarray:
 
 # --- sounds that go round and round --------------------------------------------------------------
 
-# Each of Circuitry's machines' sounds lasts this long, in seconds, and then comes round again.
+# Each of Circuitry's machines' sounds lasts this long, in seconds, and then comes round again; but
+# the large generator's lasts twelve strokes of its pistons.
 ROUND = 9.0
+STROKE = 0.8
+LARGE_ROUND = 12 * STROKE
 
 
-def round_noise(rng: np.random.Generator, lo: float, hi: float, order: int = 2) -> np.ndarray:
+def round_noise(rng: np.random.Generator, lo: float, hi: float, order: int = 2, length: float = ROUND) -> np.ndarray:
     """Pink noise between lo and hi hz whose end runs on into its start."""
-    n = int(ROUND * RATE)
+    n = int(length * RATE)
     f = np.fft.rfftfreq(n, 1 / RATE)
     spectrum = rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f))
     spectrum[0] = 0
@@ -358,9 +362,9 @@ def round_low(x: np.ndarray, hz: float, order: int = 4) -> np.ndarray:
     return np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (f / hz) ** (2 * order)), len(x))
 
 
-def round_sway(rng: np.random.Generator, hz: float) -> np.ndarray:
+def round_sway(rng: np.random.Generator, hz: float, length: float = ROUND) -> np.ndarray:
     """Slow random movement between -1 and 1, about hz times a second, that runs on from its end."""
-    n = int(ROUND * RATE)
+    n = int(length * RATE)
     f = np.fft.rfftfreq(n, 1 / RATE)
     spectrum = (rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f))) / np.sqrt(1 + (f / hz) ** 8)
     spectrum[0] = 0
@@ -368,13 +372,13 @@ def round_sway(rng: np.random.Generator, hz: float) -> np.ndarray:
     return x / np.max(np.abs(x))
 
 
-def round_hum(rng: np.random.Generator, partials) -> np.ndarray:
+def round_hum(rng: np.random.Generator, partials, length: float = ROUND) -> np.ndarray:
     """A steady hum of sine partials (hz, level dB), each brought to the nearest pitch that fits the
     sound's length a whole number of times."""
-    t = seconds(int(ROUND * RATE))
+    t = seconds(int(length * RATE))
     out = np.zeros(len(t))
     for hz, db in partials:
-        out += 10 ** (db / 20) * np.sin(2 * np.pi * round(hz * ROUND) / ROUND * t + rng.uniform(0, 2 * np.pi))
+        out += 10 ** (db / 20) * np.sin(2 * np.pi * round(hz * length) / length * t + rng.uniform(0, 2 * np.pi))
     return out
 
 
@@ -411,6 +415,111 @@ def oven(rng: np.random.Generator) -> np.ndarray:
     air = round_noise(rng, 160, 900) * (0.85 + 0.15 * round_sway(rng, 2))
     out = at_rms(hum_, 0) * (0.93 + 0.07 * round_sway(rng, 0.7)) + at_rms(air, -8)
     return at_rms(round_low(out, 1500), -21)
+
+
+def engine(rng: np.random.Generator) -> np.ndarray:
+    """A large generator: the deep, even chug of its pistons, three to a stroke, each with a soft
+    puff of what it's burnt, over a low rumble and the rush of air through its fans."""
+    n = int(LARGE_ROUND * RATE)
+    every = STROKE / 3
+    m = int(0.3 * RATE)
+    t = seconds(m)
+    chug, puffs = np.zeros(n), np.zeros(n)
+    for k in range(round(LARGE_ROUND / every)):
+        at = k * every + rng.uniform(-0.005, 0.005)
+        loud = (1.0, 0.7, 0.82)[k % 3] * rng.uniform(0.92, 1.0)
+        # It drops in pitch as it dies away, as a heavy thump does.
+        hz = rng.uniform(0.97, 1.03) * (66 + 50 * np.exp(-t / 0.03))
+        thump = np.sin(2 * np.pi * np.cumsum(hz) / RATE) * np.exp(-t / 0.07)
+        thump += 0.4 * np.sin(2 * np.pi * np.cumsum(2.4 * hz) / RATE) * np.exp(-t / 0.045)
+        thump += 0.15 * np.sin(2 * np.pi * np.cumsum(4.1 * hz) / RATE) * np.exp(-t / 0.025)
+        round_add(chug, at % LARGE_ROUND, thump * np.minimum(1, t / 0.006) ** 2 * faded(np.ones(m), 0, 0.08), loud)
+        puff = band(pink(m, rng), 150, 650) * np.minimum(1, t / 0.03) * np.exp(-t / 0.07)
+        round_add(puffs, (at + 0.03) % LARGE_ROUND, puff * faded(np.ones(m), 0, 0.08), loud)
+    rumble = round_noise(rng, 50, 170, length=LARGE_ROUND) * (0.85 + 0.15 * round_sway(rng, 1.5, LARGE_ROUND))
+    air = round_noise(rng, 200, 900, length=LARGE_ROUND) * (0.9 + 0.1 * round_sway(rng, 2, LARGE_ROUND))
+    thrum = round_hum(rng, ((60, 0), (120, -4), (180, -10)), LARGE_ROUND)
+    out = at_rms(chug, 0) + at_rms(puffs, -4) + at_rms(rumble, -6) + at_rms(air, -13) + at_rms(thrum, -9)
+    return at_rms(round_low(out, 1700), -20)
+
+
+# --- sounds of machines unfolding ----------------------------------------------------------------
+
+
+def thud(rng: np.random.Generator, hz: float) -> np.ndarray:
+    """Something heavy locking home: a deep knock, with a little of the steel it's made of in it."""
+    n = int(0.5 * RATE)
+    t = seconds(n)
+    x = np.exp(-t / 0.085) * np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.5 * np.exp(-t / 0.02))) / RATE)
+    for times, decay, level in ((2.7, 0.07, 0.9), (4.3, 0.05, 0.75), (6.9, 0.025, 0.4)):
+        x += level * np.exp(-t / decay) * np.sin(2 * np.pi * hz * times * rng.uniform(0.97, 1.03) * t + rng.uniform(0, 2 * np.pi))
+    x += 0.9 * low(rng.standard_normal(n), 1100) * np.exp(-t / 0.016)
+    return faded(x * np.minimum(1, t / 0.003), 0, 0.1)
+
+
+def slide(rng: np.random.Generator, length: float, hz: tuple[float, float], air: tuple[float, float] = (140, 900)) -> np.ndarray:
+    """Steel sliding on steel, driven by a motor: a soft rush, over a hum that goes from one pitch
+    to the other."""
+    n = int(length * RATE)
+    f = np.linspace(*hz, n)
+    hum_ = sum(level * np.sin(2 * np.pi * k * np.cumsum(f) / RATE + rng.uniform(0, 2 * np.pi)) for k, level in ((1, 1.0), (2, 0.45), (3, 0.2), (4, 0.08)))
+    rush = band(pink(n, rng), *air) * (0.8 + 0.2 * wobble(n, rng, 14))
+    return faded(at_rms(hum_, 0) + at_rms(rush, -1), min(0.08, length / 3), min(0.1, length / 3))
+
+
+def steam(rng: np.random.Generator, length: float) -> np.ndarray:
+    """A breath of steam let out: all at once, then dying away."""
+    n = int(length * RATE)
+    t = seconds(n)
+    x = low(band(pink(n, rng), 260, 1900), 2200)
+    return faded(x / np.std(x) * (1 - np.exp(-t / 0.02)) * np.exp(-t / (length / 3.5)), 0, length / 3)
+
+
+def once(length: float, parts) -> np.ndarray:
+    """A sound of several: (when it starts, what it is, how loud)."""
+    out = np.zeros(int(length * RATE))
+    for at, sound, level in parts:
+        add(out, at, sound, level)
+    out = low(out, 2400, order=4)
+    # A loud moment's as loud as it may be, give or take the very loudest, which are rounded off.
+    out *= 0.6 / np.quantile(np.abs(out), 0.998)
+    return faded(0.85 * np.tanh(out / 0.85), 0.004, 0.2)
+
+
+def unfolding(rng: np.random.Generator) -> np.ndarray:
+    """A powered furnace unfolding: its coil goes down into it and locks; then its oven rises, with
+    a breath of steam, and its window and fins spring out (furnace_unfolds, in the art's build)."""
+    return once(1.7, (
+        (0.04, slide(rng, 0.34, (110, 74)), 0.12),
+        (0.33, thud(rng, 84), 0.9),
+        (0.36, steam(rng, 0.7), 0.11),
+        (0.36, slide(rng, 0.58, (72, 112)), 0.13),
+        (0.89, thud(rng, 94), 1.0),
+        (1.00, thud(rng, 138), 0.3),
+        (1.11, thud(rng, 118), 0.4),
+        (1.11, steam(rng, 0.5), 0.07),
+    ))
+
+
+def large_unfolding(rng: np.random.Generator) -> np.ndarray:
+    """A large generator unfolding: its body slides out, its cylinders rise, its pistons spring up
+    one after another, and its chimney locks (large_unfolds, in the art's build)."""
+    pistons = [(104 + 7 * row + side + 12) / 60 for row in range(3) for side in (0, 3)]
+    return once(3.5, (
+        (0.0, steam(rng, 1.0), 0.16),
+        (0.0, thud(rng, 64), 0.6),
+        (0.12, slide(rng, 0.72, (54, 78), (90, 600)), 0.16),
+        (0.60, thud(rng, 70), 0.6),
+        (0.83, thud(rng, 66), 0.8),
+        (0.80, slide(rng, 0.52, (58, 88), (90, 600)), 0.18),
+        (1.30, thud(rng, 60), 1.2),
+        (1.28, slide(rng, 0.6, (74, 116)), 0.12),
+        *((at, thud(rng, 94 + 6 * k), 0.35) for k, at in enumerate((1.63, 1.75, 1.87))),
+        *((at, thud(rng, 112 + 6 * k), 0.32) for k, at in enumerate(pistons)),
+        *((at, steam(rng, 0.3), 0.06) for at in pistons),
+        (2.46, thud(rng, 78), 0.9),
+        (2.50, steam(rng, 0.9), 0.14),
+    ))
 
 
 # --- writing -----------------------------------------------------------------------------------
@@ -475,23 +584,44 @@ def make_by_speed(name: str, sound, parent: str, volume: float, seed: int, pitch
     print(f"  SFX_Kinetic_{name}_1 to _{len(SPEEDS)}: {GRAIN_VARIANTS} file(s) each")
 
 
-def make_round(name: str, sound, volume: float, seed: int) -> None:
-    """A Circuitry machine's sound, which goes round and round: SFX_Circuitry_<name>."""
+def circuitry_sound(name: str, samples: np.ndarray) -> str:
+    """Writes one of Circuitry's sounds, and returns what its event calls its file."""
     file = f"Sounds/Infinite/Circuitry/{name}.ogg"
-    write_ogg(CIRCUITRY / "Common" / file, sound(np.random.default_rng(seed * 100)))
-    event = {
-        "AudioCategory": "AudioCat_Ambient",
-        # Machines side by side start at different places in it, so they don't beat together.
-        "Layers": [{"Files": [file], "Looping": True, "Volume": 0, "RandomSettings": {"MinPitch": -0.2, "MaxPitch": 0.2, "MaxStartOffset": ROUND - 1}}],
-        "Volume": volume,
-        "MaxInstance": 6,
-        "Parent": "SFX_Attn_Quiet",
-        "SpatialBlend": 0.4,
-    }
+    write_ogg(CIRCUITRY / "Common" / file, samples)
+    return file
+
+
+def circuitry_event(name: str, event: dict) -> None:
     path = CIRCUITRY / "Server" / "Audio" / "SoundEvents" / "Infinite" / "Circuitry" / f"SFX_Circuitry_{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"  SFX_Circuitry_{name}")
+
+
+def make_round(name: str, sound, volume: float, seed: int, length: float = ROUND, **more) -> None:
+    """A Circuitry machine's sound, which goes round and round: SFX_Circuitry_<name>."""
+    file = circuitry_sound(name, sound(np.random.default_rng(seed * 100)))
+    circuitry_event(name, {
+        "AudioCategory": "AudioCat_Ambient",
+        # Machines side by side start at different places in it, so they don't beat together.
+        "Layers": [{"Files": [file], "Looping": True, "Volume": 0, "RandomSettings": {"MinPitch": -0.2, "MaxPitch": 0.2, "MaxStartOffset": round(length - 1, 1)}}],
+        "Volume": volume,
+        "MaxInstance": 6,
+        "Parent": "SFX_Attn_Quiet",
+        "SpatialBlend": 0.4,
+        **more,
+    })
+
+
+def make_once(name: str, sound, volume: float, seed: int, parent: str) -> None:
+    """A sound that's heard once, as a machine unfolds: SFX_Circuitry_<name>."""
+    file = circuitry_sound(name, sound(np.random.default_rng(seed * 100)))
+    circuitry_event(name, {
+        "Layers": [{"Files": [file], "Volume": 0, "RandomSettings": {"MinPitch": -0.3, "MaxPitch": 0.3}}],
+        "Volume": volume,
+        "MaxInstance": 4,
+        "Parent": parent,
+    })
 
 
 def main() -> None:
@@ -513,6 +643,10 @@ def main() -> None:
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
     make_round("Furnace", oven, -3, seed=32)
+    # It's three blocks across, and its sound comes from the front of it.
+    make_round("Large_Generator", engine, 0, seed=33, length=LARGE_ROUND, MaxInstance=4, StartAttenuationDistance=5, MaxDistance=18)
+    make_once("Unfold", unfolding, -1, seed=41, parent="SFX_Attn_Quiet")
+    make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
 
 
 if __name__ == "__main__":

@@ -8,11 +8,13 @@ import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.Objects;
 import javax.annotation.Nonnull;
@@ -56,9 +58,16 @@ public final class Blocks {
 
     /**
      * Where the block filling x, y, z has its place, packed (see {@link BlockPos}): a block bigger
-     * than one block space, as a large chest is, keeps its data at just one of those it fills.
+     * than one block space, as a large chest is, keeps its data at just one of those it fills. So
+     * does a machine built from parts (see {@link com.hytaleinfinite.api.assembly.Assembly}): each
+     * of them counts as the machine.
      */
     public static long base(@Nonnull World world, int x, int y, int z) {
+        return Assemblies.base(world, origin(world, x, y, z));
+    }
+
+    /** As {@link #base}; but for a part that's built into a machine, where the part itself has its place. */
+    public static long origin(@Nonnull World world, int x, int y, int z) {
         BlockSection section = section(world, x, y, z);
         int filler = section == null ? FillerBlockUtil.NO_FILLER : section.getFiller(x, y, z);
         if (filler == FillerBlockUtil.NO_FILLER) {
@@ -67,19 +76,43 @@ public final class Blocks {
         return BlockPos.pack(x - FillerBlockUtil.unpackX(filler), y - FillerBlockUtil.unpackY(filler), z - FillerBlockUtil.unpackZ(filler));
     }
 
-    /** Every block space filled by the block that has its place at x, y, z, packed; that one first. */
+    /**
+     * Every block space filled by the block that has its place at x, y, z, packed; that one first.
+     * Those of a machine built from parts are filled by its parts too.
+     */
     @Nonnull
     public static long[] spaces(@Nonnull World world, int x, int y, int z) {
-        BlockType type = type(world, x, y, z);
-        BlockBoundingBoxes boxes = type == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
-        if (boxes == null || !boxes.protrudesUnitBox()) {
-            return new long[] {BlockPos.pack(x, y, z)};
+        long pos = BlockPos.pack(x, y, z);
+        long[] parts = Assemblies.parts(world, pos);
+        BlockBoundingBoxes boxes = protruding(world, pos);
+        if (boxes == null && parts.length == 0) {
+            return new long[] {pos};
         }
         LongLinkedOpenHashSet spaces = new LongLinkedOpenHashSet();
-        spaces.add(BlockPos.pack(x, y, z));
-        FillerBlockUtil.forEachFillerBlock(
-            boxes.get(rotation(world, x, y, z).index()), (dx, dy, dz) -> spaces.add(BlockPos.pack(x + dx, y + dy, z + dz)));
+        addSpaces(world, pos, boxes, spaces);
+        for (long part : parts) {
+            addSpaces(world, part, protruding(world, part), spaces);
+        }
         return spaces.toLongArray();
+    }
+
+    /** The boxes of a block that fills more than its own block space; null if it doesn't. */
+    @Nullable
+    private static BlockBoundingBoxes protruding(World world, long pos) {
+        BlockType type = type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        BlockBoundingBoxes boxes = type == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        return boxes == null || !boxes.protrudesUnitBox() ? null : boxes;
+    }
+
+    private static void addSpaces(World world, long pos, @Nullable BlockBoundingBoxes boxes, LongLinkedOpenHashSet spaces) {
+        spaces.add(pos);
+        if (boxes != null) {
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
+            FillerBlockUtil.forEachFillerBlock(
+                boxes.get(rotation(world, x, y, z).index()), (dx, dy, dz) -> spaces.add(BlockPos.pack(x + dx, y + dy, z + dz)));
+        }
     }
 
     /** Whether a block leaves its space clear, as air does, with or without fluid in it. False for null. */
@@ -144,6 +177,18 @@ public final class Blocks {
      * Returns whether it was placed.
      */
     public static boolean place(@Nonnull World world, int x, int y, int z, @Nonnull String id, @Nonnull Direction facing) {
+        return place(world, x, y, z, id, facing, SetBlockSettings.NONE);
+    }
+
+    /**
+     * As {@link #place}; but if a bigger block fills the space (see {@link #origin}), that's left
+     * as it is everywhere else.
+     */
+    public static boolean placeOver(@Nonnull World world, int x, int y, int z, @Nonnull String id, @Nonnull Direction facing) {
+        return place(world, x, y, z, id, facing, SetBlockSettings.NO_BREAK_FILLER);
+    }
+
+    private static boolean place(World world, int x, int y, int z, String id, Direction facing, int settings) {
         Ref<ChunkStore> section = sectionRef(world, x, y, z);
         if (section == null) {
             return false;
@@ -161,7 +206,7 @@ public final class Blocks {
             blockId = BlockType.getAssetMap().getIndex(id);
         }
         return BlockOperations.setBlock(
-            world.getChunkStore(), section, x, y, z, blockId, type, rotationFacing(facing), FillerBlockUtil.NO_FILLER, 0);
+            world.getChunkStore(), section, x, y, z, blockId, type, rotationFacing(facing), FillerBlockUtil.NO_FILLER, settings);
     }
 
     /**
@@ -185,16 +230,20 @@ public final class Blocks {
         return Objects.requireNonNullElse(type.getCurrentInteractionState(), DEFAULT_STATE);
     }
 
-    /** Switches the block's state (and with it its model, texture or animation). No-op if it's already in it. */
-    public static void setState(@Nonnull World world, int x, int y, int z, @Nonnull String state) {
+    /**
+     * Switches the block's state (and with it its model, texture or animation). No-op if it's
+     * already in it. Returns false if it has no such state.
+     */
+    public static boolean setState(@Nonnull World world, int x, int y, int z, @Nonnull String state) {
         if (state.equals(state(world, x, y, z))) {
-            return;
+            return true;
         }
         Ref<ChunkStore> ref = sectionRef(world, x, y, z);
         BlockType type = type(world, x, y, z);
-        if (ref == null || type == null) {
-            return;
+        if (ref == null || type == null || type.getBlockForState(state) == null) {
+            return false;
         }
         BlockOperations.setBlockInteractionState(world.getChunkStore(), ref, x, y, z, type, state, true);
+        return true;
     }
 }

@@ -11,6 +11,9 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Batteries keep their energy** when they're broken.
 - [x] **Fuel generator:** burns furnace fuel to make energy.
 - [x] **Powered furnace:** smelts like a furnace, twice as fast, with energy.
+- [x] **Machines built from parts:** place a machine and put its parts where their outlines show,
+  and it unfolds. The powered furnace is one.
+- [x] **Large generator:** eighteen blocks, and eight times the energy of a fuel generator.
 - [ ] **Pulverizer:** grinds ore into dust, for more metal from each ore.
 
 ## Infinite API
@@ -32,6 +35,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
 - [x] Screens for blocks, each drawn as the front of its block, with slots for items
+- [x] Machines that players build from parts
 - [ ] More wrench actions (turn, pick up) and a goggles view of speed and stress
 - [ ] Server config for balance values
 
@@ -91,7 +95,8 @@ Electric industry.
 
 **Generators**
 - [x] Fuel generator
-- [ ] Liquid-fuel, lava and bio generators
+- [x] Large generator
+- [ ] Liquid fuel for the large generator; lava and bio generators
 - [ ] Large solar array
 - [ ] Steam turbine
 - [ ] Reactor: a multiblock with fuel rods, heat and cooling

@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockEntities;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ObjLongConsumer;
@@ -48,7 +49,7 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
     private static final Queue<Awaited> AWAITED = new ConcurrentLinkedQueue<>();
 
     private final ComponentType<ChunkStore, T> type;
-    private final String item;
+    private final Set<String> items;
     private final ObjLongConsumer<T> setEnergy;
     private final Query<ChunkStore> query;
 
@@ -58,8 +59,13 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
      * @param setEnergy sets how much energy the component holds, which is never more than it can
      */
     protected KeepEnergy(@Nonnull ComponentType<ChunkStore, T> type, @Nonnull String item, @Nonnull ObjLongConsumer<T> setEnergy) {
+        this(type, Set.of(item), setEnergy);
+    }
+
+    /** @param items as {@code item}, for a component that more than one kind of block has: what each of them drops */
+    protected KeepEnergy(@Nonnull ComponentType<ChunkStore, T> type, @Nonnull Set<String> items, @Nonnull ObjLongConsumer<T> setEnergy) {
         this.type = type;
-        this.item = item;
+        this.items = Set.copyOf(items);
         this.setEnergy = setEnergy;
         this.query = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);
         KEEPERS.add(this);
@@ -91,7 +97,7 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         Vector3i pos = BlockEntities.position(ref, commandBuffer);
         if (commandBuffer.getComponent(ref, type) instanceof EnergyStorage storage && storage.getAmount() > 0 && pos != null) {
             World world = commandBuffer.getExternalData().getWorld();
-            AWAITED.add(new Drop(world, pos, item, storage.getAmount(), storage.getCapacity()));
+            AWAITED.add(new Drop(world, pos, items, storage.getAmount(), storage.getCapacity()));
         }
     }
 
@@ -147,14 +153,14 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
     /** The item of a block that was broken. */
     private static final class Drop extends Awaited {
         private final Vector3d middle;
-        private final String item;
+        private final Set<String> items;
         private final long energy;
         private final long capacity;
 
-        Drop(World world, Vector3i pos, String item, long energy, long capacity) {
+        Drop(World world, Vector3i pos, Set<String> items, long energy, long capacity) {
             super(world);
             this.middle = new Vector3d(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5);
-            this.item = item;
+            this.items = items;
             this.energy = energy;
             this.capacity = capacity;
         }
@@ -162,7 +168,7 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         @Override
         boolean seen() {
             return DroppedItems.change(world, middle, REACH, stack ->
-                stack.getItemId().equals(item) && stack.getQuantity() == 1 && ItemEnergy.get(stack) == 0
+                items.contains(stack.getItemId()) && stack.getQuantity() == 1 && ItemEnergy.get(stack) == 0
                     ? ItemEnergy.with(stack, energy, capacity)
                     : null);
         }

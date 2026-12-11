@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.side.BlockSides;
@@ -40,8 +41,6 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
     /** The parts of a digit on the display that are lit for each number: all seven are A to G. */
     private static final List<String> LIT = List.of("ABCDEF", "BC", "ABDEG", "ABCDG", "BCFG", "ACDFG", "ACDEFG", "ABC", "ABCDEFG", "ABCDFG");
     private static final String PARTS = "ABCDEFG";
-    /** How many digits the display has. */
-    private static final int DIGITS = 6;
     /** Where its texts are, in circuitry.lang. */
     private static final String TEXTS = "circuitry.customUI.";
 
@@ -53,12 +52,22 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
     }
 
     private final Finder<T> finder;
+    /** How many digits the display has. */
+    private final int digits;
     /** Which way each side on the screen faces, by what its button is called. */
     private final Map<String, Direction> sides;
 
-    EnergyScreen(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout, @Nonnull Finder<T> finder) {
+    EnergyScreen(
+        @Nonnull PlayerRef player,
+        @Nonnull World world,
+        @Nonnull Vector3i block,
+        @Nonnull String layout,
+        int digits,
+        @Nonnull Finder<T> finder
+    ) {
         super(player, world, block, "Pages/Infinite/" + layout + ".ui");
         this.finder = finder;
+        this.digits = digits;
         this.sides = sides(look(player));
     }
 
@@ -81,7 +90,7 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
 
     @Override
     protected final boolean isThere() {
-        return block() != null;
+        return block() != null && Assemblies.isReady(world, x, y, z);
     }
 
     /** One of the mod's texts, in the player's language. */
@@ -176,10 +185,10 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
     }
 
     /** Shows a number on the display, its last digit in the last place. */
-    private static void showDigits(View view, long number) {
+    private void showDigits(View view, long number) {
         long left = number;
-        for (int place = DIGITS; place >= 1; place--) {
-            String lit = left == 0 && place < DIGITS ? "" : LIT.get((int) (left % 10));
+        for (int place = digits; place >= 1; place--) {
+            String lit = left == 0 && place < digits ? "" : LIT.get((int) (left % 10));
             for (int part = 0; part < PARTS.length(); part++) {
                 String name = PARTS.substring(part, part + 1);
                 view.visible("#Digit" + place + " #" + name, lit.contains(name));
@@ -187,11 +196,21 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
             left /= 10;
         }
         view.visible("#Comma", number >= 1000);
+        if (digits > 6) {
+            view.visible("#Comma2", number >= 1_000_000);
+        }
     }
 
     /** Shows how fast energy goes somewhere. */
     protected static void showRate(@Nonnull View view, @Nonnull String element, float perTick) {
         view.text(element, Format.number(perTick) + " E per tick");
+    }
+
+    /** Shows one of some pictures, whose names are all this and a number from 1, or none of them for 0. */
+    protected static void showOne(@Nonnull View view, @Nonnull String pictures, int count, int shown) {
+        for (int picture = 1; picture <= count; picture++) {
+            view.visible(pictures + picture, picture == shown);
+        }
     }
 
     /** Lights the first so many of a row of parts, whose names are all this and a number from 1. */

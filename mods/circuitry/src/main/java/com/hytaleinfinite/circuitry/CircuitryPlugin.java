@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
@@ -22,12 +23,15 @@ import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
+import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
+import java.util.Set;
 import javax.annotation.Nonnull;
 
 /** Infinite Circuitry: electric power. */
 public final class CircuitryPlugin extends JavaPlugin {
     private static final String BATTERY = "Circuitry_Battery";
     private static final String GENERATOR = "Circuitry_Fuel_Generator";
+    private static final String LARGE_GENERATOR = "Circuitry_Large_Generator";
     private static final String FURNACE = "Circuitry_Powered_Furnace";
 
     private ComponentType<ChunkStore, Battery> batteryType;
@@ -52,7 +56,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         Inspector.register(PoweredMachines::inspect);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, BatteryPage.class, BatteryPage.ID, BatteryPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, GeneratorPage.class, GeneratorPage.ID, GeneratorPage::open);
-        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FurnacePage.class, FurnacePage.ID, FurnacePage::open);
+        BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
+        BlockScreen.register(FurnacePage.ID, FurnacePage::open);
     }
 
     @Override
@@ -66,7 +71,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         WorldTicks.register(batteries::tick);
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(generatorType) {});
-        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, GENERATOR, Generator::setEnergy) {});
+        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, Set.of(GENERATOR, LARGE_GENERATOR), Generator::setEnergy) {});
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(generatorType, Generator::contents) {});
         BlockTracker generatorTracker = new BlockTracker(generatorType) {};
         getChunkStoreRegistry().registerSystem(generatorTracker);

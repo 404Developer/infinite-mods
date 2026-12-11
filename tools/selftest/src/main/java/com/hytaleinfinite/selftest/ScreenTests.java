@@ -15,10 +15,12 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
@@ -30,6 +32,7 @@ import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
+import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,6 +48,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /**
  * The screens blocks open. A player's game throws them out of the world for a screen that asks for
@@ -63,6 +67,11 @@ final class ScreenTests {
     // Where the blocks are, along Z, beside a motor and a battery.
     private static final int GENERATOR = 4;
     private static final int FURNACE = 6;
+    /** Where the large generator is, from there, along X and Z; and the furnace a player builds. */
+    private static final int LARGE_X = -4;
+    private static final int LARGE_Z = 12;
+    private static final int BUILT_X = -3;
+    private static final int BUILT_Z = 3;
 
     private static final String CHARCOAL = "Ingredient_Charcoal";
     private static final String STICK = "Ingredient_Stick";
@@ -71,13 +80,15 @@ final class ScreenTests {
     private static final String BAR = "Ingredient_Bar_Copper";
 
     private final SelfTest test;
+    private final AssemblyTests assemblies;
     private final World world;
     private final int x;
     private final int y;
     private final int z;
 
-    ScreenTests(SelfTest test, World world, int x, int y, int z) {
+    ScreenTests(SelfTest test, AssemblyTests assemblies, World world, int x, int y, int z) {
         this.test = test;
+        this.assemblies = assemblies;
         this.world = world;
         this.x = x;
         this.y = y;
@@ -88,8 +99,12 @@ final class ScreenTests {
     int schedule(int from) {
         // The world is kept between runs: take away what the last one left.
         test.step(0, () -> {
-            for (int dz = 0; dz <= FURNACE; dz++) {
-                Blocks.place(world, x, y, z + dz, "air", Direction.UP);
+            for (int dx = LARGE_X - 1; dx <= 0; dx++) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    for (int dz = 0; dz <= LARGE_Z; dz++) {
+                        Blocks.place(world, x + dx, y + dy, z + dz, "air", Direction.UP);
+                    }
+                }
             }
         });
         test.step(from, () -> {
@@ -97,13 +112,19 @@ final class ScreenTests {
             test.place(x, y, z + 2, "Circuitry_Battery", Direction.UP);
             test.place(x, y, z + GENERATOR, "Circuitry_Fuel_Generator", Direction.UP);
             test.place(x, y, z + FURNACE, "Circuitry_Powered_Furnace", Direction.UP);
+            test.place(x, y + 1, z + FURNACE, "Circuitry_Heating_Coil", Direction.UP);
+            test.place(x + LARGE_X, y, z + LARGE_Z, "Circuitry_Large_Generator", Direction.UP);
+            for (Assemblies.Missing part : Assemblies.of(world).missing(x + LARGE_X, y, z + LARGE_Z)) {
+                test.place(BlockPos.x(part.pos()), BlockPos.y(part.pos()), BlockPos.z(part.pos()), part.part(), Direction.UP);
+            }
         });
-        test.step(from + 5, this::check);
-        return from + 6;
+        test.step(from + 105, this::check); // Once they've unfolded.
+        test.step(from + 112, this::checkRunning);
+        return from + 113;
     }
 
     private void check() {
-        PlayerRef nobody = new PlayerRef(EntityStore.REGISTRY.newHolder(), UUID.randomUUID(), "Nobody", I18nModule.DEFAULT_LANGUAGE, null, new ChunkTracker());
+        PlayerRef nobody = nobody();
 
         Set<String> motor = open("a motor", MotorSpeedPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z)));
         test.expect(motor.equals(Set.of("#Needle16", "#Drum2 #Digit1", "#Drum3 #Digit6", "#Counterclockwise", "#Counterclockwise2")),
@@ -123,11 +144,36 @@ final class ScreenTests {
         modes = generator.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
         test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Export")), "and each of its sides set to export " + modes);
 
+        Generators.at(world, x + LARGE_X, y, z + LARGE_Z).setEnergy(1_000_000);
+        Set<String> large = open("a large generator", LargeGeneratorPage.open(nobody, world, new Vector3i(x + LARGE_X, y, z + LARGE_Z)));
+        test.expect("1,000,000".equals(display(large, 7)), "a large generator's screen shows 1,000,000 on its display (" + display(large, 7) + ")");
+        test.expect(engine(large).equals(Set.of("#Stroke1")), "and its pistons still, with no fire " + engine(large));
+        Generators.at(world, x + LARGE_X, y, z + LARGE_Z).setEnergy(100_002);
+        large = open("a large generator", LargeGeneratorPage.open(nobody, world, new Vector3i(x + LARGE_X, y, z + LARGE_Z)));
+        test.expect("100,002".equals(display(large, 7)), "or 100,002 (" + display(large, 7) + ")");
+        Generators.at(world, x + LARGE_X, y, z + LARGE_Z).fuel().setItemStackForSlot((short) 1, new ItemStack("Ingredient_Charcoal", 1), false);
+
         PoweredMachines.at(world, x, y, z + FURNACE).setEnergy(7);
-        Set<String> furnace = open("a furnace", FurnacePage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + FURNACE)));
+        Set<String> furnace = open("a furnace", FurnacePage.open(nobody, world, new Vector3i(x, y, z + FURNACE)));
         test.expect("7".equals(display(furnace)), "a furnace's screen shows 7 on its display (" + display(furnace) + ")");
         modes = furnace.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
         test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Import")), "and each of its sides set to import " + modes);
+    }
+
+    private void checkRunning() {
+        Set<String> engine = engine(open("a large generator at work", LargeGeneratorPage.open(nobody(), world, new Vector3i(x + LARGE_X, y, z + LARGE_Z))));
+        test.expect(engine.size() == 3 && engine.contains("#Lamps") && engine.stream().anyMatch(s -> s.startsWith("#Stroke"))
+                && engine.stream().anyMatch(s -> s.startsWith("#Fire")),
+            "a large generator's pistons go as it runs, over its fire, with its lamps lit " + engine);
+    }
+
+    /** What a large generator's screen shows of its engine. */
+    private static Set<String> engine(Set<String> shown) {
+        return shown.stream().filter(s -> s.startsWith("#Stroke") || s.startsWith("#Fire") || s.equals("#Lamps")).collect(Collectors.toSet());
+    }
+
+    private static PlayerRef nobody() {
+        return new PlayerRef(EntityStore.REGISTRY.newHolder(), UUID.randomUUID(), "Nobody", I18nModule.DEFAULT_LANGUAGE, null, new ChunkTracker());
     }
 
     /** Opens a screen for nobody, and looks up everything it needs. Returns what it shows of what its layout hides. */
@@ -185,10 +231,14 @@ final class ScreenTests {
         return display(player.seen());
     }
 
-    /** What a battery's display says, by which parts of it can be seen. */
     private static String display(Set<String> seen) {
+        return display(seen, 6);
+    }
+
+    /** What a display of so many digits says, by which parts of it can be seen. */
+    private static String display(Set<String> seen, int digits) {
         StringBuilder display = new StringBuilder();
-        for (int place = 1; place <= 6; place++) {
+        for (int place = 1; place <= digits; place++) {
             String lit = "";
             for (char part = 'A'; part <= 'G'; part++) {
                 lit += seen.contains("#Digit" + place + " #" + part) ? part : "";
@@ -197,7 +247,7 @@ final class ScreenTests {
                 int digit = LIT.indexOf(lit);
                 display.append(digit < 0 ? "?" : digit);
             }
-            if (place == 3 && seen.contains("#Comma")) {
+            if (place == digits - 3 && seen.contains("#Comma") || place == digits - 6 && seen.contains("#Comma2")) {
                 display.append(',');
             }
         }
@@ -389,7 +439,7 @@ final class ScreenTests {
         pockets.storage.setItemStackForSlot((short) 35, new ItemStack(ORE, 5));
         pockets.hotbar.setItemStackForSlot((short) 8, new ItemStack(BAR, 2));
         furnace.setEnergy(0);
-        player.open(FurnacePage.open(player.ref(), BlockModule.getBlockEntity(world, x, y, z + FURNACE)));
+        player.open(FurnacePage.open(player.ref(), world, new Vector3i(x, y, z + FURNACE)));
 
         Steps steps = new Steps();
         steps.then(() -> {
@@ -425,7 +475,8 @@ final class ScreenTests {
         steps.then(() -> {
             test.expect(!player.hasPage(), "and the screen closes if the furnace goes");
             pockets.clear();
-            then.run();
+            Blocks.place(world, x, y + 1, z + FURNACE, "air", Direction.UP);
+            assemblies.use(player, x + BUILT_X, y, z + BUILT_Z, then);
         });
     }
 

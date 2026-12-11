@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Unfold_Steam"
+    }
+  ],
+  "LifeSpan": 2,
+  "CullDistance": 60,
+  "BoundingRadius": 2
+}

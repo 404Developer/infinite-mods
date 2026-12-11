@@ -3,6 +3,7 @@ package com.hytaleinfinite.api;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.command.InfiniteCommand;
 import com.hytaleinfinite.api.energy.Energy;
 import com.hytaleinfinite.api.inspect.InspectInteraction;
@@ -17,8 +18,9 @@ import javax.annotation.Nonnull;
 
 /**
  * Infinite API: the shared standard the Infinite mods are built on, open to any mod. It owns the
- * rotation networks, energy and the cables that carry it, what the sides of blocks do, the item
- * lookup, machines' recipes, the probe, the wrench and the /infinite command.
+ * rotation networks, energy and the cables that carry it, what the sides of blocks do, machines
+ * built from parts, the item lookup, machines' recipes, the probe, the wrench and the /infinite
+ * command.
  */
 public final class InfiniteApiPlugin extends JavaPlugin {
     public InfiniteApiPlugin(@Nonnull JavaPluginInit init) {
@@ -30,6 +32,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         Kinetics.setup(this);
         Energy.setup(this);
         BlockSides.setup(this);
+        Assemblies.setup(this);
         ItemLookup.setup(this);
         MachineRecipes.setup(this);
         getCodecRegistry(Interaction.CODEC).register(InspectInteraction.ID, InspectInteraction.class, InspectInteraction.CODEC);
@@ -41,6 +44,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
         BlockScreen.start();
         Kinetics.start(this);
+        Assemblies.start(this);
         Energy.start(this);
         BlockFrames.start(this);
     }

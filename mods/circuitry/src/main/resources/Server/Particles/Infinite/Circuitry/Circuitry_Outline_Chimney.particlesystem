@@ -1,0 +1,53 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Outline_Chimney",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0.48
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Outline_Chimney",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": -0.48
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Outline_Chimney",
+      "PositionOffset": {
+        "X": 0.48,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Outline_Chimney",
+      "PositionOffset": {
+        "X": -0.48,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Outline_Chimney_Flat",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0.48,
+        "Z": 0
+      }
+    }
+  ],
+  "LifeSpan": 2.0,
+  "BoundingRadius": 2,
+  "IsImportant": true
+}

@@ -21,7 +21,7 @@ public final class GeneratorPage extends EnergyScreen<Generator> {
     private static final int FLAME = 8;
 
     private GeneratorPage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, Generators::at);
+        super(player, world, block, ID, 6, Generators::at);
     }
 
     /** The screen for the block a player used, or null (and nothing opens) if it's no generator. */
