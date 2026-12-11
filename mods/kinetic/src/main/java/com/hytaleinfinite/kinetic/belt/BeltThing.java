@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.item.Treated;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -19,6 +20,8 @@ final class BeltThing {
         .add()
         .append(new KeyedCodec<>("Done", Codec.INTEGER), (t, v) -> t.done = v, t -> t.done)
         .add()
+        .append(new KeyedCodec<>("Treated", Treated.CODEC), (t, v) -> t.treated = v, t -> t.treated)
+        .add()
         .build();
 
     ItemStack items = ItemStack.EMPTY;
@@ -28,6 +31,8 @@ final class BeltThing {
     double aside;
     /** Which block of the belt it's on, if the machine over that one is done with it; else -1. */
     int done = -1;
+    /** How far it's got with being treated where it lies: washed by air blown through water, say. */
+    Treated treated = new Treated();
 
     /** For how many more ticks it waits where it is, for the machine over it to say it has something to do with it. */
     int waits;
@@ -54,6 +59,7 @@ final class BeltThing {
         BeltThing copy = new BeltThing(items, at);
         copy.aside = aside;
         copy.done = done;
+        copy.treated = new Treated(treated);
         return copy;
     }
 }

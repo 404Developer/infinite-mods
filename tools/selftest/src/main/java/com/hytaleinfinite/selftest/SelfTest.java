@@ -56,6 +56,8 @@ final class SelfTest {
     private static final int SY = OY - 32;
     // And another, above them: cables.
     private static final int CY = OY + 32;
+    // And above that: fans, and the water, fire and lava they blow through.
+    private static final int FY = CY + 32;
 
     private final World world;
     private final HytaleLogger logger;
@@ -68,6 +70,7 @@ final class SelfTest {
     private final AssemblyTests assemblies;
     private final PressTests presses;
     private final BeltTests belts;
+    private final FanTests fans;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -88,18 +91,19 @@ final class SelfTest {
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
         presses = new PressTests(this, world, OX + 11, OY, OZ + 20);
         belts = new BeltTests(this, world, OX, SY, OZ + 4);
+        fans = new FanTests(this, world, OX, FY, OZ);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
-        screens = new ScreenTests(this, assemblies, presses, belts, world, OX + 28, CY, OZ + 4);
+        screens = new ScreenTests(this, assemblies, presses, belts, fans, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
         log("starting in world " + world.getName());
-        loadSection(OY, () -> loadSection(SY, () -> loadSection(CY, () -> {
+        loadSection(OY, () -> loadSection(SY, () -> loadSection(CY, () -> loadSection(FY, () -> {
             schedule();
             tick = 0;
-        })));
+        }))));
     }
 
     /** Loads the test's section at a height, and keeps it loaded; then goes on. */
@@ -192,7 +196,7 @@ final class SelfTest {
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
         last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
-        last = Math.max(last, belts.schedule(30));
+        last = Math.max(last, Math.max(belts.schedule(30), fans.schedule(32)));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 
@@ -227,7 +231,7 @@ final class SelfTest {
      */
     private boolean wake() {
         boolean woke = false;
-        for (int y : new int[] {OY, SY, CY}) {
+        for (int y : new int[] {OY, SY, CY, FY}) {
             var ref = Blocks.sectionRef(world, OX, y, OZ);
             if (ref == null || !ref.isValid()) {
                 continue;

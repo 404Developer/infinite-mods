@@ -280,6 +280,20 @@ def millstone(k: int, rng: np.random.Generator) -> np.ndarray:
     return grain(bed, rng, -20 + SPEED_DB[k], low(crunch, 2200 * m, order=4), -8)
 
 
+def fan(k: int, rng: np.random.Generator) -> np.ndarray:
+    """A fan: a soft, dark rush of air that flutters as its blades go by (its propeller turns five
+    times as fast as its shaft, and has four blades), over a low rumble. Pitched up with the
+    speed."""
+    m = SPEEDS[k]
+    n = 3 * RATE
+    passing = BAND_RPM[k] * 5 * 4 / 60
+    flutter = 1 + 0.3 * np.sin(2 * np.pi * passing * seconds(n) + rng.uniform(0, 2 * np.pi))
+    rush = band(pink(n, rng), 90 * m, 1100 * m) * flutter
+    rumble = band(rng.standard_normal(n), 40, 120)
+    bed = low(at_rms(rush, 0) + at_rms(rumble, -9), 1800 * m, order=4)
+    return grain(bed, rng, -20 + SPEED_DB[k])
+
+
 def water_wheel(rng: np.random.Generator) -> np.ndarray:
     """Water turning a wheel: a running stream, a slap of water as each paddle dips with drops
     after it, and a creak of the axle once a turn."""
@@ -676,6 +690,7 @@ def main() -> None:
     make_by_speed("Motor", motor, "SFX_Attn_Quiet", -3.5, seed=12)
     make_by_speed("Dynamo", dynamo, "SFX_Attn_Quiet", -2, seed=13)
     make_by_speed("Millstone", millstone, "SFX_Attn_Quiet", -3, seed=18, pitch=0.2, wobble_db=0.5)
+    make_by_speed("Fan", fan, "SFX_Attn_Quiet", -4, seed=20, pitch=0.2, wobble_db=0.5)
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
     make("Press", press, 4, "SFX_Attn_Quiet", -3, seed=19, pitch=0.4, max_instance=4)

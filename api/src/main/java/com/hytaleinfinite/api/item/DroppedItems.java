@@ -118,6 +118,15 @@ public final class DroppedItems {
         return true;
     }
 
+    /**
+     * The items lying in a box, as the entities they are: not those that are only there to be seen.
+     * Call on the world's thread.
+     */
+    @Nonnull
+    public static List<Ref<EntityStore>> within(@Nonnull World world, @Nonnull Vector3d min, @Nonnull Vector3d max) {
+        return lying(world.getEntityStore().getStore(), min, max);
+    }
+
     /** The items lying in a box: not those that are only there to be seen, as {@link ItemDisplays} shows them. */
     private static List<Ref<EntityStore>> lying(Store<EntityStore> store, Vector3d min, Vector3d max) {
         List<Ref<EntityStore>> found = new ArrayList<>();

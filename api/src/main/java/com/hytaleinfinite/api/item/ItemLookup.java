@@ -12,24 +12,27 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 /**
  * Where chutes and machines find each other's items, and the game's own: its chests, and its
  * furnaces and other benches that work by themselves, are found without any help. A mod makes its
  * blocks reachable either by registering a block component that implements {@link ItemPorts}, or by
  * registering an {@link ItemProvider}. Machines that work from above find the {@link Worktop}s
- * under them here too.
+ * under them here too, and what blows over blocks finds the {@link OpenItems} lying out on them.
  */
 public final class ItemLookup {
     private static final List<ComponentType<ChunkStore, ? extends Component<ChunkStore>>> COMPONENTS =
         new CopyOnWriteArrayList<>();
     private static final List<ItemProvider> PROVIDERS = new CopyOnWriteArrayList<>();
     private static final List<WorktopProvider> TOPS = new CopyOnWriteArrayList<>();
+    private static final List<OpenProvider> OPEN = new CopyOnWriteArrayList<>();
 
     private ItemLookup() {}
 
@@ -39,8 +42,9 @@ public final class ItemLookup {
     }
 
     /**
-     * Blocks with this component take and give items, if it implements {@link ItemPorts}, and hold
-     * them out to be worked on, if it implements {@link Worktop}.
+     * Blocks with this component take and give items, if it implements {@link ItemPorts}, hold
+     * them out to be worked on, if it implements {@link Worktop}, and have them lying out in the
+     * open, if it implements {@link OpenItems}.
      */
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         COMPONENTS.add(type);
@@ -61,6 +65,78 @@ public final class ItemLookup {
     /** For worktops that aren't block components, as a place along a belt. Saving what changes is up to each. */
     public static void registerWorktops(@Nonnull WorktopProvider provider) {
         TOPS.add(provider);
+    }
+
+    /** Finds the things lying out on blocks beyond the block components that have them. */
+    @FunctionalInterface
+    public interface OpenProvider {
+        /** The things lying out on a block, or null if it has no place for any. */
+        @Nullable
+        OpenItems find(@Nonnull World world, int x, int y, int z);
+    }
+
+    /** For things lying out that aren't on a block component, as along a belt. Saving what changes is up to each. */
+    public static void registerOpen(@Nonnull OpenProvider provider) {
+        OPEN.add(provider);
+    }
+
+    /**
+     * The things lying out in the open on a block, or null if it has no place for any. Changes made
+     * through them are saved with the block's chunk. Call on the world's thread.
+     */
+    @Nullable
+    public static OpenItems open(@Nonnull World world, int x, int y, int z) {
+        for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
+            Component<ChunkStore> component = BlockModule.getComponent(type, world, x, y, z);
+            if (component instanceof OpenItems open) {
+                return new SavedOpen(open, world, x, y, z);
+            }
+        }
+        for (OpenProvider provider : OPEN) {
+            OpenItems open = provider.find(world, x, y, z);
+            if (open != null) {
+                return open;
+            }
+        }
+        return null;
+    }
+
+    /** Things lying out on a block, that flag its chunk for saving whenever one becomes something else. */
+    private record SavedOpen(OpenItems open, World world, int x, int y, int z) implements OpenItems {
+        @Override
+        @Nonnull
+        public List<Lying> lying() {
+            List<Lying> lying = open.lying();
+            List<Lying> saved = new ArrayList<>(lying.size());
+            for (Lying one : lying) {
+                saved.add(new Lying() {
+                    @Override
+                    @Nonnull
+                    public ItemStack stack() {
+                        return one.stack();
+                    }
+
+                    @Override
+                    @Nonnull
+                    public Treated treated() {
+                        return one.treated();
+                    }
+
+                    @Override
+                    @Nonnull
+                    public Vector3d where() {
+                        return one.where();
+                    }
+
+                    @Override
+                    public void become(@Nonnull List<ItemStack> things) {
+                        one.become(things);
+                        BlockEntities.markChanged(world, x, y, z);
+                    }
+                });
+            }
+            return saved;
+        }
     }
 
     /**

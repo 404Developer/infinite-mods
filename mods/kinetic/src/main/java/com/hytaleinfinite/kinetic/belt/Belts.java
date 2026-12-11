@@ -18,6 +18,8 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.OpenItems;
+import com.hytaleinfinite.api.item.Treated;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -397,6 +399,17 @@ public final class Belts {
             changed();
         }
 
+        /** What lies on its block, out in the open where air blown over it reaches it. */
+        List<OpenItems.Lying> lying() {
+            List<OpenItems.Lying> lying = new ArrayList<>();
+            for (BeltThing thing : belt.things) {
+                if (thing.block() == index) {
+                    lying.add(new Out(this, thing));
+                }
+            }
+            return lying;
+        }
+
         /** Takes off all that's in reach here. */
         List<ItemStack> take() {
             List<ItemStack> taken = new ArrayList<>();
@@ -485,6 +498,54 @@ public final class Belts {
     public static ItemPort port(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
         Ride ride = ride(world, x, y, z);
         return ride == null ? null : new Port(ride, side == null ? Direction.UP : side);
+    }
+
+    /**
+     * A thing lying out on a belt. What it becomes takes its place, and any more of that goes just
+     * ahead of it, as what a machine over it makes does.
+     */
+    private record Out(Ride ride, BeltThing thing) implements OpenItems.Lying {
+        @Override
+        @Nonnull
+        public ItemStack stack() {
+            return thing.items;
+        }
+
+        @Override
+        @Nonnull
+        public Treated treated() {
+            return thing.treated;
+        }
+
+        @Override
+        @Nonnull
+        public Vector3d where() {
+            return ride.path.place(thing.at, thing.aside);
+        }
+
+        @Override
+        public void become(@Nonnull List<ItemStack> things) {
+            Belt belt = ride.belt;
+            if (things.isEmpty()) {
+                belt.things.remove(thing);
+            } else {
+                thing.items = things.getFirst();
+                for (int i = things.size() - 1; i >= 1; i--) {
+                    BeltThing more = new BeltThing(things.get(i), thing.at);
+                    more.aside = thing.aside;
+                    more.treated = new Treated(thing.treated);
+                    belt.addAhead(thing, more);
+                }
+            }
+            ride.changed();
+        }
+    }
+
+    /** The things lying out on a belt's block, for what blows over it; null if it's not a belt that carries things. */
+    @Nullable
+    public static OpenItems open(@Nonnull World world, int x, int y, int z) {
+        Ride ride = ride(world, x, y, z);
+        return ride == null ? null : ride::lying;
     }
 
     /** A belt's block, for a machine over it to work on what's stopped there. */

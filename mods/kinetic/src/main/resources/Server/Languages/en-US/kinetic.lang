@@ -35,6 +35,8 @@ items.Kinetic_Plate_Iron.name = Iron Plate
 items.Kinetic_Plate.description = A bar of metal, pressed flat.
 items.Kinetic_Belt.name = Belt
 items.Kinetic_Belt.description = Joins two shafts that lie the same way, in line or at 45 degrees: use it on one, then on the other. It carries what's put on it along, and turns both shafts together.
+items.Kinetic_Fan.name = Kinetic Fan
+items.Kinetic_Fan.description = Blows air out of its front, or draws it in when turned the other way, further the faster it turns. Air blown through water washes things, through fire or a lit campfire cooks them, and through lava smelts them, burning away what won't smelt: dropped, or on belts and depots. Connect a shaft to its back.
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn

@@ -6,7 +6,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 ## Next: 0.4
 
 - [x] **Belts:** carry things along from one machine to the next, and turn one shaft from another.
-- [ ] **Fan:** blows things along, and washes, smokes or smelts what's in its wind.
+- [x] **Fan:** blows things along, and washes, smokes or smelts what's in its wind.
 
 ## Infinite API
 
@@ -63,7 +63,7 @@ Mechanical power.
 - [ ] Crushing wheels
 - [x] Press
 - [ ] Mixer and basin, burner
-- [ ] Fan processing: washing, smoking, blasting
+- [x] Fan processing: washing, smoking, blasting
 - [ ] Saw, drill, harvester, plough
 - [ ] Deployer (uses items like a player) and a mechanical crafting grid
 

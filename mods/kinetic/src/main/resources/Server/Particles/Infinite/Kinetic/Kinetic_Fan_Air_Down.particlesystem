@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Fan_Air_Down",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

@@ -46,6 +46,11 @@ All three are at 0.3. In them so far:
   under it. Place a shaft on a belt to run it round another shaft there, which turns with it; a
   wrench takes the shaft back out. Break any block of a belt and the whole belt comes down, leaving
   its shafts.
+- **Fan** (Kinetic). Connect a shaft to its back and it blows air out of its front, up to twenty
+  blocks at full speed, or draws air in when turned the other way. Its air blows dropped items,
+  players and creatures along, and stops at the first solid block in its way. Blown through water
+  it washes what it blows on, through fire or a lit campfire it cooks it, and through lava it
+  smelts it and burns away what won't smelt: things dropped, or lying on belts and depots.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both

@@ -5,14 +5,19 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
+import com.hytaleinfinite.api.item.OpenItems;
+import com.hytaleinfinite.api.item.Treated;
 import com.hytaleinfinite.api.item.Worktop;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -47,6 +52,9 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
         .append(new KeyedCodec<>("Made", SimpleItemContainer.CODEC), (d, v) -> Containers.copy(v, d.made), d -> d.made)
         .documentation("What machines have made on it.")
         .add()
+        .append(new KeyedCodec<>("Treated", Treated.CODEC), (d, v) -> d.treated = v, d -> d.treated)
+        .documentation("How far what lies on it has got with being treated where it lies: washed, say.")
+        .add()
         .build();
 
     private final SimpleItemContainer items = new SimpleItemContainer((short) 1);
@@ -56,12 +64,15 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     private ItemStack justMade;
     /** For how many more ticks a machine has something to do with what lies on it. */
     private int claimed;
+    /** How far what lies on it has got with being treated where it lies. */
+    private Treated treated = new Treated();
 
     public Depot() {}
 
     private Depot(Depot other) {
         Containers.copy(other.items, items);
         Containers.copy(other.made, made);
+        treated = new Treated(other.treated);
     }
 
     void tick() {
@@ -101,6 +112,51 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
         }
     }
 
+    /**
+     * What lies on it, out in the open where air blown over it reaches it, at a block: a stack in its
+     * middle, or nothing. What that becomes lies there in its place, and what more is made of it
+     * goes among what's been made on it, or falls off if there's no room.
+     */
+    @Nonnull
+    List<OpenItems.Lying> lying(@Nonnull World world, int x, int y, int z) {
+        if (ItemStack.isEmpty(held())) {
+            return List.of();
+        }
+        return List.of(new OpenItems.Lying() {
+            @Override
+            @Nonnull
+            public ItemStack stack() {
+                ItemStack stack = held();
+                return stack == null ? ItemStack.EMPTY : stack;
+            }
+
+            @Override
+            @Nonnull
+            public Treated treated() {
+                return treated;
+            }
+
+            @Override
+            @Nonnull
+            public Vector3d where() {
+                return new Vector3d(x + 0.5, y + TOP, z + 0.5);
+            }
+
+            @Override
+            public void become(@Nonnull List<ItemStack> things) {
+                items.setItemStackForSlot((short) 0, things.isEmpty() ? ItemStack.EMPTY : things.getFirst());
+                for (ItemStack more : things.subList(Math.min(1, things.size()), things.size())) {
+                    if (made.canAddItemStack(more)) {
+                        made.addItemStack(more);
+                    } else {
+                        DroppedItems.fling(world, where().add(0, 0.2, 0), new Vector3d(0, 3, 0), more);
+                    }
+                }
+                BlockEntities.markChanged(world, x, y, z);
+            }
+        });
+    }
+
     /** Whether more could be put on it. */
     boolean hasRoom() {
         ItemStack stack = held();
@@ -114,6 +170,7 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
         items.clear();
         made.clear();
         justMade = null;
+        treated = new Treated();
         return all;
     }
 

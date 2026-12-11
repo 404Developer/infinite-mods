@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Stone_Cobble_Mossy",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Stone_Cobble",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Stone_Cobble",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Washing"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

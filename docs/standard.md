@@ -494,7 +494,8 @@ ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, s
   or `null`. Changes made through it are saved with the block's chunk. A block that fills several
   block spaces, like a large chest, is found from any of them.
 - `DroppedItems` handles items lying in the world: `collect` puts those in a box into a port, and
-  `drop` and `scatter` let some fall. `fling` (new in 0.4) throws them, as the end of a belt does.
+  `drop` and `scatter` let some fall. `fling` (new in 0.4) throws them, as the end of a belt does,
+  and `within` (new in 0.4) finds those in a box, as a fan's stream of air does.
 - `Containers` (new in 0.3) moves items from a slot of one container to a slot of another, or to a
   port, as many as fit, and never loses any.
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
@@ -533,6 +534,25 @@ ItemLookup.registerWorktops((world, x, y, z) -> myWorktopAt(world, x, y, z)); //
 A machine claims what it's working on every tick: a belt holds a thing still under a machine that
 does, and lets it go on a few ticks after the machine stops.
 
+### Things lying out
+
+New in 0.4. Things that lie out in the open on a block, as they do on a depot or a belt, can be
+treated where they lie: a fan's air washes, cooks or smelts them. A block of your own shows what
+lies on it by implementing `OpenItems` on one of its components, registered with
+`ItemLookup.registerComponent`; or, for a block that keeps what's on it elsewhere, with a provider:
+
+```java
+ItemLookup.registerOpen((world, x, y, z) -> myOpenItemsAt(world, x, y, z)); // or null
+OpenItems open = ItemLookup.open(world, x, y, z);                           // null if none lie there
+int done = open.treat(treatment);  // a tick of a treatment, on each thing lying there
+```
+
+Each thing lying out is an `OpenItems.Lying`: its stack, where it is, how far it has got with being
+treated, and `become(things)`, which it does when that's done (nothing at all, if it's used up).
+Keep its `Treated` with the thing, and save it as `Treated.CODEC`, so that a treatment carries on
+where it left off. A `Treatment` says what it treats, how many ticks a stack takes, and what it
+makes of it. Starting another treatment, or the thing turning into something else, starts it again.
+
 `ItemDisplays` shows what lies on a block, as it does on a depot. Those items are only there to be
 seen: nobody can pick them up, and they aren't saved with the world. `ItemDisplays.pile` lays out
 a stack as a small pile, and each item can be turned and tipped (new in 0.4), as things are that
@@ -570,6 +590,9 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Press | `Kinetic_Press` | A stroke, which is 1.6 turns of its shaft |
 | Pulverizer | `Circuitry_Pulverizer` | `TimeSeconds` |
 | Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
+| Fan, through water | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
+| Fan, through fire or a lit campfire | `Campfire`: the game's own recipes | The same |
+| Fan, through lava | `Furnace`: the game's own recipes; what has none burns away | The same |
 
 A machine of your own finds what it makes of a stack, in a recipe with that as its one ingredient:
 
@@ -766,7 +789,10 @@ Blocks.setState(world, x, y, z, works ? "Working" : idle);
     blocks that do something else when another is placed on them, as a belt takes a shaft into
     itself. `KineticPlacement.isInWheel` says whether a block stands in a wide block's wheel.
   - `Pushing.push` (new in 0.4) moves a player or a creature along, a little each tick, as a belt
-    carries them. It works out how hard to push each player from how fast they then go.
+    carries them or a fan's air blows them. It works out how hard to push each player from how
+    fast they then go.
+  - `Blocks.boxes` (new in 0.4) gives the boxes a block fills of its space, turned as it's placed,
+    as a fan uses to tell how far into a block its air gets.
   - `WrenchInteraction.register((world, buffer, player, block) -> ...)` (new in 0.4) gives the
     wrench something to do with a block of your own. Return true if it did something.
   - The server registers systems by class, so subclass both helpers for each use, for example

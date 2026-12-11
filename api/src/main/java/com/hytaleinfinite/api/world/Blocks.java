@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -113,6 +114,34 @@ public final class Blocks {
             FillerBlockUtil.forEachFillerBlock(
                 boxes.get(rotation(world, x, y, z).index()), (dx, dy, dz) -> spaces.add(BlockPos.pack(x + dx, y + dy, z + dz)));
         }
+    }
+
+    /**
+     * What a block fills of its space, as boxes measured from the space's corner: none for a clear
+     * block, one from 0 to 1 each way for a full one. A space that's part of a bigger block gives
+     * the part of it there, which may reach out of the space.
+     */
+    @Nonnull
+    public static Box[] boxes(@Nonnull World world, int x, int y, int z) {
+        BlockType type = type(world, x, y, z);
+        if (type == null || isClear(type)) {
+            return new Box[0];
+        }
+        BlockBoundingBoxes boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        if (boxes == null) {
+            return new Box[] {new Box(Box.UNIT)};
+        }
+        long base = base(world, x, y, z);
+        int bx = BlockPos.x(base);
+        int by = BlockPos.y(base);
+        int bz = BlockPos.z(base);
+        BlockBoundingBoxes.RotatedVariantBoxes turned = boxes.get(rotation(world, bx, by, bz).index());
+        Box[] all = turned.hasDetailBoxes() ? turned.getDetailBoxes() : new Box[] {turned.getBoundingBox()};
+        Box[] here = new Box[all.length];
+        for (int i = 0; i < all.length; i++) {
+            here[i] = new Box(all[i]).offset(bx - x, by - y, bz - z);
+        }
+        return here;
     }
 
     /** Whether a block leaves its space clear, as air does, with or without fluid in it. False for null. */

@@ -24,15 +24,26 @@ def _track(orientation=(), visible=(), position=(), slide=()) -> dict:
 def _turning(axis: str, turns: float, frames: int) -> list[dict]:
     """Keys turning a node `turns` times about `axis` every `frames` frames.
 
-    Keys sit a twelfth of the loop apart: as long as a step is well under half a turn (three turns
-    a loop make a quarter turn a step), the interpolation can only go one way round, and blending
-    between two keys keeps an even speed. Meshed gears need that: their teeth pass a texel apart.
+    Keys sit a twelfth of the loop apart, or closer for a node that turns more than three times a
+    loop: as long as a step is at most a quarter turn, the interpolation can only go one way round,
+    and blending between two keys keeps an even speed. Meshed gears need that: their teeth pass a
+    texel apart.
     """
+    steps = _steps(turns, frames)
     keys = []
-    for i in range(STEPS):
-        q = quat(axis, 360.0 * turns * i / STEPS)
-        keys.append({"time": i * frames // STEPS, "delta": {"x": q[0], "y": q[1], "z": q[2], "w": q[3]}, "interpolationType": "linear"})
+    for i in range(steps):
+        q = quat(axis, 360.0 * turns * i / steps)
+        keys.append({"time": i * frames // steps, "delta": {"x": q[0], "y": q[1], "z": q[2], "w": q[3]}, "interpolationType": "linear"})
     return keys
+
+
+def _steps(turns: float, frames: int) -> int:
+    """How many keys a loop: STEPS, or more if each would be over a quarter turn from the last; as
+    many as go evenly into the loop's frames."""
+    for steps in range(max(STEPS, math.ceil(4 * abs(turns))), frames + 1):
+        if frames % steps == 0:
+            return steps
+    raise ValueError(f"{turns} turns are too many for a loop of {frames} frames")
 
 
 def turns(nodes: dict[str, tuple[str, float]], reverse: bool = False, frames: int = FRAMES) -> dict:
@@ -41,7 +52,7 @@ def turns(nodes: dict[str, tuple[str, float]], reverse: bool = False, frames: in
     rest unturned, so a turn means the same whether the game adds it to the node's own or not."""
     sign = -1 if reverse else 1
     for name, (_, n) in nodes.items():
-        assert float(n).is_integer() and abs(n) <= 3, f"{name}: whole turns only, at most three a loop"
+        assert float(n).is_integer(), f"{name}: whole turns only"
     return {
         "formatVersion": 1,
         "duration": frames,

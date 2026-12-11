@@ -2457,6 +2457,192 @@ def build_belt() -> None:
     _made[0] = made
 
 
+# --- the fan -------------------------------------------------------------------------------------
+
+FAN_SEEDS = 1500
+# Its propeller turns five times as fast as the shaft at its back.
+FAN_TURNS = {anim.ROTOR: ("y", 1), "Propeller": ("y", 5)}
+FAN_OPENING = 22  # across the round opening at its front
+FAN_FLOOR = 12  # how high the floor inside it is: the motor's casing, behind the propeller
+FAN_FRONT = 28  # where its casing ends and the steel frame round its opening begins
+FAN_HUB = (25, 30)  # where the propeller's hub is, up its axis: just inside the opening
+FAN_BLADE = (3.5, 9.5)  # how far each blade reaches from the axis: clear of the opening's edge
+FAN_BLADE_WIDE = 7
+# How far each blade is turned about its length: turning counterclockwise, seen from the front, as
+# the fan does when it blows, each pushes air out of the front.
+FAN_PITCH = -25
+
+
+def fan_model() -> Model:
+    """The fan: a red enamel casing with brass on its stepped corners and round a vent in each side,
+    its round opening at the front (the model's top) framed by a bolted steel octagon. In the dark
+    inside, a brass propeller turns five times as fast as the shaft that keys into the brass
+    coupling at its back. It looks the same whichever way it faces: nothing stands under it."""
+    red = RED
+    y0, y1 = 2, FAN_FRONT
+    body = sh.rounded(30, 30, (2, 1))
+    opening = sh.disc(FAN_OPENING)
+    casing = body & ~hole_of(30, opening)
+    octagon = sh.rounded(28, 28, (6, 5, 4, 3, 2, 1))
+    frame = octagon & ~hole_of(28, opening)
+    coupling = sh.disc(14)
+    hub = sh.disc(8)
+    inside = FAN_OPENING / 2 + 0.6
+    enamel = enamel_wall(red, MODEL, y0, y1, corner=(12, 12))
+
+    @spatial
+    def casing_wall(face, w, h, where, seed):
+        """Enamel outside, a brass-framed vent in each side; dark inside the opening, lit only
+        near its mouth."""
+        a, hh, b = MODEL.local(where)
+        img = enamel(face, w, h, where)
+        u = np.floor(wall_u(face, a, b) + 1e-6).astype(int)
+        v = np.floor(hh + 1e-6).astype(int)
+        flat = np.maximum(np.abs(a), np.abs(b)) > 14.9
+        vent = flat & (u >= -5) & (u <= 4) & (v >= 9) & (v <= 22)
+        rim = vent & ((u == -5) | (u == 4) | (v == 9) | (v == 22))
+        slot = vent & ~rim & (u != -2) & (u != 1)
+        bt = np.where((u == -5) | (v == 22), 3, np.where((u == 4) | (v == 9), 1, 2))
+        img[vent, :3] = BRASS.map(bt)[vent]
+        st = np.where(v == 10, 1, 0)
+        img[slot, :3] = GRAPHITE.map(st)[slot]
+        dark = np.maximum(np.abs(a), np.abs(b)) < inside
+        depth = y1 - hh
+        t = np.where(depth < 1, 2, np.where(depth < 3, 1, 0)) + (px.hash2(u, v, seed) < 0.25)
+        t = np.where(depth > 14, np.minimum(t, 1), t)
+        img[dark, :3] = GRAPHITE.map(np.clip(t, 0, 2))[dark]
+        return img
+
+    casing_top = Outline(casing, hole=hole_of(30, octagon))
+    back = Outline(body, hole=hole_of(30, sh.disc(16)))
+
+    @spatial
+    def back_face(face, w, h, where, seed):
+        """The back, riveted at its corners; the gap round the coupling dark."""
+        img = enamel_top(red, back, rivets=[(-13, -13), (11, -13), (-13, 11), (11, 11)])(face, w, h, where)
+        _, _, a, _, b = back.at(where)
+        img[np.hypot(a, b) < 8.2, :3] = GRAPHITE(0)
+        return img
+
+    floor = Outline(opening, hole=hole_of(FAN_OPENING, sh.disc(4)))
+
+    @spatial
+    def floor_face(face, w, h, where, seed):
+        """The floor inside, deep in shadow: a steel collar where the propeller's spindle comes out."""
+        e, rim, a, _, b = floor.at(where)
+        t = 1 + px.tiles(a, b, seed, tw=3, th=3, p=0.3, up=0.2)
+        t = np.where(e <= 1, 0, np.minimum(t, 1))
+        img = px.image(GRAPHITE, t)
+        collar = np.hypot(a, b) < 3.4
+        img[collar, :3] = STEEL.map(np.where(a + b < 0, 2, 1))[collar]
+        return img
+
+    frame_outline = Outline(frame, hole=hole_of(28, opening))
+
+    @spatial
+    def frame_top(face, w, h, where, seed):
+        """The steel frame round the opening, bolted at its corners: lit along its outer edge, in
+        shadow where it drops into the opening."""
+        e, rim, a, _, b = frame_outline.at(where)
+        t = 2 + px.tiles(a, b, seed, tw=3, th=2, p=0.4, up=0.3)
+        t = np.where(e == 0, np.where(a + b < 0.5, 4, 3), t)
+        t = np.where(rim == 0, 1, np.where(rim == 1, np.minimum(t, 2), t))
+        img = px.image(STEEL, np.clip(t, 0, 4))
+        for ba, bb in ((-11, -11), (8, -11), (-11, 8), (8, 8)):
+            stamp(img, a, b, ba, bb, bolt_pattern())
+        return img
+
+    frame_side = steel_wall(MODEL, y1, y1 + 3)
+
+    @spatial
+    def frame_wall(face, w, h, where, seed):
+        """Steel outside; darker where it lines the opening."""
+        a, hh, b = MODEL.local(where)
+        img = frame_side(face, w, h, where)
+        lip = np.maximum(np.abs(a), np.abs(b)) < inside
+        t = np.where(_row(hh, y1 + 3) == 0, 2, 1)
+        img[lip, :3] = STEEL.map(t)[lip]
+        return img
+
+    blade_paint = plain(BRASS, tone=3)
+    lo, hi = FAN_BLADE
+    h0, h1 = (y - 16 for y in FAN_HUB)
+    blades = [
+        Box(
+            f"Blade_{i}",
+            pos=sh.turned(((lo + hi) / 2, (h0 + h1) / 2, 0), 45 + 90 * i),
+            rot=qmul(quat("y", 45 + 90 * i), quat("x", FAN_PITCH)),
+            size=(hi - lo, 1, FAN_BLADE_WIDE),
+            paint=blade_paint,
+        )
+        for i in range(4)
+    ]
+    cap = sh.disc(4)
+    hub_face = brass_face(Outline(hub, ROTOR, hole=hole_of(8, cap)))
+    return Model(
+        [
+            *sh.slab("Back", body, y0, FAN_FLOOR, {"bottom": back_face(), "top": floor_face(), "*": casing_wall()}),
+            *sh.slab("Casing", casing, FAN_FLOOR, y1, {"top": enamel_top(red, casing_top), "*": casing_wall()}, bottom=False),
+            *sh.slab("Frame", frame, y1, y1 + 3, {"top": frame_top(), "*": frame_wall()}, bottom=False),
+            rotor(*sh.slab("Coupling", coupling, -16, -14 + PROUD, {"bottom": socket_face(Outline(coupling, ROTOR)), "*": brass_wall(ROTOR, -16, -14, tone=2)}, top=False)),
+            Node(
+                "Propeller",
+                pos=(0, 16, 0),
+                children=[
+                    Box("Spindle", pos=(0, (FAN_FLOOR - 1 + FAN_HUB[0]) / 2 - 16, 0), size=(3, FAN_HUB[0] - FAN_FLOOR + 1, 3), paint=plain(STEEL), faces=SIDES),
+                    *sh.slab("Hub", hub, h0, h1, {"top": hub_face, "bottom": UNDERSIDE, "*": brass_wall(ROTOR, h0, h1, tone=2)}),
+                    *sh.slab("Cap", cap, h1, h1 + 1, {"top": plain(BRASS, tone=3), "*": brass_wall(ROTOR, h1, h1 + 1, tone=3)}, bottom=False),
+                    *blades,
+                ],
+            ),
+        ]
+    )
+
+
+def build_fan() -> None:
+    ramps = px.KINETIC
+    made, _made[0] = _made[0], FAN_SEEDS
+    fan_anim = "Blocks/Infinite/Kinetic/Fan_Spin.blockyanim"
+    write_small_json(KINETIC / "Common" / fan_anim, anim.turns(FAN_TURNS))
+    write_small_json(KINETIC / "Common" / fan_anim.replace(".blockyanim", "_Reverse.blockyanim"), anim.turns(FAN_TURNS, reverse=True))
+    block(KINETIC, "Kinetic", "Fan", "Kinetic_Fan", fan_model(), [((-16, 0, -16), (16, 32, 16))], ramps, icon_rotation=FAN_ICON, poses=spin_poses(FAN_TURNS))
+    _made[0] = made
+    save_png(air_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Air.png")
+
+    def fan_item(b):
+        b["ParticleColor"] = "#b21e1e"
+        b["CustomModelAnimation"] = fan_anim
+        b["State"] = {"Definitions": spin_states(fan_anim)}
+        kinetic = b["BlockEntity"]["Components"]["InfiniteKinetic"]
+        kinetic.pop("SoundPitch", None)
+        kinetic.update(Sound="SFX_Kinetic_Fan", SoundBySpeed="Bands", SoundEvery=MACHINE_SOUND_EVERY)
+
+    edit_item(KINETIC, "Kinetic_Fan", fan_item)
+
+
+# The fan's icon: its opening turned toward you, as the guide shows it.
+FAN_ICON = tilt("x", 90)
+
+# Wisps of air: four faint curls, two by two, each in the middle of its eight pixels.
+WISPS = (
+    ("..##....", ".#..#...", "#....##.", "......#."),
+    ("....##..", "...#..#.", ".##....#", ".#......"),
+    ("........", ".####...", "#....##.", ".......#"),
+    ("..#.....", ".#.###..", "#.....#.", "......#."),
+)
+
+
+def air_picture() -> np.ndarray:
+    """The wisps the fan's air carries, white: the particles tint and fade them."""
+    img = np.zeros((16, 16, 4))
+    for k, wisp in enumerate(WISPS):
+        for j, row in enumerate(wisp):
+            for i, mark in enumerate(row):
+                if mark == "#":
+                    img[8 * (k // 2) + 2 + j, 8 * (k % 2) + i] = (1.0, 1.0, 1.0, 1.0)
+    return img
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -2586,6 +2772,7 @@ def build_kinetic():
     build_press()
     build_plates()
     build_belt()
+    build_fan()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

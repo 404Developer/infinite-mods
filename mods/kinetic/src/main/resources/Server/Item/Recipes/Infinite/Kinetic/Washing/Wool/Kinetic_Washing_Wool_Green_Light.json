@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Cloth_Block_Wool_Green_Light",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Cloth_Block_Wool_White",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Cloth_Block_Wool_White",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Washing"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

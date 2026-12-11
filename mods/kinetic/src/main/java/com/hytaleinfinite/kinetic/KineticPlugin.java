@@ -20,6 +20,8 @@ import com.hytaleinfinite.kinetic.belt.BeltInteraction;
 import com.hytaleinfinite.kinetic.belt.BeltRiders;
 import com.hytaleinfinite.kinetic.belt.BeltUseInteraction;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.fan.Fan;
+import com.hytaleinfinite.kinetic.fan.Fans;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
@@ -57,6 +59,7 @@ public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Depot> depotType;
     private ComponentType<ChunkStore, Chute> chuteType;
     private ComponentType<ChunkStore, Belt> beltType;
+    private ComponentType<ChunkStore, Fan> fanType;
 
     public KineticPlugin(@Nonnull JavaPluginInit init) {
         super(init);
@@ -78,6 +81,9 @@ public final class KineticPlugin extends JavaPlugin {
         beltType = getChunkStoreRegistry().registerComponent(Belt.class, Belt.ID, Belt.CODEC);
         ItemLookup.registerProvider(Belts::port);
         ItemLookup.registerWorktops(Belts::worktop);
+        ItemLookup.registerOpen(Belts::open);
+        ItemLookup.registerOpen(Depots::open);
+        fanType = getChunkStoreRegistry().registerComponent(Fan.class, Fan.ID, Fan.CODEC);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(DepotInteraction.ID, DepotInteraction.class, DepotInteraction.CODEC);
@@ -142,6 +148,13 @@ public final class KineticPlugin extends JavaPlugin {
         WorldTicks.register(BeltBuilder::tick);
         WorldTicks.register(BeltRiders::tick);
         Inspector.register(Belts::inspect);
+
+        // After the belts and depots: things on them are washed or cooked where they've got to.
+        BlockTracker fans = new BlockTracker(fanType) {};
+        getChunkStoreRegistry().registerSystem(fans);
+        Fans blowing = new Fans(fanType, fans);
+        WorldTicks.register(blowing::tick);
+        Inspector.register(Fans::inspect);
 
         BlockTracker chutes = new BlockTracker(chuteType) {};
         getChunkStoreRegistry().registerSystem(chutes);

@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.OpenItems;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -63,6 +64,13 @@ public final class Depots {
             }
             DISPLAYS.show(world, pos, depot.look(x, y, z, under));
         }
+    }
+
+    /** The things lying out on the depot at a block, for what blows over it; null if there's no depot. */
+    @Nullable
+    public static OpenItems open(@Nonnull World world, int x, int y, int z) {
+        Depot depot = at(world, x, y, z);
+        return depot == null ? null : () -> depot.lying(world, x, y, z);
     }
 
     /** What's seen lying on the depot at a block, in its places: null for nothing in one. The first is in the middle. */

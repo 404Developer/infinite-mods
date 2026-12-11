@@ -98,6 +98,41 @@ def pressing() -> dict[str, dict]:
     }
 
 
+# --- Kinetic: washing, by air blown through water -----------------------------------------------
+
+# A fan's air washes things as it blows through water: these say what each becomes. The fan takes as
+# long over anything, so the time is for other machines.
+WASHING = "Kinetic_Washing"
+WASHING_SECONDS = 7.5
+# (what it's called, what's washed, what it becomes)
+WASHED = [
+    ("Flour", "Ingredient_Flour", "Ingredient_Dough"),
+    ("Stone_Mossy", "Rock_Stone_Mossy", "Rock_Stone"),
+    ("Stone_Brick_Mossy", "Rock_Stone_Brick_Mossy", "Rock_Stone_Brick"),
+    ("Stone_Cobble_Mossy", "Rock_Stone_Cobble_Mossy", "Rock_Stone_Cobble"),
+    ("Stone_Cobble_Mossy_Half", "Rock_Stone_Cobble_Mossy_Half", "Rock_Stone_Cobble_Half"),
+    ("Rubble_Stone_Mossy", "Rubble_Stone_Mossy", "Rubble_Stone"),
+    ("Rubble_Stone_Mossy_Medium", "Rubble_Stone_Mossy_Medium", "Rubble_Stone_Medium"),
+    ("Gravel_Mossy", "Soil_Gravel_Mossy", "Soil_Gravel"),
+    ("Gravel_Mossy_Half", "Soil_Gravel_Mossy_Half", "Soil_Gravel_Half"),
+    ("Mud_Dry", "Soil_Mud_Dry", "Soil_Mud"),
+    ("Dirt_Dry", "Soil_Dirt_Dry", "Soil_Dirt"),
+    ("Dirt_Burnt", "Soil_Dirt_Burnt", "Soil_Dirt"),
+]
+# The game's dyed wool, which washes white.
+WOOL = (
+    "Black", "Blue", "Blue_Light", "Cyan", "Cyan_Light", "Gray", "Gray_Light", "Green", "Green_Light",
+    "Orange", "Orange_Light", "Pink", "Pink_Light", "Purple", "Purple_Light", "Red", "Red_Light", "Yellow", "Yellow_Light",
+)
+
+
+def washing() -> dict[str, dict]:
+    out = {f"Washing/Kinetic_Washing_{name}": recipe(WASHING, item, 1, [(made, 1)], WASHING_SECONDS) for name, item, made in WASHED}
+    for colour in WOOL:
+        out[f"Washing/Wool/Kinetic_Washing_Wool_{colour}"] = recipe(WASHING, f"Cloth_Block_Wool_{colour}", 1, [("Cloth_Block_Wool_White", 1)], WASHING_SECONDS)
+    return out
+
+
 def crafting() -> dict[str, dict]:
     """Other ways to make things at the Workbench, besides the ones in their own files."""
     out = {}
@@ -180,5 +215,5 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
-    write(KINETIC, milling() | pressing() | crafting())
+    write(KINETIC, milling() | pressing() | washing() | crafting())
     write(CIRCUITRY, pulverizing() | smelting())
