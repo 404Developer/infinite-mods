@@ -11,7 +11,6 @@ import com.hytaleinfinite.api.kinetic.Kinetics;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.tick.WorldTickSystem;
-import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockFrames;
 import javax.annotation.Nonnull;
@@ -40,9 +39,14 @@ public final class InfiniteApiPlugin extends JavaPlugin {
     @Override
     protected void start() {
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
-        WorldTicks.register(BlockScreen::tick);
+        BlockScreen.start();
         Kinetics.start(this);
         Energy.start(this);
         BlockFrames.start(this);
+    }
+
+    @Override
+    protected void shutdown() {
+        BlockScreen.stop();
     }
 }

@@ -5,38 +5,53 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.tick.WorldTicks;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
 /**
  * The screen that a block opens for a player: it shows how the block is doing, and has buttons to
- * click. It's brought up to date once a second and after every click, and closes if the block goes.
+ * click. What changes all the time on it is brought up to date every tick, and the rest once a
+ * second and after every click. It closes if the block goes.
  *
  * <p>Its layout is a {@code .ui} file, with a button called {@value #CLOSE} to close it by.
  */
 public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Click> {
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+
     /** The button that closes a screen. */
     public static final String CLOSE = "Close";
-    /** How often a screen is brought up to date, in ticks. */
+    /** How often all of a screen is brought up to date, in ticks. */
     private static final int UPDATE_EVERY = 30;
 
     /** All those that players have open. */
     private static final Set<BlockScreen> OPEN = ConcurrentHashMap.newKeySet();
+    private static PacketFilter listener;
 
     protected final World world;
     protected final int x;
@@ -46,6 +61,16 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
     /** What the screen shows, so that only what changes is sent. */
     private final Map<String, Object> shown = new HashMap<>();
     private int ticks;
+
+    // What's heard from its player's game, which isn't on the world's thread.
+    /** Whether anything has been. */
+    private volatile boolean heard;
+    /** What the player has clicked since the last tick. */
+    private final Queue<String> clicks = new ConcurrentLinkedQueue<>();
+    /** How much of what it was sent the player's game hasn't confirmed yet. */
+    private final AtomicInteger unconfirmed = new AtomicInteger();
+    /** Whether the player has closed it. */
+    private volatile boolean dismissed;
 
     /** @param layout the path of its layout, from the game's {@code UI/Custom} folder */
     protected BlockScreen(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout) {
@@ -67,20 +92,39 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
     /** Its player clicked a button. */
     protected abstract void click(@Nonnull String button);
 
-    /** Sets everything there is to see. The block's there. */
+    /** Sets what there is to see, once a second and after every click. The block's there. */
     protected abstract void show(@Nonnull View view);
+
+    /** Sets what changes all the time, like an amount that's counting up, every tick. The block's there. */
+    protected void showLive(@Nonnull View view) {}
+
+    /** Starts to bring the screens that players have open up to date, and to listen to what they click. */
+    public static void start() {
+        WorldTicks.register(BlockScreen::tick);
+        listener = PacketAdapters.registerInbound((PlayerPacketWatcher) BlockScreen::hear);
+    }
+
+    public static void stop() {
+        if (listener != null) {
+            PacketAdapters.deregisterInbound(listener);
+            listener = null;
+        }
+    }
 
     @Override
     public final void build(@Nonnull Ref<EntityStore> ref, @Nonnull UICommandBuilder ui, @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
         ui.append(layout);
         shown.clear();
         if (isThere()) {
-            show(new View(ui));
+            View view = new View(ui);
+            show(view);
+            showLive(view);
         }
         for (String button : buttons()) {
             bind(events, button);
         }
         bind(events, CLOSE);
+        unconfirmed.set(1);
         OPEN.add(this);
     }
 
@@ -88,18 +132,48 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
         events.addEventBinding(CustomUIEventBindingType.Activating, "#" + button, EventData.of(Click.BUTTON, button));
     }
 
+    /**
+     * Hears what a player's game says of the page it shows, as it comes in. The game only passes a
+     * click on to the page if nothing the page has sent is still to be confirmed, and forgets any
+     * other: on one that sends something every tick, that's most of them.
+     */
+    private static void hear(@Nonnull PlayerRef player, @Nonnull Packet packet) {
+        if (!(packet instanceof CustomPageEvent event)) {
+            return;
+        }
+        for (BlockScreen screen : OPEN) {
+            if (screen.playerRef.getUuid().equals(player.getUuid())) {
+                screen.hear(event);
+            }
+        }
+    }
+
+    private void hear(CustomPageEvent event) {
+        heard = true;
+        if (event.type == CustomPageEventType.Acknowledge) {
+            unconfirmed.updateAndGet(updates -> Math.max(0, updates - 1));
+        } else if (event.type == CustomPageEventType.Dismiss) {
+            dismissed = true;
+        } else if (event.data != null) {
+            clicks.add(event.data);
+        }
+    }
+
+    /** Takes a click the game passes on, in case it can't be heard as it comes in. */
+    @Override
+    public final void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull String click) {
+        if (!heard) {
+            clicks.add(click);
+        }
+    }
+
     @Override
     public final void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull Click click) {
-        world.execute(() -> {
-            if (CLOSE.equals(click.button)) {
-                shut();
-                return;
-            }
-            if (isThere()) {
-                click(click.button);
-            }
-            update(true); // every click gets an answer, which also lets the screen take the next
-        });
+        if (CLOSE.equals(click.button)) {
+            shut();
+        } else if (isThere()) {
+            click(click.button);
+        }
     }
 
     @Override
@@ -108,24 +182,50 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
         super.onDismiss(ref, store);
     }
 
-    /** Once a tick: brings the screens open in a world up to date, each once a second. */
-    public static void tick(@Nonnull World world) {
+    /** Once a tick: does what's been clicked on the screens open in a world, and brings them up to date. */
+    private static void tick(World world) {
         for (BlockScreen screen : OPEN) {
-            if (screen.world == world && ++screen.ticks % UPDATE_EVERY == 0) {
-                screen.update(false);
+            if (screen.world != world) {
+                continue;
+            }
+            try {
+                screen.tick();
+            } catch (RuntimeException e) {
+                LOGGER.atWarning().withCause(e).log("A screen failed, and closes: %s", screen.layout);
+                screen.shut();
             }
         }
     }
 
-    /** Sends its player what has changed. If {@code answer}, sends something even if nothing has. */
-    private void update(boolean answer) {
+    private void tick() {
+        boolean clicked = false;
+        for (String click = clicks.poll(); click != null && isOpen(); click = clicks.poll()) {
+            Ref<EntityStore> ref = playerRef.getReference();
+            super.handleDataEvent(ref, ref.getStore(), click);
+            clicked = true;
+        }
+        boolean second = ++ticks % UPDATE_EVERY == 0;
+        if (second || !dismissed && (clicked || unconfirmed.get() == 0)) {
+            update(clicked, second || clicked);
+        }
+    }
+
+    /**
+     * Sends its player what has changed; unless {@code all}, only of what changes all the time. Sends
+     * something, if nothing has, to {@code answer} a click: that lets the screen take the next.
+     */
+    private void update(boolean answer, boolean all) {
         if (!isOpen() || !isThere()) {
             shut();
             return;
         }
         View view = new View(new UICommandBuilder());
-        show(view);
+        if (all) {
+            show(view);
+        }
+        showLive(view);
         if (answer || view.changed) {
+            unconfirmed.incrementAndGet();
             sendUpdate(view.ui);
         }
     }

@@ -114,14 +114,9 @@ public final class BatteryPage extends BlockScreen {
     @Override
     protected void show(@Nonnull View view) {
         Battery battery = Batteries.at(world, x, y, z);
-        showDigits(view, battery.getAmount());
         view.text("#Capacity", "/ " + Format.number(battery.getCapacity()) + " E");
         view.text("#In", Format.number(battery.inPerTick()) + " E per tick");
         view.text("#Out", Format.number(battery.outPerTick()) + " E per tick");
-        int lit = Batteries.cells(battery.getAmount(), battery.getCapacity());
-        for (int cell = 1; cell <= Batteries.CELLS; cell++) {
-            view.visible("#Cell" + cell, cell <= lit);
-        }
         sides.forEach((button, side) -> {
             SideMode mode = BlockSides.energy(world, x, y, z, side);
             view.visible("#" + button + " #Import", mode == SideMode.IMPORT);
@@ -129,6 +124,17 @@ public final class BatteryPage extends BlockScreen {
             view.visible("#" + button + " #Off", mode == SideMode.OFF);
             view.text("#" + button + " #Joined", joined(side));
         });
+    }
+
+    /** Shows how much energy the battery holds. */
+    @Override
+    protected void showLive(@Nonnull View view) {
+        Battery battery = Batteries.at(world, x, y, z);
+        showDigits(view, battery.getAmount());
+        int lit = Batteries.cells(battery.getAmount(), battery.getCapacity());
+        for (int cell = 1; cell <= Batteries.CELLS; cell++) {
+            view.visible("#Cell" + cell, cell <= lit);
+        }
     }
 
     /** Shows a number on the display, its last digit in the last place. */

@@ -487,7 +487,7 @@ CraftingRecipe recipe = MachineRecipes.find("My_Machine", stack); // null if it 
 ## Screens
 
 New in 0.3. `BlockScreen` is a page that a block opens for a player. It keeps what the player sees up
-to date, about once a second and after every click, and closes if the block goes:
+to date, and closes if the block goes:
 
 ```java
 public final class MyScreen extends BlockScreen {
@@ -507,12 +507,20 @@ public final class MyScreen extends BlockScreen {
     protected void click(String button) { ... }
 
     @Override
-    protected void show(View view) { // everything there is to see, each time
+    protected void show(View view) { // once a second, and after every click
         view.text("#Speed", "16 RPM");
         view.visible("#Running", true);
     }
+
+    @Override
+    protected void showLive(View view) { // every tick: what changes all the time
+        view.text("#Energy", "1,234 E");
+    }
 }
 ```
+
+Set everything there is to see each time: only what has changed is sent. A player whose connection
+is too slow for something new every tick is sent it less often.
 
 Its layout is an ordinary `.ui` file under `Common/UI/Custom`, in which:
 

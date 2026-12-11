@@ -1,0 +1,220 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.NetworkChannel;
+import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.ProtocolSettings;
+import com.hypixel.hytale.protocol.io.ChannelConnection;
+import com.hypixel.hytale.protocol.io.ConnectionHandler;
+import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
+import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
+import com.hypixel.hytale.protocol.packets.player.ClientReady;
+import com.hypixel.hytale.protocol.packets.player.JoinWorld;
+import com.hypixel.hytale.server.core.auth.PlayerAuthentication;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage;
+import com.hypixel.hytale.server.core.entity.entities.player.pages.PageManager;
+import com.hypixel.hytale.server.core.io.ProtocolVersion;
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.Universe;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/**
+ * A player who isn't there, to check what players see and what comes of what they do. They join as
+ * any player does, but their connection leads nowhere: this does what their game would, at the
+ * other end.
+ */
+final class PretendPlayer {
+    /** The same each time, so that the test's world knows only one. */
+    private static final UUID ID = new UUID(0, 1);
+    /** How far they see, in chunks: not far, so that little of the world is loaded for them. */
+    private static final int VIEW = 2;
+
+    private final ChannelConnection connection = (ChannelConnection) Proxy.newProxyInstance(
+        PretendPlayer.class.getClassLoader(), new Class<?>[] {ChannelConnection.class}, this::answer);
+    /** What takes what they send. */
+    private volatile ConnectionHandler game;
+    private volatile boolean invited;
+    private boolean readyToJoin;
+    private boolean readyToPlay;
+
+    /** What they see of the parts that come and go on the page they have open. */
+    private final Set<String> seen = ConcurrentHashMap.newKeySet();
+    private final AtomicInteger pages = new AtomicInteger();
+    private boolean keepsUp;
+    private int confirmed;
+
+    void join() {
+        PacketAdapters.registerOutbound((PlayerPacketWatcher) (player, packet) -> {
+            if (player.getUuid().equals(ID)) {
+                receive(packet);
+            }
+        });
+        Universe.get().addPlayer(connection, I18nModule.DEFAULT_LANGUAGE, new ProtocolVersion(ProtocolSettings.PROTOCOL_CRC),
+            new PlayerAuthentication(ID, "Nobody"), VIEW);
+    }
+
+    /** Whether they've joined: ask each tick, as that tells the game when they're ready to. */
+    boolean hasJoined() {
+        PlayerRef player = ref();
+        boolean joined = player != null && player.getReference() != null && player.getReference().isValid();
+        if (invited && !readyToJoin) {
+            readyToJoin = true;
+            game.handle(new ClientReady(true, false));
+        }
+        if (joined && !readyToPlay) {
+            readyToPlay = true;
+            game.handle(new ClientReady(true, true));
+        }
+        return joined;
+    }
+
+    /** Stands them somewhere. */
+    void stand(double x, double y, double z) {
+        Ref<EntityStore> entity = ref().getReference();
+        entity.getStore().getComponent(entity, TransformComponent.getComponentType()).teleportPosition(new Vector3d(x, y, z));
+    }
+
+    @Nullable
+    PlayerRef ref() {
+        return Universe.get().getPlayer(ID);
+    }
+
+    // --- pages --------------------------------------------------------------------------------
+
+    void open(CustomUIPage page) {
+        Ref<EntityStore> entity = ref().getReference();
+        Store<EntityStore> store = entity.getStore();
+        pageManager().openCustomPage(entity, store, page);
+    }
+
+    /** Whether they have a page open, as far as the game knows. */
+    boolean hasPage() {
+        return pageManager().getCustomPage() != null;
+    }
+
+    private PageManager pageManager() {
+        Ref<EntityStore> entity = ref().getReference();
+        return entity.getStore().getComponent(entity, Player.getComponentType()).getPageManager();
+    }
+
+    /** What they see of the parts that come and go on the page they have open. */
+    Set<String> seen() {
+        return seen;
+    }
+
+    /** How many times they've been sent a page, or what's new on one. */
+    int pagesSent() {
+        return pages.get();
+    }
+
+    /** Whether their game confirms all it's sent of a page, as it's sent it; if not, it's behind. */
+    void keepUp(boolean keepsUp) {
+        this.keepsUp = keepsUp;
+        if (keepsUp) {
+            confirm();
+        }
+    }
+
+    private void confirm() {
+        while (confirmed < pages.get()) {
+            confirmed++;
+            game.handle(new CustomPageEvent(CustomPageEventType.Acknowledge, null));
+        }
+    }
+
+    void click(String button) {
+        game.handle(new CustomPageEvent(CustomPageEventType.Data, "{\"Button\":\"" + button + "\"}"));
+    }
+
+    /** They close the page, with the Escape key. */
+    void dismiss() {
+        game.handle(new CustomPageEvent(CustomPageEventType.Dismiss, null));
+    }
+
+    private void receive(Packet packet) {
+        if (packet instanceof JoinWorld) {
+            invited = true;
+        } else if (packet instanceof CustomPage page) {
+            if (page.isInitial) {
+                seen.clear();
+            }
+            see(page.commands, seen);
+            pages.incrementAndGet();
+            if (keepsUp) {
+                confirm();
+            }
+        }
+    }
+
+    /** Notes which parts of a page some commands show, and which they hide. */
+    static void see(CustomUICommand[] commands, Set<String> seen) {
+        for (CustomUICommand command : commands) {
+            if (command.selector == null || !command.selector.endsWith(".Visible")) {
+                continue;
+            }
+            String part = command.selector.substring(0, command.selector.lastIndexOf('.'));
+            if (command.data.contains("true")) {
+                seen.add(part);
+            } else {
+                seen.remove(part);
+            }
+        }
+    }
+
+    // --- the connection -----------------------------------------------------------------------
+
+    private Object answer(Object proxy, Method method, Object[] args) {
+        switch (method.getName()) {
+            case "setChannelHandler" -> game = (ConnectionHandler) args[0];
+            case "setupAuxiliaryChannels" -> {
+                @SuppressWarnings("unchecked")
+                BiConsumer<NetworkChannel, ChannelConnection> set = (BiConsumer<NetworkChannel, ChannelConnection>) args[1];
+                for (NetworkChannel channel : NetworkChannel.VALUES) {
+                    set.accept(channel, (ChannelConnection) proxy);
+                }
+                return CompletableFuture.completedFuture(null);
+            }
+            case "execute" -> ((Runnable) args[0]).run();
+            case "getPacketStatsRecorder" -> {
+                return PacketStatsRecorder.NOOP;
+            }
+            case "remoteAddress" -> {
+                return new InetSocketAddress(InetAddress.getLoopbackAddress(), 1);
+            }
+            case "formatRemoteAddress", "toString" -> {
+                return "nowhere";
+            }
+            case "equals" -> {
+                return proxy == args[0];
+            }
+            case "hashCode" -> {
+                return System.identityHashCode(proxy);
+            }
+            default -> {
+                return method.getReturnType() == boolean.class ? true : null;
+            }
+        }
+        return null;
+    }
+}

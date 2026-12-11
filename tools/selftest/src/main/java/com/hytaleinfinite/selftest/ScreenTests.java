@@ -11,10 +11,13 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.side.BlockSides;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
+import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import java.io.IOException;
@@ -22,7 +25,9 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -40,6 +45,8 @@ final class ScreenTests {
     private static final Pattern ELEMENT = Pattern.compile("#[A-Z]\\w*");
     private static final Pattern PICTURE = Pattern.compile("\"([\\w/]+)\\.png\"");
     private static final Pattern WORDS = Pattern.compile("%([\\w.]+)");
+    /** The parts of a battery's display that are lit for each digit. */
+    private static final List<String> LIT = List.of("ABCDEF", "BC", "ABDEG", "ABCDG", "BCFG", "ACDFG", "ACDEFG", "ABC", "ABCDEFG", "ABCDFG");
 
     private final SelfTest test;
     private final World world;
@@ -79,15 +86,7 @@ final class ScreenTests {
 
         Batteries.at(world, x, y, z + 2).setEnergy(45_678);
         Set<String> battery = open("a battery", BatteryPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + 2)));
-        Set<String> digits = battery.stream().filter(s -> s.startsWith("#Digit") || s.equals("#Comma")).collect(Collectors.toSet());
-        Set<String> wanted = new TreeSet<>(Set.of("#Comma"));
-        List<String> lit = List.of("", "BCFG", "ACDFG", "ACDEFG", "ABC", "ABCDEFG");
-        for (int place = 1; place <= lit.size(); place++) {
-            for (char part : lit.get(place - 1).toCharArray()) {
-                wanted.add("#Digit" + place + " #" + part);
-            }
-        }
-        test.expect(digits.equals(wanted), "a battery's screen shows 45,678 on its display " + new TreeSet<>(digits));
+        test.expect("45,678".equals(display(battery)), "a battery's screen shows 45,678 on its display (" + display(battery) + ")");
         Set<String> cells = battery.stream().filter(s -> s.startsWith("#Cell")).collect(Collectors.toSet());
         test.expect(cells.equals(Set.of("#Cell1", "#Cell2", "#Cell3", "#Cell4")), "with four of its eight cells lit " + cells);
         Set<String> modes = battery.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
@@ -106,14 +105,12 @@ final class ScreenTests {
         String path = null;
         Set<String> asked = new TreeSet<>();
         Set<String> shown = new TreeSet<>();
+        PretendPlayer.see(ui.getCommands(), shown);
         for (CustomUICommand command : ui.getCommands()) {
             if (command.type == CustomUICommandType.Append) {
                 path = command.text;
             } else {
                 asked.add(command.selector);
-                if (command.selector.endsWith(".Visible") && command.data.contains("true")) {
-                    shown.add(command.selector.substring(0, command.selector.lastIndexOf('.')));
-                }
             }
         }
         for (CustomUIEventBinding event : events.getEvents()) {
@@ -140,6 +137,113 @@ final class ScreenTests {
         words.stream().filter(key -> I18nModule.get().getMessage(I18nModule.DEFAULT_LANGUAGE, key) == null).forEach(missing::add);
         test.expect(!words.isEmpty() && missing.isEmpty(), "and all its words (" + words.size() + ") " + missing);
         return shown;
+    }
+
+    private static String display(PretendPlayer player) {
+        return display(player.seen());
+    }
+
+    /** What a battery's display says, by which parts of it can be seen. */
+    private static String display(Set<String> seen) {
+        StringBuilder display = new StringBuilder();
+        for (int place = 1; place <= 6; place++) {
+            String lit = "";
+            for (char part = 'A'; part <= 'G'; part++) {
+                lit += seen.contains("#Digit" + place + " #" + part) ? part : "";
+            }
+            if (!lit.isEmpty()) {
+                int digit = LIT.indexOf(lit);
+                display.append(digit < 0 ? "?" : digit);
+            }
+            if (place == 3 && seen.contains("#Comma")) {
+                display.append(',');
+            }
+        }
+        return display.toString();
+    }
+
+    // --- in use -------------------------------------------------------------------------------
+
+    /** Has a player use a battery's screen; then goes on. */
+    void use(Runnable then) {
+        PretendPlayer player = new PretendPlayer();
+        player.join();
+        test.when(player::hasJoined, 300, () -> {
+            if (test.expect(player.hasJoined(), "a player joins")) {
+                player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
+                test.later(30, () -> use(player, then));
+            } else {
+                then.run();
+            }
+        });
+    }
+
+    private void use(PretendPlayer player, Runnable then) {
+        Battery battery = Batteries.at(world, x, y, z + 2);
+        Runnable open = () -> player.open(BatteryPage.open(player.ref(), BlockModule.getBlockEntity(world, x, y, z + 2)));
+        battery.setEnergy(100);
+        open.run();
+        test.later(3, () -> battery.setEnergy(101));
+        test.later(4, () -> {
+            test.expect(player.pagesSent() == 1 && "100".equals(display(player)),
+                "a player who opens a battery's screen is sent nothing more till their game shows it (" + player.pagesSent() + ", " + display(player) + ")");
+            player.keepUp(true);
+        });
+
+        // Once it does, they see each change on the tick after.
+        List<String> counted = new ArrayList<>();
+        for (int tick = 5; tick <= 15; tick++) {
+            int energy = 97 + tick;
+            test.later(tick, () -> {
+                counted.add(display(player));
+                battery.setEnergy(energy);
+            });
+        }
+        test.later(16, () -> {
+            test.expect(counted.equals(List.of("100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110")),
+                "then they see it charge, tick by tick " + counted);
+            player.keepUp(false);
+        });
+        test.later(17, () -> battery.setEnergy(99_000));
+        test.later(19, () -> test.expect("112".equals(display(player)), "it waits for their game if that's behind (" + display(player) + ")"));
+        test.later(33, () -> {
+            test.expect("99,000".equals(display(player)) && player.seen().contains("#Cell7") && !player.seen().contains("#Cell8"),
+                "but no more than a second (" + display(player) + ")");
+            player.click("TopSide");
+        });
+
+        // The game itself would forget a click made while there's an update to confirm.
+        test.later(35, () -> {
+            expectTop(player, SideMode.EXPORT, "they can set a side by its button while their game's behind");
+            player.keepUp(true);
+        });
+        test.later(37, () -> player.click("TopSide"));
+        test.later(39, () -> expectTop(player, SideMode.OFF, "and when it's not, just once for each click"));
+
+        int[] sent = new int[1];
+        test.later(40, () -> {
+            player.dismiss();
+            battery.setEnergy(5);
+            sent[0] = player.pagesSent();
+        });
+        test.later(75, () -> {
+            test.expect(!player.hasPage() && player.pagesSent() == sent[0], "they're sent no more of it once they've closed it (" + (player.pagesSent() - sent[0]) + ")");
+            open.run();
+        });
+        test.later(76, () -> test.expect(player.hasPage() && "5".equals(display(player)), "they can open it again (" + display(player) + ")"));
+        test.later(77, () -> player.click(BlockScreen.CLOSE));
+        test.later(79, () -> {
+            test.expect(!player.hasPage(), "and close it with its button");
+            then.run();
+        });
+    }
+
+    /** Expects a side's button to have set what the battery's top does, and to show it. */
+    private void expectTop(PretendPlayer player, SideMode expected, String what) {
+        SideMode mode = BlockSides.energy(world, x, y, z + 2, Direction.UP);
+        Set<String> shown = player.seen().stream().filter(s -> s.startsWith("#TopSide ")).collect(Collectors.toSet());
+        String icon = expected.name().charAt(0) + expected.name().substring(1).toLowerCase(Locale.ROOT);
+        test.expect(mode == expected && shown.equals(Set.of("#TopSide #" + icon)), what + " (" + mode + ", " + shown + ")");
     }
 
     private static Set<String> all(Pattern pattern, String text) {

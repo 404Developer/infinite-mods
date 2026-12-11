@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -183,7 +184,7 @@ final class SelfTest {
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
         int last = Math.max(machines.schedule(113), Math.max(cables.schedule(11), screens.schedule(11)));
-        steps.put(Math.max(201, last), this::finish);
+        steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 
     /** Runs a step at a tick, after any that's already to run then. */
@@ -191,6 +192,22 @@ final class SelfTest {
         steps.merge(at, step, (first, second) -> () -> {
             first.run();
             second.run();
+        });
+    }
+
+    /** Runs a step some ticks from now. */
+    void later(int ticks, Runnable step) {
+        step(tick + ticks - 1, step);
+    }
+
+    /** Runs a step as soon as something's so; or all the same, if it isn't within so many ticks. */
+    void when(BooleanSupplier so, int ticks, Runnable step) {
+        later(1, () -> {
+            if (ticks <= 1 || so.getAsBoolean()) {
+                step.run();
+            } else {
+                when(so, ticks - 1, step);
+            }
         });
     }
 
