@@ -1,0 +1,67 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Belt.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Belt.png",
+  "Variant": true,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Belt_Slope_Middle.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Belt_Slope_Middle.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Belt_Slope_Middle_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "All",
+    "HitboxType": "Kinetic_Belt_Slope_Middle",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#2b2e33",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "ItemId": "Kinetic_Belt"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Axis": "X",
+          "Shape": "None",
+          "Links": [
+            "0 1 1",
+            "0 -1 -1"
+          ]
+        },
+        "KineticBelt": {
+          "Kind": "Middle",
+          "Slope": true
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Belt_Slope_Middle_Spin_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.belt",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Belt_Use"
+          }
+        ]
+      }
+    }
+  }
+}

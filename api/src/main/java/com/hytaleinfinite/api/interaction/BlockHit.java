@@ -37,16 +37,23 @@ public record BlockHit(@Nonnull Direction face, double x, double y, double z) {
         @Nonnull Ref<EntityStore> player,
         @Nonnull Vector3i block
     ) {
-        TransformComponent transform = entities.getComponent(player, TransformComponent.getComponentType());
+        Vector3d eye = eye(entities, player);
         HeadRotation head = entities.getComponent(player, HeadRotation.getComponentType());
-        if (transform == null || head == null) {
+        return eye == null || head == null ? null : of(world, block, eye, new Vector3d(head.getDirection()));
+    }
+
+    /** Where a player's eyes are; null if that can't be told. */
+    @Nullable
+    public static Vector3d eye(@Nonnull ComponentAccessor<EntityStore> entities, @Nonnull Ref<EntityStore> player) {
+        TransformComponent transform = entities.getComponent(player, TransformComponent.getComponentType());
+        if (transform == null) {
             return null;
         }
         ModelComponent modelComponent = entities.getComponent(player, ModelComponent.getComponentType());
         Model model = modelComponent == null ? null : modelComponent.getModel();
         Vector3d eye = new Vector3d(transform.getPosition());
         eye.y += model == null ? EYE_HEIGHT : model.getEyeHeight();
-        return of(world, block, eye, new Vector3d(head.getDirection()));
+        return eye;
     }
 
     /**

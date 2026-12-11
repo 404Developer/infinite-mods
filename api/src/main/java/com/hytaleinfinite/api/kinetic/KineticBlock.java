@@ -11,9 +11,12 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /**
  * Makes a block part of a rotation network. Any mod's block joins by listing it in its block
@@ -35,10 +38,13 @@ public final class KineticBlock implements Component<ChunkStore> {
     public static final BuilderCodec<KineticBlock> CODEC = BuilderCodec.builder(KineticBlock.class, KineticBlock::new)
         .documentation("Makes a block part of an Infinite rotation network.")
         .append(new KeyedCodec<>("Shape", Codec.STRING), KineticBlock::setShape, b -> pretty(b.shape))
-        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only) or Back_Cog (back end only, with a gear).")
+        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only), Back_Cog (back end only, with a gear) or None (neither end).")
         .add()
         .append(new KeyedCodec<>("Axis", Codec.STRING), KineticBlock::setAxis, b -> "XYZ".substring(b.axis.axis(), b.axis.axis() + 1))
         .documentation("Which way the block's axis runs in its model: Y (up, the default), or X or Z for a machine that stands upright with its shaft lying level through it. Its front is the end that points along it.")
+        .add()
+        .append(new KeyedCodec<>("Links", Codec.STRING_ARRAY), KineticBlock::setLinks, KineticBlock::writtenLinks)
+        .documentation("The blocks this one's joined to as if by a belt, so that they turn together: where each is in this one's model, in blocks, as \"0 0 1\". Each must link back to this one, and have its axis along the same line. Up to one block away each way, and not at a corner.")
         .add()
         .append(new KeyedCodec<>("Speed", Codec.FLOAT), (b, v) -> b.speed = v, b -> b.speed)
         .documentation("Makes the block a source that drives its network at this many RPM. Positive turns it counterclockwise looking at its front.")
@@ -120,6 +126,7 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private KineticShape shape = KineticShape.SHAFT;
     private Direction axis = Direction.UP;
+    private List<Vector3i> links = List.of();
     private float stroke;
     private boolean overhead;
     private float speed;
@@ -140,6 +147,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private KineticBlock(KineticBlock other) {
         shape = other.shape;
         axis = other.axis;
+        links = other.links;
         stroke = other.stroke;
         overhead = other.overhead;
         speed = other.speed;
@@ -184,6 +192,12 @@ public final class KineticBlock implements Component<ChunkStore> {
     @Nullable
     public Direction front(@Nonnull RotationTuple rotation) {
         return Direction.of(Blocks.rotate(rotation, axis.dx, axis.dy, axis.dz));
+    }
+
+    /** The blocks this one's joined to as if by a belt: where each is in its model, in blocks. Not to be changed. */
+    @Nonnull
+    public List<Vector3i> links() {
+        return links;
     }
 
     /** How many turns a stroke of the block's arm takes; 0 if it has none. */
@@ -268,6 +282,27 @@ public final class KineticBlock implements Component<ChunkStore> {
             case "Z" -> Direction.SOUTH;
             default -> throw new IllegalArgumentException("Axis is X, Y or Z, not " + value);
         };
+    }
+
+    private void setLinks(String[] values) {
+        List<Vector3i> found = new ArrayList<>();
+        for (String value : values) {
+            String[] parts = value.trim().split("\\s+");
+            if (parts.length != 3) {
+                throw new IllegalArgumentException("A link is three numbers, as \"0 0 1\", not " + value);
+            }
+            Vector3i link = new Vector3i(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+            int steps = Math.abs(link.x) + Math.abs(link.y) + Math.abs(link.z);
+            if (steps < 1 || steps > 2 || Math.max(Math.abs(link.x), Math.max(Math.abs(link.y), Math.abs(link.z))) > 1) {
+                throw new IllegalArgumentException("A link is to a block beside this one, or one that shares an edge with it, not " + value);
+            }
+            found.add(link);
+        }
+        links = List.copyOf(found);
+    }
+
+    private String[] writtenLinks() {
+        return links.stream().map(link -> link.x + " " + link.y + " " + link.z).toArray(String[]::new);
     }
 
     private void setGauge(String value) {

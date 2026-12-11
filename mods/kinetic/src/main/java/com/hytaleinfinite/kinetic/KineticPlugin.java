@@ -10,9 +10,16 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.kinetic.belt.Belt;
+import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.belt.BeltInteraction;
+import com.hytaleinfinite.kinetic.belt.BeltRiders;
+import com.hytaleinfinite.kinetic.belt.BeltUseInteraction;
+import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
@@ -38,8 +45,8 @@ import javax.annotation.Nonnull;
  * data on the Infinite API's rotation networks; blocks with behaviour of their own register here:
  * the dynamo, which turns rotation into the API's energy for any mod's machines; the hand crank and
  * the water wheel, which set their own speed; the motor's speed screen; the millstone and the
- * press, the machines it drives; the depot, where a press finds its work; and the chute, which
- * carries items down into machines and chests.
+ * press, the machines it drives; the depot, where a press finds its work; the chute, which carries
+ * items down into machines and chests; and the belt, which carries them along.
  */
 public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Dynamo> dynamoType;
@@ -49,6 +56,7 @@ public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Press> pressType;
     private ComponentType<ChunkStore, Depot> depotType;
     private ComponentType<ChunkStore, Chute> chuteType;
+    private ComponentType<ChunkStore, Belt> beltType;
 
     public KineticPlugin(@Nonnull JavaPluginInit init) {
         super(init);
@@ -67,9 +75,15 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
         ItemLookup.registerComponent(chuteType);
+        beltType = getChunkStoreRegistry().registerComponent(Belt.class, Belt.ID, Belt.CODEC);
+        ItemLookup.registerProvider(Belts::port);
+        ItemLookup.registerWorktops(Belts::worktop);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(DepotInteraction.ID, DepotInteraction.class, DepotInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(BeltInteraction.ID, BeltInteraction.class, BeltInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(BeltUseInteraction.ID, BeltUseInteraction.class, BeltUseInteraction.CODEC);
+        WrenchInteraction.register(BeltBuilder::wrench);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, MotorSpeedPage.class, MotorSpeedPage.ID, MotorSpeedPage::open);
     }
 
@@ -116,6 +130,18 @@ public final class KineticPlugin extends JavaPlugin {
         Depots holding = new Depots(depotType, depots);
         WorldTicks.register(holding::tick);
         Inspector.register(Depots::inspect);
+
+        // Likewise.
+        BlockTracker belts = new BlockTracker(beltType) {};
+        getChunkStoreRegistry().registerSystem(belts);
+        getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(beltType) {});
+        getChunkStoreRegistry().registerSystem(new Belts.Breaking(beltType));
+        getEntityStoreRegistry().registerSystem(new BeltBuilder.ShaftPlacing());
+        Belts running = new Belts(beltType, belts);
+        WorldTicks.register(running::tick);
+        WorldTicks.register(BeltBuilder::tick);
+        WorldTicks.register(BeltRiders::tick);
+        Inspector.register(Belts::inspect);
 
         BlockTracker chutes = new BlockTracker(chuteType) {};
         getChunkStoreRegistry().registerSystem(chutes);

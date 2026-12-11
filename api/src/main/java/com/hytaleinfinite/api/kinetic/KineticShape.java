@@ -36,14 +36,19 @@ public enum KineticShape {
      * looking at each side from outside, neighbouring sides turn opposite ways and opposite sides
      * the same way, so a shaft straight through comes out reversed.
      */
-    GEARBOX;
+    GEARBOX,
+    /**
+     * Connects at neither end: a block that turns only with those it's linked to, as the middle of
+     * a belt does ({@link KineticBlock#links()}).
+     */
+    NONE;
 
     /** Whether the block connects at its front (true) or back (false) end. */
     public boolean connectsAt(boolean front) {
         return switch (this) {
             case FACE -> front;
             case BACK, BACK_COG -> !front;
-            case GEARBOX -> false;
+            case GEARBOX, NONE -> false;
             default -> true;
         };
     }

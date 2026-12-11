@@ -38,6 +38,14 @@ All three are at 0.3. In them so far:
 - **Press**, **Depot** and **Plates** (Kinetic). A press flattens metal bars into plates, on a depot
   below it or on the ground, a bar at each stroke of its ram. Put bars on the depot by hand, or have
   chutes fill it and empty it. Plates save metal on chutes, dynamos and large cogwheels.
+- **Belt** (Kinetic). Use a belt on one shaft and then on another to join them, up to twenty blocks
+  apart, level, straight up, or up a slope at 45 degrees. The two shafts turn together, and a level
+  or sloping belt carries along what's on it: put things on it by hand, drop them on it or have
+  chutes fill it, and at its end it puts them into a chest or machine, or throws them off. It
+  carries players and creatures too, unless they crouch. A press over a belt presses what goes past
+  under it. Place a shaft on a belt to run it round another shaft there, which turns with it; a
+  wrench takes the shaft back out. Break any block of a belt and the whole belt comes down, leaving
+  its shafts.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both
@@ -59,7 +67,7 @@ All three are at 0.3. In them so far:
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
 - **Infinite Wrench** (API). Right-click a side of a battery, generator or electric machine, or the
-  end of a cable joined to one, to set what that side does.
+  end of a cable joined to one, to set what that side does; or a shaft in a belt, to take it out.
 
 The [roadmap](docs/roadmap.md) lists what comes next.
 

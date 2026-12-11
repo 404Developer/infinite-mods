@@ -2,6 +2,8 @@ package com.hytaleinfinite.api.kinetic;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.ComponentAccessor;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
@@ -22,6 +24,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -309,6 +312,25 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             front = positive(across.axis());
         }
         return new Spot(new Vector3i(clicked.x() + step[0], clicked.y() + step[1], clicked.z() + step[2]), front);
+    }
+
+    /** The block a player clicked, who's placing one at {@code target}; null if that can't be told. */
+    @Nullable
+    public static Vector3i clicked(
+        @Nonnull World world,
+        @Nonnull ComponentAccessor<EntityStore> entities,
+        @Nonnull Ref<EntityStore> player,
+        @Nonnull Vector3i target
+    ) {
+        Vector3d eye = BlockHit.eye(entities, player);
+        HeadRotation head = entities.getComponent(player, HeadRotation.getComponentType());
+        Clicked clicked = eye == null || head == null ? null : clicked(world, target, eye, new Vector3d(head.getDirection()));
+        return clicked == null ? null : new Vector3i(clicked.x(), clicked.y(), clicked.z());
+    }
+
+    /** Whether something put here would stand in the wheel of a wide block beside it. */
+    public static boolean isInWheel(@Nonnull World world, @Nonnull Vector3i at) {
+        return room(world, null, at, null) != null;
     }
 
     /** The block a player clicked to place a block at {@code target}, and the face of it toward the target. */

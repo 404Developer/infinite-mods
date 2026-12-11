@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.ComponentUpdate;
 import com.hypixel.hytale.protocol.EntityUpdate;
 import com.hypixel.hytale.protocol.ItemUpdate;
@@ -14,6 +15,7 @@ import com.hypixel.hytale.protocol.TransformUpdate;
 import com.hypixel.hytale.protocol.io.ChannelConnection;
 import com.hypixel.hytale.protocol.io.ConnectionHandler;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
+import com.hypixel.hytale.protocol.packets.entities.ChangeVelocity;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
@@ -85,6 +87,8 @@ final class PretendPlayer {
     /** Those of them that haven't been taken away, though they may have faded since. */
     private final Set<String> left = ConcurrentHashMap.newKeySet();
     private final List<String> messages = new CopyOnWriteArrayList<>();
+    /** How their game's been told to speed them up: by so much more, each time. */
+    private final List<Vector3d> pushes = new CopyOnWriteArrayList<>();
     /** Items they see in the world, and where each is, by the game's number for it. */
     private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
     private final Map<Integer, Position> places = new ConcurrentHashMap<>();
@@ -196,6 +200,15 @@ final class PretendPlayer {
         messages.clear();
     }
 
+    /** How their game's been told to speed them up, each time it was: by so much more, in blocks a second. */
+    List<Vector3d> pushes() {
+        return pushes;
+    }
+
+    void forgetPushes() {
+        pushes.clear();
+    }
+
     /** How many times they've been sent a page, or what's new on one. */
     int pagesSent() {
         return pages.get();
@@ -275,6 +288,8 @@ final class PretendPlayer {
                 items.remove(number);
                 places.remove(number);
             }
+        } else if (packet instanceof ChangeVelocity push && push.changeType == ChangeVelocityType.Add) {
+            pushes.add(new Vector3d(push.x, push.y, push.z));
         } else if (packet instanceof ServerMessage told && told.message != null) {
             Map<String, String> filledIn = new TreeMap<>();
             if (told.message.params != null) {

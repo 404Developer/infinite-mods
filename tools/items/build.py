@@ -1,4 +1,5 @@
-"""Generates the item files that there are many alike of: a dust of every metal, say.
+"""Generates the item files that there are many alike of: a dust of every metal, say, or the
+blocks a belt is made of.
 
     python tools/items/build.py
 
@@ -55,6 +56,63 @@ def plates() -> dict[str, dict]:
     }
 
 
+# The blocks a belt is made of: which part of it each is, whether it's on a slope, and where the
+# blocks before and after it are, in its model.
+BELT_PARTS = {
+    "Middle": ("Middle", False, ["0 0 1", "0 0 -1"]),
+    "Pulley": ("Pulley", False, ["0 0 1", "0 0 -1"]),
+    "Start": ("Start", False, ["0 0 1"]),
+    "Start_Bare": ("Start", False, ["0 0 1"]),
+    "End": ("End", False, ["0 0 -1"]),
+    "End_Bare": ("End", False, ["0 0 -1"]),
+    "Slope_Middle": ("Middle", True, ["0 1 1", "0 -1 -1"]),
+    "Slope_Pulley": ("Pulley", True, ["0 1 1", "0 -1 -1"]),
+    "Slope_Low": ("Start", True, ["0 1 1"]),
+    "Slope_High": ("End", True, ["0 -1 -1"]),
+}
+
+
+def belt_part(name: str, kind: str, slope: bool, links: list[str]) -> dict:
+    """A block of a belt. Nobody places one: a belt puts them up (BeltBuilder), so they're none of
+    the creative library's. Where a shaft runs through one, breaking it gives that back."""
+    shaft = kind != "Middle"
+    model = f"Blocks/Infinite/Kinetic/Belt_{name}"
+    turning = f"{model}_Spin.blockyanim"
+    drop = {"Type": "Single", "Item": {"ItemId": "Kinetic_Belt"}}
+    drops = {"DropList": {"Container": {"Type": "Multiple", "Containers": [drop, {"Type": "Single", "Item": {"ItemId": "Kinetic_Shaft"}}]}}} if shaft else {"ItemId": "Kinetic_Belt"}
+    belt = {"Kind": kind, "Slope": True} if slope else {"Kind": kind}
+    return {
+        "TranslationProperties": {"Name": "kinetic.items.Kinetic_Belt.name"},
+        "Icon": "Icons/ItemsGenerated/Kinetic_Belt.png",
+        "Variant": True,
+        "PlayerAnimationsId": "Block",
+        "BlockType": {
+            "Material": "Solid",
+            "DrawType": "Model",
+            "Opacity": "Transparent",
+            "CustomModel": f"{model}.blockymodel",
+            "CustomModelTexture": [{"Texture": f"{model}.png", "Weight": 1}],
+            "CustomModelAnimation": turning,
+            "CustomModelAnimationSpeed": 0,
+            "Looping": True,
+            "VariantRotation": "All",
+            "HitboxType": f"Kinetic_Belt_{name}",
+            "BlockSoundSetId": "Metal",
+            "BlockParticleSetId": "Metal",
+            "ParticleColor": "#2b2e33",
+            "Gathering": {"Breaking": {"GatherType": "Benches", **drops}},
+            "BlockEntity": {"Components": {"InfiniteKinetic": {"Axis": "X", "Shape": "Shaft" if shaft else "None", "Links": links}, "KineticBelt": belt}},
+            "State": {"Definitions": {"Reverse": {"CustomModelAnimation": turning.replace(".blockyanim", "_Reverse.blockyanim")}}},
+            "InteractionHint": "kinetic.interactionHints.belt",
+            "Interactions": {"Use": {"Interactions": [{"Type": "Kinetic_Belt_Use"}]}},
+        },
+    }
+
+
+def belts() -> dict[str, dict]:
+    return {f"Kinetic_Belt_{name}": belt_part(name, *part) for name, part in BELT_PARTS.items()}
+
+
 def write(folder: Path, items: dict[str, dict]) -> None:
     """Writes the items, and takes away any from before that aren't among them."""
     wanted = {folder / f"{name}.json" for name in items}
@@ -69,4 +127,5 @@ def write(folder: Path, items: dict[str, dict]) -> None:
 
 if __name__ == "__main__":
     write(KINETIC / "Plates", plates())
+    write(KINETIC / "Belts", belts())
     write(CIRCUITRY / "Dusts", dusts())

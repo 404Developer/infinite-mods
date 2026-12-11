@@ -42,11 +42,17 @@ public final class DroppedItems {
 
     /** Lets a stack fall from a point. */
     public static void drop(@Nonnull World world, double x, double y, double z, @Nonnull ItemStack items) {
+        fling(world, new Vector3d(x, y, z), new Vector3d(), items);
+    }
+
+    /** Lets a stack fly from a point, at a speed in blocks a second. */
+    public static void fling(@Nonnull World world, @Nonnull Vector3d from, @Nonnull Vector3d speed, @Nonnull ItemStack items) {
         if (ItemStack.isEmpty(items)) {
             return;
         }
         Store<EntityStore> store = world.getEntityStore().getStore();
-        Holder<EntityStore> drop = ItemComponent.generateItemDrop(store, items, new Vector3d(x, y, z), Rotation3f.ZERO, 0, 0, 0);
+        Holder<EntityStore> drop = ItemComponent.generateItemDrop(
+            store, items, from, Rotation3f.ZERO, (float) speed.x, (float) speed.y, (float) speed.z);
         if (drop != null) {
             store.addEntity(drop, AddReason.SPAWN);
         }

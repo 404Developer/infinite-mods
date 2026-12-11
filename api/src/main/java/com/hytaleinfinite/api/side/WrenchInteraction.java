@@ -15,6 +15,8 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -32,8 +34,20 @@ public final class WrenchInteraction extends BlockInteraction {
         .documentation("Sets what the side of a block it's used on does: import, export, both or nothing, each in turn.")
         .build();
 
+    /** Something more that a wrench does, to a mod's own blocks. */
+    @FunctionalInterface
+    public interface Use {
+        /** A player uses a wrench on a block. Returns whether anything came of it: not if it's none of this one's. */
+        boolean use(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull Ref<EntityStore> player, @Nonnull Vector3i block);
+    }
+
     /** What it tells the player, in infinite.lang. */
     private static final String MESSAGES = "infinite.wrench.";
+    private static final List<Use> USES = new CopyOnWriteArrayList<>();
+
+    public static void register(@Nonnull Use use) {
+        USES.add(use);
+    }
 
     @Override
     protected boolean interact(
@@ -48,6 +62,11 @@ public final class WrenchInteraction extends BlockInteraction {
         BlockHit hit = player == null ? null : BlockHit.of(world, commandBuffer, entity, block);
         if (hit == null) {
             return false;
+        }
+        for (Use use : USES) {
+            if (use.use(world, commandBuffer, entity, block)) {
+                return true;
+            }
         }
         SideMode mode = use(world, block.x, block.y, block.z, hit);
         if (mode != null) {

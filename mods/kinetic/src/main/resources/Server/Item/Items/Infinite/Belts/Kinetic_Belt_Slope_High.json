@@ -1,0 +1,84 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Belt.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Belt.png",
+  "Variant": true,
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Belt_Slope_High.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Belt_Slope_High.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Belt_Slope_High_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "All",
+    "HitboxType": "Kinetic_Belt_Slope_High",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#2b2e33",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": {
+          "Container": {
+            "Type": "Multiple",
+            "Containers": [
+              {
+                "Type": "Single",
+                "Item": {
+                  "ItemId": "Kinetic_Belt"
+                }
+              },
+              {
+                "Type": "Single",
+                "Item": {
+                  "ItemId": "Kinetic_Shaft"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Axis": "X",
+          "Shape": "Shaft",
+          "Links": [
+            "0 -1 -1"
+          ]
+        },
+        "KineticBelt": {
+          "Kind": "End",
+          "Slope": true
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Belt_Slope_High_Spin_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.belt",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Belt_Use"
+          }
+        ]
+      }
+    }
+  }
+}

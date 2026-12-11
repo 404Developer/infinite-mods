@@ -188,7 +188,16 @@ public final class Blocks {
         return place(world, x, y, z, id, facing, SetBlockSettings.NO_BREAK_FILLER);
     }
 
+    /** As {@link #place}; but turned this way. */
+    public static boolean place(@Nonnull World world, int x, int y, int z, @Nonnull String id, @Nonnull RotationTuple rotation) {
+        return place(world, x, y, z, id, rotation.index(), SetBlockSettings.NONE);
+    }
+
     private static boolean place(World world, int x, int y, int z, String id, Direction facing, int settings) {
+        return place(world, x, y, z, id, rotationFacing(facing), settings);
+    }
+
+    private static boolean place(World world, int x, int y, int z, String id, int rotation, int settings) {
         Ref<ChunkStore> section = sectionRef(world, x, y, z);
         if (section == null) {
             return false;
@@ -206,7 +215,7 @@ public final class Blocks {
             blockId = BlockType.getAssetMap().getIndex(id);
         }
         return BlockOperations.setBlock(
-            world.getChunkStore(), section, x, y, z, blockId, type, rotationFacing(facing), FillerBlockUtil.NO_FILLER, settings);
+            world.getChunkStore(), section, x, y, z, blockId, type, rotation, FillerBlockUtil.NO_FILLER, settings);
     }
 
     /**

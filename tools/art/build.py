@@ -2076,6 +2076,387 @@ def build_press() -> None:
     save_png(bits_picture(SPARKS), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Sparks.png")
 
 
+# --- the belt ------------------------------------------------------------------------------------
+
+BELT_SEEDS = 1400
+# A belt's rubber runs BELT_R above and below the line its shafts lie on, and round its ends in
+# three flat stretches: two on the slant, with an upright one between.
+BELT_R, BELT_W = 9, 22
+NOSE_AT = 8.479  # how far past its last shaft it starts to go round
+NOSE_SLANT = 7.9 * math.sqrt(0.5)
+NOSE = NOSE_AT + NOSE_SLANT  # and how far it comes out
+# Its pattern repeats itself every so many texels, and five of those go by each turn of its shafts:
+# a turn moves a belt two blocks and a half. On a slope each is a texel shorter, so that a whole
+# number of them goes into a block there too.
+LEVEL, SLANT = 16, 15
+REPEATS = 5
+SLOPE_RUN = 32 * math.sqrt(2)  # how long a block's share of a slope is
+BEND = BELT_R * math.tan(math.radians(22.5))  # where the rubber bends between level and slope
+BELT_LEVEL = Frame((0, 16, 0))
+BELT_SLOPE = Frame((0, 16, 0), quat("x", -45))
+BELT_SIDES = (("R", 1, "+X"), ("L", -1, "-X"))
+
+_rubber: dict[tuple, object] = {}
+
+
+def rubber(start: float, period: int):
+    """A belt's rubber: dark, with a cleat across it twice each repeat, the first the lighter one.
+    `start` is how far on the top of the face is, of what the belt brings past."""
+    start = int(round(start)) % period
+
+    def paint(face, w, h):
+        u, v = px.grid(w, h)
+        phase = (start + v) % period
+        second = phase >= 8
+        row = np.where(second, phase - 8, phase)
+        t = 1 + px.tiles(u, row, BELT_SEEDS + 1 + second, tw=4, th=2, p=0.45, up=0.4)
+        worn = px.hash2(u // 3, second, BELT_SEEDS) < 0.28
+        t = np.where(row == 0, np.where(second, 3, 4) - worn, t)
+        t = np.where(row == 1, np.where(second, 2, 3), t)
+        t = np.where(row == 2, 0, t)
+        t = np.where((u == 1) | (u == w - 2), np.minimum(t, 2), t)
+        t = np.where((u == 0) | (u == w - 1), 0, t)
+        return px.image(GRAPHITE, t)
+
+    return _rubber.setdefault((start, period), paint)
+
+
+def belt_sheet(name: str, start, end, at: float, period: int = LEVEL) -> Box:
+    """A flat stretch of a belt, from one place to another the way it runs: (z, y) of each, from the
+    line of the shafts. `at` is how far on it starts, of what the belt brings past."""
+    (z0, y0), (z1, y1) = start, end
+    turn = math.degrees(math.atan2(y0 - y1, z1 - z0))
+    ny, nz = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return Box(
+        name,
+        pos=(0, (y0 + y1) / 2 - ny / 2, (z0 + z1) / 2 - nz / 2),
+        rot=quat("x", turn),
+        size=(BELT_W, 1, math.hypot(z1 - z0, y1 - y0)),
+        paint=rubber(at, period),
+        faces=("top",),
+        double_sided=True,
+        slides=period,
+    )
+
+
+@spatial
+def rail_paint(face, w, h, where, seed, frame, pitch):
+    """The steel rail along a belt, in lengths of half a block: pale, and lit along its outer edge."""
+    a, hh, b = frame.local(where)
+    t = 3 + px.tiles(b, a, seed, tw=4, th=2, p=0.4, up=0.3)
+    if face == "top":
+        t = np.where(np.abs(a) > 13, 4, np.where(np.abs(a) < 12, 2, t))
+    elif face == "bottom":
+        t = np.full(t.shape, 1)
+    else:
+        row = np.floor(10 - hh + 1e-6).astype(int)
+        t = np.where(row == 0, 4, np.where(row == 1, 2, 1))
+    along = np.floor(b + 1e-6).astype(int) % pitch
+    t = np.where(along == 0, 1, np.where(along == 1, np.minimum(t + 1, 4), t))
+    return px.image(STEEL, t)
+
+
+@spatial
+def belt_panel(face, w, h, where, seed, frame, slot):
+    """The dark panel along a belt's side: in the shadow of its rail, with slots from slot[0] to
+    slot[1] either side of its roller, each with a steel rod in it."""
+    a, hh, b = frame.local(where)
+    row = np.floor(7 - hh + 1e-6).astype(int)
+    t = 1 + px.tiles(b, hh, seed, tw=4, th=2, p=0.4, up=0.5)
+    t = np.where(row == 0, 0, np.where(row == 1, 3, np.where(row >= 14, 0, t)))
+    z, y = np.abs(b), np.floor(hh + 1e-6).astype(int)
+    within = (z > slot[0]) & (z < slot[1])
+    t = np.where(within & (y >= -3) & (y <= 2), 0, t)
+    t = np.where(within & (y == -4), 3, t)
+    img = px.image(GRAPHITE, t)
+    img[within & (y == 0), :3] = STEEL(2)
+    img[within & (y == -1), :3] = STEEL(0)
+    return img
+
+
+@spatial
+def belt_trim(face, w, h, where, seed, frame):
+    """The brass along the foot of a belt's side."""
+    a, hh, b = frame.local(where)
+    t = 3 + px.tiles(b, np.zeros_like(b), seed, tw=3, th=1, p=0.5, up=0.2)
+    if face == "bottom":
+        t = np.full(t.shape, 1)
+    elif face != "top":
+        t = np.where(hh > -9, np.minimum(t + 1, 4), 1)
+    return px.image(BRASS, t)
+
+
+def belt_core(name: str, z0: float, z1: float) -> Box:
+    """What's inside a belt: never seen but through a crack."""
+    return Box(name, pos=(0, 0, (z0 + z1) / 2), size=(BELT_W, 2 * BELT_R - 2, z1 - z0), paint=plain(GRAPHITE, tone=0, light=0, dark=0))
+
+
+def belt_sides(tag: str, frame: Frame, z0: float, z1: float) -> list[Box]:
+    """A belt's sides from z0 to z1: on each a steel rail, a dark panel and a brass trim."""
+    slope = frame is BELT_SLOPE
+    rail, panel, trim = rail_paint(frame, 15 if slope else 16), belt_panel(frame, (8, 18) if slope else (7, 13)), belt_trim(frame)
+    at, long = (z0 + z1) / 2, z1 - z0
+    parts = []
+    for side, way, _ in BELT_SIDES:
+        out = "right" if way > 0 else "left"
+        parts += [
+            Box(f"Rail_{tag}_{side}", pos=(way * 12.5, 8.5, at), size=(3, 3, long), paint=rail),
+            Box(f"Panel_{tag}_{side}", pos=(way * 12, -0.5, at), size=(2, 15, long), paint=panel, faces=(out, "front", "back")),
+            Box(f"Trim_{tag}_{side}", pos=(way * 12.5, -9, at), size=(3, 2, long), paint=trim),
+        ]
+    return parts
+
+
+def belt_runs(name: str, level=(), slope=()) -> list[Node]:
+    """The parts of a belt that lie along it, level and on the slope, each from the line of its shafts."""
+    nodes = []
+    if level:
+        nodes.append(Node(f"{name}_Level", pos=(0, 16, 0), children=list(level)))
+    if slope:
+        nodes.append(Node(f"{name}_Slope", pos=(0, 16, 0), rot=quat("x", -45), children=list(slope)))
+    return nodes
+
+
+def belt_turning(hub: tuple[float, float] | None) -> Node:
+    """What turns with a belt, at its sides: where a shaft goes through it, a cobalt hub that reaches
+    so far out, from and to, with a brass ring on it round the shaft's end; else a brass roller."""
+    parts = []
+    if hub:
+        base, face = hub
+        disc, ring, pin = sh.disc(16), sh.ring(10, 6), sh.disc(6)
+        blue = enamel_top(COBALT, Outline(disc, AXLE, hole=hole_of(16, sh.disc(10))), rivets=[(-1, 5), (-1, -7), (5, -1), (-7, -1)])
+        edge = plain(COBALT, tone=1, light=1, dark=1)
+        brass = brass_face(Outline(ring, AXLE, hole=hole_of(10, pin)))
+        end = axle_end(Outline(pin, AXLE))
+        for tag, y0, y1, out, back in (("R", base, face, "top", "bottom"), ("L", -face, -base, "bottom", "top")):
+            far = (face, 16) if y0 > 0 else (-16, -face)
+            parts += sh.slab(f"Hub_{tag}", disc, y0, y1, {"*": edge, out: blue, back: plain(COBALT, tone=0, light=0, dark=0)})
+            parts += sh.slab(f"Ring_{tag}", ring, *far, {"*": brass_wall(AXLE, *far, tone=2), out: brass}, **{back: False})
+            parts += sh.slab(f"Pin_{tag}", pin, *far, {"*": end}, sides=False, **{back: False})
+    else:
+        roller, nut = sh.disc(10), sh.disc(4)
+        brass = gear_face(Outline(roller, AXLE), 2, 0, rim_w=1)
+        boss = hub_face(Outline(nut, AXLE))
+        for tag, y0, out, back in (("R", 13, "top", "bottom"), ("L", -14, "bottom", "top")):
+            far = (y0 + 1, y0 + 2) if y0 > 0 else (y0 - 1, y0)
+            parts += sh.slab(f"Roller_{tag}", roller, y0, y0 + 1, {"*": brass_wall(AXLE, y0, y0 + 1, tone=2), out: brass}, **{back: False})
+            parts += sh.slab(f"Nut_{tag}", nut, *far, {"*": brass_wall(AXLE, *far, tone=2), out: boss}, **{back: False})
+    return sh.standing(anim.ROTOR, (0, 16, 0), "+X", parts, spin=anim.ROTOR)
+
+
+def belt_middle_model(slope: bool, shaft: bool) -> Model:
+    """A block of a belt between its ends; with a `shaft`, its hub in a brass ring on either side."""
+    if slope:
+        half, period, under, frame = SLOPE_RUN / 2, SLANT, 8, BELT_SLOPE
+    else:
+        half, period, under, frame = 16, LEVEL, 7, BELT_LEVEL
+    run = [
+        belt_sheet("Belt_Top", (-half, BELT_R), (half, BELT_R), 0, period),
+        belt_sheet("Belt_Under", (half, -BELT_R), (-half, -BELT_R), under, period),
+        belt_core("Core", -half, half),
+        *belt_sides("Run", frame, -half, half),
+    ]
+    nodes = belt_runs("Run", **{"slope" if slope else "level": run})
+    nodes.append(belt_turning((13, 14.9) if shaft else None))
+    if shaft:
+        # The neck under the ring, between the rail and the brass under the belt.
+        ring, neck = sh.ring(22, 16), sh.ring(22, 16)
+        neck[:4, :] = neck[18:, :] = False
+        for side, _, facing in BELT_SIDES:
+            lie = Frame((0, 16, 0), sh.FACING[facing])
+            face = brass_face(Outline(ring, lie, hole=hole_of(22, sh.disc(16))), lit=True)
+            boss = [
+                *sh.slab(f"Boss_{side}", ring, 14.1, 15, {"top": face, "bottom": UNDERSIDE, "*": brass_wall(lie, 14, 15, tone=2)}),
+                *sh.slab(f"Neck_{side}", neck, 13, 14.1, {"*": plain(BRASS, tone=1)}, top=False),
+            ]
+            nodes.append(sh.standing(f"Boss_{side}", (0, 16, 0), facing, boss))
+    return Model(nodes)
+
+
+def belt_end_model(way: int, slope: bool, feet: bool) -> Model:
+    """An end of a belt: the one it starts from, if `way` is -1, or that it runs to. Its rubber
+    goes round between two red cheeks, each with a brass arc round it and a cobalt hub on it; with
+    `feet`, they stand on steel plates."""
+    top, foot = BELT_R, -BELT_R
+    slant = BELT_R - NOSE_SLANT
+    # How far on the rubber is where it leaves the end for the rest of the belt, above, or comes
+    # back below: to match how it arrives there from the next block.
+    if way < 0:
+        rounding = [
+            ("Belt_Nose_0", (-NOSE_AT, foot), (-NOSE, -slant), 0 if slope else 1),
+            ("Belt_Nose_1", (-NOSE, -slant), (-NOSE, slant), 8 if slope else 9),
+            ("Belt_Nose_2", (-NOSE, slant), (-NOSE_AT, top), 15 if slope else 0),
+        ]
+    else:
+        rounding = [
+            ("Belt_Nose_0", (NOSE_AT, top), (NOSE, slant), 24),
+            ("Belt_Nose_1", (NOSE, slant), (NOSE, -slant), 32),
+            ("Belt_Nose_2", (NOSE, -slant), (NOSE_AT, foot), 39),
+        ]
+    level, sloping = [belt_sheet(*stretch) for stretch in rounding], []
+    far = SLOPE_RUN / 2
+    if not slope:
+        level += belt_sides("Run", BELT_LEVEL, *sorted((-way * 8, -way * 16)))
+        level.append(belt_core("Core", *sorted((way * NOSE_AT, -way * 16))))
+        if way < 0:
+            level += [belt_sheet("Belt_Top", (-NOSE_AT, top), (16, top), -24), belt_sheet("Belt_Under", (16, foot), (-NOSE_AT, foot), 7)]
+        else:
+            level += [belt_sheet("Belt_Top", (-16, top), (NOSE_AT, top), 0), belt_sheet("Belt_Under", (NOSE_AT, foot), (-16, foot), 47)]
+    else:
+        sloping += belt_sides("Rise", BELT_SLOPE, *sorted((-way * 2, -way * far)))
+        sloping.append(belt_core("Core_Rise", *sorted((way * 2.5, -way * far))))
+        level.append(belt_core("Core", *sorted((way * NOSE_AT, -way * 2.5))))
+        if way < 0:
+            level += [belt_sheet("Belt_Top", (-NOSE_AT, top), (-BEND, top), 23), belt_sheet("Belt_Under", (BEND, foot), (-NOSE_AT, foot), 4)]
+            sloping += [belt_sheet("Belt_Rise", (BEND, top), (far, top), 11, SLANT), belt_sheet("Belt_Rise_Under", (far, foot), (-BEND, foot), 8, SLANT)]
+        else:
+            level += [belt_sheet("Belt_Top", (-BEND, top), (NOSE_AT, top), 12), belt_sheet("Belt_Under", (NOSE_AT, foot), (BEND, foot), 47)]
+            sloping += [belt_sheet("Belt_Rise", (-far, top), (BEND, top), 0, SLANT), belt_sheet("Belt_Rise_Under", (-BEND, foot), (-far, foot), 4, SLANT)]
+    nodes = belt_runs("Run", level, sloping)
+    nodes.append(belt_turning((14.1, 14.9)))
+
+    # The cheeks, seen from the side: from the arc's inside round the end to where the rails start.
+    outer, inner = np.zeros((32, 32), dtype=bool), np.zeros((32, 32), dtype=bool)
+    outer[5:27, 1:24] = sh.rounded(22, 46, (5, 3, 2, 1, 1))[:, :23]
+    inner[8:24, 4:24] = sh.rounded(16, 40, (3, 1, 1))[:, :20]
+    if way > 0:
+        outer, inner = outer[:, ::-1], inner[:, ::-1]
+    arc = outer & ~inner
+    for side, sx, facing in BELT_SIDES:
+        lie = Frame((0, 16, 0), sh.FACING[facing])
+        red = enamel_top(RED, Outline(inner, lie, hole=hole_of(32, sh.disc(16))))
+        brass = brass_face(Outline(arc, lie, hole=inner), lit=True)
+        nodes.append(
+            sh.standing(
+                f"Cheek_{side}",
+                (0, 16, 0),
+                facing,
+                [
+                    *sh.slab(f"Cheek_{side}", inner, 10.9, 14.1, {"top": red, "bottom": plain(RED, tone=0, light=0, dark=0), "*": plain(RED, tone=1)}),
+                    *sh.slab(f"Arc_{side}", arc, 10.9, 15, {"top": brass, "bottom": UNDERSIDE, "*": brass_wall(lie, 11, 15, tone=2)}),
+                ],
+            )
+        )
+        if feet:
+            middle = way * 2
+            sole, shoe = sh.rounded(8, 20, (1,)), sh.rounded(5, 18, (1,))
+            lie = Frame((sx * 12, 0, middle))
+            nodes += sh.slab(f"Sole_{side}", sole, 0, 2, {"top": plinth_top(Outline(sole, lie), bolts=[(-sx * 3 - 1.5 if sx > 0 else 1, -9), (-sx * 3 - 1.5 if sx > 0 else 1, 6)]), "bottom": plinth_top(Outline(sole, lie)), "*": steel_wall(lie, 0, 2)}, centre=(sx * 12, middle))
+            nodes += sh.slab(f"Shoe_{side}", shoe, 2, 5, {"top": plain(RED, tone=1), "*": enamel_wall(RED, Frame((sx * 12.5, 0, middle)), 2, 5, shaded_top=False, streak=False)}, centre=(sx * 12.5, middle), bottom=False)
+    if feet:
+        nodes.append(Box("Brace", pos=(0, 3.5, way * 9), size=(20, 2, 2), paint=plain(BRASS, tone=3, light=1, dark=2)))
+    return Model(nodes)
+
+
+@painter
+def tread(face, w, h, seed):
+    """The outside of a rolled-up belt: a cleat across it at each step."""
+    t = 1 + px.tiles(*px.grid(w, h), seed, tw=2, th=4, p=0.4, up=0.4)
+    t[:, 0] = 3
+    if w >= 5:
+        t[:, w // 2] = 3
+        t[:, w // 2 + 1] = 0
+    t[0, :], t[-1, :] = 0, 0
+    return px.image(GRAPHITE, t)
+
+
+@spatial
+def spiral(face, w, h, where, seed, frame):
+    """The side of a rolled-up belt: turn upon turn of rubber."""
+    a, _, b = frame.local(where)
+    r, turn = np.hypot(a, b), np.arctan2(b, a) / (2 * math.pi)
+    layer = r / 3.0 - turn
+    part = layer - np.floor(layer)
+    t = np.where(part < 0.34, 0, np.where(part > 0.7, 3, 2))
+    t = np.where((t == 3) & (px.hash2(np.floor(a).astype(int) // 2, np.floor(b).astype(int) // 2, seed) < 0.3), 4, t)
+    return px.image(GRAPHITE, t)
+
+
+def belt_item_model() -> Model:
+    """A belt, rolled up: dark rubber round a brass core, its end hanging out, with a brass clip."""
+    roll, core = sh.disc(20), sh.disc(6)
+    middle = (0, 10 + PROUD, -2)
+    lie = Frame(middle, sh.FACING["+X"])
+    side, hub = spiral(lie), hub_face(Outline(core, lie))
+    rubber_flat = dict.fromkeys(("top", "bottom"), tread()) | {"*": plain(GRAPHITE, tone=1, light=1, dark=1)}
+    parts = [
+        *sh.slab("Roll", roll, -9, 9, {"top": side, "bottom": side, "*": tread()}),
+        *sh.slab("Core_R", core, 9, 10, {"top": hub, "*": brass_wall(lie, 9, 10)}, bottom=False),
+        *sh.slab("Core_L", core, -10, -9, {"bottom": hub, "*": brass_wall(lie, -10, -9)}, top=False),
+    ]
+    return Model(
+        [
+            sh.standing("Rolled", middle, "+X", parts),
+            Box("Tail", pos=(0, 1.5, 7), size=(17.8, 3, 14), paint=rubber_flat, faces=("front", "left", "right", "top", "bottom")),
+            Box("Clip", pos=(0, 1.5, 14.5), size=(20, 4, 3), paint=plain(BRASS, tone=3)),
+        ]
+    )
+
+
+BELT_MODELS = {
+    "Middle": lambda: belt_middle_model(False, False),
+    "Pulley": lambda: belt_middle_model(False, True),
+    "Start": lambda: belt_end_model(-1, False, True),
+    "End": lambda: belt_end_model(1, False, True),
+    "Start_Bare": lambda: belt_end_model(-1, False, False),
+    "End_Bare": lambda: belt_end_model(1, False, False),
+    "Slope_Middle": lambda: belt_middle_model(True, False),
+    "Slope_Pulley": lambda: belt_middle_model(True, True),
+    "Slope_Low": lambda: belt_end_model(-1, True, True),
+    "Slope_High": lambda: belt_end_model(1, True, False),
+}
+
+
+def slope_boxes(under, over) -> list:
+    """The shape of a block of a belt on a slope, in steps: at each z, from under(z) up to over(z)."""
+    boxes = []
+    for z in range(-16, 16, 4):
+        y0, y1 = max(0, under(z + 2)), min(32, over(z + 2))
+        boxes.append(((-15, y0, z), (15, y1, z + 4)))
+    return boxes
+
+
+BELT_BOXES = {
+    "Middle": [((-14, 6, -16), (14, 25, 16))],
+    "Pulley": [((-14, 6, -16), (14, 25, 16)), ((-16, 8, -8), (16, 24, 8))],
+    "Start": [((-16, 0, -14), (16, 25, 16))],
+    "End": [((-16, 0, -16), (16, 25, 14))],
+    "Start_Bare": [((-15, 5, -15), (15, 27, 16))],
+    "End_Bare": [((-15, 5, -16), (15, 27, 15))],
+    "Slope_Middle": slope_boxes(lambda z: z + 3, lambda z: z + 29),
+    "Slope_Pulley": slope_boxes(lambda z: z + 3, lambda z: z + 29),
+    "Slope_Low": slope_boxes(lambda z: max(0, z + 3) if z > 8 else 0, lambda z: max(25, z + 29)),
+    "Slope_High": slope_boxes(lambda z: min(5, z + 3), lambda z: min(25, z + 29)),
+}
+
+
+def belt_animation(model: Model, reverse: bool) -> dict:
+    """Everything in a belt's block that moves: its rubber, and its rollers or hubs."""
+    sheets = {node.name: (REPEATS * node.slides, node.slides) for node, _, _ in model._walk() if isinstance(node, Box) and node.slides}
+    return anim.sliding(sheets, {anim.ROTOR: ("x", 1)}, reverse)
+
+
+def build_belt() -> None:
+    """The belt: the blocks it's made of, and the item it's put up with."""
+    ramps = px.KINETIC
+    made, _made[0] = _made[0], BELT_SEEDS + 10
+    for name, make in BELT_MODELS.items():
+        model = make()
+        block(KINETIC, "Kinetic", f"Belt_{name}", None, model, None, ramps, poses=spin_poses({anim.ROTOR: ("x", 1)}))
+        write_json(KINETIC / f"Server/Item/Block/Hitboxes/Infinite/Kinetic_Belt_{name}.json", hitbox_json(BELT_BOXES[name]))
+        for reverse in (False, True):
+            spin = belt_animation(model, reverse)
+            write_small_json(KINETIC / f"Common/Blocks/Infinite/Kinetic/Belt_{name}_Spin{'_Reverse' if reverse else ''}.blockyanim", spin)
+    item = belt_item_model()
+    item.pack()
+    write_report("Kinetic_Belt", item, ramps)
+    folder = KINETIC / "Common/Items/Infinite"
+    item.save(folder / "Belt.blockymodel", folder / "Belt.png")
+    save_png(render_icon(item), KINETIC / "Common/Icons/ItemsGenerated/Kinetic_Belt.png")
+    outline.save(KINETIC, "/Kinetic", "Kinetic_Outline_Shaft", "Shaft", BRASS, 3)
+    _made[0] = made
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -2204,6 +2585,7 @@ def build_kinetic():
     block(KINETIC, "Kinetic", "Chute", "Kinetic_Chute", chute_model(), [((-14, 16, -14), (14, 32, 14)), ((-10, 0, -10), (10, 16, 10))], ramps)
     build_press()
     build_plates()
+    build_belt()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

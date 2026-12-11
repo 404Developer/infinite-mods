@@ -33,11 +33,24 @@ items.Kinetic_Plate_Copper.name = Copper Plate
 items.Kinetic_Plate_Gold.name = Gold Plate
 items.Kinetic_Plate_Iron.name = Iron Plate
 items.Kinetic_Plate.description = A bar of metal, pressed flat.
+items.Kinetic_Belt.name = Belt
+items.Kinetic_Belt.description = Joins two shafts that lie the same way, in line or at 45 degrees: use it on one, then on the other. It carries what's put on it along, and turns both shafts together.
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn
 interactionHints.millstone = Press [{key}] to put in or take out
 interactionHints.depot = Press [{key}] to put down or take
+interactionHints.belt = Press [{key}] to put on or take off
+
+belt.first = Now use it on the shaft the belt should run to. Crouch and use it to choose again.
+belt.forgotten = Choose the shaft the belt should start from.
+belt.noShaft = A belt runs between two shafts: use it on a shaft.
+belt.otherWay = Those two shafts don't lie the same way.
+belt.notInLine = A belt runs straight, or at 45 degrees, from one shaft to the other, square across them.
+belt.upright = A belt between upright shafts can't slope.
+belt.tooFar = A belt is at most 20 blocks long.
+belt.opposite = Those two shafts turn opposite ways.
+belt.inTheWay = Something is in the way between those shafts.
 
 customUI.motorSpeed.title = Creative Motor
 customUI.motorSpeed.counterclockwise = Counterclockwise, looking at its shaft

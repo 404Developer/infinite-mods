@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /**
  * The rotation networks of one world. Blocks that change mark themselves dirty; once a tick every
@@ -45,6 +46,7 @@ import javax.annotation.Nullable;
  *       turns twice as fast, the other way.
  *   <li>Two large cogs on axes at right angles, one block apart along each one's axis, mesh where
  *       their rims meet.
+ *   <li>Blocks linked to each other, as a belt's are ({@link KineticBlock#links()}), turn together.
  * </ul>
  */
 public final class KineticNetworks {
@@ -559,8 +561,9 @@ public final class KineticNetworks {
      * @param front which way its axis points out of its front
      * @param side where its model's +X points, for a gearbox; null for the rest
      * @param speed RPM it drives its network at about its front, if it's a source; else 0
+     * @param rotation how it's placed
      */
-    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed) {
+    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, RotationTuple rotation) {
         KineticShape shape() {
             return block.shape();
         }
@@ -605,7 +608,7 @@ public final class KineticNetworks {
             Float own = KineticSource.get(world, x, y, z);
             speed = own == null ? 0 : own;
         }
-        return new Part(block, front, side, speed);
+        return new Part(block, front, side, speed, rotation);
     }
 
     /** Whether a part connects through the given face of its block, as a shaft would. */
@@ -619,6 +622,7 @@ public final class KineticNetworks {
             case FACE -> face == front;
             case BACK, BACK_COG -> face == front.opposite();
             case GEARBOX -> face.axis() != front.axis();
+            case NONE -> false;
             default -> face.axis() == front.axis();
         };
     }
@@ -635,6 +639,16 @@ public final class KineticNetworks {
             return 1;
         }
         return face.axis() == part.side().axis() ? face.sign() : -face.sign();
+    }
+
+    /** Whether a part's linked to the block at this offset from it. */
+    private static boolean linksTo(Part part, int dx, int dy, int dz) {
+        for (Vector3i link : part.block().links()) {
+            if (Blocks.rotate(part.rotation(), link.x, link.y, link.z).equals(dx, dy, dz)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -776,6 +790,9 @@ public final class KineticNetworks {
 
     /** The block's angle when its network's drive stands at 0, as {@link Node#rest} says. */
     private static double restOf(long pos, Part part, LongOpenHashSet flipped) {
+        if (!part.block().links().isEmpty()) {
+            return 0; // A belt runs on from each block to the next, so they all rest alike.
+        }
         boolean offset = KineticAnimation.restsOffset(part.axis(), BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
             != flipped.contains(pos);
         return offset ? KineticAnimation.halfTooth(part.block().teeth()) : 0;
@@ -854,6 +871,14 @@ public final class KineticNetworks {
                         continue;
                     }
                     reach(next, other, ratio * link);
+                }
+                for (Vector3i link : part.block().links()) {
+                    Vector3i d = Blocks.rotate(part.rotation(), link.x, link.y, link.z);
+                    long next = BlockPos.offset(pos, d.x, d.y, d.z);
+                    Part other = partAt(next);
+                    if (other != null && other.axis() == part.axis() && linksTo(other, -d.x, -d.y, -d.z)) {
+                        reach(next, other, ratio);
+                    }
                 }
                 if (!part.shape().isGear()) {
                     continue;

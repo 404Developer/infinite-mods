@@ -11,13 +11,13 @@ FRAMES = 60
 STEPS = 12
 
 
-def _track(orientation=(), visible=(), position=()) -> dict:
+def _track(orientation=(), visible=(), position=(), slide=()) -> dict:
     return {
         "position": list(position),
         "orientation": list(orientation),
         "shapeStretch": [],
         "shapeVisible": list(visible),
-        "shapeUvOffset": [],
+        "shapeUvOffset": list(slide),
     }
 
 
@@ -53,6 +53,29 @@ def turns(nodes: dict[str, tuple[str, float]], reverse: bool = False, frames: in
 def spin(reverse: bool = False, node: str = ROTOR, frames: int = FRAMES) -> dict:
     """One full turn of a node about its +Y every `frames` frames, looping."""
     return turns({node: ("y", 1)}, reverse, frames)
+
+
+def sliding(slides: dict[str, tuple[int, int]], spins: dict[str, tuple[str, float]], reverse: bool = False, frames: int = FRAMES) -> dict:
+    """A belt going round: the picture on each of a named node's faces slides down the face, `far`
+    texels a loop, where it repeats itself every `period`: {name: (far, period)}. A whole number of
+    repeats goes by each loop, and the face's picture goes on for `period` texels above it
+    (Box.slides). Each in `spins` turns meanwhile (see turns)."""
+    sign = -1 if reverse else 1
+    tracks = {name: _track(orientation=_turning(axis, sign * n, frames)) for name, (axis, n) in spins.items()}
+    for name, (far, period) in slides.items():
+        assert far % period == 0, f"{name}: {far} texels a loop, which isn't a whole number of repeats of {period}"
+        keys = []
+        for t in range(frames):
+            by = math.floor(sign * far * t / frames) % period
+            if not keys or keys[-1]["delta"]["y"] != by:
+                keys.append({"time": t, "delta": {"x": 0, "y": by}})
+        tracks[name] = _track(slide=keys)
+    return {
+        "formatVersion": 1,
+        "duration": frames,
+        "holdLastKeyframe": False,
+        "nodeAnimations": tracks,
+    }
 
 
 NEEDLES = ("Needle", "Needle_Back")

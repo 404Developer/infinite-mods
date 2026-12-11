@@ -34,13 +34,14 @@ A block joins rotation networks through its block entity in JSON, with no code:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back` or `Back_Cog` | How the block connects (below). Default `Shaft`. |
+| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog` or `None` | How the block connects (below). Default `Shaft`. |
 | `Speed` | RPM | Makes the block a source that drives its network at this speed. Positive turns it counterclockwise seen from its front. |
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
 | `Teeth` | count | Teeth on the block's gear, if it has one. Neighbouring gears are turned half a tooth apart so they look meshed. |
 | `Axis` | `X`, `Y` or `Z` | Which of its model's axes the block turns about (see Axis and front). Default `Y`. |
 | `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
+| `Links` | list of `"x y z"` | Blocks this one turns together with, as a belt's blocks do, wherever they are: each as a step from this one in its model, in blocks, like `"0 0 1"` (see Axis and front). Default none. |
 | `Stroke` | turns | For a block with an arm that strikes as it turns, like the press: how many turns a stroke takes, fewer than two (see Strokes). Leave it out for any other. |
 | `Overhead` | `true` or `false` | Whether the block works from above on what's two blocks below it, like the press (see Placing blocks). Default `false`. |
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
@@ -99,8 +100,16 @@ front. The press has `"Axis": "X"` and `"VariantRotation": "NESW"`.
   like a hand crank.
 - **Back_Cog** is a cog whose axle comes out only at its back: a machine with a gear round it, like
   the millstone, turned by a shaft behind it or a cog beside it.
+- **None** connects at neither end. The block turns only with the blocks it's linked to: the middle
+  of a belt, which runs round no shaft.
 
 Two neighbours connect when both connect through the face they share.
+
+New in 0.4. Blocks can also be **linked**, as a belt links the shafts it runs round. A block lists
+its links in `Links`, each a step from it in its model's own directions, turned the way the block
+is placed. Two blocks turn together, the same way at the same speed, when each lists a link to the
+other and both turn about the same axis. The Kinetic mod's belt has a block at every step along
+it, each linked to the next, so a belt of any length turns as one.
 
 ### How a network behaves
 
@@ -485,7 +494,7 @@ ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, s
   or `null`. Changes made through it are saved with the block's chunk. A block that fills several
   block spaces, like a large chest, is found from any of them.
 - `DroppedItems` handles items lying in the world: `collect` puts those in a box into a port, and
-  `drop` and `scatter` let some fall.
+  `drop` and `scatter` let some fall. `fling` (new in 0.4) throws them, as the end of a belt does.
 - `Containers` (new in 0.3) moves items from a slot of one container to a slot of another, or to a
   port, as many as fit, and never loses any.
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
@@ -494,6 +503,11 @@ ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, s
 The Kinetic mod's chutes work this way. Each takes up to 16 of a thing at once from the block
 above, or of what's dropped on its top, and hands it to the block below, at four blocks a second.
 Over open space it falls out. A column of chutes takes only what the block at its bottom accepts.
+
+Its belts (new in 0.4) are ports too. A belt that's going takes things put on it from above or
+from its sides, or from behind, through the end it comes from, and hands what reaches its other end
+to the port beyond that. Nothing can be taken off a belt through a port: what's on it is on its
+way somewhere.
 
 ### Work tops
 
@@ -508,10 +522,21 @@ boolean made = top.make(1, things, false);            // one of it becomes these
 ```
 
 To make a block of your own one, implement `Worktop` on one of its components, and register that
-with `ItemLookup.registerComponent`.
+with `ItemLookup.registerComponent`. New in 0.4: for a block that doesn't keep what's on it in a
+component of its own (a belt keeps all that's on it in its first block), register a provider
+instead:
+
+```java
+ItemLookup.registerWorktops((world, x, y, z) -> myWorktopAt(world, x, y, z)); // or null
+```
+
+A machine claims what it's working on every tick: a belt holds a thing still under a machine that
+does, and lets it go on a few ticks after the machine stops.
 
 `ItemDisplays` shows what lies on a block, as it does on a depot. Those items are only there to be
-seen: nobody can pick them up, and they aren't saved with the world.
+seen: nobody can pick them up, and they aren't saved with the world. `ItemDisplays.pile` lays out
+a stack as a small pile, and each item can be turned and tipped (new in 0.4), as things are that
+ride up a belt's slope.
 
 ### Chests and furnaces
 
@@ -735,7 +760,15 @@ Blocks.setState(world, x, y, z, works ? "Working" : idle);
   - `Fluids` reads the fluid in a block and its level, and works out which way it flows: down
     where it falls, otherwise from higher levels to lower. Sources and still pools don't flow.
   - `Blocks.base` finds where a block that fills several block spaces keeps its data.
-  - `BlockHit` works out which side of a block a player points at, and where on it.
+  - `BlockHit` works out which side of a block a player points at, and where on it; `BlockHit.eye`
+    is where the player's eyes are.
+  - `KineticPlacement.clicked` finds the block a player clicked to place one beside it, for
+    blocks that do something else when another is placed on them, as a belt takes a shaft into
+    itself. `KineticPlacement.isInWheel` says whether a block stands in a wide block's wheel.
+  - `Pushing.push` (new in 0.4) moves a player or a creature along, a little each tick, as a belt
+    carries them. It works out how hard to push each player from how fast they then go.
+  - `WrenchInteraction.register((world, buffer, player, block) -> ...)` (new in 0.4) gives the
+    wrench something to do with a block of your own. Return true if it did something.
   - The server registers systems by class, so subclass both helpers for each use, for example
     `new BlockTracker(type) {}`.
 

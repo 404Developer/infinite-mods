@@ -52,7 +52,7 @@ final class SelfTest {
     private static final int WZ = OZ + 23;
     // Row P: blocks to place by hand, for the placement rules.
     private static final int PZ = OZ + 28;
-    // A section of its own, below the others: a machine built, broken and built again.
+    // A section of its own, below the others: a machine built, broken and built again; and belts.
     private static final int SY = OY - 32;
     // And another, above them: cables.
     private static final int CY = OY + 32;
@@ -67,6 +67,7 @@ final class SelfTest {
     private final ScreenTests screens;
     private final AssemblyTests assemblies;
     private final PressTests presses;
+    private final BeltTests belts;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -86,10 +87,11 @@ final class SelfTest {
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
         presses = new PressTests(this, world, OX + 11, OY, OZ + 20);
+        belts = new BeltTests(this, world, OX, SY, OZ + 4);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
-        screens = new ScreenTests(this, assemblies, presses, world, OX + 28, CY, OZ + 4);
+        screens = new ScreenTests(this, assemblies, presses, belts, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
@@ -190,6 +192,7 @@ final class SelfTest {
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
         last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
+        last = Math.max(last, belts.schedule(30));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 

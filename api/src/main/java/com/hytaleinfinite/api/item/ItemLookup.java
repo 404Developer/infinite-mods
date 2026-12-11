@@ -29,6 +29,7 @@ public final class ItemLookup {
     private static final List<ComponentType<ChunkStore, ? extends Component<ChunkStore>>> COMPONENTS =
         new CopyOnWriteArrayList<>();
     private static final List<ItemProvider> PROVIDERS = new CopyOnWriteArrayList<>();
+    private static final List<WorktopProvider> TOPS = new CopyOnWriteArrayList<>();
 
     private ItemLookup() {}
 
@@ -47,6 +48,19 @@ public final class ItemLookup {
 
     public static void registerProvider(@Nonnull ItemProvider provider) {
         PROVIDERS.add(provider);
+    }
+
+    /** Finds the worktops there are beyond the block components that are one. */
+    @FunctionalInterface
+    public interface WorktopProvider {
+        /** The worktop at a block, or null if it isn't one of these. */
+        @Nullable
+        Worktop find(@Nonnull World world, int x, int y, int z);
+    }
+
+    /** For worktops that aren't block components, as a place along a belt. Saving what changes is up to each. */
+    public static void registerWorktops(@Nonnull WorktopProvider provider) {
+        TOPS.add(provider);
     }
 
     /**
@@ -92,6 +106,12 @@ public final class ItemLookup {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, x, y, z);
             if (component instanceof Worktop worktop) {
                 return new SavedTop(worktop, world, x, y, z);
+            }
+        }
+        for (WorktopProvider provider : TOPS) {
+            Worktop worktop = provider.find(world, x, y, z);
+            if (worktop != null) {
+                return worktop;
             }
         }
         return null;

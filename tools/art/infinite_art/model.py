@@ -129,6 +129,9 @@ class Box(Node):
     hidden: bool = False
     # Seen only for a moment, as a machine unfolds, and not along with what it would clash with.
     fleeting: bool = False
+    # How many texels each face's picture goes on for above its top edge, for an animation to slide
+    # it down by (anim.sliding). Its painters paint it all, so they can't be spatial.
+    slides: int = 0
 
     @property
     def extent(self) -> tuple[float, float, float]:
@@ -216,6 +219,7 @@ class Placed:
     h: int
     corners: np.ndarray  # model space, texture order
     shared: bool = False  # shows pixels painted for an earlier face
+    above: int = 0  # how many rows its picture goes on for above y
 
 
 class Model:
@@ -275,12 +279,14 @@ class Model:
                 corners = np.array([origin + m @ c for c in face_corners(node.extent, face)])
                 painter = node.painter(face)
                 if not getattr(painter, "spatial", False):
-                    key = (id(painter), int(w), int(h))
+                    key = (id(painter), int(w), int(h), node.slides)
                     if key in twins:
                         twins[key].append((node, face, corners))
                         continue
                     twins[key] = []
-                rects.append((node, face, int(w), int(h), corners))
+                else:
+                    assert not node.slides, f"{node.name}: what slides can't be painted by where it is"
+                rects.append((node, face, int(w), int(h) + node.slides, corners))
         rects.sort(key=lambda r: (r[3], r[2]), reverse=True)
 
         area = sum((r[2] + pad) * (r[3] + pad) for r in rects)
@@ -295,11 +301,12 @@ class Model:
                 x = 0
                 y += shelf + pad
                 shelf = 0
-            placed.append(Placed(node, face, x, y, w, h, corners))
+            above = node.slides
+            placed.append(Placed(node, face, x, y + above, w, h - above, corners, above=above))
             painter = node.painter(face)
             if not getattr(painter, "spatial", False):
-                for twin, twin_face, twin_corners in twins.get((id(painter), w, h), ()):
-                    placed.append(Placed(twin, twin_face, x, y, w, h, twin_corners, shared=True))
+                for twin, twin_face, twin_corners in twins.get((id(painter), w, h - above, above), ()):
+                    placed.append(Placed(twin, twin_face, x, y + above, w, h - above, twin_corners, shared=True, above=above))
             x += w + pad
             shelf = max(shelf, h)
         height = y + shelf
@@ -310,25 +317,28 @@ class Model:
             if p.shared:
                 continue
             painter = p.box.painter(p.face)
+            top, rows = p.y - p.above, p.h + p.above
             if getattr(painter, "spatial", False):
                 # Painted from where each texel sits in the model, so patterns run on across boxes.
                 pixels = np.clip(painter(p.face, p.w, p.h, texel_positions(p.corners, p.w, p.h)), 0, 1)
             else:
-                pixels = np.clip(painter(p.face, p.w, p.h), 0, 1)
-            assert pixels.shape[:2] == (p.h, p.w), (p.box.name, p.face, pixels.shape, (p.h, p.w))
+                pixels = np.clip(painter(p.face, p.w, rows), 0, 1)
+            assert pixels.shape[:2] == (rows, p.w), (p.box.name, p.face, pixels.shape, (rows, p.w))
             if self.flat_limit:
-                pixels = pixel.break_flats(pixels, self.flat_limit)
-            tex[p.y : p.y + p.h, p.x : p.x + p.w] = pixels
+                whole = pixel.break_flats(pixels, self.flat_limit)
+                assert not p.above or np.array_equal(whole, pixels), f"{p.box.name}: a flat patch on what slides"
+                pixels = whole
+            tex[top : top + rows, p.x : p.x + p.w] = pixels
             # Repeat the edge into the padding so filtering never pulls in empty pixels.
             if pad:
                 if p.x + p.w < width:
-                    tex[p.y : p.y + p.h, p.x + p.w] = pixels[:, -1]
-                if p.y + p.h < height:
-                    tex[p.y + p.h, p.x : p.x + p.w] = pixels[-1, :]
-                if p.x > 0 and not tex[p.y : p.y + p.h, p.x - 1, 3].any():
-                    tex[p.y : p.y + p.h, p.x - 1] = pixels[:, 0]
-                if p.y > 0 and not tex[p.y - 1, p.x : p.x + p.w, 3].any():
-                    tex[p.y - 1, p.x : p.x + p.w] = pixels[0, :]
+                    tex[top : top + rows, p.x + p.w] = pixels[:, -1]
+                if top + rows < height:
+                    tex[top + rows, p.x : p.x + p.w] = pixels[-1, :]
+                if p.x > 0 and not tex[top : top + rows, p.x - 1, 3].any():
+                    tex[top : top + rows, p.x - 1] = pixels[:, 0]
+                if top > 0 and not tex[top - 1, p.x : p.x + p.w, 3].any():
+                    tex[top - 1, p.x : p.x + p.w] = pixels[0, :]
         self.placed = placed
         self.texture = tex
 

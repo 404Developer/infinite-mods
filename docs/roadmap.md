@@ -5,7 +5,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 ## Next: 0.4
 
-- [ ] **Belts:** carry things along from one machine to the next, and turn one shaft from another.
+- [x] **Belts:** carry things along from one machine to the next, and turn one shaft from another.
 - [ ] **Fan:** blows things along, and washes, smokes or smelts what's in its wind.
 
 ## Infinite API
@@ -53,7 +53,8 @@ Mechanical power.
 - [x] Large cogwheel (2:1 with a cogwheel), gearbox
 - [ ] Encased shafts and cogs
 - [ ] Clutch, gearshift, sequenced gearshift, speed controller
-- [ ] Belts between shafts, chain drives
+- [x] Belts between shafts
+- [ ] Chain drives
 - [x] Speed gauge
 - [x] Stress gauge
 
@@ -69,7 +70,8 @@ Mechanical power.
 **Logistics and fluids**
 - [x] Chutes, depots
 - [ ] Slanted chutes, and ones that sort
-- [ ] Belts, funnels, tunnels, ejectors, robot arms, vaults
+- [x] Belts
+- [ ] Funnels, tunnels, ejectors, robot arms, vaults
 - [ ] Pipes, pumps, tanks, spouts, drains, hose pulley
 - [ ] Addressed packages carried around a base, with a stock ledger
 

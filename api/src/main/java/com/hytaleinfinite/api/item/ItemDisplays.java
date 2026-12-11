@@ -38,9 +38,9 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /**
- * Items that lie still on blocks for players to see what's there: on a depot, say. They're only a
- * show of what the block holds: nobody can pick them up, they don't fall or disappear, and they
- * aren't saved with the world.
+ * Items that lie on blocks for players to see what's there, on a depot, say, or ride along on a
+ * belt. They're only a show of what the block holds: nobody can pick them up, they don't fall or
+ * disappear, and they aren't saved with the world.
  *
  * <p>Make one of these for each kind of block that shows items. Every tick, tell it which of those
  * blocks there are ({@link #keep}) and what each of them shows ({@link #show}), from a
@@ -53,12 +53,23 @@ public final class ItemDisplays {
      * @param item what it is; just one is shown, however many it's a stack of
      * @param at where it lies: the middle of its underside
      * @param yaw how far round it's turned, in radians
+     * @param pitch how far its front's tipped up, in radians
      * @param scale how big it is, against one that's been dropped
      */
-    public record Shown(@Nonnull ItemStack item, @Nonnull Vector3d at, float yaw, float scale) {
-        /** Whether this looks just as another does. */
+    public record Shown(@Nonnull ItemStack item, @Nonnull Vector3d at, float yaw, float pitch, float scale) {
+        /** An item that lies flat. */
+        public Shown(@Nonnull ItemStack item, @Nonnull Vector3d at, float yaw, float scale) {
+            this(item, at, yaw, 0, scale);
+        }
+
+        /** Whether this is the same thing as another, as big, wherever each lies. */
         boolean isLike(@Nonnull Shown other) {
-            return item.getItemId().equals(other.item.getItemId()) && at.equals(other.at) && yaw == other.yaw && scale == other.scale;
+            return item.getItemId().equals(other.item.getItemId()) && scale == other.scale;
+        }
+
+        /** Whether this lies just as another does. */
+        boolean isAt(@Nonnull Shown other) {
+            return at.equals(other.at) && yaw == other.yaw && pitch == other.pitch;
         }
     }
 
@@ -123,7 +134,8 @@ public final class ItemDisplays {
      *
      * @param pos the block, packed (see {@link BlockPos})
      * @param items what to show, in so many places: null for nothing in that one. An item that's
-     *     shown in its place already is left alone, so keep each to its own.
+     *     shown in its place already is moved, if it lies elsewhere now, or left alone: so keep
+     *     each to its own.
      */
     public void show(@Nonnull World world, long pos, @Nonnull Shown... items) {
         Long2ObjectOpenHashMap<List<Display>> blocks = worlds.computeIfAbsent(world, w -> new Long2ObjectOpenHashMap<>());
@@ -138,6 +150,10 @@ public final class ItemDisplays {
             Display old = i < places.size() ? places.get(i) : null;
             boolean there = old != null && old.entity().isValid();
             if (there && wanted != null && wanted.isLike(old.shown())) {
+                if (!wanted.isAt(old.shown())) {
+                    move(store, old.entity(), wanted);
+                    places.set(i, new Display(wanted, old.entity()));
+                }
                 continue;
             }
             if (there) {
@@ -202,11 +218,19 @@ public final class ItemDisplays {
         return item == null ? null : item.getItemStack();
     }
 
+    private static void move(Store<EntityStore> store, Ref<EntityStore> entity, Shown to) {
+        TransformComponent transform = store.getComponent(entity, TransformComponent.getComponentType());
+        if (transform != null) {
+            transform.setPosition(to.at());
+            transform.setRotation(new Rotation3f(to.pitch(), to.yaw(), 0));
+        }
+    }
+
     @Nullable
     private static Ref<EntityStore> spawn(Store<EntityStore> store, Shown shown) {
         ItemStack item = new ItemStack(shown.item().getItemId(), 1);
         item.setOverrideDroppedItemAnimation(true); // Lying still, where one that's dropped bobs and turns.
-        Rotation3f rotation = new Rotation3f(0, shown.yaw(), 0);
+        Rotation3f rotation = new Rotation3f(shown.pitch(), shown.yaw(), 0);
         Holder<EntityStore> entity = EntityStore.REGISTRY.newHolder();
         entity.addComponent(TransformComponent.getComponentType(), new TransformComponent(new Vector3d(shown.at()), rotation));
         entity.addComponent(HeadRotation.getComponentType(), new HeadRotation(new Rotation3f(0, shown.yaw(), 0)));
