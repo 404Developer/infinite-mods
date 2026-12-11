@@ -1,0 +1,58 @@
+package com.hytaleinfinite.circuitry.machine;
+
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.List;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/** Each tick: every powered machine works. It's in its state {@value #WORKING} while it does. */
+public final class PoweredMachines {
+    public static final String WORKING = "Working";
+
+    private static ComponentType<ChunkStore, PoweredMachine> type;
+
+    private final BlockTracker machines;
+
+    public PoweredMachines(@Nonnull ComponentType<ChunkStore, PoweredMachine> componentType, @Nonnull BlockTracker machines) {
+        type = componentType;
+        this.machines = machines;
+    }
+
+    /** The machine at a block, or null if there's none. */
+    @Nullable
+    public static PoweredMachine at(@Nonnull World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public void tick(@Nonnull World world) {
+        float seconds = 1f / Math.max(1, world.getTps());
+        for (long pos : machines.positions(world)) {
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
+            PoweredMachine machine = at(world, x, y, z);
+            if (machine == null) {
+                continue;
+            }
+            machine.work(seconds);
+            if (machine.status() == PoweredMachine.Status.WORKING) {
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            Blocks.setState(world, x, y, z, machine.isLit() ? WORKING : Blocks.DEFAULT_STATE);
+        }
+    }
+
+    /** What the probe says of a machine. */
+    public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
+        PoweredMachine machine = at(world, x, y, z);
+        if (machine != null) {
+            machine.inspect(lines);
+        }
+    }
+}

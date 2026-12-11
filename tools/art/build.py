@@ -23,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from infinite_art import anim, battery_screen, glyph, motor_screen  # noqa: E402
+from infinite_art import anim, battery_screen, glyph, machine_screen, motor_screen  # noqa: E402
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
@@ -1997,6 +1997,416 @@ def battery_model() -> Model:
     )
 
 
+# --- Circuitry: the machines -------------------------------------------------------------------
+
+
+@painter
+def metal_side(face, w, h, seed, ramp, tone, light, dark):
+    """A machine part's side: lit along its top and left, shadowed along its foot and right."""
+    t = tone + px.tiles(*px.grid(w, h), seed, tw=3, th=2, p=0.35)
+    if w >= 3:
+        t[:, 0] = np.maximum(t[:, 0], tone + 1)
+        t[:, -1] = np.minimum(t[:, -1], tone - 1)
+    if h >= 2:
+        t[0, :] = tone + light
+        t[-1, :] = tone - dark
+    return px.image(ramp, np.clip(t, 0, ramp.top))
+
+
+@painter
+def metal_top(face, w, h, seed, ramp, tone):
+    """A machine part's top: a lit rim round a tiled middle."""
+    t = tone + 1 + px.tiles(*px.grid(w, h), seed, tw=3, th=2, p=0.3, up=0.2)
+    t[0, :], t[-1, :], t[:, 0], t[:, -1] = (tone + 2,) * 4
+    return px.image(ramp, np.clip(t, 0, ramp.top))
+
+
+def metal(ramp, tone=None, light=2, dark=2) -> dict:
+    """The paint of a machine's part that is all of one metal."""
+    k = ramp.key if tone is None else tone
+    return {"top": metal_top(ramp, k), "bottom": plain(ramp, tone=max(0, k - 2), light=0, dark=0), "*": metal_side(ramp, k, light, dark)}
+
+
+@spatial
+def panel_wall(face, w, h, where, seed, y0, y1, half, seams=(), screws=True):
+    """A white panel between a machine's pillars, `half` a panel wide either side: in their shadow
+    along its edges, with a screw in each corner."""
+    a, hh, b = MODEL.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    ui = np.floor(u + 1e-6).astype(int)
+    across = np.where(ui < 0, -1 - ui, ui)
+    t = 2 + px.tiles(u, hh, seed, tw=4, th=3, p=0.5, up=0.45)
+    t = np.where(row == 1, 4, t)
+    t = np.where((across == half - 1) | (row == n - 1), 0, np.where((across == half - 2) & (row > 0), np.minimum(t, 1), t))
+    t = np.where(row == 0, 0, t)
+    for s in seams:
+        t = np.where((row == s) & (across < half - 1), 0, np.where((row == s + 1) & (across < half - 1), 4, t))
+    img = px.image(PEARL, t)
+    if screws:
+        for s in (2, n - 4):
+            hole = (across >= half - 5) & (across <= half - 4) & (row >= s) & (row <= s + 1)
+            img[hole, :3] = FRAME(2)
+            img[hole & (row == s + 1) & (ui % 2 == 0), :3] = FRAME(3)
+    return img
+
+
+@painter
+def slat(face, w, h, seed):
+    """A louvre's slat: a bright edge over the dark."""
+    t = np.full((h, w), 1)
+    t[0, :] = 3
+    t[0, :] += px.tiles(*px.grid(w, 1), seed, tw=3, th=1, p=0.4)[0]
+    return px.image(FRAME, np.clip(t, 0, 4))
+
+
+@painter
+def dark_back(face, w, h, seed, ramp=FRAME):
+    """The inside of a machine, seen through an opening: dark, darkest under its top edge."""
+    t = np.clip(px.tiles(*px.grid(w, h), seed, tw=4, th=2, p=0.4, up=1.0), 0, 1)
+    t[0, :] = 0
+    t[:, 0] = 0
+    return px.image(ramp, t)
+
+
+@painter
+def glow_bar(face, w, h, seed, middle=0.5, hot=4):
+    """Fire behind a grate: white hot at its middle, dying down to a deep orange at its ends."""
+    x = (np.arange(w) + 0.5) / w
+    fall = np.abs(x - middle) * 2
+    t = np.where(fall < 0.2, hot, np.where(fall < 0.45, hot - 1, np.where(fall < 0.75, hot - 2, hot - 3)))
+    t = np.tile(np.clip(t, 0, 4), (h, 1)) + np.minimum(px.tiles(*px.grid(w, h), seed, tw=2, th=1, p=0.45), 0)
+    if h >= 2:
+        t[-1, :] -= 1
+    return px.image(AMBER, np.clip(t, 0, 4))
+
+
+@painter
+def lamp(face, w, h, seed, lit):
+    """A machine's lamp: emerald when it works, dark glass when it doesn't."""
+    if not lit:
+        t = np.full((h, w), 1)
+        t[0, 0] = 3
+        return px.image(DEEP_TEAL, t)
+    t = np.full((h, w), 3)
+    t[-1, :] = 2
+    t[0, 0] = 4
+    return px.image(EMERALD, t)
+
+
+@spatial
+def banded(face, w, h, where, seed, frame, bands):
+    """A drum of graphite with solid amber bands round it, each a pair of heights up its axis; and a
+    notch down its side, so it can be seen to turn."""
+    a, y, b = frame.local(where)
+    yi = np.floor(y + 1e-6).astype(int)
+    edge = np.abs(np.abs(a) - np.abs(b)) < 1.2
+    t = np.where(edge, 3, 2) + np.minimum(px.tiles(y, a + b, seed, tw=2, th=2, p=0.3), 0)
+    img = px.image(FRAME, t)
+    for y0, y1 in bands:
+        on = (yi >= y0) & (yi < y1)
+        tone = np.where(yi == y0, 2, np.where(yi == y1 - 1, 0, 1))
+        img[on] = px.image(AMBER, tone)[on]
+        notch = on & (a > 1.9) & (np.abs(b) < 1)
+        img[notch, :3] = FRAME(0)
+    if face in ("top", "bottom"):
+        r = np.maximum(np.abs(a), np.abs(b))
+        img = px.image(FRAME, np.where(r < 1, 0, np.where(r < 2, 4, 2)))
+    return img
+
+
+def box_at(name: str, lo, hi, paint, faces=SIDES + ("top", "bottom"), **more) -> Box:
+    """A box from one corner to the other."""
+    lo, hi = np.array(lo, dtype=float), np.array(hi, dtype=float)
+    return Box(name, pos=tuple((lo + hi) / 2), size=tuple(hi - lo), paint=paint, faces=tuple(faces), **more)
+
+
+def surround(name: str, outer, hole, z, paint) -> list[Box]:
+    """A frame on a wall that faces +Z, four bars round a hole: `outer` and `hole` are each (x0, x1,
+    y0, y1), and z how far out it starts and ends."""
+    (x0, x1, y0, y1), (a0, a1, b0, b1), (z0, z1) = outer, hole, z
+    upright = ("front", "left", "right")
+    return [
+        box_at(f"{name}_Top", (x0, b1, z0), (x1, y1, z1), paint, (*upright, "top", "bottom")),
+        box_at(f"{name}_Bottom", (x0, y0, z0), (x1, b0, z1), paint, (*upright, "top", "bottom")),
+        box_at(f"{name}_Left", (x0, b0, z0), (a0, b1, z1), paint, upright),
+        box_at(f"{name}_Right", (a1, b0, z0), (x1, b1, z1), paint, upright),
+    ]
+
+
+def louvre(name: str, degrees: float, wall: float, half: float, y0: float, y1: float, pitch: int = 3) -> Node:
+    """A louvred vent in a teal frame, on the wall `wall` out from the middle that faces +Z turned
+    by `degrees`."""
+    teal, blade = metal(DEEP_TEAL), slat()
+    blade_top = plain(FRAME, tone=3, light=0, dark=0)
+    hole = (-half + 2, half - 2, y0 + 2, y1 - 2)
+    out = surround(name, (-half, half, y0, y1), hole, (wall, wall + 1), teal)
+    out.append(box_at(f"{name}_Back", (hole[0], hole[2], wall - 0.9), (hole[1], hole[3], wall + 0.1), dark_back(), ("front",)))
+    y = hole[3] - 2
+    while y >= hole[2]:
+        out.append(box_at(f"{name}_Slat_{len(out)}", (hole[0], y, wall - 0.4), (hole[1], y + 2, wall + 0.6), {"top": blade_top, "*": blade}, ("front", "top", "bottom")))
+        y -= pitch
+    return Node(name, rot=quat("y", degrees), children=out)
+
+
+def machine_lamps(name: str, spots, z: float, size=(2, 2)) -> list[Box]:
+    """A machine's lamps on its front, and what each looks like lit: that can't be seen until the
+    machine's animation shows it."""
+    w, h = size
+    off, on = lamp(False), lamp(True)
+    out = []
+    for i, (x, y) in enumerate(spots):
+        out.append(box_at(f"{name}_{i}", (x, y, z - 0.75), (x + w, y + h, z + 0.25), off, ("front", "left", "right", "top", "bottom")))
+        out.append(box_at(f"{name}_Lit_{i}", (x - 0.05, y - 0.05, z - 0.65), (x + w + 0.05, y + h + 0.05, z + 0.35), on, ("front", "left", "right", "top", "bottom"), shading="fullbright", hidden=True))
+    return out
+
+
+def machine_pillars(name: str, y0: float, y1: float, seams=(), screws=(), at: float = 10.5) -> list[Box]:
+    """A machine's four white corners."""
+    out = []
+    for i, (sx, sz) in enumerate(CORNERS):
+        m = np.ones((5, 5), dtype=bool)
+        m[0 if sx < 0 else 4, 0 if sz < 0 else 4] = False
+        out += sh.slab(f"{name}_{i}", m, y0, y1, {"*": pearl_wall(MODEL, y0, y1, seams=seams, screws=screws)}, centre=(sx * at, sz * at), top=False, bottom=False)
+    return out
+
+
+def machine_foot() -> list[Box]:
+    """The graphite plinth a machine stands on, three texels high."""
+    base, step = sh.rounded(30, 30, (2, 1)), sh.rounded(28, 28, (2, 1))
+    return [
+        *sh.slab("Base", base, 0, 2, {"top": frame_top(Outline(base, hole=hole_of(30, step))), "bottom": frame_top(Outline(base)), "*": frame_wall(MODEL, 0, 2)}),
+        *sh.slab("Step", step, 2, 3, {"top": frame_top(Outline(step, hole=hole_of(28, np.ones((26, 26), bool))), lip_tone=0), "*": frame_wall(MODEL, 2, 3)}, bottom=False),
+    ]
+
+
+def machine_deck(name: str, size: int, y0: float, y1: float, stands=None, under=True) -> list[Box]:
+    """A graphite ledge right round a machine; `stands` is the outline of what stands on it."""
+    m = sh.rounded(size, size, (2, 1))
+    hole = hole_of(size, stands) if stands is not None else None
+    return sh.slab(name, m, y0, y1, {"top": frame_top(Outline(m, hole=hole), lip_tone=0), "bottom": frame_top(Outline(m)), "*": frame_wall(MODEL, y0, y1, top_tone=3)}, bottom=under)
+
+
+DRUM = Frame((0, 27, 9), sh.FACING["+X"])
+FIRE = ("A", "B")
+
+
+def generator_model() -> Model:
+    """The fuel generator: a white body over a graphite firebox whose grate glows as it burns, with
+    louvres either side. On its stepped graphite top, a banded drum that turns, and a chimney."""
+    graphite, teal, dark = metal(FRAME), metal(DEEP_TEAL), metal(FRAME, tone=1)
+    white = metal(PEARL, tone=2)
+    body = np.ones((24, 24), dtype=bool)
+    parts = [
+        *machine_foot(),
+        *sh.slab("Core", body, 3, 20, {"*": panel_wall(3, 20, 8)}, top=False, bottom=False),
+        *machine_pillars("Pillar", 3, 20, seams=(12,), screws=(2,)),
+        *machine_deck("Deck", 28, 20, 22, sh.rounded(24, 24, (2, 1))),
+        *machine_deck("Deck_Step", 24, 22, 23, sh.rounded(10, 10, (1,)), under=False),
+        louvre("Vent_E", 90, 12, 7, 4, 19),
+        louvre("Vent_W", -90, 12, 7, 4, 19),
+    ]
+    # The firebox.
+    mouth = (-9, 1, 4, 12)
+    parts += surround("Firebox", (-11, 3, 2, 14), mouth, (12, 16), graphite)
+    parts += [
+        box_at("Firebox_Back", (-9, 4, 12), (1, 12, 13.1), dark_back(), ("front",)),
+        box_at("Firebox_Hood", (-10, 14, 12), (2, 15, 14), graphite, ("front", "top", "left", "right")),
+    ]
+    for i, y in enumerate((6, 9)):
+        parts.append(box_at(f"Grate_{i}", (-9, y, 14), (1, y + 1, 15), slat(), ("front", "back", "top", "bottom")))
+    for v, look in enumerate(FIRE):
+        for i, y in enumerate((4, 7, 10)):
+            paint = glow_bar(middle=(0.4, 0.62)[v], hot=4 - (i == 2))
+            parts.append(box_at(f"Fire_{look}_{i}", (-9, y - 0.05 * v, 13 + 0.1 * v), (1, y + 2 + 0.05 * v, 14 + 0.1 * v), paint, ("front", "top", "bottom"), shading="fullbright", hidden=True))
+    # The pipe out of its side.
+    parts += [
+        box_at("Pipe_0", (3, 4, 13), (6, 7, 16), graphite, ("front", "back", "top", "bottom")),
+        box_at("Pipe_1", (6, 3, 13), (9, 9, 16), dark),
+        box_at("Pipe_Ring", (5.5, 9, 12), (9.5, 11, 16), AMBER_CAP),
+        box_at("Pipe_2", (6, 11, 12), (9, 14, 16), graphite),
+    ]
+    # The lamps over it.
+    parts += [box_at("Lamps", (3, 16, 12), (11, 19, 14), dark, ("front", "left", "right", "top", "bottom")), *machine_lamps("Lamp", ((4, 16.5), (7.5, 16.5)), 14)]
+    # The drum.
+    drum = sh.rounded(6, 6, (1,))
+    bands = ((-8, -5), (-2, 1), (4, 7))
+    parts.append(sh.standing("Drum", tuple(DRUM.centre), "+X", sh.slab("Drum", drum, -9, 9, {"*": banded(DRUM, bands)}, top=False, bottom=False), spin="Drum"))
+    parts += [
+        box_at("Bracket_W", (-11.5, 22, 5), (-8.5, 31, 13), graphite),
+        box_at("Bracket_E", (8.5, 22, 5), (11.5, 28, 13), graphite),
+        box_at("Bracket_Cap", (8.5, 28, 5), (11.5, 31, 13), AMBER_CAP),
+    ]
+    # The chimney.
+    foot, stack, rim = sh.rounded(10, 10, (1,)), sh.rounded(8, 8, (1,)), sh.square_ring(10, 6, (1,))
+    parts += [
+        *sh.slab("Chimney_Foot", foot, 23, 25, {"top": pearl_top(Outline(foot, hole=hole_of(10, stack))), "*": pearl_wall(MODEL, 23, 25)}, bottom=False),
+        *sh.slab("Chimney", stack, 25, 30, {"top": plain(FRAME, tone=0, light=0, dark=0), "*": frame_wall(MODEL, 25, 30)}, bottom=False),
+        *sh.slab("Chimney_Band", sh.rounded(9, 9, (1,)), 26, 28, {"top": plain(AMBER, tone=2, light=0, dark=0), "bottom": plain(AMBER, tone=0, light=0, dark=0), "*": plain(AMBER, tone=1)}),
+        *sh.slab("Chimney_Rim", rim, 30, 32, {"top": pearl_top(Outline(rim, hole=hole_of(10, np.ones((6, 6), bool)))), "bottom": frame_top(Outline(rim)), "*": metal_side(PEARL, 2, 2, 2)}),
+        box_at("Ember", (-3, 29.3, -3), (3, 30.3, 3), glow_bar(), ("top",), shading="fullbright", hidden=True),
+        Node("Smoke", pos=(0, 31, 0)),
+    ]
+    # The regulator behind it.
+    parts += [
+        box_at("Regulator", (-9, 23, -12), (9, 27, -6), graphite, ("front", "back", "left", "right", "top")),
+        box_at("Regulator_Cap_0", (-7, 27, -11), (-1, 28, -7), teal, ("front", "back", "left", "right", "top")),
+        box_at("Regulator_Cap_1", (1, 27, -11), (7, 28, -7), teal, ("front", "back", "left", "right", "top")),
+    ]
+    # The hatch at the back.
+    hatch = surround("Hatch", (-6, 6, 4, 14), (-4, 4, 6, 12), (12, 13), graphite)
+    hatch.append(box_at("Hatch_Door", (-4, 6, 11.6), (4, 12, 12.6), white, ("front",)))
+    parts.append(Node("Hatch", rot=quat("y", 180), children=hatch))
+    return Model(parts)
+
+
+@spatial
+def firebrick(face, w, h, where, seed, hot=None):
+    """The inside of the furnace's oven: dark bricks. With `hot`, the heights its coils are at, how
+    it looks by their light."""
+    a, hh, b = MODEL.local(where)
+    u = wall_u(face, a, b) if face in SIDES else a
+    v = hh if face in SIDES else b
+    ui, vi = np.floor(u + 1e-6).astype(int), np.floor(v + 1e-6).astype(int)
+    course = np.floor_divide(vi, 3)
+    joint = (vi % 3 == 0) | ((ui + 3 * (course % 2)) % 6 == 0)
+    t = np.where(joint, 0, 1 + np.maximum(px.tiles(ui + 3 * (course % 2), vi, seed, tw=6, th=3, p=0.4, brick=False), 0))
+    img = px.image(FRAME, t)
+    if hot is not None:
+        if face in SIDES:
+            near = np.min([np.abs(hh - y) for y in hot], axis=0)
+        else:
+            near = np.full(hh.shape, 1.4)
+        middle = np.abs(u) < 5
+        img[~joint & (near < 2.2) & middle, :3] = AMBER(0)
+        img[~joint & (near < 1.2) & middle & (np.abs(u) < 3), :3] = AMBER(1)
+    return img
+
+
+@painter
+def coil(face, w, h, seed, lit):
+    """A heating rod, with rings round it: dull until it's lit."""
+    xx, yy = px.grid(w, h)
+    ring = (xx + 1) % 4 == 0
+    t = np.where(yy == 0, 4, 2) - np.where(ring, 2, 0) - np.where(((xx + 1) % 4 == 3) & (yy == 0), 1, 0)
+    return px.image(AMBER if lit else FRAME, np.clip(t, 0, 4))
+
+
+@painter
+def hot_slot(face, w, h, seed):
+    """A slot in a machine's side with fire behind it, hottest at its foot."""
+    y = np.arange(h)
+    t = np.tile(np.clip(np.round(3.4 - 3.2 * (h - 1 - y) / max(1, h - 1)), 0, 4).astype(int)[:, None], (1, w))
+    return px.image(AMBER, np.clip(t + np.minimum(px.tiles(*px.grid(w, h), seed, tw=1, th=2, p=0.3), 0), 0, 4))
+
+
+@painter
+def small_screen(face, w, h, seed):
+    """A small violet screen: a trace across it."""
+    t = np.zeros((h, w), dtype=int)
+    t[0, :] = 1
+    for x in range(w):
+        t[(h - 2) - (x * (h - 2)) // w if x % 3 else h // 2, x] = 3
+    return px.image(VIOLET, t)
+
+
+def heat_slots(name: str, degrees: float, wall: float, y0: float, y1: float) -> Node:
+    """Three tall slots in a graphite frame, on the wall `wall` out from the middle that faces +Z
+    turned by `degrees`: they glow with the heat inside."""
+    graphite = metal(FRAME)
+    out = surround(name, (-6, 6, y0, y1), (-4, 4, y0 + 2, y1 - 2), (wall, wall + 1), graphite)
+    out.append(box_at(f"{name}_Back", (-4, y0 + 2, wall - 0.9), (4, y1 - 2, wall + 0.1), dark_back(), ("front",)))
+    glow = hot_slot()
+    for i, x in enumerate((-2, 1)):
+        out.append(box_at(f"{name}_Bar_{i}", (x, y0 + 2, wall - 0.4), (x + 1, y1 - 2, wall + 0.6), {"*": metal_side(FRAME, 2, 1, 1)}, ("front", "left", "right")))
+    for i, x in enumerate((-4, -1, 2)):
+        out.append(box_at(f"{name}_Lit_{i}", (x, y0 + 2, wall - 0.8), (x + 2, y1 - 2, wall + 0.2), glow, ("front",), shading="fullbright", hidden=True))
+    return Node(name, rot=quat("y", degrees), children=out)
+
+
+COIL_ROWS = (41, 45, 49)
+
+
+def furnace_model() -> Model:
+    """The powered furnace, two blocks tall: a white body with a mouth its bars come out of, and
+    over a graphite belt, an oven with three coils that glow as it smelts. Fins to cool it on top."""
+    graphite, teal, dark = metal(FRAME), metal(DEEP_TEAL), metal(FRAME, tone=1)
+    white = metal(PEARL, tone=2)
+    body = np.ones((24, 24), dtype=bool)
+    parts = [
+        *machine_foot(),
+        *sh.slab("Core", body, 3, 28, {"*": panel_wall(3, 28, 8)}, top=False, bottom=False),
+        *machine_pillars("Pillar", 3, 28, seams=(9, 18), screws=(3, 12)),
+        *machine_deck("Belt_Foot", 28, 28, 30, sh.rounded(26, 26, (2, 1))),
+        *sh.slab("Belt", sh.rounded(26, 26, (2, 1)), 30, 34, {"*": frame_wall(MODEL, 30, 34, top_tone=0)}, top=False, bottom=False),
+        *machine_deck("Belt_Top", 28, 34, 36, sh.rounded(26, 26, (1,))),
+        louvre("Vent_E", 90, 12, 7, 5, 26),
+        louvre("Vent_W", -90, 12, 7, 5, 26),
+    ]
+    # The mouth, and its tray.
+    parts += surround("Mouth", (-8, 8, 4, 16), (-6, 6, 7, 14), (12, 14), graphite)
+    parts += [
+        box_at("Mouth_Back", (-6, 7, 11.1), (6, 14, 12.1), dark_back(), ("front",)),
+        box_at("Tray", (-5, 5, 13), (5, 7.1, 16), {"top": metal_top(FRAME, 1), "bottom": plain(FRAME, tone=0, light=0, dark=0), "*": metal_side(AMBER, 1, 1, 1)}),
+        box_at("Tray_W", (-7, 5, 13), (-5, 8, 16), graphite),
+        box_at("Tray_E", (5, 5, 13), (7, 8, 16), graphite),
+    ]
+    # The panel over it.
+    parts += [
+        box_at("Panel", (-8, 19, 12), (8, 26, 13.2), teal, ("front", "left", "right", "top", "bottom")),
+        box_at("Screen_Frame", (2, 20, 12.8), (7, 25, 13.8), dark, ("front", "left", "right", "top", "bottom")),
+        box_at("Screen", (3, 21, 13.1), (6, 24, 14), small_screen(), ("front", "left", "right", "top", "bottom"), shading="fullbright"),
+        *machine_lamps("Lamp", ((-6.5, 21.5), (-3, 21.5)), 13.2),
+    ]
+    # The belt's lamps.
+    parts += machine_lamps("Belt_Lamp", ((-7, 31), (-1, 31), (5, 31)), 13, (2, 2))
+    # The oven: its back, its sides, and what's over and under its window.
+    y0, y1 = 36, 56
+    wall = panel_wall(y0, y1, 8)
+    brick = firebrick()
+    parts += [
+        *machine_pillars("Post", y0, y1, seams=(10,), screws=(3,)),
+        box_at("Oven_Body", (-12, y0, -12), (12, y1, 6), wall, ("back", "left", "right")),
+        box_at("Oven_W", (-12, y0, 6), (-8, y1, 12), wall, ("left",)),
+        box_at("Oven_E", (8, y0, 6), (12, y1, 12), wall, ("right",)),
+        box_at("Oven_Sill", (-8, y0, 6), (8, 40, 12), {"top": brick, "*": wall}, ("front", "top")),
+        box_at("Oven_Lintel", (-8, 52, 6), (8, y1, 12), {"bottom": brick, "*": wall}, ("front", "bottom")),
+        box_at("Oven_Back", (-7, 40, 5.1), (7, 52, 6.1), brick, ("front",)),
+        box_at("Oven_Lining_W", (-8, 40, 6), (-7, 52, 12), brick, ("right",)),
+        box_at("Oven_Lining_E", (7, 40, 6), (8, 52, 12), brick, ("left",)),
+        *surround("Window", (-9, 9, 38, 54), (-7, 7, 40, 52), (12, 14), graphite),
+    ]
+    rows = tuple(y + 1 for y in COIL_ROWS)
+    hot = firebrick(hot=rows)
+    parts += [
+        box_at("Glow_Back", (-7, 40, 5.3), (7, 52, 6.2), hot, ("front",), shading="fullbright", hidden=True),
+        box_at("Glow_Sill", (-7, 39.2, 6.2), (7, 40.1, 12), hot, ("top",), shading="fullbright", hidden=True),
+    ]
+    off, on = coil(False), coil(True)
+    for i, y in enumerate(COIL_ROWS):
+        parts.append(box_at(f"Coil_{i}", (-7, y, 8), (7, y + 2, 10), off, ("front", "back", "top", "bottom")))
+        parts.append(box_at(f"Coil_Lit_{i}", (-7, y - 0.1, 7.9), (7, y + 2.1, 10.1), on, ("front", "back", "top", "bottom"), shading="fullbright", hidden=True))
+    parts += [heat_slots("Slots_E", 90, 12, 39, 53), heat_slots("Slots_W", -90, 12, 39, 53)]
+    # The duct up its back.
+    duct = [
+        box_at("Duct", (-4, 4, 12), (4, 26, 14), graphite, ("front", "left", "right", "top", "bottom")),
+        box_at("Duct_Top", (-4, 38, 12), (4, 54, 14), graphite, ("front", "left", "right", "top", "bottom")),
+        *[box_at(f"Clamp_{i}", (-5, y, 12), (5, y + 2, 15), white, ("front", "left", "right", "top", "bottom")) for i, y in enumerate((9, 20, 41, 49))],
+    ]
+    parts.append(Node("Duct", rot=quat("y", 180), children=duct))
+    # The cap, and the fins that cool it.
+    crown = sh.rounded(24, 24, (2, 1))
+    parts += [
+        *machine_deck("Cap", 28, 56, 58, crown),
+        *sh.slab("Crown", crown, 58, 59, {"top": pearl_top(Outline(crown, hole=hole_of(24, np.ones((18, 18), bool)))), "*": pearl_wall(MODEL, 58, 59)}, bottom=False),
+        box_at("Heat_Sink", (-9, 59, -9), (9, 60, 9), dark, ("front", "back", "left", "right", "top")),
+        *[box_at(f"Fin_{i}", (x, 60, -8), (x + 2, 63, 8), graphite, ("front", "back", "left", "right", "top")) for i, x in enumerate((-9, -5, -1, 3, 7))],
+        *[box_at(f"Fin_Lit_{i}", (x, 59.2, -7), (x + 2, 60.2, 7), glow_bar(), ("top",), shading="fullbright", hidden=True) for i, x in enumerate((-7, -3, 1, 5))],
+    ]
+    return Model(parts)
+
+
 # --- Circuitry: the cable ----------------------------------------------------------------------
 
 # A cable's sides, by the letters its states are named with (EnergyCable, in the order of the game's
@@ -2484,6 +2894,60 @@ def build_cable() -> None:
 CIRCUITRY_SEEDS = 131
 CABLE_SEEDS = 400
 WRENCH_SEEDS = 500
+GENERATOR_SEEDS = 600
+FURNACE_SEEDS = 700
+
+
+# Four puffs of smoke: white, for the effect they are in to colour.
+PUFFS = (
+    ("..####..", ".######.", "######+#", "#####+++", "####+++-", "+##+++--", ".++++--.", "..+---.."),
+    ("...###..", ".#####+.", "#######+", "######++", ".####+++", "..##+++-", ".+++++-.", "...+--.."),
+    (".###....", "######..", "#######.", "####+##+", ".##+++++", ".+++++--", "..++---.", "....--.."),
+    ("...##...", "..####..", ".#####+.", "#####++.", "####+++-", ".##+++-.", ".+++--..", "..+-...."),
+)
+
+
+def smoke_picture() -> np.ndarray:
+    """The puffs of smoke, two by two, each of their pixels four of the picture's across."""
+    shade = {"#": 1.0, "+": 0.88, "-": 0.74}
+    img = np.zeros((16, 16, 4))
+    for k, puff in enumerate(PUFFS):
+        for j, row in enumerate(puff):
+            for i, mark in enumerate(row):
+                if mark != ".":
+                    img[8 * (k // 2) + j, 8 * (k % 2) + i] = (shade[mark],) * 3 + (1,)
+    return np.repeat(np.repeat(img, 4, axis=0), 4, axis=1)
+
+
+def machine_looks(name: str, model: Model, frames: int, spins=None, flickers=None) -> None:
+    """The two animations of a machine: <name>_Off hides the parts that light up; <name>_On shows
+    them (those in `flickers` now and again), and turns those in `spins`."""
+    lit = [box.name for box, _, _ in model._boxes() if box.hidden]
+    shown = {part: (flickers or {}).get(part, [(0, True)]) for part in lit}
+    folder = CIRCUITRY / "Common/Blocks/Infinite/Circuitry"
+    write_small_json(folder / f"{name}_Off.blockyanim", anim.machine({part: [(0, False)] for part in lit}, frames=frames))
+    write_small_json(folder / f"{name}_On.blockyanim", anim.machine(shown, spins, frames))
+
+
+def build_machines() -> None:
+    """The generator and the machines that run on what it makes."""
+    cube = [((-16, 0, -16), (16, 32, 16))]
+    _made[0] = GENERATOR_SEEDS
+    generator = generator_model()
+    block(CIRCUITRY, "Circuitry", "Fuel_Generator", "Circuitry_Fuel_Generator", generator, cube, px.CIRCUITRY, poses=spin_poses({"Drum": ("x", 1)}))
+    # Its fire flickers: one look of it then the other, at no even pace.
+    beats = (0, 9, 16, 30, 37, 52, 58, 75, 84)
+    fire = {f"Fire_{look}_{i}": [(t, k % 2 == v) for k, t in enumerate(beats)] for v, look in enumerate(FIRE) for i in range(3)}
+    machine_looks("Fuel_Generator", generator, 96, {"Drum": ("x", 1)}, fire)
+    save_png(smoke_picture(), CIRCUITRY / "Common/Particles/Textures/Infinite/Circuitry_Smoke.png")
+
+    _made[0] = FURNACE_SEEDS
+    furnace = furnace_model()
+    block(CIRCUITRY, "Circuitry", "Powered_Furnace", "Circuitry_Powered_Furnace", furnace, [((-16, 0, -16), (16, 64, 16))], px.CIRCUITRY)
+    # The lamps on its belt light one after another.
+    chase = {f"Belt_Lamp_Lit_{i}": [(0, i == 0), (16, i <= 1), (32, True), (64, i >= 1), (80, i >= 2)] for i in range(3)}
+    machine_looks("Powered_Furnace", furnace, 96, None, chase)
+    machine_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
 def build_circuitry():
@@ -2505,6 +2969,7 @@ def build_circuitry():
     edit_item(CIRCUITRY, "Circuitry_Battery", battery_item)
     battery_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Battery")
     build_cable()
+    build_machines()
 
 
 if __name__ == "__main__":

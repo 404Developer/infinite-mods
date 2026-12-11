@@ -1,0 +1,213 @@
+$C = "../../Common.ui";
+
+// What the screens of Circuitry's machines share. The front of each machine is one picture, and
+// everything here is put where that has a place for it: tools/art/infinite_art/machine_screen.py,
+// which draws them, says where those are.
+
+// A digit of the display: those of its parts show that are lit.
+@Digit = Group {
+  @Left = 0;
+
+  LayoutMode: Full;
+  Anchor: (Left: @Left, Top: 120, Width: 22, Height: 38);
+
+  Group #A {
+    Background: "Circuitry_Battery/SegmentA.png";
+    Visible: false;
+  }
+
+  Group #B {
+    Background: "Circuitry_Battery/SegmentB.png";
+    Visible: false;
+  }
+
+  Group #C {
+    Background: "Circuitry_Battery/SegmentC.png";
+    Visible: false;
+  }
+
+  Group #D {
+    Background: "Circuitry_Battery/SegmentD.png";
+    Visible: false;
+  }
+
+  Group #E {
+    Background: "Circuitry_Battery/SegmentE.png";
+    Visible: false;
+  }
+
+  Group #F {
+    Background: "Circuitry_Battery/SegmentF.png";
+    Visible: false;
+  }
+
+  Group #G {
+    Background: "Circuitry_Battery/SegmentG.png";
+    Visible: false;
+  }
+};
+
+// The comma between its thousands and the rest.
+@Comma = Group {
+  Anchor: (Left: 422, Top: 152, Width: 4, Height: 8);
+  Background: "Circuitry_Battery/Comma.png";
+  Visible: false;
+};
+
+// How much energy the machine can hold.
+@Capacity = Label {
+  Anchor: (Left: 340, Top: 161, Width: 170, Height: 20);
+  Style: (FontSize: 14, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center);
+  Text: "";
+};
+
+// Energy going in or out, made or used: what it is, and how much.
+@Rate = Label {
+  @Top = 0;
+  @Color = #d3dee3;
+  @Text = "";
+
+  Anchor: (Left: 340, Top: @Top, Width: 64, Height: 24);
+  Style: (FontSize: 14, RenderBold: true, TextColor: @Color, VerticalAlignment: Center);
+  Text: @Text;
+};
+
+@RateValue = Label {
+  @Top = 0;
+
+  Anchor: (Left: 404, Top: @Top, Width: 122, Height: 24);
+  Style: (FontSize: 14, TextColor: #d3dee3, VerticalAlignment: Center);
+  Text: "";
+};
+
+// How the machine is getting on.
+@Status = Label {
+  Anchor: (Left: 76, Top: 250, Width: 448, Height: 30);
+  Style: (FontSize: 14, TextColor: #a9c4c6, HorizontalAlignment: Center, VerticalAlignment: Center);
+  Text: "";
+};
+
+// The machine's name.
+@Title = Label {
+  @Text = "";
+
+  Anchor: (Left: 180, Top: 45, Width: 240, Height: 30);
+  Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center);
+  Text: @Text;
+};
+
+// What a side does: one of the three of these on its button shows.
+@Mode = Group {
+  @Icon = "";
+  @Color = #8e9298;
+  @Text = "";
+
+  LayoutMode: Full;
+  Anchor: (Top: 24, Height: 42);
+  Visible: false;
+
+  Group {
+    Anchor: (Top: 0, Width: 24, Height: 24);
+    Background: @Icon;
+  }
+
+  Label {
+    Anchor: (Top: 25, Height: 16);
+    Style: (FontSize: 14, RenderBold: true, TextColor: @Color, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Text;
+  }
+};
+
+// One of the machine's sides.
+@Side = Button {
+  @Name = "";
+  @Left = 0;
+
+  Anchor: (Left: @Left, Top: 284, Width: 74, Height: 84);
+  Style: (
+    Default: (Background: "Circuitry_Machine/Side.png"),
+    Hovered: (Background: "Circuitry_Machine/SideHovered.png"),
+    Pressed: (Background: "Circuitry_Machine/SidePressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+
+  Label {
+    Anchor: (Top: 3, Height: 18);
+    Style: (FontSize: 13, RenderBold: true, TextColor: #262b31, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Name;
+  }
+
+  @Mode #Import {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Import.png");
+    @Color = #3cb4c4;
+    @Text = %circuitry.customUI.sides.import;
+  }
+
+  @Mode #Export {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Export.png");
+    @Color = #ffb02e;
+    @Text = %circuitry.customUI.sides.export;
+  }
+
+  @Mode #Off {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Off.png");
+    @Color = #b7bcc2;
+    @Text = %circuitry.customUI.sides.off;
+  }
+
+  // The name of what's joined there.
+  Label #Joined {
+    Anchor: (Top: 64, Height: 13, Left: 6, Right: 6);
+    Style: (FontSize: 11, TextColor: #96a9be, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 7);
+    Text: "";
+  }
+};
+
+// The button that closes the screen.
+@Close = Button {
+  Anchor: (Left: 550, Top: 46, Width: 30, Height: 30);
+  Style: (
+    Default: (Background: "Circuitry_Battery/Close.png"),
+    Hovered: (Background: "Circuitry_Battery/CloseHovered.png"),
+    Pressed: (Background: "Circuitry_Battery/ClosePressed.png"),
+    Sounds: $C.@ButtonsCancel
+  );
+};
+
+// What the player carries: rows of nine.
+@Pockets = ItemGrid {
+  @Top = 0;
+  @Height = 0;
+
+  Anchor: (Left: 32, Top: @Top, Width: 536, Height: @Height);
+  SlotsPerRow: 9;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (
+    SlotSize: 56,
+    SlotIconSize: 48,
+    SlotSpacing: 4,
+    SlotBackground: "Circuitry_Machine/Slot.png"
+  );
+};
+
+// One of the machine's own slots.
+@MachineSlot = ItemGrid {
+  @Left = 0;
+  @Top = 0;
+
+  Anchor: (Left: @Left, Top: @Top, Width: 60, Height: 60);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (
+    SlotSize: 60,
+    SlotIconSize: 52,
+    SlotSpacing: 0,
+    SlotBackground: "Circuitry_Machine/MachineSlot.png"
+  );
+};

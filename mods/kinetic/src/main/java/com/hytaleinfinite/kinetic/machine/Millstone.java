@@ -7,18 +7,17 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.Direction;
-import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,10 +38,10 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         .append(new KeyedCodec<>("Recipes", Codec.STRING), (m, v) -> m.recipes = v, m -> m.recipes)
         .documentation("The machine whose recipes it follows: those with a bench requirement of this id.")
         .add()
-        .append(new KeyedCodec<>("Input", SimpleItemContainer.CODEC), (m, v) -> copy(v, m.input), m -> m.input)
+        .append(new KeyedCodec<>("Input", SimpleItemContainer.CODEC), (m, v) -> Containers.copy(v, m.input), m -> m.input)
         .documentation("What it has to grind.")
         .add()
-        .append(new KeyedCodec<>("Output", SimpleItemContainer.CODEC), (m, v) -> copy(v, m.output), m -> m.output)
+        .append(new KeyedCodec<>("Output", SimpleItemContainer.CODEC), (m, v) -> Containers.copy(v, m.output), m -> m.output)
         .documentation("What it has ground.")
         .add()
         .append(new KeyedCodec<>("Progress", Codec.FLOAT), (m, v) -> m.progress = v, m -> m.progress)
@@ -67,8 +66,8 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
     private Millstone(Millstone other) {
         this();
         copySettingsFrom(other);
-        copy(other.input, input);
-        copy(other.output, output);
+        Containers.copy(other.input, input);
+        Containers.copy(other.output, output);
         progress = other.progress;
     }
 
@@ -144,7 +143,7 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
     }
 
     private static List<ItemStack> takeAll(SimpleItemContainer container) {
-        List<ItemStack> items = held(container);
+        List<ItemStack> items = Containers.stacks(container);
         container.clear();
         return items;
     }
@@ -152,19 +151,8 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
     /** All it holds. */
     @Nonnull
     public List<ItemStack> contents() {
-        List<ItemStack> items = held(input);
-        items.addAll(held(output));
-        return items;
-    }
-
-    private static List<ItemStack> held(ItemContainer container) {
-        List<ItemStack> items = new ArrayList<>();
-        for (short slot = 0; slot < container.getCapacity(); slot++) {
-            ItemStack stack = container.getItemStack(slot);
-            if (!ItemStack.isEmpty(stack)) {
-                items.add(stack);
-            }
-        }
+        List<ItemStack> items = Containers.stacks(input);
+        items.addAll(Containers.stacks(output));
         return items;
     }
 
@@ -192,18 +180,8 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
             }
             lines.add(line.toString());
         }
-        for (ItemStack made : held(output)) {
+        for (ItemStack made : Containers.stacks(output)) {
             lines.add("Ground: " + Format.items(made));
-        }
-    }
-
-    /** Puts one container's items in another's slots, as they are. */
-    private static void copy(@Nullable ItemContainer from, SimpleItemContainer to) {
-        for (short slot = 0; from != null && slot < Math.min(from.getCapacity(), to.getCapacity()); slot++) {
-            ItemStack stack = from.getItemStack(slot);
-            if (!ItemStack.isEmpty(stack)) {
-                to.setItemStackForSlot(slot, stack, false);
-            }
         }
     }
 

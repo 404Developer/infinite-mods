@@ -16,14 +16,14 @@ public final class EnergyRate {
         moved[(int) (tick % TICKS)] += amount;
     }
 
-    /** Energy going by each tick, over the second up to this one. */
-    public long perTick(long tick) {
+    /** Energy going by each tick, over the second up to this one, to a tenth. */
+    public float perTick(long tick) {
         forget(tick);
         long total = 0;
         for (long amount : moved) {
             total += amount;
         }
-        return Math.round((double) total / TICKS);
+        return Math.round(10.0 * total / TICKS) / 10f;
     }
 
     /** Forgets what went by more than a second ago. */

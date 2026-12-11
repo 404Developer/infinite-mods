@@ -1,0 +1,166 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+// A part of the oven, lit.
+@Coil = Group {
+  @Left = 0;
+
+  Anchor: (Left: @Left, Top: 130, Width: 8, Height: 96);
+  Visible: false;
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 744);
+    Background: "Circuitry_Powered_Furnace/Front.png";
+
+    $M.@Title {
+      @Text = %circuitry.customUI.furnace.title;
+    }
+
+    $M.@MachineSlot #Input {
+      @Left = 80;
+      @Top = 148;
+    }
+
+    @Coil #Coil1 {
+      @Left = 158;
+      Background: "Circuitry_Powered_Furnace/Coil1.png";
+    }
+
+    @Coil #Coil2 {
+      @Left = 166;
+      Background: "Circuitry_Powered_Furnace/Coil2.png";
+    }
+
+    @Coil #Coil3 {
+      @Left = 174;
+      Background: "Circuitry_Powered_Furnace/Coil3.png";
+    }
+
+    @Coil #Coil4 {
+      @Left = 182;
+      Background: "Circuitry_Powered_Furnace/Coil4.png";
+    }
+
+    @Coil #Coil5 {
+      @Left = 190;
+      Background: "Circuitry_Powered_Furnace/Coil5.png";
+    }
+
+    @Coil #Coil6 {
+      @Left = 198;
+      Background: "Circuitry_Powered_Furnace/Coil6.png";
+    }
+
+    @Coil #Coil7 {
+      @Left = 206;
+      Background: "Circuitry_Powered_Furnace/Coil7.png";
+    }
+
+    @Coil #Coil8 {
+      @Left = 214;
+      Background: "Circuitry_Powered_Furnace/Coil8.png";
+    }
+
+    $M.@MachineSlot #Output {
+      @Left = 240;
+      @Top = 148;
+    }
+
+    $M.@Digit #Digit1 {
+      @Left = 340;
+    }
+
+    $M.@Digit #Digit2 {
+      @Left = 368;
+    }
+
+    $M.@Digit #Digit3 {
+      @Left = 396;
+    }
+
+    $M.@Digit #Digit4 {
+      @Left = 432;
+    }
+
+    $M.@Digit #Digit5 {
+      @Left = 460;
+    }
+
+    $M.@Digit #Digit6 {
+      @Left = 488;
+    }
+
+    $M.@Comma #Comma {}
+
+    $M.@Capacity #Capacity {}
+
+    $M.@Rate {
+      @Top = 189;
+      @Color = #3cb4c4;
+      @Text = %circuitry.customUI.furnace.in;
+    }
+
+    $M.@RateValue #In {
+      @Top = 189;
+    }
+
+    $M.@Rate {
+      @Top = 214;
+      @Color = #ffb02e;
+      @Text = %circuitry.customUI.furnace.used;
+    }
+
+    $M.@RateValue #Used {
+      @Top = 214;
+    }
+
+    $M.@Status #Status {}
+
+    $M.@Side #TopSide {
+      @Name = %circuitry.customUI.sides.top;
+      @Left = 68;
+    }
+
+    $M.@Side #BottomSide {
+      @Name = %circuitry.customUI.sides.bottom;
+      @Left = 146;
+    }
+
+    $M.@Side #LeftSide {
+      @Name = %circuitry.customUI.sides.left;
+      @Left = 224;
+    }
+
+    $M.@Side #RightSide {
+      @Name = %circuitry.customUI.sides.right;
+      @Left = 302;
+    }
+
+    $M.@Side #FrontSide {
+      @Name = %circuitry.customUI.sides.front;
+      @Left = 380;
+    }
+
+    $M.@Side #BackSide {
+      @Name = %circuitry.customUI.sides.back;
+      @Left = 458;
+    }
+
+    $M.@Pockets #Storage {
+      @Top = 408;
+      @Height = 236;
+    }
+
+    $M.@Pockets #Hotbar {
+      @Top = 652;
+      @Height = 56;
+    }
+
+    $M.@Close #Close {}
+  }
+}

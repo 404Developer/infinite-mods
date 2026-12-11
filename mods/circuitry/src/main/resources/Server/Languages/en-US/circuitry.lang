@@ -4,20 +4,42 @@ items.Circuitry_Battery.name = Battery
 items.Circuitry_Battery.description = Stores up to 100,000 E.
 items.Circuitry_Cable.name = Cable
 items.Circuitry_Cable.description = Carries energy to the machines and batteries it's joined to.
+items.Circuitry_Fuel_Generator.name = Fuel Generator
+items.Circuitry_Fuel_Generator.description = Burns what a furnace burns to make energy: 64 E per tick.
+items.Circuitry_Powered_Furnace.name = Powered Furnace
+items.Circuitry_Powered_Furnace.description = Smelts what a furnace does, twice as fast, on energy instead of fuel.
 
 interactionHints.battery = Press [{key}] to set its sides
+interactionHints.machine = Press [{key}] to open it
+
+customUI.sides.import = Import
+customUI.sides.export = Export
+customUI.sides.off = Off
+customUI.sides.top = Top
+customUI.sides.bottom = Bottom
+customUI.sides.front = Front
+customUI.sides.back = Back
+customUI.sides.left = Left
+customUI.sides.right = Right
 
 customUI.battery.title = Battery
 customUI.battery.in = In
 customUI.battery.out = Out
 customUI.battery.howTo = Click a side to change what it does. Front is the side facing you.
 customUI.battery.meaning = Import lets energy in. Export sends energy out.
-customUI.battery.import = Import
-customUI.battery.export = Export
-customUI.battery.off = Off
-customUI.battery.top = Top
-customUI.battery.bottom = Bottom
-customUI.battery.front = Front
-customUI.battery.back = Back
-customUI.battery.left = Left
-customUI.battery.right = Right
+
+customUI.generator.title = Fuel Generator
+customUI.generator.made = Making
+customUI.generator.out = Out
+customUI.generator.empty = Put fuel in to burn
+customUI.generator.burning = Burning: {seconds} s left
+customUI.generator.full = Full: it burns nothing until energy goes out
+
+customUI.furnace.title = Powered Furnace
+customUI.furnace.in = In
+customUI.furnace.used = Used
+customUI.furnace.empty = Put something in to smelt
+customUI.furnace.tooFew = It smelts {count} of these at a time
+customUI.furnace.full = Full: take out what it made
+customUI.furnace.noEnergy = It needs more energy
+customUI.furnace.working = Smelting: {seconds} s left

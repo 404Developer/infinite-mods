@@ -159,15 +159,15 @@ def _gauge() -> np.ndarray:
 # --- the buttons -------------------------------------------------------------------------------
 
 
-def side_button(look: str = "") -> np.ndarray:
-    """One of the battery's sides: a pearl plate with a dark well let into it. Pointed at, its rim
+def side_button(look: str = "", size=SIDE, inner=SIDE_WELL) -> np.ndarray:
+    """One of a block's sides: a pearl plate with a dark well let into it. Pointed at, its rim
     lights up; pressed, it sinks."""
-    w, h = SIDE
+    w, h = size
     if look == "Pressed":
         img = relief(box(w, h, 2), PEARL, tiled(w, h, 61, 2, p=0.2), light=0, dark=3, rim=(FRAME, 0))
     else:
         img = relief(box(w, h, 2), PEARL, tiled(w, h, 61, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0))
-    x0, y0, x1, y1 = SIDE_WELL
+    x0, y0, x1, y1 = inner
     ww, wh = x1 - x0 + 1, y1 - y0 + 1
     paste(img, well(ww, wh, FRAME, np.where(tiled(ww, wh, 67, 0, p=0.18) < 0, 1, 0), (FRAME, 0), (PEARL, 4) if look != "Pressed" else (PEARL, 1)), x0, y0)
     px.border(img, FRAME, x0 + 1, y0 + 1, x1 - 1, y1 - 1, top=0, left=0, bottom=2, right=2)
@@ -183,7 +183,7 @@ def side_button(look: str = "") -> np.ndarray:
 
 
 # What a side does, as seen from outside the block.
-_IMPORT = (
+IMPORT = (
     "....####....",
     "....####....",
     "....####....",
@@ -197,7 +197,7 @@ _IMPORT = (
     "############",
     "############",
 )
-_EXPORT = (
+EXPORT = (
     ".....##.....",
     "....####....",
     "...######...",
@@ -211,7 +211,7 @@ _EXPORT = (
     "############",
     "############",
 )
-_OFF = (
+OFF = (
     "............",
     ".##......##.",
     ".###....###.",
@@ -250,7 +250,7 @@ def _cap() -> np.ndarray:
     return img
 
 
-def _pillar(h: int, seed: int) -> np.ndarray:
+def pillar(h: int, seed: int) -> np.ndarray:
     """A pearl pillar, in blocks with seams between them."""
     w = 17
     img = relief(box(w, h), PEARL, tiled(w, h, seed, 3, tw=5, th=3, p=0.25), light=4, dark=1, rim=(FRAME, 0))
@@ -265,7 +265,7 @@ def _pillar(h: int, seed: int) -> np.ndarray:
     return img
 
 
-def _board(w: int, h: int) -> np.ndarray:
+def board(w: int, h: int) -> np.ndarray:
     """The circuit board: deep teal, with rows of holes."""
     xx, yy = px.grid(w, h)
     return px.image(DEEP_TEAL, np.where((xx % 7 == 4) & (yy % 7 == 4), 1, 0))
@@ -301,13 +301,13 @@ def front() -> np.ndarray:
     # The pillars, and the window between them.
     x0, y0, x1, y1 = WINDOW
     for x, seed in ((9, 97), (w - 26, 101)):
-        paste(img, _pillar(y1 - STRIP + 1, seed), x, STRIP)
+        paste(img, pillar(y1 - STRIP + 1, seed), x, STRIP)
     ww, wh = x1 - x0 + 1, y1 - y0 + 1
     paste(img, relief(box(ww, wh), FRAME, 1, light=3, dark=0, rim=(FRAME, 0)), x0, y0)
     paste(img, well(ww - 6, wh - 6, DEEP_TEAL, 2, (DEEP_TEAL, 1), (DEEP_TEAL, 4)), x0 + 3, y0 + 3)
     bx0, by0, bx1, by1 = BOARD
     bw, bh = bx1 - bx0 + 1, by1 - by0 + 1
-    paste(img, _board(bw, bh), bx0, by0)
+    paste(img, board(bw, bh), bx0, by0)
     px.rect(img, FRAME, 0, bx0, by0, bx1, by0)
     px.rect(img, FRAME, 0, bx0, by0, bx0, by1)
 
@@ -375,6 +375,6 @@ def save_all(folder: Path) -> None:
     for look in LOOKS:
         save(side_button(look), folder / f"Side{look}@2x.png")
         save(close_button(look), folder / f"Close{look}@2x.png")
-    save(symbol(_IMPORT, TEAL, (3, 2, 1)), folder / "Import@2x.png")
-    save(symbol(_EXPORT, AMBER, (4, 2, 1)), folder / "Export@2x.png")
-    save(symbol(_OFF, PEARL, (2, 0, 0)), folder / "Off@2x.png")
+    save(symbol(IMPORT, TEAL, (3, 2, 1)), folder / "Import@2x.png")
+    save(symbol(EXPORT, AMBER, (4, 2, 1)), folder / "Export@2x.png")
+    save(symbol(OFF, PEARL, (2, 0, 0)), folder / "Off@2x.png")

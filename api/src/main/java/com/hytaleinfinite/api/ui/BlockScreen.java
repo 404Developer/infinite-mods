@@ -1,8 +1,6 @@
 package com.hytaleinfinite.api.ui;
 
-import com.hypixel.hytale.codec.Codec;
-import com.hypixel.hytale.codec.KeyedCodec;
-import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
@@ -12,26 +10,39 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
+import com.hypixel.hytale.server.core.entity.entities.player.pages.CustomUIPage;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
+import com.hypixel.hytale.server.core.ui.ItemGridSlot;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.bson.BsonDocument;
+import org.bson.BsonValue;
 import org.joml.Vector3i;
 
 /**
@@ -40,12 +51,20 @@ import org.joml.Vector3i;
  * second and after every click. It closes if the block goes.
  *
  * <p>Its layout is a {@code .ui} file, with a button called {@value #CLOSE} to close it by.
+ *
+ * <p>A block that holds items has slots for them on its screen (see {@link #slots}), over what the
+ * player carries: a click on what they carry puts it in the block, and one on a slot takes out what
+ * that has. Its layout has an {@code ItemGrid} for each slot, and two more: {@value #STORAGE}, of 36
+ * slots, and {@value #HOTBAR}, of 9.
  */
-public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Click> {
+public abstract class BlockScreen extends CustomUIPage {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
     /** The button that closes a screen. */
     public static final String CLOSE = "Close";
+    /** The grids of what its player carries, on the screen of a block with slots for items. */
+    public static final String STORAGE = "Storage";
+    public static final String HOTBAR = "Hotbar";
     /** How often all of a screen is brought up to date, in ticks. */
     private static final int UPDATE_EVERY = 30;
 
@@ -74,7 +93,7 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
 
     /** @param layout the path of its layout, from the game's {@code UI/Custom} folder */
     protected BlockScreen(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout) {
-        super(player, CustomPageLifetime.CanDismissOrCloseThroughInteraction, Click.CODEC);
+        super(player, CustomPageLifetime.CanDismissOrCloseThroughInteraction);
         this.world = world;
         this.x = block.x;
         this.y = block.y;
@@ -98,6 +117,28 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
     /** Sets what changes all the time, like an amount that's counting up, every tick. The block's there. */
     protected void showLive(@Nonnull View view) {}
 
+    /** Its slots for items, always the same ones; none, unless the block holds any. The block's there. */
+    @Nonnull
+    protected List<Slot> slots() {
+        return List.of();
+    }
+
+    /**
+     * A slot for items.
+     *
+     * @param grid what its grid, of just the one slot, is called in the layout
+     * @param items the container it's a slot of
+     * @param slot which of the container's slots it is
+     * @param takes what players can put in it; nothing, for one that they only take things out of
+     */
+    public record Slot(@Nonnull String grid, @Nonnull ItemContainer items, short slot, @Nonnull Predicate<ItemStack> takes) {
+        /** A slot that players only take things out of. */
+        @Nonnull
+        public static Slot output(@Nonnull String grid, @Nonnull ItemContainer items, int slot) {
+            return new Slot(grid, items, (short) slot, stack -> false);
+        }
+    }
+
     /** Starts to bring the screens that players have open up to date, and to listen to what they click. */
     public static void start() {
         WorldTicks.register(BlockScreen::tick);
@@ -119,17 +160,27 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
             View view = new View(ui);
             show(view);
             showLive(view);
+            List<Slot> slots = showSlots(view);
+            if (!slots.isEmpty()) {
+                slots.forEach(slot -> bindGrid(events, slot.grid));
+                bindGrid(events, STORAGE);
+                bindGrid(events, HOTBAR);
+            }
         }
         for (String button : buttons()) {
-            bind(events, button);
+            bindButton(events, button);
         }
-        bind(events, CLOSE);
+        bindButton(events, CLOSE);
         unconfirmed.set(1);
         OPEN.add(this);
     }
 
-    private static void bind(UIEventBuilder events, String button) {
+    private static void bindButton(UIEventBuilder events, String button) {
         events.addEventBinding(CustomUIEventBindingType.Activating, "#" + button, EventData.of(Click.BUTTON, button));
+    }
+
+    private static void bindGrid(UIEventBuilder events, String grid) {
+        events.addEventBinding(CustomUIEventBindingType.SlotClicking, "#" + grid, EventData.of(Click.GRID, grid), false);
     }
 
     /**
@@ -167,13 +218,103 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
         }
     }
 
-    @Override
-    public final void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull Click click) {
+    private void click(Click click) {
         if (CLOSE.equals(click.button)) {
             shut();
-        } else if (isThere()) {
+        } else if (!isThere()) {
+            return;
+        } else if (click.grid != null) {
+            click(click.grid, click.slot, click.right ? 1 : Integer.MAX_VALUE);
+        } else if (click.button != null) {
             click(click.button);
         }
+    }
+
+    /** A click on a slot: moves up to {@code most} of what's in it from the player to the block, or the other way. */
+    private void click(String grid, int index, int most) {
+        List<Slot> slots = slots();
+        boolean moved = false;
+        if (grid.equals(STORAGE) || grid.equals(HOTBAR)) {
+            ItemContainer carried = carried(grid);
+            if (carried != null && index >= 0 && index < carried.getCapacity()) {
+                moved = putIn(slots, carried, (short) index, most);
+            }
+        } else {
+            for (Slot slot : slots) {
+                if (slot.grid.equals(grid)) {
+                    moved = Containers.move(slot.items, slot.slot, pockets(), most) > 0;
+                }
+            }
+        }
+        if (moved) {
+            BlockEntities.markChanged(world, x, y, z);
+        }
+    }
+
+    /** Puts what's in one of the player's slots in the first of the block's that has room; or, if none does, in place of what one has. */
+    private static boolean putIn(List<Slot> slots, ItemContainer carried, short index, int most) {
+        ItemStack stack = carried.getItemStack(index);
+        if (ItemStack.isEmpty(stack)) {
+            return false;
+        }
+        List<Slot> takers = slots.stream().filter(slot -> slot.takes.test(stack)).toList();
+        for (Slot slot : takers) {
+            if (Containers.move(carried, index, slot.items, slot.slot, most) > 0) {
+                return true;
+            }
+        }
+        for (Slot slot : takers) {
+            if (most >= stack.getQuantity() && !ItemStack.isStackableWith(stack, slot.items.getItemStack(slot.slot))) {
+                return Containers.swap(carried, index, slot.items, slot.slot);
+            }
+        }
+        return false;
+    }
+
+    /** One of the containers that its player carries things in; null if they're gone. */
+    @Nullable
+    private ItemContainer carried(String grid) {
+        Ref<EntityStore> player = playerRef.getReference();
+        if (player == null || !player.isValid()) {
+            return null;
+        }
+        ComponentType<EntityStore, ? extends InventoryComponent> type =
+            grid.equals(HOTBAR) ? InventoryComponent.Hotbar.getComponentType() : InventoryComponent.Storage.getComponentType();
+        InventoryComponent items = player.getStore().getComponent(player, type);
+        return items == null ? null : items.getInventory();
+    }
+
+    /** Where what its player takes out of the block goes. */
+    private ContainerPort pockets() {
+        Ref<EntityStore> player = playerRef.getReference();
+        return ContainerPort.of(InventoryComponent.getCombined(player.getStore(), player, InventoryComponent.STORAGE_HOTBAR_BACKPACK));
+    }
+
+    /** Shows what's in the block's slots, if it has any, and what its player carries. */
+    private List<Slot> showSlots(View view) {
+        List<Slot> slots = slots();
+        for (Slot slot : slots) {
+            view.slots("#" + slot.grid, List.of(stack(slot.items, slot.slot)));
+        }
+        if (!slots.isEmpty()) {
+            showCarried(view, STORAGE, InventoryComponent.DEFAULT_STORAGE_CAPACITY);
+            showCarried(view, HOTBAR, InventoryComponent.DEFAULT_HOTBAR_CAPACITY);
+        }
+        return slots;
+    }
+
+    private void showCarried(View view, String grid, int count) {
+        ItemContainer carried = carried(grid);
+        List<ItemStack> stacks = new ArrayList<>(count);
+        for (short slot = 0; slot < count; slot++) {
+            stacks.add(stack(carried, slot));
+        }
+        view.slots("#" + grid, stacks);
+    }
+
+    private static ItemStack stack(@Nullable ItemContainer items, short slot) {
+        ItemStack stack = items == null || slot >= items.getCapacity() ? null : items.getItemStack(slot);
+        return ItemStack.isEmpty(stack) ? ItemStack.EMPTY : stack;
     }
 
     @Override
@@ -200,8 +341,7 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
     private void tick() {
         boolean clicked = false;
         for (String click = clicks.poll(); click != null && isOpen(); click = clicks.poll()) {
-            Ref<EntityStore> ref = playerRef.getReference();
-            super.handleDataEvent(ref, ref.getStore(), click);
+            click(Click.of(click));
             clicked = true;
         }
         boolean second = ++ticks % UPDATE_EVERY == 0;
@@ -224,6 +364,7 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
             show(view);
         }
         showLive(view);
+        showSlots(view);
         if (answer || view.changed) {
             unconfirmed.incrementAndGet();
             sendUpdate(view.ui);
@@ -275,17 +416,61 @@ public abstract class BlockScreen extends InteractiveCustomUIPage<BlockScreen.Cl
                 changed = true;
             }
         }
+
+        /** What's in each slot of a grid: {@link ItemStack#EMPTY} in an empty one. */
+        public void slots(@Nonnull String element, @Nonnull List<ItemStack> stacks) {
+            String property = element + ".Slots";
+            if (!stacks.equals(shown.put(property, stacks))) {
+                ui.set(property, stacks.stream().map(View::slot).toArray(ItemGridSlot[]::new));
+                changed = true;
+            }
+        }
+
+        private static ItemGridSlot slot(ItemStack stack) {
+            ItemGridSlot slot = new ItemGridSlot();
+            if (!ItemStack.isEmpty(stack)) {
+                // Only what it looks like: what else is noted on it, for mods, isn't the player's to see.
+                slot.setItemStack(new ItemStack(stack.getItemId(), stack.getQuantity(), stack.getDurability(), stack.getMaxDurability(), null));
+            }
+            slot.setActivatable(true);
+            return slot;
+        }
     }
 
-    /** A click on a button: {"Button": "Reverse"}. */
-    public static final class Click {
+    /**
+     * A click, as the player's game tells of it: on a button, {"Button": "Reverse"}; or on a slot,
+     * {"Grid": "Storage", "SlotIndex": 4, "PressedMouseButton": 1}.
+     *
+     * @param button the button, or null
+     * @param grid the grid of slots, or null
+     * @param slot which of the grid's slots, from 0; or -1
+     * @param right whether it was with the right mouse button
+     */
+    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right) {
         static final String BUTTON = "Button";
+        static final String GRID = "Grid";
+        private static final String SLOT = "SlotIndex";
+        private static final String MOUSE_BUTTON = "PressedMouseButton";
+        private static final int RIGHT = 3;
 
-        static final BuilderCodec<Click> CODEC = BuilderCodec.builder(Click.class, Click::new)
-            .append(new KeyedCodec<>(BUTTON, Codec.STRING), (c, v) -> c.button = v, c -> c.button)
-            .add()
-            .build();
+        static Click of(String data) {
+            BsonDocument json = BsonDocument.parse(data);
+            return new Click(text(json, BUTTON), text(json, GRID), number(json, SLOT), number(json, MOUSE_BUTTON) == RIGHT);
+        }
 
-        private String button = "";
+        @Nullable
+        private static String text(BsonDocument json, String key) {
+            BsonValue value = json.get(key);
+            return value != null && value.isString() ? value.asString().getValue() : null;
+        }
+
+        private static int number(BsonDocument json, String key) {
+            BsonValue value = json.get(key);
+            if (value != null && value.isNumber()) {
+                return value.asNumber().intValue();
+            }
+            String text = text(json, key);
+            return text != null && text.matches("\\d{1,4}") ? Integer.parseInt(text) : -1;
+        }
     }
 }

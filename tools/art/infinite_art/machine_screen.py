@@ -1,0 +1,406 @@
+"""The screens of Circuitry's machines. Each is its machine's front, opened up: pearl pillars under
+the machine's own top, and in the window between them, on a circuit board of deep teal, what it
+works on, a display of the energy it holds, and a button for each of its sides. Under the window a
+drawer is pulled out, with what the player carries.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from . import pixel as px
+from .battery_screen import CLOSE_AT, COMMA, DIGIT_PITCH, DIGITS, PLATE, board, pillar, side_button
+from .pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL
+from .screen import LOOKS, box, clear, ink, paste, placed, relief, save, tiled, well
+
+# Where everything is, in pixels of the picture: the screens' own layouts put the buttons, the slots
+# and the parts that light up at twice these.
+SIZE = (300, 372)
+LID = (20, 40)
+"""The lid's top and bottom."""
+STRIP = 47
+"""The bottom of the graphite strip under it."""
+WINDOW = (25, 47, 274, 190)
+"""The window's outer edges."""
+BOARD = (30, 52, 269, 185)
+"""The circuit board in it."""
+PANEL = (34, 55, 155, 122)
+"""Where the machine itself is."""
+DISPLAY = (160, 55, 265, 122)
+DIGIT_AT = (170, 60)
+"""Where the display's first digit is."""
+DISPLAY_BAR = 92
+"""The line across the display, between what it holds and what goes in and out."""
+STATUS = (34, 125, 265, 139)
+"""The strip that says how the machine is getting on."""
+SIDE = (37, 42)
+"""A button for one of the machine's sides."""
+SIDE_AT = (34, 142)
+SIDE_PITCH = 39
+SIDE_WELL = (3, 11, 33, 39)
+DRAWER = (6, 195, 293, 362)
+SLOT = 28
+"""How big a slot for something the player carries is, and how far apart they are."""
+SLOT_PITCH = 30
+SLOTS_AT = (16, 204)
+HOTBAR_Y = 326
+MACHINE_SLOT = 30
+"""How big one of the machine's own slots is."""
+
+CLOSE = (CLOSE_AT[0], LID[0] + 3)
+"""Where the button that closes the screen is."""
+
+
+# --- the machines' slots ------------------------------------------------------------------------
+
+
+def slot(size: int, machine: bool = False) -> np.ndarray:
+    """A slot: dark, lit along its lower right; one of the machine's own is dark glass."""
+    if machine:
+        return well(size, size, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 4))
+    img = well(size, size, FRAME, 1, (FRAME, 0), (FRAME, 4))
+    # Darker toward its upper left, where its edge shades it.
+    px.rect(img, FRAME, 0, 1, 1, size - 2, 2)
+    px.rect(img, FRAME, 0, 1, 1, 2, size - 2)
+    return img
+
+
+def _slot_frame() -> np.ndarray:
+    """The pearl frame round one of the machine's slots."""
+    n = MACHINE_SLOT + 6
+    img = relief(box(n, n, 2), PEARL, tiled(n, n, 157, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0))
+    return paste(img, slot(MACHINE_SLOT, machine=True), 3, 3)
+
+
+def _plate(w: int, h: int, seed: int) -> np.ndarray:
+    """A graphite plate, a screw in each corner."""
+    img = relief(box(w, h, 1), FRAME, tiled(w, h, seed, 2, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0))
+    for x in (2, w - 4):
+        for y in (2, h - 4):
+            px.screw(img, x, y, FRAME)
+            px.put(img, FRAME, 4, x + 1, y + 1)
+    return img
+
+
+_CHEVRON = ("#...", "##..", ".##.", "..##", ".##.", "##..", "#...")
+
+
+def _chevrons(img: np.ndarray, x: int, y: int, count: int, tones=(0, 1, 2)) -> None:
+    """Arrowheads pointing right, each brighter than the last."""
+    for k in range(count):
+        for j, row in enumerate(_CHEVRON):
+            for i, mark in enumerate(row):
+                if mark == "#":
+                    px.put(img, AMBER, tones[min(k, len(tones) - 1)], x + 5 * k + i, y + j)
+
+
+# --- the generator -----------------------------------------------------------------------------
+
+FLAME = 8
+"""How many sizes its fire burns at, the biggest when it has just been lit."""
+GEN_SLOT_AT = (43, 79)
+"""Where its slot is."""
+FIRE_AT = (99, 64)
+"""Where the fire is, and how big."""
+FIRE = (48, 48)
+
+# The tongues of the fire: where each is, how tall, how wide to either side, and which way its tip
+# leans.
+_TONGUES = ((4, 21, 7, 1), (14, 36, 9, -2), (25, 47, 10, 2), (36, 33, 9, -1), (44, 23, 7, -2))
+
+
+def _fire_shape(share: float, narrow: float = 0.0) -> np.ndarray:
+    """Where the fire is at a share of its height; or the part of it that's `narrow` in from its
+    edge and as much lower."""
+    w, h = FIRE
+    xx, yy = px.grid(w, h)
+    up = h - 1 - yy
+    on = up < 5 * share - narrow * 0.6
+    for at, tall, wide, lean in _TONGUES:
+        tall = tall * share - narrow * 1.7
+        wide = wide - narrow
+        if tall <= 0 or wide <= 0:
+            continue
+        rise = np.clip(up / tall, 0, 1)
+        # Broad at the foot, swelling a little, then drawn out to a tip.
+        reach = wide * np.where(rise < 0.25, 0.9 + 0.4 * rise, 1.0 - (np.maximum(rise - 0.25, 0) / 0.75) ** 1.4)
+        on |= (np.abs(xx - at - lean * rise**2) <= reach - 0.4) & (up < tall)
+    return on
+
+
+def flame(size: int) -> np.ndarray:
+    """The fire, at one of its sizes from 1 up: deep orange at its edges, to a pale heart. Each
+    covers all those smaller."""
+    img = clear(*FIRE)
+    share = 0.3 + 0.7 * size / FLAME
+    for tone, narrow in ((0, 0), (1, 1.2), (2, 2.8), (3, 5), (4, 7.2)):
+        ink(img, _fire_shape(share, narrow), (AMBER, tone))
+    return img
+
+
+def grate() -> np.ndarray:
+    """The bars in front of the fire."""
+    w, h = FIRE
+    img = clear(w, h)
+    for y in (14, 30):
+        for j, tone in enumerate((0, 4, 2, 1, 0)):
+            bar = np.zeros((h, w), dtype=bool)
+            bar[y + j, :] = True
+            ink(img, bar, (FRAME, tone))
+    return img
+
+
+def _bricks(w: int, h: int, seed: int) -> np.ndarray:
+    """Dark bricks."""
+    xx, yy = px.grid(w, h)
+    course = yy // 5
+    u = xx + 5 * (course % 2)
+    joint = (yy % 5 == 4) | (u % 10 == 9)
+    t = np.where(joint, 0, 1 + np.maximum(px.tiles(u, yy, seed, tw=10, th=5, p=0.3, brick=False), 0))
+    return px.image(FRAME, t)
+
+
+def _mouth(w: int, h: int, seed: int) -> np.ndarray:
+    """An opening in a heavy graphite frame, dark bricks inside."""
+    ow, oh = w + 12, h + 12
+    img = relief(box(ow, oh, 3), FRAME, tiled(ow, oh, seed, 3, tw=4, th=3, p=0.2, up=0.4), light=4, dark=1, rim=(FRAME, 0))
+    ink(img, placed(box(w + 4, h + 4), ow, oh, 4, 4), (FRAME, 0))
+    px.rect(img, FRAME, 4, 4, h + 8, w + 7, h + 8)
+    px.rect(img, FRAME, 3, w + 8, 4, w + 8, h + 7)
+    paste(img, _bricks(w, h, seed + 1), 6, 6)
+    # Shade from the frame, along the top.
+    for y, tone in ((6, 0), (7, 0)):
+        px.rect(img, FRAME, tone, 6, y, w + 5, y)
+    return img
+
+
+def _generator_panel(img: np.ndarray) -> None:
+    x0, y0, x1, y1 = PANEL
+    paste(img, _plate(x1 - x0 + 1, y1 - y0 + 1, 163), x0, y0)
+    sx, sy = GEN_SLOT_AT
+    paste(img, _slot_frame(), sx - 3, sy - 3)
+    fx, fy = FIRE_AT
+    paste(img, _mouth(FIRE[0], FIRE[1], 167), fx - 6, fy - 6)
+    # The chute from the slot to the fire.
+    cx, cy = sx + MACHINE_SLOT + 3, sy + 9
+    chute = well(fx - 5 - cx, 13, FRAME, 0, (FRAME, 0), (FRAME, 4))
+    paste(img, chute, cx, cy)
+    _chevrons(img, cx + 2, cy + 3, 2, tones=(1, 2))
+
+
+def _drum(w: int, h: int) -> np.ndarray:
+    """A graphite drum with amber bands, on its side."""
+    xx, yy = px.grid(w, h)
+    share = yy / (h - 1)
+    t = np.select([share < 0.1, share < 0.3, share < 0.55, share < 0.8], [2, 4, 3, 2], 1)
+    img = px.image(FRAME, t)
+    band = np.zeros((h, w), dtype=bool)
+    for k in range(3):
+        x = round((k + 0.5) * w / 3) - 6
+        band[:, x : x + 12] = True
+        img[:, [x - 1, x + 12], :3] = FRAME(0)
+    amber = px.image(AMBER, np.select([share < 0.1, share < 0.3, share < 0.55, share < 0.8], [2, 4, 3, 2], 1))
+    img[band] = amber[band]
+    img[0, :, :3] = np.where(band[0, :, None], AMBER(0), FRAME(0))
+    img[-1, :, :3] = FRAME(0)
+    return img
+
+
+def _generator_top(img: np.ndarray) -> None:
+    w = SIZE[0]
+    top = LID[0]
+    paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 173, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 6)
+    # The drum, between its brackets.
+    paste(img, _drum(98, 13), 46, 1)
+    for x, ramp in ((36, FRAME), (143, AMBER)):
+        bracket = relief(box(12, 17, 1, "top"), ramp, 2, light=4, dark=1, rim=(ramp, 0))
+        paste(bracket, well(6, 6, FRAME, 1, (FRAME, 0) if ramp is FRAME else (AMBER, 0), (ramp, 3)), 3, 5)
+        paste(img, bracket, x, 0)
+    # The chimney.
+    paste(img, relief(box(54, 6, 1, "top"), PEARL, tiled(54, 6, 179, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), 196, top - 10)
+    paste(img, relief(box(38, 10), FRAME, tiled(38, 10, 181, 2, p=0.2), light=3, dark=0, rim=(FRAME, 0)), 204, 4)
+    for y, tone in ((6, 3), (7, 2), (8, 1)):
+        px.rect(img, AMBER, tone, 205, y, 240, y)
+    paste(img, relief(box(46, 6, 1), PEARL, tiled(46, 6, 191, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), 200, 0)
+
+
+# --- the furnace -------------------------------------------------------------------------------
+
+COIL = 8
+"""How many parts its coils light up in, from left to right."""
+IN_AT = (40, 74)
+"""Where its slots are: what goes in, and what comes out."""
+OUT_AT = (120, 74)
+OVEN_AT = (79, 65)
+"""Where the inside of its oven is, and how big."""
+OVEN = (32, 48)
+
+_RODS = (6, 21, 36)
+
+
+def _rods(img: np.ndarray, ramp) -> None:
+    """Three heating rods across the oven, with rings round them."""
+    w, _ = OVEN
+    for y in _RODS:
+        for j, tone in enumerate((3, 4, 3, 2, 1, 0)):
+            px.rect(img, ramp, tone, 0, y + j, w - 1, y + j)
+        for x in range(3, w, 8):
+            px.rect(img, ramp, 1, x, y, x + 1, y + 5)
+            px.rect(img, ramp, 0, x + 1, y, x + 1, y + 5)
+
+
+def oven(lit: bool) -> np.ndarray:
+    """The inside of the oven: coils across dark bricks, that glow when it's lit."""
+    w, h = OVEN
+    img = _bricks(w, h, 193)
+    if lit:
+        _, yy = px.grid(w, h)
+        near = np.min([np.abs(yy - (y + 2.5)) for y in _RODS], axis=0)
+        joint = np.isclose(img[..., :3], FRAME(0)).all(axis=-1)
+        img[(near < 7) & ~joint, :3] = AMBER(0)
+        img[(near < 4.6) & ~joint, :3] = AMBER(1)
+    _rods(img, AMBER if lit else FRAME)
+    return img
+
+
+def coil(part: int) -> np.ndarray:
+    """One part of the oven, lit: the first is 1, at its left."""
+    n = OVEN[0] // COIL
+    return oven(True)[:, (part - 1) * n : part * n]
+
+
+def _furnace_panel(img: np.ndarray) -> None:
+    x0, y0, x1, y1 = PANEL
+    paste(img, _plate(x1 - x0 + 1, y1 - y0 + 1, 197), x0, y0)
+    ox, oy = OVEN_AT
+    w, h = OVEN
+    paste(img, _mouth(w, h, 199), ox - 6, oy - 6)
+    paste(img, oven(False), ox, oy)
+    for x, y in (IN_AT, OUT_AT):
+        paste(img, _slot_frame(), x - 3, y - 3)
+
+
+def _furnace_top(img: np.ndarray) -> None:
+    w = SIZE[0]
+    top = LID[0]
+    paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 211, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 5)
+    paste(img, relief(box(208, 7, 2, "top"), PEARL, tiled(208, 7, 223, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), 46, top - 9)
+    # The fins, with the heat showing between them.
+    glow = well(180, 5, AMBER, 1, (FRAME, 0), (FRAME, 3))
+    px.rect(glow, AMBER, 3, 1, 2, 178, 2)
+    paste(img, glow, 60, top - 13)
+    for k in range(10):
+        fin = relief(box(11, 15, 1, "top"), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
+        paste(img, fin, 60 + round(k * (180 - 11) / 9), 0)
+
+
+# --- the front ---------------------------------------------------------------------------------
+
+
+def front(top, panel) -> np.ndarray:
+    """A machine's whole screen, with nothing lit: `top` and `panel` draw what's only that machine's."""
+    w, h = SIZE
+    img = clear(w, h)
+
+    # The foot, and the drawer on it.
+    foot = relief(box(w, 14, 2), FRAME, tiled(w, 14, 227, 2, tw=8, p=0.16, up=0.5), light=4, dark=1, rim=(FRAME, 0))
+    for x in (6, w - 8):
+        px.screw(foot, x, 6, FRAME)
+        px.put(foot, FRAME, 4, x + 1, 7)
+    paste(img, foot, 0, h - 14)
+    x0, y0, x1, y1 = DRAWER
+    paste(img, relief(box(x1 - x0 + 1, y1 - y0 + 1, 1), FRAME, tiled(x1 - x0 + 1, y1 - y0 + 1, 229, 2, tw=8, p=0.12), light=4, dark=1, rim=(FRAME, 0)), x0, y0)
+    # A line between the hotbar and the rest.
+    px.rect(img, DEEP_TEAL, 3, SLOTS_AT[0], HOTBAR_Y - 3, SLOTS_AT[0] + 8 * SLOT_PITCH + SLOT - 1, HOTBAR_Y - 3)
+    px.rect(img, FRAME, 0, SLOTS_AT[0], HOTBAR_Y - 2, SLOTS_AT[0] + 8 * SLOT_PITCH + SLOT - 1, HOTBAR_Y - 2)
+
+    # The ledge the drawer comes out under.
+    paste(img, relief(box(w - 4, 9, 1), FRAME, tiled(w - 4, 9, 239, 2, tw=8, p=0.15, up=0.7), light=4, dark=0, rim=(FRAME, 0)), 2, WINDOW[3] - 2)
+
+    # The pillars, and the window between them.
+    x0, y0, x1, y1 = WINDOW
+    for x, seed in ((9, 97), (w - 26, 101)):
+        paste(img, pillar(y1 - STRIP + 1, seed), x, STRIP)
+    ww, wh = x1 - x0 + 1, y1 - y0 + 1
+    paste(img, relief(box(ww, wh), FRAME, 1, light=3, dark=0, rim=(FRAME, 0)), x0, y0)
+    paste(img, well(ww - 6, wh - 6, DEEP_TEAL, 2, (DEEP_TEAL, 1), (DEEP_TEAL, 4)), x0 + 3, y0 + 3)
+    bx0, by0, bx1, by1 = BOARD
+    paste(img, board(bx1 - bx0 + 1, by1 - by0 + 1), bx0, by0)
+    px.rect(img, FRAME, 0, bx0, by0, bx1, by0)
+    px.rect(img, FRAME, 0, bx0, by0, bx0, by1)
+
+    panel(img)
+    x0, y0, x1, y1 = DISPLAY
+    dw, dh = x1 - x0 + 1, y1 - y0 + 1
+    display = relief(box(dw, dh, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
+    paste(display, well(dw - 4, dh - 4, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 3)), 2, 2)
+    px.rect(display, DEEP_TEAL, 1, 8, DISPLAY_BAR - y0, dw - 9, DISPLAY_BAR - y0)
+    paste(img, display, x0, y0)
+    x0, y0, x1, y1 = STATUS
+    sw, sh = x1 - x0 + 1, y1 - y0 + 1
+    status = relief(box(sw, sh, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
+    paste(status, well(sw - 4, sh - 4, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 3)), 2, 2)
+    paste(img, status, x0, y0)
+
+    # The graphite strip under the lid.
+    paste(img, relief(box(w - 8, STRIP - LID[1] + 2, 1, "bottom"), FRAME, tiled(w - 8, STRIP - LID[1] + 2, 103, 2, tw=8, p=0.15), light=4, dark=1, rim=(FRAME, 0)), 4, LID[1] - 1)
+    top(img)
+
+    # The lid: pearl, with the plate for the machine's name in the middle.
+    lw, lh = w - 4, LID[1] - LID[0] + 1
+    lid = relief(box(lw, lh, 2), PEARL, tiled(lw, lh, 113, 3, tw=7, th=4, p=0.25), light=4, dark=1, rim=(FRAME, 0))
+    for x in (30, lw - 31):
+        px.rect(lid, PEARL, 0, x, 1, x, lh - 2)
+        px.rect(lid, PEARL, 4, x + 1, 2, x + 1, lh - 2)
+    paste(img, lid, 2, LID[0])
+    for x in (6, 24):
+        for y in (LID[0] + 4, LID[1] - 5):
+            px.screw(img, x, y, PEARL)
+    for x in (40, w - 41 - 33):
+        paste(img, well(34, 11, FRAME, 1, (FRAME, 0), (PEARL, 4)), x, LID[0] + 5)
+        for y in range(LID[0] + 7, LID[0] + 15, 3):
+            px.rect(img, FRAME, 4, x + 2, y, x + 31, y)
+            px.rect(img, FRAME, 0, x + 2, y + 1, x + 31, y + 1)
+    nx0, _, nx1, _ = PLATE
+    ny0 = LID[0] + 3
+    paste(img, well(nx1 - nx0 + 1, 15, FRAME, 0, (FRAME, 0), (PEARL, 4), cut=2), nx0, ny0)
+    for x in (nx0 + 5, nx1 - 7):
+        px.rect(img, EMERALD, 2, x, ny0 + 6, x + 2, ny0 + 8)
+        px.put(img, EMERALD, 4, x, ny0 + 6)
+        px.put(img, EMERALD, 1, x + 2, ny0 + 8)
+    return img
+
+
+def generator_front() -> np.ndarray:
+    return front(_generator_top, _generator_panel)
+
+
+def furnace_front() -> np.ndarray:
+    return front(_furnace_top, _furnace_panel)
+
+
+def digit_x(place: int) -> int:
+    """Where a digit of the display is, from the left, the first being 0."""
+    return DIGIT_AT[0] + place * DIGIT_PITCH + (COMMA if place >= DIGITS // 2 else 0)
+
+
+def save_all(pages: Path) -> None:
+    """Saves the pictures of every machine's screen, in folders beside their layouts."""
+    shared = pages / "Circuitry_Machine"
+    save(slot(SLOT), shared / "Slot@2x.png")
+    save(slot(MACHINE_SLOT, machine=True), shared / "MachineSlot@2x.png")
+    for look in LOOKS:
+        save(side_button(look, SIDE, SIDE_WELL), shared / f"Side{look}@2x.png")
+    generator = pages / "Circuitry_Fuel_Generator"
+    save(generator_front(), generator / "Front@2x.png")
+    save(grate(), generator / "Grate@2x.png")
+    for size in range(1, FLAME + 1):
+        fire = flame(size)
+        assert size == 1 or (fire[..., 3] >= flame(size - 1)[..., 3]).all(), f"fire {size} doesn't cover {size - 1}"
+        save(fire, generator / f"Flame{size}@2x.png")
+    furnace = pages / "Circuitry_Powered_Furnace"
+    save(furnace_front(), furnace / "Front@2x.png")
+    for part in range(1, COIL + 1):
+        save(coil(part), furnace / f"Coil{part}@2x.png")

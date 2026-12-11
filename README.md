@@ -41,10 +41,15 @@ All three are at 0.2. In them so far:
   machines: lay them side by side and they join up. They hold a little energy too, and glow green
   while there's any in them. An arrow on a cable's end shows which way energy goes there: blue into
   the machine, amber out of it.
+- **Fuel Generator** and **Powered Furnace** (Circuitry). A fuel generator burns what a furnace does
+  to make energy, and stops when it's full so that no fuel is wasted. A powered furnace, two blocks
+  high, smelts what a furnace does, twice as fast, on energy instead of fuel. Click things on their
+  screens to put them in and take them out, or have chutes do it. Both keep their energy when they're
+  broken.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
-- **Infinite Wrench** (API). Right-click a side of a battery or dynamo, or the end of a cable joined
-  to one, to set what that side does.
+- **Infinite Wrench** (API). Right-click a side of a battery, generator or electric machine, or the
+  end of a cable joined to one, to set what that side does.
 
 The [roadmap](docs/roadmap.md) lists what comes next.
 
@@ -57,7 +62,7 @@ switched on in every world. To use them in plain Hytale or another pack instead:
    `Infinite-API`, `Infinite-Kinetic` and `Infinite-Circuitry` in `%APPDATA%\Hytale\UserData\Mods`.
 2. Tick them in your world's Mods settings.
 3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
-   Kinetic's parts, dynamos and batteries under Tinkering, the Probe and the Wrench under Tools.
+   the blocks under Tinkering, the Probe and the Wrench under Tools.
 
 Machines run in the parts of the world near players, like the rest of the game.
 

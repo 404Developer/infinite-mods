@@ -118,6 +118,31 @@ def readings(shown: dict[str, list[bool]], frames: int = READING_FRAMES) -> dict
     }
 
 
+def machine(shown: dict[str, list[tuple[int, bool]]], spins: dict[str, tuple[str, float]] | None = None, frames: int = FRAMES) -> dict:
+    """What a machine does, looping: each named node seen or not from the frames its list gives, and
+    each in `spins` turning about its axis a whole number of times a loop (see turns)."""
+    tracks = {}
+    for name, (axis, n) in (spins or {}).items():
+        assert float(n).is_integer() and abs(n) <= 3, f"{name}: whole turns only, at most three a loop"
+        tracks[name] = _track(orientation=_turning(axis, n, frames))
+    for name, keys in shown.items():
+        assert name not in tracks, f"{name} both turns and flickers"
+        held = []
+        for i, (time, on) in enumerate(keys):
+            # Held to the frame before the next: nothing in between the two.
+            held.append({"time": time, "delta": on})
+            end = (keys[i + 1][0] if i + 1 < len(keys) else frames) - 1
+            if len(keys) > 1 and end > time:
+                held.append({"time": end, "delta": on})
+        tracks[name] = _track(visible=held)
+    return {
+        "formatVersion": 1,
+        "duration": frames,
+        "holdLastKeyframe": False,
+        "nodeAnimations": tracks,
+    }
+
+
 def visibility(shown: dict[str, bool], frames: int = FRAMES) -> dict:
     """Shows or hides each named node, and holds it so: a reading made of parts that light up."""
     return {

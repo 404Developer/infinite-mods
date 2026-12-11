@@ -46,7 +46,7 @@ public final class Energy {
             return;
         }
         lines.add("Network: " + count(network.size(), "cable") + ", joining " + count(network.joined(), "machine"));
-        long rate = networks.rate(network);
+        float rate = networks.rate(network);
         lines.add(rate > 0 ? "Carrying: " + Format.number(rate) + " E per tick" : "Carrying: nothing");
     }
 

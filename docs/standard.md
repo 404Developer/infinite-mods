@@ -439,6 +439,8 @@ ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, s
   block spaces, like a large chest, is found from any of them.
 - `DroppedItems` handles items lying in the world: `collect` puts those in a box into a port, and
   `drop` and `scatter` let some fall.
+- `Containers` (new in 0.3) moves items from a slot of one container to a slot of another, or to a
+  port, as many as fit, and never loses any.
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
   component: `new ScatterOnBreak<>(type, MyMachine::contents) {}`.
 
@@ -475,6 +477,7 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Machine | Id | Time |
 | --- | --- | --- |
 | Millstone | `Kinetic_Millstone` | `TimeSeconds` at 16 RPM or less, half that at 32, and so on |
+| Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
 
 A machine of your own finds what it makes of a stack, in a recipe with that as its one ingredient:
 
@@ -529,6 +532,34 @@ Its layout is an ordinary `.ui` file under `Common/UI/Custom`, in which:
 
 Register it as a page with the game's own `OpenCustomUIInteraction.registerBlockEntityCustomPage`,
 and have the block's `Use` interaction open that.
+
+### Slots
+
+A block that holds items can have slots for them on its screen. Say which slots of its containers
+they are, and what goes in each:
+
+```java
+    @Override
+    protected List<Slot> slots() {
+        return List.of(
+            new Slot("Input", machine.input(), (short) 0, machine::takes),
+            Slot.output("Output", machine.output(), 0)); // players only take things out of this one
+    }
+```
+
+The layout then has an `ItemGrid` of one slot with each of those names, and two more, which show what
+the player carries: `#Storage`, of 36 slots, and `#Hotbar`, of 9. `BlockScreen` does the rest. A click
+on something the player carries puts it in the first slot that takes it, or in place of what's
+there; a click on one of the block's slots takes out what's in it. A right click moves just one.
+
+```
+ItemGrid #Input {
+  Anchor: (Left: 80, Top: 148, Width: 60, Height: 60);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  Style: (SlotSize: 60, SlotIconSize: 52, SlotSpacing: 0, SlotBackground: "My_Machine/Slot.png");
+}
+```
 
 The mods' own screens each look like the front of their block. That's one picture, drawn by
 `tools/art` like the block's textures, with the buttons, lights and words set on top of it.

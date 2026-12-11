@@ -1,0 +1,127 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Fuel_Generator.name",
+    "Description": "circuitry.items.Circuitry_Fuel_Generator.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Fuel_Generator.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Bench_Furnace",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fuel_Generator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fuel_Generator.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Fuel_Generator",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryGenerator": {
+          "Capacity": 100000,
+          "MaxTransfer": 512,
+          "EnergyPerTick": 64
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Export",
+            "North": "Export",
+            "South": "Export",
+            "West": "Export",
+            "East": "Export"
+          }
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fuel_Generator_Off.blockyanim",
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Burning": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fuel_Generator_On.blockyanim",
+          "Light": {
+            "Color": "#B62"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Generator_Smoke",
+              "TargetNodeName": "Smoke"
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Circuitry_Generator"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Fuel_Generator"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Generator_Smoke",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

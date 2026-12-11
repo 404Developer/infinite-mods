@@ -63,6 +63,7 @@ final class SelfTest {
     private final List<String> failures = new ArrayList<>();
     private final MachineTests machines;
     private final CableTests cables;
+    private final ElectricTests electric;
     private final ScreenTests screens;
     private int passes;
     private int tick = -1;
@@ -71,7 +72,6 @@ final class SelfTest {
     private long sendsBefore;
     private long sendsAfterJoin;
     private long solvesAfterJoin;
-    private int wakes;
     private long chargedTo;
     private KineticNetworks.Node crankTurning;
     private KineticNetworks.Node crankStopped;
@@ -84,6 +84,7 @@ final class SelfTest {
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
+        electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         screens = new ScreenTests(this, world, OX + 28, CY, OZ + 4);
     }
 
@@ -183,7 +184,7 @@ final class SelfTest {
         steps.put(194, this::buildAlone);
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
-        int last = Math.max(machines.schedule(113), Math.max(cables.schedule(11), screens.schedule(11)));
+        int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 
@@ -212,9 +213,9 @@ final class SelfTest {
     }
 
     /**
-     * The game keeps block entities dormant in sections no player is near (they carry NonTicking).
-     * A headless server has no players, so the test keeps its own sections awake each tick, as a
-     * player standing beside the machines would.
+     * The game puts block entities to sleep in sections no player is near (they get NonTicking). A
+     * headless server has no players, so the test keeps its own sections awake, as a player standing
+     * beside the machines would.
      */
     private boolean wake() {
         boolean woke = false;
@@ -224,12 +225,14 @@ final class SelfTest {
                 continue;
             }
             var store = world.getChunkStore().getStore();
+            ChunkSection section = store.getComponent(ref, ChunkSection.getComponentType());
+            if (section != null) {
+                section.resetActiveTimer();
+            }
             var nonTicking = ChunkStore.REGISTRY.getNonTickingComponentType();
             if (store.getComponent(ref, nonTicking) != null) {
                 store.tryRemoveComponent(ref, nonTicking);
-                if (wakes++ < 3) {
-                    log("woke the test section at y " + y + " at tick " + tick);
-                }
+                log("woke the test section at y " + y + " at tick " + tick);
                 woke = true;
             }
         }

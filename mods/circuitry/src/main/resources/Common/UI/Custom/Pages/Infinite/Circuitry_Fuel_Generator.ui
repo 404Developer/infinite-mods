@@ -1,0 +1,156 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+// The fire, at one of its sizes: each covers those smaller.
+@Flame = Group {
+  Anchor: (Left: 198, Top: 128, Width: 96, Height: 96);
+  Visible: false;
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 744);
+    Background: "Circuitry_Fuel_Generator/Front.png";
+
+    $M.@Title {
+      @Text = %circuitry.customUI.generator.title;
+    }
+
+    $M.@MachineSlot #Fuel {
+      @Left = 86;
+      @Top = 158;
+    }
+
+    @Flame #Flame1 {
+      Background: "Circuitry_Fuel_Generator/Flame1.png";
+    }
+
+    @Flame #Flame2 {
+      Background: "Circuitry_Fuel_Generator/Flame2.png";
+    }
+
+    @Flame #Flame3 {
+      Background: "Circuitry_Fuel_Generator/Flame3.png";
+    }
+
+    @Flame #Flame4 {
+      Background: "Circuitry_Fuel_Generator/Flame4.png";
+    }
+
+    @Flame #Flame5 {
+      Background: "Circuitry_Fuel_Generator/Flame5.png";
+    }
+
+    @Flame #Flame6 {
+      Background: "Circuitry_Fuel_Generator/Flame6.png";
+    }
+
+    @Flame #Flame7 {
+      Background: "Circuitry_Fuel_Generator/Flame7.png";
+    }
+
+    @Flame #Flame8 {
+      Background: "Circuitry_Fuel_Generator/Flame8.png";
+    }
+
+    Group {
+      Anchor: (Left: 198, Top: 128, Width: 96, Height: 96);
+      Background: "Circuitry_Fuel_Generator/Grate.png";
+    }
+
+    $M.@Digit #Digit1 {
+      @Left = 340;
+    }
+
+    $M.@Digit #Digit2 {
+      @Left = 368;
+    }
+
+    $M.@Digit #Digit3 {
+      @Left = 396;
+    }
+
+    $M.@Digit #Digit4 {
+      @Left = 432;
+    }
+
+    $M.@Digit #Digit5 {
+      @Left = 460;
+    }
+
+    $M.@Digit #Digit6 {
+      @Left = 488;
+    }
+
+    $M.@Comma #Comma {}
+
+    $M.@Capacity #Capacity {}
+
+    $M.@Rate {
+      @Top = 189;
+      @Color = #8aeea8;
+      @Text = %circuitry.customUI.generator.made;
+    }
+
+    $M.@RateValue #Made {
+      @Top = 189;
+    }
+
+    $M.@Rate {
+      @Top = 214;
+      @Color = #ffb02e;
+      @Text = %circuitry.customUI.generator.out;
+    }
+
+    $M.@RateValue #Out {
+      @Top = 214;
+    }
+
+    $M.@Status #Status {}
+
+    $M.@Side #TopSide {
+      @Name = %circuitry.customUI.sides.top;
+      @Left = 68;
+    }
+
+    $M.@Side #BottomSide {
+      @Name = %circuitry.customUI.sides.bottom;
+      @Left = 146;
+    }
+
+    $M.@Side #LeftSide {
+      @Name = %circuitry.customUI.sides.left;
+      @Left = 224;
+    }
+
+    $M.@Side #RightSide {
+      @Name = %circuitry.customUI.sides.right;
+      @Left = 302;
+    }
+
+    $M.@Side #FrontSide {
+      @Name = %circuitry.customUI.sides.front;
+      @Left = 380;
+    }
+
+    $M.@Side #BackSide {
+      @Name = %circuitry.customUI.sides.back;
+      @Left = 458;
+    }
+
+    $M.@Pockets #Storage {
+      @Top = 408;
+      @Height = 236;
+    }
+
+    $M.@Pockets #Hotbar {
+      @Top = 652;
+      @Height = 56;
+    }
+
+    $M.@Close #Close {}
+  }
+}

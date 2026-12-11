@@ -1,8 +1,12 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommandType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBinding;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.player.ChunkTracker;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
@@ -11,6 +15,7 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.ui.BlockScreen;
@@ -18,7 +23,13 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
+import com.hytaleinfinite.circuitry.machine.Generator;
+import com.hytaleinfinite.circuitry.machine.Generators;
+import com.hytaleinfinite.circuitry.machine.PoweredMachine;
+import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
+import com.hytaleinfinite.circuitry.ui.FurnacePage;
+import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,9 +55,20 @@ final class ScreenTests {
     private static final String LAYOUTS = "/Common/UI/Custom/";
     private static final Pattern ELEMENT = Pattern.compile("#[A-Z]\\w*");
     private static final Pattern PICTURE = Pattern.compile("\"([\\w/]+)\\.png\"");
+    private static final Pattern IMPORT = Pattern.compile("\\$\\w+ = \"([\\w./]+)\\.ui\"");
     private static final Pattern WORDS = Pattern.compile("%([\\w.]+)");
     /** The parts of a battery's display that are lit for each digit. */
     private static final List<String> LIT = List.of("ABCDEF", "BC", "ABDEG", "ABCDG", "BCFG", "ACDFG", "ACDEFG", "ABC", "ABCDEFG", "ABCDFG");
+
+    // Where the blocks are, along Z, beside a motor and a battery.
+    private static final int GENERATOR = 4;
+    private static final int FURNACE = 6;
+
+    private static final String CHARCOAL = "Ingredient_Charcoal";
+    private static final String STICK = "Ingredient_Stick";
+    private static final String BRICK = "Rock_Stone_Brick";
+    private static final String ORE = "Ore_Copper";
+    private static final String BAR = "Ingredient_Bar_Copper";
 
     private final SelfTest test;
     private final World world;
@@ -66,12 +88,15 @@ final class ScreenTests {
     int schedule(int from) {
         // The world is kept between runs: take away what the last one left.
         test.step(0, () -> {
-            Blocks.place(world, x, y, z, "air", Direction.UP);
-            Blocks.place(world, x, y, z + 2, "air", Direction.UP);
+            for (int dz = 0; dz <= FURNACE; dz++) {
+                Blocks.place(world, x, y, z + dz, "air", Direction.UP);
+            }
         });
         test.step(from, () -> {
             test.place(x, y, z, "Kinetic_Creative_Motor", Direction.UP);
             test.place(x, y, z + 2, "Circuitry_Battery", Direction.UP);
+            test.place(x, y, z + GENERATOR, "Circuitry_Fuel_Generator", Direction.UP);
+            test.place(x, y, z + FURNACE, "Circuitry_Powered_Furnace", Direction.UP);
         });
         test.step(from + 5, this::check);
         return from + 6;
@@ -90,6 +115,18 @@ final class ScreenTests {
         Set<String> cells = battery.stream().filter(s -> s.startsWith("#Cell")).collect(Collectors.toSet());
         test.expect(cells.equals(Set.of("#Cell1", "#Cell2", "#Cell3", "#Cell4")), "with four of its eight cells lit " + cells);
         Set<String> modes = battery.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
+        test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Import")), "and each of its sides set to import " + modes);
+
+        Generators.at(world, x, y, z + GENERATOR).setEnergy(62_500);
+        Set<String> generator = open("a generator", GeneratorPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + GENERATOR)));
+        test.expect("62,500".equals(display(generator)), "a generator's screen shows 62,500 on its display (" + display(generator) + ")");
+        modes = generator.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
+        test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Export")), "and each of its sides set to export " + modes);
+
+        PoweredMachines.at(world, x, y, z + FURNACE).setEnergy(7);
+        Set<String> furnace = open("a furnace", FurnacePage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + FURNACE)));
+        test.expect("7".equals(display(furnace)), "a furnace's screen shows 7 on its display (" + display(furnace) + ")");
+        modes = furnace.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
         test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Import")), "and each of its sides set to import " + modes);
     }
 
@@ -121,13 +158,18 @@ final class ScreenTests {
             return shown;
         }
 
+        Path folder = Path.of(path).getParent();
+        for (String shared : all(IMPORT, layout)) {
+            String other = read(screen, LAYOUTS + folder.resolve(shared + ".ui").normalize().toString().replace('\\', '/'));
+            layout += other == null ? "" : other; // The game's own aren't ours to read.
+        }
+
         Set<String> elements = all(ELEMENT, layout);
         Set<String> missing = new TreeSet<>();
         asked.forEach(selector -> all(ELEMENT, selector).stream().filter(element -> !elements.contains(element)).forEach(missing::add));
         test.expect(!asked.isEmpty() && missing.isEmpty(), "everything " + block + "'s screen sets or listens to is in its layout (" + asked.size() + ") " + missing);
 
         Set<String> pictures = all(PICTURE, layout);
-        Path folder = Path.of(path).getParent();
         missing.clear();
         pictures.stream().map(p -> LAYOUTS + (folder + "/" + p).replace('\\', '/') + "@2x.png").filter(p -> read(screen, p) == null).forEach(missing::add);
         test.expect(!pictures.isEmpty() && missing.isEmpty(), "and all the pictures in that are there (" + pictures.size() + ") " + missing);
@@ -200,12 +242,13 @@ final class ScreenTests {
             });
         }
         test.later(16, () -> {
-            test.expect(counted.equals(List.of("100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110")),
+            test.expect(counted.equals(List.of("101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111")),
                 "then they see it charge, tick by tick " + counted);
             player.keepUp(false);
         });
-        test.later(17, () -> battery.setEnergy(99_000));
-        test.later(19, () -> test.expect("112".equals(display(player)), "it waits for their game if that's behind (" + display(player) + ")"));
+        test.later(17, () -> battery.setEnergy(120));
+        test.later(18, () -> battery.setEnergy(99_000));
+        test.later(20, () -> test.expect("120".equals(display(player)), "it waits for their game if that's behind (" + display(player) + ")"));
         test.later(33, () -> {
             test.expect("99,000".equals(display(player)) && player.seen().contains("#Cell7") && !player.seen().contains("#Cell8"),
                 "but no more than a second (" + display(player) + ")");
@@ -234,8 +277,212 @@ final class ScreenTests {
         test.later(77, () -> player.click(BlockScreen.CLOSE));
         test.later(79, () -> {
             test.expect(!player.hasPage(), "and close it with its button");
+            useGenerator(player, then);
+        });
+    }
+
+    /** Has them put fuel in a generator, by clicking on it, and take it out again. */
+    private void useGenerator(PretendPlayer player, Runnable then) {
+        Generator generator = Generators.at(world, x, y, z + GENERATOR);
+        generator.setEnergy(generator.getCapacity()); // So that it burns nothing.
+        Pockets pockets = new Pockets(player);
+        pockets.clear();
+        pockets.storage.setItemStackForSlot((short) 4, new ItemStack(CHARCOAL, 10));
+        pockets.storage.setItemStackForSlot((short) 5, new ItemStack(BRICK, 3));
+        pockets.hotbar.setItemStackForSlot((short) 2, new ItemStack(STICK, 20));
+        player.open(GeneratorPage.open(player.ref(), BlockModule.getBlockEntity(world, x, y, z + GENERATOR)));
+        player.keepUp(true);
+
+        Steps steps = new Steps();
+        steps.then(() -> {
+            List<String> storage = player.slots("Storage");
+            List<String> hotbar = player.slots("Hotbar");
+            test.expect(storage.size() == 36 && storage.get(4).equals("10 " + CHARCOAL) && storage.get(5).equals("3 " + BRICK)
+                    && hotbar.size() == 9 && hotbar.get(2).equals("20 " + STICK) && player.slots("Fuel").equals(List.of("")),
+                "a generator's screen shows what its player carries, and an empty slot for fuel " + storage + " " + hotbar + " " + player.slots("Fuel"));
+            player.click("Storage", 4, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "10 " + CHARCOAL, "a click on charcoal they carry puts it all in");
+            test.expect(player.slots("Storage").get(4).isEmpty() && pockets.count(CHARCOAL) == 0, "and it's gone from their pockets");
+            player.click("Storage", 5, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "10 " + CHARCOAL, "a click on bricks, which don't burn, puts none in");
+            test.expect(pockets.count(BRICK) == 3, "and they keep them");
+            player.click("Hotbar", 2, true);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "10 " + CHARCOAL, "a right click on other fuel puts none in, as there's no room");
+            player.click("Hotbar", 2, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "20 " + STICK, "but a click on it swaps the two");
+            test.expect("10 Ingredient_Charcoal".equals(player.slots("Hotbar").get(2)) && pockets.count(CHARCOAL) == 10 && pockets.count(STICK) == 0,
+                "and what was in there is where that was " + player.slots("Hotbar"));
+            player.click("Fuel", 0, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "", "a click on the fuel takes it all out");
+            test.expect(pockets.count(STICK) == 20, "into their pockets (" + pockets.count(STICK) + ")");
+            player.click("Hotbar", 2, true);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "1 " + CHARCOAL, "a right click puts one in");
+            test.expect(pockets.count(CHARCOAL) == 9, "and only one");
+            player.click("Hotbar", 2, true);
+            player.click("Hotbar", 2, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "10 " + CHARCOAL, "two clicks on one tick do what two would");
+            test.expect(pockets.count(CHARCOAL) == 0, "with none left over");
+            player.click("Fuel", 0, true);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "9 " + CHARCOAL, "a right click on the fuel takes one out");
+            test.expect(pockets.count(CHARCOAL) == 1, "into their pockets");
+            pockets.fill(new ItemStack(BRICK, 1));
+            player.click("Fuel", 0, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "9 " + CHARCOAL, "with their pockets full, it stays in");
+            test.expect(pockets.count(BRICK) == 45 && player.slots("Storage").stream().allMatch(s -> s.equals("1 " + BRICK)), "and nothing's changed in those " + player.slots("Storage"));
+            pockets.storage.setItemStackForSlot((short) 7, new ItemStack(CHARCOAL, new ItemStack(CHARCOAL).getItem().getMaxStack() - 4));
+            player.click("Fuel", 0, false);
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "5 " + CHARCOAL, "with room for four, they get four");
+            // Clicks that make no sense.
+            player.click("Storage", 99, false);
+            player.click("Storage", -1, false);
+            player.click("Hotbar", 36, true);
+            player.click("Nonsense", 0, false);
+            player.click("Nonsense");
+            player.click("TopSide");
+        });
+        steps.then(() -> {
+            expectFuel(player, generator, "5 " + CHARCOAL, "clicks that make no sense do nothing");
+            SideMode mode = BlockSides.energy(world, x, y, z + GENERATOR, Direction.UP);
+            test.expect(player.hasPage() && mode == SideMode.OFF && player.seen().contains("#TopSide #Off"), "and its sides' buttons still work (" + mode + ")");
+            test.expect("Full: it burns nothing until energy goes out".equals(player.text("Status")), "it says why it's not burning (" + player.text("Status") + ")");
+            generator.setEnergy(0);
+        });
+        steps.then(() -> {
+            test.expect("Burning: 6 s left".equals(player.text("Status")) && player.seen().contains("#Flame8") && player.slots("Fuel").equals(List.of("4 " + CHARCOAL)),
+                "then that it is, with a full flame, and shows what's left (" + player.text("Status") + ", " + player.slots("Fuel") + ")");
+        });
+        steps.wait(90);
+        steps.then(() -> {
+            test.expect(player.seen().contains("#Flame4") && !player.seen().contains("#Flame5"), "half way through, the flame's half as high");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(() -> {
+            test.expect(!player.hasPage(), "and the screen closes with its button");
+            useFurnace(player, pockets, then);
+        });
+    }
+
+    /** Has them put ore in a furnace, and take out the bars. */
+    private void useFurnace(PretendPlayer player, Pockets pockets, Runnable then) {
+        PoweredMachine furnace = PoweredMachines.at(world, x, y, z + FURNACE);
+        pockets.clear();
+        pockets.storage.setItemStackForSlot((short) 35, new ItemStack(ORE, 5));
+        pockets.hotbar.setItemStackForSlot((short) 8, new ItemStack(BAR, 2));
+        furnace.setEnergy(0);
+        player.open(FurnacePage.open(player.ref(), BlockModule.getBlockEntity(world, x, y, z + FURNACE)));
+
+        Steps steps = new Steps();
+        steps.then(() -> {
+            test.expect("Put something in to smelt".equals(player.text("Status")), "a furnace's screen says what to do (" + player.text("Status") + ")");
+            player.click("Storage", 35, false);
+            player.click("Hotbar", 8, false);
+        });
+        steps.then(() -> {
+            test.expect(player.slots("Input").equals(List.of("5 " + ORE)) && furnace.input().getItemStack((short) 0).getQuantity() == 5 && pockets.count(ORE) == 0,
+                "a click on ore they carry puts it in " + player.slots("Input"));
+            test.expect(player.slots("Output").equals(List.of("")) && pockets.count(BAR) == 2, "but bars don't go in either slot " + player.slots("Output"));
+            test.expect("It needs more energy".equals(player.text("Status")), "it says that it needs energy (" + player.text("Status") + ")");
+            furnace.setEnergy(10_000);
+        });
+        steps.then(() -> test.expect("Smelting: 5 s left".equals(player.text("Status")), "then how long it'll be (" + player.text("Status") + ")"));
+        steps.wait(75);
+        steps.then(() -> test.expect(player.seen().contains("#Coil4") && !player.seen().contains("#Coil6"), "half way through, half its coil glows"));
+        steps.wait(80);
+        steps.then(() -> {
+            test.expect(player.slots("Output").equals(List.of("1 " + BAR)) && player.slots("Input").equals(List.of("4 " + ORE)),
+                "the bar's there when it's done " + player.slots("Input") + " " + player.slots("Output"));
+            player.click("Output", 0, false);
+        });
+        steps.then(() -> {
+            test.expect(player.slots("Output").equals(List.of("")) && pockets.count(BAR) == 3, "and a click on it takes it out (" + pockets.count(BAR) + ")");
+            player.click("Input", 0, false);
+        });
+        steps.then(() -> {
+            test.expect(player.slots("Input").equals(List.of("")) && pockets.count(ORE) == 4, "one on the ore does too (" + pockets.count(ORE) + ")");
+            Blocks.place(world, x, y, z + FURNACE, "air", Direction.UP);
+        });
+        steps.wait(30);
+        steps.then(() -> {
+            test.expect(!player.hasPage(), "and the screen closes if the furnace goes");
+            pockets.clear();
             then.run();
         });
+    }
+
+    private void expectFuel(PretendPlayer player, Generator generator, String expected, String what) {
+        ItemStack stack = generator.fuel().getItemStack((short) 0);
+        String fuel = ItemStack.isEmpty(stack) ? "" : stack.getQuantity() + " " + stack.getItemId();
+        test.expect(fuel.equals(expected) && player.slots("Fuel").equals(List.of(expected)), what + " (" + fuel + ", seen as " + player.slots("Fuel") + ")");
+    }
+
+    /** Steps to do one after another, with time between for what each does to be seen. */
+    private final class Steps {
+        private int at;
+
+        void then(Runnable step) {
+            at += 3;
+            test.later(at, step);
+        }
+
+        void wait(int ticks) {
+            at += ticks;
+        }
+    }
+
+    /** What a player carries. */
+    private static final class Pockets {
+        private final ItemContainer storage;
+        private final ItemContainer hotbar;
+
+        private Pockets(PretendPlayer player) {
+            Ref<EntityStore> entity = player.ref().getReference();
+            storage = entity.getStore().getComponent(entity, InventoryComponent.Storage.getComponentType()).getInventory();
+            hotbar = entity.getStore().getComponent(entity, InventoryComponent.Hotbar.getComponentType()).getInventory();
+        }
+
+        private void clear() {
+            storage.clear();
+            hotbar.clear();
+        }
+
+        /** Puts this in every slot. */
+        private void fill(ItemStack stack) {
+            for (ItemContainer container : List.of(storage, hotbar)) {
+                for (short slot = 0; slot < container.getCapacity(); slot++) {
+                    container.setItemStackForSlot(slot, stack);
+                }
+            }
+        }
+
+        private int count(String item) {
+            int count = 0;
+            for (ItemContainer container : List.of(storage, hotbar)) {
+                for (ItemStack stack : Containers.stacks(container)) {
+                    count += stack.getItemId().equals(item) ? stack.getQuantity() : 0;
+                }
+            }
+            return count;
+        }
     }
 
     /** Expects a side's button to have set what the battery's top does, and to show it. */

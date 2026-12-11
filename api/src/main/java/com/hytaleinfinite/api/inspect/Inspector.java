@@ -1,6 +1,8 @@
 package com.hytaleinfinite.api.inspect;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -11,7 +13,10 @@ import javax.annotation.Nonnull;
  * machine's progress, a tank's contents, a cable's load.
  */
 public final class Inspector {
-    /** Adds lines about the block at x, y, z, if it knows anything about it. Called on the world's thread. */
+    /**
+     * Adds lines about the block that has its place at x, y, z, if it knows anything about it. Called
+     * on the world's thread.
+     */
     @FunctionalInterface
     public interface Contributor {
         void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines);
@@ -28,8 +33,9 @@ public final class Inspector {
     @Nonnull
     public static List<String> inspect(@Nonnull World world, int x, int y, int z) {
         List<String> lines = new ArrayList<>();
+        long base = Blocks.base(world, x, y, z);
         for (Contributor contributor : CONTRIBUTORS) {
-            contributor.inspect(world, x, y, z, lines);
+            contributor.inspect(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base), lines);
         }
         return lines;
     }

@@ -99,19 +99,19 @@ $C = "../../Common.ui";
   @Mode #Import {
     @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Import.png");
     @Color = #3cb4c4;
-    @Text = %circuitry.customUI.battery.import;
+    @Text = %circuitry.customUI.sides.import;
   }
 
   @Mode #Export {
     @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Export.png");
     @Color = #ffb02e;
-    @Text = %circuitry.customUI.battery.export;
+    @Text = %circuitry.customUI.sides.export;
   }
 
   @Mode #Off {
     @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Off.png");
     @Color = #b7bcc2;
-    @Text = %circuitry.customUI.battery.off;
+    @Text = %circuitry.customUI.sides.off;
   }
 
   // The name of what's joined there.
@@ -253,37 +253,37 @@ $C.@PageOverlay {
     }
 
     @Side #TopSide {
-      @Name = %circuitry.customUI.battery.top;
+      @Name = %circuitry.customUI.sides.top;
       @Left = 256;
       @Top = 186;
     }
 
     @Side #LeftSide {
-      @Name = %circuitry.customUI.battery.left;
+      @Name = %circuitry.customUI.sides.left;
       @Left = 162;
       @Top = 276;
     }
 
     @Side #FrontSide {
-      @Name = %circuitry.customUI.battery.front;
+      @Name = %circuitry.customUI.sides.front;
       @Left = 256;
       @Top = 276;
     }
 
     @Side #RightSide {
-      @Name = %circuitry.customUI.battery.right;
+      @Name = %circuitry.customUI.sides.right;
       @Left = 350;
       @Top = 276;
     }
 
     @Side #BackSide {
-      @Name = %circuitry.customUI.battery.back;
+      @Name = %circuitry.customUI.sides.back;
       @Left = 444;
       @Top = 276;
     }
 
     @Side #BottomSide {
-      @Name = %circuitry.customUI.battery.bottom;
+      @Name = %circuitry.customUI.sides.bottom;
       @Left = 256;
       @Top = 366;
     }

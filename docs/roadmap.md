@@ -9,8 +9,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Battery screen and wrench:** set each side of a battery to take energy in or give it out. An
   arrow on the cable there shows which.
 - [x] **Batteries keep their energy** when they're broken.
-- [ ] **Fuel generator:** burns furnace fuel to make energy.
-- [ ] **Powered furnace:** smelts like a furnace, faster, with energy.
+- [x] **Fuel generator:** burns furnace fuel to make energy.
+- [x] **Powered furnace:** smelts like a furnace, twice as fast, with energy.
 - [ ] **Pulverizer:** grinds ore into dust, for more metal from each ore.
 
 ## Infinite API
@@ -31,7 +31,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [ ] Heat standard for burners, boilers and furnaces
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
-- [x] Screens for blocks, each drawn as the front of its block
+- [x] Screens for blocks, each drawn as the front of its block, with slots for items
 - [ ] More wrench actions (turn, pick up) and a goggles view of speed and stress
 - [ ] Server config for balance values
 
@@ -90,7 +90,8 @@ Mechanical power.
 Electric industry.
 
 **Generators**
-- [ ] Solid-fuel, liquid-fuel, lava and bio generators
+- [x] Fuel generator
+- [ ] Liquid-fuel, lava and bio generators
 - [ ] Large solar array
 - [ ] Steam turbine
 - [ ] Reactor: a multiblock with fuel rods, heat and cooling
@@ -103,7 +104,8 @@ Electric industry.
 - [ ] Long-range transport by drone
 
 **Machines**
-- [ ] Pulverizer and grinder, powered furnace, assembler, foundry, centrifuge, atomic forge
+- [x] Powered furnace
+- [ ] Pulverizer and grinder, assembler, foundry, centrifuge, atomic forge
 - [ ] An ore-processing chain that multiplies yield
 - [ ] Add-ons placed beside a machine: speed, efficiency, capacity, yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser

@@ -207,7 +207,7 @@ public final class EnergyNetworks {
     }
 
     /** Energy going through a network each tick, over the last second. */
-    public long rate(@Nonnull Network network) {
+    public float rate(@Nonnull Network network) {
         return network.rate.perTick(tick);
     }
 

@@ -1,0 +1,127 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Powered_Furnace.name",
+    "Description": "circuitry.items.Circuitry_Powered_Furnace.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Powered_Furnace.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Bench_Furnace",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Powered_Furnace.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Powered_Furnace",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMachine": {
+          "Recipes": "Furnace",
+          "Speed": 2,
+          "EnergyPerTick": 32,
+          "Capacity": 10000,
+          "MaxTransfer": 256
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_Off.blockyanim",
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_On.blockyanim",
+          "Light": {
+            "Color": "#B62"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Furnace"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Powered_Furnace"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

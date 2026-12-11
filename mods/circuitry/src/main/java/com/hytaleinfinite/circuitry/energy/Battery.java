@@ -65,12 +65,12 @@ public final class Battery implements Component<ChunkStore>, EnergyStorage, Bloc
     }
 
     /** Energy going in each tick, over the last second. */
-    public long inPerTick() {
+    public float inPerTick() {
         return in.perTick(ticks);
     }
 
     /** Energy going out each tick, over the last second. */
-    public long outPerTick() {
+    public float outPerTick() {
         return out.perTick(ticks);
     }
 

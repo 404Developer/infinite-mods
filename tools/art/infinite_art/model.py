@@ -360,6 +360,10 @@ class Model:
     def _boxes(self) -> list[tuple["Box", np.ndarray, np.ndarray]]:
         return [(node, m, origin) for node, m, origin in self._walk() if isinstance(node, Box)]
 
+    def _solid(self) -> list[tuple["Box", np.ndarray, np.ndarray]]:
+        """The boxes that always hide what's behind them: not those an animation shows."""
+        return [placed for placed in self._boxes() if not placed[0].hidden]
+
     def find(self, name: str) -> Node:
         stack = list(self.nodes)
         while stack:
@@ -401,7 +405,7 @@ class Model:
                 faces.append((f"{node.name}.{face}", corners, _outward(corners)))
         if not faces:
             return []
-        boxes = self._boxes()
+        boxes = self._solid()
         normals = np.array([f[2] for f in faces])
         offsets = np.array([f[2] @ f[1][0] for f in faces])
         found = []
@@ -426,9 +430,9 @@ class Model:
     def open_faces(self, step: float = 0.5) -> list[tuple[str, float]]:
         """Faces left out that can be seen through: a box may leave a face out only where another box
         fills the space just outside it. (face, share of it open) for each that is open."""
-        boxes = self._boxes()
+        boxes = self._solid()
         found = []
-        for node, m, origin in boxes:
+        for node, m, origin in self._boxes():
             if node.double_sided:
                 continue
             for face in FACES:

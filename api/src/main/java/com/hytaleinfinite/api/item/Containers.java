@@ -1,0 +1,104 @@
+package com.hytaleinfinite.api.item;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.transaction.ItemStackSlotTransaction;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/**
+ * The containers that machines and players keep items in. Whatever is moved from one to another
+ * here is all in one of the two after: none is lost, or there twice. Call on the world's thread.
+ */
+public final class Containers {
+    private Containers() {}
+
+    /** The stacks in a container, in order, without its empty slots. */
+    @Nonnull
+    public static List<ItemStack> stacks(@Nonnull ItemContainer container) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (short slot = 0; slot < container.getCapacity(); slot++) {
+            ItemStack stack = container.getItemStack(slot);
+            if (!ItemStack.isEmpty(stack)) {
+                stacks.add(stack);
+            }
+        }
+        return stacks;
+    }
+
+    /** Puts one container's items in another's slots, as they are, whatever those are for: as to make a copy of it. */
+    public static void copy(@Nullable ItemContainer from, @Nonnull ItemContainer to) {
+        for (short slot = 0; from != null && slot < Math.min(from.getCapacity(), to.getCapacity()); slot++) {
+            ItemStack stack = from.getItemStack(slot);
+            if (!ItemStack.isEmpty(stack)) {
+                to.setItemStackForSlot(slot, stack, false);
+            }
+        }
+    }
+
+    /**
+     * Moves up to {@code most} of the items in one slot to another, as many as fit and as it's meant
+     * for. Returns how many that was.
+     */
+    public static int move(@Nonnull ItemContainer from, short fromSlot, @Nonnull ItemContainer to, short toSlot, int most) {
+        ItemStack stack = from.getItemStack(fromSlot);
+        // Asked whether all of a stack fits in a slot, the game says no of any slot that has some already.
+        if (ItemStack.isEmpty(stack) || most <= 0 || !to.canAddItemStackToSlot(toSlot, stack.withQuantity(1), false, true)) {
+            return 0;
+        }
+        ItemStack there = to.getItemStack(toSlot);
+        int room = stack.getItem().getMaxStack() - (ItemStack.isEmpty(there) ? 0 : there.getQuantity());
+        int moving = Math.min(Math.min(most, stack.getQuantity()), room);
+        if (moving <= 0 || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
+            return 0;
+        }
+        ItemStackSlotTransaction added = to.addItemStackToSlot(toSlot, stack.withQuantity(moving), false, true);
+        ItemStack left = added.getRemainder();
+        return moving - giveBack(from, fromSlot, stack, added.succeeded() ? left : stack.withQuantity(moving));
+    }
+
+    /**
+     * Moves up to {@code most} of the items in one slot to a port, as many as it takes. Returns how
+     * many that was.
+     */
+    public static int move(@Nonnull ItemContainer from, short fromSlot, @Nonnull ItemPort to, int most) {
+        ItemStack stack = from.getItemStack(fromSlot);
+        if (ItemStack.isEmpty(stack) || most <= 0) {
+            return 0;
+        }
+        int moving = to.insert(stack.withQuantity(Math.min(most, stack.getQuantity())), true);
+        if (moving <= 0 || !from.removeItemStackFromSlot(fromSlot, moving).succeeded()) {
+            return 0;
+        }
+        int moved = to.insert(stack.withQuantity(moving), false);
+        return moving - giveBack(from, fromSlot, stack, moved < moving ? stack.withQuantity(moving - moved) : null);
+    }
+
+    /** Puts back what of a slot's stack had nowhere to go after all, and returns how many that is. */
+    private static int giveBack(ItemContainer container, short slot, ItemStack stack, @Nullable ItemStack left) {
+        if (ItemStack.isEmpty(left)) {
+            return 0;
+        }
+        ItemStack still = container.getItemStack(slot);
+        int kept = ItemStack.isEmpty(still) ? 0 : still.getQuantity();
+        container.setItemStackForSlot(slot, stack.withQuantity(kept + left.getQuantity()), false);
+        return left.getQuantity();
+    }
+
+    /** Swaps what two slots hold, whatever they're meant for. Returns false if they have to keep it. */
+    public static boolean swap(@Nonnull ItemContainer a, short slotA, @Nonnull ItemContainer b, short slotB) {
+        ItemStack inA = a.getItemStack(slotA);
+        ItemStack inB = b.getItemStack(slotB);
+        if (ItemStack.isEmpty(inA) || ItemStack.isEmpty(inB) || !a.removeItemStackFromSlot(slotA).succeeded()) {
+            return false;
+        }
+        boolean swapped = b.removeItemStackFromSlot(slotB).succeeded();
+        a.setItemStackForSlot(slotA, swapped ? inB : inA, false);
+        if (swapped) {
+            b.setItemStackForSlot(slotB, inA, false);
+        }
+        return swapped;
+    }
+}

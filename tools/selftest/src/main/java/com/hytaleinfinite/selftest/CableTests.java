@@ -564,7 +564,7 @@ final class CableTests {
         expectSigns(3, 0, SIDES, takes(Direction.UP) + gives(Direction.WEST) + takes(Direction.EAST), "which shows that it comes out there");
         Battery from = Batteries.at(world, ox + 2, oy, oz + SIDES);
         Battery to = Batteries.at(world, ox + 4, oy, oz + SIDES);
-        test.expect(from.outPerTick() == 167 && to.inPerTick() == 157 && to.outPerTick() == 0,
+        test.expect(from.outPerTick() == 166.7f && to.inPerTick() == 156.7f && to.outPerTick() == 0,
             "the batteries tell how much went out of one and into the other each tick, in the last second (" + from.outPerTick() + " and " + to.inPerTick() + ")");
         List<String> lines = Inspector.inspect(world, ox + 2, oy, oz + SIDES);
         test.expect(lines.equals(List.of("Energy: 0 / 100,000 E", "Import: bottom, top, north, south, west", "Export: east")),

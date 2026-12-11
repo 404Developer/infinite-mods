@@ -30,6 +30,8 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -37,6 +39,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
+import org.bson.BsonDocument;
+import org.bson.BsonValue;
 import org.joml.Vector3d;
 
 /**
@@ -60,6 +64,9 @@ final class PretendPlayer {
 
     /** What they see of the parts that come and go on the page they have open. */
     private final Set<String> seen = ConcurrentHashMap.newKeySet();
+    /** What they see in each grid of slots on it, and read on each label. */
+    private final Map<String, List<String>> slots = new ConcurrentHashMap<>();
+    private final Map<String, String> texts = new ConcurrentHashMap<>();
     private final AtomicInteger pages = new AtomicInteger();
     private boolean keepsUp;
     private int confirmed;
@@ -123,6 +130,16 @@ final class PretendPlayer {
         return seen;
     }
 
+    /** What they see in each slot of a grid on it: how many of what, like "5 Ingredient_Stick", or "" in an empty one. */
+    List<String> slots(String grid) {
+        return slots.getOrDefault("#" + grid, List.of());
+    }
+
+    /** What they read on a label on it. */
+    String text(String label) {
+        return texts.getOrDefault("#" + label, "");
+    }
+
     /** How many times they've been sent a page, or what's new on one. */
     int pagesSent() {
         return pages.get();
@@ -147,6 +164,12 @@ final class PretendPlayer {
         game.handle(new CustomPageEvent(CustomPageEventType.Data, "{\"Button\":\"" + button + "\"}"));
     }
 
+    /** They click on a slot, with the left mouse button or the right. */
+    void click(String grid, int slot, boolean right) {
+        game.handle(new CustomPageEvent(CustomPageEventType.Data,
+            "{\"Grid\":\"" + grid + "\",\"SlotIndex\":" + slot + ",\"PressedMouseButton\":" + (right ? 3 : 1) + "}"));
+    }
+
     /** They close the page, with the Escape key. */
     void dismiss() {
         game.handle(new CustomPageEvent(CustomPageEventType.Dismiss, null));
@@ -158,8 +181,11 @@ final class PretendPlayer {
         } else if (packet instanceof CustomPage page) {
             if (page.isInitial) {
                 seen.clear();
+                slots.clear();
+                texts.clear();
             }
             see(page.commands, seen);
+            read(page.commands);
             pages.incrementAndGet();
             if (keepsUp) {
                 confirm();
@@ -180,6 +206,31 @@ final class PretendPlayer {
                 seen.remove(part);
             }
         }
+    }
+
+    private void read(CustomUICommand[] commands) {
+        for (CustomUICommand command : commands) {
+            if (command.selector == null || command.data == null) {
+                continue;
+            }
+            int dot = command.selector.lastIndexOf('.');
+            String part = dot < 0 ? command.selector : command.selector.substring(0, dot);
+            BsonValue value = BsonDocument.parse(command.data).get("0");
+            if (command.selector.endsWith(".Slots")) {
+                slots.put(part, value.asArray().stream().map(slot -> stack(slot.asDocument())).toList());
+            } else if (command.selector.endsWith(".Text")) {
+                texts.put(part, value.asString().getValue());
+            }
+        }
+    }
+
+    private static String stack(BsonDocument slot) {
+        BsonValue stack = slot.get("ItemStack");
+        if (stack == null || !stack.isDocument()) {
+            return "";
+        }
+        BsonDocument item = stack.asDocument();
+        return item.getNumber("Quantity").intValue() + " " + item.getString("Id").getValue();
     }
 
     // --- the connection -----------------------------------------------------------------------

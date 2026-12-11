@@ -1,14 +1,17 @@
-"""Makes the Kinetic mod's sounds: every one synthesized here from scratch, so they are ours to
-share under the art's licence. Writes Ogg Vorbis files (mono, 48 kHz) under Common/Sounds and the
-sound events that play them under Server/Audio/SoundEvents.
+"""Makes the mods' sounds: every one synthesized here from scratch, so they are ours to share under
+the art's licence. Writes Ogg Vorbis files (mono, 48 kHz) under Common/Sounds and the sound events
+that play them under Server/Audio/SoundEvents.
 
 Needs numpy, scipy and ffmpeg (with libvorbis) on the PATH. Fixed seeds: the same sounds every run.
 
     python tools/sound/build.py
 
-Turning sounds are played over and over while a block turns, a new one every so often (its
+Kinetic's turning sounds are played over and over while a block turns, a new one every so often (its
 block's SoundEvery, see KineticSounds), so each lasts a little longer and fades in and out: they
 run together.
+
+Circuitry's machines each have one long sound, which the game itself plays round and round for as
+long as they work: its end runs on into its start.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 KINETIC = ROOT / "mods" / "kinetic" / "src" / "main" / "resources"
 SOUNDS = "Sounds/Infinite/Kinetic"
 EVENTS = KINETIC / "Server" / "Audio" / "SoundEvents" / "Infinite" / "Kinetic"
+CIRCUITRY = ROOT / "mods" / "circuitry" / "src" / "main" / "resources"
 
 RATE = 48_000
 # The water wheel's sound lasts this long, fading in and out over FADE; KineticSounds plays the
@@ -332,6 +336,83 @@ def crank(rng: np.random.Generator) -> np.ndarray:
     return faded(peak(low(out, 3000), -3), 0.0, 0.03)
 
 
+# --- sounds that go round and round --------------------------------------------------------------
+
+# Each of Circuitry's machines' sounds lasts this long, in seconds, and then comes round again.
+ROUND = 9.0
+
+
+def round_noise(rng: np.random.Generator, lo: float, hi: float, order: int = 2) -> np.ndarray:
+    """Pink noise between lo and hi hz whose end runs on into its start."""
+    n = int(ROUND * RATE)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    spectrum = rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f))
+    spectrum[0] = 0
+    f[0] = 1
+    return np.fft.irfft(spectrum / np.sqrt(f) / np.sqrt(1 + (lo / f) ** (2 * order)) / np.sqrt(1 + (f / hi) ** (2 * order)), n)
+
+
+def round_low(x: np.ndarray, hz: float, order: int = 4) -> np.ndarray:
+    """x without what's above hz, its end still running on into its start."""
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (f / hz) ** (2 * order)), len(x))
+
+
+def round_sway(rng: np.random.Generator, hz: float) -> np.ndarray:
+    """Slow random movement between -1 and 1, about hz times a second, that runs on from its end."""
+    n = int(ROUND * RATE)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    spectrum = (rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f))) / np.sqrt(1 + (f / hz) ** 8)
+    spectrum[0] = 0
+    x = np.fft.irfft(spectrum, n)
+    return x / np.max(np.abs(x))
+
+
+def round_hum(rng: np.random.Generator, partials) -> np.ndarray:
+    """A steady hum of sine partials (hz, level dB), each brought to the nearest pitch that fits the
+    sound's length a whole number of times."""
+    t = seconds(int(ROUND * RATE))
+    out = np.zeros(len(t))
+    for hz, db in partials:
+        out += 10 ** (db / 20) * np.sin(2 * np.pi * round(hz * ROUND) / ROUND * t + rng.uniform(0, 2 * np.pi))
+    return out
+
+
+def round_add(buf: np.ndarray, at: float, sound: np.ndarray, level: float) -> None:
+    """Adds a sound; what goes past the end comes in at the start."""
+    i = (int(at * RATE) + np.arange(len(sound))) % len(buf)
+    buf[i] += level * sound
+
+
+def fire(rng: np.random.Generator) -> np.ndarray:
+    """A fuel generator: a low, soft roar of fire that rises and falls, with embers crackling
+    quietly in it, over the slow thrum of its drum."""
+    n = int(ROUND * RATE)
+    roar = round_noise(rng, 45, 260) * (0.8 + 0.2 * round_sway(rng, 1.5))
+    breath = round_noise(rng, 180, 800) * (0.7 + 0.3 * round_sway(rng, 4))
+    thrum = round_hum(rng, ((50, 0), (100, -5), (150, -13))) * (0.85 + 0.15 * np.sin(2 * np.pi * seconds(n) * round(ROUND / 1.6) / ROUND))
+    embers = np.zeros(n)
+    at = 0.0
+    m = int(0.06 * RATE)
+    t = seconds(m)
+    while at < ROUND:
+        # A few at once, then a pause.
+        for _ in range(rng.integers(1, 4)):
+            pop = sum(rng.uniform(0.3, 1) * np.exp(-t / rng.uniform(0.003, 0.009)) * np.sin(2 * np.pi * rng.uniform(260, 900) * t) for _ in range(3))
+            round_add(embers, at + rng.uniform(0, 0.12), pop * np.minimum(1, t / 0.002), rng.uniform(0.25, 1.0) ** 2)
+        at += rng.exponential(0.32)
+    out = at_rms(roar, 0) + at_rms(breath, -9) + at_rms(thrum, -8) + at_rms(round_low(embers, 1600), -12)
+    return at_rms(round_low(out, 1800), -20)
+
+
+def oven(rng: np.random.Generator) -> np.ndarray:
+    """A powered furnace: the soft, low hum of its coils, with the air over them shimmering."""
+    hum_ = round_hum(rng, ((60, 0), (120, -3), (180, -12), (240, -14), (360, -22)))
+    air = round_noise(rng, 160, 900) * (0.85 + 0.15 * round_sway(rng, 2))
+    out = at_rms(hum_, 0) * (0.93 + 0.07 * round_sway(rng, 0.7)) + at_rms(air, -8)
+    return at_rms(round_low(out, 1500), -21)
+
+
 # --- writing -----------------------------------------------------------------------------------
 
 def write_ogg(path: Path, samples: np.ndarray) -> None:
@@ -394,6 +475,25 @@ def make_by_speed(name: str, sound, parent: str, volume: float, seed: int, pitch
     print(f"  SFX_Kinetic_{name}_1 to _{len(SPEEDS)}: {GRAIN_VARIANTS} file(s) each")
 
 
+def make_round(name: str, sound, volume: float, seed: int) -> None:
+    """A Circuitry machine's sound, which goes round and round: SFX_Circuitry_<name>."""
+    file = f"Sounds/Infinite/Circuitry/{name}.ogg"
+    write_ogg(CIRCUITRY / "Common" / file, sound(np.random.default_rng(seed * 100)))
+    event = {
+        "AudioCategory": "AudioCat_Ambient",
+        # Machines side by side start at different places in it, so they don't beat together.
+        "Layers": [{"Files": [file], "Looping": True, "Volume": 0, "RandomSettings": {"MinPitch": -0.2, "MaxPitch": 0.2, "MaxStartOffset": ROUND - 1}}],
+        "Volume": volume,
+        "MaxInstance": 6,
+        "Parent": "SFX_Attn_Quiet",
+        "SpatialBlend": 0.4,
+    }
+    path = CIRCUITRY / "Server" / "Audio" / "SoundEvents" / "Infinite" / "Circuitry" / f"SFX_Circuitry_{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"  SFX_Circuitry_{name}")
+
+
 def main() -> None:
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg isn't on the PATH")
@@ -410,6 +510,9 @@ def main() -> None:
     make_by_speed("Millstone", millstone, "SFX_Attn_Quiet", -3, seed=18, pitch=0.2, wobble_db=0.5)
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
+    print("Circuitry sounds")
+    make_round("Generator", fire, -2, seed=31)
+    make_round("Furnace", oven, -3, seed=32)
 
 
 if __name__ == "__main__":
