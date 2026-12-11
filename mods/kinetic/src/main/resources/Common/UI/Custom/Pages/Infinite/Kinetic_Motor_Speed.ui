@@ -1,85 +1,630 @@
 $C = "../../Common.ui";
 
+// The front of a motor is one picture, and everything here is put where that has a place for it:
+// tools/art/infinite_art/motor_screen.py, which draws it, says where those are.
+
+// A cog, turning: in eighteen pictures it goes a quarter of the way round, and looks as it did.
+@ClockwiseCog = Sprite {
+  @Left = 0;
+  @Pace = 8;
+
+  Anchor: (Left: @Left, Top: 108, Width: 126, Height: 126);
+  TexturePath: "Kinetic_Motor_Speed/Cog.png";
+  Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+  FramesPerSecond: @Pace;
+};
+
+@CounterclockwiseCog = Sprite {
+  @Left = 0;
+  @Pace = 8;
+
+  Anchor: (Left: @Left, Top: 108, Width: 126, Height: 126);
+  TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+  Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+  FramesPerSecond: @Pace;
+};
+
+// One of the counter's drums: the digit on it that shows.
+@Drum = Group {
+  @Left = 0;
+
+  LayoutMode: Full;
+  Anchor: (Left: @Left, Top: 268, Width: 26, Height: 30);
+
+  Group #Digit0 {
+    Background: "Kinetic_Motor_Speed/Digit0.png";
+    Visible: false;
+  }
+
+  Group #Digit1 {
+    Background: "Kinetic_Motor_Speed/Digit1.png";
+    Visible: false;
+  }
+
+  Group #Digit2 {
+    Background: "Kinetic_Motor_Speed/Digit2.png";
+    Visible: false;
+  }
+
+  Group #Digit3 {
+    Background: "Kinetic_Motor_Speed/Digit3.png";
+    Visible: false;
+  }
+
+  Group #Digit4 {
+    Background: "Kinetic_Motor_Speed/Digit4.png";
+    Visible: false;
+  }
+
+  Group #Digit5 {
+    Background: "Kinetic_Motor_Speed/Digit5.png";
+    Visible: false;
+  }
+
+  Group #Digit6 {
+    Background: "Kinetic_Motor_Speed/Digit6.png";
+    Visible: false;
+  }
+
+  Group #Digit7 {
+    Background: "Kinetic_Motor_Speed/Digit7.png";
+    Visible: false;
+  }
+
+  Group #Digit8 {
+    Background: "Kinetic_Motor_Speed/Digit8.png";
+    Visible: false;
+  }
+
+  Group #Digit9 {
+    Background: "Kinetic_Motor_Speed/Digit9.png";
+    Visible: false;
+  }
+};
+
+// Which way the motor turns: one of the two of these shows.
+@Direction = Label {
+  @Text = "";
+
+  Anchor: (Left: 50, Top: 320, Width: 388, Height: 24);
+  Style: (FontSize: 14, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+  Text: @Text;
+  Visible: false;
+};
+
+@Step = Button {
+  @Left = 0;
+  @Text = "";
+
+  Anchor: (Left: @Left, Top: 346, Width: 56, Height: 38);
+  Padding: (Bottom: 2);
+  Style: (
+    Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+    Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+    Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+
+  Label {
+    Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Text;
+  }
+};
+
 $C.@PageOverlay {
   LayoutMode: Middle;
 
-  $C.@DecoratedContainer {
-    Anchor: (Width: 420);
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 488, Height: 488);
+    Background: "Kinetic_Motor_Speed/Front.png";
 
-    #Title {
-      $C.@Title {
-        @Text = %kinetic.customUI.motorSpeed.title;
+    Label {
+      Anchor: (Left: 124, Top: 27, Width: 240, Height: 30);
+      Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.motorSpeed.title;
+    }
+
+    Group #Clockwise1 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @ClockwiseCog {
+        @Left = 40;
+        @Pace = 8;
+      }
+
+      @ClockwiseCog {
+        @Left = 324;
+        @Pace = 8;
       }
     }
 
-    #Content {
-      LayoutMode: Top;
-      Padding: (Full: 16);
+    Group #Clockwise2 {
+      LayoutMode: Full;
+      Visible: false;
 
-      Label #Speed {
-        Style: (...$C.@DefaultLabelStyle, FontSize: 28, RenderBold: true, HorizontalAlignment: Center, TextColor: #d3dee3);
-        Text: "16 RPM";
+      @ClockwiseCog {
+        @Left = 40;
+        @Pace = 18;
       }
 
-      Label #Counterclockwise {
-        Anchor: (Top: 4, Bottom: 16);
-        Style: (...$C.@DefaultLabelStyle, HorizontalAlignment: Center);
-        Text: %kinetic.customUI.motorSpeed.counterclockwise;
+      @ClockwiseCog {
+        @Left = 324;
+        @Pace = 18;
+      }
+    }
+
+    Group #Clockwise3 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @ClockwiseCog {
+        @Left = 40;
+        @Pace = 36;
       }
 
-      Label #Clockwise {
-        Anchor: (Top: 4, Bottom: 16);
-        Style: (...$C.@DefaultLabelStyle, HorizontalAlignment: Center);
-        Text: %kinetic.customUI.motorSpeed.clockwise;
+      @ClockwiseCog {
+        @Left = 324;
+        @Pace = 36;
+      }
+    }
+
+    Group #Clockwise4 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @ClockwiseCog {
+        @Left = 40;
+        @Pace = 60;
+      }
+
+      @ClockwiseCog {
+        @Left = 324;
+        @Pace = 60;
+      }
+    }
+
+    Group #Counterclockwise1 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @CounterclockwiseCog {
+        @Left = 40;
+        @Pace = 8;
+      }
+
+      @CounterclockwiseCog {
+        @Left = 324;
+        @Pace = 8;
+      }
+    }
+
+    Group #Counterclockwise2 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @CounterclockwiseCog {
+        @Left = 40;
+        @Pace = 18;
+      }
+
+      @CounterclockwiseCog {
+        @Left = 324;
+        @Pace = 18;
+      }
+    }
+
+    Group #Counterclockwise3 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @CounterclockwiseCog {
+        @Left = 40;
+        @Pace = 36;
+      }
+
+      @CounterclockwiseCog {
+        @Left = 324;
+        @Pace = 36;
+      }
+    }
+
+    Group #Counterclockwise4 {
+      LayoutMode: Full;
+      Visible: false;
+
+      @CounterclockwiseCog {
+        @Left = 40;
+        @Pace = 60;
+      }
+
+      @CounterclockwiseCog {
+        @Left = 324;
+        @Pace = 60;
+      }
+    }
+
+    // The needle on the dial: one for each reading, which tools/art/build.py puts in its place.
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 180, Top: 106, Width: 130, Height: 130);
+
+      Group #Needle0 {
+        Anchor: (Left: 28, Top: 48, Width: 56, Height: 58);
+        Background: "Kinetic_Motor_Speed/Needle0.png";
         Visible: false;
       }
 
-      Group {
-        LayoutMode: Center;
-        Anchor: (Height: 32, Bottom: 12);
-
-        $C.@SmallSecondaryTextButton #Minus32 {
-          @Text = "-32";
-          @Anchor = (Width: 56, Right: 6);
-        }
-
-        $C.@SmallSecondaryTextButton #Minus8 {
-          @Text = "-8";
-          @Anchor = (Width: 56, Right: 6);
-        }
-
-        $C.@SmallSecondaryTextButton #Minus1 {
-          @Text = "-1";
-          @Anchor = (Width: 56, Right: 6);
-        }
-
-        $C.@SmallSecondaryTextButton #Plus1 {
-          @Text = "+1";
-          @Anchor = (Width: 56, Right: 6);
-        }
-
-        $C.@SmallSecondaryTextButton #Plus8 {
-          @Text = "+8";
-          @Anchor = (Width: 56, Right: 6);
-        }
-
-        $C.@SmallSecondaryTextButton #Plus32 {
-          @Text = "+32";
-          @Anchor = (Width: 56);
-        }
+      Group #Needle1 {
+        Anchor: (Left: 24, Top: 48, Width: 60, Height: 54);
+        Background: "Kinetic_Motor_Speed/Needle1.png";
+        Visible: false;
       }
 
-      Group {
-        LayoutMode: Center;
-        Anchor: (Height: 32);
-
-        $C.@SmallSecondaryTextButton #Reverse {
-          @Anchor = (Width: 188);
-          Text: %kinetic.customUI.motorSpeed.reverse;
-        }
+      Group #Needle2 {
+        Anchor: (Left: 22, Top: 50, Width: 64, Height: 48);
+        Background: "Kinetic_Motor_Speed/Needle2.png";
+        Visible: false;
       }
+
+      Group #Needle3 {
+        Anchor: (Left: 18, Top: 52, Width: 68, Height: 42);
+        Background: "Kinetic_Motor_Speed/Needle3.png";
+        Visible: false;
+      }
+
+      Group #Needle4 {
+        Anchor: (Left: 16, Top: 52, Width: 70, Height: 38);
+        Background: "Kinetic_Motor_Speed/Needle4.png";
+        Visible: false;
+      }
+
+      Group #Needle5 {
+        Anchor: (Left: 14, Top: 54, Width: 74, Height: 32);
+        Background: "Kinetic_Motor_Speed/Needle5.png";
+        Visible: false;
+      }
+
+      Group #Needle6 {
+        Anchor: (Left: 14, Top: 54, Width: 74, Height: 26);
+        Background: "Kinetic_Motor_Speed/Needle6.png";
+        Visible: false;
+      }
+
+      Group #Needle7 {
+        Anchor: (Left: 14, Top: 54, Width: 74, Height: 22);
+        Background: "Kinetic_Motor_Speed/Needle7.png";
+        Visible: false;
+      }
+
+      Group #Needle8 {
+        Anchor: (Left: 12, Top: 54, Width: 76, Height: 22);
+        Background: "Kinetic_Motor_Speed/Needle8.png";
+        Visible: false;
+      }
+
+      Group #Needle9 {
+        Anchor: (Left: 14, Top: 54, Width: 74, Height: 22);
+        Background: "Kinetic_Motor_Speed/Needle9.png";
+        Visible: false;
+      }
+
+      Group #Needle10 {
+        Anchor: (Left: 14, Top: 54, Width: 74, Height: 24);
+        Background: "Kinetic_Motor_Speed/Needle10.png";
+        Visible: false;
+      }
+
+      Group #Needle11 {
+        Anchor: (Left: 14, Top: 48, Width: 74, Height: 32);
+        Background: "Kinetic_Motor_Speed/Needle11.png";
+        Visible: false;
+      }
+
+      Group #Needle12 {
+        Anchor: (Left: 16, Top: 44, Width: 70, Height: 38);
+        Background: "Kinetic_Motor_Speed/Needle12.png";
+        Visible: false;
+      }
+
+      Group #Needle13 {
+        Anchor: (Left: 18, Top: 40, Width: 68, Height: 42);
+        Background: "Kinetic_Motor_Speed/Needle13.png";
+        Visible: false;
+      }
+
+      Group #Needle14 {
+        Anchor: (Left: 22, Top: 36, Width: 64, Height: 48);
+        Background: "Kinetic_Motor_Speed/Needle14.png";
+        Visible: false;
+      }
+
+      Group #Needle15 {
+        Anchor: (Left: 24, Top: 32, Width: 60, Height: 54);
+        Background: "Kinetic_Motor_Speed/Needle15.png";
+        Visible: false;
+      }
+
+      Group #Needle16 {
+        Anchor: (Left: 28, Top: 28, Width: 56, Height: 58);
+        Background: "Kinetic_Motor_Speed/Needle16.png";
+        Visible: false;
+      }
+
+      Group #Needle17 {
+        Anchor: (Left: 32, Top: 24, Width: 52, Height: 62);
+        Background: "Kinetic_Motor_Speed/Needle17.png";
+        Visible: false;
+      }
+
+      Group #Needle18 {
+        Anchor: (Left: 36, Top: 22, Width: 46, Height: 66);
+        Background: "Kinetic_Motor_Speed/Needle18.png";
+        Visible: false;
+      }
+
+      Group #Needle19 {
+        Anchor: (Left: 40, Top: 18, Width: 40, Height: 70);
+        Background: "Kinetic_Motor_Speed/Needle19.png";
+        Visible: false;
+      }
+
+      Group #Needle20 {
+        Anchor: (Left: 44, Top: 16, Width: 36, Height: 72);
+        Background: "Kinetic_Motor_Speed/Needle20.png";
+        Visible: false;
+      }
+
+      Group #Needle21 {
+        Anchor: (Left: 48, Top: 14, Width: 30, Height: 76);
+        Background: "Kinetic_Motor_Speed/Needle21.png";
+        Visible: false;
+      }
+
+      Group #Needle22 {
+        Anchor: (Left: 54, Top: 14, Width: 22, Height: 76);
+        Background: "Kinetic_Motor_Speed/Needle22.png";
+        Visible: false;
+      }
+
+      Group #Needle23 {
+        Anchor: (Left: 54, Top: 14, Width: 22, Height: 76);
+        Background: "Kinetic_Motor_Speed/Needle23.png";
+        Visible: false;
+      }
+
+      Group #Needle24 {
+        Anchor: (Left: 54, Top: 12, Width: 22, Height: 78);
+        Background: "Kinetic_Motor_Speed/Needle24.png";
+        Visible: false;
+      }
+
+      Group #Needle25 {
+        Anchor: (Left: 54, Top: 14, Width: 22, Height: 76);
+        Background: "Kinetic_Motor_Speed/Needle25.png";
+        Visible: false;
+      }
+
+      Group #Needle26 {
+        Anchor: (Left: 54, Top: 14, Width: 24, Height: 76);
+        Background: "Kinetic_Motor_Speed/Needle26.png";
+        Visible: false;
+      }
+
+      Group #Needle27 {
+        Anchor: (Left: 54, Top: 14, Width: 30, Height: 76);
+        Background: "Kinetic_Motor_Speed/Needle27.png";
+        Visible: false;
+      }
+
+      Group #Needle28 {
+        Anchor: (Left: 52, Top: 16, Width: 36, Height: 72);
+        Background: "Kinetic_Motor_Speed/Needle28.png";
+        Visible: false;
+      }
+
+      Group #Needle29 {
+        Anchor: (Left: 52, Top: 18, Width: 40, Height: 70);
+        Background: "Kinetic_Motor_Speed/Needle29.png";
+        Visible: false;
+      }
+
+      Group #Needle30 {
+        Anchor: (Left: 50, Top: 22, Width: 46, Height: 66);
+        Background: "Kinetic_Motor_Speed/Needle30.png";
+        Visible: false;
+      }
+
+      Group #Needle31 {
+        Anchor: (Left: 48, Top: 24, Width: 52, Height: 62);
+        Background: "Kinetic_Motor_Speed/Needle31.png";
+        Visible: false;
+      }
+
+      Group #Needle32 {
+        Anchor: (Left: 48, Top: 28, Width: 56, Height: 58);
+        Background: "Kinetic_Motor_Speed/Needle32.png";
+        Visible: false;
+      }
+
+      Group #Needle33 {
+        Anchor: (Left: 48, Top: 32, Width: 60, Height: 54);
+        Background: "Kinetic_Motor_Speed/Needle33.png";
+        Visible: false;
+      }
+
+      Group #Needle34 {
+        Anchor: (Left: 46, Top: 36, Width: 64, Height: 48);
+        Background: "Kinetic_Motor_Speed/Needle34.png";
+        Visible: false;
+      }
+
+      Group #Needle35 {
+        Anchor: (Left: 46, Top: 40, Width: 68, Height: 42);
+        Background: "Kinetic_Motor_Speed/Needle35.png";
+        Visible: false;
+      }
+
+      Group #Needle36 {
+        Anchor: (Left: 46, Top: 44, Width: 70, Height: 38);
+        Background: "Kinetic_Motor_Speed/Needle36.png";
+        Visible: false;
+      }
+
+      Group #Needle37 {
+        Anchor: (Left: 44, Top: 48, Width: 74, Height: 32);
+        Background: "Kinetic_Motor_Speed/Needle37.png";
+        Visible: false;
+      }
+
+      Group #Needle38 {
+        Anchor: (Left: 44, Top: 54, Width: 74, Height: 24);
+        Background: "Kinetic_Motor_Speed/Needle38.png";
+        Visible: false;
+      }
+
+      Group #Needle39 {
+        Anchor: (Left: 44, Top: 54, Width: 74, Height: 22);
+        Background: "Kinetic_Motor_Speed/Needle39.png";
+        Visible: false;
+      }
+
+      Group #Needle40 {
+        Anchor: (Left: 44, Top: 54, Width: 76, Height: 22);
+        Background: "Kinetic_Motor_Speed/Needle40.png";
+        Visible: false;
+      }
+
+      Group #Needle41 {
+        Anchor: (Left: 44, Top: 54, Width: 74, Height: 22);
+        Background: "Kinetic_Motor_Speed/Needle41.png";
+        Visible: false;
+      }
+
+      Group #Needle42 {
+        Anchor: (Left: 44, Top: 54, Width: 74, Height: 26);
+        Background: "Kinetic_Motor_Speed/Needle42.png";
+        Visible: false;
+      }
+
+      Group #Needle43 {
+        Anchor: (Left: 44, Top: 54, Width: 74, Height: 32);
+        Background: "Kinetic_Motor_Speed/Needle43.png";
+        Visible: false;
+      }
+
+      Group #Needle44 {
+        Anchor: (Left: 46, Top: 52, Width: 70, Height: 38);
+        Background: "Kinetic_Motor_Speed/Needle44.png";
+        Visible: false;
+      }
+
+      Group #Needle45 {
+        Anchor: (Left: 46, Top: 52, Width: 68, Height: 42);
+        Background: "Kinetic_Motor_Speed/Needle45.png";
+        Visible: false;
+      }
+
+      Group #Needle46 {
+        Anchor: (Left: 46, Top: 50, Width: 64, Height: 48);
+        Background: "Kinetic_Motor_Speed/Needle46.png";
+        Visible: false;
+      }
+
+      Group #Needle47 {
+        Anchor: (Left: 48, Top: 48, Width: 60, Height: 54);
+        Background: "Kinetic_Motor_Speed/Needle47.png";
+        Visible: false;
+      }
+
+      Group #Needle48 {
+        Anchor: (Left: 48, Top: 48, Width: 56, Height: 58);
+        Background: "Kinetic_Motor_Speed/Needle48.png";
+        Visible: false;
+      }
+    }
+
+    @Drum #Drum1 {
+      @Left = 160;
+    }
+
+    @Drum #Drum2 {
+      @Left = 188;
+    }
+
+    @Drum #Drum3 {
+      @Left = 216;
+    }
+
+    Label {
+      Anchor: (Left: 246, Top: 265, Width: 80, Height: 34);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f2e9d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "RPM";
+    }
+
+    @Direction #Counterclockwise {
+      @Text = %kinetic.customUI.motorSpeed.counterclockwise;
+    }
+
+    @Direction #Clockwise {
+      @Text = %kinetic.customUI.motorSpeed.clockwise;
+    }
+
+    @Step #Minus32 {
+      @Left = 56;
+      @Text = "-32";
+    }
+
+    @Step #Minus8 {
+      @Left = 120;
+      @Text = "-8";
+    }
+
+    @Step #Minus1 {
+      @Left = 184;
+      @Text = "-1";
+    }
+
+    @Step #Plus1 {
+      @Left = 248;
+      @Text = "+1";
+    }
+
+    @Step #Plus8 {
+      @Left = 312;
+      @Text = "+8";
+    }
+
+    @Step #Plus32 {
+      @Left = 376;
+      @Text = "+32";
+    }
+
+    Button #Reverse {
+      Anchor: (Left: 136, Top: 396, Width: 216, Height: 38);
+      Padding: (Left: 34, Bottom: 2);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Reverse.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/ReverseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ReversePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+      Label {
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.motorSpeed.reverse;
+      }
+    }
+
+    Button #Close {
+      Anchor: (Left: 434, Top: 28, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
     }
   }
 }
-
-$C.@BackButton {}

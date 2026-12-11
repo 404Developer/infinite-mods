@@ -1,8 +1,8 @@
 # The Infinite standard
 
 This page explains how to make a mod's blocks work with the Infinite mods and with each other's:
-rotation, energy, items, machines' recipes, and the tools players use to inspect them. Everything
-here comes from `Infinite:API`. Depend on it in your manifest:
+rotation, energy, items, machines' recipes, screens, and the tools players use to inspect them.
+Everything here comes from `Infinite:API`. Depend on it in your manifest:
 
 ```json
 "Dependencies": { "Infinite:API": ">=0.2.0" }
@@ -320,6 +320,23 @@ BlockSides.setEnergy(world, x, y, z, side, SideMode.EXPORT);
 BlockSides.nextEnergy(world, x, y, z, side);                // as the wrench does
 ```
 
+### Keeping energy
+
+New in 0.3. A block can keep its energy when it's broken. Register a `KeepEnergy` system for its
+component, with the item it drops and a way to set how much it holds:
+
+```java
+getChunkStoreRegistry().registerSystem(new KeepEnergy<>(type, "My_Battery", MyBattery::setEnergy) {});
+```
+
+The item it drops then holds the energy and says so in its tooltip, and the block has it again once
+that's placed. `ItemEnergy` reads and sets the energy of an item:
+
+```java
+long energy = ItemEnergy.get(stack);                     // 0 if it holds none
+ItemStack charged = ItemEnergy.with(stack, 5000, 100000); // holding 5,000 of 100,000 E
+```
+
 ### Cables
 
 New in 0.3. A cable joins any block whose energy can be found through the side facing it, so your
@@ -459,6 +476,47 @@ CraftingRecipe recipe = MachineRecipes.find("My_Machine", stack); // null if it 
 ```
 
 `MachineRecipes.of("My_Machine")` lists all its recipes.
+
+## Screens
+
+New in 0.3. `BlockScreen` is a page that a block opens for a player. It keeps what the player sees up
+to date, about once a second and after every click, and closes if the block goes:
+
+```java
+public final class MyScreen extends BlockScreen {
+    private MyScreen(PlayerRef player, World world, Vector3i block) {
+        super(player, world, block, "Pages/MyMod/My_Machine.ui");
+    }
+
+    @Override
+    protected boolean isThere() { ... } // whether the block still stands at x, y, z
+
+    @Override
+    protected Collection<String> buttons() {
+        return List.of("Faster", "Slower");
+    }
+
+    @Override
+    protected void click(String button) { ... }
+
+    @Override
+    protected void show(View view) { // everything there is to see, each time
+        view.text("#Speed", "16 RPM");
+        view.visible("#Running", true);
+    }
+}
+```
+
+Its layout is an ordinary `.ui` file under `Common/UI/Custom`, in which:
+
+- each of the buttons is a `Button` with its name, and one more, `#Close`, closes the screen;
+- anything `show` makes visible starts with `Visible: false`.
+
+Register it as a page with the game's own `OpenCustomUIInteraction.registerBlockEntityCustomPage`,
+and have the block's `Use` interaction open that.
+
+The mods' own screens each look like the front of their block. That's one picture, drawn by
+`tools/art` like the block's textures, with the buttons, lights and words set on top of it.
 
 ## Tools for players and modders
 

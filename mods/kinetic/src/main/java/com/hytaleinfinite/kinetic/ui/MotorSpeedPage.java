@@ -1,22 +1,17 @@
 package com.hytaleinfinite.kinetic.ui;
 
-import com.hypixel.hytale.codec.Codec;
-import com.hypixel.hytale.codec.KeyedCodec;
-import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
-import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
-import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
-import com.hypixel.hytale.server.core.ui.builder.EventData;
-import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
-import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Stream;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -25,22 +20,20 @@ import org.joml.Vector3i;
  * "Kinetic_Motor_Speed": the screen a motor opens when used, for setting the speed it drives at,
  * up to {@link KineticSource#MAX_SPEED} RPM either way. It skips 0: a motor always turns.
  */
-public final class MotorSpeedPage extends InteractiveCustomUIPage<MotorSpeedPage.Click> {
+public final class MotorSpeedPage extends BlockScreen {
     public static final String ID = "Kinetic_Motor_Speed";
-    private static final String LAYOUT = "Pages/Infinite/Kinetic_Motor_Speed.ui";
-    private static final int[] STEPS = {-32, -8, -1, 1, 8, 32};
 
-    private final World world;
-    private final int x;
-    private final int y;
-    private final int z;
+    private static final String REVERSE = "Reverse";
+    /** The buttons that change the speed, and by how much. */
+    private static final Map<String, Integer> STEPS =
+        Map.of("Minus32", -32, "Minus8", -8, "Minus1", -1, "Plus1", 1, "Plus8", 8, "Plus32", 32);
+    /** The RPM from which the screen's cogs turn at each of their speeds after the first. */
+    private static final int[] FASTER = {12, 48, 128};
+    /** How many digits the counter has. */
+    private static final int DIGITS = 3;
 
-    private MotorSpeedPage(@Nonnull PlayerRef player, @Nonnull World world, int x, int y, int z) {
-        super(player, CustomPageLifetime.CanDismissOrCloseThroughInteraction, Click.CODEC);
-        this.world = world;
-        this.x = x;
-        this.y = y;
-        this.z = z;
+    private MotorSpeedPage(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block) {
+        super(player, world, block, "Pages/Infinite/Kinetic_Motor_Speed.ui");
     }
 
     /** The screen for the block a player used, or null (and nothing opens) if it has no speed to set. */
@@ -51,50 +44,37 @@ public final class MotorSpeedPage extends InteractiveCustomUIPage<MotorSpeedPage
         }
         Store<ChunkStore> store = block.getStore();
         Vector3i pos = BlockEntities.position(block, store);
-        if (pos == null) {
-            return null;
-        }
         World world = store.getExternalData().getWorld();
-        if (KineticSource.get(world, pos.x, pos.y, pos.z) == null) {
+        if (pos == null || KineticSource.get(world, pos.x, pos.y, pos.z) == null) {
             return null;
         }
-        return new MotorSpeedPage(player, world, pos.x, pos.y, pos.z);
+        return new MotorSpeedPage(player, world, pos);
     }
 
     @Override
-    public void build(@Nonnull Ref<EntityStore> ref, @Nonnull UICommandBuilder ui, @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
-        ui.append(LAYOUT);
-        show(ui, KineticSource.get(world, x, y, z));
-        for (int step : STEPS) {
-            events.addEventBinding(CustomUIEventBindingType.Activating, "#" + button(step), EventData.of(Click.ACTION, Integer.toString(step)));
+    protected boolean isThere() {
+        return KineticSource.get(world, x, y, z) != null;
+    }
+
+    @Nonnull
+    @Override
+    protected Collection<String> buttons() {
+        return Stream.concat(STEPS.keySet().stream(), Stream.of(REVERSE)).toList();
+    }
+
+    @Override
+    protected void click(@Nonnull String button) {
+        float speed = KineticSource.get(world, x, y, z);
+        KineticSource.set(world, x, y, z, after(speed, button));
+    }
+
+    /** The speed after a button's clicked. */
+    static float after(float speed, @Nonnull String button) {
+        if (REVERSE.equals(button)) {
+            return speed == 0 ? 1 : -speed;
         }
-        events.addEventBinding(CustomUIEventBindingType.Activating, "#Reverse", EventData.of(Click.ACTION, Click.REVERSE));
-    }
-
-    @Override
-    public void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull Click click) {
-        world.execute(() -> {
-            Float speed = KineticSource.get(world, x, y, z);
-            if (speed == null) {
-                close(); // the motor was broken while the screen was open
-                return;
-            }
-            KineticSource.set(world, x, y, z, click.apply(speed));
-            UICommandBuilder ui = new UICommandBuilder();
-            show(ui, KineticSource.get(world, x, y, z));
-            sendUpdate(ui); // every click gets an answer, which also lets the screen take the next
-        });
-    }
-
-    private static void show(@Nonnull UICommandBuilder ui, @Nullable Float speed) {
-        float rpm = speed == null ? 0 : speed;
-        ui.set("#Speed.Text", Math.round(Math.abs(rpm)) + " RPM");
-        ui.set("#Counterclockwise.Visible", rpm >= 0);
-        ui.set("#Clockwise.Visible", rpm < 0);
-    }
-
-    private static String button(int step) {
-        return (step < 0 ? "Minus" : "Plus") + Math.abs(step);
+        Integer change = STEPS.get(button);
+        return change == null ? speed : step(speed, change);
     }
 
     /** The next speed after a step: kept within the limit either way, and over 0 to the other side. */
@@ -104,27 +84,34 @@ public final class MotorSpeedPage extends InteractiveCustomUIPage<MotorSpeedPage
         return next != 0 ? next : delta > 0 ? 1 : -1;
     }
 
-    /** A button press: {"Action": "-8"}, or {"Action": "Reverse"}. */
-    public static final class Click {
-        static final String ACTION = "Action";
-        static final String REVERSE = "Reverse";
+    @Override
+    protected void show(@Nonnull View view) {
+        float speed = KineticSource.get(world, x, y, z);
+        boolean clockwise = speed < 0;
+        view.visible("#Counterclockwise", !clockwise);
+        view.visible("#Clockwise", clockwise);
 
-        public static final BuilderCodec<Click> CODEC = BuilderCodec.builder(Click.class, Click::new)
-            .append(new KeyedCodec<>(ACTION, Codec.STRING), (c, v) -> c.action = v, c -> c.action)
-            .add()
-            .build();
+        int reading = KineticAnimation.gaugeLevel(speed);
+        for (int level = 0; level <= KineticAnimation.GAUGE_LEVELS; level++) {
+            view.visible("#Needle" + level, level == reading);
+        }
 
-        private String action = "";
-
-        float apply(float speed) {
-            if (REVERSE.equals(action)) {
-                return speed == 0 ? 1 : -speed;
+        int rpm = Math.round(Math.abs(speed));
+        int left = rpm;
+        for (int place = DIGITS; place >= 1; place--) {
+            for (int digit = 0; digit <= 9; digit++) {
+                view.visible("#Drum" + place + " #Digit" + digit, digit == left % 10 && (left > 0 || place == DIGITS));
             }
-            try {
-                return step(speed, Integer.parseInt(action));
-            } catch (NumberFormatException e) {
-                return speed;
-            }
+            left /= 10;
+        }
+
+        int pace = 1;
+        for (int from : FASTER) {
+            pace += rpm >= from ? 1 : 0;
+        }
+        for (int each = 1; each <= FASTER.length + 1; each++) {
+            view.visible("#Clockwise" + each, clockwise && each == pace);
+            view.visible("#Counterclockwise" + each, !clockwise && each == pace);
         }
     }
 }

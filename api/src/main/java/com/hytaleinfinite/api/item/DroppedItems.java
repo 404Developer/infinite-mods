@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.EntityModule;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PickupItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
@@ -15,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nonnull;
 import org.joml.Vector3d;
 
@@ -55,18 +57,9 @@ public final class DroppedItems {
      * went in.
      */
     public static int collect(@Nonnull World world, @Nonnull Vector3d min, @Nonnull Vector3d max, @Nonnull ItemPort port) {
-        EntityModule entities = EntityModule.get();
-        if (entities == null) {
-            return 0;
-        }
         Store<EntityStore> store = world.getEntityStore().getStore();
-        List<Ref<EntityStore>> found = new ArrayList<>();
-        store.getResource(entities.getItemSpatialResourceType()).getSpatialStructure().collectBox(min, max, found);
         int total = 0;
-        for (Ref<EntityStore> ref : found) {
-            if (!ref.isValid()) {
-                continue;
-            }
+        for (Ref<EntityStore> ref : lying(store, min, max)) {
             ItemComponent item = store.getComponent(ref, ItemComponent.getComponentType());
             ItemStack stack = item == null ? null : item.getItemStack();
             if (ItemStack.isEmpty(stack)
@@ -86,5 +79,49 @@ public final class DroppedItems {
             }
         }
         return total;
+    }
+
+    /**
+     * Changes an item lying within {@code reach} of a point, the nearest there is that can be.
+     *
+     * @param change what becomes of a stack of items; null if it should stay as it is
+     * @return whether there was one to change
+     */
+    public static boolean change(@Nonnull World world, @Nonnull Vector3d point, double reach, @Nonnull UnaryOperator<ItemStack> change) {
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        Vector3d corner = new Vector3d(reach, reach, reach);
+        ItemComponent nearest = null;
+        ItemStack changed = null;
+        double least = reach * reach;
+        for (Ref<EntityStore> ref : lying(store, new Vector3d(point).sub(corner), new Vector3d(point).add(corner))) {
+            ItemComponent item = store.getComponent(ref, ItemComponent.getComponentType());
+            TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
+            if (item == null || transform == null || ItemStack.isEmpty(item.getItemStack())) {
+                continue;
+            }
+            double distance = transform.getPosition().distanceSquared(point);
+            ItemStack to = distance > least ? null : change.apply(item.getItemStack());
+            if (to != null) {
+                nearest = item;
+                changed = to;
+                least = distance;
+            }
+        }
+        if (nearest == null) {
+            return false;
+        }
+        nearest.setItemStack(changed);
+        return true;
+    }
+
+    /** The items lying in a box. */
+    private static List<Ref<EntityStore>> lying(Store<EntityStore> store, Vector3d min, Vector3d max) {
+        List<Ref<EntityStore>> found = new ArrayList<>();
+        EntityModule entities = EntityModule.get();
+        if (entities != null) {
+            store.getResource(entities.getItemSpatialResourceType()).getSpatialStructure().collectBox(min, max, found);
+            found.removeIf(ref -> !ref.isValid());
+        }
+        return found;
     }
 }

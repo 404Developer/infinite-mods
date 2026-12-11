@@ -7,6 +7,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - [x] **Cables:** carry energy to batteries and machines, and hold a little themselves.
 - [x] **Battery screen and wrench:** set each side of a battery to take energy in or give it out.
+- [x] **Batteries keep their energy** when they're broken.
 - [ ] **Fuel generator:** burns furnace fuel to make energy.
 - [ ] **Powered furnace:** smelts like a furnace, faster, with energy.
 - [ ] **Pulverizer:** grinds ore into dust, for more metal from each ore.
@@ -29,6 +30,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [ ] Heat standard for burners, boilers and furnaces
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
+- [x] Screens for blocks, each drawn as the front of its block
 - [ ] More wrench actions (turn, pick up) and a goggles view of speed and stress
 - [ ] Server config for balance values
 

@@ -62,6 +62,7 @@ final class SelfTest {
     private final List<String> failures = new ArrayList<>();
     private final MachineTests machines;
     private final CableTests cables;
+    private final ScreenTests screens;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -82,6 +83,7 @@ final class SelfTest {
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
+        screens = new ScreenTests(this, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
@@ -180,7 +182,7 @@ final class SelfTest {
         steps.put(194, this::buildAlone);
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
-        int last = Math.max(machines.schedule(113), cables.schedule(11));
+        int last = Math.max(machines.schedule(113), Math.max(cables.schedule(11), screens.schedule(11)));
         steps.put(Math.max(201, last), this::finish);
     }
 

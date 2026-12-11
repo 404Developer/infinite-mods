@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockConfigSync;
@@ -16,6 +17,8 @@ import javax.annotation.Nonnull;
 
 /** Infinite Circuitry: electric power. */
 public final class CircuitryPlugin extends JavaPlugin {
+    private static final String BATTERY = "Circuitry_Battery";
+
     private ComponentType<ChunkStore, Battery> batteryType;
 
     public CircuitryPlugin(@Nonnull JavaPluginInit init) {
@@ -33,10 +36,10 @@ public final class CircuitryPlugin extends JavaPlugin {
     protected void start() {
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
+        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType, BATTERY, Battery::setEnergy) {});
         BlockTracker tracker = new BlockTracker(batteryType) {};
         getChunkStoreRegistry().registerSystem(tracker);
         Batteries batteries = new Batteries(batteryType, tracker);
         WorldTicks.register(batteries::tick);
-        WorldTicks.register(BatteryPage::tick);
     }
 }

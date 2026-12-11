@@ -1,7 +1,12 @@
 """Pictures for the mods' screens, in the same hard-edged pixel art and colours as their blocks.
 
-Each is drawn small, a pixel of it to every two of the screen's, and saved at twice the screen's
-size, as the game's own are: a file named X@2x.png is the picture that a screen calls X.png.
+A machine's screen looks like the front of the machine: one picture of it, whole, and on that the
+buttons and the parts that light up or move. Each is drawn small, a pixel of it to every two of the
+screen's, and saved at twice the screen's size, as the game's own are: a file named X@2x.png is the
+picture that a screen calls X.png.
+
+This has what the screens share. A part is drawn from its outline: a mask of where it is, which
+`relief` shades, lit along its upper left and dark along its lower right.
 """
 
 from __future__ import annotations
@@ -12,200 +17,162 @@ import numpy as np
 
 from . import pixel as px
 from .model import save_png
-from .pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL, TEAL
+from .pixel import Ramp
 
 SCALE = 4
 """How many pixels of the file each pixel drawn is, across."""
+
+Ink = tuple[Ramp, int]
+"""A colour: a tone of a ramp."""
 
 
 def save(img: np.ndarray, path: Path) -> None:
     save_png(np.repeat(np.repeat(img, SCALE, axis=0), SCALE, axis=1), path)
 
 
-def _clear(w: int, h: int) -> np.ndarray:
+# --- outlines --------------------------------------------------------------------------------
+
+
+def box(w: int, h: int, cut: int = 0, corners: str = "all") -> np.ndarray:
+    """A rectangle, its corners (all of them, or those at its "top" or "bottom") cut by a slant
+    `cut` pixels deep."""
+    xx, yy = px.grid(w, h)
+    side = np.minimum(xx, w - 1 - xx)
+    mask = np.ones((h, w), dtype=bool)
+    if corners in ("all", "top"):
+        mask &= side + yy >= cut
+    if corners in ("all", "bottom"):
+        mask &= side + (h - 1 - yy) >= cut
+    return mask
+
+
+def disc(d: int) -> np.ndarray:
+    xx, yy = px.grid(d, d)
+    c = (d - 1) / 2
+    return np.hypot(xx - c, yy - c) <= d / 2 - 0.15
+
+
+def picture(pattern: tuple[str, ...], mark: str = "#") -> np.ndarray:
+    """An outline drawn in text: wherever `mark` is."""
+    return np.array([[c == mark for c in row] for row in pattern])
+
+
+def shifted(mask: np.ndarray, dx: int, dy: int) -> np.ndarray:
+    """The mask moved right by dx and down by dy."""
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    out[max(0, dy) : h + min(0, dy), max(0, dx) : w + min(0, dx)] = mask[max(0, -dy) : h + min(0, -dy), max(0, -dx) : w + min(0, -dx)]
+    return out
+
+
+def shrunk(mask: np.ndarray) -> np.ndarray:
+    """The mask without the pixels along its edge."""
+    return mask & shifted(mask, 1, 0) & shifted(mask, -1, 0) & shifted(mask, 0, 1) & shifted(mask, 0, -1)
+
+
+def placed(mask: np.ndarray, w: int, h: int, x: int, y: int) -> np.ndarray:
+    """A mask as part of one that's w x h, its top left at (x, y)."""
+    out = np.zeros((h, w), dtype=bool)
+    out[y : y + mask.shape[0], x : x + mask.shape[1]] = mask
+    return out
+
+
+# --- painting --------------------------------------------------------------------------------
+
+
+def clear(w: int, h: int) -> np.ndarray:
     return np.zeros((h, w, 4))
 
 
-def _cut_corners(img: np.ndarray) -> np.ndarray:
-    for y in (0, -1):
-        for x in (0, -1):
-            img[y, x] = 0
+def ink(img: np.ndarray, mask: np.ndarray, colour: Ink) -> np.ndarray:
+    """Colours in everything under a mask as big as the picture."""
+    img[mask, :3] = colour[0](colour[1])
+    img[mask, 3] = 1
     return img
 
 
-def _plate(w: int, h: int, seed: int, base: int = 2, light: int = 4) -> np.ndarray:
-    """A sheet of graphite: a dark outline, lit along its top and left."""
+def paste(img: np.ndarray, part: np.ndarray, x: int, y: int) -> np.ndarray:
+    """Lays a part over a picture, its top left at (x, y); what falls outside is cut off."""
+    h, w = img.shape[:2]
+    ph, pw = part.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(w, x + pw), min(h, y + ph)
+    if x0 < x1 and y0 < y1:
+        over = part[y0 - y : y1 - y, x0 - x : x1 - x]
+        on = over[..., 3] > 0.5
+        img[y0:y1, x0:x1][on] = over[on]
+    return img
+
+
+def relief(
+    mask: np.ndarray,
+    ramp: Ramp,
+    tones,
+    light: int | None = None,
+    dark: int | None = None,
+    rim: Ink | None = None,
+) -> np.ndarray:
+    """A raised part with this outline: lit along its upper left and dark along its lower right,
+    inside a rim of one colour if it has one. The tones are its face's."""
+    img = clear(mask.shape[1], mask.shape[0])
+    face = mask
+    if rim is not None:
+        ink(img, mask, rim)
+        face = shrunk(mask)
+    t = np.broadcast_to(np.asarray(tones), mask.shape).copy()
+    if dark is not None:
+        t[face & ~(shifted(face, -1, 0) & shifted(face, 0, -1))] = dark
+    if light is not None:
+        t[face & ~(shifted(face, 1, 0) & shifted(face, 0, 1))] = light
+    img[face, :3] = ramp.map(t)[face]
+    img[face, 3] = 1
+    return img
+
+
+def well(w: int, h: int, ramp: Ramp, tones, deep: Ink, lip: Ink, cut: int = 0) -> np.ndarray:
+    """A recess: dark along its upper left, where its edge shades it, and lit along its lower right."""
+    mask = box(w, h, cut)
+    img = clear(w, h)
+    ink(img, mask, lip)
+    ink(img, mask & ~(shifted(mask, 1, 0) & shifted(mask, 0, 1)), deep)
+    face = shrunk(mask)
+    img[face, :3] = ramp.map(np.broadcast_to(np.asarray(tones), mask.shape))[face]
+    return img
+
+
+def tiled(w: int, h: int, seed: int, base: int, tw: int = 6, th: int = 3, p: float = 0.22, up: float = 0.5) -> np.ndarray:
+    """The tones of a face cut into tiles, some of them a tone off."""
     xx, yy = px.grid(w, h)
-    img = px.image(FRAME, base + px.tiles(xx, yy, seed, tw=4, th=2, p=0.14, up=0.6))
-    px.border(img, FRAME, 1, 1, w - 2, h - 2, top=light, left=min(light, base + 1), bottom=max(0, base - 1), right=max(0, base - 1))
-    px.border(img, FRAME, 0, 0, w - 1, h - 1, top=0)
-    return img
+    return base + px.tiles(xx, yy, seed, tw=tw, th=th, p=p, up=up)
 
 
-# --- the battery's ---------------------------------------------------------------------------
-
-SIDE = (48, 42)
-"""A button for one of a block's sides, and the well in it that shows what that side does."""
-SIDE_WELL = (4, 11, 43, 39)
-
-CELLS = 8
-CELL = (22, 15)
-"""A lit cell, and where the first is in the gauge and how far apart they stand."""
-CELL_AT = (8, 12)
-CELL_PITCH = 19
-GAUGE = (38, 172)
-
-
-def side_button(look: str = "") -> np.ndarray:
-    """One side of a block: a graphite plate with a dark well let into it. Pointed at, its rim
-    lights up teal; pressed, it sinks."""
-    w, h = SIDE
-    img = _plate(w, h, 61, base=1 if look == "Pressed" else 2, light=1 if look == "Pressed" else 4)
-    x0, y0, x1, y1 = SIDE_WELL
-    xx, yy = px.grid(x1 - x0 + 1, y1 - y0 + 1)
-    img[y0 : y1 + 1, x0 : x1 + 1, :3] = FRAME.map(np.where(px.tiles(xx, yy, 67, tw=6, th=2, p=0.18) < 0, 1, 0))
-    px.border(img, FRAME, x0, y0, x1, y1, top=0, left=0, bottom=3, right=3)
-    for x, y in ((2, 2), (w - 4, 2)):
-        px.screw(img, x, y, FRAME)
-        px.put(img, FRAME, 4, x + 1, y + 1)
-    if look == "Hovered":
-        px.border(img, DEEP_TEAL, 0, 0, w - 1, h - 1, top=4, left=4, bottom=3, right=3)
-        px.border(img, DEEP_TEAL, 1, 1, w - 2, h - 2, top=2, left=2, bottom=1, right=1)
-    return _cut_corners(img)
-
-
-# What a side does, as seen from outside the block: # is drawn, with light on its upper edges.
-_IMPORT = (
-    "....####....",
-    "....####....",
-    "....####....",
-    "..########..",
-    "...######...",
-    "....####....",
-    ".....##.....",
-    "............",
-    "##........##",
-    "##........##",
-    "############",
-    "############",
-)
-_EXPORT = (
-    ".....##.....",
-    "....####....",
-    "...######...",
-    "..########..",
-    "....####....",
-    "....####....",
-    "....####....",
-    "............",
-    "##........##",
-    "##........##",
-    "############",
-    "############",
-)
-_OFF = (
-    "............",
-    ".##......##.",
-    ".###....###.",
-    "..###..###..",
-    "...######...",
-    "....####....",
-    "....####....",
-    "...######...",
-    "..###..###..",
-    ".###....###.",
-    ".##......##.",
-    "............",
-)
-
-
-def _icon(pattern: tuple[str, ...], ramp: px.Ramp, tones: tuple[int, int, int]) -> np.ndarray:
-    """A picture from a pattern: lit where nothing is above it, dark where nothing is below."""
-    on = np.array([[c == "#" for c in row] for row in pattern])
-    above = np.vstack([np.zeros((1, on.shape[1]), dtype=bool), on[:-1]])
-    below = np.vstack([on[1:], np.zeros((1, on.shape[1]), dtype=bool)])
+def symbol(pattern: tuple[str, ...], ramp: Ramp, tones: tuple[int, int, int]) -> np.ndarray:
+    """A picture drawn in text: lit where nothing is above it, dark where nothing is below."""
+    on = picture(pattern)
     light, middle, dark = tones
-    img = _clear(on.shape[1], on.shape[0])
-    tone = np.where(~above, light, np.where(~below, dark, middle))
-    img[on, :3] = ramp.map(tone)[on]
+    t = np.where(~shifted(on, 0, 1), light, np.where(~shifted(on, 0, -1), dark, middle))
+    img = clear(on.shape[1], on.shape[0])
+    img[on, :3] = ramp.map(t)[on]
     img[on, 3] = 1
     return img
 
 
-def import_icon() -> np.ndarray:
-    return _icon(_IMPORT, TEAL, (3, 2, 1))
+def middle(outer: int, inner: int) -> int:
+    """Where something `inner` wide starts, in the middle of something `outer` wide."""
+    return (outer - inner) // 2
 
 
-def export_icon() -> np.ndarray:
-    return _icon(_EXPORT, AMBER, (4, 2, 1))
+LOOKS = ("", "Hovered", "Pressed")
+"""How a button looks: as it is, pointed at, and pressed."""
 
-
-def off_icon() -> np.ndarray:
-    return _icon(_OFF, PEARL, (2, 0, 0))
-
-
-def _cap(img: np.ndarray, x: int, y: int) -> None:
-    """One of the amber caps on a battery's corners."""
-    px.rect(img, AMBER, 2, x, y, x + 5, y + 5)
-    px.border(img, AMBER, x, y, x + 5, y + 5, top=4, left=3, bottom=1, right=1)
-    px.rect(img, FRAME, 0, x + 2, y + 2, x + 3, y + 3)
-
-
-def gauge() -> np.ndarray:
-    """A battery, opened up to show the slots its cells stand in: a graphite frame with amber caps
-    on its corners, round a deep teal panel."""
-    w, h = GAUGE
-    img = _plate(w, h, 71)
-    x0, y0 = CELL_AT
-    cw, ch = CELL
-    # The panel, and a lit edge round it.
-    top, bottom = y0 - 2, y0 + (CELLS - 1) * CELL_PITCH + ch + 1
-    xx, yy = px.grid(cw + 6, bottom - top + 1)
-    img[top : bottom + 1, x0 - 3 : x0 + cw + 3, :3] = DEEP_TEAL.map(2 + px.tiles(xx, yy, 73, tw=4, th=3, p=0.25, up=0.3))
-    px.border(img, DEEP_TEAL, x0 - 3, top, x0 + cw + 2, bottom, top=1, left=1, bottom=4, right=3)
-    px.border(img, FRAME, x0 - 4, top - 1, x0 + cw + 3, bottom + 1, top=0, left=0, bottom=3, right=3)
-    for k in range(CELLS):
-        y = y0 + k * CELL_PITCH
-        # A slot: dark glass, with a streak of light down it and its lower lip lit.
-        px.rect(img, DEEP_TEAL, 0, x0 - 1, y - 1, x0 + cw, y + ch)
-        px.border(img, FRAME, x0 - 1, y - 1, x0 + cw, y + ch, top=0, left=0)
-        px.rect(img, DEEP_TEAL, 3, x0 - 1, y + ch, x0 + cw, y + ch)
-        px.rect(img, DEEP_TEAL, 2, x0 + cw, y - 1, x0 + cw, y + ch - 1)
-        for i in range(ch - 4):
-            px.rect(img, DEEP_TEAL, 1, x0 + 5 - i // 3, y + 2 + i, x0 + 6 - i // 3, y + 2 + i)
-    for x in (2, w - 8):
-        for y in (2, h - 8):
-            _cap(img, x, y)
-    # The core of its crown.
-    px.rect(img, FRAME, 0, w // 2 - 5, 3, w // 2 + 4, 6)
-    px.rect(img, EMERALD, 2, w // 2 - 4, 4, w // 2 + 3, 5)
-    px.rect(img, EMERALD, 4, w // 2 - 1, 4, w // 2, 5)
-    px.rect(img, EMERALD, 1, w // 2 - 4, 5, w // 2 - 3, 5)
-    px.rect(img, EMERALD, 1, w // 2 + 2, 5, w // 2 + 3, 5)
-    return _cut_corners(img)
-
-
-def cell() -> np.ndarray:
-    """A lit cell: emerald, darker at its edges, with a pale hot core."""
-    w, h = CELL
-    xx, yy = px.grid(w, h)
-    dx, dy = np.abs(xx - (w - 1) / 2), np.abs(yy - (h - 1) / 2)
-    t = np.full((h, w), 2)
-    t = np.where((dx < 8) & (dy < 4) & (dx + dy < 10), 3, t)
-    t = np.where((dx < 5) & (dy < 2) & (dx + dy < 6), 4, t)
-    t[-2, :], t[:, -2] = np.minimum(t[-2, :], 1), np.minimum(t[:, -2], 1)
-    t[-1, :], t[:, -1] = 0, 0
-    t[0, :], t[:, 0] = 3, np.maximum(t[:, 0], 2)
-    t[2, 2:5], t[3, 2] = 4, 4
-    return px.image(EMERALD, t)
-
-
-def save_battery(folder: Path) -> None:
-    """The pictures on a battery's screen."""
-    save(gauge(), folder / "Gauge@2x.png")
-    save(cell(), folder / "Cell@2x.png")
-    for look in ("", "Hovered", "Pressed"):
-        save(side_button(look), folder / f"Side{look}@2x.png")
-    save(import_icon(), folder / "Import@2x.png")
-    save(export_icon(), folder / "Export@2x.png")
-    save(off_icon(), folder / "Off@2x.png")
+CROSS = (
+    "##.....##",
+    "###...###",
+    ".###.###.",
+    "..#####..",
+    "...###...",
+    "..#####..",
+    ".###.###.",
+    "###...###",
+    "##.....##",
+)
+"""What's on the button that closes a screen."""

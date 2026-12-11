@@ -1,5 +1,6 @@
 package com.hytaleinfinite.api.energy;
 
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
@@ -18,13 +19,16 @@ public final class Energy {
             plugin.getChunkStoreRegistry().registerComponent(EnergyCable.class, EnergyCable.ID, EnergyCable.CODEC)
         );
         EnergyLookup.registerProvider(EnergyNetworks::port);
+        ItemMetadataValidation.registerCodec(ItemEnergy.KEY);
         Inspector.register(Energy::inspect);
     }
 
     /** From the plugin's start. */
     public static void start(@Nonnull JavaPlugin plugin) {
         plugin.getChunkStoreRegistry().registerSystem(new CableSystem());
+        plugin.getEntityStoreRegistry().registerSystem(new KeepEnergy.PlacingSystem());
         WorldTicks.register(world -> EnergyNetworks.of(world).tick());
+        WorldTicks.register(KeepEnergy::tick);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {

@@ -23,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from infinite_art import anim, glyph, screen  # noqa: E402
+from infinite_art import anim, battery_screen, glyph, motor_screen  # noqa: E402
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
@@ -1918,6 +1918,8 @@ def build_kinetic():
     block(KINETIC, "Kinetic", "Millstone", "Kinetic_Millstone", millstone_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=ROTOR_POSES)
     block(KINETIC, "Kinetic", "Chute", "Kinetic_Chute", chute_model(), [((-14, 16, -14), (14, 32, 14)), ((-10, 0, -10), (10, 16, 10))], ramps)
 
+    motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
+
 
 # --- Circuitry ---------------------------------------------------------------------------------
 
@@ -2419,7 +2421,7 @@ def build_circuitry():
         }
 
     edit_item(CIRCUITRY, "Circuitry_Battery", battery_item)
-    screen.save_battery(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Battery")
+    battery_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Battery")
     build_cable()
 
 

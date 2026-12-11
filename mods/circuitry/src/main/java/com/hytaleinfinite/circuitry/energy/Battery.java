@@ -50,6 +50,11 @@ public final class Battery implements Component<ChunkStore>, EnergyStorage, Bloc
         energy = Math.min(energy, capacity);
     }
 
+    /** Sets how much energy it holds, none of which counts as having gone in or out. */
+    public void setEnergy(long amount) {
+        energy = Math.max(0, Math.min(amount, capacity));
+    }
+
     /** Once a tick. */
     void tick() {
         ticks++;

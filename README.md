@@ -35,10 +35,11 @@ All three are at 0.2. In them so far:
   into petals, faster the faster it turns. A chute drops items from the block above it into the
   block below: chests, furnaces, machines or more chutes. It takes only what the block at the
   bottom has a use for, so one chest of odds and ends can feed a machine.
-- **Battery** and **Cable** (Circuitry). A battery stores energy from any generator. Its screen
-  shows what it holds and how fast it fills, and sets each of its sides to import energy, export it
-  or do neither. Cables carry energy from generators to batteries and machines: lay them side by
-  side and they join up. They hold a little energy too, and glow green while there's any in them.
+- **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
+  when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
+  to import energy, export it or do neither. Cables carry energy from generators to batteries and
+  machines: lay them side by side and they join up. They hold a little energy too, and glow green
+  while there's any in them.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
 - **Infinite Wrench** (API). Right-click a side of a battery or dynamo, or the end of a cable joined

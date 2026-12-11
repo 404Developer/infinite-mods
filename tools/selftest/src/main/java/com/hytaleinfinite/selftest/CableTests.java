@@ -4,8 +4,11 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockBreakingDropType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
@@ -14,8 +17,12 @@ import com.hytaleinfinite.api.energy.EnergyCable;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.energy.ItemEnergy;
+import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -30,6 +37,8 @@ import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
 import org.bson.BsonDocument;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -58,6 +67,8 @@ final class CableTests {
     private static final int TWO_HIGH = 16;
     private static final int PLACED = 20;
     private static final int SIDES = 24;
+    /** Where the batteries to break stand, along X: past the ends of the rows. */
+    private static final int BROKEN = 18;
 
     private final SelfTest test;
     private final World world;
@@ -68,6 +79,7 @@ final class CableTests {
     private long walks;
     private long charge;
     private long held;
+    private ItemStack kept;
 
     CableTests(SelfTest test, World world, int ox, int oy, int oz) {
         this.test = test;
@@ -86,8 +98,12 @@ final class CableTests {
         test.step(from + 5, this::checkDefaultSides);
         test.step(from + 9, this::checkRules);
         test.step(from + 9, this::setToExport);
+        test.step(from + 9, this::breakBatteries);
         test.step(from + 10, () -> place(2, 0, LINE, "air"));
+        test.step(from + 12, this::checkDropped);
         test.step(from + 13, this::checkBroken);
+        test.step(from + 13, this::placeBack);
+        test.step(from + 16, this::checkPlacedBack);
         test.step(from + 14, this::mend);
         test.step(from + 17, this::checkMended);
         test.step(from + 18, () -> place(4, 0, LINE, "air"));
@@ -113,7 +129,9 @@ final class CableTests {
 
     /** Takes away everything the last run left: the world is kept. */
     private void clear() {
-        for (int x = ox - 2; x <= ox + 14; x++) {
+        dropped(LINE);
+        dropped(DYNAMO);
+        for (int x = ox - 2; x <= ox + BROKEN + 2; x++) {
             for (int y = oy - 2; y <= oy + 4; y++) {
                 for (int z = oz - 2; z <= oz + SIDES + 2; z++) {
                     Blocks.place(world, x, y, z, "air", Direction.UP);
@@ -178,6 +196,10 @@ final class CableTests {
         place(4, 0, SIDES, BATTERY);
         place(3, 1, SIDES, MACHINE);
         test.place(ox + 8, oy, oz + SIDES, BATTERY, Direction.EAST);
+
+        // Two batteries to break, one of which will hold energy.
+        place(BROKEN, 0, LINE, BATTERY);
+        place(BROKEN, 0, DYNAMO, BATTERY);
         test.log("built the cables");
     }
 
@@ -380,8 +402,8 @@ final class CableTests {
 
     private void checkDefaultSides() {
         Map<String, Direction> seen = BatteryPage.sides(Direction.NORTH);
-        test.expect(seen.get("Front") == Direction.SOUTH && seen.get("Back") == Direction.NORTH
-                && seen.get("Right") == Direction.EAST && seen.get("Left") == Direction.WEST,
+        test.expect(seen.get("FrontSide") == Direction.SOUTH && seen.get("BackSide") == Direction.NORTH
+                && seen.get("RightSide") == Direction.EAST && seen.get("LeftSide") == Direction.WEST,
             "a battery's screen names its sides as someone looking north at it sees them " + seen);
         boolean all = true;
         for (Direction side : Direction.ALL) {
@@ -486,6 +508,90 @@ final class CableTests {
         test.expect(arm.face() == Direction.UP && near(arm.x(), 0.4) && arm.y() > 0.1 && arm.y() < 0.2, "on a cable, at the arm they see " + arm);
         BlockHit miss = hit(2, SIDES, new Vector3d(0, 0, 3), new Vector3d(0, 0, 1));
         test.expect(miss.face() == Direction.NORTH, "and looking past one, at the side toward them " + miss);
+    }
+
+    // --- breaking batteries ---------------------------------------------------------------------
+
+    private void breakBatteries() {
+        EnergyStorage battery = EnergyLookup.find(world, ox + BROKEN, oy, oz + LINE, null);
+        for (int i = 0; i < 45; i++) {
+            battery.insert(1000, false);
+        }
+        breakBattery(LINE);
+        breakBattery(DYNAMO);
+        test.expect(Batteries.at(world, ox + BROKEN, oy, oz + LINE) == null && Batteries.at(world, ox + BROKEN, oy, oz + DYNAMO) == null,
+            "two batteries are broken, one with 45,000 E in it");
+    }
+
+    /** Breaks a battery as the game does one whose support is gone. */
+    private void breakBattery(int z) {
+        Vector3i at = new Vector3i(ox + BROKEN, oy, oz + z);
+        BlockType type = Blocks.type(world, at.x, at.y, at.z);
+        BlockBreakingDropType drops = type.getGathering().getBreaking();
+        BlockHarvestUtils.naturallyRemoveBlock(
+            at, type, 0, drops.getQuantity(), drops.getItemId(), drops.getDropListId(), 0,
+            Blocks.sectionRef(world, at.x, at.y, at.z), world.getEntityStore().getStore(), world.getChunkStore().getStore());
+    }
+
+    /** Picks up what lies round a battery that was broken. */
+    private List<ItemStack> dropped(int z) {
+        List<ItemStack> found = new ArrayList<>();
+        DroppedItems.collect(world, new Vector3d(ox + BROKEN - 2, oy - 30, oz + z - 1), new Vector3d(ox + BROKEN + 3, oy + 4, oz + z + 2), new ItemPort() {
+            @Override
+            public int insert(@Nonnull ItemStack stack, boolean simulate) {
+                found.add(stack);
+                return stack.getQuantity();
+            }
+
+            @Override
+            public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+                return null;
+            }
+        });
+        return found;
+    }
+
+    private void checkDropped() {
+        List<ItemStack> empty = dropped(DYNAMO);
+        test.expect(empty.equals(List.of(new ItemStack(BATTERY))), "an empty battery drops as a new one " + empty);
+        List<ItemStack> charged = dropped(LINE);
+        boolean one = charged.size() == 1 && charged.getFirst().getItemId().equals(BATTERY) && charged.getFirst().getQuantity() == 1;
+        if (!test.expect(one && ItemEnergy.get(charged.getFirst()) == 45_000, "a battery with energy drops as one that holds it " + charged)) {
+            return;
+        }
+        kept = charged.getFirst();
+        ItemMetadataValidation.requireValid(kept.getMetadata());
+        test.expect(kept.equals(ItemStack.CODEC.decode(ItemStack.CODEC.encode(kept))), "which is saved with it " + kept.getMetadata().toJson());
+        ItemStack fuller = ItemEnergy.with(new ItemStack(BATTERY), 46_000, 100_000);
+        test.expect(kept.isStackableWith(ItemEnergy.with(new ItemStack(BATTERY), 45_000, 100_000)) && !kept.isStackableWith(fuller) && !kept.isStackableWith(new ItemStack(BATTERY)),
+            "it stacks with those that hold the same, and no others");
+        String tooltip = kept.getDisplayDescription().getMessageId();
+        test.expect("circuitry.items.Circuitry_Battery.name".equals(kept.getDisplayName().getMessageId()) && "infinite.energy.held".equals(tooltip)
+                && I18nModule.get().getMessage(I18nModule.DEFAULT_LANGUAGE, tooltip) != null,
+            "its tooltip calls it a battery, and says what it holds (" + kept.getDisplayName().getMessageId() + " and " + tooltip + ")");
+    }
+
+    /** Both batteries are placed again from the one that holds energy; but a player isn't let place the second. */
+    private void placeBack() {
+        PlaceBlockEvent event = placing(LINE);
+        KeepEnergy.place(world, event);
+        PlaceBlockEvent refused = placing(DYNAMO);
+        KeepEnergy.place(world, refused);
+        refused.setCancelled(true);
+        place(BROKEN, 0, LINE, BATTERY);
+        place(BROKEN, 0, DYNAMO, BATTERY);
+        KeepEnergy.place(world, placing(LINE)); // where there's a battery already
+    }
+
+    private PlaceBlockEvent placing(int z) {
+        return new PlaceBlockEvent(null, kept, new Vector3i(ox + BROKEN, oy, oz + z), RotationTuple.NONE);
+    }
+
+    private void checkPlacedBack() {
+        test.expect(stored(BROKEN, 0, LINE) == 45_000, "placed again, it has its energy back, once (" + stored(BROKEN, 0, LINE) + ")");
+        expectState(BROKEN, 0, LINE, "Charge_4", "and shows it");
+        test.expect(Batteries.at(world, ox + BROKEN, oy, oz + LINE).inPerTick() == 0, "but doesn't say that's going in");
+        test.expect(stored(BROKEN, 0, DYNAMO) == 0, "and one that wasn't to be placed has none (" + stored(BROKEN, 0, DYNAMO) + ")");
     }
 
     // --- going on ------------------------------------------------------------------------------
