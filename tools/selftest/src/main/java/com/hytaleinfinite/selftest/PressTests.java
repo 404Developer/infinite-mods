@@ -96,6 +96,7 @@ final class PressTests {
     private final int[] turned;
     private final int[] used;
     private final int[] bare;
+    private final int[] piled;
 
     private long sends;
 
@@ -114,6 +115,7 @@ final class PressTests {
         turned = at(9, 5);
         used = at(13, 5);
         bare = at(16, 5);
+        piled = at(16, 1);
     }
 
     private int[] at(int dx, int dz) {
@@ -180,6 +182,7 @@ final class PressTests {
         test.place(turned[0], oy + 2, turned[1] + 1, "Kinetic_Shaft", Direction.SOUTH);
         test.place(turned[0], oy + 2, turned[1] + 2, MOTOR, Direction.NORTH);
         place(used[0], oy, used[1], DEPOT);
+        place(piled[0], oy, piled[1], DEPOT);
         test.log("built the presses");
     }
 
@@ -342,6 +345,10 @@ final class PressTests {
             }
             test.expect(made == 4 && depot.held() != null && depot.held().getQuantity() == 1, "there's room on a depot for four kinds of things made on it (" + made + ")");
         }
+        insert(piled, IRON, 8);
+        for (int i = 0; i < 2; i++) {
+            Depots.at(world, piled[0], oy, piled[1]).make(1, List.of(new ItemStack(IRON_PLATE, 1)), false);
+        }
         DroppedItems.drop(world, floor[0] + 0.5, oy + 1.2, floor[1] + 0.5, new ItemStack(COPPER, 3));
         DroppedItems.drop(world, floor[0] + 0.2, oy + 1.2, floor[1] + 0.5, new ItemStack(STICK, 1));
         DroppedItems.drop(world, bare[0] + 0.5, oy + 1.1, bare[1] + 0.5, new ItemStack(WHEAT, 4));
@@ -371,6 +378,10 @@ final class PressTests {
         test.expect(Depots.shown(world, used[0], oy, used[1]).stream().filter(s -> is(s, IRON)).count() == 3,
             "where a depot with nothing over it shows twenty in a pile of three");
         checkStill(used, 3);
+        checkPile(piled, 2, "two things made on a depot are both there to be seen");
+        for (int i = 0; i < 2; i++) {
+            Depots.at(world, piled[0], oy, piled[1]).make(1, List.of(new ItemStack(IRON_PLATE, 1)), false);
+        }
 
         test.expect(networks.stroke(tight[0], oy + 1, tight[1]) < 0 && lines(tight[0], oy + 1, tight[1]).contains("Blocked: the block under it has to be clear"),
             "a press right on top of a depot doesn't strike, and the probe says why " + lines(tight[0], oy + 1, tight[1]));
@@ -381,7 +392,34 @@ final class PressTests {
         test.expect(lines(timed[0], oy + 2, timed[1]).stream().anyMatch(s -> s.startsWith("Pressing: 3 ")), "the probe says what one's pressing " + lines(timed[0], oy + 2, timed[1]));
     }
 
+    /** Expects so many plates to be seen on a depot: one where it was made, the rest in a pile to the south. */
+    private void checkPile(int[] rig, int count, String what) {
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        int made = 0;
+        List<Double> heights = new ArrayList<>();
+        List<Float> turns = new ArrayList<>();
+        for (Ref<EntityStore> ref : stills(rig)) {
+            ItemStack stack = store.getComponent(ref, ItemComponent.getComponentType()).getItemStack();
+            TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
+            Vector3d at = transform.getPosition();
+            if (!is(stack, IRON_PLATE)) {
+                test.fail(stack + " among the plates");
+            } else if (Math.abs(at.z - rig[1] - 0.5) < 0.1) {
+                made++;
+            } else if (Math.abs(at.z - rig[1] - 0.5 - 10 / 32.0) < 0.05 && Math.abs(at.x - rig[0] - 0.5) < 0.05) {
+                heights.add(at.y);
+                turns.add(transform.getRotation().y());
+            }
+        }
+        test.expect(made == 1 && heights.size() == count - 1 && heights.stream().distinct().count() == count - 1 && turns.stream().distinct().count() == count - 1,
+            what + " (" + made + ", " + heights + ", " + turns + ")");
+    }
+
     private void checkPressed() {
+        checkPile(piled, 4, "four of them too, the three that are done with staggered in a pile");
+        for (int i = 0; i < 3; i++) {
+            Depots.at(world, piled[0], oy, piled[1]).make(1, List.of(new ItemStack(IRON_PLATE, 1)), false);
+        }
         float stroke = KineticNetworks.of(world).stroke(timed[0], oy + 2, timed[1]);
         test.expect(stroke > 0.5 && total(contents(timed), IRON) == 2 && total(contents(timed), IRON_PLATE) == 1,
             "halfway through its stroke, the press has made a plate (" + stroke + ") " + contents(timed));
@@ -390,6 +428,7 @@ final class PressTests {
     }
 
     private void checkAgain() {
+        checkPile(piled, 4, "but no more than that");
         test.expect(is(middle(timed), IRON), "as its next stroke begins, the next bar's there (" + middle(timed) + ")");
         test.expect(Depots.shown(world, timed[0], oy, timed[1]).stream().anyMatch(s -> is(s, IRON_PLATE)), "and the plate has been put aside");
     }
@@ -450,8 +489,8 @@ final class PressTests {
         });
         test.later(12, () -> {
             Map<Double, String> seen = player.stills(x + 0.5, z + 0.5);
-            test.expect(seen.size() == 2 && seen.values().stream().allMatch(IRON::equals) && seen.keySet().stream().allMatch(h -> h > y + 0.78 && h < y + 0.95),
-                "where they see them lie " + seen);
+            test.expect(seen.size() == 3 && seen.values().stream().allMatch(IRON::equals) && seen.keySet().stream().allMatch(h -> h > y + 0.78 && h < y + 1.05),
+                "where they see three of them lie " + seen);
             hand.setItemStackForSlot((short) 0, new ItemStack(STICK, 3));
             test.expect(use(player, new Vector3i(x, y, z), DepotInteraction::use) && carried(hand, storage, IRON) == 5 && carried(hand, storage, STICK) == 0,
                 "used with something else, it's put there and they have the bars back (" + carried(hand, storage, IRON) + ")");
@@ -584,7 +623,7 @@ final class PressTests {
             }
             Vector3d at = transform.getPosition();
             boolean told = store.getComponent(ref, NetworkId.getComponentType()) != null;
-            right &= told && Math.abs(at.x - rig[0] - 0.5) < 0.01 && Math.abs(at.z - rig[1] - 0.5) < 0.01 && at.y > oy + 0.78 && at.y < oy + 0.95;
+            right &= told && Math.abs(at.x - rig[0] - 0.5) < 0.05 && Math.abs(at.z - rig[1] - 0.5) < 0.01 && at.y > oy + 0.78 && at.y < oy + 1.05;
             where.add(String.format("%.2f %.2f %.2f%s", at.x - rig[0], at.y - oy, at.z - rig[1], told ? "" : " untold"));
         }
         test.expect(right, "what's shown on a depot lies on its top, where players see it " + where);

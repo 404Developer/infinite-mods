@@ -31,16 +31,11 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     static final double TOP = 25 / 32.0;
 
     /** How far from the middle of its top the things made on it are put aside, in blocks. */
-    private static final double ASIDE = 9.5 / 32.0;
+    private static final double ASIDE = 10 / 32.0;
     /** How big those are, against what's in the middle. */
     private static final float ASIDE_SCALE = 0.75f;
     /** Which way from the middle each of them goes. */
     private static final Direction[] ASIDE_WAYS = {Direction.SOUTH, Direction.EAST, Direction.NORTH, Direction.WEST};
-    /** The most things shown of one stack, in a pile. */
-    private static final int PILE = 4;
-    /** How thick each thing in a pile is taken to be, in blocks, and how far round it's turned from the one under it. */
-    private static final double LAYER = 0.05;
-    private static final float TWIST = 0.7f;
     /** How many ticks a machine's word that it has something to do with what's here holds for. */
     private static final int CLAIM_TICKS = 3;
 
@@ -159,7 +154,7 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
      */
     @Nonnull
     ItemDisplays.Shown[] look(int x, int y, int z, boolean flat) {
-        ItemDisplays.Shown[] look = new ItemDisplays.Shown[PILE * (1 + MADE_SLOTS)];
+        ItemDisplays.Shown[] look = new ItemDisplays.Shown[ItemDisplays.PILE * (1 + MADE_SLOTS)];
         Vector3d middle = new Vector3d(x + 0.5, y + TOP, z + 0.5);
         ItemStack there = justMade != null ? justMade : held();
         if (!ItemStack.isEmpty(there)) {
@@ -180,18 +175,16 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
             }
             Direction way = ASIDE_WAYS[slot % ASIDE_WAYS.length];
             Vector3d aside = new Vector3d(way.dx, 0, way.dz).mul(ASIDE).add(middle);
-            pile(look, PILE * (1 + slot), stack, quantity, aside, ASIDE_SCALE);
+            pile(look, 1 + slot, stack, quantity, aside, ASIDE_SCALE);
         }
         return look;
     }
 
-    /** Lays out a pile of a thing: one, and one more each time there are four times as many. */
-    private static void pile(ItemDisplays.Shown[] look, int from, ItemStack thing, int quantity, Vector3d at, float scale) {
-        int size = 0;
-        for (int enough = 1; size < PILE && quantity >= enough; enough *= 4) {
-            Vector3d place = new Vector3d(at).add(0, size * LAYER * scale, 0);
-            look[from + size] = new ItemDisplays.Shown(thing, place, size * TWIST, scale);
-            size++;
+    /** Lays out a pile of a thing: the one in the middle is the first of them. */
+    private static void pile(ItemDisplays.Shown[] look, int pile, ItemStack thing, int quantity, Vector3d at, float scale) {
+        List<ItemDisplays.Shown> things = ItemDisplays.pile(thing, quantity, at, 0, scale);
+        for (int i = 0; i < things.size(); i++) {
+            look[pile * ItemDisplays.PILE + i] = things.get(i);
         }
     }
 

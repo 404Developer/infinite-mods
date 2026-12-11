@@ -6,7 +6,9 @@ import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.asset.type.model.BlockyModelBoundsParser;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
@@ -30,6 +32,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -59,11 +62,61 @@ public final class ItemDisplays {
         }
     }
 
+    /** The most of a stack that are shown, in a pile (see {@link #pile}). */
+    public static final int PILE = 3;
+    /** How each thing in a pile lies: how far round it's turned, in radians, and how far to one side, in blocks. */
+    private static final float[] PILE_TURNS = {0, 0.3f, -0.25f};
+    private static final double[] PILE_SHIFTS = {0, 0.035, -0.035};
+    /** How big an item lying in the world is, against its model as a block would show it. */
+    private static final double DRAWN = 0.53;
+    /** The least and the most that a thing in a pile is lifted over the one under it, in blocks. */
+    private static final double LEAST_LIFT = 0.04;
+    private static final double MOST_LIFT = 0.2;
+    /** How tall items' models are, in blocks, by name. */
+    private static final Map<String, Double> HEIGHTS = new ConcurrentHashMap<>();
+
     /** An item being shown, and the entity that shows it. */
     private record Display(Shown shown, Ref<EntityStore> entity) {}
 
     /** What each block is showing, in its places, by where the block is, packed (see {@link BlockPos}). */
     private final Map<World, Long2ObjectOpenHashMap<List<Display>>> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * A stack as a pile of things to show: as many as there are, up to {@link #PILE}, each turned a
+     * little from the one under it and put a little to one side, so that they can be told apart.
+     *
+     * @param quantity how many there are
+     * @param at where the pile stands: the middle of its underside
+     * @param yaw how far round it's turned, in radians
+     * @param scale how big each thing is, against one that's been dropped
+     */
+    @Nonnull
+    public static List<Shown> pile(@Nonnull ItemStack item, int quantity, @Nonnull Vector3d at, float yaw, float scale) {
+        List<Shown> pile = new ArrayList<>();
+        double lift = lift(item) * scale;
+        for (int i = 0; i < Math.min(quantity, PILE); i++) {
+            double shift = PILE_SHIFTS[i] * scale;
+            Vector3d place = new Vector3d(at).add(Math.cos(yaw) * shift, i * lift, -Math.sin(yaw) * shift);
+            pile.add(new Shown(item, place, yaw + PILE_TURNS[i], scale));
+        }
+        return pile;
+    }
+
+    /** How far one of these is lifted over another, for it to lie on it. */
+    private static double lift(ItemStack item) {
+        String model = item.getItem().getModel();
+        double height = model == null ? 1 : HEIGHTS.computeIfAbsent(model, ItemDisplays::height);
+        return Math.clamp(height * DRAWN, LEAST_LIFT, MOST_LIFT);
+    }
+
+    private static double height(String model) {
+        try {
+            Box box = BlockyModelBoundsParser.computeBounds(model);
+            return box == null ? 0 : box.max.y;
+        } catch (RuntimeException e) {
+            return 0; // The game can't read the model: it's a thin thing, for all we know.
+        }
+    }
 
     /**
      * Shows these items at a block, in place of those shown there before.
