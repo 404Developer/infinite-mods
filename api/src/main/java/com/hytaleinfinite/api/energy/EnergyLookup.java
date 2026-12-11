@@ -52,7 +52,22 @@ public final class EnergyLookup {
     public static EnergyStorage find(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
         EnergyStorage storage = findWhole(world, x, y, z, side);
         SideMode mode = storage == null || side == null ? null : BlockSides.energy(world, x, y, z, side);
-        return mode == null ? storage : mode == SideMode.OFF ? null : new OneWay(storage, mode == SideMode.IMPORT);
+        if (mode == null || mode == SideMode.BOTH) {
+            return storage;
+        }
+        return mode == SideMode.OFF ? null : new OneWay(storage, mode == SideMode.IMPORT);
+    }
+
+    /**
+     * Whether a block shares its energy through a side: players have set it to let energy both in
+     * and out there, and it can do both.
+     */
+    static boolean shares(@Nonnull World world, int x, int y, int z, @Nonnull Direction side) {
+        if (BlockSides.energy(world, x, y, z, side) != SideMode.BOTH) {
+            return false;
+        }
+        EnergyStorage storage = findWhole(world, x, y, z, side);
+        return storage != null && storage.canInsert() && storage.canExtract();
     }
 
     /** The block's storage, whatever its sides are set to. */
@@ -112,7 +127,9 @@ public final class EnergyLookup {
     /**
      * Offers up to {@code amount} from the block that has its place at x, y, z to the blocks that
      * touch it, splitting it evenly, and returns how much they took. If players can set the block's
-     * sides (see {@link BlockSides}), only to those on sides that export.
+     * sides (see {@link BlockSides}), only to those on sides that let energy out. Through one that
+     * lets it both in and out, a block that does so too is given no more than leaves the two as full
+     * as each other; and cables nothing, as they take what their network needs themselves.
      */
     public static long pushToNeighbours(@Nonnull World world, int x, int y, int z, long amount) {
         if (amount <= 0) {
@@ -123,19 +140,20 @@ public final class EnergyLookup {
         List<EnergyStorage> targets = new ArrayList<>(Direction.ALL.length);
         for (Direction d : Direction.ALL) {
             SideMode mode = BlockSides.energy(world, x, y, z, d);
-            if (mode != null && mode != SideMode.EXPORT) {
+            if (mode != null && !mode.out()) {
                 continue;
             }
+            EnergyStorage shared = shares(world, x, y, z, d) ? find(world, x, y, z, d) : null;
             for (long space : spaces) {
                 int nx = BlockPos.x(space) + d.dx;
                 int ny = BlockPos.y(space) + d.dy;
                 int nz = BlockPos.z(space) + d.dz;
-                if (done.contains(BlockPos.pack(nx, ny, nz))) {
+                if (done.contains(BlockPos.pack(nx, ny, nz)) || shared != null && EnergyCable.of(Blocks.type(world, nx, ny, nz)) != null) {
                     continue;
                 }
                 EnergyStorage target = find(world, nx, ny, nz, d.opposite());
                 if (target != null && target.canInsert() && done.add(Blocks.base(world, nx, ny, nz))) {
-                    targets.add(target);
+                    targets.add(shared != null && target.canExtract() ? new Evened(target, shared) : target);
                 }
             }
         }
@@ -210,6 +228,30 @@ public final class EnergyLookup {
         @Override
         public boolean canExtract() {
             return !in && storage.canExtract();
+        }
+    }
+
+    /** A block's storage, as the block beside it finds it that shares energy with it: it takes none once it's as full as that. */
+    private record Evened(EnergyStorage storage, EnergyStorage from) implements EnergyStorage {
+        @Override
+        public long insert(long amount, boolean simulate) {
+            long most = Math.min(amount, SharedEnergy.spare(from, storage));
+            return most <= 0 ? 0 : storage.insert(most, simulate);
+        }
+
+        @Override
+        public long extract(long amount, boolean simulate) {
+            return storage.extract(amount, simulate);
+        }
+
+        @Override
+        public long getAmount() {
+            return storage.getAmount();
+        }
+
+        @Override
+        public long getCapacity() {
+            return storage.getCapacity();
         }
     }
 

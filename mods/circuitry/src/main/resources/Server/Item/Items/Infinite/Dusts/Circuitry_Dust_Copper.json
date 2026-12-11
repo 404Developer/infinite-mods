@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Dust_Copper.name",
+    "Description": "circuitry.items.Circuitry_Dust.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Dust_Copper.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Dust.blockymodel",
+  "Texture": "Items/Infinite/Dust_Copper.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Blocks_Gravel",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

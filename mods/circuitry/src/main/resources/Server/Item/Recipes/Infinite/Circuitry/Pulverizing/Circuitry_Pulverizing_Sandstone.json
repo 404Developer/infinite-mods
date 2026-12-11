@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Sandstone",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

@@ -55,7 +55,7 @@ $C = "../../Common.ui";
   }
 };
 
-// What a side does: one of the three of these on its button shows.
+// What a side does: one of the four of these on its button shows.
 @Mode = Group {
   @Icon = "";
   @Color = #8e9298;
@@ -106,6 +106,12 @@ $C = "../../Common.ui";
     @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Export.png");
     @Color = #ffb02e;
     @Text = %circuitry.customUI.sides.export;
+  }
+
+  @Mode #Both {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Both.png");
+    @Color = #8aeea8;
+    @Text = %circuitry.customUI.sides.both;
   }
 
   @Mode #Off {

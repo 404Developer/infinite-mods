@@ -288,10 +288,14 @@ EnergyLookup.registerProvider((world, x, y, z, side) -> myStorageAt(world, x, y,
 Generators push what they make and machines accept it. Batteries do both, each side as players set
 it.
 
+Two blocks that touch and share their energy, through sides set to let it both in and out, even out
+what they hold: `pushToNeighbours` gives the emptier no more than that.
+
 ### Sides
 
 New in 0.3. A block can let players set what each of its sides does with energy: take it in
-(import), give it out (export), or neither (off). List what they do to begin with:
+(import), give it out (export), both, or neither (off). List what they do to begin with, each
+`Import`, `Export`, `Both` or `Off`:
 
 ```json
 "BlockEntity": {
@@ -311,7 +315,8 @@ that has no `InfiniteSides` lets energy through every side.
 
 It needs no code: `find` and `pushToNeighbours` keep every block to its sides. Players set one with
 the Infinite Wrench, on that side of the block or on the end of a cable joined to it. Each use goes
-on to the next thing the block can do there, so a generator's side is only ever export or off.
+on to the next thing the block can do there, so a generator's side is only ever export or off. One
+that's set to both shares its energy by the cables there (see Cables).
 
 To set them from a screen of your own, on the world's thread:
 
@@ -346,8 +351,14 @@ the other blocks its network touches: first to those that only use it (`canExtra
 then what they leave to those that store it. What none of them has room for stays in the cables, a
 little in each, and goes on as soon as there's room. None is lost.
 
-A block that both gives energy to a network and takes it from there gives only to those that use
-it. Otherwise two such batteries would pass the same energy to each other for ever.
+Blocks that store energy can share it: those that cables join on a side players have set to let it
+both in and out (see Sides). All of a network's act as one store. Each tick the network takes what
+the other blocks need out of them, and evens out what they hold, so that they fill up and run down
+together. What generators make goes into them last, after the blocks that use it and any store
+that's only filled there. Cables of different kinds don't share.
+
+A block that gives energy to a network and takes it from there in some other way gives only to
+those that use it. Otherwise two such batteries would pass the same energy to each other for ever.
 
 To make a block a cable, give it the `InfiniteCable` component:
 
@@ -368,12 +379,13 @@ north, south, west, east: `Sides_None`, `Sides_D`, `Sides_NS`, `Sides_UWE` and s
 light up while there's energy in its network, add `Live_D`, `Live_NS` and the rest. A cable without
 these states works too, and always looks the same.
 
-It can have a sign on each end too, where the block it joins only takes energy in there (import) or
-only gives it out (export). For that, add `Flow_D`, `Flow_NS` and so on, which are shown in place of
-the `Sides_` states while there's any sign, and `LiveFlow_D` and the rest in place of the `Live_`
-ones. Their models have both signs on every end, hidden, and they share one animation. The mod
-holds it still at the frame that shows the right ones: what `EnergyCable.frame` gives for the sum
-of `EnergyCable.sign` for each end. `tools/art/build.py` makes Circuitry's.
+It can have a sign on each end too, where the block it joins only takes energy in there (import),
+only gives it out (export), or has been set to do both. For that, add `Flow_D`, `Flow_NS` and so on,
+which are shown in place of the `Sides_` states while there's any sign, and `LiveFlow_D` and the
+rest in place of the `Live_` ones. Their models have all three signs on every end, hidden, and they
+share one animation. The mod holds it still at the frame that shows the right ones: what
+`EnergyCable.frame` gives for the sum of `EnergyCable.sign` for each end. `tools/art/build.py` makes
+Circuitry's.
 
 The mod shows what a cable joins a tick after it's placed. To show it at once, so that players
 never see it unjoined:

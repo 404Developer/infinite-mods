@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Flower_Tall_Pink",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Plant_Petals_Pink",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Plant_Petals_Pink",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

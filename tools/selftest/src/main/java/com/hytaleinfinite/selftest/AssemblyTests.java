@@ -462,7 +462,7 @@ final class AssemblyTests {
         });
         test.later(130, player::forgetParticles);
         test.later(175, () -> {
-            test.expect(!outlines(player).isEmpty(), "and shows them, for a while " + outlines(player));
+            test.expect(!outlines(player).isEmpty() && !outlinesLeft(player).isEmpty(), "and shows them, for a while " + outlines(player));
             hotbar.getInventory().setItemStackForSlot((short) 0, new ItemStack(COIL, 3));
             use(player, new Vector3i(x, y, z));
             test.expect(Blocks.withoutState(Blocks.type(world, x, y + 1, z)).getId().equals(COIL), "used with a coil in hand, it's put in " + player.messages());
@@ -471,6 +471,7 @@ final class AssemblyTests {
         });
         test.later(180, () -> {
             test.expect(Blocks.state(world, x, y, z).equals(Assembly.UNFOLD), "and the furnace unfolds (" + Blocks.state(world, x, y, z) + ")");
+            test.expect(outlinesLeft(player).isEmpty(), "with no outline over it " + outlinesLeft(player));
             player.forgetParticles();
             use(player, new Vector3i(x, y + 1, z));
             test.expect(!player.hasPage() && Blocks.isClear(Blocks.type(world, x, y + 2, z)), "used as it does, it does nothing");
@@ -495,6 +496,11 @@ final class AssemblyTests {
     /** What outlines a player has seen, and where. */
     private static Set<String> outlines(PretendPlayer player) {
         return player.particles().stream().filter(p -> p.contains("_Outline_")).collect(Collectors.toSet());
+    }
+
+    /** Those of them that they may still see. */
+    private static Set<String> outlinesLeft(PretendPlayer player) {
+        return player.particlesLeft().stream().filter(p -> p.contains("_Outline_")).collect(Collectors.toSet());
     }
 
     /** Has them use a block, as with the key for that. */

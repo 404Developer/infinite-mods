@@ -6,6 +6,8 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.protocol.Position;
+import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -17,6 +19,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +37,7 @@ import org.joml.Vector3i;
  * Shows each player, with a glowing outline, where the parts go that the machines near them still
  * need (see {@link Assembly}). For a while after they've placed a machine, or used it, all it
  * needs; and while they have a part in hand, wherever that one's needed. An outline's red where
- * something's in the way.
+ * something's in the way, and goes at once when a part's there.
  */
 final class AssemblyOutlines {
     /** The particle system that shows where something's in the way of a part. */
@@ -39,10 +45,8 @@ final class AssemblyOutlines {
 
     /** How long a player sees all that a machine needs, after they've used it, in ticks. */
     private static final int WATCH = 450;
-    /** How often outlines are drawn, in ticks: a little less than the particles last. */
+    /** How often an outline is drawn, in ticks: a little less than the particles last. */
     private static final int EVERY = 36;
-    /** How soon they may be drawn again for a player who's just placed or used something. */
-    private static final int AT_ONCE = 10;
     /** How near a machine a player has to be. */
     private static final double NEAR = 16;
     /** How long a block that's placed may take to turn up, in ticks. */
@@ -64,9 +68,17 @@ final class AssemblyOutlines {
         /** The machine they see all that's needed of, and until when. */
         private long machine;
         private long until = Long.MIN_VALUE;
-        /** When they were last shown anything. */
-        private long shown = Long.MIN_VALUE / 2;
+        /** The outlines they see, by where each is. */
+        private final Long2ObjectMap<Outline> outlines = new Long2ObjectOpenHashMap<>();
     }
+
+    /**
+     * An outline that a player sees.
+     *
+     * @param particles the particle system it is
+     * @param drawn when it was last drawn
+     */
+    private record Outline(String particles, long drawn) {}
 
     /** A block that a player's placing. */
     private record Placing(PlayerRef player, PlaceBlockEvent event, long tick) {}
@@ -76,9 +88,6 @@ final class AssemblyOutlines {
         Watch watch = watches.computeIfAbsent(player, p -> new Watch());
         watch.machine = machine;
         watch.until = tick + WATCH;
-        if (tick - watch.shown >= AT_ONCE) {
-            watch.shown = Long.MIN_VALUE / 2;
-        }
     }
 
     void tick(long now) {
@@ -88,13 +97,20 @@ final class AssemblyOutlines {
             placed(placing);
         }
         List<Long> unbuilt = assemblies.unbuilt();
-        if (unbuilt.isEmpty()) {
-            return;
-        }
         for (PlayerRef player : world.getPlayerRefs()) {
-            Watch watch = watches.computeIfAbsent(player, p -> new Watch());
-            if (tick - watch.shown >= EVERY && draw(player, watch, unbuilt)) {
-                watch.shown = tick;
+            Watch watch = watches.get(player);
+            if (unbuilt.isEmpty() && (watch == null || watch.outlines.isEmpty())) {
+                continue;
+            }
+            if (watch == null) {
+                watch = new Watch();
+                watches.put(player, watch);
+            }
+            Ref<EntityStore> entity = player.getReference();
+            if (entity == null || !entity.isValid() || entity.getStore().getExternalData().getWorld() != world) {
+                watch.outlines.clear();
+            } else {
+                show(player, entity, watch, unbuilt.isEmpty() ? Long2ObjectMaps.emptyMap() : wanted(entity, watch, unbuilt));
             }
         }
     }
@@ -111,20 +127,16 @@ final class AssemblyOutlines {
         }
     }
 
-    /** Draws a player what there is for them to see; returns false if there's nothing. */
-    private boolean draw(PlayerRef player, Watch watch, List<Long> machines) {
-        Ref<EntityStore> entity = player.getReference();
-        if (entity == null || !entity.isValid()) {
-            return false;
-        }
+    /** The outlines that there are for a player to see: the particle system that each is, by where it is. */
+    private Long2ObjectMap<String> wanted(Ref<EntityStore> entity, Watch watch, List<Long> machines) {
+        Long2ObjectMap<String> wanted = new Long2ObjectLinkedOpenHashMap<>();
         Store<EntityStore> store = entity.getStore();
         TransformComponent transform = store.getComponent(entity, TransformComponent.getComponentType());
-        if (transform == null || store.getExternalData().getWorld() != world) {
-            return false;
+        if (transform == null) {
+            return wanted;
         }
         Vector3d from = transform.getPosition();
         String held = null;
-        boolean drawn = false;
         for (long machine : machines) {
             int x = BlockPos.x(machine);
             int y = BlockPos.y(machine);
@@ -141,23 +153,40 @@ final class AssemblyOutlines {
             }
             for (Assemblies.Missing missing : assemblies.missing(x, y, z)) {
                 if (all || missing.part().equals(held)) {
-                    drawn |= draw(missing, entity, store);
+                    AssemblyPart part = AssemblyPart.of(BlockType.getAssetMap().getAsset(missing.part()));
+                    String particles = !missing.clear() ? IN_THE_WAY : part == null ? "" : part.outline();
+                    if (!particles.isEmpty()) {
+                        wanted.put(missing.pos(), particles);
+                    }
                 }
             }
         }
-        return drawn;
+        return wanted;
     }
 
-    private static boolean draw(Assemblies.Missing missing, Ref<EntityStore> entity, Store<EntityStore> store) {
-        AssemblyPart part = AssemblyPart.of(BlockType.getAssetMap().getAsset(missing.part()));
-        String outline = !missing.clear() ? IN_THE_WAY : part == null ? "" : part.outline();
-        if (outline.isEmpty()) {
-            return false;
+    /** Shows a player these outlines, and takes away any others that they see. */
+    private void show(PlayerRef player, Ref<EntityStore> entity, Watch watch, Long2ObjectMap<String> wanted) {
+        watch.outlines.long2ObjectEntrySet().removeIf(seen -> {
+            String particles = seen.getValue().particles;
+            if (particles.equals(wanted.get(seen.getLongKey()))) {
+                return false;
+            }
+            int x = BlockPos.x(seen.getLongKey());
+            int y = BlockPos.y(seen.getLongKey());
+            int z = BlockPos.z(seen.getLongKey());
+            player.getPacketHandler().writeNoCache(new CancelParticleSystems(
+                new Position(x, y, z), new Position(x + 1, y + 1, z + 1), new String[] {particles}, true));
+            return true;
+        });
+        for (Long2ObjectMap.Entry<String> outline : wanted.long2ObjectEntrySet()) {
+            long pos = outline.getLongKey();
+            Outline seen = watch.outlines.get(pos);
+            if (seen == null || tick - seen.drawn >= EVERY) {
+                watch.outlines.put(pos, new Outline(outline.getValue(), tick));
+                Vector3d middle = new Vector3d(BlockPos.x(pos) + 0.5, BlockPos.y(pos) + 0.5, BlockPos.z(pos) + 0.5);
+                ParticleUtil.spawnParticleEffect(outline.getValue(), middle, List.of(entity), entity.getStore());
+            }
         }
-        long pos = missing.pos();
-        Vector3d middle = new Vector3d(BlockPos.x(pos) + 0.5, BlockPos.y(pos) + 0.5, BlockPos.z(pos) + 0.5);
-        ParticleUtil.spawnParticleEffect(outline, middle, List.of(entity), store);
-        return true;
     }
 
     /** The id of the block that a player has in hand, or "". */

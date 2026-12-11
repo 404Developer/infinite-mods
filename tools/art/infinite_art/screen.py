@@ -145,9 +145,10 @@ def tiled(w: int, h: int, seed: int, base: int, tw: int = 6, th: int = 3, p: flo
     return base + px.tiles(xx, yy, seed, tw=tw, th=th, p=p, up=up)
 
 
-def symbol(pattern: tuple[str, ...], ramp: Ramp, tones: tuple[int, int, int]) -> np.ndarray:
-    """A picture drawn in text: lit where nothing is above it, dark where nothing is below."""
-    on = picture(pattern)
+def symbol(pattern: tuple[str, ...], ramp: Ramp, tones: tuple[int, int, int], mark: str = "#") -> np.ndarray:
+    """A picture drawn in text, wherever `mark` is: lit where nothing is above it, dark where
+    nothing is below."""
+    on = picture(pattern, mark)
     light, middle, dark = tones
     t = np.where(~shifted(on, 0, 1), light, np.where(~shifted(on, 0, -1), dark, middle))
     img = clear(on.shape[1], on.shape[0])

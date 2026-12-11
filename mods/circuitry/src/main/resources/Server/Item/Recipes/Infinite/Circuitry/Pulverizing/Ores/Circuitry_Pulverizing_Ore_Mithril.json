@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ore_Mithril",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Dust_Mithril",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Dust_Mithril",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Dust_Small_Mithril",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

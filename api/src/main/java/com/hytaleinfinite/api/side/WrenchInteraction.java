@@ -21,15 +21,15 @@ import org.joml.Vector3i;
 
 /**
  * "Infinite_Wrench": sets what the side of a block that a player uses it on does (see
- * {@link BlockSides}): import, export or nothing, each in turn. Used on a cable, it sets the side of
- * the block that the cable runs to.
+ * {@link BlockSides}): import, export, both or nothing, each in turn. Used on a cable, it sets the
+ * side of the block that the cable runs to.
  */
 public final class WrenchInteraction extends BlockInteraction {
     public static final String ID = "Infinite_Wrench";
 
     public static final BuilderCodec<WrenchInteraction> CODEC = BuilderCodec
         .builder(WrenchInteraction.class, WrenchInteraction::new, SimpleBlockInteraction.CODEC)
-        .documentation("Sets what the side of a block it's used on does: import, export or nothing, each in turn.")
+        .documentation("Sets what the side of a block it's used on does: import, export, both or nothing, each in turn.")
         .build();
 
     /** What it tells the player, in infinite.lang. */
@@ -54,6 +54,7 @@ public final class WrenchInteraction extends BlockInteraction {
             player.sendMessage(Message.translation(MESSAGES + switch (mode) {
                 case IMPORT -> "import";
                 case EXPORT -> "export";
+                case BOTH -> "both";
                 case OFF -> "off";
             }));
             return true;

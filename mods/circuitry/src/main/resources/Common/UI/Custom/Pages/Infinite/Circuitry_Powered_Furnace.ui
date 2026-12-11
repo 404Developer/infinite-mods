@@ -102,7 +102,7 @@ $C.@PageOverlay {
     $M.@Rate {
       @Top = 189;
       @Color = #3cb4c4;
-      @Text = %circuitry.customUI.furnace.in;
+      @Text = %circuitry.customUI.machine.in;
     }
 
     $M.@RateValue #In {
@@ -112,7 +112,7 @@ $C.@PageOverlay {
     $M.@Rate {
       @Top = 214;
       @Color = #ffb02e;
-      @Text = %circuitry.customUI.furnace.used;
+      @Text = %circuitry.customUI.machine.used;
     }
 
     $M.@RateValue #Used {

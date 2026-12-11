@@ -33,6 +33,7 @@ import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
+import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -67,6 +68,7 @@ final class ScreenTests {
     // Where the blocks are, along Z, beside a motor and a battery.
     private static final int GENERATOR = 4;
     private static final int FURNACE = 6;
+    private static final int PULVERIZER = 8;
     /** Where the large generator is, from there, along X and Z; and the furnace a player builds. */
     private static final int LARGE_X = -4;
     private static final int LARGE_Z = 12;
@@ -113,6 +115,7 @@ final class ScreenTests {
             test.place(x, y, z + GENERATOR, "Circuitry_Fuel_Generator", Direction.UP);
             test.place(x, y, z + FURNACE, "Circuitry_Powered_Furnace", Direction.UP);
             test.place(x, y + 1, z + FURNACE, "Circuitry_Heating_Coil", Direction.UP);
+            test.place(x, y, z + PULVERIZER, "Circuitry_Pulverizer", Direction.UP);
             test.place(x + LARGE_X, y, z + LARGE_Z, "Circuitry_Large_Generator", Direction.UP);
             for (Assemblies.Missing part : Assemblies.of(world).missing(x + LARGE_X, y, z + LARGE_Z)) {
                 test.place(BlockPos.x(part.pos()), BlockPos.y(part.pos()), BlockPos.z(part.pos()), part.part(), Direction.UP);
@@ -158,6 +161,12 @@ final class ScreenTests {
         test.expect("7".equals(display(furnace)), "a furnace's screen shows 7 on its display (" + display(furnace) + ")");
         modes = furnace.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
         test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Import")), "and each of its sides set to import " + modes);
+
+        PoweredMachine pulverizer = PoweredMachines.at(world, x, y, z + PULVERIZER);
+        pulverizer.setEnergy(25_000);
+        pulverizer.input().setItemStackForSlot((short) 0, new ItemStack(ORE, 1), false);
+        Set<String> still = mill(open("a pulverizer", PulverizerPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + PULVERIZER))));
+        test.expect(still.isEmpty(), "a pulverizer's screen shows nothing between its rollers till it starts " + still);
     }
 
     private void checkRunning() {
@@ -165,6 +174,13 @@ final class ScreenTests {
         test.expect(engine.size() == 3 && engine.contains("#Lamps") && engine.stream().anyMatch(s -> s.startsWith("#Stroke"))
                 && engine.stream().anyMatch(s -> s.startsWith("#Fire")),
             "a large generator's pistons go as it runs, over its fire, with its lamps lit " + engine);
+        Set<String> mill = mill(open("a pulverizer at work", PulverizerPage.open(nobody(), BlockModule.getBlockEntity(world, x, y, z + PULVERIZER))));
+        test.expect(mill.equals(Set.of("#Lamps", "#Grind3")), "and what it's grinding once it has, with its lamps lit " + mill);
+    }
+
+    /** What a pulverizer's screen shows of its mill. */
+    private static Set<String> mill(Set<String> shown) {
+        return shown.stream().filter(s -> s.startsWith("#Grind") || s.equals("#Lamps")).collect(Collectors.toSet());
     }
 
     /** What a large generator's screen shows of its engine. */
@@ -311,7 +327,7 @@ final class ScreenTests {
             player.keepUp(true);
         });
         test.later(37, () -> player.click("TopSide"));
-        test.later(39, () -> expectTop(player, SideMode.OFF, "and when it's not, just once for each click"));
+        test.later(39, () -> expectTop(player, SideMode.BOTH, "and when it's not, just once for each click"));
 
         int[] sent = new int[1];
         test.later(40, () -> {

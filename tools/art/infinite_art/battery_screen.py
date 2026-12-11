@@ -211,6 +211,21 @@ EXPORT = (
     "############",
     "############",
 )
+# Both: what goes in (i) and what comes out (o).
+BOTH = (
+    ".iii.....o..",
+    ".iii....ooo.",
+    ".iii...ooooo",
+    ".iii....ooo.",
+    "iiiii...ooo.",
+    ".iii....ooo.",
+    "..i.....ooo.",
+    "............",
+    "ii........oo",
+    "ii........oo",
+    "iiiiiioooooo",
+    "iiiiiioooooo",
+)
 OFF = (
     "............",
     ".##......##.",
@@ -377,4 +392,5 @@ def save_all(folder: Path) -> None:
         save(close_button(look), folder / f"Close{look}@2x.png")
     save(symbol(IMPORT, TEAL, (3, 2, 1)), folder / "Import@2x.png")
     save(symbol(EXPORT, AMBER, (4, 2, 1)), folder / "Export@2x.png")
+    save(paste(symbol(BOTH, TEAL, (3, 2, 1), "i"), symbol(BOTH, AMBER, (4, 2, 1), "o"), 0, 0), folder / "Both@2x.png")
     save(symbol(OFF, PEARL, (2, 0, 0)), folder / "Off@2x.png")

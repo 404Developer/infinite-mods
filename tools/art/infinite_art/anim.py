@@ -95,7 +95,7 @@ def gauge(levels: int, sweep: float, turns: int, reverse: bool = False, needles=
     }
 
 
-READING_FRAMES = 4
+READING_FRAMES = 3
 
 
 def readings(shown: dict[str, list[bool]], frames: int = READING_FRAMES) -> dict:
@@ -151,16 +151,25 @@ def _stroke(reach, times: int, phase: float, frames: int) -> list[dict]:
     return [_offset(i * frames / steps, [r * a for r in reach]) for i, a in enumerate(along)]
 
 
-def machine(shown: dict[str, list[tuple[int, bool]]], spins: dict[str, tuple[str, float]] | None = None, frames: int = FRAMES, strokes: dict[str, tuple] | None = None) -> dict:
+def machine(
+    shown: dict[str, list[tuple[int, bool]]],
+    spins: dict[str, tuple[str, float]] | None = None,
+    frames: int = FRAMES,
+    strokes: dict[str, tuple] | None = None,
+    moves: dict[str, list[tuple]] | None = None,
+) -> dict:
     """What a machine does, looping: each named node seen or not from the frames its list gives,
-    each in `spins` turning about its axis a whole number of times a loop (see turns), and each in
-    `strokes` going to and fro: how far (x, y, z), how many times a loop, and where it starts."""
+    each in `spins` turning about its axis a whole number of times a loop (see turns), each in
+    `strokes` going to and fro: how far (x, y, z), how many times a loop, and where it starts; and
+    each in `moves` going from place to place: at which frames it's where, from where it rests."""
     tracks = {}
     for name, (axis, n) in (spins or {}).items():
         assert float(n).is_integer() and abs(n) <= 3, f"{name}: whole turns only, at most three a loop"
         tracks[name] = _track(orientation=_turning(axis, n, frames))
     for name, (reach, times, phase) in (strokes or {}).items():
         tracks[name] = _track(position=_stroke(reach, times, phase, frames))
+    for name, keys in (moves or {}).items():
+        tracks[name] = _track(position=[_offset(time, by) for time, by in keys])
     for name, keys in shown.items():
         assert name not in tracks, f"{name} both moves and flickers"
         tracks[name] = _track(visible=_seen(keys, frames))

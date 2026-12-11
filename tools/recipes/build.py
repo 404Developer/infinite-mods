@@ -14,15 +14,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 KINETIC = ROOT / "mods/kinetic/src/main/resources/Server/Item/Recipes/Infinite/Kinetic"
+CIRCUITRY = ROOT / "mods/circuitry/src/main/resources/Server/Item/Recipes/Infinite/Circuitry"
 
 
-def recipe(machine: str, item: str, count: int, made: str, made_count: int, seconds: float) -> dict:
-    out = {"ItemId": made, "Quantity": made_count}
+def recipe(machine: str | tuple[str, ...], item: str, count: int, made: list[tuple[str, int]], seconds: float) -> dict:
+    """What a machine, or each of several, makes of so many of an item: (what, how many), one or more."""
+    out = [{"ItemId": what, "Quantity": many} for what, many in made]
     return {
         "Input": [{"ItemId": item, "Quantity": count}],
-        "PrimaryOutput": out,
-        "Output": [out],
-        "BenchRequirement": [{"Type": "Processing", "Id": machine}],
+        "PrimaryOutput": out[0],
+        "Output": out,
+        "BenchRequirement": [{"Type": "Processing", "Id": one} for one in ((machine,) if isinstance(machine, str) else machine)],
         "TimeSeconds": seconds,
     }
 
@@ -66,13 +68,66 @@ FLOWERS = {
 def milling() -> dict[str, dict]:
     out = {}
     for name, count, item, made_count, made, seconds in MILLING:
-        out[f"Milling/Kinetic_Milling_{name}"] = recipe("Kinetic_Millstone", item, count, made, made_count, seconds)
+        out[f"Milling/Kinetic_Milling_{name}"] = recipe("Kinetic_Millstone", item, count, [(made, made_count)], seconds)
     for colour, flowers in FLOWERS.items():
         for flower in flowers:
             out[f"Milling/Flowers/Kinetic_Milling_Flower_{flower}"] = recipe(
-                "Kinetic_Millstone", f"Plant_Flower_{flower}", 1, f"Plant_Petals_{colour}", PETALS, PETAL_SECONDS
+                "Kinetic_Millstone", f"Plant_Flower_{flower}", 1, [(f"Plant_Petals_{colour}", PETALS)], PETAL_SECONDS
             )
     return out
+
+
+# --- Circuitry: the pulverizer -------------------------------------------------------------------
+
+PULVERIZER = "Circuitry_Pulverizer"
+PULVERIZING_SECONDS = 2.5
+# How many small dusts an ore makes besides its dust, and how many of those make a dust.
+SMALL_DUSTS = 3
+PACKED = 9
+# The metals that the game has ores of, and how many seconds a furnace takes to smelt each.
+ORES = {
+    "Adamantite": 20,
+    "Cobalt": 18,
+    "Copper": 10,
+    "Gold": 10,
+    "Iron": 14,
+    "Mithril": 30,
+    "Onyxium": 4,
+    "Prisma": 4,
+    "Silver": 4,
+    "Thorium": 18,
+}
+
+
+def pulverizing() -> dict[str, dict]:
+    out = {}
+
+    def pulverize(name, item, count, made):
+        out[f"Pulverizing/{name}"] = recipe(PULVERIZER, item, count, made, PULVERIZING_SECONDS)
+
+    for metal in ORES:
+        dust, small = f"Circuitry_Dust_{metal}", f"Circuitry_Dust_Small_{metal}"
+        pulverize(f"Ores/Circuitry_Pulverizing_Ore_{metal}", f"Ore_{metal}", 1, [(dust, 1), (small, SMALL_DUSTS)])
+        pulverize(f"Bars/Circuitry_Pulverizing_Bar_{metal}", f"Ingredient_Bar_{metal}", 1, [(dust, 1)])
+        # It packs its own small dusts, and any that are put in it.
+        out[f"Packing/Circuitry_Packing_Dust_{metal}"] = recipe(
+            (PULVERIZER, "Circuitry_Packing"), small, PACKED, [(dust, 1)], PULVERIZING_SECONDS
+        )
+    # It grinds all that a millstone does.
+    for name, count, item, made_count, made, _ in MILLING:
+        pulverize(f"Circuitry_Pulverizing_{name}", item, count, [(made, made_count)])
+    for colour, flowers in FLOWERS.items():
+        for flower in flowers:
+            pulverize(f"Flowers/Circuitry_Pulverizing_Flower_{flower}", f"Plant_Flower_{flower}", 1, [(f"Plant_Petals_{colour}", PETALS)])
+    return out
+
+
+def smelting() -> dict[str, dict]:
+    """A dust smelts to a bar, in the time that its ore does."""
+    return {
+        f"Smelting/Circuitry_Smelting_Dust_{metal}": recipe("Furnace", f"Circuitry_Dust_{metal}", 1, [(f"Ingredient_Bar_{metal}", 1)], seconds)
+        for metal, seconds in ORES.items()
+    }
 
 
 def write(folder: Path, recipes: dict[str, dict]) -> None:
@@ -90,3 +145,4 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 if __name__ == "__main__":
     write(KINETIC, milling())
+    write(CIRCUITRY, pulverizing() | smelting())

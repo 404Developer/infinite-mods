@@ -529,6 +529,170 @@ def large_generator_front() -> np.ndarray:
     return front(_large_top, _large_panel, LARGE_DISPLAY, RISE)
 
 
+# --- the pulverizer ------------------------------------------------------------------------------
+
+# Its hopper stands on its lid, so its screen is as much taller as the large generator's.
+MADE_AT = ((120, 59), (120, 90))
+"""Where the slots for what it has made are. What goes in has the furnace's place."""
+GRIND_AT = (79, 65)
+"""Where the inside of its mill is, and how big."""
+GRIND = (32, 48)
+GRINDS = 24
+"""How many pictures there are of it grinding one thing, from start to end."""
+HOPPER_AT = (69, 6)
+"""Where its hopper's lit lamps are, and how big that is."""
+HOPPER_LAMPS = (162, 26)
+
+# Its rollers: where the middle of each is, and which way it turns.
+_ROLLERS = ((7, 24, 1), (25, 24, -1))
+_ROLLER = 9.6
+"""How far its teeth reach from its middle."""
+_ROLLER_TEETH = 8
+
+
+def _roller(img: np.ndarray, cx: float, cy: float, turn: float) -> None:
+    """A toothed roller, seen from its end: steel, lit from its upper left."""
+    h, w = img.shape[:2]
+    xx, yy = px.grid(w, h)
+    dx, dy = xx + 0.5 - cx, yy + 0.5 - cy
+    r = np.hypot(dx, dy)
+    angle = np.degrees(np.arctan2(dy, dx)) - turn
+    pitch = 360 / _ROLLER_TEETH
+    from_tooth = np.abs((angle + pitch / 2) % pitch - pitch / 2)
+    lit = (-0.6 * dx - 0.8 * dy) / np.maximum(r, 1)
+    steel = px.image(PEARL, np.clip(np.round(1.6 + 1.9 * lit), 0, 4))
+    hub = px.image(FRAME, np.clip(np.round(2.4 + 1.8 * lit), 1, 4))
+    # Each tooth is as wide as it's far out, down to a blunt tip.
+    tooth = (r < _ROLLER) & (np.radians(from_tooth) * r < 2.6 - 0.28 * (r - 6))
+    # A dark edge keeps the two apart where they meet.
+    img[(r < 7.4) | ((r < _ROLLER + 0.9) & (np.radians(from_tooth) * r < 3.4 - 0.28 * (r - 6))), :3] = FRAME(0)
+    for where, look in ((tooth, steel), (r < 6.6, steel), (r < 4.4, hub)):
+        img[where] = look[where]
+    img[(r >= 1.6) & (r < 4.4) & (np.abs((angle + 45) % 90 - 45) < 16), :3] = FRAME(0)
+    img[r < 1.6, :3] = PEARL(2)
+
+
+_LUMP = (
+    "..++##....",
+    ".++#*###..",
+    "+##**####.",
+    "+####*##*-",
+    "##*####*#-",
+    ".#**####--",
+    "..####*--.",
+    "....---...",
+)
+_LUMP_TONES = {"#": (PEARL, 1), "+": (PEARL, 2), "-": (PEARL, 0), "*": (AMBER, 2)}
+
+
+def grind(picture: int) -> np.ndarray:
+    """The inside of the mill at one moment of grinding a lump of ore, from 1 to GRINDS; at 0, with
+    nothing in it. The lump drops in and is drawn down between the rollers, and its dust heaps up."""
+    w, h = GRIND
+    img = _bricks(w, h, 307)
+    px.rect(img, FRAME, 0, 0, 0, w - 1, 1)
+    share = picture / GRINDS
+    if picture:
+        # The lump: it drops, bounces, and then goes down bit by bit.
+        fall = min(1.0, picture / 4)
+        y = -8 + 17 * fall**2 - (2 if picture == 5 else 1 if picture == 6 else 0)
+        if picture > 7:
+            y += 17 * (picture - 7) / (GRINDS - 9) + (picture % 2)
+        for j, row in enumerate(_LUMP):
+            for i, mark in enumerate(row):
+                at = round(y) + j
+                if mark != "." and 0 <= at < 25 and picture < GRINDS - 1:
+                    px.put(img, *_LUMP_TONES[mark], 11 + i, at)
+    for cx, cy, way in _ROLLERS:
+        _roller(img, cx, cy, way * 360 * share + (22.5 if way < 0 else 0))
+    if picture > 7:
+        # Dust falls from between them...
+        for k in range(8):
+            at = 30 + (k * 5 + picture * 3) % 17
+            x = 14 + int(px.hash2(k, picture // 2, 311) * 5) - 1
+            px.put(img, *((AMBER, 2) if k % 4 == 0 else (PEARL, k % 2)), x, at)
+        # ...and heaps up.
+        tall = 1 + 7 * (picture - 7) / (GRINDS - 7)
+        for x in range(w):
+            top = tall - abs(x - 15.5) * 0.5 + (float(px.hash2(x, 3, 313)) - 0.5)
+            for up in range(max(0, round(top))):
+                last = up == round(top) - 1
+                px.put(img, *((AMBER, 1) if (x * 5 + up * 3) % 11 == 0 else (PEARL, 1 if last else 0)), x, h - 1 - up)
+    return img
+
+
+def _pulverizer_panel(img: np.ndarray) -> None:
+    x0, y0, x1, y1 = PANEL
+    paste(img, _plate(x1 - x0 + 1, y1 - y0 + 1, 317), x0, y0)
+    paste(img, _slot_frame(), IN_AT[0] - 3, IN_AT[1] - 3)
+    # The mill.
+    w, h = GRIND
+    mouth = relief(box(w + 12, h + 12, 3), FRAME, tiled(w + 12, h + 12, 331, 3, tw=4, th=3, p=0.2, up=0.4), light=4, dark=1, rim=(FRAME, 0))
+    paste(mouth, well(w + 4, h + 4, FRAME, 0, (FRAME, 0), (FRAME, 4)), 4, 4)
+    paste(mouth, grind(0), 6, 6)
+    paste(img, mouth, GRIND_AT[0] - 6, GRIND_AT[1] - 6)
+    # The two slots for what it makes, in one frame.
+    x, y = MADE_AT[0]
+    tall = MADE_AT[1][1] - y + SLOT + 6
+    paste(img, relief(box(SLOT + 6, tall, 2), PEARL, tiled(SLOT + 6, tall, 337, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), x - 3, y - 3)
+    for x, y in MADE_AT:
+        paste(img, slot(SLOT, machine=True), x, y)
+
+
+def _hopper_row(img: np.ndarray, half: int, y: int, h: int, ramp, tone: int, seed: int, light: int, dark: int) -> None:
+    """A step of the hopper, `half` as wide either side of its middle."""
+    w = 2 * half
+    paste(img, relief(box(w, h, 1), ramp, tiled(w, h, seed, tone, tw=7, th=3, p=0.22), light=light, dark=dark, rim=(FRAME, 0)), SIZE[0] // 2 - half, y)
+
+
+def hopper_lamps(lit: bool) -> np.ndarray:
+    """The lamps on the hopper, and the window into it."""
+    img = clear(*HOPPER_LAMPS)
+    w, h = HOPPER_LAMPS
+    for x in (12, w - 19):
+        lamp = relief(box(7, 6), EMERALD if lit else DEEP_TEAL, 2, light=3, dark=1 if lit else 0)
+        if lit:
+            px.rect(lamp, EMERALD, 4, 1, 1, 2, 2)
+        paste(img, lamp, x, 2)
+    glass = np.zeros((h, w), dtype=bool)
+    glass[16:22, w // 2 - 9 : w // 2 + 9] = True
+    ink(img, glass, (AMBER, 1 if lit else 0))
+    if lit:
+        for inset, tone in ((2, 2), (5, 3), (8, 4)):
+            px.rect(img, AMBER, tone, w // 2 - 9 + inset, 17, w // 2 + 8 - inset, 20)
+    return img
+
+
+def _pulverizer_top(img: np.ndarray) -> None:
+    w = SIZE[0]
+    top = LID[0] + RISE
+    middle_ = w // 2
+    # What turns the rollers, at the hopper's side.
+    paste(img, relief(box(34, 24, 1, "top"), FRAME, tiled(34, 24, 347, 2, tw=6, th=4, p=0.25, up=0.5), light=4, dark=1, rim=(FRAME, 0)), 56, top - 27)
+    cap = relief(box(16, 16, 1), AMBER, 2, light=4, dark=1, rim=(AMBER, 0))
+    px.rect(cap, FRAME, 0, 6, 6, 9, 8)
+    px.rect(cap, AMBER, 3, 6, 9, 9, 9)
+    paste(img, cap, 60, top - 23)
+    # The hopper: its funnel, from the lid up, then the band and the rim.
+    paste(img, relief(box(126, 6, 1, "top"), FRAME, tiled(126, 6, 349, 2, tw=8, p=0.2), light=4, dark=1, rim=(FRAME, 0)), middle_ - 63, top - 9)
+    for k, half in enumerate((58, 65, 72)):
+        _hopper_row(img, half, top - 15 - 6 * k, 7, PEARL, 2, 353 + k, 3, 0)
+    _hopper_row(img, 79, top - 37, 11, DEEP_TEAL, 2, 359, 3, 0)
+    for s in (-1, 1):
+        post = relief(box(9, 11, 1), PEARL, 3, light=4, dark=1, rim=(FRAME, 0))
+        paste(img, post, middle_ - 79 if s < 0 else middle_ + 70, top - 37)
+    _hopper_row(img, 84, top - 44, 8, PEARL, 3, 367, 4, 1)
+    port = relief(box(26, 12, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
+    paste(img, port, middle_ - 13, top - 25)
+    paste(img, hopper_lamps(False), *HOPPER_AT)
+    # The deck it all stands on.
+    paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 373, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 5)
+
+
+def pulverizer_front() -> np.ndarray:
+    return front(_pulverizer_top, _pulverizer_panel, rise=RISE)
+
+
 def digit_x(place: int, digits: int = DIGITS, first: int = DIGIT_AT[0]) -> int:
     """Where a digit of a display is, from the left, the first being 0."""
     commas = sum((digits - before) % 3 == 0 for before in range(1, place + 1))
@@ -553,6 +717,12 @@ def save_all(pages: Path) -> None:
     save(furnace_front(), furnace / "Front@2x.png")
     for part in range(1, COIL + 1):
         save(coil(part), furnace / f"Coil{part}@2x.png")
+    pulverizer = pages / "Circuitry_Pulverizer"
+    save(slot(SLOT, machine=True), pulverizer / "Slot@2x.png")
+    save(pulverizer_front(), pulverizer / "Front@2x.png")
+    save(hopper_lamps(True), pulverizer / "Lamps@2x.png")
+    for picture in range(1, GRINDS + 1):
+        save(grind(picture), pulverizer / f"Grind{picture}@2x.png")
     large = pages / "Circuitry_Large_Generator"
     save(large_generator_front(), large / "Front@2x.png")
     save(lamps(), large / "Lamps@2x.png")

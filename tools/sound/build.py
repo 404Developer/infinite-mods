@@ -417,6 +417,32 @@ def oven(rng: np.random.Generator) -> np.ndarray:
     return at_rms(round_low(out, 1500), -21)
 
 
+def crusher(rng: np.random.Generator) -> np.ndarray:
+    """A pulverizer: ore cracking softly, a few bits at a time, between its rollers, over their low
+    rumble and the hum of what turns them."""
+    n = int(ROUND * RATE)
+    rumble = round_noise(rng, 45, 150) * (0.85 + 0.15 * round_sway(rng, 3))
+    rub = round_noise(rng, 140, 600) * (0.7 + 0.3 * round_sway(rng, 5))
+    hum_ = round_hum(rng, ((55, 0), (110, -4), (165, -11), (220, -16)))
+    cracks = np.zeros(n)
+    m = int(0.12 * RATE)
+    t = seconds(m)
+    at = 0.0
+    while at < ROUND:
+        # A piece of it is drawn in, and goes all at once or bit by bit.
+        hz = rng.uniform(170, 380)
+        for _ in range(rng.integers(2, 6)):
+            crack = sum(
+                level * np.exp(-t / decay) * np.sin(2 * np.pi * hz * times * rng.uniform(0.95, 1.05) * t + rng.uniform(0, 2 * np.pi))
+                for times, decay, level in ((1, 0.02, 1.0), (2.1, 0.011, 0.5), (3.7, 0.006, 0.2))
+            )
+            crack += 0.8 * low(rng.standard_normal(m), 800) * np.exp(-t / 0.012)
+            round_add(cracks, at + rng.uniform(0, 0.16), crack * np.minimum(1, t / 0.004), rng.uniform(0.35, 1.0))
+        at += rng.uniform(0.12, 0.32)
+    out = at_rms(rumble, 0) + at_rms(rub, -6) + at_rms(hum_, -5) + at_rms(round_low(cracks, 1300), -5)
+    return at_rms(round_low(out, 1600), -20)
+
+
 def engine(rng: np.random.Generator) -> np.ndarray:
     """A large generator: the deep, even chug of its pistons, three to a stroke, each with a soft
     puff of what it's burnt, over a low rumble and the rush of air through its fans."""
@@ -643,6 +669,7 @@ def main() -> None:
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
     make_round("Furnace", oven, -3, seed=32)
+    make_round("Pulverizer", crusher, -2, seed=34)
     # It's three blocks across, and its sound comes from the front of it.
     make_round("Large_Generator", engine, 0, seed=33, length=LARGE_ROUND, MaxInstance=4, StartAttenuationDistance=5, MaxDistance=18)
     make_once("Unfold", unfolding, -1, seed=41, parent="SFX_Attn_Quiet")

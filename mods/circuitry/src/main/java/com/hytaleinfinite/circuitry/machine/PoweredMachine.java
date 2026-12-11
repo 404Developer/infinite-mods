@@ -42,6 +42,12 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .append(new KeyedCodec<>("EnergyPerTick", Codec.LONG), (m, v) -> m.energyPerTick = v, m -> m.energyPerTick)
         .documentation("Energy it uses each tick while it works.")
         .add()
+        .append(new KeyedCodec<>("OutputSlots", Codec.INTEGER), (m, v) -> m.outputSlots = v, m -> m.outputSlots)
+        .documentation("How many slots it has for what it makes: up to " + PoweredMachine.OUTPUTS + ".")
+        .add()
+        .append(new KeyedCodec<>("Packs", Codec.STRING), (m, v) -> m.packs = v, m -> m.packs)
+        .documentation("The bench by whose recipes it packs what it has made, as soon as there's enough of it: small heaps of dust into big ones, say. Empty for none.")
+        .add()
         .append(new KeyedCodec<>("Capacity", Codec.LONG), (m, v) -> m.capacity = v, m -> m.capacity)
         .documentation("Most energy it holds.")
         .add()
@@ -75,6 +81,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         WORKING
     }
 
+    /** The most slots a machine can have for what it makes. */
+    private static final int OUTPUTS = 2;
     /** The least time it takes over anything, in seconds, whatever its recipe says: some say none. */
     private static final float LEAST_TIME = 1;
     /** Less time than this, in seconds, is none: it's only what's lost in adding up. */
@@ -84,12 +92,14 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     private String recipes = "";
     private float speed = 1;
+    private int outputSlots = 1;
+    private String packs = "";
     private long energyPerTick = 32;
     private long capacity = 10_000;
     private long maxTransfer = 256;
     private long energy;
     private final SimpleItemContainer input = new SimpleItemContainer((short) 1);
-    private final SimpleItemContainer output = new SimpleItemContainer((short) 1);
+    private final SimpleItemContainer output = new SimpleItemContainer((short) OUTPUTS);
     private float progress;
 
     /** What it's making, once it has made sure there's room for it. */
@@ -104,6 +114,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     public PoweredMachine() {
         input.setSlotFilter(FilterActionType.ADD, (short) 0, (action, container, slot, stack) -> takes(stack));
+        for (short each = 0; each < OUTPUTS; each++) {
+            output.setSlotFilter(FilterActionType.ADD, each, (action, container, slot, stack) -> slot < outputSlots);
+        }
     }
 
     private PoweredMachine(PoweredMachine other) {
@@ -119,6 +132,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     public void copySettingsFrom(@Nonnull PoweredMachine template) {
         recipes = template.recipes;
         speed = template.speed;
+        outputSlots = template.outputSlots;
+        packs = template.packs;
         energyPerTick = template.energyPerTick;
         capacity = template.capacity;
         maxTransfer = template.maxTransfer;
@@ -165,7 +180,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         }
         if (hasRoomFor(recipe)) {
             input.removeItemStackFromSlot((short) 0, needed(recipe));
-            output.addItemStacks(CraftingManager.getOutputItemStacks(recipe));
+            put(recipe);
+            pack();
         }
         // The next one first makes sure of room again.
         making = null;
@@ -177,7 +193,34 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     }
 
     private boolean hasRoomFor(CraftingRecipe recipe) {
-        return output.canAddItemStacks(CraftingManager.getOutputItemStacks(recipe));
+        // Room for them all at once, and not for each by itself.
+        SimpleItemContainer after = new SimpleItemContainer((short) outputSlots());
+        Containers.copy(output, after);
+        return CraftingManager.getOutputItemStacks(recipe).stream()
+            .allMatch(made -> ItemStack.isEmpty(after.addItemStack(made, false, false, true).getRemainder()));
+    }
+
+    /** Puts what a recipe makes with what it has made before, once there's room for it. */
+    private void put(CraftingRecipe recipe) {
+        CraftingManager.getOutputItemStacks(recipe).forEach(made -> output.addItemStack(made, false, false, true));
+    }
+
+    /** Packs what it has made, if it's a machine that does. */
+    private void pack() {
+        for (short slot = 0; slot < outputSlots() && !packs.isEmpty(); slot++) {
+            ItemStack made = output.getItemStack(slot);
+            CraftingRecipe recipe = MachineRecipes.find(packs, made);
+            while (recipe != null && !ItemStack.isEmpty(made) && made.getQuantity() >= needed(recipe) && hasRoomFor(recipe)) {
+                output.removeItemStackFromSlot(slot, needed(recipe));
+                put(recipe);
+                made = output.getItemStack(slot);
+            }
+        }
+    }
+
+    /** How many slots it has for what it makes. */
+    public int outputSlots() {
+        return Math.max(1, Math.min(outputSlots, OUTPUTS));
     }
 
     /** How long it takes over a recipe, in seconds. */
@@ -217,7 +260,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         return input;
     }
 
-    /** What it has made, in its one slot. */
+    /** What it has made, in the first {@link #outputSlots} of its slots. */
     @Nonnull
     public SimpleItemContainer output() {
         return output;

@@ -76,7 +76,27 @@ VIOLET = Ramp("Violet", ["#5931D5", "#8B5CF6", "#AE7BFF", "#CA9CFF"], 1)
 
 CIRCUITRY = (PEARL, FRAME, DEEP_TEAL, EMERALD, AMBER, VIOLET)
 
-ALL = KINETIC + CIRCUITRY
+# --- the game's metals ---------------------------------------------------------------------------
+
+# What's made of a metal has the colours of its bars.
+METALS = {
+    ramp.name: ramp
+    for ramp in (
+        Ramp("Adamantite", ["#2B0114", "#4A0518", "#700A1A", "#96151F", "#C23A34"], 2),
+        Ramp("Bronze", ["#4F371A", "#735C33", "#A28D5C", "#C7BC88", "#E3DCAE"], 2),
+        Ramp("Cobalt", ["#141C3A", "#1E2F50", "#284B6D", "#376C90", "#5F8EAE"], 2),
+        Ramp("Copper", ["#5A2211", "#833F20", "#B06437", "#D68A4D", "#F0B668"], 2),
+        Ramp("Gold", ["#8F4A12", "#BA7916", "#DFAE20", "#F7D52E", "#FDEE68"], 2),
+        Ramp("Iron", ["#454545", "#5D5D5C", "#7B7B7A", "#9A9A99", "#BABAB9"], 2),
+        Ramp("Mithril", ["#8C9BB1", "#A9B9CB", "#C2D0DD", "#DAE4EC", "#F0F4F7"], 2),
+        Ramp("Onyxium", ["#0A0412", "#170C22", "#2B1D3D", "#43315A", "#6A4E8A"], 2),
+        Ramp("Prisma", ["#5F658E", "#7A8CB0", "#A3B2D2", "#B9DAE2", "#E2EEEA"], 2),
+        Ramp("Silver", ["#7E7680", "#A09AA2", "#C4C0C5", "#E6E4E7", "#FCFCFD"], 2),
+        Ramp("Thorium", ["#0E2E30", "#184739", "#286842", "#3F8C4B", "#6AB65C"], 2),
+    )
+}
+
+ALL = KINETIC + CIRCUITRY + tuple(METALS.values())
 
 
 def _code(c: np.ndarray) -> int:

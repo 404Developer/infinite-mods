@@ -173,6 +173,7 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
             SideMode mode = BlockSides.energy(world, x, y, z, side);
             view.visible("#" + button + " #Import", mode == SideMode.IMPORT);
             view.visible("#" + button + " #Export", mode == SideMode.EXPORT);
+            view.visible("#" + button + " #Both", mode == SideMode.BOTH);
             view.visible("#" + button + " #Off", mode == SideMode.OFF);
             view.text("#" + button + " #Joined", joined(side));
         });

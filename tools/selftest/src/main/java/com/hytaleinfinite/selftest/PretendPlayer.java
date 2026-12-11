@@ -16,6 +16,7 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
 import com.hypixel.hytale.protocol.packets.interface_.ServerMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
+import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
 import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
 import com.hypixel.hytale.server.core.auth.PlayerAuthentication;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -75,6 +76,8 @@ final class PretendPlayer {
     private final AtomicInteger pages = new AtomicInteger();
     /** Effects they've seen, each as its name and where it was, and what they've been told. */
     private final List<String> particles = new CopyOnWriteArrayList<>();
+    /** Those of them that haven't been taken away, though they may have faded since. */
+    private final Set<String> left = ConcurrentHashMap.newKeySet();
     private final List<String> messages = new CopyOnWriteArrayList<>();
     private boolean keepsUp;
     private int confirmed;
@@ -155,6 +158,12 @@ final class PretendPlayer {
 
     void forgetParticles() {
         particles.clear();
+        left.clear();
+    }
+
+    /** As {@link #particles}; but for those that have been taken away since. */
+    Set<String> particlesLeft() {
+        return left;
     }
 
     /** What they've been told: the name of each message, and what's filled in to it. */
@@ -217,7 +226,20 @@ final class PretendPlayer {
                 confirm();
             }
         } else if (packet instanceof SpawnParticleSystem effect && effect.position != null) {
-            particles.add(effect.particleSystemId + " " + effect.position.x + " " + effect.position.y + " " + effect.position.z);
+            String seen = effect.particleSystemId + " " + effect.position.x + " " + effect.position.y + " " + effect.position.z;
+            particles.add(seen);
+            left.add(seen);
+        } else if (packet instanceof CancelParticleSystems cancel) {
+            left.removeIf(seen -> {
+                String[] words = seen.split(" ");
+                double x = Double.parseDouble(words[1]);
+                double y = Double.parseDouble(words[2]);
+                double z = Double.parseDouble(words[3]);
+                return cancel.instant && List.of(cancel.particleSystemIds).contains(words[0])
+                    && x >= cancel.regionMin.x && x <= cancel.regionMax.x
+                    && y >= cancel.regionMin.y && y <= cancel.regionMax.y
+                    && z >= cancel.regionMin.z && z <= cancel.regionMax.z;
+            });
         } else if (packet instanceof ServerMessage told && told.message != null) {
             Map<String, String> filledIn = new TreeMap<>();
             if (told.message.params != null) {

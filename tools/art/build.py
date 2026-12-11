@@ -2481,6 +2481,223 @@ def furnace_unfolds(model: Model) -> dict:
     return anim.unfolding(moves, shown, FURNACE_UNFOLDS)
 
 
+# --- Circuitry: the pulverizer -------------------------------------------------------------------
+
+# Its hopper, from the throat up: how wide each step of it is outside and inside, and from what
+# height to what.
+HOPPER = ((18, 14, 21, 23), (20, 16, 23, 25), (22, 18, 25, 27))
+# What turns: the two rollers in the hopper, one against the other, so that what's between them is
+# drawn down; and the drum in its side.
+CRUSHERS = {"Roller_N": ("x", 2), "Roller_S": ("x", -2), "Drum": ("z", 2)}
+PULVERIZER_LOOP = 120
+# The lumps that drop into the hopper as it works: where each lands (x, z), how big it is, and the
+# frame it starts at.
+LUMPS = ((-3.5, -0.4, 4, 0), (3.5, 0.5, 3, 38), (-0.5, 0.2, 3, 74))
+LUMP_FALLS, LUMP_SINKS = 10, 42
+
+
+@spatial
+def hopper_wall(face, w, h, where, seed, y0, y1, hole, ramp, tone):
+    """A wall of the hopper, which is `hole` wide inside: metal outside, and graphite inside, darker
+    further down."""
+    a, hh, b = MODEL.local(where)
+    u = wall_u(face, a, b)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    t = tone + px.tiles(u, hh, seed, tw=3, th=2, p=0.4)
+    t = np.where(row == 0, tone + (1 if n <= 2 else 2), np.where((row == n - 1) & (n > 2), tone - 1, t))
+    img = px.image(ramp, np.clip(t, 0, ramp.top))
+    deep = np.where(hh > 27, 2, 1) + np.minimum(px.tiles(u, hh, seed + 1, tw=3, th=2, p=0.5), 0)
+    inside = np.maximum(np.abs(a), np.abs(b)) < hole / 2 + 0.01
+    img[inside] = px.image(FRAME, np.where(row == 0, deep + 1, deep))[inside]
+    return img
+
+
+@painter
+def hazard(face, w, h, seed):
+    """A hazard plate: broad slanting stripes, amber and graphite, worn here and there. Only ever on
+    what's dangerous to touch."""
+    xx, yy = px.grid(w, h)
+    amber = (xx + yy) // 3 % 2 == 0
+    worn = np.minimum(px.tiles(xx, yy, seed, tw=2, th=1, p=0.35), 0)
+    img = px.image(FRAME, np.where(yy == 0, 2, 1) + worn)
+    img[amber] = px.image(AMBER, np.clip(np.where(yy == 0, 2, 1) + worn, 0, 4))[amber]
+    return img
+
+
+@painter
+def rubble(face, w, h, seed):
+    """Broken ore: dark stone, flecked with amber."""
+    xx, yy = px.grid(w, h)
+    t = 2 + px.tiles(xx, yy, seed, tw=1, th=1, p=0.6)
+    if face == "top":
+        t += 1
+    img = px.image(FRAME, np.clip(np.where(yy == h - 1, t - 1, t), 0, 4))
+    fleck = px.hash2(xx, yy, seed + 7) < 0.16
+    img[fleck] = px.image(AMBER, np.where(yy == 0, 1, 0))[fleck]
+    return img
+
+
+def toothed(name: str, centre, facing: str, length: float, discs, paints: dict) -> Node:
+    """A roller with teeth, that turns about its own length: `discs` is where along that each of its
+    rings of four teeth is."""
+    children: list[Node] = [Box(f"{name}_Core", size=(3, length, 3), stretch=(1, 1 - 0.24 / length, 1), paint=paints["core"])]
+    for k, y in enumerate(discs):
+        children += sh.bars(f"{name}_Teeth_{k}", 4, 3.5, 2, 1.8, paints["teeth"], phase=45.0 * (k % 2), y=y)
+    return sh.standing(name, centre, facing, children, spin=name)
+
+
+def pulverizer_model() -> Model:
+    """The pulverizer: a white body with a mouth that its dust comes out of, and a hopper on top
+    with two toothed rollers turning in it. A third turns in an opening in its side, under a hazard
+    plate; and on its back is the motor."""
+    graphite, teal, dark, pale = metal(FRAME), metal(DEEP_TEAL), metal(FRAME, tone=1), metal(FRAME, tone=3)
+    y0, y1 = 3, 18
+    wall, inside, broken = panel_wall(y0, y1, 8), dark_back(), rubble()
+    # The body, with the opening in its right side.
+    parts: list[Node] = [
+        *machine_foot(),
+        box_at("Core", (-12, y0, -12), (5, y1, 12), {"right": inside, "*": wall}, SIDES),
+        box_at("Core_Back", (5, y0, -12), (12, y1, -4), {"front": inside, "*": wall}, ("back", "right", "front")),
+        box_at("Core_Front", (5, y0, 4), (12, y1, 12), {"back": inside, "*": wall}, ("front", "right", "back")),
+        box_at("Core_Sill", (5, y0, -4), (12, 5, 4), {"top": broken, "*": wall}, ("right", "top")),
+        box_at("Core_Lintel", (5, 12, -4), (12, y1, 4), {"bottom": inside, "*": wall}, ("right", "bottom")),
+        *machine_pillars("Pillar", y0, y1, seams=(10,), screws=(2,)),
+        *machine_deck("Deck", 28, 18, 20, np.ones((20, 20), dtype=bool)),
+        louvre("Vent_W", -90, 12, 7, 4, 17),
+    ]
+    # The mouth, and the tray under it.
+    parts += surround("Mouth", (-8, 8, 3, 14), (-5, 5, 6, 12), (12, 14), graphite)
+    parts += [
+        box_at("Mouth_Back", (-5, 6, 11.1), (5, 12, 12.1), inside, ("front",)),
+        box_at("Mouth_Hood", (-7, 14, 12), (7, 16, 13), dark, ("front", "top", "left", "right")),
+        box_at("Tray", (-5, 3, 14), (5, 5, 15), {"top": broken, "*": metal_side(AMBER, 1, 1, 1)}, ("front", "top", "bottom")),
+        box_at("Tray_Lip", (-5, 2, 14.9), (5, 4, 15.9), teal, ("front", "back", "top", "bottom")),
+        box_at("Cheek_W", (-8, 2, 14), (-5, 7, 16), pale),
+        box_at("Cheek_E", (5, 2, 14), (8, 7, 16), pale),
+        *[box_at(f"Spill_{i}", (x, y, z), (x + w, y + 1, z + 1), broken, ("front", "back", "top", "left", "right")) for i, (x, w, y, z) in enumerate(((-4, 3, 6, 13.1), (-1, 4, 5, 14.1), (2, 3, 6, 13.1)))],
+    ]
+    # The opening in its side, and what's round it.
+    steel = {"core": metal(FRAME, tone=1, light=1, dark=1), "teeth": metal(PEARL, tone=1, light=2, dark=1)}
+    guard = surround("Guard", (-6, 6, 3, 14), (-4, 4, 5, 12), (12, 13), graphite)
+    guard += [
+        box_at("Guard_Teal", (-8, 4, 12), (-6, 13, 12.8), teal, ("front", "left", "right", "top", "bottom")),
+        box_at("Guard_Amber", (6, 5, 12), (8, 12, 12.8), {"*": metal_side(AMBER, 1, 1, 1)}, ("front", "left", "right", "top", "bottom")),
+        box_at("Hazard", (-6, 14, 12), (6, 17, 13.2), hazard(), ("front", "left", "right", "top", "bottom")),
+        *machine_lamps("Side_Lamp", ((-11.5, 13),), 13),
+    ]
+    parts.append(Node("Guard", rot=quat("y", 90), children=guard))
+    parts.append(toothed("Drum", (9, 8.5, 0), "+Z", 8, (-2.5, 0, 2.5), steel))
+    # The motor on its back.
+    motor = [
+        box_at("Motor", (-7, 5, 12), (7, 14, 15), graphite, ("front", "left", "right", "top", "bottom")),
+        *[box_at(f"Motor_Fin_{i}", (x, 4, 12), (x + 2, 15, 16), dark, ("front", "left", "right", "top", "bottom")) for i, x in enumerate((-4, -1, 2))],
+        box_at("Motor_Cap_W", (-9, 6, 12), (-7, 13, 15), AMBER_CAP, ("front", "left", "top", "bottom")),
+        box_at("Motor_Cap_E", (7, 6, 12), (9, 13, 15), AMBER_CAP, ("front", "right", "top", "bottom")),
+    ]
+    parts.append(Node("Motor", rot=quat("y", 180), children=motor))
+    # The hopper: its throat, its funnel, a teal band with lamps, and the rim.
+    collar, band, rim = sh.square_ring(20, 14, (1,)), sh.square_ring(24, 20, ()), sh.square_ring(26, 20, (1,))
+    parts.append(box_at("Pit", (-7, 19.1, -7), (7, 20.1, 7), inside, ("top",)))
+    parts += sh.slab("Collar", collar, 20, 21, {"top": frame_top(Outline(collar)), "*": hopper_wall(20, 21, 14, FRAME, 2)}, bottom=False)
+    for k, (wide, hole, foot, top) in enumerate(HOPPER):
+        ring = sh.square_ring(wide, hole, ())
+        parts += sh.slab(f"Funnel_{k}", ring, foot, top, {"top": plain(FRAME, tone=2, light=0, dark=0), "bottom": plain(PEARL, tone=0, light=0, dark=0), "*": hopper_wall(foot, top, hole, PEARL, 1)})
+    parts += sh.slab("Band", band, 27, 30, {"top": plain(FRAME, tone=2, light=0, dark=0), "bottom": plain(DEEP_TEAL, tone=0, light=0, dark=0), "*": hopper_wall(27, 30, 20, DEEP_TEAL, 2)})
+    parts += sh.slab("Rim", rim, 30, 32, {"top": pearl_top(Outline(rim, hole=hole_of(26, np.ones((20, 20), dtype=bool)))), "bottom": plain(FRAME, tone=1, light=0, dark=0), "*": hopper_wall(30, 32, 20, PEARL, 2)})
+    cap = {"*": metal_side(PEARL, 2, 2, 1), "bottom": plain(PEARL, tone=0, light=0, dark=0)}
+    parts += [box_at(f"Band_Cap_{i}", (sx * 10.7 - 1.5, 26.9, sz * 10.7 - 1.5), (sx * 10.7 + 1.5, 29.9, sz * 10.7 + 1.5), cap) for i, (sx, sz) in enumerate(CORNERS)]
+    parts += [
+        *machine_lamps("Band_Lamp", ((-8.5, 27.5), (6.5, 27.5)), 12),
+        Node("Band_E", rot=quat("y", 90), children=machine_lamps("Band_E_Lamp", ((-8.5, 27.5), (6.5, 27.5)), 12)),
+        box_at("Port", (-3, 23.1, 9.2), (3, 26.9, 12), dark, ("front", "left", "right", "top", "bottom")),
+        box_at("Port_Dark", (-2, 24, 11.3), (2, 26, 12.3), {"*": metal_side(AMBER, 0, 1, 0)}, ("front", "left", "right", "top", "bottom")),
+        box_at("Port_Lit", (-2.05, 23.95, 11.4), (2.05, 26.05, 12.4), glow_bar(), ("front", "left", "right", "top", "bottom"), shading="fullbright", hidden=True),
+        # What turns the rollers.
+        box_at("Drive", (-14, 20, -5), (-10.2, 27.2, 5), graphite, (*SIDES, "top")),
+        box_at("Drive_Cap", (-14.6, 21, -3), (-12.6, 26, 3), AMBER_CAP, ("left", "front", "back", "top", "bottom")),
+    ]
+    parts += [
+        toothed("Roller_N", (0, 22.6, -2.9), "+X", 14, (-5, -1, 3), steel),
+        toothed("Roller_S", (0, 22.6, 2.9), "+X", 14, (-3, 1, 5), steel),
+    ]
+    # What's thrown in, and where its dust comes off.
+    for i, (x, z, size, _) in enumerate(LUMPS):
+        lump = Box(f"Lump_{i}_Rock", size=(size, size - 1, size), rot=quat("y", 25 + 40 * i), paint=broken, hidden=True, fleeting=True)
+        parts.append(Node(f"Lump_{i}", pos=(x, 27, z), children=[lump]))
+    parts.append(Node("Dust", pos=(0, 27, 0)))
+    return Model(parts)
+
+
+def lump_moves() -> tuple[dict, dict]:
+    """How the lumps go as the pulverizer works, and when each is seen: it drops into the hopper,
+    bounces on the rollers, and is drawn down between them."""
+    moves, seen = {}, {}
+    for i, (_, _, _, start) in enumerate(LUMPS):
+        down, gone = start + LUMP_FALLS, start + LUMP_SINKS
+        bounces = [(down + 4, (0.3, 1.2, 0)), (down + 8, (0, 0, 0)), (down + 11, (-0.3, 0.6, 0.2)), (down + 14, (0, -0.4, 0))]
+        fall = [(start + f * LUMP_FALLS, (0, 8 * (1 - f * f), 0)) for f in (0, 0.25, 0.5, 0.75, 1)]
+        moves[f"Lump_{i}"] = [*([(0, (0, 8, 0))] if start else []), *fall, *bounces, (gone, (0, -6.5, 0)), (PULVERIZER_LOOP - 1, (0, -6.5, 0))]
+        seen[f"Lump_{i}_Rock"] = [(0, True)] if start == 0 else [(0, False), (start, True)]
+        seen[f"Lump_{i}_Rock"].append((gone, False))
+    return moves, seen
+
+
+# --- Circuitry: the dusts ------------------------------------------------------------------------
+
+# The metals that have an ore to grind.
+ORES = ("Adamantite", "Cobalt", "Copper", "Gold", "Iron", "Mithril", "Onyxium", "Prisma", "Silver", "Thorium")
+# A heap of dust, from the floor up: how wide each layer is, how thick, and where its middle is.
+HEAPS = {
+    "Dust": ((18, 2, 0, 0), (14, 2, 0, 1), (10, 2, 1, 0), (6, 2, 0, 0), (3, 1, 0.5, 0.5)),
+    "Dust_Small": ((10, 1, 0, 0), (8, 1, 0, 0), (6, 1, 0, 1), (4, 1, 0, 0), (2, 1, 0, 0)),
+}
+# How much of a dust's icon is left empty round it.
+MARGINS = {"Dust": 0.08, "Dust_Small": 0.22}
+# Grains that lie beside it.
+STRAYS = {"Dust": ((-8, 8, 2), (9, -5, 2), (6, 9, 1)), "Dust_Small": ((5, 4, 1), (-8, 2, 2))}
+
+
+@spatial
+def grains(face, w, h, where, seed, ramp):
+    """The outside of a heap of metal dust: bright grains here and there on top, darker down its sides."""
+    a, hh, b = MODEL.local(where)
+    ai, hi, bi = (np.floor(v + 1e-6).astype(int) for v in (a, hh, b))
+    if face == "top":
+        n = px.hash2(ai, bi, seed)
+        t = np.where(n < 0.22, 1, np.where(n < 0.62, 2, np.where(n < 0.92, 3, 4)))
+    else:
+        n = px.hash2(wall_u(face, ai, bi), hi, seed)
+        t = np.where(n < 0.3, 0, np.where(n < 0.8, 1, 2)) + (_row(hh, hh.max() + 0.5) == 0)
+    return px.image(ramp, t)
+
+
+def dust_model(kind: str, ramp) -> Model:
+    """A heap of dust, as an item."""
+    paint = grains(ramp)
+    parts: list[Node] = []
+    y = 0
+    for k, (wide, thick, x, z) in enumerate(HEAPS[kind]):
+        parts += sh.slab(f"Heap_{k}", sh.disc(wide), y, y + thick, paint, centre=(x, z), bottom=k == 0)
+        y += thick
+    parts += [box_at(f"Grain_{k}", (x, 0, z), (x + size, 1, z + size), paint) for k, (x, z, size) in enumerate(STRAYS[kind])]
+    return Model(parts)
+
+
+def build_dusts() -> None:
+    """The dusts that ores are ground to. All of a kind have one model, painted each its own metal."""
+    folder = CIRCUITRY / "Common/Items/Infinite"
+    for kind in HEAPS:
+        for metal_name in ORES:
+            _made[0] = DUST_SEEDS
+            ramp = px.METALS[metal_name]
+            model = dust_model(kind, ramp)
+            model.pack()
+            write_report(f"{kind}_{metal_name}", model, (ramp,))
+            model.save(folder / f"{kind}.blockymodel", folder / f"{kind}_{metal_name}.png")
+            save_png(render_icon(model, margin=MARGINS[kind]), CIRCUITRY / f"Common/Icons/ItemsGenerated/Circuitry_{kind}_{metal_name}.png")
+
+
 # --- Circuitry: the parts that machines are built from ------------------------------------------
 
 
@@ -2961,8 +3178,10 @@ CABLE_CORE, CABLE_THIN, CABLE_BOX = 1.5, 2.5, 3.5
 CABLE_CONDUIT, CABLE_COUPLING, CABLE_PLUG, CABLE_PIN = 13, 16, 18.8, 22
 # Where the arms start: inside the box, and a whole number of texels from where they end.
 CABLE_ARM = 3
-# Where, along one of its ends, is the sign that tells which way energy goes there.
+# Where, along one of its ends, is the sign that tells which way energy goes there; and the longer
+# one that tells it goes both ways.
 CABLE_SIGN = (6, 13)
+CABLE_LONG_SIGN = (4, 13)
 # How far from a cable's middle a player can point at it: a little past what there is to see.
 CABLE_REACH = 4
 
@@ -3138,7 +3357,8 @@ def lamp_lens(face, w, h, seed, live):
     return px.image(DEEP_TEAL, np.array([[1, 2, 0], [2, 1, 0], [0, 0, 1]]))
 
 
-# An arrow pointing right, as the sign on a cable's end has it on each side.
+# An arrow pointing right, as the sign on a cable's end has it on each side; and a shorter one, for
+# a sign with two.
 SIGN_ARROW = (
     "#....",
     "###..",
@@ -3146,31 +3366,44 @@ SIGN_ARROW = (
     "###..",
     "#....",
 )
-# Each kind of sign: its colour, as a battery's screen has it; and whether its arrow points out from
-# the cable, into the machine, or back.
-SIGNS = {"Import": (TEAL, True), "Export": (AMBER, False)}
+SIGN_SHORT_ARROW = (
+    "#..",
+    "##.",
+    "###",
+    "##.",
+    "#..",
+)
+# Each kind of sign: where it is, and the arrows on it, from the cable's middle out. Each has its
+# colour, as a battery's screen has it; and whether it points out from the cable, into the machine,
+# or back.
+SIGNS = {
+    "Import": (CABLE_SIGN, ((SIGN_ARROW, TEAL, True),)),
+    "Export": (CABLE_SIGN, ((SIGN_ARROW, AMBER, False),)),
+    "Both": (CABLE_LONG_SIGN, ((SIGN_SHORT_ARROW, AMBER, False), (SIGN_SHORT_ARROW, TEAL, True))),
+}
 
 
 @spatial
-def sign_wall(face, w, h, where, seed, axis, ramp, out):
-    """A sign's side: an arrow that lights up, in a window of graphite."""
+def sign_wall(face, w, h, where, seed, axis, along, arrows):
+    """A sign's side: arrows that light up, each in a window of graphite."""
     r, c, _ = cable_place(face, where, axis)
-    length = CABLE_SIGN[1] - CABLE_SIGN[0]
-    x = np.floor(r - CABLE_SIGN[0] + 1e-6).astype(int)
-    if not out:
-        x = length - 1 - x
-    edge = (x == 0) | (x == length - 1)
+    x = np.floor(r - along[0] + 1e-6).astype(int)
     if face in ("top", "bottom"):
         t = np.full(r.shape, 3 if face == "top" else 0)
     else:
         t = np.select([c == 3, c == -3], [3, 0], 2)
     img = px.image(FRAME, t)
-    window = ~edge & (np.abs(c) < 3)
-    img[window, :3] = ramp(0)
-    arrow = np.array([[mark == "#" for mark in row] for row in SIGN_ARROW])
-    lit = np.zeros(r.shape, dtype=bool)
-    lit[window] = arrow[2 - c[window], x[window] - 1]
-    img[lit, :3] = ramp(3)
+    start = 1
+    for rows, ramp, out in arrows:
+        arrow = np.array([[mark == "#" for mark in row] for row in rows])
+        if not out:
+            arrow = arrow[:, ::-1]
+        window = (x >= start) & (x < start + arrow.shape[1]) & (np.abs(c) < 3)
+        img[window, :3] = ramp(0)
+        lit = np.zeros(r.shape, dtype=bool)
+        lit[window] = arrow[2 - c[window], x[window] - start]
+        img[lit, :3] = ramp(3)
+        start += arrow.shape[1] + 1
     return img
 
 
@@ -3220,13 +3453,13 @@ def junction_lamp(letter: str, paint) -> Box:
 
 
 def cable_sign(letter: str, kind: str) -> Box:
-    """A sign on one of a cable's ends: that energy goes into the block there, or comes out of it.
-    It can't be seen until the cable's animation shows it: both kinds are in the same place."""
+    """A sign on one of a cable's ends: that energy goes into the block there, comes out of it, or
+    both. It can't be seen until the cable's animation shows it: all kinds are in the same place."""
     axis, sign = CABLE_SIDES[letter]
-    ramp, out = SIGNS[kind]
-    paint = {"*": sign_wall(axis, ramp, out), **dict.fromkeys(AXIS_FACES[axis], sign_end())}
+    along, arrows = SIGNS[kind]
+    paint = {"*": sign_wall(axis, along, arrows), **dict.fromkeys(AXIS_FACES[axis], sign_end())}
     k = CABLE_BOX
-    box = cable_box(f"{kind}_{letter}", axis, sign, CABLE_SIGN, ((-k, k), (-k, k)), paint, ends="io", shading="fullbright")
+    box = cable_box(f"{kind}_{letter}", axis, sign, along, ((-k, k), (-k, k)), paint, ends="io", shading="fullbright")
     box.hidden = True
     return box
 
@@ -3302,12 +3535,14 @@ def cable_side_sets() -> list[str]:
 
 
 def cable_signs() -> dict:
-    """The animation that shows a cable's signs: four frames for every set of them there can be.
-    A cable's number is the sum of its signs': those on its first side count 1 for an import and 2
-    for an export, on its second 3 and 6, on its third 9 and 18, and so on (EnergyCable.sign)."""
-    sets = range(3 ** len(CABLE_SIDES))
+    """The animation that shows a cable's signs: three frames for every set of them there can be.
+    A cable's number is the sum of its signs': those on its first side count 1 for an import, 2 for
+    an export and 3 for both, on its second 4, 8 and 12, on its third 16, 32 and 48, and so on
+    (EnergyCable.sign)."""
+    ways = len(SIGNS) + 1
+    sets = range(ways ** len(CABLE_SIDES))
     return anim.readings({
-        f"{kind}_{letter}": [number // 3**i % 3 == k for number in sets]
+        f"{kind}_{letter}": [number // ways**i % ways == k for number in sets]
         for i, letter in enumerate(CABLE_SIDES)
         for k, kind in enumerate(SIGNS, 1)
     })
@@ -3377,7 +3612,7 @@ def build_cable() -> None:
         if sides:
             models[f"_Flow_{name}"] = dark.model(sides, signs=SIGNS)
             # Only one of the signs on a side is ever seen.
-            checked.append((f"_Flow_{name}", dark.model(sides, signs=["Import"])))
+            checked += [(f"_Flow_{name}", dark.model(sides, signs=[kind])) for kind in ("Import", "Both")]
     for name, model in checked:
         flicker, see_through = model.seams()
         if flicker or see_through:
@@ -3434,6 +3669,8 @@ GENERATOR_SEEDS = 600
 FURNACE_SEEDS = 700
 PART_SEEDS = 800
 LARGE_SEEDS = 900
+PULVERIZER_SEEDS = 1000
+DUST_SEEDS = 1100
 
 # The parts that machines are built from, by what their outlines are called.
 PARTS = {"Frame": "Circuitry_Machine_Frame", "Coil": "Circuitry_Heating_Coil", "Piston": "Circuitry_Piston", "Chimney": "Circuitry_Chimney"}
@@ -3460,6 +3697,22 @@ def smoke_picture() -> np.ndarray:
     return np.repeat(np.repeat(img, 4, axis=0), 4, axis=1)
 
 
+def grit_picture() -> np.ndarray:
+    """The bits that fly up out of a pulverizer, two by two, each in the middle of its eight pixels."""
+    img = np.zeros((16, 16, 4))
+    bits = (
+        ((0, 0, PEARL, 2), (1, 0, PEARL, 1), (0, 1, PEARL, 1), (1, 1, PEARL, 0)),
+        ((0, 0, FRAME, 4), (1, 0, FRAME, 3), (0, 1, FRAME, 3)),
+        ((0, 0, PEARL, 1), (1, 1, FRAME, 4)),
+        ((0, 0, AMBER, 2), (1, 0, AMBER, 1), (1, 1, PEARL, 0)),
+    )
+    for k, bit in enumerate(bits):
+        for x, y, ramp, tone in bit:
+            px.put(img, ramp, tone, 8 * (k % 2) + 3 + x, 8 * (k // 2) + 3 + y)
+            img[8 * (k // 2) + 3 + y, 8 * (k % 2) + 3 + x, 3] = 1
+    return img
+
+
 def save_animation(name: str, model: Model, data: dict) -> None:
     """Writes an animation of a machine's, once it's sure that each part it moves is the only one of
     its name: the game would move them all."""
@@ -3470,15 +3723,16 @@ def save_animation(name: str, model: Model, data: dict) -> None:
     write_small_json(CIRCUITRY / f"Common/Blocks/Infinite/Circuitry/{name}.blockyanim", data)
 
 
-def machine_looks(name: str, model: Model, frames: int, spins=None, flickers=None, strokes=None) -> None:
+def machine_looks(name: str, model: Model, frames: int, spins=None, flickers=None, strokes=None, moves=None) -> None:
     """The two animations of a machine: <name>_Off hides the parts that light up; <name>_On shows
-    them (those in `flickers` now and again), turns those in `spins`, and moves those in `strokes`
-    to and fro."""
+    them (those in `flickers` now and again), turns those in `spins`, moves those in `strokes` to
+    and fro, and those in `moves` as they say (anim.machine)."""
     hidden = [box for box, _, _ in model._boxes() if box.hidden]
     dark = {box.name: [(0, False)] for box in hidden}
-    shown = {box.name: (flickers or {}).get(box.name, [(0, True)]) for box in hidden if not box.fleeting}
+    flickers = flickers or {}
+    shown = {box.name: flickers.get(box.name, [(0, True)]) for box in hidden if not box.fleeting or box.name in flickers}
     save_animation(f"{name}_Off", model, anim.machine(dark, frames=frames))
-    save_animation(f"{name}_On", model, anim.machine({**dark, **shown}, spins, frames, strokes))
+    save_animation(f"{name}_On", model, anim.machine({**dark, **shown}, spins, frames, strokes, moves))
 
 
 def build_machines() -> None:
@@ -3503,6 +3757,13 @@ def build_machines() -> None:
     save_animation("Powered_Furnace_Unfold", furnace, furnace_unfolds(furnace))
     _made[0] = FURNACE_SEEDS
     block(CIRCUITRY, "Circuitry", "Powered_Furnace_Base", None, furnace_base_model(), None, px.CIRCUITRY)
+
+    _made[0] = PULVERIZER_SEEDS
+    pulverizer = pulverizer_model()
+    block(CIRCUITRY, "Circuitry", "Pulverizer", "Circuitry_Pulverizer", pulverizer, cube, px.CIRCUITRY, poses=spin_poses(CRUSHERS))
+    lumps, seen = lump_moves()
+    machine_looks("Pulverizer", pulverizer, PULVERIZER_LOOP, CRUSHERS, seen, moves=lumps)
+    save_png(grit_picture(), CIRCUITRY / "Common/Particles/Textures/Infinite/Circuitry_Grit.png")
 
     _made[0] = PART_SEEDS
     for name, part in (("Machine_Frame", frame_model), ("Heating_Coil", coil_model), ("Piston", piston_model), ("Chimney", chimney_model)):
@@ -3548,6 +3809,7 @@ def build_circuitry():
     battery_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Battery")
     build_cable()
     build_machines()
+    build_dusts()
 
 
 if __name__ == "__main__":

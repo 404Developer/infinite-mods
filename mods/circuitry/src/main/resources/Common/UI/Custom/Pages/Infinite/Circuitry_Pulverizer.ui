@@ -1,0 +1,256 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+// What's between its rollers, at one moment of grinding a thing.
+@Grind = Group {
+  Anchor: (Left: 158, Top: 130, Width: 64, Height: 96);
+  Visible: false;
+};
+
+// One of the slots for what it has made.
+@Made = ItemGrid {
+  @Left = 0;
+  @Top = 0;
+
+  Anchor: (Left: @Left, Top: @Top, Width: 56, Height: 56);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (
+    SlotSize: 56,
+    SlotIconSize: 48,
+    SlotSpacing: 0,
+    SlotBackground: "Circuitry_Pulverizer/Slot.png"
+  );
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 792);
+    Background: "Circuitry_Pulverizer/Front.png";
+
+    Group #Lamps {
+      Anchor: (Left: 138, Top: 12, Width: 324, Height: 52);
+      Background: "Circuitry_Pulverizer/Lamps.png";
+      Visible: false;
+    }
+
+    // The rest is as on the other machines' screens, but lower.
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
+
+      $M.@Title {
+        @Text = %circuitry.customUI.pulverizer.title;
+      }
+
+      $M.@MachineSlot #Input {
+        @Left = 80;
+        @Top = 148;
+      }
+
+      @Grind #Grind1 {
+        Background: "Circuitry_Pulverizer/Grind1.png";
+      }
+
+      @Grind #Grind2 {
+        Background: "Circuitry_Pulverizer/Grind2.png";
+      }
+
+      @Grind #Grind3 {
+        Background: "Circuitry_Pulverizer/Grind3.png";
+      }
+
+      @Grind #Grind4 {
+        Background: "Circuitry_Pulverizer/Grind4.png";
+      }
+
+      @Grind #Grind5 {
+        Background: "Circuitry_Pulverizer/Grind5.png";
+      }
+
+      @Grind #Grind6 {
+        Background: "Circuitry_Pulverizer/Grind6.png";
+      }
+
+      @Grind #Grind7 {
+        Background: "Circuitry_Pulverizer/Grind7.png";
+      }
+
+      @Grind #Grind8 {
+        Background: "Circuitry_Pulverizer/Grind8.png";
+      }
+
+      @Grind #Grind9 {
+        Background: "Circuitry_Pulverizer/Grind9.png";
+      }
+
+      @Grind #Grind10 {
+        Background: "Circuitry_Pulverizer/Grind10.png";
+      }
+
+      @Grind #Grind11 {
+        Background: "Circuitry_Pulverizer/Grind11.png";
+      }
+
+      @Grind #Grind12 {
+        Background: "Circuitry_Pulverizer/Grind12.png";
+      }
+
+      @Grind #Grind13 {
+        Background: "Circuitry_Pulverizer/Grind13.png";
+      }
+
+      @Grind #Grind14 {
+        Background: "Circuitry_Pulverizer/Grind14.png";
+      }
+
+      @Grind #Grind15 {
+        Background: "Circuitry_Pulverizer/Grind15.png";
+      }
+
+      @Grind #Grind16 {
+        Background: "Circuitry_Pulverizer/Grind16.png";
+      }
+
+      @Grind #Grind17 {
+        Background: "Circuitry_Pulverizer/Grind17.png";
+      }
+
+      @Grind #Grind18 {
+        Background: "Circuitry_Pulverizer/Grind18.png";
+      }
+
+      @Grind #Grind19 {
+        Background: "Circuitry_Pulverizer/Grind19.png";
+      }
+
+      @Grind #Grind20 {
+        Background: "Circuitry_Pulverizer/Grind20.png";
+      }
+
+      @Grind #Grind21 {
+        Background: "Circuitry_Pulverizer/Grind21.png";
+      }
+
+      @Grind #Grind22 {
+        Background: "Circuitry_Pulverizer/Grind22.png";
+      }
+
+      @Grind #Grind23 {
+        Background: "Circuitry_Pulverizer/Grind23.png";
+      }
+
+      @Grind #Grind24 {
+        Background: "Circuitry_Pulverizer/Grind24.png";
+      }
+
+      @Made #Output {
+        @Left = 240;
+        @Top = 118;
+      }
+
+      @Made #Output2 {
+        @Left = 240;
+        @Top = 180;
+      }
+
+      $M.@Digit #Digit1 {
+        @Left = 340;
+      }
+
+      $M.@Digit #Digit2 {
+        @Left = 368;
+      }
+
+      $M.@Digit #Digit3 {
+        @Left = 396;
+      }
+
+      $M.@Digit #Digit4 {
+        @Left = 432;
+      }
+
+      $M.@Digit #Digit5 {
+        @Left = 460;
+      }
+
+      $M.@Digit #Digit6 {
+        @Left = 488;
+      }
+
+      $M.@Comma #Comma {}
+
+      $M.@Capacity #Capacity {}
+
+      $M.@Rate {
+        @Top = 189;
+        @Color = #3cb4c4;
+        @Text = %circuitry.customUI.machine.in;
+      }
+
+      $M.@RateValue #In {
+        @Top = 189;
+      }
+
+      $M.@Rate {
+        @Top = 214;
+        @Color = #ffb02e;
+        @Text = %circuitry.customUI.machine.used;
+      }
+
+      $M.@RateValue #Used {
+        @Top = 214;
+      }
+
+      $M.@Status #Status {}
+
+      $M.@Side #TopSide {
+        @Name = %circuitry.customUI.sides.top;
+        @Left = 68;
+      }
+
+      $M.@Side #BottomSide {
+        @Name = %circuitry.customUI.sides.bottom;
+        @Left = 146;
+      }
+
+      $M.@Side #LeftSide {
+        @Name = %circuitry.customUI.sides.left;
+        @Left = 224;
+      }
+
+      $M.@Side #RightSide {
+        @Name = %circuitry.customUI.sides.right;
+        @Left = 302;
+      }
+
+      $M.@Side #FrontSide {
+        @Name = %circuitry.customUI.sides.front;
+        @Left = 380;
+      }
+
+      $M.@Side #BackSide {
+        @Name = %circuitry.customUI.sides.back;
+        @Left = 458;
+      }
+
+      $M.@Pockets #Storage {
+        @Top = 408;
+        @Height = 236;
+      }
+
+      $M.@Pockets #Hotbar {
+        @Top = 652;
+        @Height = 56;
+      }
+
+      $M.@Close #Close {}
+    }
+  }
+}

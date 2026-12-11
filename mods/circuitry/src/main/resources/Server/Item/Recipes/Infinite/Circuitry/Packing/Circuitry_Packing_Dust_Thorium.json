@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Dust_Small_Thorium",
+      "Quantity": 9
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Dust_Thorium",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Dust_Thorium",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    },
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Packing"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

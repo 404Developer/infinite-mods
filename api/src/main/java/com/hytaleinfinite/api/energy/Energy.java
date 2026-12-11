@@ -46,6 +46,9 @@ public final class Energy {
             return;
         }
         lines.add("Network: " + count(network.size(), "cable") + ", joining " + count(network.joined(), "machine"));
+        if (network.sharedCapacity() > 0) {
+            lines.add("Shared: " + Format.number(network.shared()) + " / " + Format.number(network.sharedCapacity()) + " E");
+        }
         float rate = networks.rate(network);
         lines.add(rate > 0 ? "Carrying: " + Format.number(rate) + " E per tick" : "Carrying: nothing");
     }

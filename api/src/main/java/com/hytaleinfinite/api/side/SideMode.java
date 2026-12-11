@@ -6,6 +6,18 @@ public enum SideMode {
     IMPORT,
     /** It gives out what it has there. */
     EXPORT,
+    /** It does both, and shares what it has with other blocks that do (see {@link com.hytaleinfinite.api.energy.EnergyNetworks}). */
+    BOTH,
     /** Nothing goes through. */
-    OFF
+    OFF;
+
+    /** Whether anything goes in. */
+    public boolean in() {
+        return this == IMPORT || this == BOTH;
+    }
+
+    /** Whether anything comes out. */
+    public boolean out() {
+        return this == EXPORT || this == BOTH;
+    }
 }

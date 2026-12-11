@@ -1,0 +1,127 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Pulverizer.name",
+    "Description": "circuitry.items.Circuitry_Pulverizer.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Pulverizer.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Pulverizer.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Pulverizer.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Pulverizer",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMachine": {
+          "Recipes": "Circuitry_Pulverizer",
+          "OutputSlots": 2,
+          "Packs": "Circuitry_Packing",
+          "EnergyPerTick": 32,
+          "Capacity": 25000,
+          "MaxTransfer": 256
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Pulverizer_Off.blockyanim",
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Pulverizer_On.blockyanim",
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Pulverizer_Dust",
+              "TargetNodeName": "Dust"
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Circuitry_Pulverizer"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Pulverizer"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -24,6 +24,7 @@ import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
+import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import java.util.Set;
 import javax.annotation.Nonnull;
 
@@ -33,6 +34,7 @@ public final class CircuitryPlugin extends JavaPlugin {
     private static final String GENERATOR = "Circuitry_Fuel_Generator";
     private static final String LARGE_GENERATOR = "Circuitry_Large_Generator";
     private static final String FURNACE = "Circuitry_Powered_Furnace";
+    private static final String PULVERIZER = "Circuitry_Pulverizer";
 
     private ComponentType<ChunkStore, Battery> batteryType;
     private ComponentType<ChunkStore, Generator> generatorType;
@@ -56,6 +58,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         Inspector.register(PoweredMachines::inspect);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, BatteryPage.class, BatteryPage.ID, BatteryPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, GeneratorPage.class, GeneratorPage.ID, GeneratorPage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
         BlockScreen.register(FurnacePage.ID, FurnacePage::open);
     }
@@ -79,7 +82,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         WorldTicks.register(generators::tick);
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(machineType) {});
-        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType, FURNACE, PoweredMachine::setEnergy) {});
+        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType, Set.of(FURNACE, PULVERIZER), PoweredMachine::setEnergy) {});
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents) {});
         BlockTracker machineTracker = new BlockTracker(machineType) {};
         getChunkStoreRegistry().registerSystem(machineTracker);

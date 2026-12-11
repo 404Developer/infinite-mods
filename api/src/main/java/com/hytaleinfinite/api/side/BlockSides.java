@@ -30,7 +30,7 @@ import javax.annotation.Nullable;
 
 /**
  * "InfiniteSides": lets players set what each side of a block does with energy: take it in, give it
- * out, or neither. They do it with a wrench (see {@link WrenchInteraction}), or on the block's
+ * out, both, or neither. They do it with a wrench (see {@link WrenchInteraction}), or on the block's
  * screen if it has one. A block lists what its sides do to begin with; one it leaves out is off:
  *
  * <pre>{@code
@@ -59,7 +59,7 @@ public final class BlockSides implements Component<ChunkStore> {
     public static final BuilderCodec<BlockSides> CODEC = BuilderCodec.builder(BlockSides.class, BlockSides::new)
         .documentation("Lets players set what each side of a block takes in and gives out.")
         .append(new KeyedCodec<>("Energy", MODES), (s, v) -> s.energy = copy(v), s -> s.energy)
-        .documentation("What each side of its model does with energy: Import, Export or Off. A side that's left out is off.")
+        .documentation("What each side of its model does with energy: Import, Export, Both or Off. A side that's left out is off.")
         .add()
         .build();
 
@@ -138,8 +138,8 @@ public final class BlockSides implements Component<ChunkStore> {
 
     /**
      * Sets a side of a block to do the next thing it can with energy: import, then export, then
-     * nothing, and round again. One that never takes energy in skips the first, and one that never
-     * gives any out the second. Returns what it does now, or null if players can't set its sides.
+     * both, then nothing, and round again. One that never takes energy in, or never gives any out,
+     * skips those it can't do. Returns what it does now, or null if players can't set its sides.
      */
     @Nullable
     public static SideMode nextEnergy(@Nonnull World world, int x, int y, int z, @Nonnull Direction side) {
@@ -150,7 +150,7 @@ public final class BlockSides implements Component<ChunkStore> {
         }
         do {
             mode = SideMode.values()[(mode.ordinal() + 1) % SideMode.values().length];
-        } while (mode == SideMode.IMPORT && !storage.canInsert() || mode == SideMode.EXPORT && !storage.canExtract());
+        } while (mode.in() && !storage.canInsert() || mode.out() && !storage.canExtract());
         return setEnergy(world, x, y, z, side, mode) ? mode : null;
     }
 
@@ -198,6 +198,7 @@ public final class BlockSides implements Component<ChunkStore> {
         return switch (mode) {
             case IMPORT -> "Import";
             case EXPORT -> "Export";
+            case BOTH -> "In and out";
             case OFF -> "Off";
         };
     }

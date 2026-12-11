@@ -1,7 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockBreakingDropType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -35,16 +37,20 @@ import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
-/** Circuitry's machines: the fuel generator and the powered furnace. Each rig stands in a row of its own, along X. */
+/** Circuitry's machines: the fuel generator, the powered furnace and the pulverizer. Each rig stands in a row of its own, along X. */
 final class ElectricTests {
     private static final String GENERATOR = "Circuitry_Fuel_Generator";
     private static final String FURNACE = "Circuitry_Powered_Furnace";
     private static final String COIL = "Circuitry_Heating_Coil";
+    private static final String PULVERIZER = "Circuitry_Pulverizer";
+    private static final String DUST = "Circuitry_Dust_Copper";
+    private static final String SMALL_DUST = "Circuitry_Dust_Small_Copper";
     private static final String CABLE = "Circuitry_Cable";
     private static final String CHUTE = "Kinetic_Chute";
     private static final String CHEST = "Furniture_Crude_Chest_Small";
@@ -62,6 +68,8 @@ final class ElectricTests {
     /** How long a stick burns, and how long a bar of copper takes in a powered furnace, in ticks. */
     private static final int STICK_TICKS = 4 * 30;
     private static final int BAR_TICKS = 5 * 30;
+    /** How long a pulverizer takes over anything, in ticks. */
+    private static final int GRIND_TICKS = 75;
     /** How many ticks later than it should something may be. */
     private static final int LATE = 80;
     /** How long a furnace takes to unfold, and a little more. */
@@ -74,6 +82,7 @@ final class ElectricTests {
     private static final int SMELT = 12;
     private static final int CARRY = 16;
     private static final int BREAK = 20;
+    private static final int GRIND = 24;
 
     private final SelfTest test;
     private final World world;
@@ -98,6 +107,7 @@ final class ElectricTests {
         test.step(0, this::clear);
         test.step(from, this::build);
         test.step(from + 1, this::checkSaving);
+        test.step(from + 1, this::checkRecipes);
         int filled = from + UNFOLDS;
         test.step(filled, this::checkSpaces);
         test.step(filled, this::fill);
@@ -105,6 +115,11 @@ final class ElectricTests {
         test.step(filled + 10, this::checkFilledUp);
         test.step(filled + 10, this::breakThem);
         test.step(filled + 13, this::checkDropped);
+        test.step(filled + 12, this::checkPulverizers);
+        test.step(filled + 15, this::checkPulverizerDropped);
+        test.step(filled + GRIND_TICKS - 2, this::checkNotGround);
+        test.step(filled + GRIND_TICKS + 2, this::checkGround);
+        test.step(filled + GRIND_TICKS + 36, this::checkPulverizerStopped);
         test.step(filled + 31, this::checkMaking);
         for (int tick = 20; tick <= 60; tick++) {
             test.step(filled + tick, () -> fullStates.add(Blocks.state(world, ox + 4, oy, oz + BURN)));
@@ -124,12 +139,12 @@ final class ElectricTests {
     private void clear() {
         for (int x = ox - 2; x <= ox + 12; x++) {
             for (int y = oy - 4; y <= oy + 5; y++) {
-                for (int z = oz - 2; z <= oz + BREAK + 2; z++) {
+                for (int z = oz - 2; z <= oz + GRIND + 2; z++) {
                     Blocks.place(world, x, y, z, "air", Direction.UP);
                 }
             }
         }
-        sweep(new Vector3d(ox - 4, oy - 40, oz - 4), new Vector3d(ox + 14, oy + 8, oz + BREAK + 4));
+        sweep(new Vector3d(ox - 4, oy - 40, oz - 4), new Vector3d(ox + 14, oy + 8, oz + GRIND + 4));
     }
 
     private void build() {
@@ -163,6 +178,11 @@ final class ElectricTests {
         // Some to break.
         placeFurnace(0, BREAK);
         place(8, 0, BREAK, GENERATOR);
+
+        // Pulverizers: one to time, one to pack its small dusts, and one with no room for what it would make.
+        place(0, 0, GRIND, PULVERIZER);
+        place(4, 0, GRIND, PULVERIZER);
+        place(8, 0, GRIND, PULVERIZER);
         test.log("built the electric machines");
     }
 
@@ -171,7 +191,7 @@ final class ElectricTests {
     /** What a machine holds outlives its chunk being saved and loaded again. */
     private void checkSaving() {
         List<String> missing = new ArrayList<>();
-        for (String item : List.of(GENERATOR, FURNACE, COIL, CHARCOAL, STICK, BRICK, ORE, BAR, GOLD_ORE, SNOW)) {
+        for (String item : List.of(GENERATOR, FURNACE, COIL, PULVERIZER, DUST, SMALL_DUST, CHARCOAL, STICK, BRICK, ORE, BAR, GOLD_ORE, SNOW)) {
             if (Item.getAssetMap().getAsset(item) == null) {
                 missing.add(item);
             }
@@ -197,6 +217,40 @@ final class ElectricTests {
         test.expect(kept != null && kept.getAmount() == 4321 && total(kept.contents(), ORE) == 5 && total(kept.contents(), BAR) == 3,
             "a powered machine saved and loaded keeps its energy and items");
         test.expect(total(((PoweredMachine) furnace.clone()).contents(), ORE) == 5, "so does a copy of it");
+    }
+
+    /** Every ore has a dust that it's ground to, and that smelts to the bar that it does. */
+    private void checkRecipes() {
+        List<String> wrong = new ArrayList<>();
+        for (String metal : List.of("Adamantite", "Cobalt", "Copper", "Gold", "Iron", "Mithril", "Onyxium", "Prisma", "Silver", "Thorium")) {
+            String dust = "Circuitry_Dust_" + metal;
+            String small = "Circuitry_Dust_Small_" + metal;
+            String bar = "Ingredient_Bar_" + metal;
+            if (!makes(PULVERIZER, "Ore_" + metal, 1, dust + " 1, " + small + " 3")) {
+                wrong.add("ground " + metal + " ore");
+            }
+            if (!makes(PULVERIZER, bar, 1, dust + " 1") || !makes(PULVERIZER, small, 9, dust + " 1") || !makes("Circuitry_Packing", small, 9, dust + " 1")) {
+                wrong.add("ground " + metal);
+            }
+            CraftingRecipe ore = MachineRecipes.find("Furnace", new ItemStack("Ore_" + metal, 1));
+            CraftingRecipe smelted = MachineRecipes.find("Furnace", new ItemStack(dust, 1));
+            if (!makes("Furnace", dust, 1, bar + " 1") || ore == null || smelted == null || ore.getTimeSeconds() != smelted.getTimeSeconds()) {
+                wrong.add("smelted " + metal);
+            }
+        }
+        test.expect(wrong.isEmpty(), "every ore is ground to dust, which smelts to the same bar " + wrong);
+        List<String> short_ = MachineRecipes.of("Kinetic_Millstone").stream()
+            .map(recipe -> recipe.getInput()[0].getItemId())
+            .filter(item -> MachineRecipes.find(PULVERIZER, new ItemStack(item, 1)) == null)
+            .toList();
+        test.expect(short_.isEmpty() && MachineRecipes.of(PULVERIZER).size() > 90, "a pulverizer grinds all that a millstone does, and more (" + MachineRecipes.of(PULVERIZER).size() + ") " + short_);
+    }
+
+    /** Whether a machine makes this, and only that, of so many of an item. */
+    private static boolean makes(String machine, String item, int count, String made) {
+        CraftingRecipe recipe = MachineRecipes.find(machine, new ItemStack(item, 1));
+        return recipe != null && recipe.getInput()[0].getQuantity() == count
+            && CraftingManager.getOutputItemStacks(recipe).stream().map(s -> s.getItemId() + " " + s.getQuantity()).collect(Collectors.joining(", ")).equals(made);
     }
 
     private static ItemContainer filled(String item, int count) {
@@ -263,6 +317,17 @@ final class ElectricTests {
         furnace(0, BREAK).setEnergy(5000);
         generator(8, BREAK).setEnergy(100_000);
         port(8, 0, BREAK, Direction.UP).insert(new ItemStack(CHARCOAL, 5), false);
+
+        test.expect(port(0, 0, GRIND, Direction.UP).insert(new ItemStack(ORE, 2), false) == 2 && port(0, 0, GRIND, Direction.UP).insert(new ItemStack(BRICK, 1), false) == 0,
+            "a pulverizer takes ore, and no brick");
+        pulverizer(0).setEnergy((long) USED * GRIND_TICKS);
+        port(4, 0, GRIND, Direction.EAST).insert(new ItemStack(ORE, 1), false);
+        pulverizer(4).output().setItemStackForSlot((short) 0, new ItemStack(DUST, 4), false);
+        pulverizer(4).output().setItemStackForSlot((short) 1, new ItemStack(SMALL_DUST, 6), false);
+        pulverizer(4).setEnergy(10_000);
+        port(8, 0, GRIND, Direction.UP).insert(new ItemStack(ORE, 1), false);
+        pulverizer(8).output().setItemStackForSlot((short) 0, new ItemStack(BRICK, 1), false);
+        pulverizer(8).setEnergy(1000);
     }
 
     // --- at work --------------------------------------------------------------------------------
@@ -273,6 +338,11 @@ final class ElectricTests {
         test.expect(isFurnace(0, SMELT) && furnace(0, SMELT) != null, "and is still two blocks high as it does");
         expectState(4, SMELT, Assembly.BUILT, "one with no room for a bar doesn't");
         expectState(8, SMELT, Assembly.BUILT, "nor one with too little snow");
+        expectState(0, GRIND, PoweredMachines.WORKING, "a pulverizer with ore and energy grinds");
+        expectState(8, GRIND, Blocks.DEFAULT_STATE, "one with room for the dust and none for the small dusts doesn't");
+        test.expect(BlockSides.energy(world, ox, oy, oz + GRIND, Direction.UP) == SideMode.IMPORT && EnergyLookup.find(world, ox, oy, oz + GRIND, Direction.WEST).getCapacity() == 25_000,
+            "its sides take energy in, and it holds 25,000 E");
+        test.expect(dropsOnly(PULVERIZER) && Blocks.spaces(world, ox, oy, oz + GRIND).length == 1, "it's one block, and drops itself");
         made = generator(0, BURN).getAmount();
     }
 
@@ -337,6 +407,47 @@ final class ElectricTests {
         Generator full = generator(4, BURN);
         test.expect(full.burning() < burning && full.getAmount() > 100_000 - 512, "then burns on (" + full.burning() + " s left)");
         expectState(4, BURN, Generators.BURNING, "lit");
+    }
+
+    private void checkPulverizers() {
+        PoweredMachine full = pulverizer(8);
+        test.expect(full.status() == Status.FULL && full.getAmount() == 1000 && total(full.contents(), ORE) == 1,
+            "a pulverizer without room for all it would make uses no energy (" + full.status() + ", " + full.getAmount() + ")");
+        breakBlock(8, 0, GRIND);
+    }
+
+    private void checkPulverizerDropped() {
+        List<ItemStack> dropped = dropped(8, GRIND);
+        test.expect(isClear(8, 0, GRIND) && total(dropped, ORE) == 1 && total(dropped, BRICK) == 1
+                && dropped.stream().anyMatch(s -> s.getItemId().equals(PULVERIZER) && ItemEnergy.get(s) == 1000),
+            "broken, it drops all it held, and itself with its energy " + dropped);
+    }
+
+    private void checkNotGround() {
+        test.expect(total(pulverizer(0).contents(), DUST) == 0 && pulverizer(0).usedPerTick() == USED, "just short of two and a half seconds in, a pulverizer has no dust yet " + pulverizer(0).contents());
+    }
+
+    private void checkGround() {
+        PoweredMachine pulverizer = pulverizer(0);
+        ItemStack first = pulverizer.output().getItemStack((short) 0);
+        ItemStack second = pulverizer.output().getItemStack((short) 1);
+        test.expect(isOf(first, DUST, 1) && isOf(second, SMALL_DUST, 3) && total(pulverizer.contents(), ORE) == 1 && pulverizer.getAmount() == 0,
+            "two and a half seconds in it has one dust and three small ones, for 2,400 E (" + first + ", " + second + ", " + pulverizer.getAmount() + " E left)");
+        PoweredMachine packing = pulverizer(4);
+        test.expect(isOf(packing.output().getItemStack((short) 0), DUST, 6) && ItemStack.isEmpty(packing.output().getItemStack((short) 1)),
+            "nine small dusts it has made are packed into a whole one " + packing.contents());
+        ItemStack out = port(0, 0, GRIND, Direction.DOWN).extract(64, s -> s.getItemId().equals(SMALL_DUST), false);
+        test.expect(isOf(out, SMALL_DUST, 3) && isOf(port(0, 0, GRIND, Direction.DOWN).extract(64, s -> true, false), DUST, 1), "all of it comes out of any side (" + out + ")");
+    }
+
+    private void checkPulverizerStopped() {
+        test.expect(pulverizer(0).status() == Status.NO_ENERGY, "with no energy left, it stops (" + pulverizer(0).status() + ")");
+        expectState(0, GRIND, Blocks.DEFAULT_STATE, "and is still");
+        test.expect(furnace(0, SMELT).outputSlots() == 1 && pulverizer(0).outputSlots() == 2, "a furnace has one slot for what it makes, and a pulverizer two");
+    }
+
+    private static boolean isOf(ItemStack stack, String item, int count) {
+        return !ItemStack.isEmpty(stack) && stack.getItemId().equals(item) && stack.getQuantity() == count;
     }
 
     private void checkNotYet() {
@@ -426,7 +537,11 @@ final class ElectricTests {
 
     /** What dropped from one that was broken. */
     private List<ItemStack> dropped(int x) {
-        return sweep(new Vector3d(ox + x - 1.5, oy - 30, oz + BREAK - 2), new Vector3d(ox + x + 2.5, oy + 4, oz + BREAK + 3));
+        return dropped(x, BREAK);
+    }
+
+    private List<ItemStack> dropped(int x, int z) {
+        return sweep(new Vector3d(ox + x - 1.5, oy - 30, oz + z - 1.9), new Vector3d(ox + x + 2.5, oy + 4, oz + z + 2.9));
     }
 
     /** Takes away the items lying in a box, and returns them. */
@@ -466,6 +581,10 @@ final class ElectricTests {
 
     private PoweredMachine furnace(int x, int z) {
         return PoweredMachines.at(world, ox + x, oy, oz + z);
+    }
+
+    private PoweredMachine pulverizer(int x) {
+        return furnace(x, GRIND);
     }
 
     private ItemPort port(int x, int y, int z, Direction side) {

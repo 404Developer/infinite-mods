@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Pulverizer_Dust",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Circuitry_Pulverizer_Grit",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

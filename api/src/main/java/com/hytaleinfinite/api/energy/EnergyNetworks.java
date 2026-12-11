@@ -36,7 +36,13 @@ import javax.annotation.Nullable;
  * left of it then stays in the cables, a little in each, and goes on as soon as there's room. They
  * lose none.
  *
- * <p>A block that both gives energy to a network and takes it from there, as a battery can, gives
+ * <p>Blocks that store it can share it: those with sides players have set to let energy both in and
+ * out there (see {@link BlockSides}). All of a network's hold what they have between them, as if it
+ * were one store. Each tick the rest get what they need of it, and it's evened out, so that they
+ * fill up and run down together. What others give goes into it last, after any store that's only
+ * filled there.
+ *
+ * <p>A block that both gives energy to a network and takes it from there in some other way gives
  * only to blocks that use it: or two of them would pass it to each other for ever.
  *
  * <p>Another kind of cable is just another block a network touches, so each kind keeps its own
@@ -50,7 +56,7 @@ public final class EnergyNetworks {
     public static final int MAX_CABLES = 8192;
     /**
      * How long cables that hold no energy stay lit after some last went through them, in ticks. Those
-     * of a network that holds some are always lit.
+     * of a network that holds some, or that joins blocks which share some, are always lit.
      */
     public static final int LIVE_TICKS = 30;
 
@@ -76,6 +82,10 @@ public final class EnergyNetworks {
     private final LongLinkedOpenHashSet relight = new LongLinkedOpenHashSet();
     /** Networks that are lit: with energy in them, or that had some a moment ago. */
     private final Set<Network> live = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Networks with blocks that share their energy. */
+    private final Set<Network> sharing = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Who what goes through the cables just now is for. */
+    private For going = For.ALL;
     /** What the cables taken out since the last tick held, by where they were. */
     private final Long2LongOpenHashMap takenOut = new Long2LongOpenHashMap();
     private long tick;
@@ -111,7 +121,13 @@ public final class EnergyNetworks {
         /** What takes energy from it, as found on the tick {@code targetsAt}. */
         private final List<Target> users = new ArrayList<>();
         private final List<Target> stores = new ArrayList<>();
+        /** Those of them that share what they hold. */
+        private final List<Target> sharers = new ArrayList<>();
         private long targetsAt = -1;
+
+        /** What those hold between them, and can hold, as of the last tick. */
+        private long shared;
+        private long canShare;
 
         /** When energy last went through it, and how much does. */
         private long movedAt = Long.MIN_VALUE / 2;
@@ -142,13 +158,23 @@ public final class EnergyNetworks {
             return holders.size() * eachHolds;
         }
 
+        /** What the blocks that share their energy by it hold between them, as of the last tick. */
+        public long shared() {
+            return shared;
+        }
+
+        /** Most energy those can hold; 0 if there are none. */
+        public long sharedCapacity() {
+            return canShare;
+        }
+
         /** Whether it has too many cables to carry anything (see {@link #MAX_CABLES}). */
         public boolean isTooLarge() {
             return tooLarge;
         }
 
         private boolean isLive(long tick) {
-            return energy > 0 || tick - movedAt <= LIVE_TICKS;
+            return energy > 0 || shared > 0 || tick - movedAt <= LIVE_TICKS;
         }
 
         private void moved(long tick, long amount) {
@@ -159,6 +185,13 @@ public final class EnergyNetworks {
 
     /** A block that takes energy, and where it is. */
     private record Target(long pos, EnergyStorage storage) {}
+
+    /** Who energy is for: blocks that use it; those that store it, too; or those that share what they store as well. */
+    private enum For {
+        USERS,
+        STORES,
+        ALL
+    }
 
     /**
      * A cable, as the block on one side of it finds it. One that doesn't {@code hold} only carries
@@ -251,6 +284,15 @@ public final class EnergyNetworks {
                     passOn(network);
                 }
             }
+        }
+        for (Network network : sharing.toArray(new Network[0])) {
+            if (isCurrent(network)) {
+                shareOut(network);
+            } else {
+                sharing.remove(network);
+            }
+        }
+        if (!live.isEmpty()) {
             live.removeIf(network -> {
                 if (isCurrent(network) && network.isLive(tick)) {
                     return false;
@@ -387,10 +429,27 @@ public final class EnergyNetworks {
             }
         }
         gather(network);
+        if (hasSharers(network)) {
+            sharing.add(network);
+        }
         if (network.isLive(tick)) {
             light(network);
         }
         return network;
+    }
+
+    /** Whether any block that a network touches may share its energy by it, even one that's asleep just now. */
+    private boolean hasSharers(Network network) {
+        for (Long2IntMap.Entry end : network.ends.long2IntEntrySet()) {
+            long pos = end.getLongKey();
+            for (Direction side : Direction.ALL) {
+                if ((end.getIntValue() & EnergyCable.bit(side)) != 0
+                    && BlockSides.energy(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), side) == SideMode.BOTH) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Nullable
@@ -428,7 +487,7 @@ public final class EnergyNetworks {
         try {
             findTargets(network);
             boolean back = takes(network, from);
-            long taken = give(network, from, most, back, simulate);
+            long taken = give(network, from, most, back ? For.USERS : going, simulate);
             if (taken > 0 && !simulate) {
                 network.moved(tick, taken);
                 light(network);
@@ -441,20 +500,75 @@ public final class EnergyNetworks {
 
     /**
      * Gives energy from the block at {@code from} to the others that a network touches, and returns
-     * how much they took. With {@code back}, only to those that use it.
+     * how much they took.
      */
-    private static long give(Network network, long from, long amount, boolean back, boolean simulate) {
-        long taken = EnergyLookup.share(except(network.users, from), amount, simulate);
-        if (taken < amount && !back) {
-            taken += EnergyLookup.share(except(network.stores, from), amount - taken, simulate);
+    private long give(Network network, long from, long amount, For who, boolean simulate) {
+        For before = going;
+        going = who; // In any cables of another kind it goes on to, too.
+        try {
+            long taken = EnergyLookup.share(except(network.users, from), amount, simulate);
+            if (taken < amount && who != For.USERS) {
+                taken += EnergyLookup.share(except(network.stores, from), amount - taken, simulate);
+            }
+            if (taken < amount && who == For.ALL) {
+                taken += SharedEnergy.insert(except(network.sharers, from), amount - taken, simulate);
+            }
+            return taken;
+        } finally {
+            going = before;
         }
-        return taken;
+    }
+
+    /**
+     * Has the blocks that share their energy by a network give the others what they need of it, then
+     * evens out what's left.
+     */
+    private void shareOut(Network network) {
+        if (network.busy || network.tooLarge) {
+            return;
+        }
+        network.busy = true;
+        try {
+            findTargets(network);
+            List<EnergyStorage> sharers = except(network.sharers, NOWHERE);
+            long most = 0;
+            for (EnergyStorage sharer : sharers) {
+                most += sharer.extract(network.maxTransfer, true);
+            }
+            most = Math.min(most, network.maxTransfer);
+            long moved = most <= 0 ? 0 : give(network, NOWHERE, most, For.STORES, false);
+            if (moved > 0) {
+                SharedEnergy.extract(sharers, moved);
+            }
+            if (sharers.size() > 1) {
+                moved += SharedEnergy.even(sharers, network.maxTransfer - moved);
+            }
+            if (moved > 0) {
+                network.moved(tick, moved);
+            }
+            network.shared = 0;
+            network.canShare = 0;
+            for (EnergyStorage sharer : sharers) {
+                network.shared += sharer.getAmount();
+                network.canShare += sharer.getCapacity();
+            }
+            if (network.isLive(tick)) {
+                light(network);
+            }
+        } finally {
+            network.busy = false;
+        }
     }
 
     /** Whether a block that gives energy to a network stores what it takes from there too. */
     private static boolean takes(Network network, long pos) {
         for (Target store : network.stores) {
             if (store.pos == pos) {
+                return true;
+            }
+        }
+        for (Target sharer : network.sharers) {
+            if (sharer.pos == pos) {
                 return true;
             }
         }
@@ -469,12 +583,15 @@ public final class EnergyNetworks {
         network.targetsAt = tick;
         network.users.clear();
         network.stores.clear();
+        network.sharers.clear();
         Set<Network> others = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Long2IntMap.Entry end : network.ends.long2IntEntrySet()) {
             long pos = end.getLongKey();
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
+            EnergyStorage taker = null;
+            boolean shares = false;
             for (Direction side : Direction.ALL) {
                 if ((end.getIntValue() & EnergyCable.bit(side)) == 0) {
                     continue;
@@ -488,12 +605,23 @@ public final class EnergyNetworks {
                     if (others.add(network(pos))) {
                         network.users.add(new Target(pos, new Port(this, pos, side, false)));
                     }
-                } else {
-                    // Whatever this side does, it's a store if it can give energy out again at all.
-                    EnergyStorage whole = EnergyLookup.find(world, x, y, z, null);
-                    (whole != null && whole.canExtract() ? network.stores : network.users).add(new Target(pos, storage));
+                    taker = null;
+                    break;
                 }
-                break;
+                // Whatever the other sides it's joined on do, it shares its energy if one says so.
+                shares = EnergyLookup.shares(world, x, y, z, side);
+                if (shares || taker == null) {
+                    taker = storage;
+                }
+                if (shares) {
+                    break;
+                }
+            }
+            if (taker != null) {
+                // Whatever this side does, it's a store if it can give energy out again at all.
+                EnergyStorage whole = EnergyLookup.find(world, x, y, z, null);
+                boolean stores = whole != null && whole.canExtract();
+                (shares ? network.sharers : stores ? network.stores : network.users).add(new Target(pos, taker));
             }
         }
     }
@@ -556,7 +684,7 @@ public final class EnergyNetworks {
         network.busy = true;
         try {
             findTargets(network);
-            long taken = give(network, NOWHERE, Math.min(network.energy, network.maxTransfer), false, false);
+            long taken = give(network, NOWHERE, Math.min(network.energy, network.maxTransfer), For.ALL, false);
             if (taken > 0) {
                 setEnergy(network, network.energy - taken);
                 network.moved(tick, taken);
@@ -669,7 +797,7 @@ public final class EnergyNetworks {
         return new Ends(joins, signed);
     }
 
-    /** Which way energy goes through a side of a block that a cable joins; off if it's a cable too, or goes both ways. */
+    /** Which way energy goes through a side of a block that a cable joins; off if it's a cable too, or goes whichever way the block pleases. */
     private SideMode way(int x, int y, int z, Direction side) {
         if (EnergyCable.of(Blocks.type(world, x, y, z)) != null) {
             return SideMode.OFF;
