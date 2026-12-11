@@ -66,6 +66,7 @@ final class SelfTest {
     private final ElectricTests electric;
     private final ScreenTests screens;
     private final AssemblyTests assemblies;
+    private final PressTests presses;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -84,10 +85,11 @@ final class SelfTest {
         this.world = world;
         this.logger = logger;
         machines = new MachineTests(this, world, OX + 12, OY, OZ + 1);
+        presses = new PressTests(this, world, OX + 11, OY, OZ + 20);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
-        screens = new ScreenTests(this, assemblies, world, OX + 28, CY, OZ + 4);
+        screens = new ScreenTests(this, assemblies, presses, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
@@ -187,7 +189,8 @@ final class SelfTest {
         steps.put(196, this::checkCountRising);
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
-        steps.put(Math.max(Math.max(201, last), assemblies.schedule(16)), () -> screens.use(this::finish));
+        last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
+        steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 
     /** Runs a step at a tick, after any that's already to run then. */
@@ -980,10 +983,15 @@ final class SelfTest {
     }
 
     private void expectAnimation(int x, int y, int z, float expected, String what) {
+        double rate = animationRate(x, y, z);
+        expect(Math.abs(rate - expected) < 1.0e-3, what + ": " + expected + " (got " + rate + ")");
+    }
+
+    /** How fast the game plays a block's animation; not a number if it's not been told. */
+    double animationRate(int x, int y, int z) {
         BlockAnimationModule module = BlockAnimationModule.get();
         OptionalDouble rate = module == null ? OptionalDouble.empty() : module.getBlockAnimationSpeedOverride(world.getChunkStore(), x, y, z);
-        expect(rate.isPresent() && Math.abs(rate.getAsDouble() - expected) < 1.0e-3,
-            what + ": " + expected + " (got " + (rate.isPresent() ? rate.getAsDouble() : "none") + ")");
+        return rate.isPresent() ? rate.getAsDouble() : Double.NaN;
     }
 
     private void expectState(int x, int y, int z, String expected, String what) {

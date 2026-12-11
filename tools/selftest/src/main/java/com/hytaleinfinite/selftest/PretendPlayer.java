@@ -2,13 +2,19 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.ComponentUpdate;
+import com.hypixel.hytale.protocol.EntityUpdate;
+import com.hypixel.hytale.protocol.ItemUpdate;
 import com.hypixel.hytale.protocol.NetworkChannel;
 import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.ProtocolSettings;
 import com.hypixel.hytale.protocol.StringParamValue;
+import com.hypixel.hytale.protocol.TransformUpdate;
 import com.hypixel.hytale.protocol.io.ChannelConnection;
 import com.hypixel.hytale.protocol.io.ConnectionHandler;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
+import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
@@ -79,6 +85,9 @@ final class PretendPlayer {
     /** Those of them that haven't been taken away, though they may have faded since. */
     private final Set<String> left = ConcurrentHashMap.newKeySet();
     private final List<String> messages = new CopyOnWriteArrayList<>();
+    /** Items they see in the world, and where each is, by the game's number for it. */
+    private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
+    private final Map<Integer, Position> places = new ConcurrentHashMap<>();
     private boolean keepsUp;
     private int confirmed;
 
@@ -166,6 +175,18 @@ final class PretendPlayer {
         return left;
     }
 
+    /** The items they see in the world near a point that lie still there, and how high each is. */
+    Map<Double, String> stills(double x, double z) {
+        Map<Double, String> stills = new TreeMap<>();
+        items.forEach((number, seen) -> {
+            Position at = places.get(number);
+            if (at != null && seen.item != null && seen.item.overrideDroppedItemAnimation && Math.abs(at.x - x) < 0.1 && Math.abs(at.z - z) < 0.1) {
+                stills.put(at.y, seen.item.itemId);
+            }
+        });
+        return stills;
+    }
+
     /** What they've been told: the name of each message, and what's filled in to it. */
     List<String> messages() {
         return messages;
@@ -240,6 +261,20 @@ final class PretendPlayer {
                     && y >= cancel.regionMin.y && y <= cancel.regionMax.y
                     && z >= cancel.regionMin.z && z <= cancel.regionMax.z;
             });
+        } else if (packet instanceof EntityUpdates entities) {
+            for (EntityUpdate entity : entities.updates == null ? new EntityUpdate[0] : entities.updates) {
+                for (ComponentUpdate update : entity.updates == null ? new ComponentUpdate[0] : entity.updates) {
+                    if (update instanceof ItemUpdate item) {
+                        items.put(entity.networkId, item);
+                    } else if (update instanceof TransformUpdate place && place.transform.position != null) {
+                        places.put(entity.networkId, place.transform.position);
+                    }
+                }
+            }
+            for (int number : entities.removed == null ? new int[0] : entities.removed) {
+                items.remove(number);
+                places.remove(number);
+            }
         } else if (packet instanceof ServerMessage told && told.message != null) {
             Map<String, String> filledIn = new TreeMap<>();
             if (told.message.params != null) {

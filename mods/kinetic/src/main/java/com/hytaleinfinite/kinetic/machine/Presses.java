@@ -1,0 +1,208 @@
+package com.hytaleinfinite.kinetic.machine;
+
+import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.Worktop;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/**
+ * Presses, each tick. A press that turns brings its ram down when there's something under it to
+ * press: on a depot (or any {@link Worktop}) two blocks below it, or lying on the ground in the
+ * block below it. Each stroke presses one thing, the faster the faster it turns: see
+ * {@link KineticBlock#stroke()}. The block below it must be clear, for its ram to reach through.
+ */
+public final class Presses {
+    /** How far through its stroke a press's ram comes down on what's under it. */
+    public static final float HIT = 0.5f;
+    /** How often each press with no worktop under it looks for something on the ground, in ticks. They take turns. */
+    static final int LOOK_EVERY = 5;
+    private static final String SOUND = "SFX_Kinetic_Press";
+    private static final String PARTICLES = "Kinetic_Press";
+
+    private static ComponentType<ChunkStore, Press> type;
+
+    private final BlockTracker presses;
+
+    public Presses(@Nonnull ComponentType<ChunkStore, Press> componentType, @Nonnull BlockTracker presses) {
+        type = componentType;
+        this.presses = presses;
+    }
+
+    /** The press at a block, or null if there's none. */
+    @Nullable
+    public static Press at(@Nonnull World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public void tick(@Nonnull World world) {
+        long[] positions = presses.positions(world);
+        if (positions.length == 0) {
+            return;
+        }
+        KineticNetworks networks = KineticNetworks.of(world);
+        long tick = world.getTick();
+        for (long pos : positions) {
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
+            Press press = at(world, x, y, z);
+            if (press == null) {
+                continue;
+            }
+            float stroke = networks.stroke(x, y, z);
+            boolean atRest = stroke < 0;
+            // A stroke so quick that it's over within a tick has hit too.
+            if (press.falling && (atRest || stroke >= HIT)) {
+                press.falling = false;
+                hit(world, x, y, z, press);
+            }
+            boolean lookNow = Math.floorMod(tick + (pos ^ (pos >>> 32)), LOOK_EVERY) == 0;
+            if (work(world, x, y, z, press, networks, atRest, lookNow)) {
+                press.falling = true;
+            }
+        }
+    }
+
+    /** Starts a press's stroke, if it's at rest with something under it to press. Returns whether it did. */
+    private static boolean work(World world, int x, int y, int z, Press press, KineticNetworks networks, boolean atRest, boolean lookNow) {
+        if (!isClearUnder(world, x, y, z)) {
+            return false;
+        }
+        Worktop top = ItemLookup.worktop(world, x, y - 2, z);
+        if (top == null) {
+            return atRest && lookNow && networks.speed(x, y, z) != 0
+                && pressLying(world, x, y, z, press, true) && networks.strike(x, y, z);
+        }
+        CraftingRecipe recipe = press.recipe(top.held());
+        if (recipe == null) {
+            return false;
+        }
+        boolean starts = atRest && networks.speed(x, y, z) != 0
+            && top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), true) && networks.strike(x, y, z);
+        top.claim(starts);
+        return starts;
+    }
+
+    /** A press's ram comes down on what's under it. */
+    private static void hit(World world, int x, int y, int z, Press press) {
+        boolean pressed = false;
+        double under = y - 1; // how high what it comes down on is
+        if (isClearUnder(world, x, y, z)) {
+            Worktop top = ItemLookup.worktop(world, x, y - 2, z);
+            if (top != null) {
+                under -= 0.2;
+                CraftingRecipe recipe = press.recipe(top.held());
+                pressed = recipe != null && top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), false);
+            } else {
+                pressed = pressLying(world, x, y, z, press, false);
+            }
+        }
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault(SOUND, -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + 0.5, under, z + 0.5, store);
+        }
+        if (pressed) {
+            ParticleUtil.spawnParticleEffect(PARTICLES, new Vector3d(x + 0.5, under + 0.1, z + 0.5), store);
+        }
+    }
+
+    /** Whether the block under a press is clear, for its ram to reach through. */
+    private static boolean isClearUnder(World world, int x, int y, int z) {
+        return Blocks.isClear(Blocks.type(world, x, y - 1, z));
+    }
+
+    /**
+     * Presses something lying in the block under a press, if there's anything there that it can;
+     * or if it's asked to simulate, just says whether there is.
+     */
+    private static boolean pressLying(World world, int x, int y, int z, Press press, boolean simulate) {
+        Lying lying = new Lying(press, simulate);
+        DroppedItems.collect(world, new Vector3d(x + 0.1, y - 1, z + 0.1), new Vector3d(x + 0.9, y - 0.4, z + 0.9), lying);
+        if (lying.recipe == null) {
+            return false;
+        }
+        if (!simulate) {
+            for (ItemStack made : CraftingManager.getOutputItemStacks(lying.recipe)) {
+                DroppedItems.drop(world, x + 0.5, y - 0.9, z + 0.5, made);
+            }
+        }
+        return true;
+    }
+
+    /** Takes as many as a press needs of the first thing it's given that the press can press; none, if it's asked to simulate. */
+    private static final class Lying implements ItemPort {
+        private final Press press;
+        private final boolean simulate;
+        @Nullable
+        private CraftingRecipe recipe;
+
+        private Lying(Press press, boolean simulate) {
+            this.press = press;
+            this.simulate = simulate;
+        }
+
+        @Override
+        public int insert(@Nonnull ItemStack stack, boolean simulated) {
+            CraftingRecipe found = recipe == null ? press.recipe(stack) : null;
+            if (found == null || stack.getQuantity() < Press.needed(found)) {
+                return 0;
+            }
+            recipe = found;
+            return simulate ? 0 : Press.needed(found);
+        }
+
+        @Override
+        @Nullable
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulated) {
+            return null;
+        }
+    }
+
+    /** What the probe says of a press. */
+    public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
+        Press press = at(world, x, y, z);
+        if (press == null) {
+            return;
+        }
+        if (!isClearUnder(world, x, y, z)) {
+            lines.add("Blocked: the block under it has to be clear");
+            return;
+        }
+        Worktop top = ItemLookup.worktop(world, x, y - 2, z);
+        ItemStack held = top == null ? null : top.held();
+        CraftingRecipe recipe = press.recipe(held);
+        if (recipe == null) {
+            lines.add(top == null ? "No depot two blocks under it" : "Nothing to press");
+            return;
+        }
+        boolean full = !top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), true)
+            && held.getQuantity() >= Press.needed(recipe);
+        boolean turning = KineticNetworks.of(world).speed(x, y, z) != 0;
+        lines.add((full ? "No room on the depot, with more to press: " : turning ? "Pressing: " : "To press: ") + Format.items(held));
+    }
+}

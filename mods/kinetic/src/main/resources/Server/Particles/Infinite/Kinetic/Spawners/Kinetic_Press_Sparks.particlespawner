@@ -1,0 +1,95 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "LightInfluence": 0,
+  "ParticleRotateWithSpawner": false,
+  "SpawnBurst": true,
+  "SpawnRate": {
+    "Min": 9,
+    "Max": 12
+  },
+  "TotalParticles": {
+    "Min": 9,
+    "Max": 12
+  },
+  "MaxConcurrentParticles": 12,
+  "ParticleLifeSpan": {
+    "Min": 0.25,
+    "Max": 0.5
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": 0.05,
+      "Max": 0.18
+    },
+    "Y": {
+      "Min": 0,
+      "Max": 0.03
+    },
+    "Z": {
+      "Min": 0.05,
+      "Max": 0.18
+    }
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 15,
+      "Max": 55
+    },
+    "Speed": {
+      "Min": 1.2,
+      "Max": 2.4
+    }
+  },
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -8,
+        "Z": 0
+      }
+    }
+  ],
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Kinetic_Sparks.png",
+    "FrameSize": {
+      "Width": 8,
+      "Height": 8
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "UVOption": "RandomFlipUV",
+    "Animation": {
+      "0": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 3
+        },
+        "Opacity": 1
+      },
+      "70": {
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.9,
+          "Max": 1.1
+        }
+      },
+      "Opacity": 1,
+      "FrameIndex": {
+        "Min": 0,
+        "Max": 3
+      }
+    }
+  }
+}

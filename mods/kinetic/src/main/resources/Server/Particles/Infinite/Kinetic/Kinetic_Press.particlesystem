@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Press_Dust"
+    },
+    {
+      "SpawnerId": "Kinetic_Press_Sparks"
+    }
+  ],
+  "LifeSpan": 1.5,
+  "CullDistance": 40,
+  "BoundingRadius": 2
+}

@@ -6,9 +6,13 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.Locale;
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
@@ -33,6 +37,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Shape", Codec.STRING), KineticBlock::setShape, b -> pretty(b.shape))
         .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only) or Back_Cog (back end only, with a gear).")
         .add()
+        .append(new KeyedCodec<>("Axis", Codec.STRING), KineticBlock::setAxis, b -> "XYZ".substring(b.axis.axis(), b.axis.axis() + 1))
+        .documentation("Which way the block's axis runs in its model: Y (up, the default), or X or Z for a machine that stands upright with its shaft lying level through it. Its front is the end that points along it.")
+        .add()
         .append(new KeyedCodec<>("Speed", Codec.FLOAT), (b, v) -> b.speed = v, b -> b.speed)
         .documentation("Makes the block a source that drives its network at this many RPM. Positive turns it counterclockwise looking at its front.")
         .add()
@@ -47,6 +54,12 @@ public final class KineticBlock implements Component<ChunkStore> {
         .add()
         .append(new KeyedCodec<>("Gauge", Codec.STRING), KineticBlock::setGauge, b -> pretty(b.gauge))
         .documentation("What the block's gauge shows, if it has one: None (the default), Speed (its own) or Stress (its network's load against what its sources can carry). A gauge plays the shared gauge animations, whose needle the API moves.")
+        .add()
+        .append(new KeyedCodec<>("Stroke", Codec.FLOAT), (b, v) -> b.stroke = v, b -> b.stroke)
+        .documentation("How many turns a stroke of the block's arm takes, if it has one that its mod has strike now and then, as a press has: under 2. Such a block's animation holds its strokes, as KineticAnimation says.")
+        .add()
+        .append(new KeyedCodec<>("Overhead", Codec.BOOLEAN), (b, v) -> b.overhead = v, b -> b.overhead)
+        .documentation("Whether the block works from above, its arm reaching through the block below it to a worktop (a depot, say) under that. Put on a worktop, it goes a block higher.")
         .add()
         .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (b, v) -> b.wide = v, b -> b.wide)
         .documentation("Whether the block's model reaches into the eight blocks round it across its axis, as a large cogwheel's or a water wheel's does. Players can place it only where those are clear, cogs and shafts aside at the corners, and can't build into them while it stands.")
@@ -106,6 +119,9 @@ public final class KineticBlock implements Component<ChunkStore> {
     private static ComponentType<ChunkStore, KineticBlock> type;
 
     private KineticShape shape = KineticShape.SHAFT;
+    private Direction axis = Direction.UP;
+    private float stroke;
+    private boolean overhead;
     private float speed;
     private float capacity;
     private float impact;
@@ -123,6 +139,9 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private KineticBlock(KineticBlock other) {
         shape = other.shape;
+        axis = other.axis;
+        stroke = other.stroke;
+        overhead = other.overhead;
         speed = other.speed;
         capacity = other.capacity;
         impact = other.impact;
@@ -153,6 +172,28 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     public KineticShape shape() {
         return shape;
+    }
+
+    /** Where the block's front is in its model: up, unless its shaft lies level through it. */
+    @Nonnull
+    public Direction axis() {
+        return axis;
+    }
+
+    /** Where the block's front is when it's placed this way; null if the game's rotation is none we know. */
+    @Nullable
+    public Direction front(@Nonnull RotationTuple rotation) {
+        return Direction.of(Blocks.rotate(rotation, axis.dx, axis.dy, axis.dz));
+    }
+
+    /** How many turns a stroke of the block's arm takes; 0 if it has none. */
+    public float stroke() {
+        return stroke;
+    }
+
+    /** Whether the block works on a {@link Worktop} two blocks below it. */
+    public boolean overhead() {
+        return overhead;
     }
 
     /** RPM this block drives its network at; 0 if it isn't a source. */
@@ -218,6 +259,15 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private void setShape(String value) {
         shape = KineticShape.valueOf(value.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private void setAxis(String value) {
+        axis = switch (value.trim().toUpperCase(Locale.ROOT)) {
+            case "X" -> Direction.EAST;
+            case "Y" -> Direction.UP;
+            case "Z" -> Direction.SOUTH;
+            default -> throw new IllegalArgumentException("Axis is X, Y or Z, not " + value);
+        };
     }
 
     private void setGauge(String value) {

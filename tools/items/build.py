@@ -12,10 +12,13 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+KINETIC = ROOT / "mods/kinetic/src/main/resources/Server/Item/Items/Infinite"
 CIRCUITRY = ROOT / "mods/circuitry/src/main/resources/Server/Item/Items/Infinite"
 
 # The metals that the game has ores of.
 ORES = ("Adamantite", "Cobalt", "Copper", "Gold", "Iron", "Mithril", "Onyxium", "Prisma", "Silver", "Thorium")
+# The metals that a press flattens the bars of.
+PLATES = ("Bronze", "Copper", "Gold", "Iron")
 
 
 def material(mod: str, item: str, kind: str, model: str, texture: str, sound: str) -> dict:
@@ -45,6 +48,13 @@ def dusts() -> dict[str, dict]:
     return out
 
 
+def plates() -> dict[str, dict]:
+    return {
+        f"Kinetic_Plate_{metal}": material("kinetic", f"Kinetic_Plate_{metal}", "Kinetic_Plate", "Plate", f"Plate_{metal}", "ISS_Items_Ingots")
+        for metal in PLATES
+    }
+
+
 def write(folder: Path, items: dict[str, dict]) -> None:
     """Writes the items, and takes away any from before that aren't among them."""
     wanted = {folder / f"{name}.json" for name in items}
@@ -58,4 +68,5 @@ def write(folder: Path, items: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
+    write(KINETIC / "Plates", plates())
     write(CIRCUITRY / "Dusts", dusts())

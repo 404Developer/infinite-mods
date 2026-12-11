@@ -1,8 +1,9 @@
 package com.hytaleinfinite.api.kinetic;
 
 /**
- * How a block connects to its neighbours. The block's axis is its model's +Y, turned the way the
- * block is placed; its front is the end of the axis that +Y points out of.
+ * How a block connects to its neighbours. The block's axis is its model's +Y (or what its type says,
+ * see {@link KineticBlock#axis()}), turned the way the block is placed; its front is the end of the
+ * axis that points out of.
  */
 public enum KineticShape {
     /** Connects at both ends of its axis, like a shaft. */

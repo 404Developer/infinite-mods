@@ -24,10 +24,20 @@ items.Kinetic_Millstone.name = Millstone
 items.Kinetic_Millstone.description = Grinds wheat into flour, stone into gravel and flowers into petals, faster the faster it turns. Connect a shaft underneath, or a cogwheel at its side.
 items.Kinetic_Chute.name = Chute
 items.Kinetic_Chute.description = Drops items from the block above it into the block below it, and takes in items dropped on its top.
+items.Kinetic_Press.name = Kinetic Press
+items.Kinetic_Press.description = Presses metal bars into plates, faster the faster it turns. Place it on a depot and it stands over it, or leave a clear block under it. Connect a shaft to either side.
+items.Kinetic_Depot.name = Depot
+items.Kinetic_Depot.description = Holds things out for a machine above it to work on. Place a press on it, then use it with metal bars in your hand. Use it again to take everything off.
+items.Kinetic_Plate_Bronze.name = Bronze Plate
+items.Kinetic_Plate_Copper.name = Copper Plate
+items.Kinetic_Plate_Gold.name = Gold Plate
+items.Kinetic_Plate_Iron.name = Iron Plate
+items.Kinetic_Plate.description = A bar of metal, pressed flat.
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn
 interactionHints.millstone = Press [{key}] to put in or take out
+interactionHints.depot = Press [{key}] to put down or take
 
 customUI.motorSpeed.title = Creative Motor
 customUI.motorSpeed.counterclockwise = Counterclockwise, looking at its shaft

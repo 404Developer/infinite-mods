@@ -1796,6 +1796,286 @@ def chute_model() -> Model:
     )
 
 
+# The press's frame, and how a part on its shaft lies, which runs level through it.
+AXLE = Frame((0, 16, 0), sh.FACING["+X"])
+PRESS_SEEDS = 1200
+PLATE_SEEDS = 1300
+# How far its ram comes down: to just above the top of a depot two blocks under it.
+PRESS_REACH = 37
+# Its strokes, as KineticAnimation has them: the turns its shaft makes before the first, how many
+# frames apart they are, and how many each takes (96 at 60 a turn are the Stroke, 1.6, in its item).
+STROKE_IDLE_TURNS = 20
+STROKE_SPAN = 121
+STROKE_FRAMES = 96
+DEPOT_TOP = 25
+POST_AT = (9, 10.5)
+
+
+@spatial
+def rack_wall(face, w, h, where, seed, frame):
+    """The press's ram: a steel bar, cut into teeth front and back, which show how far down it is."""
+    a, hh, b = frame.local(where)
+    y = np.floor(hh + 1e-6).astype(int)
+    col = np.floor(wall_u(face, a, b) + 1e-6).astype(int)
+    v = px.hash2(col, np.floor_divide(y + (px.hash2(col, 7, seed) * 12).astype(int), 12), seed)
+    t = np.where(v < 0.35, 1, np.where(v < 0.85, 2, 3))
+    t = np.where((np.abs(a) > 2.99) & (np.abs(b) > 2.99), 0, t)
+    img = px.image(STEEL, t)
+    teeth = (np.abs(b) > 2.99) & (np.abs(a) < 3)
+    img[teeth & (y % 4 == 0), :3] = GRAPHITE(1)
+    img[teeth & (y % 4 == 3), :3] = STEEL(4)
+    img[teeth & (y % 4 == 1), :3] = STEEL(1)
+    return img
+
+
+def axle_gear(tag: str, y0: float, y1: float) -> list[Box]:
+    """A gear on the shaft that runs through a machine, from y0 to y1 along it."""
+    plate_d, teeth, reach = 16, 8, 2
+    mask = around(plate_d, SHAFT)
+    face = gear_face(Outline(sh.disc(plate_d), AXLE, hole=hole_of(plate_d, SHAFT)), 5, 0, rim_w=3)
+    wall = brass_wall(AXLE, y0, y1, tone=1)
+    return [
+        *sh.slab(f"Gear_{tag}", mask, y0 - PROUD, y1 + PROUD, {"top": face, "bottom": face, "*": wall}),
+        *sh.bars(f"Gear_{tag}_Tooth", teeth, plate_d / 2 + reach, 3, y1 - y0, TOOTH_BARS, y=(y0 + y1) / 2),
+    ]
+
+
+def press_model() -> Model:
+    """The press: a beam of red enamel with brass blocks on its corners, open at its front and back,
+    where its ram goes by: a toothed steel bar under a red cap, with a brass crosshead and a steel
+    die at its foot. Its shaft runs through it, with a brass gear on it at each side."""
+    low, high, slot = 10, 25, (12, 23)
+    base, case, lid = sh.rounded(26, 30, (2, 1)), sh.rounded(24, 28, (2, 1)), sh.rounded(26, 30, (2, 1))
+    sides = case.copy()
+    sides[6:18, :] = False
+    collar, cap, block_ = sh.disc(16), sh.disc(10), sh.rounded(5, 5, (1,))
+    crosshead, die = sh.rounded(14, 14, (2, 1)), sh.rounded(12, 12, (2, 1))
+    enamel = enamel_wall(RED, MODEL, low, high, streak=False)
+
+    @spatial
+    def wall(face, w, h, where, seed):
+        """The beam's walls: enamel outside, dark in the slot."""
+        a, hh, b = MODEL.local(where)
+        img = enamel(face, w, h, where)
+        inner = (np.abs(a) < 6.01) & (np.abs(b) < 13.99)
+        t = np.where(px.hash2(np.floor(b).astype(int), np.floor(hh).astype(int), seed) < 0.3, 1, 0)
+        img[inner] = px.image(GRAPHITE, t)[inner]
+        return img
+
+    @spatial
+    def ledge(face, w, h, where, seed):
+        """The floor and the ceiling of the slot: steel at its lip, dark inside."""
+        _, _, b = MODEL.local(where)
+        img = px.image(GRAPHITE, np.where(np.abs(b) > 9, 1, 0))
+        img[np.abs(b) > 12, :3] = STEEL(2 if face == "top" else 0)
+        return img
+
+    trim = plain(BRASS, tone=3, light=1, dark=1)
+    frame = []
+    for tag, z in (("F", 14), ("B", -14)):
+        for side, x in (("L", -6.6), ("R", 6.6)):
+            frame.append(Box(f"Trim_{tag}_{side}", pos=(x, 17.5, z), size=(1, 13, 1), paint=trim))
+        for end, y in (("Top", 23.6), ("Foot", 11.4)):
+            frame.append(Box(f"Trim_{tag}_{end}", pos=(0, y, z), size=(12, 1, 1), paint=trim))
+
+    end = bar_end(AXLE)
+    stubs = {"top": end, "bottom": end, "*": shaft_wall(AXLE, shadows=((13, 1), (-14, 1)))}
+    turning = [
+        *sh.slab("Shaft_R", SHAFT, 12, 16, stubs, bottom=False),
+        *sh.slab("Shaft_L", SHAFT, -16, -12, stubs, top=False),
+        *axle_gear("R", 13.2, 15),
+        *axle_gear("L", -15, -13.2),
+    ]
+    ram = [
+        *sh.slab("Bar", SHAFT, 7, 48, {"*": rack_wall(MODEL)}, top=False, bottom=False),
+        *sh.slab("Cap_Ring", sh.disc(10), 48, 49, {"bottom": UNDERSIDE, "*": brass_wall(MODEL, 48, 49, tone=3)}, top=False),
+        *sh.slab("Cap", cap, 49, 53, {"top": enamel_top(RED, Outline(cap)), "*": enamel_wall(RED, MODEL, 49, 53, shaded_top=False, streak=False)}, bottom=False),
+        *sh.slab("Crosshead", crosshead, 4, 7, {"top": brass_face(Outline(crosshead, hole=hole_of(14, SHAFT)), lit=True), "bottom": UNDERSIDE, "*": brass_wall(MODEL, 4, 7, tone=3)}),
+        *sh.slab("Die", die, 0, 4, {"bottom": plinth_top(Outline(die)), "*": steel_wall(MODEL, 0, 4)}, top=False),
+    ]
+    blocks = []
+    for i, (sx, sz) in enumerate(CORNERS):
+        at = (sx * 9.5, sz * 11.5)
+        lie = Frame((at[0], 0, at[1]))
+        blocks += sh.slab(f"Block_{i}", block_, high + 3, high + 6, {"top": brass_face(Outline(block_, lie), lit=True), "*": brass_wall(lie, high + 3, high + 6, tone=2)}, centre=at, bottom=False)
+    return Model(
+        [
+            *sh.slab("Base", base, low - 2, low, {"top": plinth_top(Outline(base)), "bottom": plinth_top(Outline(base)), "*": steel_wall(MODEL, low - 2, low)}),
+            *sh.slab("Case_Low", case, low, slot[0], {"top": ledge(), "*": wall()}, bottom=False),
+            *sh.slab("Case", sides, *slot, {"*": wall()}, top=False, bottom=False),
+            *sh.slab("Case_High", case, slot[1], high, {"bottom": ledge(), "*": wall()}, top=False),
+            *sh.slab("Lid", lid, high, high + 3, {"top": enamel_top(RED, Outline(lid, hole=hole_of_box(26, 30, 16, 16))), "bottom": plain(RED, tone=0, light=0, dark=0), "*": enamel_wall(RED, MODEL, high, high + 3, shaded_top=False, streak=False)}),
+            *sh.slab("Collar", collar, high + 3, high + 5, {"top": pan_top(Outline(collar), 2), "*": brass_wall(MODEL, high + 3, high + 5, tone=2)}, bottom=False),
+            *blocks,
+            *frame,
+            sh.standing(anim.ROTOR, (0, 16, 0), "+X", turning, spin=anim.ROTOR),
+            Node("Ram", children=ram),
+        ]
+    )
+
+
+def hole_of_box(w: int, d: int, hole_w: int, hole_d: int) -> np.ndarray:
+    """A hole_w x hole_d rectangle in the middle of a w x d mask."""
+    m = np.zeros((w, d), dtype=bool)
+    i, j = (w - hole_w) // 2, (d - hole_d) // 2
+    m[i : i + hole_w, j : j + hole_d] = True
+    return m
+
+
+def press_stroke() -> list[tuple[int, tuple]]:
+    """Where the press's ram is as it strikes: faster and faster down for the first half of its
+    stroke, held there till two thirds of it are gone, and steadily up again."""
+    hit, rise = STROKE_FRAMES // 2, STROKE_FRAMES * 2 // 3
+    falls = [(t, (0, -PRESS_REACH * (t / hit) ** 3, 0)) for t in (0, 12, 18, 23, 28, 32, 36, 39, 42, 45, 48)]
+    return [(0, (0, 0, 0)), *falls[1:], (rise, (0, -PRESS_REACH, 0)), (STROKE_FRAMES, (0, 0, 0))]
+
+
+def depot_model(posts: bool = False) -> Model:
+    """The depot: a steel-topped stand of red enamel, trimmed in brass, with a brass lip round its
+    top. With `posts`, four steel columns in brass collars stand on it, up to the machine over it."""
+    red = RED
+    top = DEPOT_TOP
+    body, band, table, lip = sh.rounded(26, 26, (2, 1)), sh.rounded(28, 28, (2, 1)), sh.rounded(30, 30, (2, 1)), sh.square_ring(30, 28, (2, 1))
+    boss, stud = sh.disc(12), sh.disc(6)
+    edge = Outline(table)
+
+    @spatial
+    def bed(face, w, h, where, seed):
+        """Its top: brushed steel, dark under the lip, round the square plate that things are pressed
+        on, with a bolt in each corner."""
+        e, _, a, _, b = edge.at(where)
+        d = np.maximum(np.abs(a), np.abs(b))
+        t = 2 + px.tiles(a, b, seed, tw=4, th=2, p=0.45, up=0.35)
+        t = np.where(e <= 1, 0, t)
+        t = np.where((d > 7) & (d < 8), 0, t)
+        inside = d < 7
+        t = np.where(inside, 1 + px.tiles(a, b, seed + 1, tw=3, th=3, p=0.4, up=0.5), t)
+        t = np.where((d > 6) & inside, np.where(a + b < 0, 0, 3), t)
+        img = px.image(STEEL, t)
+        for ba in (-11, 8):
+            for bb in (-11, 8):
+                stamp(img, a, b, ba, bb, bolt_pattern())
+        return img
+
+    parts = [
+        *plinth_parts(y1=3),
+        *feet_parts(at=12.5, y0=3),
+        *sh.slab("Body", body, 3, 18, {"*": enamel_wall(red, MODEL, 3, 18, corner=(10, 10))}, top=False, bottom=False),
+        *sh.slab("Band", band, 18, 20, {"top": brass_face(Outline(band), lit=True), "bottom": brass_face(Outline(band, hole=hole_of(28, body)), lit=True), "*": brass_wall(MODEL, 18, 20, tone=2)}, top=False),
+        *sh.slab("Table", table, 20, top, {"top": bed(), "bottom": plinth_top(Outline(table)), "*": steel_wall(MODEL, 20, top, dark=False)}),
+        *sh.slab("Lip", lip, top, top + 1, {"top": brass_face(Outline(lip), lit=True), "*": brass_wall(MODEL, top, top + 1, tone=2)}, bottom=False),
+    ]
+    slats = (plain(STEEL, tone=2, light=2, dark=2), plain(STEEL, tone=2, light=2, dark=2), plain(BRASS, tone=3, light=1, dark=2))
+    for tag, z in (("F", 1), ("B", -1)):
+        for i, (y, out, slat) in enumerate(zip((6, 10, 14), (2, 2, 2), slats)):
+            parts.append(Box(f"Slat_{tag}_{i}", pos=(0, y, z * (13 + out / 2)), size=(14, 2, out), paint=slat))
+    for tag, (facing, _) in SIDE_GEARS.items():
+        at = (13 if tag == "Right" else -13, 10.5, 0)
+        lie = Frame(at, sh.FACING[facing])
+        parts.append(
+            sh.standing(
+                f"Boss_{tag}",
+                at,
+                facing,
+                [
+                    *sh.slab("Boss", boss, 0, 1, {"top": brass_face(Outline(boss, lie, hole=hole_of(12, stud)), lip=1), "*": brass_wall(lie, 0, 1)}, bottom=False),
+                    *sh.slab("Stud", stud, 1, 2, {"top": hub_face(Outline(stud, lie)), "*": brass_wall(lie, 1, 2)}, bottom=False),
+                ],
+            )
+        )
+    if posts:
+        column, collar = sh.rounded(6, 6, (1,)), sh.rounded(8, 8, (1,))
+        under = 2 * 32 + 8  # the bottom of the machine over it
+        for i, (sx, sz) in enumerate(CORNERS):
+            at = (sx * POST_AT[0], sz * POST_AT[1])
+            lie = Frame((at[0], 0, at[1]))
+            ring = Outline(collar, lie, hole=hole_of(8, column))
+            for tag, y0, y1 in (("Low", top, top + 8), ("High", under - 6, under)):
+                parts += sh.slab(f"Collar_{tag}_{i}", collar, y0, y1, {"top": brass_face(ring, lit=True), "bottom": brass_face(ring, lit=True), "*": brass_wall(lie, y0, y1, tone=2)}, centre=at, bottom=tag == "High")
+            parts += sh.slab(f"Column_{i}", column, top + 8, under - 6, {"*": shaft_wall(lie, half=3)}, centre=at, top=False, bottom=False)
+    return Model(parts)
+
+
+# The metals that a press flattens the bars of.
+PLATES = ("Bronze", "Copper", "Gold", "Iron")
+
+
+@spatial
+def sheet_paint(face, w, h, where, seed, ramp, outline):
+    """Pressed metal: smooth, with a gleam across it, and lit along its upper left edges."""
+    if face not in ("top", "bottom"):
+        t = np.full((h, w), 1)
+        t[0, :] = 3
+        return px.image(ramp, t)
+    e, _, a, _, b = outline.at(where)
+    t = 2 + px.tiles(a, b, seed, tw=4, th=3, p=0.3, up=0.3)
+    across = np.floor(a - b + 1e-6)
+    t = np.where((across >= -1) & (across <= 2), 3, t)
+    t = np.where((across >= 4) & (across <= 5), 3, t)
+    t = np.where((e > 0) & (across >= 0) & (across <= 1), 4, t)
+    t = np.where(e == 0, np.where(a + b < 0.5, 4, 1), t)
+    return px.image(ramp, t)
+
+
+@spatial
+def rib_paint(face, w, h, where, seed, ramp, outline):
+    """The raised edge pressed into a plate."""
+    if face != "top":
+        t = np.full((h, w), 1)
+        return px.image(ramp, t)
+    _, _, a, _, b = outline.at(where)
+    t = np.where(a + b < 0.5, 4, 3)
+    inner = np.maximum(np.abs(a), np.abs(b)) < 8
+    t = np.where(inner, np.where(a + b < 0.5, 2, 3), t)
+    return px.image(ramp, t)
+
+
+def plate_model(ramp) -> Model:
+    """A plate of pressed metal, as an item."""
+    sheet, rib = sh.rounded(24, 24, (2, 1)), sh.square_ring(18, 14, (1,))
+    return Model(
+        [
+            *sh.slab("Sheet", sheet, 0, 2, sheet_paint(ramp, Outline(sheet))),
+            *sh.slab("Rib", rib, 2, 3, rib_paint(ramp, Outline(rib)), bottom=False),
+        ]
+    )
+
+
+def build_plates() -> None:
+    """The plates: all of one model, painted each its own metal."""
+    folder = KINETIC / "Common/Items/Infinite"
+    made, _made[0] = _made[0], 0
+    for metal_name in PLATES:
+        _made[0] = PLATE_SEEDS
+        ramp = px.METALS[metal_name]
+        model = plate_model(ramp)
+        model.pack()
+        write_report(f"Plate_{metal_name}", model, (ramp,))
+        model.save(folder / "Plate.blockymodel", folder / f"Plate_{metal_name}.png")
+        save_png(render_icon(model, pitch=48, margin=0.06), KINETIC / f"Common/Icons/ItemsGenerated/Kinetic_Plate_{metal_name}.png")
+    _made[0] = made
+
+
+def build_press() -> None:
+    """The press, and the depot it works over."""
+    ramps = px.KINETIC
+    made, _made[0] = _made[0], PRESS_SEEDS
+    press = press_model()
+    down = {"Ram": (0, -PRESS_REACH, 0)}
+    block(KINETIC, "Kinetic", "Press", "Kinetic_Press", press, [((-16, 8, -15), (16, 32, 15)), ((-7, 0, -7), (7, 8, 7))], ramps, poses=[down, *spin_poses({anim.ROTOR: ("x", 1)})])
+    for reverse in (False, True):
+        spin = anim.striking("Ram", press_stroke(), "x", STROKE_IDLE_TURNS, STROKE_SPAN, reverse)
+        write_small_json(KINETIC / f"Common/Blocks/Infinite/Kinetic/Press_Spin{'_Reverse' if reverse else ''}.blockyanim", spin)
+    stand = ((-15, 0, -15), (15, DEPOT_TOP + 1, 15))
+    _made[0] = PRESS_SEEDS + 50
+    block(KINETIC, "Kinetic", "Depot", "Kinetic_Depot", depot_model(), [stand], ramps)
+    _made[0] = PRESS_SEEDS + 50
+    block(KINETIC, "Kinetic", "Depot_Posts", None, depot_model(posts=True), None, ramps)
+    _made[0] = made
+    save_png(smoke_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Smoke.png")
+    save_png(bits_picture(SPARKS), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Sparks.png")
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -1922,6 +2202,8 @@ def build_kinetic():
 
     block(KINETIC, "Kinetic", "Millstone", "Kinetic_Millstone", millstone_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=ROTOR_POSES)
     block(KINETIC, "Kinetic", "Chute", "Kinetic_Chute", chute_model(), [((-14, 16, -14), (14, 32, 14)), ((-10, 0, -10), (10, 16, 10))], ramps)
+    build_press()
+    build_plates()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 
@@ -3697,15 +3979,24 @@ def smoke_picture() -> np.ndarray:
     return np.repeat(np.repeat(img, 4, axis=0), 4, axis=1)
 
 
-def grit_picture() -> np.ndarray:
-    """The bits that fly up out of a pulverizer, two by two, each in the middle of its eight pixels."""
+# The bits that fly up out of a pulverizer, and the sparks from under a press: (x, y, colour, tone).
+GRIT = (
+    ((0, 0, PEARL, 2), (1, 0, PEARL, 1), (0, 1, PEARL, 1), (1, 1, PEARL, 0)),
+    ((0, 0, FRAME, 4), (1, 0, FRAME, 3), (0, 1, FRAME, 3)),
+    ((0, 0, PEARL, 1), (1, 1, FRAME, 4)),
+    ((0, 0, AMBER, 2), (1, 0, AMBER, 1), (1, 1, PEARL, 0)),
+)
+SPARKS = (
+    ((0, 0, IVORY, 3), (1, 0, BRASS, 4)),
+    ((0, 0, BRASS, 4),),
+    ((0, 0, BRASS, 4), (1, 1, BRASS, 3)),
+    ((0, 0, IVORY, 3), (0, 1, BRASS, 4), (1, 1, BRASS, 2)),
+)
+
+
+def bits_picture(bits) -> np.ndarray:
+    """Four bits of something, two by two, each in the middle of its eight pixels."""
     img = np.zeros((16, 16, 4))
-    bits = (
-        ((0, 0, PEARL, 2), (1, 0, PEARL, 1), (0, 1, PEARL, 1), (1, 1, PEARL, 0)),
-        ((0, 0, FRAME, 4), (1, 0, FRAME, 3), (0, 1, FRAME, 3)),
-        ((0, 0, PEARL, 1), (1, 1, FRAME, 4)),
-        ((0, 0, AMBER, 2), (1, 0, AMBER, 1), (1, 1, PEARL, 0)),
-    )
     for k, bit in enumerate(bits):
         for x, y, ramp, tone in bit:
             px.put(img, ramp, tone, 8 * (k % 2) + 3 + x, 8 * (k // 2) + 3 + y)
@@ -3763,7 +4054,7 @@ def build_machines() -> None:
     block(CIRCUITRY, "Circuitry", "Pulverizer", "Circuitry_Pulverizer", pulverizer, cube, px.CIRCUITRY, poses=spin_poses(CRUSHERS))
     lumps, seen = lump_moves()
     machine_looks("Pulverizer", pulverizer, PULVERIZER_LOOP, CRUSHERS, seen, moves=lumps)
-    save_png(grit_picture(), CIRCUITRY / "Common/Particles/Textures/Infinite/Circuitry_Grit.png")
+    save_png(bits_picture(GRIT), CIRCUITRY / "Common/Particles/Textures/Infinite/Circuitry_Grit.png")
 
     _made[0] = PART_SEEDS
     for name, part in (("Machine_Frame", frame_model), ("Heating_Coil", coil_model), ("Piston", piston_model), ("Chimney", chimney_model)):

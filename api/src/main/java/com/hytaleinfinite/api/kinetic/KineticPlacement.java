@@ -9,6 +9,7 @@ import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -21,6 +22,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
@@ -41,6 +43,10 @@ import org.joml.Vector3i;
  *       at right angles, a step apart along each one's axis. Which of the places it could go is
  *       the one on the side of the gear the player points at. Placed on a gear's axle, it goes on
  *       that axle.
+ *   <li>A machine that stands upright with its shaft level through it ({@link KineticBlock#axis()})
+ *       turns that shaft in line with one that ends beside it.
+ *   <li>A machine that works from above ({@link KineticBlock#overhead()}), put on the worktop it
+ *       would work on, goes a block higher, where it works.
  *   <li>A {@link KineticBlock#wide() wide} block needs the eight blocks round it across its axis
  *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
  *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
@@ -59,6 +65,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     public static final String NO_ROOM = "infinite.placement.noRoom";
     public static final String IN_THE_WAY = "infinite.placement.inTheWay";
     public static final String NO_MESH = "infinite.placement.noMesh";
+    public static final String NO_ROOM_ABOVE = "infinite.placement.noRoomAbove";
     public static final String WHEELS_MEET = "infinite.placement.wheelsMeet";
 
     /** How far from the middle of a gear's face, across its axis, its axle reaches. */
@@ -155,8 +162,14 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                                    boolean crouching) {
         KineticBlock block = KineticBlock.of(held);
         Vector3i at = target;
-        Direction front = null; // the game's
-        if (block != null) {
+        RotationTuple turned = null; // the game's way
+        if (block != null && block.overhead() && !crouching && ItemLookup.worktop(world, target.x, target.y - 1, target.z) != null) {
+            at = new Vector3i(target.x, target.y + 1, target.z);
+        }
+        if (block != null && block.axis() != Direction.UP) {
+            turned = crouching || rotation == null ? null : linedUp(world, block, at, rotation);
+        } else if (block != null) {
+            Direction front = null;
             switch (block.shape()) {
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
                 case COG, LARGE_COG -> {
@@ -170,19 +183,51 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                 }
                 default -> {}
             }
+            turned = front == null ? null : RotationTuple.get(Blocks.rotationFacing(front));
         }
         if (!at.equals(target) && !Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) {
-            return Placement.refuse(NO_MESH);
+            return Placement.refuse(block.overhead() ? NO_ROOM_ABOVE : NO_MESH);
         }
-        Direction axisFront = front;
-        if (axisFront == null && rotation != null) {
-            axisFront = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
-        }
-        String refusal = room(world, block, at, axisFront);
+        RotationTuple placed = turned != null ? turned : rotation;
+        String refusal = room(world, block, at, block == null || placed == null ? null : block.front(placed));
         if (refusal != null) {
             return Placement.refuse(refusal);
         }
-        return new Placement(at.equals(target) ? null : at, front == null ? null : RotationTuple.get(Blocks.rotationFacing(front)), null);
+        return new Placement(at.equals(target) ? null : at, turned, null);
+    }
+
+    /**
+     * How a machine with its shaft lying level through it turns: a quarter round from the game's
+     * way, if that lines its shaft up with one that ends beside it and the game's way doesn't. Null
+     * to keep the game's.
+     */
+    @Nullable
+    private static RotationTuple linedUp(World world, KineticBlock block, Vector3i at, RotationTuple rotation) {
+        Direction front = block.front(rotation);
+        if (front == null || front.axis() == Direction.UP.axis()) {
+            return null;
+        }
+        boolean across = false;
+        for (Direction d : Direction.ALL) {
+            if (d.axis() == Direction.UP.axis() || !connectsFrom(world, at, d)) {
+                continue;
+            }
+            if (d.axis() == front.axis()) {
+                return null;
+            }
+            across = true;
+        }
+        return across ? RotationTuple.of(rotation.yaw().add(Rotation.Ninety), rotation.pitch(), rotation.roll()) : null;
+    }
+
+    /** Whether the block beside this spot, the way {@code d}, connects toward it as a shaft would. */
+    private static boolean connectsFrom(World world, Vector3i at, Direction d) {
+        int x = at.x + d.dx;
+        int y = at.y + d.dy;
+        int z = at.z + d.dz;
+        KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+        Direction front = frontOf(world, other, x, y, z);
+        return front != null && KineticNetworks.connectsThrough(other.shape(), front, d.opposite());
     }
 
     /**
@@ -196,12 +241,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             Direction toward = null;
             int found = 0;
             for (Direction d : Direction.ALL) {
-                int x = at.x + d.dx;
-                int y = at.y + d.dy;
-                int z = at.z + d.dz;
-                KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
-                Direction otherFront = other == null ? null : frontOf(world, x, y, z);
-                if (otherFront != null && KineticNetworks.connectsThrough(other.shape(), otherFront, d.opposite())) {
+                if (connectsFrom(world, at, d)) {
                     toward = d;
                     found++;
                 }
@@ -232,7 +272,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             return null;
         }
         KineticBlock gear = KineticBlock.of(Blocks.type(world, clicked.x(), clicked.y(), clicked.z()));
-        Direction gearFront = gear == null ? null : frontOf(world, clicked.x(), clicked.y(), clicked.z());
+        Direction gearFront = frontOf(world, gear, clicked.x(), clicked.y(), clicked.z());
         if (gearFront == null || !gear.shape().isGear()) {
             return null;
         }
@@ -372,8 +412,9 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     continue;
                 }
                 boolean corner = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 2;
+                KineticBlock there = KineticBlock.of(type);
                 if (corner && !block.sweepsCorners()
-                    && fitsCorner(KineticBlock.of(type), frontOf(world, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
+                    && fitsCorner(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
                     continue;
                 }
                 return NO_ROOM;
@@ -393,7 +434,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     if (other == null || !other.wide()) {
                         continue;
                     }
-                    Direction otherFront = frontOf(world, x, y, z);
+                    Direction otherFront = frontOf(world, other, x, y, z);
                     if (otherFront == null || new int[] {dx, dy, dz}[otherFront.axis()] != 0) {
                         continue; // not across its axis: clear of its wheel
                     }
@@ -429,7 +470,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     if (other == null || !other.wide() || !block.sweepsCorners() && !other.sweepsCorners()) {
                         continue;
                     }
-                    Direction otherFront = frontOf(world, x, y, z);
+                    Direction otherFront = frontOf(world, other, x, y, z);
                     if (otherFront != null && ringsShare(mine, new int[] {dx, dy, dz}, otherFront.axis())) {
                         return true;
                     }
@@ -482,15 +523,17 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             return false;
         }
         return switch (block.shape()) {
-            case COG, SHAFT -> true;
+            case COG -> true;
+            case SHAFT -> block.axis() == Direction.UP; // Not a machine with a shaft through it.
             case BACK_COG -> front != null && front.axis() == axis;
             default -> false;
         };
     }
 
+    /** Which way the front of the kinetic block here points; null if it's none. */
     @Nullable
-    private static Direction frontOf(World world, int x, int y, int z) {
-        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
+    private static Direction frontOf(World world, @Nullable KineticBlock block, int x, int y, int z) {
+        return block == null ? null : block.front(Blocks.rotation(world, x, y, z));
     }
 
     private static Direction positive(int axis) {

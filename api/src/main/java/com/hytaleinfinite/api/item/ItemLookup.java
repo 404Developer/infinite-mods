@@ -22,7 +22,8 @@ import javax.annotation.Nullable;
  * Where chutes and machines find each other's items, and the game's own: its chests, and its
  * furnaces and other benches that work by themselves, are found without any help. A mod makes its
  * blocks reachable either by registering a block component that implements {@link ItemPorts}, or by
- * registering an {@link ItemProvider}.
+ * registering an {@link ItemProvider}. Machines that work from above find the {@link Worktop}s
+ * under them here too.
  */
 public final class ItemLookup {
     private static final List<ComponentType<ChunkStore, ? extends Component<ChunkStore>>> COMPONENTS =
@@ -36,7 +37,10 @@ public final class ItemLookup {
         Benches.setup(plugin);
     }
 
-    /** Blocks with this component take and give items: the component must implement {@link ItemPorts}. */
+    /**
+     * Blocks with this component take and give items, if it implements {@link ItemPorts}, and hold
+     * them out to be worked on, if it implements {@link Worktop}.
+     */
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         COMPONENTS.add(type);
     }
@@ -76,6 +80,44 @@ public final class ItemLookup {
             }
         }
         return null;
+    }
+
+    /**
+     * The worktop at a block, or null if it isn't one. Changes made through it are saved with the
+     * block's chunk. Call on the world's thread.
+     */
+    @Nullable
+    public static Worktop worktop(@Nonnull World world, int x, int y, int z) {
+        for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
+            Component<ChunkStore> component = BlockModule.getComponent(type, world, x, y, z);
+            if (component instanceof Worktop worktop) {
+                return new SavedTop(worktop, world, x, y, z);
+            }
+        }
+        return null;
+    }
+
+    /** A worktop that flags its block's chunk for saving whenever it changes. */
+    private record SavedTop(Worktop top, World world, int x, int y, int z) implements Worktop {
+        @Override
+        @Nullable
+        public ItemStack held() {
+            return top.held();
+        }
+
+        @Override
+        public boolean make(int count, @Nonnull List<ItemStack> made, boolean simulate) {
+            boolean done = top.make(count, made, simulate);
+            if (done && !simulate) {
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            return done;
+        }
+
+        @Override
+        public void claim(boolean starting) {
+            top.claim(starting);
+        }
     }
 
     /** A port that flags its block's chunk for saving whenever it changes. */

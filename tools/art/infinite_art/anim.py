@@ -95,6 +95,32 @@ def gauge(levels: int, sweep: float, turns: int, reverse: bool = False, needles=
     }
 
 
+def striking(arm: str, stroke: list[tuple[int, tuple]], axis: str, idle: int, span: int, reverse: bool = False, frames: int = FRAMES) -> dict:
+    """The animation of a block with an arm that strikes now and then, its rotor turning about
+    `axis` all through it (backwards if `reverse`): first `idle` turns with the arm at rest; then
+    its stroke, made once starting from each frame of a turn, `span` frames apart, which is a frame
+    more than some whole turns (KineticAnimation.strokeFrame). `stroke` says how far the arm is from
+    its rest, as (x, y, z), so many frames into it."""
+    assert span % frames == 1 and stroke[0] == (0, (0, 0, 0)) and stroke[-1][0] < span and stroke[-1][1] == (0, 0, 0)
+    start = idle * frames
+    duration = start + frames * span
+    step = frames // GAUGE_KEYS_PER_TURN
+    sign = -1 if reverse else 1
+    rotor = []
+    for time in range(0, duration, step):
+        x, y, z, w = (round(float(v), 5) for v in quat(axis, sign * 360.0 * time / frames))
+        rotor.append({"time": time, "delta": {"x": x, "y": y, "z": z, "w": w}, "interpolationType": "linear"})
+    reach = [_offset(0, (0, 0, 0))]
+    for began in range(frames):
+        reach += [_offset(start + began * span + time, by) for time, by in stroke]
+    return {
+        "formatVersion": 1,
+        "duration": duration,
+        "holdLastKeyframe": False,
+        "nodeAnimations": {ROTOR: _track(orientation=rotor), arm: _track(position=reach)},
+    }
+
+
 READING_FRAMES = 3
 
 

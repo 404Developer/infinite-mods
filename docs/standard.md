@@ -39,7 +39,10 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
 | `Teeth` | count | Teeth on the block's gear, if it has one. Neighbouring gears are turned half a tooth apart so they look meshed. |
+| `Axis` | `X`, `Y` or `Z` | Which of its model's axes the block turns about (see Axis and front). Default `Y`. |
 | `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
+| `Stroke` | turns | For a block with an arm that strikes as it turns, like the press: how many turns a stroke takes, fewer than two (see Strokes). Leave it out for any other. |
+| `Overhead` | `true` or `false` | Whether the block works from above on what's two blocks below it, like the press (see Placing blocks). Default `false`. |
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
 | `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there, and it shares none of the blocks round it with another wide block. Default `false`. |
 | `Sound` | sound event | The sound the block makes while it turns (see Sounds). Leave it out for a quiet block, like a shaft. |
@@ -76,6 +79,10 @@ The speed is saved with the block and kept to 256 RPM either way. The block's ty
 A block's axis is its model's +Y axis, turned the way the block was placed. Its front is the end
 of the axis that +Y points out of. Shafts usually use `"VariantRotation": "Pipe"` (three axes).
 Blocks with a front use `"DoublePipe"` (six facings, one for each way +Y can point).
+
+New in 0.3. A machine that always stands upright, with a level shaft through it, says which axis
+that's on with `Axis`, and its front is at the + end of it: +X, the model's right, or +Z, its
+front. The press has `"Axis": "X"` and `"VariantRotation": "NESW"`.
 
 - **Shaft** connects at both ends of its axis.
 - **Cog** is a shaft with teeth. It also meshes with cogs beside it that share its axis, and
@@ -127,6 +134,10 @@ places it as it comes, with no help.
 
   Placed on a gear's axle, it goes on that axle. If something is in the spot where it would mesh,
   it isn't placed.
+- A block with a level `Axis` is turned a quarter round if that lines it up with a shaft that ends
+  beside it.
+- An `Overhead` block placed on a block with a work top, like a depot, goes one block higher, to
+  leave room between them for its arm. If something's there already, it isn't placed.
 - A `Wide` block needs the eight blocks round it across its axis clear: air or water, or at the
   corners a plain cog or shaft, or a `Back_Cog` machine on the same axis, which meshes with it.
   While it stands, nothing else can be built into those blocks. A block that `SweepsCorners`, like
@@ -214,6 +225,29 @@ With `"Gauge": "Stress"` the block shows its network's load instead: a step for 
 capacity in use, rounded up so any load shows, 48 when it's overstressed, and 0 when nothing
 drives it. `KineticAnimation.stressLevel(network)` gives the reading.
 
+### Strokes
+
+New in 0.3. A block can have an arm that strikes now and then as it turns, like the press's ram. A
+block plays only one animation, so that has every stroke in it that the arm can make:
+
+1. In the model, put the parts that turn under `Rotor`, and the arm under a node of its own.
+2. Give the block an animation that turns `Rotor` once every 60 frames all the way through. For its
+   first 20 turns the arm is at rest. Then come 60 stretches of 121 frames, each a frame further
+   round `Rotor`'s turn than the last: in each, the arm makes its stroke from the first frame on,
+   and it's at rest again before the end. `anim.striking` in `tools/art` makes one. Its `Reverse`
+   state has the same strokes, with `Rotor` turning the other way.
+3. Set the block's `Stroke` to how many turns the arm's stroke takes: its frames, divided by 60.
+
+Then have it strike, on the world's thread:
+
+```java
+KineticNetworks networks = KineticNetworks.of(world);
+boolean began = networks.strike(x, y, z); // false if it's still, or at a stroke already
+float stroke = networks.stroke(x, y, z);  // how far through it, from 0 to 1; -1 at rest
+```
+
+A stroke begins wherever the shaft has got to, and goes as fast as it turns.
+
 ### Sounds
 
 A block with a `Sound` plays it over and over while it turns, a new one every `SoundEvery`
@@ -242,9 +276,9 @@ The Kinetic mod's sounds are made by `tools/sound/build.py`, from scratch: a whi
 for cogwheels, deeper for large cogwheels and muffled in a case for the gearbox, a smooth hum for
 the creative motor, a hum with a soft whine and a crackle of sparks for the dynamo, each in four by
 speed; stone rumbling on stone for the millstone, in four by speed, while it grinds; water and a
-creaking axle for the water wheel, pitched by speed; and a ratchet that clicks four times a turn
-for the hand crank. A player who places a block where it can't go hears the game's error sound
-with the message.
+creaking axle for the water wheel, pitched by speed; a ratchet that clicks four times a turn for
+the hand crank; and a heavy thump as the press comes down. A player who places a block where it
+can't go hears the game's error sound with the message.
 
 ## Energy
 
@@ -461,6 +495,24 @@ The Kinetic mod's chutes work this way. Each takes up to 16 of a thing at once f
 above, or of what's dropped on its top, and hands it to the block below, at four blocks a second.
 Over open space it falls out. A column of chutes takes only what the block at its bottom accepts.
 
+### Work tops
+
+New in 0.3. A depot holds things out on its top for machines to work on where they lie. A machine
+that works from above stands two blocks over it, with a clear block between them, and finds it:
+
+```java
+Worktop top = ItemLookup.worktop(world, x, y - 2, z); // null if there's none
+ItemStack there = top.held();                         // null if nothing lies on it
+top.claim(starting);                                  // keeps it there, every tick you've a use for it
+boolean made = top.make(1, things, false);            // one of it becomes these things
+```
+
+To make a block of your own one, implement `Worktop` on one of its components, and register that
+with `ItemLookup.registerComponent`.
+
+`ItemDisplays` shows what lies on a block, as it does on a depot. Those items are only there to be
+seen: nobody can pick them up, and they aren't saved with the world.
+
 ### Chests and furnaces
 
 - **Chests** take and give through every side. One whose loot is still to be rolled stays closed
@@ -490,6 +542,8 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Machine | Id | Time |
 | --- | --- | --- |
 | Millstone | `Kinetic_Millstone` | `TimeSeconds` at 16 RPM or less, half that at 32, and so on |
+| Press | `Kinetic_Press` | A stroke, which is 1.6 turns of its shaft |
+| Pulverizer | `Circuitry_Pulverizer` | `TimeSeconds` |
 | Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
 
 A machine of your own finds what it makes of a stack, in a recipe with that as its one ingredient:

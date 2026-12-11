@@ -25,6 +25,13 @@ import com.hytaleinfinite.api.world.Direction;
  * {@link #gaugeLevel} says which reading a speed shows, and {@link #stressLevel} which reading a
  * network's load shows.
  *
+ * <p>A block with an arm that strikes now and then, as a press has ({@link KineticBlock#stroke()}),
+ * plays one long animation too, turning all through it: first {@value #STROKE_IDLE_TURNS} turns
+ * with its arm at rest, and then its stroke, made once starting from each frame of a turn, each in
+ * a stretch of {@value #STROKE_SPAN_FRAMES} frames, at rest again at the end of it. A stroke can so
+ * begin wherever the shaft has got to ({@link #strokeFrame}). Its Reverse state plays the same
+ * strokes, turning the other way.
+ *
  * <p>A block's angle follows its network: {@link KineticNetworks.Network#drive} counts the turns the
  * network has made, and a block turns {@link KineticNetworks.Node#ratio} times for each, from its
  * rest angle. When a network changes, the new one carries on from where the old one stood, so its
@@ -61,6 +68,13 @@ public final class KineticAnimation {
     public static final int GAUGE_TURNS = 4;
     /** Frames in each reading's stretch of a gauge's animation. */
     public static final int GAUGE_SPAN_FRAMES = GAUGE_TURNS * ANIMATION_RPM_FRAMES;
+    /** Turns at the start of the animation of a block that strikes, its arm at rest. */
+    public static final int STROKE_IDLE_TURNS = 20;
+    /**
+     * Frames in each stretch with a stroke in it: two turns and a frame, so that each begins a
+     * frame further round its shaft's turn than the last.
+     */
+    public static final int STROKE_SPAN_FRAMES = 2 * ANIMATION_RPM_FRAMES + 1;
 
     private static final long EPOCH = System.nanoTime();
 
@@ -68,10 +82,10 @@ public final class KineticAnimation {
 
     /**
      * Shows the block as solved: its direction (switching to or from its Reverse state), its speed,
-     * and its angle; for a gauge, at the reading {@code shown}. False if the game's animations took
-     * nothing (its section isn't loaded).
+     * and its angle; for a gauge, at the reading {@code shown}, and for a block at a stroke, so many
+     * turns into it (else -1). False if the game's animations took nothing (its section isn't loaded).
      */
-    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown) {
+    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown, double stroke) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
@@ -94,24 +108,46 @@ public final class KineticAnimation {
         if (speed != 0) {
             Blocks.setState(world, x, y, z, reversed ? REVERSE_STATE : Blocks.DEFAULT_STATE);
         }
-        return animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, rate, frame(node, front, shown, reversed, rate < 0, seconds()));
+        float frame = frame(node, front, shown, stroke, reversed, rate < 0, seconds());
+        return animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, rate, frame);
     }
 
     /**
      * Sets the block's angle again (and a gauge's reading) without changing its speed. The game takes
      * an angle once, then plays the animation on from it, so this puts right a block whose game
      * started it from nothing (its chunk just sent), lost the angle (its model was being rebuilt), or
-     * fell behind (paused); and it moves a gauge's needle. False if the game's animations took
-     * nothing.
+     * fell behind (paused); and it moves a gauge's needle, and starts and ends a stroke. False if the
+     * game's animations took nothing.
      */
-    static boolean refresh(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown) {
+    static boolean refresh(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown, double stroke) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
         }
         boolean reversed = isReversed(Blocks.state(world, x, y, z));
         boolean backwards = node.speed() < 0 && !reversed;
-        return animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, frame(node, front, shown, reversed, backwards, seconds()));
+        float frame = frame(node, front, shown, stroke, reversed, backwards, seconds());
+        return animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, frame);
+    }
+
+    /** The frame that shows a block at a stroke, or if it's at none (-1), as the {@link #frame} without one. */
+    private static float frame(
+        KineticNetworks.Node node, Direction front, int shown, double stroke, boolean reversed, boolean backwards, double seconds
+    ) {
+        return stroke < 0
+            ? frame(node, front, shown, reversed, backwards, seconds)
+            : strokeFrame(spinFrame(angle(node, front, seconds), reversed), stroke);
+    }
+
+    /**
+     * The frame of the animation of a block that strikes which shows it {@code turns} turns into a
+     * stroke, to half a frame, and its shaft just at the frame {@code spin} of its turn.
+     */
+    public static float strokeFrame(float spin, double turns) {
+        // The frame of its shaft's turn that the stroke began at, of those the animation has one for.
+        long began = Math.round(spin - turns * ANIMATION_RPM_FRAMES);
+        int stretch = (int) Math.floorMod(began, (long) ANIMATION_RPM_FRAMES);
+        return STROKE_IDLE_TURNS * ANIMATION_RPM_FRAMES + stretch * STROKE_SPAN_FRAMES + (spin - began);
     }
 
     /**

@@ -1,0 +1,170 @@
+package com.hytaleinfinite.api.item;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.Holder;
+import com.hypixel.hytale.component.NonSerialized;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventItemMerging;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockPos;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/**
+ * Items that lie still on blocks for players to see what's there: on a depot, say. They're only a
+ * show of what the block holds: nobody can pick them up, they don't fall or disappear, and they
+ * aren't saved with the world.
+ *
+ * <p>Make one of these for each kind of block that shows items. Every tick, tell it which of those
+ * blocks there are ({@link #keep}) and what each of them shows ({@link #show}), from a
+ * {@link WorldTicks} handler.
+ */
+public final class ItemDisplays {
+    /**
+     * An item as it's shown.
+     *
+     * @param item what it is; just one is shown, however many it's a stack of
+     * @param at where it lies: the middle of its underside
+     * @param yaw how far round it's turned, in radians
+     * @param scale how big it is, against one that's been dropped
+     */
+    public record Shown(@Nonnull ItemStack item, @Nonnull Vector3d at, float yaw, float scale) {
+        /** Whether this looks just as another does. */
+        boolean isLike(@Nonnull Shown other) {
+            return item.getItemId().equals(other.item.getItemId()) && at.equals(other.at) && yaw == other.yaw && scale == other.scale;
+        }
+    }
+
+    /** An item being shown, and the entity that shows it. */
+    private record Display(Shown shown, Ref<EntityStore> entity) {}
+
+    /** What each block is showing, in its places, by where the block is, packed (see {@link BlockPos}). */
+    private final Map<World, Long2ObjectOpenHashMap<List<Display>>> worlds = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Shows these items at a block, in place of those shown there before.
+     *
+     * @param pos the block, packed (see {@link BlockPos})
+     * @param items what to show, in so many places: null for nothing in that one. An item that's
+     *     shown in its place already is left alone, so keep each to its own.
+     */
+    public void show(@Nonnull World world, long pos, @Nonnull Shown... items) {
+        Long2ObjectOpenHashMap<List<Display>> blocks = worlds.computeIfAbsent(world, w -> new Long2ObjectOpenHashMap<>());
+        List<Display> places = blocks.get(pos);
+        if (places == null) {
+            places = new ArrayList<>(items.length);
+            blocks.put(pos, places);
+        }
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        for (int i = 0; i < Math.max(items.length, places.size()); i++) {
+            Shown wanted = i < items.length ? items[i] : null;
+            Display old = i < places.size() ? places.get(i) : null;
+            boolean there = old != null && old.entity().isValid();
+            if (there && wanted != null && wanted.isLike(old.shown())) {
+                continue;
+            }
+            if (there) {
+                store.removeEntity(old.entity(), RemoveReason.REMOVE);
+            }
+            Ref<EntityStore> entity = wanted == null ? null : spawn(store, wanted);
+            Display display = entity == null ? null : new Display(wanted, entity);
+            if (i < places.size()) {
+                places.set(i, display);
+            } else {
+                places.add(display);
+            }
+        }
+    }
+
+    /**
+     * Takes away what's shown at every block that isn't one of these.
+     *
+     * @param positions packed (see {@link BlockPos})
+     */
+    public void keep(@Nonnull World world, @Nonnull long[] positions) {
+        Long2ObjectOpenHashMap<List<Display>> blocks = worlds.get(world);
+        if (blocks == null || blocks.isEmpty()) {
+            return;
+        }
+        LongOpenHashSet kept = new LongOpenHashSet(positions);
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        for (ObjectIterator<Long2ObjectMap.Entry<List<Display>>> it = blocks.long2ObjectEntrySet().iterator(); it.hasNext(); ) {
+            Long2ObjectMap.Entry<List<Display>> entry = it.next();
+            if (kept.contains(entry.getLongKey())) {
+                continue;
+            }
+            for (Display display : entry.getValue()) {
+                if (display != null && display.entity().isValid()) {
+                    store.removeEntity(display.entity(), RemoveReason.REMOVE);
+                }
+            }
+            it.remove();
+        }
+    }
+
+    /** What's being shown at a block, in its places: null for nothing in one. */
+    @Nonnull
+    public List<ItemStack> shown(@Nonnull World world, int x, int y, int z) {
+        Long2ObjectOpenHashMap<List<Display>> blocks = worlds.get(world);
+        List<Display> places = blocks == null ? null : blocks.get(BlockPos.pack(x, y, z));
+        List<ItemStack> items = new ArrayList<>();
+        if (places != null) {
+            for (Display display : places) {
+                items.add(item(display));
+            }
+        }
+        return items;
+    }
+
+    @Nullable
+    private static ItemStack item(@Nullable Display display) {
+        if (display == null || !display.entity().isValid()) {
+            return null;
+        }
+        ItemComponent item = display.entity().getStore().getComponent(display.entity(), ItemComponent.getComponentType());
+        return item == null ? null : item.getItemStack();
+    }
+
+    @Nullable
+    private static Ref<EntityStore> spawn(Store<EntityStore> store, Shown shown) {
+        ItemStack item = new ItemStack(shown.item().getItemId(), 1);
+        item.setOverrideDroppedItemAnimation(true); // Lying still, where one that's dropped bobs and turns.
+        Rotation3f rotation = new Rotation3f(0, shown.yaw(), 0);
+        Holder<EntityStore> entity = EntityStore.REGISTRY.newHolder();
+        entity.addComponent(TransformComponent.getComponentType(), new TransformComponent(new Vector3d(shown.at()), rotation));
+        entity.addComponent(HeadRotation.getComponentType(), new HeadRotation(new Rotation3f(0, shown.yaw(), 0)));
+        entity.addComponent(UUIDComponent.getComponentType(), UUIDComponent.randomUUID());
+        entity.addComponent(ItemComponent.getComponentType(), new ItemComponent(item));
+        entity.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(shown.scale()));
+        entity.addComponent(PropComponent.getComponentType(), PropComponent.get());
+        entity.addComponent(Intangible.getComponentType(), Intangible.INSTANCE);
+        entity.addComponent(PreventPickup.getComponentType(), PreventPickup.INSTANCE);
+        entity.addComponent(PreventItemMerging.getComponentType(), PreventItemMerging.INSTANCE);
+        entity.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        return store.addEntity(entity, AddReason.SPAWN);
+    }
+}

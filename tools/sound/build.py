@@ -337,6 +337,18 @@ def crank(rng: np.random.Generator) -> np.ndarray:
     return faded(peak(low(out, 3000), -3), 0.0, 0.03)
 
 
+def press(rng: np.random.Generator) -> np.ndarray:
+    """A press's die coming down: a heavy, dull thump, with a little of its steel dying away in it."""
+    n = int(0.6 * RATE)
+    t = seconds(n)
+    hz = 64 * rng.uniform(0.97, 1.03)
+    x = np.exp(-t / 0.1) * np.sin(2 * np.pi * np.cumsum(hz * (1 + 0.7 * np.exp(-t / 0.02))) / RATE)
+    for times, decay, level in ((2.3, 0.09, 0.75), (3.7, 0.08, 0.7), (5.9, 0.07, 0.6), (8.7, 0.055, 0.4), (12.9, 0.03, 0.2)):
+        x += level * np.exp(-t / decay) * np.sin(2 * np.pi * hz * times * rng.uniform(0.97, 1.03) * t + rng.uniform(0, 2 * np.pi))
+    x += 0.9 * low(rng.standard_normal(n), 1000) * np.exp(-t / 0.02)
+    return faded(peak(low(x * np.minimum(1, t / 0.003), 1800, order=4), -2), 0, 0.2)
+
+
 # --- sounds that go round and round --------------------------------------------------------------
 
 # Each of Circuitry's machines' sounds lasts this long, in seconds, and then comes round again; but
@@ -666,6 +678,7 @@ def main() -> None:
     make_by_speed("Millstone", millstone, "SFX_Attn_Quiet", -3, seed=18, pitch=0.2, wobble_db=0.5)
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
+    make("Press", press, 4, "SFX_Attn_Quiet", -3, seed=19, pitch=0.4, max_instance=4)
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
     make_round("Furnace", oven, -3, seed=32)

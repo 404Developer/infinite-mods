@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Chute",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Chute",
+      "Quantity": 8
+    }
+  ],
+  "OutputQuantity": 8,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ]
+}

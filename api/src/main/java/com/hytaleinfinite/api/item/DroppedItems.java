@@ -62,9 +62,7 @@ public final class DroppedItems {
         for (Ref<EntityStore> ref : lying(store, min, max)) {
             ItemComponent item = store.getComponent(ref, ItemComponent.getComponentType());
             ItemStack stack = item == null ? null : item.getItemStack();
-            if (ItemStack.isEmpty(stack)
-                || store.getComponent(ref, PreventPickup.getComponentType()) != null
-                || store.getComponent(ref, PickupItemComponent.getComponentType()) != null) {
+            if (ItemStack.isEmpty(stack) || store.getComponent(ref, PickupItemComponent.getComponentType()) != null) {
                 continue;
             }
             int taken = port.insert(stack, false);
@@ -114,13 +112,13 @@ public final class DroppedItems {
         return true;
     }
 
-    /** The items lying in a box. */
+    /** The items lying in a box: not those that are only there to be seen, as {@link ItemDisplays} shows them. */
     private static List<Ref<EntityStore>> lying(Store<EntityStore> store, Vector3d min, Vector3d max) {
         List<Ref<EntityStore>> found = new ArrayList<>();
         EntityModule entities = EntityModule.get();
         if (entities != null) {
             store.getResource(entities.getItemSpatialResourceType()).getSpatialStructure().collectBox(min, max, found);
-            found.removeIf(ref -> !ref.isValid());
+            found.removeIf(ref -> !ref.isValid() || store.getComponent(ref, PreventPickup.getComponentType()) != null);
         }
         return found;
     }

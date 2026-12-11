@@ -15,9 +15,14 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
+import com.hytaleinfinite.kinetic.logistics.Depot;
+import com.hytaleinfinite.kinetic.logistics.DepotInteraction;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.MillstoneInteraction;
 import com.hytaleinfinite.kinetic.machine.Millstones;
+import com.hytaleinfinite.kinetic.machine.Press;
+import com.hytaleinfinite.kinetic.machine.Presses;
 import com.hytaleinfinite.kinetic.power.CrankInteraction;
 import com.hytaleinfinite.kinetic.power.Dynamo;
 import com.hytaleinfinite.kinetic.power.DynamoTicker;
@@ -32,14 +37,17 @@ import javax.annotation.Nonnull;
  * Infinite Kinetic: rotational power. Its shafts, cogwheels, gearboxes and motors are plain block
  * data on the Infinite API's rotation networks; blocks with behaviour of their own register here:
  * the dynamo, which turns rotation into the API's energy for any mod's machines; the hand crank and
- * the water wheel, which set their own speed; the motor's speed screen; the millstone, the first
- * machine it drives; and the chute, which carries items down into machines and chests.
+ * the water wheel, which set their own speed; the motor's speed screen; the millstone and the
+ * press, the machines it drives; the depot, where a press finds its work; and the chute, which
+ * carries items down into machines and chests.
  */
 public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Dynamo> dynamoType;
     private ComponentType<ChunkStore, HandCrank> crankType;
     private ComponentType<ChunkStore, WaterWheel> wheelType;
     private ComponentType<ChunkStore, Millstone> millstoneType;
+    private ComponentType<ChunkStore, Press> pressType;
+    private ComponentType<ChunkStore, Depot> depotType;
     private ComponentType<ChunkStore, Chute> chuteType;
 
     public KineticPlugin(@Nonnull JavaPluginInit init) {
@@ -54,10 +62,14 @@ public final class KineticPlugin extends JavaPlugin {
         wheelType = getChunkStoreRegistry().registerComponent(WaterWheel.class, WaterWheel.ID, WaterWheel.CODEC);
         millstoneType = getChunkStoreRegistry().registerComponent(Millstone.class, Millstone.ID, Millstone.CODEC);
         ItemLookup.registerComponent(millstoneType);
+        pressType = getChunkStoreRegistry().registerComponent(Press.class, Press.ID, Press.CODEC);
+        depotType = getChunkStoreRegistry().registerComponent(Depot.class, Depot.ID, Depot.CODEC);
+        ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
         ItemLookup.registerComponent(chuteType);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(DepotInteraction.ID, DepotInteraction.class, DepotInteraction.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, MotorSpeedPage.class, MotorSpeedPage.ID, MotorSpeedPage::open);
     }
 
@@ -89,6 +101,21 @@ public final class KineticPlugin extends JavaPlugin {
         Millstones grinding = new Millstones(millstoneType, millstones);
         WorldTicks.register(grinding::tick);
         Inspector.register(Millstones::inspect);
+
+        BlockTracker presses = new BlockTracker(pressType) {};
+        getChunkStoreRegistry().registerSystem(presses);
+        getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(pressType) {});
+        Presses pressing = new Presses(pressType, presses);
+        WorldTicks.register(pressing::tick);
+        Inspector.register(Presses::inspect);
+
+        // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
+        BlockTracker depots = new BlockTracker(depotType) {};
+        getChunkStoreRegistry().registerSystem(depots);
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(depotType, Depot::contents) {});
+        Depots holding = new Depots(depotType, depots);
+        WorldTicks.register(holding::tick);
+        Inspector.register(Depots::inspect);
 
         BlockTracker chutes = new BlockTracker(chuteType) {};
         getChunkStoreRegistry().registerSystem(chutes);

@@ -14,7 +14,10 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Machines built from parts:** place a machine and put its parts where their outlines show,
   and it unfolds. The powered furnace is one.
 - [x] **Large generator:** eighteen blocks, and eight times the energy of a fuel generator.
-- [ ] **Pulverizer:** grinds ore into dust, for more metal from each ore.
+- [x] **Pulverizer:** grinds ore into dust, for more metal from each ore.
+- [x] **Batteries that share:** a side can let energy both in and out, and linked batteries fill up
+  and run down together.
+- [x] **Press:** flattens bars into plates, on a depot or on the ground.
 
 ## Infinite API
 
@@ -30,6 +33,7 @@ order changes as play-testing shows what matters. Ticked items are done.
   can't go somewhere
 - [x] Item transfer standard: ports on machines, and on the game's chests and furnaces
 - [x] Machine recipes that any mod or pack can add to
+- [x] Work tops, where machines work on things from above; items shown lying on a block
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
 - [ ] Heat standard for burners, boilers and furnaces
 - [ ] In-game guide scenes that show how each block works, built from real blocks
@@ -67,15 +71,16 @@ Mechanical power.
 **Processing**
 - [x] Millstone
 - [ ] Crushing wheels
-- [ ] Press, mixer and basin, burner
+- [x] Press
+- [ ] Mixer and basin, burner
 - [ ] Fan processing: washing, smoking, blasting
 - [ ] Saw, drill, harvester, plough
 - [ ] Deployer (uses items like a player) and a mechanical crafting grid
 
 **Logistics and fluids**
-- [x] Chutes
+- [x] Chutes, depots
 - [ ] Slanted chutes, and ones that sort
-- [ ] Belts, depots, funnels, tunnels, ejectors, robot arms, vaults
+- [ ] Belts, funnels, tunnels, ejectors, robot arms, vaults
 - [ ] Pipes, pumps, tanks, spouts, drains, hose pulley
 - [ ] Addressed packages carried around a base, with a stock ledger
 
@@ -110,7 +115,8 @@ Electric industry.
 
 **Machines**
 - [x] Powered furnace
-- [ ] Pulverizer and grinder, assembler, foundry, centrifuge, atomic forge
+- [x] Pulverizer
+- [ ] Grinder, assembler, foundry, centrifuge, atomic forge
 - [ ] An ore-processing chain that multiplies yield
 - [ ] Add-ons placed beside a machine: speed, efficiency, capacity, yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser

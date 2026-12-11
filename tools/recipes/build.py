@@ -1,10 +1,10 @@
-"""Generates the Infinite machines' recipes.
+"""Generates the Infinite machines' recipes, and some for the Workbench.
 
     python tools/recipes/build.py
 
-Each is an ordinary Hytale recipe whose bench is the machine's name (docs/standard.md), so packs can
-add to them or replace them by file name. They are generated because there are many alike: one for
-every flower, say. The output is committed, so building the mods doesn't need Python.
+A machine's is an ordinary Hytale recipe whose bench is the machine's name (docs/standard.md), so
+packs can add to them or replace them by file name. They are generated because there are many alike:
+one for every flower, say. The output is committed, so building the mods doesn't need Python.
 """
 
 from __future__ import annotations
@@ -77,6 +77,42 @@ def milling() -> dict[str, dict]:
     return out
 
 
+# --- Kinetic: the press --------------------------------------------------------------------------
+
+# The metals that the press flattens the bars of.
+PLATES = ("Bronze", "Copper", "Gold", "Iron")
+# A press takes a stroke to press a thing, however long that is: this is for other machines.
+PRESSING_SECONDS = 2
+# What plates save metal on: (how many of what, what they're made of).
+WITH_PLATES = {
+    "Chute": (8, [("Kinetic_Plate_Iron", 2)]),
+    "Dynamo": (1, [("Kinetic_Plate_Copper", 2), ("Kinetic_Plate_Iron", 2)]),
+    "Large_Cogwheel": (1, [("Kinetic_Cogwheel", 1), ("Kinetic_Plate_Bronze", 1)]),
+}
+
+
+def pressing() -> dict[str, dict]:
+    return {
+        f"Pressing/Kinetic_Pressing_Plate_{metal}": recipe("Kinetic_Press", f"Ingredient_Bar_{metal}", 1, [(f"Kinetic_Plate_{metal}", 1)], PRESSING_SECONDS)
+        for metal in PLATES
+    }
+
+
+def crafting() -> dict[str, dict]:
+    """Other ways to make things at the Workbench, besides the ones in their own files."""
+    out = {}
+    for name, (count, of) in WITH_PLATES.items():
+        made = {"ItemId": f"Kinetic_{name}", "Quantity": count}
+        out[f"Crafting/Kinetic_Crafting_{name}_Plates"] = {
+            "Input": [{"ItemId": item, "Quantity": quantity} for item, quantity in of],
+            "PrimaryOutput": made,
+            "Output": [made],
+            "OutputQuantity": count,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        }
+    return out
+
+
 # --- Circuitry: the pulverizer -------------------------------------------------------------------
 
 PULVERIZER = "Circuitry_Pulverizer"
@@ -144,5 +180,5 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
-    write(KINETIC, milling())
+    write(KINETIC, milling() | pressing() | crafting())
     write(CIRCUITRY, pulverizing() | smelting())

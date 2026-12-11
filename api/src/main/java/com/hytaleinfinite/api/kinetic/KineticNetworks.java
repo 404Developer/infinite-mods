@@ -76,6 +76,8 @@ public final class KineticNetworks {
     private final Long2IntOpenHashMap shown = new Long2IntOpenHashMap();
     /** When each gauge was last sent its angle, on {@link System#nanoTime}. */
     private final Long2LongOpenHashMap gaugeSentAt = new Long2LongOpenHashMap();
+    /** The blocks with an arm that strikes. */
+    private final Long2ObjectOpenHashMap<Striker> strikers = new Long2ObjectOpenHashMap<>();
     /** Networks whose angles are to be sent again, and when. */
     private final ArrayList<Resend> resends = new ArrayList<>();
     /**
@@ -250,12 +252,95 @@ public final class KineticNetworks {
         fresh.remove(pos);
         shown.remove(pos);
         gaugeSentAt.remove(pos);
+        strikers.remove(pos);
     }
 
     /** The reading a gauge's needle shows at the moment, on its way to its node's; -1 if it isn't a gauge. */
     public int shownReading(int x, int y, int z) {
         long pos = BlockPos.pack(x, y, z);
         return shown.containsKey(pos) ? shown.get(pos) : -1;
+    }
+
+    /** A block with an arm that strikes as it turns. */
+    private static final class Striker {
+        /** How many turns a stroke takes. */
+        final float stroke;
+        /** How many turns it has made of its stroke, by {@code countedAt}; -1 if it's at none. */
+        double turns = -1;
+        /** In seconds, on {@link KineticAnimation#seconds}. */
+        double countedAt;
+        /** When it was last sent its angle, on {@link System#nanoTime}. */
+        long sentAt;
+
+        Striker(float stroke) {
+            this.stroke = stroke;
+        }
+
+        /** How many turns of its stroke it has made by {@code seconds}, at {@code speed} RPM; -1 if it's at none. */
+        double turns(float speed, double seconds) {
+            return turns < 0 ? -1 : turns + Math.abs(speed) / 60.0 * (seconds - countedAt);
+        }
+    }
+
+    /**
+     * Has a block's arm strike, if its type has one ({@link KineticBlock#stroke()}): its stroke goes
+     * as fast as it turns, and waits while it's still. Returns whether it began: not if the block is
+     * still, or at a stroke already. On the world's thread.
+     */
+    public boolean strike(int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        Striker striker = strikers.get(pos);
+        Node node = nodes.get(pos);
+        Part part = striker == null || striker.turns >= 0 || node == null || !node.isTurning() ? null : read(pos);
+        if (part == null) {
+            return false;
+        }
+        striker.turns = 0;
+        striker.countedAt = KineticAnimation.seconds();
+        send(pos, part, node, false);
+        return true;
+    }
+
+    /** How far through its stroke a block's arm is, from 0 to 1; -1 if it's at none. */
+    public float stroke(int x, int y, int z) {
+        Striker striker = strikers.get(BlockPos.pack(x, y, z));
+        return striker == null || striker.turns < 0 ? -1 : (float) Math.min(1, striker.turns / striker.stroke);
+    }
+
+    /**
+     * Moves each stroke on by as far as its block has turned since, and sends a block that ends one
+     * the angle that shows its arm at rest; also one at rest, before the game plays on out of the
+     * turns that its animation starts with.
+     */
+    private void moveStrikers() {
+        if (strikers.isEmpty()) {
+            return;
+        }
+        double seconds = KineticAnimation.seconds();
+        long now = System.nanoTime();
+        for (Long2ObjectMap.Entry<Striker> entry : strikers.long2ObjectEntrySet()) {
+            long pos = entry.getLongKey();
+            Striker striker = entry.getValue();
+            Node node = nodes.get(pos);
+            if (node == null) {
+                continue;
+            }
+            boolean due;
+            if (striker.turns >= 0) {
+                striker.turns = striker.turns(node.speed(), seconds);
+                striker.countedAt = seconds;
+                due = striker.turns >= striker.stroke;
+                if (due) {
+                    striker.turns = -1;
+                }
+            } else {
+                due = node.isTurning() && now - striker.sentAt > keepAlive(node.speed(), KineticAnimation.STROKE_IDLE_TURNS);
+            }
+            Part part = due ? read(pos) : null;
+            if (part != null) {
+                send(pos, part, node, false);
+            }
+        }
     }
 
     /** Something to do with each solved block. */
@@ -299,6 +384,7 @@ public final class KineticNetworks {
      * once per tick.
      */
     void tick() {
+        moveStrikers();
         if (!dirty.isEmpty()) {
             long[] pending = dirty.toLongArray();
             dirty.clear();
@@ -371,33 +457,39 @@ public final class KineticNetworks {
             }
             Part part = read(pos);
             if (part != null) {
-                send(pos, part.front(), node, false);
+                send(pos, part, node, false);
             }
         }
     }
 
     /**
-     * Sends a block its angle, and a gauge its needle's reading: with its direction and speed too
-     * if {@code full}.
+     * Sends a block its angle, and a gauge its needle's reading, and a block at a stroke how far it
+     * has got with it: with its direction and speed too if {@code full}.
      */
-    private void send(long pos, Direction front, Node node, boolean full) {
+    private void send(long pos, Part part, Node node, boolean full) {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
+        Direction front = part.front();
         int level = node.isGauge() ? shown.get(pos) : 0;
+        Striker striker = strikers.get(pos);
+        double stroke = striker == null ? -1 : striker.turns(node.speed(), KineticAnimation.seconds());
         boolean sent = full
-            ? KineticAnimation.apply(world, x, y, z, front, node, level)
-            : KineticAnimation.refresh(world, x, y, z, front, node, level);
+            ? KineticAnimation.apply(world, x, y, z, front, node, level, stroke)
+            : KineticAnimation.refresh(world, x, y, z, front, node, level, stroke);
         if (sent && BlockAnimations.afterChange(world, x, y, z)) {
             // The game had started its count of the section's changes again, and setting it past
             // the old one dropped the angle just set: set it again.
-            KineticAnimation.refresh(world, x, y, z, front, node, level);
+            KineticAnimation.refresh(world, x, y, z, front, node, level, stroke);
             BlockAnimations.afterChange(world, x, y, z);
         }
         if (sent) {
             angleSends++;
             if (node.isGauge()) {
                 gaugeSentAt.put(pos, System.nanoTime());
+            }
+            if (striker != null) {
+                striker.sentAt = System.nanoTime();
             }
         }
     }
@@ -431,12 +523,12 @@ public final class KineticNetworks {
                 entry.setValue(level + Integer.signum(target - level) * step);
                 due = true;
             } else {
-                due = node.isTurning() && now - gaugeSentAt.get(pos) > keepAlive(node.speed());
+                due = node.isTurning() && now - gaugeSentAt.get(pos) > keepAlive(node.speed(), KineticAnimation.GAUGE_TURNS);
             }
             if (due) {
                 Part part = read(pos);
                 if (part != null) {
-                    send(pos, part.front(), node, false);
+                    send(pos, part, node, false);
                 }
             }
         }
@@ -449,12 +541,13 @@ public final class KineticNetworks {
     }
 
     /**
-     * How long a gauge turning at {@code speed} RPM can go without its angle, in nanoseconds: half
-     * the turns of its reading's stretch, which leaves the other half as room for a late tick.
+     * How long a block turning at {@code speed} RPM can go without its angle, in nanoseconds, when
+     * the game is to play {@code turns} turns of its animation and no more: half of them, which
+     * leaves the other half as room for a late tick.
      */
-    private static long keepAlive(float speed) {
+    private static long keepAlive(float speed, int turns) {
         double turnsPerSecond = Math.abs(speed) / 60.0;
-        return (long) (KineticAnimation.GAUGE_TURNS / 2.0 / turnsPerSecond * 1.0e9);
+        return (long) (turns / 2.0 / turnsPerSecond * 1.0e9);
     }
 
     /** A network whose angles are to be sent again at {@code at}, on {@link System#nanoTime}. */
@@ -463,7 +556,7 @@ public final class KineticNetworks {
     /**
      * What the solver needs to know about one block.
      *
-     * @param front where its model's +Y points
+     * @param front which way its axis points out of its front
      * @param side where its model's +X points, for a gearbox; null for the rest
      * @param speed RPM it drives its network at about its front, if it's a source; else 0
      */
@@ -496,7 +589,7 @@ public final class KineticNetworks {
             return null;
         }
         RotationTuple rotation = Blocks.rotation(world, x, y, z);
-        Direction front = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
+        Direction front = block.front(rotation);
         if (front == null) {
             return null;
         }
@@ -520,7 +613,7 @@ public final class KineticNetworks {
         return connectsThrough(part.shape(), part.front(), face);
     }
 
-    /** Whether a block of this shape, its model's +Y toward {@code front}, connects through {@code face}. */
+    /** Whether a block of this shape, its front toward {@code front}, connects through {@code face}. */
     static boolean connectsThrough(KineticShape shape, Direction front, Direction face) {
         return switch (shape) {
             case FACE -> face == front;
@@ -666,11 +759,14 @@ public final class KineticNetworks {
             if (node.isGauge() && !shown.containsKey(pos)) {
                 shown.put(pos, 0); // A new gauge's needle rises from the bottom of its scale.
             }
+            if (part.block().stroke() > 0) {
+                strikers.computeIfAbsent(pos, p -> new Striker(part.block().stroke()));
+            }
             boolean changed = fresh.remove(pos)
                 || old == null
                 || Math.abs(old.speed() - speed) > EPSILON
                 || old.rest() != rest;
-            send(pos, part.front(), node, changed);
+            send(pos, part, node, changed);
         }
         long now = System.nanoTime();
         for (long after : RESEND_AFTER) {

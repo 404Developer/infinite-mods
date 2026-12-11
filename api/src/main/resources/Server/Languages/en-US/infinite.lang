@@ -15,6 +15,7 @@ items.Infinite_Wrench.description = Right-click the side of a battery or dynamo,
 placement.noRoom = Not enough room: this needs the blocks around its axle clear.
 placement.inTheWay = A wheel beside this spot turns through it.
 placement.noMesh = Something is in the way of where that gear would mesh.
+placement.noRoomAbove = Something is in the way of where this goes, one block higher.
 placement.wheelsMeet = Its wheel would run into the wheel beside it.
 
 energy.held = Holds {energy} of {capacity} E.
