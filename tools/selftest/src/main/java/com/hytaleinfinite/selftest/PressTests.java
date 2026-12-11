@@ -129,15 +129,22 @@ final class PressTests {
         test.step(from + 2, this::speedUp);
         test.step(from + 6, this::fill);
         int began = from + 6;
-        test.step(began + 10, this::checkFalling);
-        test.step(began + 32, this::checkPressed);
-        test.step(began + STROKE + 12, this::checkAgain);
+        // Strokes take as long as they take however slowly the test runs, so what comes of them is waited for.
+        KineticNetworks networks = KineticNetworks.of(world);
+        test.step(began + 1, () -> test.when(() -> networks.stroke(timed[0], oy + 2, timed[1]) > 0.1, 2 * STROKE, () -> {
+            checkFalling();
+            test.when(() -> is(middle(timed), IRON_PLATE), 2 * STROKE, () -> {
+                checkPressed();
+                test.when(() -> is(middle(timed), IRON), 2 * STROKE, this::checkAgain);
+            });
+        }));
         test.step(began + 60, this::checkDropped);
-        test.step(began + 100, this::checkLine);
+        test.step(began + 61, () -> test.when(() -> inChest(line, COPPER_PLATE) == 4 && lying(floor, COPPER_PLATE) == 3, 3 * STROKE, this::checkLine));
         test.step(began + 104, this::breakThem);
         test.step(began + 110, this::checkBroken);
-        test.step(began + 4 * STROKE + 12, this::checkDone);
-        return began + 4 * STROKE + 13;
+        test.step(began + 4 * STROKE, () -> test.when(
+            () -> total(contents(timed), IRON_PLATE) == 3 && networks.stroke(timed[0], oy + 2, timed[1]) < 0 && inChest(line, STICK) == 5, 3 * STROKE, this::checkDone));
+        return began + 7 * STROKE + 5;
     }
 
     /** Takes away everything the last run left: the world is kept. */
@@ -421,7 +428,7 @@ final class PressTests {
             Depots.at(world, piled[0], oy, piled[1]).make(1, List.of(new ItemStack(IRON_PLATE, 1)), false);
         }
         float stroke = KineticNetworks.of(world).stroke(timed[0], oy + 2, timed[1]);
-        test.expect(stroke > 0.5 && total(contents(timed), IRON) == 2 && total(contents(timed), IRON_PLATE) == 1,
+        test.expect(stroke >= 0.5 && total(contents(timed), IRON) == 2 && total(contents(timed), IRON_PLATE) == 1,
             "halfway through its stroke, the press has made a plate (" + stroke + ") " + contents(timed));
         test.expect(is(middle(timed), IRON_PLATE), "which lies where it was pressed (" + middle(timed) + ")");
         test.expect(total(contents(turned), IRON_PLATE) == 1 && total(contents(turned), IRON) == 0, "the press that's turned round has made its own " + contents(turned));

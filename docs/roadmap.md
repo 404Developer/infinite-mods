@@ -3,21 +3,10 @@
 Each version is a small, playable step. It's tested in game before the next one starts, and the
 order changes as play-testing shows what matters. Ticked items are done.
 
-## Next: 0.3
+## Next: 0.4
 
-- [x] **Cables:** carry energy to batteries and machines, and hold a little themselves.
-- [x] **Battery screen and wrench:** set each side of a battery to take energy in or give it out. An
-  arrow on the cable there shows which.
-- [x] **Batteries keep their energy** when they're broken.
-- [x] **Fuel generator:** burns furnace fuel to make energy.
-- [x] **Powered furnace:** smelts like a furnace, twice as fast, with energy.
-- [x] **Machines built from parts:** place a machine and put its parts where their outlines show,
-  and it unfolds. The powered furnace is one.
-- [x] **Large generator:** eighteen blocks, and eight times the energy of a fuel generator.
-- [x] **Pulverizer:** grinds ore into dust, for more metal from each ore.
-- [x] **Batteries that share:** a side can let energy both in and out, and linked batteries fill up
-  and run down together.
-- [x] **Press:** flattens bars into plates, on a depot or on the ground.
+- [ ] **Belts:** carry things along from one machine to the next, and turn one shaft from another.
+- [ ] **Fan:** blows things along, and washes, smokes or smelts what's in its wind.
 
 ## Infinite API
 

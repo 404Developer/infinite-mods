@@ -6,7 +6,7 @@ the tools they use to inspect them.
 Everything here comes from `Infinite:API`. Depend on it in your manifest:
 
 ```json
-"Dependencies": { "Infinite:API": ">=0.2.0" }
+"Dependencies": { "Infinite:API": ">=0.3.0" }
 ```
 
 To use the Java parts, compile against the API jar (`compileOnly`) and don't bundle it. The
