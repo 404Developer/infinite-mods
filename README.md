@@ -39,7 +39,8 @@ All three are at 0.2. In them so far:
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it or do neither. Cables carry energy from generators to batteries and
   machines: lay them side by side and they join up. They hold a little energy too, and glow green
-  while there's any in them.
+  while there's any in them. An arrow on a cable's end shows which way energy goes there: blue into
+  the machine, amber out of it.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
 - **Infinite Wrench** (API). Right-click a side of a battery or dynamo, or the end of a cable joined

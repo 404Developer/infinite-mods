@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -27,6 +28,7 @@ import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -34,12 +36,21 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import org.bson.BsonDocument;
+import org.bson.BsonValue;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -56,6 +67,11 @@ final class CableTests {
     /** Holds 300 E, which it uses. */
     private static final String MACHINE = "SelfTest_Machine";
     private static final String CHEST = "Furniture_Crude_Chest_Small";
+    /** Where a cable's models and textures are, and the animation that shows its signs. */
+    private static final String LOOKS = "Blocks/Infinite/Circuitry/Cable/";
+    private static final String SIGNS = LOOKS + "Cable_Signs.blockyanim";
+    /** The letters a cable's sides are called by in those. */
+    private static final String LETTERS = "DUNSWE";
     /** How much a cable holds. */
     private static final int HOLDS = 200;
 
@@ -69,6 +85,8 @@ final class CableTests {
     private static final int SIDES = 24;
     /** Where the batteries to break stand, along X: past the ends of the rows. */
     private static final int BROKEN = 18;
+    /** How far along X the world isn't loaded. */
+    private static final int FAR = 100_000;
 
     private final SelfTest test;
     private final World world;
@@ -124,7 +142,8 @@ final class CableTests {
         test.step(from + 100, this::checkFull);
         test.step(from + 135, this::checkHeld);
         test.step(from + 170, this::checkDark);
-        return from + 171;
+        test.step(from + 174, this::checkSignsGone);
+        return from + 175;
     }
 
     /** Takes away everything the last run left: the world is kept. */
@@ -152,9 +171,9 @@ final class CableTests {
         place(2, 1, LINE, CABLE);
         place(2, 0, LINE + 1, CHEST);
 
-        // A cable on its side, and a store at what is then its top.
+        // A cable on its side, and a machine at what is then its top.
         test.place(ox + 8, oy, oz + LINE, CABLE, Direction.EAST);
-        place(9, 0, LINE, STORE);
+        place(9, 0, LINE, MACHINE);
 
         // A dynamo on a motor, and cables from it round a corner and up to a battery.
         test.place(ox, oy, oz + DYNAMO, "Kinetic_Creative_Motor", Direction.EAST);
@@ -207,6 +226,7 @@ final class CableTests {
 
     private void checkJoined() {
         checkStates();
+        checkSigns();
         long walked = networks().walkCount() - walks;
         test.expect(walked == 9, "nine new networks of cables are each worked out once (" + walked + ")");
         expectNetwork(1, 0, LINE, 4, 2, "cables side by side join into one network, with the stores at its ends");
@@ -214,7 +234,10 @@ final class CableTests {
         expectState(2, 0, LINE, "Sides_UWE", "a cable joins those on three sides of it, but not the chest on a fourth");
         expectState(3, 0, LINE, "Sides_WE", "a cable between a cable and a store joins both");
         expectState(2, 1, LINE, "Sides_D", "a cable over a cable joins it");
-        expectState(8, 0, LINE, "Sides_U", "a cable that was put down on its side joins what's at its top");
+        expectState(8, 0, LINE, "Flow_U", "a cable that was put down on its side joins what's at its top");
+        expectSigns(8, 0, LINE, takes(Direction.UP), "with a sign there: a machine takes energy in");
+        expectState(6, 0, SHARED, "Flow_WE", "a cable between a store and a machine joins both");
+        expectSigns(6, 0, SHARED, takes(Direction.EAST), "with a sign only at the machine: a store both takes and gives");
         expectState(1, 0, KINDS, "Sides_UWE", "cables of two kinds join");
         expectState(2, 0, KINDS, Blocks.DEFAULT_STATE, "a cable with no states to show its sides by stays as it is");
 
@@ -262,15 +285,21 @@ final class CableTests {
         List<String> wrong = new ArrayList<>();
         List<String> lost = new ArrayList<>();
         for (int sides = 0; sides < EnergyCable.SIDE_SETS; sides++) {
-            for (boolean live : new boolean[] {false, true}) {
-                String state = EnergyCable.state(sides, live);
+            for (int look = 0; look < 4; look++) {
+                boolean live = (look & 1) != 0;
+                boolean signs = (look & 2) != 0;
+                String state = EnergyCable.state(sides, live, signs);
                 String name = state.substring(state.indexOf('_') + 1);
                 BlockType type = cable.getBlockForState(state);
                 boolean lit = live && sides != 0;
+                boolean signed = signs && sides != 0;
                 if (type == null
-                    || !type.getCustomModel().equals("Blocks/Infinite/Circuitry/Cable/Cable_" + name + ".blockymodel")
+                    || !type.getCustomModel().equals(LOOKS + (signed ? "Cable_Flow_" : "Cable_") + name + ".blockymodel")
                     || !type.getHitboxType().equals("Circuitry_Cable_" + name)
                     || type.getCustomModelTexture()[0].getTexture().endsWith("/Cable_Live.png") != lit
+                    || (signed
+                        ? !SIGNS.equals(type.getCustomModelAnimation()) || type.getCustomModelAnimationSpeed() != 0 || !type.isLooping()
+                        : type.getCustomModelAnimation() != null)
                     || EnergyCable.of(type) == null) {
                     wrong.add(state);
                 } else if (!dropsOnly(type, CABLE)) {
@@ -278,8 +307,100 @@ final class CableTests {
                 }
             }
         }
-        test.expect(wrong.isEmpty(), "a cable has a look for every set of sides it can join, dark and lit " + wrong);
+        test.expect(wrong.isEmpty(), "a cable has a look for every set of sides it can join, dark and lit, with signs and without " + wrong);
         test.expect(lost.isEmpty(), "and drops itself, whatever it looks like " + lost);
+    }
+
+    /** The models with signs have them on each side they join, and their animation shows the right ones of those. */
+    private void checkSigns() {
+        List<String> wrong = new ArrayList<>();
+        for (int sides = 1; sides < EnergyCable.SIDE_SETS; sides++) {
+            String state = EnergyCable.state(sides, false, true);
+            Set<String> expected = new TreeSet<>();
+            for (Direction side : Direction.ALL) {
+                if ((sides & EnergyCable.bit(side)) != 0) {
+                    expected.add("Import_" + LETTERS.charAt(side.ordinal()));
+                    expected.add("Export_" + LETTERS.charAt(side.ordinal()));
+                }
+            }
+            Set<String> signs = new TreeSet<>();
+            findSigns(asset(LOOKS + "Cable_" + state + ".blockymodel").get("nodes"), signs);
+            if (!signs.equals(expected)) {
+                wrong.add(state + " has " + signs);
+            }
+        }
+        test.expect(wrong.isEmpty(), "a cable with signs has both kinds on each side it joins, not to be seen at first " + wrong);
+
+        BsonDocument tracks = asset(SIGNS).getDocument("nodeAnimations");
+        List<BitSet> imports = new ArrayList<>();
+        List<BitSet> exports = new ArrayList<>();
+        for (Direction side : Direction.ALL) {
+            imports.add(seen(tracks, "Import_" + LETTERS.charAt(side.ordinal())));
+            exports.add(seen(tracks, "Export_" + LETTERS.charAt(side.ordinal())));
+        }
+        wrong.clear();
+        int sets = 0;
+        for (int set = 0; set < EnergyCable.SIGN_SETS; set++) { // Each of six sides can have either sign, or none.
+            SideMode[] modes = new SideMode[Direction.ALL.length];
+            int signs = 0;
+            for (int i = 0, rest = set; i < modes.length; i++, rest /= 3) {
+                modes[i] = SideMode.values()[rest % 3];
+                signs += EnergyCable.sign(Direction.ALL[i], modes[i]);
+            }
+            int frame = (int) EnergyCable.frame(signs);
+            boolean right = true;
+            for (int i = 0; i < modes.length; i++) {
+                for (int at = frame - 1; at <= frame + 1; at++) {
+                    right &= imports.get(i).get(at) == (modes[i] == SideMode.IMPORT) && exports.get(i).get(at) == (modes[i] == SideMode.EXPORT);
+                }
+            }
+            sets++;
+            if (!right) {
+                wrong.add(List.of(modes).toString());
+            }
+        }
+        test.expect(sets == 729 && wrong.isEmpty(), "and shows the right ones, whatever the blocks it joins do (" + sets + " ways) " + wrong);
+        boolean none = true;
+        for (int i = 0; i < imports.size(); i++) {
+            none &= !imports.get(i).get(0) && !exports.get(i).get(0);
+        }
+        test.expect(none, "and none until it's told which");
+    }
+
+    private static void findSigns(BsonValue nodes, Set<String> found) {
+        for (BsonValue value : nodes.asArray()) {
+            BsonDocument node = value.asDocument();
+            String name = node.getString("name").getValue();
+            if (name.startsWith("Import_") || name.startsWith("Export_")) {
+                found.add(node.getDocument("shape").getBoolean("visible").getValue() ? name + " to be seen at once" : name);
+            }
+            if (node.containsKey("children")) {
+                findSigns(node.get("children"), found);
+            }
+        }
+    }
+
+    /** The frames an animation shows a node at. */
+    private static BitSet seen(BsonDocument tracks, String node) {
+        BitSet seen = new BitSet();
+        for (BsonValue value : tracks.getDocument(node).getArray("shapeVisible")) {
+            BsonDocument key = value.asDocument();
+            // Until the next key, if any.
+            seen.set(key.getNumber("time").intValue(), EnergyCable.SIGN_SETS * 4, key.getBoolean("delta").getValue());
+        }
+        return seen;
+    }
+
+    /** One of Circuitry's models or animations. */
+    private static BsonDocument asset(String path) {
+        try (InputStream in = Battery.class.getResourceAsStream("/Common/" + path)) {
+            if (in == null) {
+                throw new IllegalStateException("there's no " + path);
+            }
+            return BsonDocument.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void checkLit() {
@@ -416,7 +537,8 @@ final class CableTests {
         for (int i = 0; i < 5; i++) {
             battery.insert(1000, false);
         }
-        expectState(3, 0, SIDES, "Sides_UWE", "cables join batteries and machines");
+        expectState(3, 0, SIDES, "Flow_UWE", "cables join batteries and machines");
+        expectSigns(3, 0, SIDES, takes(Direction.UP) + takes(Direction.WEST) + takes(Direction.EAST), "with a sign at each, that energy goes in there");
         test.expect(BlockSides.energy(world, ox + 3, oy, oz + SIDES, Direction.UP) == null && BlockSides.energy(world, ox, oy, oz + LINE, Direction.UP) == null,
             "and neither a cable nor a block that doesn't say so has sides to set");
         test.expect(sideOf(1, DYNAMO, Direction.EAST) == SideMode.EXPORT, "a dynamo's sides give energy out");
@@ -438,6 +560,8 @@ final class CableTests {
         test.expect(stored(2, 0, SIDES) == 0 && stored(3, 1, SIDES) == 300 && stored(4, 0, SIDES) == 4700,
             "the battery's energy goes out by that side, to a machine and then another battery (" + stored(2, 0, SIDES) + ", " + stored(3, 1, SIDES) + " and "
                 + stored(4, 0, SIDES) + ")");
+        expectState(3, 0, SIDES, "LiveFlow_UWE", "and lights the cable on the way");
+        expectSigns(3, 0, SIDES, takes(Direction.UP) + gives(Direction.WEST) + takes(Direction.EAST), "which shows that it comes out there");
         Battery from = Batteries.at(world, ox + 2, oy, oz + SIDES);
         Battery to = Batteries.at(world, ox + 4, oy, oz + SIDES);
         test.expect(from.outPerTick() == 167 && to.inPerTick() == 157 && to.outPerTick() == 0,
@@ -454,18 +578,20 @@ final class CableTests {
     }
 
     private void checkOff() {
-        expectState(3, 0, SIDES, "Live_UE", "a cable lets go of a side that's off");
+        expectState(3, 0, SIDES, "LiveFlow_UE", "a cable lets go of a side that's off");
+        expectSigns(3, 0, SIDES, takes(Direction.UP) + takes(Direction.EAST), "and has no sign there");
         walks = networks().walkCount();
     }
 
     private void checkStillOff() {
-        expectState(3, 0, SIDES, "Live_UE", "and stays so");
+        expectState(3, 0, SIDES, "LiveFlow_UE", "and stays so");
         test.expect(use(3, SIDES, Direction.UP, -0.1, 0.1, 0) == SideMode.IMPORT, "a wrench used there again sets it back to import");
         test.expect(BlockSides.nextEnergy(world, ox + 4, oy, oz + SIDES, Direction.WEST) == SideMode.EXPORT, "the other battery is set to export");
     }
 
     private void checkImported() {
-        expectState(3, 0, SIDES, "Live_UWE", "a cable joins a side again that was off");
+        expectState(3, 0, SIDES, "LiveFlow_UWE", "a cable joins a side again that was off");
+        expectSigns(3, 0, SIDES, takes(Direction.UP) + takes(Direction.WEST) + gives(Direction.EAST), "and its signs show what both batteries do now");
         test.expect(stored(2, 0, SIDES) == 4700 && stored(4, 0, SIDES) == 0,
             "and the energy goes back the other way (" + stored(2, 0, SIDES) + " and " + stored(4, 0, SIDES) + ")");
     }
@@ -602,9 +728,12 @@ final class CableTests {
             "cables keep their own share of what they held when one between them is broken (" + held(0, 0, PLACED) + " and " + held(2, 0, PLACED) + ")");
         walks = networks().walkCount();
         charge = stored(3, 2, DYNAMO);
-        expectState(2, 0, DYNAMO, "Live_WE", "cables from a dynamo to a battery are lit while it charges");
+        expectState(2, 0, DYNAMO, "LiveFlow_WE", "cables from a dynamo to a battery are lit while it charges");
         expectState(3, 0, DYNAMO, "Live_UW", "round the corner");
-        expectState(3, 1, DYNAMO, "Live_DU", "and up to the battery");
+        expectState(3, 1, DYNAMO, "LiveFlow_DU", "and up to the battery");
+        expectSigns(2, 0, DYNAMO, gives(Direction.WEST), "a sign shows that energy comes out of the dynamo");
+        expectSigns(3, 0, DYNAMO, 0, "there's none between cables");
+        expectSigns(3, 1, DYNAMO, takes(Direction.UP), "and one that it goes into the battery");
         List<String> lines = Inspector.inspect(world, ox + 2, oy, oz + DYNAMO);
         test.expect(lines.equals(List.of("Energy: 0 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: 8 E per tick")),
             "the probe tells what a cable's network holds and carries " + lines);
@@ -627,8 +756,8 @@ final class CableTests {
     private void checkFull() {
         held = held(2, 0, DYNAMO);
         test.expect(held == 40 * 8, "with the battery full, the cables hold what the dynamo makes (" + held + ")");
-        expectState(2, 0, DYNAMO, "Live_WE", "and stay lit");
-        expectState(3, 1, DYNAMO, "Live_DU", "all the way to the battery");
+        expectState(2, 0, DYNAMO, "LiveFlow_WE", "and stay lit");
+        expectState(3, 1, DYNAMO, "LiveFlow_DU", "all the way to the battery");
         List<String> lines = Inspector.inspect(world, ox + 2, oy, oz + DYNAMO);
         test.expect(lines.equals(List.of("Energy: 320 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: nothing")), "and the probe says so " + lines);
         test.place(ox, oy, oz + DYNAMO, "air", Direction.UP);
@@ -638,7 +767,7 @@ final class CableTests {
     private void checkHeld() {
         held = held(2, 0, DYNAMO);
         test.expect(held >= 40 * 8, "the cables still hold it once the dynamo stops (" + held + ")");
-        expectState(2, 0, DYNAMO, "Live_WE", "and are still lit");
+        expectState(2, 0, DYNAMO, "LiveFlow_WE", "and are still lit");
         long taken = EnergyLookup.find(world, ox + 3, oy + 2, oz + DYNAMO, null).extract(1000, false);
         test.expect(taken == 1000, "some of the battery's energy is used (" + taken + ")");
     }
@@ -646,11 +775,23 @@ final class CableTests {
     private void checkDark() {
         test.expect(held(2, 0, DYNAMO) == 0 && stored(3, 2, DYNAMO) == 99_000 + held,
             "the battery gets what the cables held as soon as it has room (" + stored(3, 2, DYNAMO) + ")");
-        expectState(2, 0, DYNAMO, "Sides_WE", "and they go dark, with none left");
-        expectState(3, 1, DYNAMO, "Sides_DU", "all along the line");
+        expectState(2, 0, DYNAMO, "Flow_WE", "and they go dark, with none left");
+        expectState(3, 1, DYNAMO, "Flow_DU", "all along the line");
         expectState(1, 0, LINE, "Sides_WE", "and others, long since still");
+        expectSigns(2, 0, DYNAMO, gives(Direction.WEST), "but keep their signs");
         List<String> lines = Inspector.inspect(world, ox + 3, oy + 1, oz + DYNAMO);
         test.expect(lines.equals(List.of("Energy: 0 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: nothing")), "and the probe says so " + lines);
+        place(3, 2, DYNAMO, "air");
+        place(2, 0, DYNAMO, "air");
+        BlockFrames.of(world).hold(ox + FAR, oy, oz, 10);
+    }
+
+    private void checkSignsGone() {
+        expectState(3, 1, DYNAMO, "Sides_D", "a cable lets go of a battery that's broken");
+        expectSigns(3, 1, DYNAMO, 0, "and has no sign there");
+        expectSigns(2, 0, DYNAMO, 0, "nor is there anything left of the one on a cable that's broken");
+        test.expect(BlockFrames.of(world).frame(ox + FAR, oy, oz) == -1 && Blocks.sectionRef(world, ox + FAR, oy, oz) == null,
+            "a block isn't held where the world isn't loaded, nor is it loaded for that");
     }
 
     // --- helpers ------------------------------------------------------------------------------
@@ -729,6 +870,24 @@ final class CableTests {
     private void expectState(int x, int y, int z, String expected, String what) {
         String actual = Blocks.state(world, ox + x, oy + y, oz + z);
         test.expect(expected.equals(actual), what + " (" + actual + ")");
+    }
+
+    /** The sign on a cable's end for a block that takes energy in there. */
+    private static int takes(Direction side) {
+        return EnergyCable.sign(side, SideMode.IMPORT);
+    }
+
+    /** And for one that gives it out. */
+    private static int gives(Direction side) {
+        return EnergyCable.sign(side, SideMode.EXPORT);
+    }
+
+    /** Expects a cable to show these signs, or to have none if that's 0. */
+    private void expectSigns(int x, int y, int z, int signs, String what) {
+        float frame = BlockFrames.of(world).frame(ox + x, oy + y, oz + z);
+        OptionalDouble speed = BlockAnimationModule.get().getBlockAnimationSpeedOverride(world.getChunkStore(), ox + x, oy + y, oz + z);
+        test.expect(signs == 0 ? frame == -1 : frame == EnergyCable.frame(signs) && speed.isPresent() && speed.getAsDouble() == 0,
+            what + " (frame " + frame + ", speed " + speed + ")");
     }
 
     private void expectNetwork(int x, int y, int z, int cables, int machines, String what) {

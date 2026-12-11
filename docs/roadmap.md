@@ -6,7 +6,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 ## Next: 0.3
 
 - [x] **Cables:** carry energy to batteries and machines, and hold a little themselves.
-- [x] **Battery screen and wrench:** set each side of a battery to take energy in or give it out.
+- [x] **Battery screen and wrench:** set each side of a battery to take energy in or give it out. An
+  arrow on the cable there shows which.
 - [x] **Batteries keep their energy** when they're broken.
 - [ ] **Fuel generator:** burns furnace fuel to make energy.
 - [ ] **Powered furnace:** smelts like a furnace, faster, with energy.

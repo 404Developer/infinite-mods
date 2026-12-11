@@ -93,6 +93,31 @@ def gauge(levels: int, sweep: float, turns: int, reverse: bool = False, needles=
     }
 
 
+READING_FRAMES = 4
+
+
+def readings(shown: dict[str, list[bool]], frames: int = READING_FRAMES) -> dict:
+    """Shows one of many readings: each, from 0, has a stretch of a few frames, in which each named
+    node is seen or not, as its list has it for that reading. A block has the game hold it still at
+    a frame in the middle of the stretch of the reading it shows (BlockFrames)."""
+    (count,) = {len(seen) for seen in shown.values()}
+    tracks = {}
+    for name, seen in shown.items():
+        keys = []
+        for i, on in enumerate(seen):
+            if i == 0 or on != seen[i - 1]:
+                if i:
+                    keys.append({"time": i * frames - 1, "delta": seen[i - 1]})
+                keys.append({"time": i * frames, "delta": on})
+        tracks[name] = _track(visible=keys)
+    return {
+        "formatVersion": 1,
+        "duration": count * frames,
+        "holdLastKeyframe": False,
+        "nodeAnimations": tracks,
+    }
+
+
 def visibility(shown: dict[str, bool], frames: int = FRAMES) -> dict:
     """Shows or hides each named node, and holds it so: a reading made of parts that light up."""
     return {

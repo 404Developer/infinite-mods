@@ -125,6 +125,8 @@ class Box(Node):
     # Scales the box's shape but not its texture: for lifting one of two coplanar faces a hair above
     # the other so they never flicker.
     stretch: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    # Not seen until an animation shows it.
+    hidden: bool = False
 
     @property
     def extent(self) -> tuple[float, float, float]:
@@ -477,7 +479,7 @@ class Model:
                     "settings": {"isPiece": False, "size": vec(texels)},
                     "textureLayout": layout.get(id(node), {}),
                     "unwrapMode": "custom",
-                    "visible": True,
+                    "visible": not node.hidden,
                     "doubleSided": node.double_sided,
                     "shadingMode": node.shading,
                 }

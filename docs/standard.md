@@ -367,6 +367,13 @@ north, south, west, east: `Sides_None`, `Sides_D`, `Sides_NS`, `Sides_UWE` and s
 light up while there's energy in its network, add `Live_D`, `Live_NS` and the rest. A cable without
 these states works too, and always looks the same.
 
+It can have a sign on each end too, where the block it joins only takes energy in there (import) or
+only gives it out (export). For that, add `Flow_D`, `Flow_NS` and so on, which are shown in place of
+the `Sides_` states while there's any sign, and `LiveFlow_D` and the rest in place of the `Live_`
+ones. Their models have both signs on every end, hidden, and they share one animation. The mod
+holds it still at the frame that shows the right ones: what `EnergyCable.frame` gives for the sum
+of `EnergyCable.sign` for each end. `tools/art/build.py` makes Circuitry's.
+
 The mod shows what a cable joins a tick after it's placed. To show it at once, so that players
 never see it unjoined:
 
@@ -533,6 +540,8 @@ The mods' own screens each look like the front of their block. That's one pictur
   - `WorldTicks.register(world -> ...)` runs code once per world tick.
   - `BlockTracker` keeps the positions of every loaded block with a component.
   - `BlockConfigSync` refreshes a placed block's settings from its type when the block loads.
+  - `BlockFrames` holds a block still at one frame of its animation, for every player. A block with
+    more looks than it could have states can have them in an animation instead.
   - `Fluids` reads the fluid in a block and its level, and works out which way it flows: down
     where it falls, otherwise from higher levels to lower. Sources and still pools don't flow.
   - `Blocks.base` finds where a block that fills several block spaces keeps its data.

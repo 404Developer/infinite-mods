@@ -100,18 +100,11 @@ def comma() -> np.ndarray:
 
 
 def _display() -> np.ndarray:
-    """Dark glass in a graphite frame, with the parts of its digits that aren't lit just to be seen."""
+    """Dark glass in a graphite frame."""
     x0, y0, x1, y1 = DISPLAY
     w, h = x1 - x0 + 1, y1 - y0 + 1
     img = relief(box(w, h, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
     paste(img, well(w - 4, h - 4, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 3)), 2, 2)
-    for place in range(DIGITS):
-        x, y = digit_x(place) - x0, DIGIT_AT[1] - y0
-        for letter in SEGMENTS:
-            on = picture(_SEGMENTS, letter)
-            part = ink(clear(*DIGIT), on, (DEEP_TEAL, 1))
-            paste(img, part, x, y)
-    paste(img, ink(clear(2, 4), picture(_COMMA), (DEEP_TEAL, 1)), digit_x(3) - COMMA - 1 - x0, DIGIT_AT[1] + DIGIT[1] - 3 - y0)
     # A bar between what it holds and what goes in and out.
     bar = digit_x(DIGITS) - x0 + 1
     px.rect(img, DEEP_TEAL, 1, bar, 5, bar, h - 6)

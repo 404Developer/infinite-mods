@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.tick.WorldTickSystem;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockFrames;
 import javax.annotation.Nonnull;
 
 /**
@@ -42,5 +43,6 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         WorldTicks.register(BlockScreen::tick);
         Kinetics.start(this);
         Energy.start(this);
+        BlockFrames.start(this);
     }
 }

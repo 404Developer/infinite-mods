@@ -3,12 +3,16 @@ package com.hytaleinfinite.api.energy;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.side.BlockSides;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -64,8 +68,10 @@ public final class EnergyNetworks {
     private final LongOpenHashSet changed = new LongOpenHashSet();
     /** The spaces filled by each block with energy that fills more than one. */
     private final Long2ObjectOpenHashMap<long[]> spaces = new Long2ObjectOpenHashMap<>();
-    /** Cables that may join other sides than they show. */
+    /** Cables that may join other sides than they show, or have other signs. */
     private final LongLinkedOpenHashSet reshape = new LongLinkedOpenHashSet();
+    /** The signs on each cable that has any (see {@link EnergyCable#sign}). */
+    private final Long2IntOpenHashMap signs = new Long2IntOpenHashMap();
     /** Cables that may be lit when they show they aren't, or the other way round. */
     private final LongLinkedOpenHashSet relight = new LongLinkedOpenHashSet();
     /** Networks that are lit: with energy in them, or that had some a moment ago. */
@@ -257,7 +263,10 @@ public final class EnergyNetworks {
             show(reshape.removeFirstLong(), true);
         }
         for (int left = LOOKS_PER_TICK; left > 0 && !relight.isEmpty(); left--) {
-            show(relight.removeFirstLong(), false);
+            long pos = relight.removeFirstLong();
+            if (!reshape.contains(pos)) { // That lights it too, when its turn comes.
+                show(pos, false);
+            }
         }
     }
 
@@ -312,8 +321,9 @@ public final class EnergyNetworks {
         }
         if (EnergyCable.of(type(pos)) != null) {
             cables.add(pos);
-        } else if (known != null) {
+        } else {
             networks.remove(pos);
+            takeSigns(pos);
         }
     }
 
@@ -591,7 +601,7 @@ public final class EnergyNetworks {
         }
     }
 
-    /** Shows a cable lit or not, as its network is; and with {@code sides}, what it joins. */
+    /** Shows a cable lit or not, as its network is; and with {@code sides}, what it joins and its signs. */
     private void show(long pos, boolean sides) {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
@@ -600,25 +610,46 @@ public final class EnergyNetworks {
         if (EnergyCable.of(type) == null || BlockEntities.get(EnergyCable.getComponentType(), world, x, y, z) == null) {
             return; // Gone; or asleep, with no player near, and looked at again when it wakes.
         }
-        int shown = EnergyCable.sides(Blocks.state(world, x, y, z));
-        int joined = sides || shown < 0 ? joined(x, y, z, Math.max(shown, 0)) : shown;
+        Ends ends = new Ends(EnergyCable.sides(Blocks.state(world, x, y, z)), signs.get(pos));
+        if (sides || ends.joined < 0) {
+            ends = ends(x, y, z, Math.max(ends.joined, 0), ends.signs);
+        }
         Network network = networks.get(pos);
-        String state = EnergyCable.state(joined, network != null && network.isLive(tick));
+        boolean live = network != null && network.isLive(tick);
+        boolean signed = ends.signs != 0 && type.getBlockForState(EnergyCable.state(ends.joined, false, true)) != null;
+        String state = EnergyCable.state(ends.joined, live, signed);
         if (type.getBlockForState(state) == null) {
-            state = EnergyCable.state(joined, false);
+            state = EnergyCable.state(ends.joined, false, signed);
         }
         if (type.getBlockForState(state) != null) {
             Blocks.setState(world, x, y, z, state);
         }
+        if (signed) {
+            signs.put(pos, ends.signs);
+            BlockFrames.of(world).hold(x, y, z, EnergyCable.frame(ends.signs));
+        } else {
+            takeSigns(pos);
+        }
     }
 
+    /** Forgets the signs on a cable that has none now, or that's gone. */
+    private void takeSigns(long pos) {
+        if (signs.remove(pos) != 0) {
+            BlockFrames.of(world).letGo(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        }
+    }
+
+    /** The sides a cable joins something on, in its model's own space, and the signs on them. */
+    private record Ends(int joined, int signs) {}
+
     /**
-     * The sides a cable joins something on, in its model's own space; the same as {@code shown}
-     * where what's on that side isn't loaded.
+     * What a cable joins; the same as it did, {@code joined} and with {@code signs}, where what's on
+     * that side isn't loaded.
      */
-    private int joined(int x, int y, int z, int shown) {
+    private Ends ends(int x, int y, int z, int joined, int signs) {
         RotationTuple rotation = Blocks.rotation(world, x, y, z);
-        int joined = 0;
+        int joins = 0;
+        int signed = 0;
         for (Direction side : Direction.ALL) {
             Direction way = Direction.of(Blocks.rotate(rotation, side.dx, side.dy, side.dz));
             if (way == null) {
@@ -627,13 +658,30 @@ public final class EnergyNetworks {
             int nx = x + way.dx;
             int ny = y + way.dy;
             int nz = z + way.dz;
-            boolean joins = Blocks.type(world, nx, ny, nz) == null
-                ? (shown & EnergyCable.bit(side)) != 0
-                : EnergyLookup.connects(world, nx, ny, nz, way.opposite());
-            if (joins) {
-                joined |= EnergyCable.bit(side);
+            if (Blocks.type(world, nx, ny, nz) == null) {
+                joins |= joined & EnergyCable.bit(side);
+                signed += EnergyCable.sign(signs, side);
+            } else if (EnergyLookup.connects(world, nx, ny, nz, way.opposite())) {
+                joins |= EnergyCable.bit(side);
+                signed += EnergyCable.sign(side, way(nx, ny, nz, way.opposite()));
             }
         }
-        return joined;
+        return new Ends(joins, signed);
+    }
+
+    /** Which way energy goes through a side of a block that a cable joins; off if it's a cable too, or goes both ways. */
+    private SideMode way(int x, int y, int z, Direction side) {
+        if (EnergyCable.of(Blocks.type(world, x, y, z)) != null) {
+            return SideMode.OFF;
+        }
+        SideMode set = BlockSides.energy(world, x, y, z, side);
+        if (set != null) {
+            return set;
+        }
+        EnergyStorage storage = EnergyLookup.find(world, x, y, z, side);
+        if (storage == null || storage.canInsert() == storage.canExtract()) {
+            return SideMode.OFF;
+        }
+        return storage.canInsert() ? SideMode.IMPORT : SideMode.EXPORT;
     }
 }
