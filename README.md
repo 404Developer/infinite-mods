@@ -39,18 +39,19 @@ All three are at 0.3. In them so far:
   below it or on the ground, a bar at each stroke of its ram. Put bars on the depot by hand, or have
   chutes fill it and empty it. Plates save metal on chutes, dynamos and large cogwheels.
 - **Belt** (Kinetic). Use a belt on one shaft and then on another to join them, up to twenty blocks
-  apart, level, straight up, or up a slope at 45 degrees. The two shafts turn together, and a level
-  or sloping belt carries along what's on it: put things on it by hand, drop them on it or have
-  chutes fill it, and at its end it puts them into a chest or machine, or throws them off. It
-  carries players and creatures too, unless they crouch. A press over a belt presses what goes past
-  under it. Place a shaft on a belt to run it round another shaft there, which turns with it; a
-  wrench takes the shaft back out. Break any block of a belt and the whole belt comes down, leaving
-  its shafts.
+  apart, level, straight up, or up a slope that climbs one block for every block along. The two
+  shafts turn together, and a level or sloping belt carries along what's on it: put things on it
+  by hand, drop them on it or have chutes fill it, and at its end it puts them into a chest or
+  machine, or throws them off. It carries players and creatures too, unless they crouch. A press
+  over a belt presses what goes past under it. Place a shaft on a belt to run it round another
+  shaft there, which turns with it; a wrench takes the shaft back out. Break any block of a belt
+  and the whole belt comes down, leaving its shafts.
 - **Fan** (Kinetic). Connect a shaft to its back and it blows air out of its front, up to twenty
   blocks at full speed, or draws air in when turned the other way. Its air blows dropped items,
-  players and creatures along, and stops at the first solid block in its way. Blown through water
-  it washes what it blows on, through fire or a lit campfire it cooks it, and through lava it
-  smelts it and burns away what won't smelt: things dropped, or lying on belts and depots.
+  players and creatures along, and stops at the first solid block in its way. Put water, fire, a
+  lit campfire or lava where the air goes through it, and what the air reaches after that is
+  washed, cooked or smelted (lava burns away what won't smelt): things dropped, or lying on belts
+  and depots.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both
