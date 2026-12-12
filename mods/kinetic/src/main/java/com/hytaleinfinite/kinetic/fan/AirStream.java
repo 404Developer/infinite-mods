@@ -12,13 +12,15 @@ import org.joml.Vector3d;
 /**
  * A fan's stream of air: which way it goes, how far it reaches, and what it does block by block.
  * Blown through water, fire or lava, air carries on doing what that does, downstream of it, until
- * it's blown through something else that does something.
+ * it's blown through something else that does something. Blown level, it takes up what's in the
+ * block under it as well: for water and lava, which flow out past anything that lets air through,
+ * stay put in a hole.
  *
  * <p>Air reaches further the faster a fan turns, and stops at the first block in its way that it
  * can't get past: a whole block stops it where it starts; a block that fills part of its space
  * stops it as deep in as it's solid, at five points across it, and one with a gap at any of them
  * lets it through. So air blows over a belt or a depot, and down onto one stops at its top. Fences,
- * leaves, bars and campfires let air through.
+ * leaves, bars, campfires and braziers let air through.
  */
 final class AirStream {
     /** How far a fan blows, in blocks from its front, at the slowest... */
@@ -31,7 +33,7 @@ final class AirStream {
     /** How far air reaches into the block that stops it, past where it's solid: a little. */
     private static final double INTO = 1 / 32.0;
     /** Blocks air gets through whatever they fill: by what their names have in them. */
-    private static final String[] AIRY = {"Fence", "Leaves", "Bars", "Campfire"};
+    private static final String[] AIRY = {"Fence", "Leaves", "Bars", "Campfire", "Brazier"};
 
     /** The fan. */
     final int x;
@@ -77,7 +79,13 @@ final class AirStream {
         // Following the air: out from the fan, or in to it.
         for (int n = 0; n < blocks; n++) {
             int i = speed > 0 ? n : blocks - 1 - n;
-            Airing here = Airing.at(world, x + front.dx * (i + 1), y + front.dy * (i + 1), z + front.dz * (i + 1));
+            int bx = x + front.dx * (i + 1);
+            int by = y + front.dy * (i + 1);
+            int bz = z + front.dz * (i + 1);
+            Airing here = Airing.at(world, bx, by, bz);
+            if (here == null && front.dy == 0) {
+                here = Airing.at(world, bx, by - 1, bz);
+            }
             if (here != null) {
                 now = here;
             }

@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Fan_Smelting_North",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Glow",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

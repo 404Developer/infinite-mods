@@ -27,6 +27,7 @@ from infinite_art import anim, battery_screen, glyph, machine_screen, motor_scre
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
+from infinite_art.particles import write_fan_particles  # noqa: E402
 from infinite_art.pixel import AMBER, BRASS, COBALT, COPPER, DEEP_TEAL, EMERALD, FRAME, GRAPHITE, IVORY, PEARL, RED, STEEL, TEAL, VIOLET  # noqa: E402
 from infinite_art.render import render_icon  # noqa: E402
 
@@ -2608,6 +2609,8 @@ def build_fan() -> None:
     block(KINETIC, "Kinetic", "Fan", "Kinetic_Fan", fan_model(), [((-16, 0, -16), (16, 32, 16))], ramps, icon_rotation=FAN_ICON, poses=spin_poses(FAN_TURNS))
     _made[0] = made
     save_png(air_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Air.png")
+    save_png(drops_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Drops.png")
+    write_fan_particles(KINETIC)
 
     def fan_item(b):
         b["ParticleColor"] = "#b21e1e"
@@ -2640,6 +2643,27 @@ def air_picture() -> np.ndarray:
             for i, mark in enumerate(row):
                 if mark == "#":
                     img[8 * (k // 2) + 2 + j, 8 * (k % 2) + i] = (1.0, 1.0, 1.0, 1.0)
+    return img
+
+
+# Drops of water, one in each of four frames, two by two: what air blown through water carries.
+DROPS = (
+    ("........", "........", "...a....", "..abb...", "..bbc...", "...cc...", "........", "........"),
+    ("........", "........", "........", "...ab...", "...bc...", "........", "........", "........"),
+    ("........", "........", "...a....", "...b....", "...c....", "........", "........", "........"),
+    ("........", "..a.....", "..c.....", "........", ".....a..", ".....c..", "........", "........"),
+)
+
+
+def drops_picture() -> np.ndarray:
+    """Drops of water, in the mod's teal, lit from above: the particles fade them."""
+    tones = {"a": TEAL(3), "b": TEAL(2), "c": TEAL(1)}
+    img = np.zeros((16, 16, 4))
+    for k, drop in enumerate(DROPS):
+        for j, row in enumerate(drop):
+            for i, mark in enumerate(row):
+                if mark in tones:
+                    img[8 * (k // 2) + j, 8 * (k % 2) + i] = (*tones[mark], 1.0)
     return img
 
 

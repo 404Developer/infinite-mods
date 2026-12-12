@@ -590,9 +590,9 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Press | `Kinetic_Press` | A stroke, which is 1.6 turns of its shaft |
 | Pulverizer | `Circuitry_Pulverizer` | `TimeSeconds` |
 | Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
-| Fan, through water | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
-| Fan, through fire or a lit campfire | `Campfire`: the game's own recipes | The same |
-| Fan, through lava | `Furnace`: the game's own recipes; what has none burns away | The same |
+| Fan, through water, or over it in a hole | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
+| Fan, through fire, a lit campfire or a burning brazier | `Campfire`: the game's own recipes | The same |
+| Fan, through lava, or over it in a hole | `Furnace`: the game's own recipes; what has none burns away | The same |
 
 A machine of your own finds what it makes of a stack, in a recipe with that as its one ingredient:
 

@@ -409,13 +409,16 @@ public final class Fans {
         }
     }
 
-    /** Shows a stream's air, a wisp here and there along it, going the way it goes. */
+    /**
+     * Shows a stream's air, a wisp here and there along it, going the way it goes: past water, fire
+     * or lava, looking like what it's taken up there.
+     */
     private static void wisps(Store<EntityStore> store, AirStream stream) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         double many = stream.reach * WISPS_PER_BLOCK;
         int count = (int) many + (random.nextDouble() < many % 1 ? 1 : 0);
         Direction flow = stream.flow();
-        String id = WISP + flow.name().charAt(0) + flow.name().substring(1).toLowerCase(Locale.ROOT);
+        String way = flow.name().charAt(0) + flow.name().substring(1).toLowerCase(Locale.ROOT);
         Direction front = stream.front;
         double room = Math.max(0, stream.reach - WISP_TRAVEL);
         for (int i = 0; i < count; i++) {
@@ -425,7 +428,8 @@ public final class Fans {
             double b = (random.nextDouble() * 2 - 1) * WISP_SPREAD;
             Vector3d at = stream.middle().add(front.dx * out, front.dy * out, front.dz * out);
             at.add(front.dx == 0 ? a : 0, front.dy == 0 ? (front.dx == 0 ? b : a) : 0, front.dz == 0 ? b : 0);
-            ParticleUtil.spawnParticleEffect(id, at, store);
+            Airing airing = stream.at(at);
+            ParticleUtil.spawnParticleEffect((airing == null ? WISP : airing.wisp) + way, at, store);
         }
     }
 

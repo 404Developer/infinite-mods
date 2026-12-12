@@ -61,6 +61,9 @@ final class FanTests {
     private static final String SLAB = "Rock_Stone_Cobble_Half";
     private static final String DEPOT = "Kinetic_Depot";
     private static final String CAMPFIRE = "Bench_Campfire";
+    private static final String BRAZIER = "Furniture_Crude_Brazier";
+    private static final String BRAZIER_OUT = "Furniture_Village_Brazier";
+    private static final String FIRE_BLOCK = "Deco_Fire";
     private static final String STICK = "Ingredient_Stick";
     private static final String FLOUR = "Ingredient_Flour";
     private static final String DOUGH = "Ingredient_Dough";
@@ -103,6 +106,12 @@ final class FanTests {
     private final int played;
     private final int unlit;
     private final int fire;
+    private final int brazier;
+    private final int brazierOut;
+    private final int fireBlock;
+    private final int lavaUnder;
+    private final int waterUnder;
+    private final int waterLater;
 
     FanTests(SelfTest test, World world, int ox, int y, int oz) {
         this.test = test;
@@ -126,6 +135,13 @@ final class FanTests {
         played = ox + 4;
         unlit = ox + 7;
         fire = ox + 10;
+        // Not at ox + 16: the air drawn in to the fan there comes from this row.
+        brazier = ox + 13;
+        brazierOut = ox + 19;
+        fireBlock = ox + 22;
+        lavaUnder = ox + 25;
+        waterUnder = ox + 28;
+        waterLater = ox + 31;
     }
 
     /** When each step runs, from the tick {@code from} on. Returns the tick after the last. */
@@ -154,6 +170,10 @@ final class FanTests {
                 "and a fish, by air that's come through a lit campfire " + dropped(campfire, z1)));
             test.when(() -> false, TREATED + 60, () -> test.expect(count(fire, z1, STICK) == 1,
                 "air through fire cooks only what can be cooked: a stick stays a stick " + dropped(fire, z1)));
+            test.when(() -> count(brazier, z1, COOKED) == 1, 400, () -> test.expect(count(brazier, z1, COOKED) == 1,
+                "meat is cooked by air that's come through a burning brazier " + dropped(brazier, z1)));
+            test.when(() -> count(lavaUnder, z1, BAR) == 1, 400, () -> test.expect(count(lavaUnder, z1, BAR) == 1 && count(lavaUnder, z1, ORE) == 0,
+                "and ore smelted by air blown over lava in a hole under it " + dropped(lavaUnder, z1)));
         });
         return from + TREATED + 70;
     }
@@ -211,6 +231,25 @@ final class FanTests {
         test.place(unlit, y, z1 + 1, CAMPFIRE, Direction.NORTH);
         fan(fire, y, z1, Direction.SOUTH);
         test.place(fire, y, z1 + 5, STONE, Direction.UP);
+        // Through a burning brazier, onto meat held at a wall; through one that's out; through fire
+        // put down as a block; level over lava, and water, in a hole under the air; and over water
+        // further out, the air only wet past it.
+        fan(brazier, y, z1, Direction.SOUTH);
+        test.place(brazier, y, z1 + 1, BRAZIER, Direction.NORTH);
+        test.place(brazier, y, z1 + 5, STONE, Direction.UP);
+        fan(brazierOut, y, z1, Direction.SOUTH);
+        test.place(brazierOut, y, z1 + 1, BRAZIER_OUT, Direction.NORTH);
+        test.expect(Blocks.setState(world, brazierOut, y, z1 + 1, "Off"), "a brazier can be put out");
+        fan(fireBlock, y, z1, Direction.SOUTH);
+        test.place(fireBlock, y, z1 + 1, FIRE_BLOCK, Direction.NORTH);
+        test.place(fireBlock, y, z1 + 5, STONE, Direction.UP);
+        for (int x : new int[] {lavaUnder, waterUnder}) {
+            fan(x, y, z1, Direction.SOUTH);
+            Blocks.place(world, x, y - 1, z1 + 1, "air", Direction.UP);
+            test.place(x, y, z1 + 5, STONE, Direction.UP);
+        }
+        fan(waterLater, y, z1, Direction.SOUTH);
+        Blocks.place(world, waterLater, y - 1, z1 + 3, "air", Direction.UP);
         test.log("built the fans");
     }
 
@@ -233,7 +272,7 @@ final class FanTests {
         motor(pushed, y, z0, Direction.SOUTH, 256);
         motor(drawn, y, z0, Direction.SOUTH, -256);
         motor(onBelt, y + 1, z0, Direction.SOUTH, 64);
-        for (int x : new int[] {campfire, played, unlit, fire}) {
+        for (int x : new int[] {campfire, played, unlit, fire, brazier, brazierOut, fireBlock, lavaUnder, waterUnder, waterLater}) {
             motor(x, y, z1, Direction.SOUTH, 64);
         }
         light(campfire, y, z1 + 1);
@@ -245,6 +284,9 @@ final class FanTests {
         water(smelted, y, z0 + 1, "Lava_Source");
         water(onBelt, y + 1, z0 + 1, "Fire");
         water(fire, y, z1 + 1, "Fire");
+        water(lavaUnder, y - 1, z1 + 1, "Lava_Source");
+        water(waterUnder, y - 1, z1 + 1, "Water_Source");
+        water(waterLater, y - 1, z1 + 3, "Water_Source");
     }
 
     /** Lights a campfire as a player does: with fuel in it, switched on. */
@@ -272,6 +314,8 @@ final class FanTests {
         DroppedItems.drop(world, smelted + 0.5, y + 0.2, z0 + 2.5, new ItemStack(STICK, 1));
         DroppedItems.drop(world, campfire + 0.5, y + 0.2, z1 + 3.5, new ItemStack(FISH, 1));
         DroppedItems.drop(world, fire + 0.5, y + 0.2, z1 + 3.5, new ItemStack(STICK, 1));
+        DroppedItems.drop(world, brazier + 0.5, y + 0.2, z1 + 3.5, new ItemStack(MEAT, 1));
+        DroppedItems.drop(world, lavaUnder + 0.5, y + 0.2, z1 + 3.5, new ItemStack(ORE, 1));
 
     }
 
@@ -309,6 +353,12 @@ final class FanTests {
         expectProbe(smelted, y, z0, "through lava, smelts", "Fan: blows air 4 blocks out", "Smelting: blocks 1 to 4 out");
         expectProbe(unlit, y, z1, "one that isn't lit doesn't", "Fan: blows air " + Format.number(7.25f) + " blocks out");
         expectProbe(onBelt, y + 1, z0, "and fire does too", "Fan: blows air " + Format.number(7.25f) + " blocks out", "Cooking: blocks 1 to 8 out");
+        expectProbe(brazier, y, z1, "a burning brazier lets air through, and cooks", "Fan: blows air 4 blocks out", "Cooking: blocks 1 to 4 out");
+        expectProbe(brazierOut, y, z1, "one that's out lets air through, and doesn't", "Fan: blows air " + Format.number(7.25f) + " blocks out");
+        expectProbe(fireBlock, y, z1, "fire put down as a block cooks", "Fan: blows air 4 blocks out", "Cooking: blocks 1 to 4 out");
+        expectProbe(lavaUnder, y, z1, "air blown level over lava in a hole under it smelts", "Fan: blows air 4 blocks out", "Smelting: blocks 1 to 4 out");
+        expectProbe(waterUnder, y, z1, "and over water, washes", "Fan: blows air 4 blocks out", "Washing: blocks 1 to 4 out");
+        expectProbe(waterLater, y, z1, "from where the water is on", "Fan: blows air " + Format.number(7.25f) + " blocks out", "Washing: blocks 3 to 8 out");
         List<String> lines = new ArrayList<>();
         Fans.inspect(world, reach - 1, y, z0, lines);
         test.expect(lines.isEmpty(), "the probe says nothing of a fan where there's none " + lines);
@@ -403,6 +453,16 @@ final class FanTests {
         });
         test.later(58, () -> {
             test.expect(!burning(store, entity), "and air that's come through water puts them out");
+            List<String> seen = player.particles();
+            for (String[] kind : new String[][] {{"Washing", "wet"}, {"Cooking", "smoky"}, {"Smelting", "glowing"}}) {
+                test.expect(seen.stream().anyMatch(p -> p.startsWith("Kinetic_Fan_" + kind[0] + "_South ")),
+                    "air that's come through " + (kind[0].equals("Washing") ? "water" : kind[0].equals("Cooking") ? "fire" : "lava") + " looks " + kind[1]);
+            }
+            List<double[]> later = seen.stream().map(p -> p.split(" ")).filter(w -> w.length == 4 && w[0].startsWith("Kinetic_Fan_"))
+                .map(w -> new double[] {w[0].startsWith("Kinetic_Fan_Washing_") ? 1 : 0, Double.parseDouble(w[1]), Double.parseDouble(w[3])})
+                .filter(w -> w[1] > waterLater && w[1] < waterLater + 1).toList();
+            test.expect(!later.isEmpty() && later.stream().allMatch(w -> (w[0] == 1) == (w[2] >= z1 + 3)),
+                "and only past it: before water further out, air looks as it did " + later.size() + " wisps");
             then.run();
         });
     }

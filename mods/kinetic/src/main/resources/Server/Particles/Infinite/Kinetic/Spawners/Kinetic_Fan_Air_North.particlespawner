@@ -68,8 +68,8 @@
   "Particle": {
     "Texture": "Particles/Textures/Infinite/Kinetic_Air.png",
     "FrameSize": {
-      "Width": 16,
-      "Height": 16
+      "Width": 8,
+      "Height": 8
     },
     "ScaleRatioConstraint": "OneToOne",
     "UVOption": "RandomFlipU",
@@ -96,6 +96,7 @@
       },
       "100": {
         "Opacity": 0,
+        "Color": "#f4f1ea",
         "Scale": {
           "X": {
             "Min": 1.4,

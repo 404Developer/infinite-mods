@@ -48,10 +48,11 @@ All three are at 0.3. In them so far:
   and the whole belt comes down, leaving its shafts.
 - **Fan** (Kinetic). Connect a shaft to its back and it blows air out of its front, up to twenty
   blocks at full speed, or draws air in when turned the other way. Its air blows dropped items,
-  players and creatures along, and stops at the first solid block in its way. Put water, fire, a
-  lit campfire or lava where the air goes through it, and what the air reaches after that is
-  washed, cooked or smelted (lava burns away what won't smelt): things dropped, or lying on belts
-  and depots.
+  players and creatures along, and stops at the first solid block in its way. Put water, lava,
+  fire, a lit campfire or a brazier in its air, or water or lava in a hole just under it (they flow
+  past a slab), and what the air reaches after that is washed, cooked or smelted (lava burns away
+  what won't smelt): things dropped, or lying on belts and depots. Past them, the air shows it:
+  blue with water, dark with smoke, glowing with heat.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both

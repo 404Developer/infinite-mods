@@ -24,14 +24,15 @@ import javax.annotation.Nullable;
 
 /**
  * What air blown through something does to what it blows over, and to whoever stands in it: blown
- * through water it washes things, by the washing recipes; through fire or a lit campfire it cooks
- * them, as a campfire does; through lava it smelts them, as a furnace does, and burns away what
- * won't smelt.
+ * through water it washes things, by the washing recipes; through fire, a lit campfire or a burning
+ * brazier it cooks them, as a campfire does; through lava it smelts them, as a furnace does, and
+ * burns away what won't smelt. Past that, the air shows what it carries: blue with water, dark with
+ * smoke, glowing with heat.
  */
 enum Airing implements Treatment {
-    WASHING("Kinetic_Washing", "Kinetic_Washing", "Water_Can_Splash"),
-    SMOKING("Kinetic_Smoking", "Campfire", "Kinetic_Fan_Smoke"),
-    BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast");
+    WASHING("Kinetic_Washing", "Kinetic_Washing", "Water_Can_Splash", "Kinetic_Fan_Washing_"),
+    SMOKING("Kinetic_Smoking", "Campfire", "Kinetic_Fan_Smoke", "Kinetic_Fan_Cooking_"),
+    BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", "Kinetic_Fan_Smelting_");
 
     /** Ticks it takes to treat up to {@link #PER} of a thing: seven and a half seconds. */
     static final int TICKS = 225;
@@ -41,6 +42,10 @@ enum Airing implements Treatment {
     static final String CAMPFIRE = "Bench_Campfire";
     /** The campfire's states while it burns. */
     static final Set<String> LIT = Set.of("Processing", "ProcessCompleted");
+    /** The game's fire that's put down as a block, not poured. */
+    static final String FIRE_BLOCK = "Deco_Fire";
+    /** What the names of the game's braziers have in them: they burn while their fire's sound plays. */
+    static final String BRAZIER = "Brazier";
     /** What fire and lava do to those who stand in them, and how long it lasts. */
     static final String BURN = "Burn";
     static final String LAVA_BURN = "Lava_Burn";
@@ -50,14 +55,20 @@ enum Airing implements Treatment {
     final String bench;
     /** The particles that rise from a thing while it's treated. */
     final String puff;
+    /** The wisps of air past what it's come through, as {@code Kinetic_Fan_Washing_East}: one for each way it can go. */
+    final String wisp;
 
-    Airing(String id, String bench, String puff) {
+    Airing(String id, String bench, String puff, String wisp) {
         this.id = id;
         this.bench = bench;
         this.puff = puff;
+        this.wisp = wisp;
     }
 
-    /** What air blown through a block does: by the fluid in it, or a lit campfire; null for nothing. */
+    /**
+     * What air blown through a block does: by the fluid in it, water, lava or fire; or by the fire
+     * put down there, or a lit campfire or a burning brazier. Null for nothing.
+     */
     @Nullable
     static Airing at(@Nonnull World world, int x, int y, int z) {
         Fluid fluid = Fluids.fluid(world, x, y, z);
@@ -69,12 +80,19 @@ enum Airing implements Treatment {
             if (id.startsWith("Lava")) {
                 return BLASTING;
             }
-            if (id.startsWith("Fire")) {
+            if (id.contains("Fire")) {
                 return SMOKING;
             }
         }
-        BlockType type = Blocks.withoutState(Blocks.type(world, x, y, z));
-        if (type != null && CAMPFIRE.equals(type.getId()) && LIT.contains(Blocks.state(world, x, y, z))) {
+        BlockType now = Blocks.type(world, x, y, z);
+        BlockType type = Blocks.withoutState(now);
+        if (now == null || type == null) {
+            return null;
+        }
+        String block = type.getId();
+        if (FIRE_BLOCK.equals(block)
+            || CAMPFIRE.equals(block) && LIT.contains(Blocks.state(world, x, y, z))
+            || block.contains(BRAZIER) && now.getAmbientSoundEventId() != null) {
             return SMOKING;
         }
         return null;
