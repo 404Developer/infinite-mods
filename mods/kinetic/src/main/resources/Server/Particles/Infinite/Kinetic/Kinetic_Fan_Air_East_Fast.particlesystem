@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Fan_Air_East_Fast",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

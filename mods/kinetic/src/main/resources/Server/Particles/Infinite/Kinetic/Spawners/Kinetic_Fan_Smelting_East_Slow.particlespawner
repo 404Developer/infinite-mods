@@ -1,0 +1,116 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "LightInfluence": 1,
+  "ParticleRotateWithSpawner": false,
+  "MaxConcurrentParticles": 2,
+  "ParticleLifeSpan": {
+    "Min": 0.5,
+    "Max": 0.6
+  },
+  "SpawnRate": {
+    "Min": 30,
+    "Max": 30
+  },
+  "TotalParticles": {
+    "Min": 1,
+    "Max": 2
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0,
+      "Max": 0
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": -90,
+      "Max": 90
+    }
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": 0,
+      "Max": 0.05
+    },
+    "Y": {
+      "Min": 0,
+      "Max": 0.05
+    },
+    "Z": {
+      "Min": 0,
+      "Max": 0.05
+    }
+  },
+  "Attractors": [
+    {
+      "LinearImpulse": {
+        "X": 1.5,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    }
+  ],
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Kinetic_Air.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "UVOption": "RandomFlipU",
+    "Animation": {
+      "0": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 2
+        },
+        "Opacity": 0,
+        "Color": "#CA4D35"
+      },
+      "10": {
+        "Opacity": 1
+      },
+      "40": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 2
+        }
+      },
+      "70": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 2
+        }
+      },
+      "85": {
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0,
+        "Color": "#D57558"
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.18,
+          "Max": 0.26
+        }
+      },
+      "Opacity": 0.6,
+      "Color": "#CA4D35",
+      "FrameIndex": {
+        "Min": 0,
+        "Max": 2
+      }
+    }
+  },
+  "ParticleCollision": {
+    "BlockType": "Solid",
+    "Action": "Expire"
+  }
+}

@@ -26,13 +26,13 @@ import javax.annotation.Nullable;
  * What air blown through something does to what it blows over, and to whoever stands in it: blown
  * through water it washes things, by the washing recipes; through fire, a lit campfire or a burning
  * brazier it cooks them, as a campfire does; through lava it smelts them, as a furnace does, and
- * burns away what won't smelt. Past that, the air shows what it carries: blue with water, dark with
- * smoke, glowing with heat.
+ * burns away what won't smelt. Past that, the air shows what it carries: wet with water, dark with
+ * smoke, glowing with heat; and what it treats puffs over it, a splash, white smoke or dark.
  */
 enum Airing implements Treatment {
-    WASHING("Kinetic_Washing", "Kinetic_Washing", "Water_Can_Splash", "Kinetic_Fan_Washing_"),
-    SMOKING("Kinetic_Smoking", "Campfire", "Kinetic_Fan_Smoke", "Kinetic_Fan_Cooking_"),
-    BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", "Kinetic_Fan_Smelting_");
+    WASHING("Kinetic_Washing", "Kinetic_Washing", "Kinetic_Fan_Wash", 0.5, 0.5, "Kinetic_Fan_Washing_"),
+    SMOKING("Kinetic_Smoking", "Campfire", "Kinetic_Fan_Smoke", 0.25, 0, "Kinetic_Fan_Cooking_"),
+    BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", 0.25, 0, "Kinetic_Fan_Smelting_");
 
     /** Ticks it takes to treat up to {@link #PER} of a thing: seven and a half seconds. */
     static final int TICKS = 225;
@@ -55,13 +55,21 @@ enum Airing implements Treatment {
     final String bench;
     /** The particles that rise from a thing while it's treated. */
     final String puff;
-    /** The wisps of air past what it's come through, as {@code Kinetic_Fan_Washing_East}: one for each way it can go. */
+    /** How far over a thing it puffs, in blocks; and how far round, side to side. */
+    final double puffHeight;
+    final double puffSpread;
+    /**
+     * The wisps of air past what it's come through, as {@code Kinetic_Fan_Washing_East_Fast}: one
+     * for each way it can go, at each pace.
+     */
     final String wisp;
 
-    Airing(String id, String bench, String puff, String wisp) {
+    Airing(String id, String bench, String puff, double puffHeight, double puffSpread, String wisp) {
         this.id = id;
         this.bench = bench;
         this.puff = puff;
+        this.puffHeight = puffHeight;
+        this.puffSpread = puffSpread;
         this.wisp = wisp;
     }
 

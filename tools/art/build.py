@@ -2610,6 +2610,7 @@ def build_fan() -> None:
     _made[0] = made
     save_png(air_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Air.png")
     save_png(drops_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Drops.png")
+    save_png(flame_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Flame.png")
     write_fan_particles(KINETIC)
 
     def fan_item(b):
@@ -2626,12 +2627,13 @@ def build_fan() -> None:
 # The fan's icon: its opening turned toward you, as the guide shows it.
 FAN_ICON = tilt("x", 90)
 
-# Wisps of air: four faint curls, two by two, each in the middle of its eight pixels.
+# Wisps of air, four frames two by two: two thick, one thinner, one thinned out to a few specks.
+# "#" is lit from above, "+" in its own shade.
 WISPS = (
-    ("..##....", ".#..#...", "#....##.", "......#."),
-    ("....##..", "...#..#.", ".##....#", ".#......"),
-    ("........", ".####...", "#....##.", ".......#"),
-    ("..#.....", ".#.###..", "#.....#.", "......#."),
+    ("........", "..#..#..", ".#.##...", "..###+#.", ".#.##+..", "...+#.+.", "..+..+..", "........"),
+    ("........", "...#....", ".#.##.#.", "..####..", ".#.#++..", "..#..+..", "....+.+.", "........"),
+    ("........", ".#...#..", "...##...", ".#.#+...", "....#.+.", "..+..+..", "........", "........"),
+    ("........", ".#...#..", "...#....", ".#...+..", "....#...", "..+...+.", "....+...", "........"),
 )
 
 
@@ -2642,13 +2644,35 @@ def particle_frames(img: np.ndarray) -> np.ndarray:
 
 
 def air_picture() -> np.ndarray:
-    """The wisps the fan's air carries, white: the particles tint and fade them."""
+    """The wisps the fan's air carries, white and light grey: the particles tint and fade them."""
+    shade = {"#": 1.0, "+": 0.72}
     img = np.zeros((16, 16, 4))
     for k, wisp in enumerate(WISPS):
         for j, row in enumerate(wisp):
             for i, mark in enumerate(row):
-                if mark == "#":
-                    img[8 * (k // 2) + 2 + j, 8 * (k % 2) + i] = (1.0, 1.0, 1.0, 1.0)
+                if mark in shade:
+                    img[8 * (k // 2) + j, 8 * (k % 2) + i] = (shade[mark],) * 3 + (1.0,)
+    return particle_frames(img)
+
+
+# Small flames, four frames two by two, the last dying down: what air blown through lava carries.
+FLAMES = (
+    ("........", "...r....", "...or...", "..roor..", "..oyyo..", "..ryyr..", "...dd...", "........"),
+    ("........", "....r...", "...ro...", "..rooo..", "..oyyr..", "..ryyr..", "...dd...", "........"),
+    ("........", "........", "...r....", "..roo...", "..oyyr..", "..ryyr..", "...dd...", "........"),
+    ("........", "........", "........", "...r....", "..ror...", "..ryr...", "...d....", "........"),
+)
+
+
+def flame_picture() -> np.ndarray:
+    """Small flames in amber, hottest at the heart: they glow, whatever the light."""
+    tones = {"y": AMBER(4), "o": AMBER(2), "r": AMBER(1), "d": AMBER(0)}
+    img = np.zeros((16, 16, 4))
+    for k, flame in enumerate(FLAMES):
+        for j, row in enumerate(flame):
+            for i, mark in enumerate(row):
+                if mark in tones:
+                    img[8 * (k // 2) + j, 8 * (k % 2) + i] = (*tones[mark], 1.0)
     return particle_frames(img)
 
 

@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Fan_Washing_North_Fast",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Drops_North",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

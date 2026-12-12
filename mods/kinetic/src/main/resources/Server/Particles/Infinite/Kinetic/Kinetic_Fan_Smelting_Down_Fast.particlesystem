@@ -1,0 +1,17 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Fan_Smelting_Down_Fast",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Flame_Down",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Ember_Down",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

@@ -91,14 +91,48 @@ public final class Fans {
     private static final double WIDE = 0.75;
     /** How far round a stream dropped items are looked for. */
     private static final double SMALL = 0.25;
-    /** The particles of air in a stream, as {@code Kinetic_Fan_Air_East}: one for each way it can go. */
+    /** The particles of air in a stream, as {@code Kinetic_Fan_Air_East_Fast}: one for each way it can go, at each pace. */
     static final String WISP = "Kinetic_Fan_Air_";
     /** How likely a wisp of air is to be shown each tick, for each block a stream reaches. */
     static final double WISPS_PER_BLOCK = 0.07;
-    /** How far a wisp of air goes, in blocks. */
-    private static final double WISP_TRAVEL = 1.2;
+    /**
+     * How fast air carries a wisp, in blocks a second, for each block of the stream left past it and
+     * one more: fast out of the fan, slowing to a crawl where it gives out.
+     */
+    static final double WISP_SPEED = 1.25;
+    /** How far past where its air ends or changes a wisp may go, in blocks. */
+    static final double WISP_OVER = 0.5;
     /** How far from the middle of a stream wisps are shown, across it. */
     private static final double WISP_SPREAD = 0.4;
+    /** How far apart the places are that are looked at to see how far a wisp can go. */
+    private static final double ROOM_STEP = 0.25;
+
+    /** The paces wisps go at, as their particles have them: how fast, and how far at most. */
+    enum Pace {
+        FAST("_Fast", 6.0, 3.0),
+        MID("_Mid", 3.5, 1.95),
+        SLOW("_Slow", 1.5, 0.9);
+
+        final String suffix;
+        final double speed;
+        final double travel;
+
+        Pace(String suffix, double speed, double travel) {
+            this.suffix = suffix;
+            this.speed = speed;
+            this.travel = travel;
+        }
+
+        /** The fastest pace about as fast as the air, that doesn't take a wisp past where its air ends or changes. */
+        static Pace of(double air, double room) {
+            for (Pace pace : values()) {
+                if (air >= pace.speed * 0.8 && pace.travel <= room + WISP_OVER) {
+                    return pace;
+                }
+            }
+            return SLOW;
+        }
+    }
 
     /** How far each dropped item in a stream has got with being treated. */
     private static final Map<Ref<EntityStore>, Treated> TREATED = new ConcurrentHashMap<>();
@@ -374,7 +408,7 @@ public final class Fans {
         List<ItemStack> made = treated.tick(stack, airing);
         if (made == null) {
             if (puff && airing != null && treated.isUnderway()) {
-                ParticleUtil.spawnParticleEffect(airing.puff, at, store);
+                puff(store, airing, at);
             }
             return;
         }
@@ -402,16 +436,27 @@ public final class Fans {
             if (puff && block.airing() != null) {
                 for (OpenItems.Lying lying : items.lying()) {
                     if (lying.treated().isUnderway()) {
-                        ParticleUtil.spawnParticleEffect(block.airing().puff, lying.where(), store);
+                        puff(store, block.airing(), lying.where());
                     }
                 }
             }
         }
     }
 
+    /** A puff over something being treated: a little way over it, and perhaps to one side. */
+    private static void puff(Store<EntityStore> store, Airing airing, Vector3d at) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double side = airing.puffSpread;
+        Vector3d over = new Vector3d(at.x + (random.nextDouble() - 0.5) * side, at.y + airing.puffHeight,
+            at.z + (random.nextDouble() - 0.5) * side);
+        ParticleUtil.spawnParticleEffect(airing.puff, over, store);
+    }
+
     /**
      * Shows a stream's air, a wisp here and there along it, going the way it goes: past water, fire
-     * or lava, looking like what it's taken up there.
+     * or lava, looking like what it's taken up there. Air is fast out of a fan and slows to a crawl
+     * where it gives out, so each wisp goes at the pace of the air where it is, and wisps are as
+     * thick at each place as the air is slow there.
      */
     private static void wisps(Store<EntityStore> store, AirStream stream) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -420,17 +465,33 @@ public final class Fans {
         Direction flow = stream.flow();
         String way = flow.name().charAt(0) + flow.name().substring(1).toLowerCase(Locale.ROOT);
         Direction front = stream.front;
-        double room = Math.max(0, stream.reach - WISP_TRAVEL);
+        double ends = stream.reach + 1;
         for (int i = 0; i < count; i++) {
-            // Each goes a little way, the way the air does: so none starts where it would go out of the stream.
-            double out = 0.5 + random.nextDouble() * room + (stream.pushing ? 0 : Math.min(WISP_TRAVEL, stream.reach));
+            // How far out of the fan's front: as likely at each place as the air there is slow.
+            double out = Math.max(0.05, ends - Math.pow(ends, 1 - random.nextDouble()));
             double a = (random.nextDouble() * 2 - 1) * WISP_SPREAD;
             double b = (random.nextDouble() * 2 - 1) * WISP_SPREAD;
-            Vector3d at = stream.middle().add(front.dx * out, front.dy * out, front.dz * out);
+            Vector3d at = stream.middle().add(front.dx * (0.5 + out), front.dy * (0.5 + out), front.dz * (0.5 + out));
             at.add(front.dx == 0 ? a : 0, front.dy == 0 ? (front.dx == 0 ? b : a) : 0, front.dz == 0 ? b : 0);
             Airing airing = stream.at(at);
-            ParticleUtil.spawnParticleEffect((airing == null ? WISP : airing.wisp) + way, at, store);
+            Pace pace = Pace.of(WISP_SPEED * (ends - out), room(stream, at, flow, airing));
+            ParticleUtil.spawnParticleEffect((airing == null ? WISP : airing.wisp) + way + pace.suffix, at, store);
         }
+    }
+
+    /** How far a wisp can go the way the air does, before it's out of the stream or the air there changes. */
+    static double room(AirStream stream, Vector3d at, Direction flow, @Nullable Airing airing) {
+        Vector3d ahead = new Vector3d(at);
+        double gone = 0;
+        while (gone < Pace.FAST.travel) {
+            ahead.add(flow.dx * ROOM_STEP, flow.dy * ROOM_STEP, flow.dz * ROOM_STEP);
+            double out = stream.out(ahead);
+            if (out < 0 || out > stream.reach || stream.at(ahead) != airing) {
+                break;
+            }
+            gone += ROOM_STEP;
+        }
+        return gone;
     }
 
     /** What the probe says of a fan. */

@@ -414,6 +414,10 @@ final class FanTests {
         double[] standing = new double[1];
         player.stand(played + 0.5, y, z1 + 3.5);
         player.forgetParticles();
+        // Things for the air to treat while they watch, each puffing as it's treated.
+        DroppedItems.drop(world, brazier + 0.5, y + 0.2, z1 + 3.5, new ItemStack(FISH, 1));
+        DroppedItems.drop(world, lavaUnder + 0.5, y + 0.2, z1 + 3.5, new ItemStack(MEAT, 1));
+        DroppedItems.drop(world, waterUnder + 0.5, y + 0.2, z1 + 3.5, new ItemStack(FLOUR, 1));
         test.later(2, player::forgetPushes);
         test.later(10, () -> {
             Vector3d last = player.pushes().isEmpty() ? null : player.pushes().getLast();
@@ -455,7 +459,7 @@ final class FanTests {
             test.expect(!burning(store, entity), "and air that's come through water puts them out");
             List<String> seen = player.particles();
             for (String[] kind : new String[][] {{"Washing", "wet"}, {"Cooking", "smoky"}, {"Smelting", "glowing"}}) {
-                test.expect(seen.stream().anyMatch(p -> p.startsWith("Kinetic_Fan_" + kind[0] + "_South ")),
+                test.expect(seen.stream().anyMatch(p -> p.startsWith("Kinetic_Fan_" + kind[0] + "_South_")),
                     "air that's come through " + (kind[0].equals("Washing") ? "water" : kind[0].equals("Cooking") ? "fire" : "lava") + " looks " + kind[1]);
             }
             List<double[]> later = seen.stream().map(p -> p.split(" ")).filter(w -> w.length == 4 && w[0].startsWith("Kinetic_Fan_"))
@@ -463,6 +467,25 @@ final class FanTests {
                 .filter(w -> w[1] > waterLater && w[1] < waterLater + 1).toList();
             test.expect(!later.isEmpty() && later.stream().allMatch(w -> (w[0] == 1) == (w[2] >= z1 + 3)),
                 "and only past it: before water further out, air looks as it did " + later.size() + " wisps");
+            test.expect(seen.stream().anyMatch(p -> p.startsWith("Kinetic_Fan_Air_South_Fast "))
+                    && seen.stream().anyMatch(p -> p.startsWith("Kinetic_Fan_Air_South_Slow ")),
+                "air is fast out of a fan, and slow where it gives out");
+            List<String> beforeWater = seen.stream().filter(p -> p.startsWith("Kinetic_Fan_Air_South_")).filter(p -> {
+                String[] w = p.split(" ");
+                double x = Double.parseDouble(w[1]);
+                return x > waterLater && x < waterLater + 1;
+            }).toList();
+            test.expect(!beforeWater.isEmpty() && beforeWater.stream().noneMatch(p -> p.startsWith("Kinetic_Fan_Air_South_Fast ")),
+                "and no wisp goes on so far that it's past where the air changes " + beforeWater.size() + " before water");
+            for (Object[] puff : new Object[][] {{brazier, "Kinetic_Fan_Smoke", 0.2, "white smoke"}, {lavaUnder, "Kinetic_Fan_Blast", 0.2, "dark smoke"},
+                {waterUnder, "Kinetic_Fan_Wash", 0.45, "a splash"}}) {
+                int lane = (int) puff[0];
+                List<double[]> puffs = seen.stream().map(p -> p.split(" ")).filter(w -> w.length == 4 && w[0].equals(puff[1]))
+                    .map(w -> new double[] {Double.parseDouble(w[1]), Double.parseDouble(w[2])})
+                    .filter(w -> w[0] > lane - 0.5 && w[0] < lane + 1.5).toList();
+                test.expect(!puffs.isEmpty() && puffs.stream().allMatch(w -> w[1] >= y + (double) puff[2]),
+                    "what's being treated puffs " + puff[3] + " over it, not in the floor " + puffs.stream().map(w -> Format.number((float) (w[1] - y))).toList());
+            }
             then.run();
         });
     }

@@ -1,0 +1,17 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Fan_Smelting_North_Fast",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Flame_North",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Ember_North",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}
