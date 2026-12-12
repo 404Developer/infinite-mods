@@ -9,8 +9,10 @@ import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +34,38 @@ import javax.annotation.Nullable;
  *   "TimeSeconds": 5
  * }
  * }</pre>
+ *
+ * <p>A machine that makes things of several ingredients at once, as a mixer does, finds which of
+ * what it holds a recipe takes with {@link #take}. A recipe made over a fire says so in its bench
+ * requirement's categories ({@link #heat}); and such a machine may make the game's own recipes of
+ * a bench too ({@link #crafted}), as the game makes them, all but the fuel they burn
+ * ({@link #ingredients}).
  */
 public final class MachineRecipes {
-    /** Each machine's recipes, worked out when first asked for. */
+    /** The category of a recipe made over a fire: see {@link Heat}. */
+    public static final String HEATED = "Heated";
+    /** The category of a recipe made over a fire made fiercer still. */
+    public static final String SUPERHEATED = "Superheated";
+    /** The resource type of what burns, which a bench of the game's burns as it bakes, say. */
+    public static final String FUEL = "Fuel";
+
+    /** Each machine's recipes, and each bench's, worked out when first asked for. */
     private static final Map<String, Machine> MACHINES = new ConcurrentHashMap<>();
+
+    /** How hot what a recipe's made in has to be. New in 0.4. */
+    public enum Heat {
+        /** Not at all. */
+        NONE,
+        /** Over a fire: the category {@value MachineRecipes#HEATED}. */
+        HEATED,
+        /** Over a fire made fiercer still: the category {@value MachineRecipes#SUPERHEATED}. */
+        SUPERHEATED;
+
+        /** Whether this much heat does for a recipe that needs {@code needed}. */
+        public boolean suffices(@Nonnull Heat needed) {
+            return compareTo(needed) >= 0;
+        }
+    }
 
     private MachineRecipes() {}
 
@@ -62,7 +92,85 @@ public final class MachineRecipes {
     }
 
     private static Machine machine(String name) {
-        return MACHINES.computeIfAbsent(name, Machine::new);
+        return MACHINES.computeIfAbsent(name, n -> new Machine(n, BenchType.Processing));
+    }
+
+    /**
+     * The recipes the game (or a mod) makes at the bench of this id, which a player crafts at: those
+     * whose bench requirement is of type Crafting, with that id. In order of their ids. New in 0.4.
+     */
+    @Nonnull
+    public static List<CraftingRecipe> crafted(@Nonnull String bench) {
+        return MACHINES.computeIfAbsent(BenchType.Crafting + ":" + bench, n -> new Machine(bench, BenchType.Crafting)).recipes;
+    }
+
+    /**
+     * How hot what a recipe's made in has to be, as the categories of its bench requirement say:
+     * {@value #SUPERHEATED}, {@value #HEATED}, or neither. New in 0.4.
+     */
+    @Nonnull
+    public static Heat heat(@Nonnull CraftingRecipe recipe) {
+        Heat heat = Heat.NONE;
+        BenchRequirement[] benches = recipe.getBenchRequirement();
+        for (BenchRequirement bench : benches == null ? new BenchRequirement[0] : benches) {
+            for (String category : bench.categories == null ? new String[0] : bench.categories) {
+                if (SUPERHEATED.equals(category)) {
+                    heat = Heat.SUPERHEATED;
+                } else if (HEATED.equals(category) && heat == Heat.NONE) {
+                    heat = Heat.HEATED;
+                }
+            }
+        }
+        return heat;
+    }
+
+    /** Whether a recipe burns fuel, as the game's baking does: whether it takes some of resource type {@value #FUEL}. New in 0.4. */
+    public static boolean burnsFuel(@Nonnull CraftingRecipe recipe) {
+        return Arrays.stream(inputs(recipe)).anyMatch(MachineRecipes::isFuel);
+    }
+
+    /** What a recipe takes, besides any fuel it burns ({@link #burnsFuel}). New in 0.4. */
+    @Nonnull
+    public static List<MaterialQuantity> ingredients(@Nonnull CraftingRecipe recipe) {
+        return Arrays.stream(inputs(recipe)).filter(input -> !isFuel(input)).toList();
+    }
+
+    private static MaterialQuantity[] inputs(CraftingRecipe recipe) {
+        MaterialQuantity[] inputs = recipe.getInput();
+        return inputs == null ? new MaterialQuantity[0] : inputs;
+    }
+
+    private static boolean isFuel(MaterialQuantity input) {
+        return input.getItemId() == null && FUEL.equals(input.getResourceTypeId());
+    }
+
+    /**
+     * Which of the things on hand make up these ingredients, once: how many to take of each, in
+     * their order; or null if they're too few. Ingredients that name an item come first, then
+     * those that name a kind of thing, so that a kind takes what no item needs. New in 0.4.
+     */
+    @Nullable
+    public static int[] take(@Nonnull List<MaterialQuantity> ingredients, @Nonnull List<ItemStack> onHand) {
+        int[] taken = new int[onHand.size()];
+        List<MaterialQuantity> ordered = new ArrayList<>(ingredients);
+        ordered.sort(Comparator.comparing(input -> input.getItemId() == null));
+        for (MaterialQuantity input : ordered) {
+            int needed = Math.max(1, input.getQuantity());
+            MaterialQuantity one = input.clone(1);
+            for (int i = 0; i < onHand.size() && needed > 0; i++) {
+                ItemStack stack = onHand.get(i);
+                int left = ItemStack.isEmpty(stack) ? 0 : stack.getQuantity() - taken[i];
+                if (left > 0 && CraftingManager.matches(one, stack)) {
+                    int take = Math.min(left, needed);
+                    taken[i] += take;
+                    needed -= take;
+                }
+            }
+            if (needed > 0) {
+                return null;
+            }
+        }
+        return taken;
     }
 
     private static void recipesLoaded(LoadedAssetsEvent<String, CraftingRecipe, DefaultAssetMap<String, CraftingRecipe>> event) {
@@ -82,10 +190,10 @@ public final class MachineRecipes {
         /** The recipe for each item looked up so far, by its id. */
         private final Map<String, Optional<CraftingRecipe>> found = new ConcurrentHashMap<>();
 
-        private Machine(String name) {
+        private Machine(String name, BenchType type) {
             List<CraftingRecipe> recipes = new ArrayList<>();
             for (CraftingRecipe recipe : CraftingRecipe.getAssetMap().getAssetMap().values()) {
-                if (isFor(recipe, name)) {
+                if (isFor(recipe, name, type)) {
                     recipes.add(recipe);
                 }
             }
@@ -93,13 +201,13 @@ public final class MachineRecipes {
             this.recipes = List.copyOf(recipes);
         }
 
-        private static boolean isFor(CraftingRecipe recipe, String machine) {
+        private static boolean isFor(CraftingRecipe recipe, String machine, BenchType type) {
             BenchRequirement[] benches = recipe.getBenchRequirement();
             if (benches == null) {
                 return false;
             }
             for (BenchRequirement bench : benches) {
-                if (bench.type == BenchType.Processing && machine.equals(bench.id)) {
+                if (bench.type == type && machine.equals(bench.id)) {
                     return true;
                 }
             }

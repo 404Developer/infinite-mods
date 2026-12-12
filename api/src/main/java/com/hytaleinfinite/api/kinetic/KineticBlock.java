@@ -38,7 +38,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     public static final BuilderCodec<KineticBlock> CODEC = BuilderCodec.builder(KineticBlock.class, KineticBlock::new)
         .documentation("Makes a block part of an Infinite rotation network.")
         .append(new KeyedCodec<>("Shape", Codec.STRING), KineticBlock::setShape, b -> pretty(b.shape))
-        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only), Back_Cog (back end only, with a gear) or None (neither end).")
+        .documentation("Shaft (both ends of the axis), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only), Back_Cog (back end only, with a gear), Face_Cog (front end only, with a gear) or None (neither end).")
         .add()
         .append(new KeyedCodec<>("Axis", Codec.STRING), KineticBlock::setAxis, b -> "XYZ".substring(b.axis.axis(), b.axis.axis() + 1))
         .documentation("Which way the block's axis runs in its model: Y (up, the default), or X or Z for a machine that stands upright with its shaft lying level through it. Its front is the end that points along it.")
@@ -63,6 +63,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         .add()
         .append(new KeyedCodec<>("Stroke", Codec.FLOAT), (b, v) -> b.stroke = v, b -> b.stroke)
         .documentation("How many turns a stroke of the block's arm takes, if it has one that its mod has strike now and then, as a press has: under 2. Such a block's animation holds its strokes, as KineticAnimation says.")
+        .add()
+        .append(new KeyedCodec<>("Dip", Codec.FLOAT), (b, v) -> b.dip = v, b -> b.dip)
+        .documentation("How many turns the block's head takes to go down into what it works on, and as many to come up again, if it has one that its mod lowers and raises, as a mixer's: under 2. Such a block's animation holds its head's moves, as KineticAnimation says.")
         .add()
         .append(new KeyedCodec<>("Overhead", Codec.BOOLEAN), (b, v) -> b.overhead = v, b -> b.overhead)
         .documentation("Whether the block works from above, its arm reaching through the block below it to a worktop (a depot, say) under that. Put on a worktop, it goes a block higher.")
@@ -128,6 +131,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private Direction axis = Direction.UP;
     private List<Vector3i> links = List.of();
     private float stroke;
+    private float dip;
     private boolean overhead;
     private float speed;
     private float capacity;
@@ -149,6 +153,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         axis = other.axis;
         links = other.links;
         stroke = other.stroke;
+        dip = other.dip;
         overhead = other.overhead;
         speed = other.speed;
         capacity = other.capacity;
@@ -203,6 +208,11 @@ public final class KineticBlock implements Component<ChunkStore> {
     /** How many turns a stroke of the block's arm takes; 0 if it has none. */
     public float stroke() {
         return stroke;
+    }
+
+    /** How many turns the block's head takes to go down, and to come up; 0 if it has none. */
+    public float dip() {
+        return dip;
     }
 
     /** Whether the block works on a {@link Worktop} two blocks below it. */

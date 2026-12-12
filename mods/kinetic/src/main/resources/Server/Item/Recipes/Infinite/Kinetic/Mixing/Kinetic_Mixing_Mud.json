@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Dirt",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "*Container_Bucket_State_Filled_Water",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Mud",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Mud",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Container_Bucket",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mixer"
+    }
+  ]
+}

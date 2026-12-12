@@ -1,0 +1,161 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Basin.name",
+    "Description": "kinetic.items.Kinetic_Basin.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Basin.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 3
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Basin.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Basin.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Basin",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBasin": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.basin",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Basin"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Spout_North": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Spout_North.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Spout_North.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Spout_East": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Spout_East.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Spout_East.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Spout_South": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Spout_South.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Spout_South.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Spout_West": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Spout_West.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Spout_West.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Posts": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Posts.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Posts.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Posts_Spout_North": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_North.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_North.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Posts_Spout_East": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_East.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_East.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Posts_Spout_South": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_South.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_South.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Posts_Spout_West": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_West.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Basin_Posts_Spout_West.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

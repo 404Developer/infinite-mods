@@ -71,6 +71,7 @@ final class SelfTest {
     private final PressTests presses;
     private final BeltTests belts;
     private final FanTests fans;
+    private final MixerTests mixers;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -92,6 +93,8 @@ final class SelfTest {
         presses = new PressTests(this, world, OX + 11, OY, OZ + 20);
         belts = new BeltTests(this, world, OX, SY, OZ + 4);
         fans = new FanTests(this, world, OX, FY, OZ);
+        // Under the fans' floor, in their section.
+        mixers = new MixerTests(this, world, OX, FY - 16, OZ);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
@@ -197,6 +200,7 @@ final class SelfTest {
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
         last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
         last = Math.max(last, Math.max(belts.schedule(30), fans.schedule(32)));
+        last = Math.max(last, mixers.schedule(34));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 

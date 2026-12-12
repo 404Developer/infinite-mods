@@ -48,12 +48,14 @@ import org.joml.Vector3i;
  *       that axle.
  *   <li>A machine that stands upright with its shaft level through it ({@link KineticBlock#axis()})
  *       turns that shaft in line with one that ends beside it.
- *   <li>A machine that works from above ({@link KineticBlock#overhead()}), put on the worktop it
- *       would work on, goes a block higher, where it works.
+ *   <li>A machine that works from above ({@link KineticBlock#overhead()}), put on the worktop or
+ *       other {@link com.hytaleinfinite.api.item.Workplace} it would work on, goes a block higher,
+ *       where it works.
  *   <li>A {@link KineticBlock#wide() wide} block needs the eight blocks round it across its axis
  *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
  *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
- *       into them while it stands. A machine with a cog round it ({@link KineticShape#BACK_COG})
+ *       into them while it stands. A machine with a cog round it ({@link KineticShape#BACK_COG},
+ *       {@link KineticShape#FACE_COG})
  *       can stand at a corner too, if its axis is the same, so that the two mesh.
  *   <li>Two wide blocks can't share any of the blocks round them if either sweeps its corners: a
  *       water wheel's paddles fill them. Large cogs' teeth reach only partway into them, so two
@@ -166,7 +168,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         KineticBlock block = KineticBlock.of(held);
         Vector3i at = target;
         RotationTuple turned = null; // the game's way
-        if (block != null && block.overhead() && !crouching && ItemLookup.worktop(world, target.x, target.y - 1, target.z) != null) {
+        if (block != null && block.overhead() && !crouching && ItemLookup.isWorkplace(world, target.x, target.y - 1, target.z)) {
             at = new Vector3i(target.x, target.y + 1, target.z);
         }
         if (block != null && block.axis() != Direction.UP) {
@@ -547,7 +549,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         return switch (block.shape()) {
             case COG -> true;
             case SHAFT -> block.axis() == Direction.UP; // Not a machine with a shaft through it.
-            case BACK_COG -> front != null && front.axis() == axis;
+            case BACK_COG, FACE_COG -> front != null && front.axis() == axis;
             default -> false;
         };
     }

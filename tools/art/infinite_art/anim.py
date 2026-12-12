@@ -155,6 +155,131 @@ def striking(arm: str, stroke: list[tuple[int, tuple]], axis: str, idle: int, sp
     }
 
 
+def _ease(f: float) -> float:
+    """How far a head has gone on its way, by how much of the time has gone: slow at both ends."""
+    return (1 - math.cos(math.pi * f)) / 2
+
+
+def dipping(
+    head: str,
+    spinner: str,
+    axis: str,
+    reach,
+    dip: float,
+    hold: int,
+    span: int,
+    ratios=(0.5, 1.0, 2.0),
+    symmetry: int = 4,
+    reverse: bool = False,
+    frames: int = FRAMES,
+) -> dict:
+    """The animation of a block with a head that goes down into what it works on and stays there
+    while it works, as a mixer's does, its rotor turning about `axis` once every `frames` frames all
+    through it (backwards if `reverse`): first `hold` turns with the head up, then `hold` with it
+    down; then its way down, made once starting from each frame of a turn, `span` frames apart,
+    which is a frame more than some whole turns; then its way up, likewise (KineticAnimation.dipFrame).
+
+    `head` moves by `reach` (x, y, z) from where it rests to where it's down, slow at both ends,
+    over `dip` turns. `spinner`, in the head, turns about the same axis as many times as fast as the
+    rotor as `ratios` say: while the head is up, on its way, and down; on its way down it speeds up
+    for the last quarter of it. Each stretch picks up the spinner where the last left it to within a
+    `symmetry`th of a turn: so each way down or up goes a little faster or slower than it says, to
+    land on where the next stretch has it, and the spinner should look the same turned that far."""
+    sign = -1 if reverse else 1
+    up_ratio, way_ratio, down_ratio = ratios
+    move = round(dip * frames)
+    assert span % frames == 1 and 0 < move < span
+    unit = 1 / symmetry
+    for r in (up_ratio, down_ratio):
+        assert abs(r / unit - round(r / unit)) < 1e-9, "a held spinner must look the same each whole turn"
+    hold_frames = hold * frames
+    down_from = 2 * hold_frames
+    up_from = down_from + frames * span
+    duration = up_from + frames * span
+    step = frames // GAUGE_KEYS_PER_TURN
+
+    def turn_key(time: float, turns: float) -> dict:
+        x, y, z, w = (round(float(v), 5) for v in quat(axis, sign * 360.0 * turns))
+        return {"time": int(round(time)), "delta": {"x": x, "y": y, "z": z, "w": w}, "interpolationType": "linear"}
+
+    rotor = [turn_key(t, t / frames) for t in range(0, duration, step)]
+
+    spins: list[dict] = []
+
+    def spin(t0: int, t1: int, w0: float, rate: float, last: bool) -> float:
+        """Keys turning the spinner `rate` turns a turn of the rotor from w0 at t0 to t1, at most a
+        sixth of a turn apart; with the last at t1 if `last`, else at the frame before it. Returns
+        where it is at t1."""
+        every = max(1, int(frames / (6 * abs(rate)))) if rate else t1 - t0
+        times = list(range(t0, t1, every))
+        end = t1 if last else t1 - 1
+        if times[-1] != end:
+            times.append(end)
+        for t in times:
+            spins.append(turn_key(t, w0 + rate * (t - t0) / frames))
+        return w0 + rate * (t1 - t0) / frames
+
+    def landing(w0: float, natural: float, target: float) -> float:
+        """How far to turn, near `natural`, from w0 to land on target to within a symmetry step."""
+        off = (target - w0 - natural) % unit
+        if off >= unit / 2:
+            off -= unit
+        return natural + off
+
+    places: list[dict] = []
+
+    def place(time: float, f: float) -> None:
+        places.append(_offset(time, [r * f for r in reach]))
+
+    # Up, then down: held.
+    spin(0, hold_frames, 0.0, up_ratio, last=False)
+    place(0, 0)
+    place(hold_frames - 1, 0)
+    spin(hold_frames, down_from, 0.0, down_ratio, last=False)
+    place(hold_frames, 1)
+    place(down_from - 1, 1)
+    quick = round(0.75 * move)
+    for began in range(frames):
+        # Down: from where the spinner is with the head up at this frame of the turn, to where
+        # it is with the head down at the frame the way ends.
+        start = down_from + began * span
+        w0 = up_ratio * began / frames
+        natural = (way_ratio * quick + down_ratio * (move - quick)) / frames
+        target = down_ratio * ((began + move) % frames) / frames
+        k = landing(w0, natural, target) / natural
+        w = spin(start, start + quick, w0, k * way_ratio, last=True)
+        spins.pop()
+        w = spin(start + quick, start + move, w, k * down_ratio, last=True)
+        spins.pop()
+        spin(start + move, start + span, w, down_ratio, last=False)
+        for i in range(0, move + 1, 3):
+            place(start + i, _ease(i / move))
+        if move % 3:
+            place(start + move, 1)
+        place(start + span - 1, 1)
+    for began in range(frames):
+        # Up: likewise, from the head down to the head up.
+        start = up_from + began * span
+        w0 = down_ratio * began / frames
+        natural = way_ratio * move / frames
+        target = up_ratio * ((began + move) % frames) / frames
+        k = landing(w0, natural, target) / natural
+        w = spin(start, start + move, w0, k * way_ratio, last=True)
+        spins.pop()
+        spin(start + move, start + span, w, up_ratio, last=False)
+        for i in range(0, move + 1, 3):
+            place(start + i, 1 - _ease(i / move))
+        if move % 3:
+            place(start + move, 0)
+        place(start + span - 1, 0)
+    return {
+        "formatVersion": 1,
+        "duration": duration,
+        "holdLastKeyframe": False,
+        "nodeAnimations": {ROTOR: _track(orientation=rotor), head: _track(position=places), spinner: _track(orientation=spins)},
+    }
+
+
 READING_FRAMES = 3
 
 

@@ -1,0 +1,141 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Burner.name",
+    "Description": "kinetic.items.Kinetic_Burner.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Burner.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Rock_Stone_Cobble",
+        "Quantity": 4
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Burner.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Burner.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Burner",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a3d42",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBurner": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.burner",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Burner"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fading": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_Fading.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_Fading.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#742"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.3
+            }
+          ]
+        },
+        "Lit": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_Lit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#b72"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.55
+            }
+          ]
+        },
+        "Hot": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_Hot.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_Hot.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#59c"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Blue",
+              "TargetNodeName": "Fire",
+              "Scale": 0.55
+            }
+          ]
+        }
+      }
+    }
+  }
+}

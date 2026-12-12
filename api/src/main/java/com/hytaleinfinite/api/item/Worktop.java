@@ -14,7 +14,7 @@ import javax.annotation.Nullable;
  *
  * <p>Call on the world's thread.
  */
-public interface Worktop {
+public interface Worktop extends Workplace {
     /** What lies on it to be worked on; null if nothing does. */
     @Nullable
     ItemStack held();

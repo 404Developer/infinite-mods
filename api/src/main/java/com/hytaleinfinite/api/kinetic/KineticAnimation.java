@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModul
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Shows a block's speed by playing its spin animation at the right rate, from the right angle.
@@ -31,6 +33,14 @@ import com.hytaleinfinite.api.world.Direction;
  * a stretch of {@value #STROKE_SPAN_FRAMES} frames, at rest again at the end of it. A stroke can so
  * begin wherever the shaft has got to ({@link #strokeFrame}). Its Reverse state plays the same
  * strokes, turning the other way.
+ *
+ * <p>A block with a head that goes down into what it works on and stays there while it works, as
+ * a mixer's does ({@link KineticBlock#dip()}), plays one long animation too, turning all through
+ * it: first {@value #DIP_HOLD_TURNS} turns with its head up, then as many with it down; then its
+ * head's way down, made once starting from each frame of a turn, each in a stretch of
+ * {@value #STROKE_SPAN_FRAMES} frames, down at the end of it; then its way up, likewise, up at the
+ * end. A move can so begin wherever the shaft has got to ({@link #dipFrame}). The head's own parts
+ * may turn at a speed of their own in each, as long as each picks up where the last left off.
  *
  * <p>A block's angle follows its network: {@link KineticNetworks.Network#drive} counts the turns the
  * network has made, and a block turns {@link KineticNetworks.Node#ratio} times for each, from its
@@ -75,6 +85,19 @@ public final class KineticAnimation {
      * frame further round its shaft's turn than the last.
      */
     public static final int STROKE_SPAN_FRAMES = 2 * ANIMATION_RPM_FRAMES + 1;
+    /** Turns in each of the two stretches a dipping block's animation starts with: its head up, then down. */
+    public static final int DIP_HOLD_TURNS = 8;
+    /** The first frame of a dipping block's moves down, after its head's two stretches at rest. */
+    public static final int DIP_DOWN_FROM = 2 * DIP_HOLD_TURNS * ANIMATION_RPM_FRAMES;
+    /** The first frame of its moves up, after its moves down. */
+    public static final int DIP_UP_FROM = DIP_DOWN_FROM + ANIMATION_RPM_FRAMES * STROKE_SPAN_FRAMES;
+
+    /**
+     * Where a block's parts are, besides its turn: a gauge's needle at {@code reading}; an arm
+     * {@code stroke} turns into a stroke, or -1 at rest; and a head where {@code dip} says (null if
+     * it has none), {@code dipTurns} turns into its move if it's on its way.
+     */
+    record Pose(int reading, double stroke, @Nullable KineticNetworks.Dip dip, double dipTurns) {}
 
     private static final long EPOCH = System.nanoTime();
 
@@ -85,7 +108,7 @@ public final class KineticAnimation {
      * and its angle; for a gauge, at the reading {@code shown}, and for a block at a stroke, so many
      * turns into it (else -1). False if the game's animations took nothing (its section isn't loaded).
      */
-    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown, double stroke) {
+    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, Pose pose) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
@@ -108,7 +131,7 @@ public final class KineticAnimation {
         if (speed != 0) {
             Blocks.setState(world, x, y, z, reversed ? REVERSE_STATE : Blocks.DEFAULT_STATE);
         }
-        float frame = frame(node, front, shown, stroke, reversed, rate < 0, seconds());
+        float frame = frame(node, front, pose, reversed, rate < 0, seconds());
         return animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, rate, frame);
     }
 
@@ -119,24 +142,56 @@ public final class KineticAnimation {
      * fell behind (paused); and it moves a gauge's needle, and starts and ends a stroke. False if the
      * game's animations took nothing.
      */
-    static boolean refresh(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, int shown, double stroke) {
+    static boolean refresh(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, Pose pose) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
         }
         boolean reversed = isReversed(Blocks.state(world, x, y, z));
         boolean backwards = node.speed() < 0 && !reversed;
-        float frame = frame(node, front, shown, stroke, reversed, backwards, seconds());
+        float frame = frame(node, front, pose, reversed, backwards, seconds());
         return animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, frame);
     }
 
-    /** The frame that shows a block at a stroke, or if it's at none (-1), as the {@link #frame} without one. */
-    private static float frame(
-        KineticNetworks.Node node, Direction front, int shown, double stroke, boolean reversed, boolean backwards, double seconds
-    ) {
-        return stroke < 0
-            ? frame(node, front, shown, reversed, backwards, seconds)
-            : strokeFrame(spinFrame(angle(node, front, seconds), reversed), stroke);
+    /**
+     * The frame that shows a block in a pose: with its head where it is, if it has one; at a
+     * stroke, if it's at one; or else as the {@link #frame} without either.
+     */
+    private static float frame(KineticNetworks.Node node, Direction front, Pose pose, boolean reversed, boolean backwards, double seconds) {
+        if (pose.dip() != null) {
+            return dipFrame(spinFrame(angle(node, front, seconds), reversed), pose.dip(), pose.dipTurns(), backwards);
+        }
+        return pose.stroke() < 0
+            ? frame(node, front, pose.reading(), reversed, backwards, seconds)
+            : strokeFrame(spinFrame(angle(node, front, seconds), reversed), pose.stroke());
+    }
+
+    /**
+     * The frame of the animation of a block with a head that dips which shows its head where
+     * {@code dip} says, {@code turns} turns into its move if it's on its way, and its shaft just at
+     * the frame {@code spin} of its turn. Up or down, it's in the first turn of that stretch, which
+     * leaves the rest for the game to play on through; or in the last if the game plays it
+     * {@code backwards}.
+     */
+    public static float dipFrame(float spin, @Nonnull KineticNetworks.Dip dip, double turns, boolean backwards) {
+        int last = backwards ? (DIP_HOLD_TURNS - 1) * ANIMATION_RPM_FRAMES : 0;
+        return switch (dip) {
+            case UP -> last + spin;
+            case DOWN -> DIP_HOLD_TURNS * ANIMATION_RPM_FRAMES + last + spin;
+            case LOWERING -> DIP_DOWN_FROM + moveFrame(spin, turns);
+            case RAISING -> DIP_UP_FROM + moveFrame(spin, turns);
+        };
+    }
+
+    /**
+     * Where, from the first of a block's stretches of moves (or strokes), is the frame that shows
+     * it {@code turns} turns into one, to half a frame, its shaft just at the frame {@code spin}: in
+     * the stretch whose move began at the frame of the shaft's turn that this one did.
+     */
+    private static float moveFrame(float spin, double turns) {
+        long began = Math.round(spin - turns * ANIMATION_RPM_FRAMES);
+        int stretch = (int) Math.floorMod(began, (long) ANIMATION_RPM_FRAMES);
+        return stretch * STROKE_SPAN_FRAMES + (spin - began);
     }
 
     /**
@@ -144,10 +199,7 @@ public final class KineticAnimation {
      * stroke, to half a frame, and its shaft just at the frame {@code spin} of its turn.
      */
     public static float strokeFrame(float spin, double turns) {
-        // The frame of its shaft's turn that the stroke began at, of those the animation has one for.
-        long began = Math.round(spin - turns * ANIMATION_RPM_FRAMES);
-        int stretch = (int) Math.floorMod(began, (long) ANIMATION_RPM_FRAMES);
-        return STROKE_IDLE_TURNS * ANIMATION_RPM_FRAMES + stretch * STROKE_SPAN_FRAMES + (spin - began);
+        return STROKE_IDLE_TURNS * ANIMATION_RPM_FRAMES + moveFrame(spin, turns);
     }
 
     /**

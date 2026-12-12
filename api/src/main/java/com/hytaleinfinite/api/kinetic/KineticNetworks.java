@@ -41,7 +41,7 @@ import org.joml.Vector3i;
  *       faces at the front, gearboxes on their four sides. A shaft passes its turn straight on; a
  *       gearbox turns it round a corner (see {@link KineticShape#GEARBOX}).
  *   <li>Cogs side by side on the same axis mesh and turn opposite ways. A machine with a cog round
- *       it ({@link KineticShape#BACK_COG}) meshes as a cog does.
+ *       it ({@link KineticShape#BACK_COG}, {@link KineticShape#FACE_COG}) meshes as a cog does.
  *   <li>A cog and a large cog on the same axis, one block apart diagonally across it, mesh: the cog
  *       turns twice as fast, the other way.
  *   <li>Two large cogs on axes at right angles, one block apart along each one's axis, mesh where
@@ -80,6 +80,8 @@ public final class KineticNetworks {
     private final Long2LongOpenHashMap gaugeSentAt = new Long2LongOpenHashMap();
     /** The blocks with an arm that strikes. */
     private final Long2ObjectOpenHashMap<Striker> strikers = new Long2ObjectOpenHashMap<>();
+    /** The blocks with a head that dips. */
+    private final Long2ObjectOpenHashMap<Dipper> dippers = new Long2ObjectOpenHashMap<>();
     /** Networks whose angles are to be sent again, and when. */
     private final ArrayList<Resend> resends = new ArrayList<>();
     /**
@@ -255,6 +257,7 @@ public final class KineticNetworks {
         shown.remove(pos);
         gaugeSentAt.remove(pos);
         strikers.remove(pos);
+        dippers.remove(pos);
     }
 
     /** The reading a gauge's needle shows at the moment, on its way to its node's; -1 if it isn't a gauge. */
@@ -345,6 +348,142 @@ public final class KineticNetworks {
         }
     }
 
+    /** Where a block's head is, that goes down into what it works on ({@link KineticBlock#dip()}). */
+    public enum Dip {
+        /** Up, out of the way. */
+        UP,
+        /** On its way down. */
+        LOWERING,
+        /** Down, at work. */
+        DOWN,
+        /** On its way up. */
+        RAISING
+    }
+
+    /** A block with a head that dips as its mod has it. */
+    private static final class Dipper {
+        /** How many turns a move takes. */
+        final float dip;
+        Dip where = Dip.UP;
+        /** How many turns it has made of its move, by {@code countedAt}. */
+        double turns;
+        /** In seconds, on {@link KineticAnimation#seconds}. */
+        double countedAt;
+        /** When it was last sent its angle, on {@link System#nanoTime}. */
+        long sentAt;
+
+        Dipper(float dip) {
+            this.dip = dip;
+        }
+
+        boolean isMoving() {
+            return where == Dip.LOWERING || where == Dip.RAISING;
+        }
+
+        /** How many turns of its move it has made by {@code seconds}, at {@code speed} RPM. */
+        double turns(float speed, double seconds) {
+            return isMoving() ? turns + Math.abs(speed) / 60.0 * (seconds - countedAt) : 0;
+        }
+    }
+
+    /**
+     * Starts a block's head down, if its type has one that dips ({@link KineticBlock#dip()}): it
+     * goes as fast as the block turns, and waits while it's still. Returns whether it began: not if
+     * the block is still, or its head isn't up. On the world's thread.
+     */
+    public boolean lower(int x, int y, int z) {
+        return move(x, y, z, Dip.UP, Dip.LOWERING);
+    }
+
+    /**
+     * Starts a block's head up, if it's down, or turns it back if it's on its way down, from where
+     * it's got to. Returns whether it did. On the world's thread.
+     */
+    public boolean raise(int x, int y, int z) {
+        return move(x, y, z, Dip.DOWN, Dip.RAISING) || move(x, y, z, Dip.LOWERING, Dip.RAISING);
+    }
+
+    private boolean move(int x, int y, int z, Dip from, Dip to) {
+        long pos = BlockPos.pack(x, y, z);
+        Dipper dipper = dippers.get(pos);
+        Node node = nodes.get(pos);
+        if (dipper == null || dipper.where != from || node == null || !node.isTurning()) {
+            return false;
+        }
+        Part part = read(pos);
+        if (part == null) {
+            return false;
+        }
+        double seconds = KineticAnimation.seconds();
+        // Turning back on the way down, it has as far to go up as it came.
+        dipper.turns = from == Dip.LOWERING ? Math.max(0, dipper.dip - dipper.turns(node.speed(), seconds)) : 0;
+        dipper.countedAt = seconds;
+        dipper.where = to;
+        send(pos, part, node, false);
+        return true;
+    }
+
+    /** Where a block's head is; null if it has none (or isn't part of a network yet). */
+    @Nullable
+    public Dip dip(int x, int y, int z) {
+        Dipper dipper = dippers.get(BlockPos.pack(x, y, z));
+        return dipper == null ? null : dipper.where;
+    }
+
+    /** How far down a block's head is, from 0 (up) to 1 (down); -1 if it has none. */
+    public float depth(int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        Dipper dipper = dippers.get(pos);
+        if (dipper == null) {
+            return -1;
+        }
+        Node node = nodes.get(pos);
+        double done = Math.min(1, dipper.turns(node == null ? 0 : node.speed(), KineticAnimation.seconds()) / dipper.dip);
+        return (float) switch (dipper.where) {
+            case UP -> 0;
+            case LOWERING -> done;
+            case DOWN -> 1;
+            case RAISING -> 1 - done;
+        };
+    }
+
+    /**
+     * Moves each head on its way by as far as its block has turned since, and sends a block whose
+     * head gets there the angle that shows it there; also one whose head is up or down, before the
+     * game plays on out of that stretch of its animation.
+     */
+    private void moveDippers() {
+        if (dippers.isEmpty()) {
+            return;
+        }
+        double seconds = KineticAnimation.seconds();
+        long now = System.nanoTime();
+        for (Long2ObjectMap.Entry<Dipper> entry : dippers.long2ObjectEntrySet()) {
+            long pos = entry.getLongKey();
+            Dipper dipper = entry.getValue();
+            Node node = nodes.get(pos);
+            if (node == null) {
+                continue;
+            }
+            boolean due;
+            if (dipper.isMoving()) {
+                dipper.turns = dipper.turns(node.speed(), seconds);
+                dipper.countedAt = seconds;
+                due = dipper.turns >= dipper.dip;
+                if (due) {
+                    dipper.where = dipper.where == Dip.LOWERING ? Dip.DOWN : Dip.UP;
+                    dipper.turns = 0;
+                }
+            } else {
+                due = node.isTurning() && now - dipper.sentAt > keepAlive(node.speed(), KineticAnimation.DIP_HOLD_TURNS);
+            }
+            Part part = due ? read(pos) : null;
+            if (part != null) {
+                send(pos, part, node, false);
+            }
+        }
+    }
+
     /** Something to do with each solved block. */
     @FunctionalInterface
     interface NodeAction {
@@ -387,6 +526,7 @@ public final class KineticNetworks {
      */
     void tick() {
         moveStrikers();
+        moveDippers();
         if (!dirty.isEmpty()) {
             long[] pending = dirty.toLongArray();
             dirty.clear();
@@ -474,15 +614,20 @@ public final class KineticNetworks {
         int z = BlockPos.z(pos);
         Direction front = part.front();
         int level = node.isGauge() ? shown.get(pos) : 0;
+        double seconds = KineticAnimation.seconds();
         Striker striker = strikers.get(pos);
-        double stroke = striker == null ? -1 : striker.turns(node.speed(), KineticAnimation.seconds());
+        double stroke = striker == null ? -1 : striker.turns(node.speed(), seconds);
+        Dipper dipper = dippers.get(pos);
+        KineticAnimation.Pose pose = dipper == null
+            ? new KineticAnimation.Pose(level, stroke, null, 0)
+            : new KineticAnimation.Pose(level, stroke, dipper.where, dipper.turns(node.speed(), seconds));
         boolean sent = full
-            ? KineticAnimation.apply(world, x, y, z, front, node, level, stroke)
-            : KineticAnimation.refresh(world, x, y, z, front, node, level, stroke);
+            ? KineticAnimation.apply(world, x, y, z, front, node, pose)
+            : KineticAnimation.refresh(world, x, y, z, front, node, pose);
         if (sent && BlockAnimations.afterChange(world, x, y, z)) {
             // The game had started its count of the section's changes again, and setting it past
             // the old one dropped the angle just set: set it again.
-            KineticAnimation.refresh(world, x, y, z, front, node, level, stroke);
+            KineticAnimation.refresh(world, x, y, z, front, node, pose);
             BlockAnimations.afterChange(world, x, y, z);
         }
         if (sent) {
@@ -492,6 +637,9 @@ public final class KineticNetworks {
             }
             if (striker != null) {
                 striker.sentAt = System.nanoTime();
+            }
+            if (dipper != null) {
+                dipper.sentAt = System.nanoTime();
             }
         }
     }
@@ -619,7 +767,7 @@ public final class KineticNetworks {
     /** Whether a block of this shape, its front toward {@code front}, connects through {@code face}. */
     static boolean connectsThrough(KineticShape shape, Direction front, Direction face) {
         return switch (shape) {
-            case FACE -> face == front;
+            case FACE, FACE_COG -> face == front;
             case BACK, BACK_COG -> face == front.opposite();
             case GEARBOX -> face.axis() != front.axis();
             case NONE -> false;
@@ -775,6 +923,9 @@ public final class KineticNetworks {
             }
             if (part.block().stroke() > 0) {
                 strikers.computeIfAbsent(pos, p -> new Striker(part.block().stroke()));
+            }
+            if (part.block().dip() > 0) {
+                dippers.computeIfAbsent(pos, p -> new Dipper(part.block().dip()));
             }
             boolean changed = fresh.remove(pos)
                 || old == null

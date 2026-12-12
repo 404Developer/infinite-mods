@@ -2697,6 +2697,288 @@ def drops_picture() -> np.ndarray:
     return particle_frames(img)
 
 
+# --- 0.4: the mixer, the basin it mixes in, and the burner under that ---------------------------
+
+MIXER_SEEDS = 1500
+# How far its head comes down: a block, into the basin two blocks under it.
+MIXER_REACH = 32
+# Its head's moves, as KineticAnimation has them: the turns its head is held up, and then down, in
+# its animation's first two stretches; how many frames apart its moves are; and how many turns each
+# takes, the Dip in its item.
+DIP_HOLD_TURNS = 8
+DIP_SPAN = 121
+MIXER_DIP = 1.0
+# How fast its whisk turns against its shaft: held up, on its way, and down at work.
+WHISK_RATIOS = (0.5, 1.0, 2.0)
+# Where its whisk's top hangs from, at rest, and where the tube it hangs from ends.
+WHISK_TOP = -8
+TUBE_FOOT = -7
+# How high a basin's floor is, where what it holds lies (Basin.FLOOR), and its brass rim.
+BASIN_FLOOR = 6
+BASIN_RIM = (24, 27)
+# The ways a basin's spout points, as the basin code names them, and which way each is in the model.
+SPOUTS = {"North": (0, -1), "East": (1, 0), "South": (0, 1), "West": (-1, 0)}
+
+
+def whisk_parts() -> list[Node]:
+    """The mixer's whisk, built down from its top at y=0: a brass collar on a steel post, four brass
+    loops round it, and a brass foot."""
+    collar, foot, post = sh.disc(8), sh.disc(6), np.ones((4, 4), dtype=bool)
+    bar, arm = plain(BRASS, tone=3, light=1, dark=1), plain(BRASS, tone=2, light=1, dark=1)
+    blades = []
+    for k in range(4):
+        turn = 90 * k
+        for name, at, size, paint in (
+            ("Loop_Top", (5.5, -4, 0), (5, 2, 2), arm),
+            ("Loop_Side", (7, -9.5, 0), (2, 9, 2), bar),
+            ("Loop_Foot", (5.5, -15, 0), (5, 2, 2), arm),
+        ):
+            blades.append(Box(f"{name}_{k}", pos=sh.turned(at, turn), rot=quat("y", turn), size=size, paint=paint))
+    return [
+        *sh.slab("Collar", collar, -3, 0, {"top": brass_face(Outline(collar, Frame((0, WHISK_TOP, 0)))), "bottom": UNDERSIDE, "*": brass_wall(Frame((0, WHISK_TOP, 0)), -3, 0, tone=2)}),
+        *sh.slab("Post", post, -14, -3, {"*": shaft_wall(Frame((0, WHISK_TOP, 0)), half=2)}, top=False, bottom=False),
+        *blades,
+        *sh.slab("Foot", foot, -16, -14, {"bottom": brass_face(Outline(foot, Frame((0, WHISK_TOP, 0)))), "*": brass_wall(Frame((0, WHISK_TOP, 0)), -16, -14, tone=1)}),
+    ]
+
+
+def mixer_model() -> Model:
+    """The mixer: a cobalt drum, hung from the shaft over it by a brass crown, with a brass gear
+    round its middle for a cogwheel beside it to drive, and brass plates bolted round its foot.
+    Under it, from a steel tube, hangs its whisk on a rod, which goes down into the basin under it
+    as it mixes."""
+    blue = COBALT
+    base, drum, crown = sh.disc(26), sh.disc(24), sh.disc(26)
+    gear, tube, end = sh.disc(COG_RIM), sh.rounded(6, 6, (1,)), sh.disc(8)
+    rim_face = brass_face(Outline(gear, ROTOR))
+    neck = graphite_wall(MODEL, 10, 22)
+    bolted = plate()
+    end_frame = Frame((0, TUBE_FOOT, 0))
+    stub = {"top": bar_end(ROTOR), "*": shaft_wall(ROTOR)}
+    rod = np.ones((4, 4), dtype=bool)
+    head = Node("Head", children=[
+        *sh.slab("Rod", rod, WHISK_TOP, 26, {"*": shaft_wall(MODEL, half=2)}, top=False, bottom=False),
+        Node("Whisk", pos=(0, WHISK_TOP, 0), children=whisk_parts()),
+    ])
+    return Model(
+        [
+            *sh.slab("Base", base, 0, 2, {"top": plinth_top(Outline(base, hole=hole_of(26, tube))), "bottom": plinth_top(Outline(base, hole=hole_of(26, tube))), "*": steel_wall(MODEL, 0, 2)}),
+            *sh.slab("Drum_Low", drum, 2, 11, {"top": enamel_top(blue, Outline(drum), shade=lambda a, b: np.hypot(a, b) < 11), "*": enamel_wall(blue, MODEL, 2, 11, shaded_top=False)}, bottom=False),
+            *[Box(f"Plate_{i}", pos=(sx * 12.5, 6.5, sz * 12.5), size=(1 if sx else 10, 5, 1 if sz else 10), paint=bolted) for i, (sx, sz) in enumerate(((0, 1), (0, -1), (1, 0), (-1, 0)))],
+            # Seen only through the gaps above and below the gear: what its turning parts hang on.
+            Box("Neck", pos=(0, 16, 0), size=(18, 10, 18), paint=neck, faces=SIDES),
+            Box("Neck_X", pos=(0, 16, 0), size=(22, 10, 8), paint=neck, faces=SIDES),
+            Box("Neck_Z", pos=(0, 16, 0), size=(8, 10, 22), paint=neck, faces=SIDES),
+            *sh.slab("Drum_High", drum, 21, 28, {"top": enamel_top(blue, Outline(drum, hole=hole_of(24, sh.disc(12)))), "bottom": plain(COBALT, tone=0, light=0, dark=0), "*": enamel_wall(blue, MODEL, 21, 28)}),
+            *sh.slab("Crown", around(26, sh.disc(12)), 28, 30, {"top": brass_face(Outline(crown, hole=hole_of(26, sh.disc(12))), lit=True), "bottom": UNDERSIDE, "*": brass_wall(MODEL, 28, 30, tone=2)}),
+            *sh.slab("Tube", tube, TUBE_FOOT + 1, 0, {"*": steel_wall(MODEL, TUBE_FOOT + 1, 0)}, top=False, bottom=False),
+            *sh.slab("Tube_End", end, TUBE_FOOT, TUBE_FOOT + 1, {"top": brass_face(Outline(end, end_frame, hole=hole_of(8, tube)), lit=True), "bottom": brass_face(Outline(end, end_frame, hole=hole_of(8, rod)), lit=True), "*": brass_wall(MODEL, TUBE_FOOT, TUBE_FOOT + 1, tone=2)}),
+            rotor(
+                *sh.slab("Rim", gear, -4, 4, {"top": rim_face, "bottom": rim_face, "*": brass_wall(ROTOR, -4, 4, tone=1)}),
+                *sh.teeth("Tooth", COG_TEETH, COG_TOOTH, TEETH),
+                *sh.slab("Stub", SHAFT, 12, 16, stub, bottom=False),
+            ),
+            head,
+        ]
+    )
+
+
+@spatial
+def tub_wall(face, w, h, where, seed, outer, inner, y0, y1):
+    """A basin's wall: cobalt enamel outside; inside, dark steel, stained toward its floor."""
+    img = outer(face, w, h, where)
+    a, hh, b = MODEL.local(where)
+    inside = np.hypot(a, b) < 12.5
+    if inside.any():
+        img[inside] = inner(face, w, h, where)[inside]
+    return img
+
+
+def basin_model(spout: str | None = None, posts: bool = False) -> Model:
+    """The basin: a round tub of cobalt enamel on a steel foot, with a brass rim and brass plates
+    bolted round it, a steel floor inside for what it holds. With `spout`, a brass trough leads out
+    of its rim that way, to pour what it makes onto a belt or depot a block lower beside it. With
+    `posts`, four steel columns in brass collars stand on its rim, up to the mixer over it."""
+    blue = COBALT
+    base, wall, floor, rim = sh.disc(30), around(28, sh.disc(22)), sh.disc(22), around(30, sh.disc(22))
+    lo, hi = BASIN_RIM
+    walls = tub_wall(enamel_wall(blue, MODEL, 2, lo, shaded_top=False), steel_wall(MODEL, 2, lo), 2, lo)
+    bolted = plate()
+    parts = [
+        *sh.slab("Base", base, 0, 2, {"top": plinth_top(Outline(base)), "bottom": plinth_top(Outline(base)), "*": steel_wall(MODEL, 0, 2)}),
+        *sh.slab("Wall", wall, 2, lo, {"*": walls}, top=False, bottom=False),
+        *sh.slab("Floor", floor, 2, BASIN_FLOOR, {"top": plinth_top(Outline(floor)), "*": steel_wall(MODEL, 2, BASIN_FLOOR)}, bottom=False, sides=False),
+        *sh.slab("Rim", rim, lo, hi, {"top": brass_face(Outline(rim, hole=hole_of(30, sh.disc(22))), lit=True), "bottom": UNDERSIDE, "*": brass_wall(MODEL, lo, hi, tone=2)}),
+        *[Box(f"Plate_{i}", pos=(sx * 14.5, 9, sz * 14.5), size=(1 if sx else 10, 8, 1 if sz else 10), paint=bolted) for i, (sx, sz) in enumerate(((0, 1), (0, -1), (1, 0), (-1, 0)))],
+    ]
+    if spout is not None:
+        dx, dz = SPOUTS[spout]
+        turn = math.degrees(math.atan2(-dz, dx))
+        trough = plain(BRASS, tone=3, light=1, dark=1)
+        side = plain(BRASS, tone=2, light=1, dark=1)
+        # From the rim's edge, past the block's, over the block it pours into.
+        for name, at, size, paint in (
+            ("Spout_Floor", (18, lo - 1.5, 0), (6, 1, 6), trough),
+            ("Spout_Left", (18, lo - 0.5, -3.5), (6, 3, 1), side),
+            ("Spout_Right", (18, lo - 0.5, 3.5), (6, 3, 1), side),
+        ):
+            parts.append(Box(name, pos=sh.turned(at, turn), rot=quat("y", turn), size=size, paint=paint))
+    if posts:
+        # On the rim between its plates, clear of the whisk as it turns in the basin.
+        column, collar = sh.rounded(6, 6, (1,)), sh.rounded(8, 8, (1,))
+        under = 2 * 32  # the bottom of the mixer over it
+        for i, (sx, sz) in enumerate(CORNERS):
+            at = (sx * 10, sz * 10)
+            lie = Frame((at[0], 0, at[1]))
+            ring = Outline(collar, lie, hole=hole_of(8, column))
+            for tag, y0, y1 in (("Low", hi, hi + 6), ("High", under - 6, under)):
+                parts += sh.slab(f"Collar_{tag}_{i}", collar, y0, y1, {"top": brass_face(ring, lit=True), "bottom": brass_face(ring, lit=True), "*": brass_wall(lie, y0, y1, tone=2)}, centre=at)
+            parts += sh.slab(f"Column_{i}", column, hi + 6, under - 6, {"*": shaft_wall(lie, half=3)}, centre=at, top=False, bottom=False)
+    return Model(parts)
+
+
+# The glow of a burner's coals: none, as it burns low, as it burns, and as it burns fiercely.
+EMBERS = {
+    None: (GRAPHITE, STEEL, 0.0),
+    "Fading": (GRAPHITE, AMBER, 0.25),
+    "Lit": (AMBER, AMBER, 0.6),
+    "Hot": (TEAL, PEARL, 0.6),
+}
+
+
+@spatial
+def coals_top(face, w, h, where, seed, outline, glow):
+    """A bed of coals seen from above: chunks a tone apart with dark cracks between, glowing as
+    hot as the burner burns."""
+    body, light, share = EMBERS[glow]
+    e, _, a, _, b = outline.at(where)
+    t = 1 + px.tiles(a, b, seed, tw=2, th=2, p=0.5, up=0.5)
+    cracks = px.hash2(np.floor(a + 1e-6).astype(int), np.floor(b + 1e-6).astype(int), seed) < 0.18
+    img = px.image(GRAPHITE, np.where(cracks, 0, t))
+    hot = px.hash2(np.floor(a / 2 + 1e-6).astype(int), np.floor(b / 2 + 1e-6).astype(int), seed + 7) < share
+    if share:
+        tone = np.where(px.hash2(np.floor(a + 1e-6).astype(int), np.floor(b + 1e-6).astype(int), seed + 3) < 0.5, 3, 4)
+        img[hot & ~cracks, :3] = body.map(tone)[hot & ~cracks]
+        img[hot & cracks, :3] = light.map(np.full(tone.shape, 2))[hot & cracks]
+    img[e == 0, :3] = GRAPHITE(1)
+    return img
+
+
+def burner_model(glow: str | None = None) -> Model:
+    """The burner: a cage of steel bars between brass bands, on a steel foot, round a bed of coals,
+    which glow as it burns. Its top band is the seat a basin stands on. Its node Fire is where its
+    flames burn."""
+    base, low, seat, bed = sh.disc(30), around(28, sh.disc(22)), around(30, sh.disc(22)), sh.disc(22)
+    bar = plain(STEEL, tone=2, light=1, dark=1)
+    bars = [
+        Box(f"Bar_{k}", pos=sh.turned((12.5, 15.5, 0), 22.5 + 45 * k), rot=quat("y", 22.5 + 45 * k), size=(2, 21, 2), paint=bar)
+        for k in range(8)
+    ]
+    return Model(
+        [
+            *sh.slab("Base", base, 0, 2, {"top": plinth_top(Outline(base)), "bottom": plinth_top(Outline(base)), "*": steel_wall(MODEL, 0, 2)}),
+            *sh.slab("Band", low, 2, 5, {"top": brass_face(Outline(low, hole=hole_of(28, sh.disc(22))), lit=True), "*": brass_wall(MODEL, 2, 5, tone=2)}, bottom=False),
+            *sh.slab("Coals", bed, 2, 6, {"top": coals_top(Outline(bed), glow), "*": graphite_wall(MODEL, 2, 6)}, bottom=False),
+            *bars,
+            *sh.slab("Seat", seat, 26, 30, {"top": brass_face(Outline(seat, hole=hole_of(30, sh.disc(22))), lit=True), "bottom": UNDERSIDE, "*": brass_wall(MODEL, 26, 30, tone=2)}),
+            Node("Fire", pos=(0, 6, 0)),
+        ]
+    )
+
+
+# The bits a mixer throws up out of its basin as it mixes, half a frame across, each of their pixels
+# four of the picture's: grey, for the particles to tint the colour of what it's mixing.
+MIX_BITS = (
+    (".##.", "####", "+##+", ".++."),
+    ("###.", "##+.", "#+-.", ".-.."),
+    (".#..", "###+", "+#+-", ".+-."),
+    ("##+.", "+#++", ".+-.", "...."),
+)
+
+
+def mix_bits_picture() -> np.ndarray:
+    shade = {"#": 1.0, "+": 0.8, "-": 0.62}
+    img = np.zeros((16, 16, 4))
+    for k, bit in enumerate(MIX_BITS):
+        for j, row in enumerate(bit):
+            for i, mark in enumerate(row):
+                if mark in shade:
+                    img[8 * (k // 2) + 2 + j, 8 * (k % 2) + 2 + i] = (shade[mark],) * 3 + (1.0,)
+    return particle_frames(img)
+
+
+def build_mixer() -> None:
+    """The mixer, its animations, and the basin and burner under it."""
+    ramps = px.KINETIC
+    made, _made[0] = _made[0], MIXER_SEEDS
+    mixer = mixer_model()
+    down = {"Head": (0, -MIXER_REACH, 0)}
+    poses = [down, *spin_poses({anim.ROTOR: ("y", 1), "Whisk": ("y", 2)})]
+    block(KINETIC, "Kinetic", "Mixer", "Kinetic_Mixer", mixer, [((-13, 0, -13), (13, 30, 13)), ((-4, 30, -4), (4, 32, 4))], ramps, poses=poses)
+    mixer_anim = "Blocks/Infinite/Kinetic/Mixer_Spin.blockyanim"
+    for reverse in (False, True):
+        spin = anim.dipping("Head", "Whisk", "y", (0, -MIXER_REACH, 0), MIXER_DIP, DIP_HOLD_TURNS, DIP_SPAN, WHISK_RATIOS, reverse=reverse)
+        write_small_json(KINETIC / "Common" / mixer_anim.replace(".blockyanim", "_Reverse.blockyanim" if reverse else ".blockyanim"), spin)
+
+    def mixer_item(b):
+        b["ParticleColor"] = "#123d8f"
+        b["CustomModelAnimation"] = mixer_anim
+        b["State"] = {"Definitions": spin_states(mixer_anim)}
+        kinetic = b["BlockEntity"]["Components"]["InfiniteKinetic"]
+        kinetic.update(Teeth=COG_TEETH, Dip=MIXER_DIP, Sound="SFX_Kinetic_Mixer", SoundBySpeed="Fixed", SoundEvery=MACHINE_SOUND_EVERY, SoundWhen="Working")
+
+    edit_item(KINETIC, "Kinetic_Mixer", mixer_item)
+
+    _made[0] = MIXER_SEEDS + 60
+    tub = [((-15, 0, -15), (15, BASIN_RIM[1], 15))]
+    block(KINETIC, "Kinetic", "Basin", "Kinetic_Basin", basin_model(), tub, ramps)
+    spouts = {}
+    for posts in (False, True):
+        for way in (None, *SPOUTS):
+            state = "_".join(([] if not posts else ["Posts"]) + ([] if way is None else ["Spout", way]))
+            if not state:
+                continue
+            _made[0] = MIXER_SEEDS + 60
+            block(KINETIC, "Kinetic", f"Basin_{state}", None, basin_model(way, posts), None, ramps)
+            spouts[state] = {
+                "CustomModel": f"Blocks/Infinite/Kinetic/Basin_{state}.blockymodel",
+                "CustomModelTexture": [{"Texture": f"Blocks/Infinite/Kinetic/Basin_{state}.png", "Weight": 1}],
+            }
+
+    def basin_item(b):
+        b["ParticleColor"] = "#123d8f"
+        b["State"] = {"Definitions": spouts}
+
+    edit_item(KINETIC, "Kinetic_Basin", basin_item)
+
+    burning = {
+        # The game's own fire, and its light: as a furnace burns, low, and fiercely, in blue.
+        "Fading": ("#742", "Fire_Furnace_On", 0.3),
+        "Lit": ("#b72", "Fire_Furnace_On", 0.55),
+        "Hot": ("#59c", "Fire_Blue", 0.55),
+    }
+    _made[0] = MIXER_SEEDS + 120
+    block(KINETIC, "Kinetic", "Burner", "Kinetic_Burner", burner_model(), [((-15, 0, -15), (15, 30, 15))], ramps + (TEAL, AMBER, PEARL))
+    states = {}
+    for state, (light, fire, scale) in burning.items():
+        _made[0] = MIXER_SEEDS + 120
+        block(KINETIC, "Kinetic", f"Burner_{state}", None, burner_model(state), None, ramps + (TEAL, AMBER, PEARL))
+        states[state] = {
+            "CustomModel": f"Blocks/Infinite/Kinetic/Burner_{state}.blockymodel",
+            "CustomModelTexture": [{"Texture": f"Blocks/Infinite/Kinetic/Burner_{state}.png", "Weight": 1}],
+            "Light": {"Color": light},
+            "Particles": [{"SystemId": fire, "TargetNodeName": "Fire", "Scale": scale}],
+        }
+
+    def burner_item(b):
+        b["ParticleColor"] = "#3a3d42"
+        b["State"] = {"Definitions": states}
+
+    edit_item(KINETIC, "Kinetic_Burner", burner_item)
+    save_png(mix_bits_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Mixing.png")
+    _made[0] = made
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -2827,6 +3109,7 @@ def build_kinetic():
     build_plates()
     build_belt()
     build_fan()
+    build_mixer()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

@@ -133,9 +133,50 @@ def washing() -> dict[str, dict]:
     return out
 
 
+# --- Kinetic: the mixer --------------------------------------------------------------------------
+
+MIXER = "Kinetic_Mixer"
+# A bucket of water: what it's called in a recipe, and what's left of it.
+WATER = "*Container_Bucket_State_Filled_Water"
+BUCKET = "Container_Bucket"
+
+
+def mix(ingredients: list[tuple[str, int]], made: list[tuple[str, int]], heat: str | None = None) -> dict:
+    """What a mixer makes of things in its basin, as hot as the basin has to be (docs/standard.md).
+    It doesn't say how long it takes, so it takes as long as most."""
+    out = [{"ItemId": what, "Quantity": many} for what, many in made]
+    bench = {"Type": "Processing", "Id": MIXER}
+    if heat is not None:
+        bench["Categories"] = [heat]
+    return {
+        "Input": [{"ItemId": item, "Quantity": count} for item, count in ingredients],
+        "PrimaryOutput": out[0],
+        "Output": out,
+        "BenchRequirement": [bench],
+    }
+
+
+def mixing() -> dict[str, dict]:
+    return {
+        # Two metals, heated, make twice as much of an alloy.
+        "Mixing/Kinetic_Mixing_Bar_Bronze": mix([("Ingredient_Bar_Copper", 1), ("Ingredient_Bar_Iron", 1)], [("Ingredient_Bar_Bronze", 2)], "Heated"),
+        # A bucket of water wets four dirt, and is left empty.
+        "Mixing/Kinetic_Mixing_Mud": mix([("Soil_Dirt", 4), (WATER, 1)], [("Soil_Mud", 4), (BUCKET, 1)]),
+    }
+
+
 def crafting() -> dict[str, dict]:
     """Other ways to make things at the Workbench, besides the ones in their own files."""
     out = {}
+    # Bronze, which the game has no recipe for, and so many machines take: a mixer makes twice as
+    # much of it.
+    bronze = {"ItemId": "Ingredient_Bar_Bronze", "Quantity": 1}
+    out["Crafting/Kinetic_Crafting_Bar_Bronze"] = {
+        "Input": [{"ItemId": "Ingredient_Bar_Copper", "Quantity": 1}, {"ItemId": "Ingredient_Bar_Iron", "Quantity": 1}],
+        "PrimaryOutput": bronze,
+        "Output": [bronze],
+        "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+    }
     for name, (count, of) in WITH_PLATES.items():
         made = {"ItemId": f"Kinetic_{name}", "Quantity": count}
         out[f"Crafting/Kinetic_Crafting_{name}_Plates"] = {
@@ -215,5 +256,5 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
-    write(KINETIC, milling() | pressing() | washing() | crafting())
+    write(KINETIC, milling() | pressing() | washing() | mixing() | crafting())
     write(CIRCUITRY, pulverizing() | smelting())

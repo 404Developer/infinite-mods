@@ -37,12 +37,20 @@ items.Kinetic_Belt.name = Belt
 items.Kinetic_Belt.description = Joins two shafts that lie the same way: use it on one, then on the other. The other can be level with the first, straight above it, or up a slope that climbs one block for every block along. It turns both shafts together, and a level or sloping belt carries along what's put on it.
 items.Kinetic_Fan.name = Kinetic Fan
 items.Kinetic_Fan.description = Blows air out of its front, or draws it in when turned the other way, further the faster it turns. Put water, lava, fire, a lit campfire or a brazier in its air, or water or lava in a hole just under it: what the air reaches after that, dropped or on belts and depots, is washed by water, cooked by fire, or smelted by lava, which burns away what won't smelt. Connect a shaft to its back.
+items.Kinetic_Mixer.name = Mixer
+items.Kinetic_Mixer.description = Mixes what's in the basin two blocks under it: alloys, mud, the cook's and the alchemist's recipes. It lowers its whisk into the basin, so leave the block between them clear. It needs 30 RPM. Place it on a basin and it stands over it. Connect a shaft to its top, or a cogwheel beside it.
+items.Kinetic_Basin.name = Basin
+items.Kinetic_Basin.description = Holds what a mixer over it mixes, a stack of each kind of thing, and what it makes. Use it with something in your hand to put that in, and with an empty hand to take everything out. What it makes pours out onto a belt or depot a block lower beside it.
+items.Kinetic_Burner.name = Burner
+items.Kinetic_Burner.description = Heats the basin on top of it while it burns, for recipes that need heat. Use it with fuel in your hand to feed it one at a time. Fire essence makes it burn fiercely for a while, for recipes that need more.
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn
 interactionHints.millstone = Press [{key}] to put in or take out
 interactionHints.depot = Press [{key}] to put down or take
 interactionHints.belt = Press [{key}] to put on or take off
+interactionHints.basin = Press [{key}] to put in or take out
+interactionHints.burner = Press [{key}] to feed it fuel
 
 belt.first = Now use it on the shaft the belt should run to. Crouch and use it to choose again.
 belt.forgotten = Choose the shaft the belt should start from.

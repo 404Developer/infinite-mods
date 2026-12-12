@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Mixing_Bits"
+    }
+  ],
+  "LifeSpan": 1,
+  "CullDistance": 40,
+  "BoundingRadius": 2
+}

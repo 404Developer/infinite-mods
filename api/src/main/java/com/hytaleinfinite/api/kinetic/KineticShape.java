@@ -32,6 +32,12 @@ public enum KineticShape {
      */
     BACK_COG,
     /**
+     * A small gear whose axle comes out only at its front: a machine that hangs under what drives
+     * it, as a mixer does, turned by a shaft at its front or a cog at its side. Its gear meshes as
+     * a {@link #COG}'s does.
+     */
+    FACE_COG,
+    /**
      * Connects on the four sides round its axis, not at its ends, and turns rotation round corners:
      * looking at each side from outside, neighbouring sides turn opposite ways and opposite sides
      * the same way, so a shaft straight through comes out reversed.
@@ -46,7 +52,7 @@ public enum KineticShape {
     /** Whether the block connects at its front (true) or back (false) end. */
     public boolean connectsAt(boolean front) {
         return switch (this) {
-            case FACE -> front;
+            case FACE, FACE_COG -> front;
             case BACK, BACK_COG -> !front;
             case GEARBOX, NONE -> false;
             default -> true;
@@ -60,6 +66,6 @@ public enum KineticShape {
 
     /** Whether the block has a gear of the small size, which meshes with others of that size beside it. */
     public boolean isSmallGear() {
-        return this == COG || this == BACK_COG;
+        return this == COG || this == BACK_COG || this == FACE_COG;
     }
 }

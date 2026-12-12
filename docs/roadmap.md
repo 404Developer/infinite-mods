@@ -7,6 +7,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - [x] **Belts:** carry things along from one machine to the next, and turn one shaft from another.
 - [x] **Fan:** blows things along, and washes, smokes or smelts what's in its wind.
+- [x] **Mixer:** mixes alloys, mud and the game's cooking and alchemy in a basin, heated by a burner.
+- [ ] **Windmill:** a bearing that turns a build of sails.
 
 ## Infinite API
 
@@ -62,7 +64,7 @@ Mechanical power.
 - [x] Millstone
 - [ ] Crushing wheels
 - [x] Press
-- [ ] Mixer and basin, burner
+- [x] Mixer and basin, burner
 - [x] Fan processing: washing, smoking, blasting
 - [ ] Saw, drill, harvester, plough
 - [ ] Deployer (uses items like a player) and a mechanical crafting grid

@@ -1,0 +1,231 @@
+package com.hytaleinfinite.kinetic.mixing;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.protocol.ItemResourceType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.api.world.BlockConfigSync;
+import java.util.List;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/**
+ * "KineticBurner": a firebox that heats the basin over it while it burns; see {@link Burners}.
+ * Players feed it, one thing at a time: fuel, which burns as long as its fuel quality says, or
+ * something that makes it burn fiercely for a while, and then on as it was.
+ */
+public final class Burner implements Component<ChunkStore>, BlockConfigSync.Configurable<Burner> {
+    public static final String ID = "KineticBurner";
+
+    /** How hot it burns. */
+    public enum Heat {
+        /** Out, with nothing to burn. */
+        COLD(MachineRecipes.Heat.NONE),
+        /** Burning, nearly out: still hot enough to heat what's over it. */
+        FADING(MachineRecipes.Heat.HEATED),
+        /** Burning. */
+        LIT(MachineRecipes.Heat.HEATED),
+        /** Burning fiercely. */
+        HOT(MachineRecipes.Heat.SUPERHEATED);
+
+        private final MachineRecipes.Heat heat;
+
+        Heat(MachineRecipes.Heat heat) {
+            this.heat = heat;
+        }
+
+        /** How hot that's for a recipe. */
+        @Nonnull
+        public MachineRecipes.Heat forRecipes() {
+            return heat;
+        }
+    }
+
+    /** What it's burning. */
+    enum Fuel {
+        NONE,
+        REGULAR,
+        FIERCE
+    }
+
+    public static final BuilderCodec<Burner> CODEC = BuilderCodec.builder(Burner.class, Burner::new)
+        .documentation("Heats the basin over it while it burns.")
+        .append(new KeyedCodec<>("SecondsPerQuality", Codec.FLOAT), (b, v) -> b.secondsPerQuality = v, b -> b.secondsPerQuality)
+        .documentation("How long fuel burns for each point of its fuel quality, in seconds.")
+        .add()
+        .append(new KeyedCodec<>("Most", Codec.FLOAT), (b, v) -> b.most = v, b -> b.most)
+        .documentation("The most it burns for, without more being put in, in seconds.")
+        .add()
+        .append(new KeyedCodec<>("TopUpBelow", Codec.FLOAT), (b, v) -> b.topUpBelow = v, b -> b.topUpBelow)
+        .documentation("How little has to be left of what makes it burn fiercely, in seconds, for more of it to go in.")
+        .add()
+        .append(new KeyedCodec<>("Fierce", Codec.STRING_ARRAY), (b, v) -> b.fierce = List.of(v), b -> b.fierce.toArray(String[]::new))
+        .documentation("Item ids of what makes it burn fiercely.")
+        .add()
+        .append(new KeyedCodec<>("FierceSeconds", Codec.FLOAT), (b, v) -> b.fierceSeconds = v, b -> b.fierceSeconds)
+        .documentation("How long one of those makes it burn fiercely, in seconds.")
+        .add()
+        .append(new KeyedCodec<>("AfterFierce", Codec.FLOAT), (b, v) -> b.afterFierce = v, b -> b.afterFierce)
+        .documentation("How long it burns on as it usually does after that, in seconds.")
+        .add()
+        .append(new KeyedCodec<>("FadingBelow", Codec.FLOAT), (b, v) -> b.fadingBelow = v, b -> b.fadingBelow)
+        .documentation("How little has to be left of its fuel, in seconds, for it to burn low.")
+        .add()
+        .append(new KeyedCodec<>("Burning", Codec.STRING), (b, v) -> b.fuel = parse(v), b -> b.fuel.name())
+        .documentation("What it's burning: NONE, REGULAR or FIERCE.")
+        .add()
+        .append(new KeyedCodec<>("Left", Codec.FLOAT), (b, v) -> b.left = v, b -> b.left)
+        .documentation("How long it burns on, in seconds.")
+        .add()
+        .build();
+
+    private float secondsPerQuality = 10;
+    private float most = 500;
+    private float topUpBelow = 25;
+    private List<String> fierce = List.of("Ingredient_Fire_Essence");
+    private float fierceSeconds = 160;
+    private float afterFierce = 250;
+    private float fadingBelow = 6.25f;
+    private Fuel fuel = Fuel.NONE;
+    private float left;
+
+    public Burner() {}
+
+    private Burner(Burner other) {
+        copySettingsFrom(other);
+        fuel = other.fuel;
+        left = other.left;
+    }
+
+    @Override
+    public void copySettingsFrom(@Nonnull Burner template) {
+        secondsPerQuality = template.secondsPerQuality;
+        most = template.most;
+        topUpBelow = template.topUpBelow;
+        fierce = template.fierce;
+        fierceSeconds = template.fierceSeconds;
+        afterFierce = template.afterFierce;
+        fadingBelow = template.fadingBelow;
+    }
+
+    private static Fuel parse(String name) {
+        try {
+            return Fuel.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return Fuel.NONE;
+        }
+    }
+
+    /** How hot it burns. */
+    @Nonnull
+    public Heat heat() {
+        return switch (fuel) {
+            case NONE -> Heat.COLD;
+            case REGULAR -> left <= fadingBelow ? Heat.FADING : Heat.LIT;
+            case FIERCE -> Heat.HOT;
+        };
+    }
+
+    /** How long it burns on, in seconds, before it changes: goes out, or back to burning as usual. */
+    public float left() {
+        return left;
+    }
+
+    Fuel fuel() {
+        return fuel;
+    }
+
+    float afterFierce() {
+        return afterFierce;
+    }
+
+    /** Burns for {@code seconds}. */
+    public void burn(float seconds) {
+        if (fuel == Fuel.NONE) {
+            return;
+        }
+        left -= seconds;
+        if (left > 0) {
+            return;
+        }
+        if (fuel == Fuel.FIERCE) {
+            fuel = Fuel.REGULAR;
+            left = Math.max(0, afterFierce + left);
+        }
+        if (left <= 0) {
+            fuel = Fuel.NONE;
+            left = 0;
+        }
+    }
+
+    /**
+     * Puts one of a thing in, to burn, if it burns and there's room for it; or, if it's asked to
+     * simulate, just says whether it would. Fuel tops it up, as far as {@code Most}; what burns
+     * fiercely goes in only when little is left of the last; and fuel doesn't go in while it burns
+     * fiercely.
+     */
+    public boolean feed(@Nullable ItemStack stack, boolean simulate) {
+        if (ItemStack.isEmpty(stack)) {
+            return false;
+        }
+        Fuel kind;
+        float seconds;
+        if (fierce.contains(stack.getItemId())) {
+            kind = Fuel.FIERCE;
+            seconds = fierceSeconds;
+        } else {
+            double quality = quality(stack);
+            if (quality <= 0) {
+                return false;
+            }
+            kind = Fuel.REGULAR;
+            seconds = (float) (quality * secondsPerQuality);
+        }
+        if (kind.ordinal() < fuel.ordinal()) {
+            return false;
+        }
+        if (kind == fuel) {
+            if (left <= topUpBelow) {
+                seconds = Math.min(most, seconds + left);
+            } else if (kind == Fuel.REGULAR && left < most) {
+                seconds = Math.min(most, seconds + left);
+            } else {
+                return false;
+            }
+        }
+        if (!simulate) {
+            fuel = kind;
+            left = seconds;
+        }
+        return true;
+    }
+
+    /** Whether a thing could go in, to burn, ever: whether it's fuel, or burns fiercely. */
+    public boolean burns(@Nullable ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && (fierce.contains(stack.getItemId()) || quality(stack) > 0);
+    }
+
+    /** A thing's fuel quality, if it's fuel; 0 if it isn't. */
+    static double quality(@Nonnull ItemStack stack) {
+        Item item = stack.getItem();
+        ItemResourceType[] types = item == null ? null : item.getResourceTypes();
+        if (types != null) {
+            for (ItemResourceType type : types) {
+                if (MachineRecipes.FUEL.equals(type.id)) {
+                    return Math.max(0, item.getFuelQuality());
+                }
+            }
+        }
+        return 0;
+    }
+
+    @Override
+    public Component<ChunkStore> clone() {
+        return new Burner(this);
+    }
+}

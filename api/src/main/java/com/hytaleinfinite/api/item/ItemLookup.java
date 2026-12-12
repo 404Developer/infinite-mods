@@ -43,8 +43,9 @@ public final class ItemLookup {
 
     /**
      * Blocks with this component take and give items, if it implements {@link ItemPorts}, hold
-     * them out to be worked on, if it implements {@link Worktop}, and have them lying out in the
-     * open, if it implements {@link OpenItems}.
+     * them out to be worked on, if it implements {@link Worktop}, are worked on from above some
+     * other way, if it implements {@link Workplace}, and have them lying out in the open, if it
+     * implements {@link OpenItems}.
      */
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         COMPONENTS.add(type);
@@ -170,6 +171,19 @@ public final class ItemLookup {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a machine that works from above works on this block: whether it's a
+     * {@link Workplace}, such as a worktop. Call on the world's thread.
+     */
+    public static boolean isWorkplace(@Nonnull World world, int x, int y, int z) {
+        for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
+            if (BlockModule.getComponent(type, world, x, y, z) instanceof Workplace) {
+                return true;
+            }
+        }
+        return worktop(world, x, y, z) != null;
     }
 
     /**

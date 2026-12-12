@@ -32,6 +32,14 @@ import com.hytaleinfinite.kinetic.machine.MillstoneInteraction;
 import com.hytaleinfinite.kinetic.machine.Millstones;
 import com.hytaleinfinite.kinetic.machine.Press;
 import com.hytaleinfinite.kinetic.machine.Presses;
+import com.hytaleinfinite.kinetic.mixing.Basin;
+import com.hytaleinfinite.kinetic.mixing.BasinInteraction;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.Burner;
+import com.hytaleinfinite.kinetic.mixing.BurnerInteraction;
+import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.Mixer;
+import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.power.CrankInteraction;
 import com.hytaleinfinite.kinetic.power.Dynamo;
 import com.hytaleinfinite.kinetic.power.DynamoTicker;
@@ -47,8 +55,9 @@ import javax.annotation.Nonnull;
  * data on the Infinite API's rotation networks; blocks with behaviour of their own register here:
  * the dynamo, which turns rotation into the API's energy for any mod's machines; the hand crank and
  * the water wheel, which set their own speed; the motor's speed screen; the millstone and the
- * press, the machines it drives; the depot, where a press finds its work; the chute, which carries
- * items down into machines and chests; and the belt, which carries them along.
+ * press, the machines it drives; the depot, where a press finds its work; the mixer, with the basin
+ * it mixes in and the burner that heats that; the chute, which carries items down into machines and
+ * chests; and the belt, which carries them along.
  */
 public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Dynamo> dynamoType;
@@ -60,6 +69,9 @@ public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Chute> chuteType;
     private ComponentType<ChunkStore, Belt> beltType;
     private ComponentType<ChunkStore, Fan> fanType;
+    private ComponentType<ChunkStore, Mixer> mixerType;
+    private ComponentType<ChunkStore, Basin> basinType;
+    private ComponentType<ChunkStore, Burner> burnerType;
 
     public KineticPlugin(@Nonnull JavaPluginInit init) {
         super(init);
@@ -84,11 +96,17 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerOpen(Belts::open);
         ItemLookup.registerOpen(Depots::open);
         fanType = getChunkStoreRegistry().registerComponent(Fan.class, Fan.ID, Fan.CODEC);
+        mixerType = getChunkStoreRegistry().registerComponent(Mixer.class, Mixer.ID, Mixer.CODEC);
+        basinType = getChunkStoreRegistry().registerComponent(Basin.class, Basin.ID, Basin.CODEC);
+        ItemLookup.registerComponent(basinType);
+        burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(DepotInteraction.ID, DepotInteraction.class, DepotInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BeltInteraction.ID, BeltInteraction.class, BeltInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BeltUseInteraction.ID, BeltUseInteraction.class, BeltUseInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(BasinInteraction.ID, BasinInteraction.class, BasinInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(BurnerInteraction.ID, BurnerInteraction.class, BurnerInteraction.CODEC);
         WrenchInteraction.register(BeltBuilder::wrench);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, MotorSpeedPage.class, MotorSpeedPage.ID, MotorSpeedPage::open);
     }
@@ -155,6 +173,28 @@ public final class KineticPlugin extends JavaPlugin {
         Fans blowing = new Fans(fanType, fans);
         WorldTicks.register(blowing::tick);
         Inspector.register(Fans::inspect);
+
+        // After the belts and depots, which the basins pour out onto.
+        BlockTracker burners = new BlockTracker(burnerType) {};
+        getChunkStoreRegistry().registerSystem(burners);
+        getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(burnerType) {});
+        Burners burning = new Burners(burnerType, burners);
+        WorldTicks.register(burning::tick);
+        Inspector.register(Burners::inspect);
+
+        BlockTracker basins = new BlockTracker(basinType) {};
+        getChunkStoreRegistry().registerSystem(basins);
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(basinType, Basin::contents) {});
+        Basins holdingToMix = new Basins(basinType, basins);
+        WorldTicks.register(holdingToMix::tick);
+        Inspector.register(Basins::inspect);
+
+        BlockTracker mixers = new BlockTracker(mixerType) {};
+        getChunkStoreRegistry().registerSystem(mixers);
+        getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(mixerType) {});
+        Mixers mixing = new Mixers(mixerType, mixers);
+        WorldTicks.register(mixing::tick);
+        Inspector.register(Mixers::inspect);
 
         BlockTracker chutes = new BlockTracker(chuteType) {};
         getChunkStoreRegistry().registerSystem(chutes);

@@ -53,6 +53,13 @@ All three are at 0.3. In them so far:
   past a slab), and what the air reaches after that is washed, cooked or smelted (lava burns away
   what won't smelt): things dropped, or lying on belts and depots. Past them, the air shows it:
   blue with water, dark with smoke, glowing with heat.
+- **Mixer**, **Basin** and **Burner** (Kinetic). A mixer hangs two blocks over a basin, turned by a
+  shaft on its top or a cogwheel beside it, at 30 RPM or more. When the basin holds what one of its
+  recipes takes, it lowers its whisk into it and mixes: copper and iron into bronze, dirt and a
+  bucket of water into mud, and the cook's and the alchemist's recipes. Put things in a basin by
+  hand or by chute; it pours out what's made onto a belt or depot a block lower beside it. Some
+  recipes need heat: a burner under the basin heats it while it burns fuel, fed by hand, and fire
+  essence makes it burn fiercely. Bronze can also be made by hand at the Workbench, a bar at a time.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both

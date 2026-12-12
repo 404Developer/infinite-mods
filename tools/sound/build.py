@@ -294,6 +294,20 @@ def fan(k: int, rng: np.random.Generator) -> np.ndarray:
     return grain(bed, rng, -20 + SPEED_DB[k])
 
 
+def mixer(rng: np.random.Generator) -> np.ndarray:
+    """A mixer at work: its whisk churning what's in the basin, a soft, gritty swish as each of its
+    four blades goes by (it turns twice as fast as its shaft, at 64 RPM), with bits crunching
+    softly in it, over a low rumble. It sounds the same at any speed, as long as it mixes."""
+    n = 3 * RATE
+    passing = 64 * 2 * 4 / 60
+    swish = 1 + 0.35 * np.sin(2 * np.pi * passing * seconds(n) + rng.uniform(0, 2 * np.pi))
+    churn = band(pink(n, rng), 120, 900) * swish * (0.85 + 0.15 * wobble(n, rng, 3))
+    rumble = band(rng.standard_normal(n), 40, 120)
+    bed = low(at_rms(churn, 0) + at_rms(rumble, -6), 1800, order=4)
+    crunch = taps(n, rng, 26, ((380, 0.01, 1.0), (760, 0.006, 0.5), (1400, 0.003, 0.2)), attack=0.003, jitter=0.7)
+    return grain(bed, rng, -20, low(crunch, 2000, order=4), -10)
+
+
 def water_wheel(rng: np.random.Generator) -> np.ndarray:
     """Water turning a wheel: a running stream, a slap of water as each paddle dips with drops
     after it, and a creak of the axle once a turn."""
@@ -694,6 +708,7 @@ def main() -> None:
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
     make("Press", press, 4, "SFX_Attn_Quiet", -3, seed=19, pitch=0.4, max_instance=4)
+    make("Mixer", mixer, GRAIN_VARIANTS, "SFX_Attn_Quiet", -3, seed=21, pitch=0.2, max_instance=6, wobble_db=0.5)
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
     make_round("Furnace", oven, -3, seed=32)

@@ -34,7 +34,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog` or `None` | How the block connects (below). Default `Shaft`. |
+| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog`, `Face_Cog` or `None` | How the block connects (below). Default `Shaft`. |
 | `Speed` | RPM | Makes the block a source that drives its network at this speed. Positive turns it counterclockwise seen from its front. |
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
@@ -43,7 +43,8 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
 | `Links` | list of `"x y z"` | Blocks this one turns together with, as a belt's blocks do, wherever they are: each as a step from this one in its model, in blocks, like `"0 0 1"` (see Axis and front). Default none. |
 | `Stroke` | turns | For a block with an arm that strikes as it turns, like the press: how many turns a stroke takes, fewer than two (see Strokes). Leave it out for any other. |
-| `Overhead` | `true` or `false` | Whether the block works from above on what's two blocks below it, like the press (see Placing blocks). Default `false`. |
+| `Dip` | turns | For a block with a head that goes down into what it works on and comes up again, like the mixer: how many turns the head takes to go down, fewer than two (see Dipping heads). Leave it out for any other. New in 0.4. |
+| `Overhead` | `true` or `false` | Whether the block works from above on what's two blocks below it, like the press or the mixer (see Placing blocks). Default `false`. |
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
 | `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there, and it shares none of the blocks round it with another wide block. Default `false`. |
 | `Sound` | sound event | The sound the block makes while it turns (see Sounds). Leave it out for a quiet block, like a shaft. |
@@ -100,6 +101,8 @@ front. The press has `"Axis": "X"` and `"VariantRotation": "NESW"`.
   like a hand crank.
 - **Back_Cog** is a cog whose axle comes out only at its back: a machine with a gear round it, like
   the millstone, turned by a shaft behind it or a cog beside it.
+- **Face_Cog** is a cog whose axle comes out only at its front: a machine that hangs under what
+  drives it, like the mixer, turned by a shaft above it or a cog beside it. New in 0.4.
 - **None** connects at neither end. The block turns only with the blocks it's linked to: the middle
   of a belt, which runs round no shaft.
 
@@ -145,10 +148,12 @@ places it as it comes, with no help.
   it isn't placed.
 - A block with a level `Axis` is turned a quarter round if that lines it up with a shaft that ends
   beside it.
-- An `Overhead` block placed on a block with a work top, like a depot, goes one block higher, to
-  leave room between them for its arm. If something's there already, it isn't placed.
+- An `Overhead` block placed on a block with a work top, like a depot, or on a basin (a
+  `Workplace`, see Work tops), goes one block higher, to leave room between them for its arm or
+  head. If something's there already, it isn't placed.
 - A `Wide` block needs the eight blocks round it across its axis clear: air or water, or at the
-  corners a plain cog or shaft, or a `Back_Cog` machine on the same axis, which meshes with it.
+  corners a plain cog or shaft, or a `Back_Cog` or `Face_Cog` machine on the same axis, which
+  meshes with it.
   While it stands, nothing else can be built into those blocks. A block that `SweepsCorners`, like
   the water wheel, three blocks across, needs its corners clear as well, and keeps them clear.
 - Two `Wide` blocks can share a block round them only if neither `SweepsCorners`: large cogs'
@@ -256,6 +261,33 @@ float stroke = networks.stroke(x, y, z);  // how far through it, from 0 to 1; -1
 ```
 
 A stroke begins wherever the shaft has got to, and goes as fast as it turns.
+
+### Dipping heads
+
+New in 0.4. A block can have a head that goes down into what it works on, stays there while it
+works, and comes up again, like the mixer's whisk. A block plays only one animation, so that has
+every move in it that the head can make:
+
+1. In the model, put the parts that turn under `Rotor`, and the head under a node of its own; a
+   part of it that spins, like a whisk, under a node of its own inside that.
+2. Give the block an animation that turns `Rotor` once every 60 frames all the way through. For its
+   first 8 turns the head is up, and for the next 8 it's down. Then come 60 stretches of 121
+   frames, each a frame further round `Rotor`'s turn than the last, in which the head goes down
+   from the first frame on; then 60 more in which it comes up. `anim.dipping` in `tools/art` makes
+   one. Its `Reverse` state has the same moves, with `Rotor` turning the other way.
+3. Set the block's `Dip` to how many turns the head takes to go down: its frames, divided by 60.
+
+Then move it, on the world's thread:
+
+```java
+KineticNetworks networks = KineticNetworks.of(world);
+boolean began = networks.lower(x, y, z);         // false if it's still, or its head isn't up
+networks.raise(x, y, z);                         // up again, from wherever it's got to
+KineticNetworks.Dip where = networks.dip(x, y, z); // UP, LOWERING, DOWN or RAISING; null if it has no head
+float depth = networks.depth(x, y, z);           // from 0, up, to 1, down; -1 if it has no head
+```
+
+A head moves as fast as the shaft turns, and waits wherever it is while the shaft is still.
 
 ### Sounds
 
@@ -534,6 +566,11 @@ ItemLookup.registerWorktops((world, x, y, z) -> myWorktopAt(world, x, y, z)); //
 A machine claims what it's working on every tick: a belt holds a thing still under a machine that
 does, and lets it go on a few ticks after the machine stops.
 
+New in 0.4. A block that a machine works in from above without holding things out on a top, like
+the basin a mixer stirs, implements `Workplace` on one of its components instead (a `Worktop` is
+one too), registered the same way: an `Overhead` machine placed on it goes a block higher as well.
+`ItemLookup.isWorkplace(world, x, y, z)` says whether a block is either.
+
 ### Things lying out
 
 New in 0.4. Things that lie out in the open on a block, as they do on a depot or a belt, can be
@@ -593,6 +630,27 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Fan, through water, or over it in a hole | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
 | Fan, through fire, a lit campfire or a burning brazier | `Campfire`: the game's own recipes | The same |
 | Fan, through lava, or over it in a hole | `Furnace`: the game's own recipes; what has none burns away | The same |
+| Mixer | `Kinetic_Mixer` | 2.3 seconds at 64 RPM, 0.8 at 256, a little longer for each halving of its speed; a recipe's `TimeSeconds` makes that as many times longer as it's over 5 |
+| Mixer, besides | `Cookingbench` and `Alchemybench`: the game's own recipes that take two or more kinds of thing | As its own that don't say |
+
+New in 0.4. A mixer's recipes can take several things at once, from the basin under it, and can
+need heat: give the bench requirement the category `Heated` or `Superheated`, and the basin has to
+be heated by a burner under it that's burning, or burning fiercely.
+
+```json
+{
+  "Input": [{ "ItemId": "Ingredient_Bar_Copper", "Quantity": 1 }, { "ItemId": "Ingredient_Bar_Iron", "Quantity": 1 }],
+  "PrimaryOutput": { "ItemId": "Ingredient_Bar_Bronze", "Quantity": 2 },
+  "Output": [{ "ItemId": "Ingredient_Bar_Bronze", "Quantity": 2 }],
+  "BenchRequirement": [{ "Type": "Processing", "Id": "Kinetic_Mixer", "Categories": ["Heated"] }]
+}
+```
+
+Of the game's recipes it borrows, alchemy needs heat, and so does cooking that burns fuel: the fuel
+itself isn't taken. Recipes that take the most things are tried first. A machine of your own can
+mix too: `MachineRecipes.crafted(bench)` lists a bench's recipes, `MachineRecipes.ingredients` what
+one takes besides fuel, `MachineRecipes.take` which of the things on hand make those up, and
+`MachineRecipes.heat` how hot it needs them.
 
 A machine of your own finds what it makes of a stack, in a recipe with that as its one ingredient:
 
