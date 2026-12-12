@@ -57,8 +57,8 @@
   "Particle": {
     "Texture": "Particles/Textures/Infinite/Circuitry_Grit.png",
     "FrameSize": {
-      "Width": 8,
-      "Height": 8
+      "Width": 32,
+      "Height": 32
     },
     "ScaleRatioConstraint": "OneToOne",
     "UVOption": "RandomFlipUV",
@@ -80,8 +80,8 @@
     "InitialAnimationFrame": {
       "Scale": {
         "X": {
-          "Min": 0.9,
-          "Max": 1.1
+          "Min": 0.5,
+          "Max": 0.65
         }
       },
       "Opacity": 1,

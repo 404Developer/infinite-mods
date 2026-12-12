@@ -2635,6 +2635,12 @@ WISPS = (
 )
 
 
+def particle_frames(img: np.ndarray) -> np.ndarray:
+    """Four frames of eight pixels, two by two, each pixel made four across: the game shows no
+    particle picture whose sides aren't a multiple of 32 pixels."""
+    return np.repeat(np.repeat(img, 4, axis=0), 4, axis=1)
+
+
 def air_picture() -> np.ndarray:
     """The wisps the fan's air carries, white: the particles tint and fade them."""
     img = np.zeros((16, 16, 4))
@@ -2643,7 +2649,7 @@ def air_picture() -> np.ndarray:
             for i, mark in enumerate(row):
                 if mark == "#":
                     img[8 * (k // 2) + 2 + j, 8 * (k % 2) + i] = (1.0, 1.0, 1.0, 1.0)
-    return img
+    return particle_frames(img)
 
 
 # Drops of water, one in each of four frames, two by two: what air blown through water carries.
@@ -2664,7 +2670,7 @@ def drops_picture() -> np.ndarray:
             for i, mark in enumerate(row):
                 if mark in tones:
                     img[8 * (k // 2) + j, 8 * (k % 2) + i] = (*tones[mark], 1.0)
-    return img
+    return particle_frames(img)
 
 
 def build_kinetic():
@@ -4594,7 +4600,7 @@ def bits_picture(bits) -> np.ndarray:
         for x, y, ramp, tone in bit:
             px.put(img, ramp, tone, 8 * (k % 2) + 3 + x, 8 * (k // 2) + 3 + y)
             img[8 * (k // 2) + 3 + y, 8 * (k % 2) + 3 + x, 3] = 1
-    return img
+    return particle_frames(img)
 
 
 def save_animation(name: str, model: Model, data: dict) -> None:

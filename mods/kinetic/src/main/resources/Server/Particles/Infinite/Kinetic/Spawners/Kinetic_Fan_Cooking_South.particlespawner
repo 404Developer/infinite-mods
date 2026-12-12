@@ -89,10 +89,10 @@
         }
       },
       "25": {
-        "Opacity": 0.6
+        "Opacity": 0.75
       },
       "70": {
-        "Opacity": 0.45
+        "Opacity": 0.55
       },
       "100": {
         "Opacity": 0,
@@ -112,7 +112,7 @@
           "Max": 0.36
         }
       },
-      "Opacity": 0,
+      "Opacity": 1,
       "Color": "#54595E",
       "FrameIndex": {
         "Min": 0,

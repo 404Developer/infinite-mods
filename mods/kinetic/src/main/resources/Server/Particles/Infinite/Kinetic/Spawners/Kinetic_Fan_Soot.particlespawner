@@ -92,7 +92,7 @@
           "Max": 0.45
         }
       },
-      "Opacity": 0.55,
+      "Opacity": 1,
       "FrameIndex": {
         "Min": 0,
         "Max": 3

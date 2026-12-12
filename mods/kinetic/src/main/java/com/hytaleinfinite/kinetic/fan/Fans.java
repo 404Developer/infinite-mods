@@ -94,7 +94,7 @@ public final class Fans {
     /** The particles of air in a stream, as {@code Kinetic_Fan_Air_East}: one for each way it can go. */
     static final String WISP = "Kinetic_Fan_Air_";
     /** How likely a wisp of air is to be shown each tick, for each block a stream reaches. */
-    static final double WISPS_PER_BLOCK = 0.04;
+    static final double WISPS_PER_BLOCK = 0.07;
     /** How far a wisp of air goes, in blocks. */
     private static final double WISP_TRAVEL = 1.2;
     /** How far from the middle of a stream wisps are shown, across it. */

@@ -68,8 +68,8 @@
   "Particle": {
     "Texture": "Particles/Textures/Infinite/Kinetic_Air.png",
     "FrameSize": {
-      "Width": 8,
-      "Height": 8
+      "Width": 32,
+      "Height": 32
     },
     "ScaleRatioConstraint": "OneToOne",
     "UVOption": "RandomFlipU",
@@ -89,10 +89,10 @@
         }
       },
       "25": {
-        "Opacity": 0.55
+        "Opacity": 0.6
       },
       "70": {
-        "Opacity": 0.4
+        "Opacity": 0.45
       },
       "100": {
         "Opacity": 0,
@@ -108,11 +108,11 @@
     "InitialAnimationFrame": {
       "Scale": {
         "X": {
-          "Min": 0.22,
-          "Max": 0.3
+          "Min": 0.32,
+          "Max": 0.4
         }
       },
-      "Opacity": 0,
+      "Opacity": 1,
       "Color": "#f4f1ea",
       "FrameIndex": {
         "Min": 0,

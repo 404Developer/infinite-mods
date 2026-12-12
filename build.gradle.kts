@@ -1,6 +1,7 @@
 // Tasks for the whole family. Each mod's own build lives in its folder (see build-logic/).
 //
-//   gradlew checkMods   load every mod in the real Hytale server (no world) and fail on any error
+//   gradlew checkMods   load every mod in the real Hytale server (no world) and fail on any error;
+//                       first, checkParticles: fail on particles players' games won't show
 //   gradlew selfTest    build test machines in a headless world and check them
 //   gradlew deploy      copy every mod into the Hytale: Infinite pack's instance to play-test it
 //
@@ -36,10 +37,62 @@ tasks.register("deploy") {
     }
 }
 
+// What the game's client wants of particles that the server doesn't check when it loads them.
+tasks.register("checkParticles") {
+    group = "infinite"
+    description = "Fails on particle pictures the game won't show, and on particles that never show."
+    val roots = releaseProjects.map { it.file("src/main/resources") }
+    doLast {
+        val problems = mutableListOf<String>()
+        fun size(png: File): Pair<Int, Int> {
+            val head = png.inputStream().use { it.readNBytes(24) }
+            fun int(at: Int) = (0 until 4).fold(0) { n, i -> (n shl 8) or (head[at + i].toInt() and 0xFF) }
+            return int(16) to int(20)
+        }
+        roots.forEach { root ->
+            // The client shows no particle picture whose sides aren't a multiple of 32 pixels.
+            fileTree(root) { include("Common/Particles/**/*.png") }.forEach { png ->
+                val (w, h) = size(png)
+                if (w < 32 || h < 32 || w % 32 != 0 || h % 32 != 0) {
+                    problems += "${png.relativeTo(rootDir)} is ${w}x$h: the game shows particle pictures only in multiples of 32 pixels"
+                }
+            }
+            fileTree(root) { include("Server/Particles/**/*.particlespawner") }.forEach { file ->
+                val particle = (groovy.json.JsonSlurper().parse(file) as Map<*, *>)["Particle"] as? Map<*, *> ?: return@forEach
+                // An animation's opacities multiply the first frame's: from 0, it never shows.
+                val first = particle["InitialAnimationFrame"] as? Map<*, *>
+                if ((first?.get("Opacity") as? Number)?.toDouble() == 0.0) {
+                    problems += "${file.name} starts at Opacity 0, which its animation only multiplies: it never shows"
+                }
+                val texture = particle["Texture"] as? String ?: return@forEach
+                val png = File(root, "Common/$texture")
+                if (!texture.startsWith("Particles/Textures/Infinite/")) return@forEach
+                if (!png.isFile) {
+                    problems += "${file.name} shows $texture, which isn't there"
+                    return@forEach
+                }
+                val frame = particle["FrameSize"] as? Map<*, *> ?: return@forEach
+                val fw = (frame["Width"] as Number).toInt()
+                val fh = (frame["Height"] as Number).toInt()
+                val (w, h) = size(png)
+                if (fw <= 0 || fh <= 0 || w % fw != 0 || h % fh != 0) {
+                    problems += "${file.name} cuts $texture (${w}x$h) into frames of ${fw}x$fh, which don't fit it"
+                }
+            }
+        }
+        if (problems.isNotEmpty()) {
+            problems.forEach { logger.error(it) }
+            throw GradleException("${problems.size} problem(s) with the Infinite mods' particles")
+        }
+        logger.lifecycle("Every Infinite particle can be shown")
+    }
+}
+
 tasks.register<Exec>("checkMods") {
     group = "infinite"
     description = "Loads every mod in the real Hytale server (bare, no world) and fails on any plugin or asset error."
     dependsOn(releaseProjects.map { "${it.path}:jar" })
+    dependsOn("checkParticles")
     val work = layout.buildDirectory.dir("check-server").get().asFile
     val log = work.resolve("check.log")
     workingDir = work

@@ -4,6 +4,10 @@ Air going any of the six ways shows as wisps that drift a little way that way, s
 Past water, fire or lava the wisps look like what the air has taken up there, and now and then
 carry something with them: drops of water, soot, or glowing embers. Each wisp comes in all six
 ways, alike but for its way; what they carry falls or rises whichever way the air goes.
+
+The game multiplies the size and opacity each frame of an animation gives by those of the
+particle's first frame, so that one is full size and fully seen; and it shows no particle picture
+whose sides aren't a multiple of 32 pixels, so the pictures' frames are 32 pixels.
 """
 
 from __future__ import annotations
@@ -23,14 +27,15 @@ TEXTURES = "Particles/Textures/Infinite/"
 # where it is shows on it (none: it glows), how long it lasts, its colour from first to last, how
 # solid it looks as it swells and as it fades, how big it starts and how much it swells, and how
 # fast it rises as it goes.
-AIR = dict(texture="Kinetic_Air.png", frame=8, light=1, life=(0.6, 0.7), color=("#f4f1ea", "#f4f1ea"),
-           opacity=(0.55, 0.4), scale=(0.22, 0.3), grow=(1.4, 1.6), rise=0)
+# Sizes are in blocks, whatever the size of the picture.
+AIR = dict(texture="Kinetic_Air.png", frame=32, light=1, life=(0.6, 0.7), color=("#f4f1ea", "#f4f1ea"),
+           opacity=(0.6, 0.45), scale=(0.32, 0.4), grow=(1.4, 1.6), rise=0)
 LOOKS = {
     "Air": (AIR, None),
-    "Washing": (dict(AIR, color=(TEAL.hex[3], TEAL.hex[2]), opacity=(0.8, 0.6)), "Kinetic_Fan_Drops"),
-    "Cooking": (dict(AIR, texture="Kinetic_Smoke.png", frame=32, life=(0.7, 0.9), color=(GRAPHITE.hex[4], GRAPHITE.hex[2]),
-                     opacity=(0.6, 0.45), scale=(0.28, 0.36), grow=(1.6, 2.0), rise=0.8), "Kinetic_Fan_Soot"),
-    "Smelting": (dict(AIR, light=0, color=(BRASS.hex[4], RED.hex[3]), opacity=(0.75, 0.55)), "Kinetic_Fan_Glow"),
+    "Washing": (dict(AIR, color=(TEAL.hex[3], TEAL.hex[2]), opacity=(0.9, 0.7)), "Kinetic_Fan_Drops"),
+    "Cooking": (dict(AIR, texture="Kinetic_Smoke.png", life=(0.7, 0.9), color=(GRAPHITE.hex[4], GRAPHITE.hex[2]),
+                     opacity=(0.75, 0.55), scale=(0.28, 0.36), grow=(1.6, 2.0), rise=0.8), "Kinetic_Fan_Soot"),
+    "Smelting": (dict(AIR, light=0, color=(BRASS.hex[4], RED.hex[3]), opacity=(0.8, 0.6)), "Kinetic_Fan_Glow"),
 }
 
 
@@ -70,7 +75,7 @@ def wisp(way: tuple[int, int, int], look: dict) -> dict:
                 "70": {"Opacity": look["opacity"][1]},
                 "100": {"Opacity": 0, "Color": look["color"][1], "Scale": {"X": span(*look["grow"])}},
             },
-            "InitialAnimationFrame": {"Scale": {"X": span(*look["scale"])}, "Opacity": 0, "Color": look["color"][0], "FrameIndex": span(0, 3)},
+            "InitialAnimationFrame": {"Scale": {"X": span(*look["scale"])}, "Opacity": 1, "Color": look["color"][0], "FrameIndex": span(0, 3)},
         },
     }
 
@@ -83,7 +88,7 @@ def carried(texture: str, frame: int, light: int, life: tuple, count: tuple, spe
     if color:
         first["Color"] = color[0]
         last["Color"] = color[1]
-    start = {"Scale": {"X": span(*scale)}, "Opacity": opacity[0], "FrameIndex": span(0, 3)}
+    start = {"Scale": {"X": span(*scale)}, "Opacity": 1, "FrameIndex": span(0, 3)}
     if color:
         start["Color"] = color[0]
     return {
@@ -112,13 +117,13 @@ def carried(texture: str, frame: int, light: int, life: tuple, count: tuple, spe
 
 # What wisps carry past water, fire and lava: drops that fall; soot and embers that rise.
 CARRIED = {
-    "Kinetic_Fan_Drops": carried("Kinetic_Drops.png", 8, 1, life=(0.35, 0.55), count=(0, 1), speed=(0.8, 1.4), pitch=(30, 80),
-                                 rise=-9, opacity=(1, 1), scale=(0.3, 0.4)),
+    "Kinetic_Fan_Drops": carried("Kinetic_Drops.png", 32, 1, life=(0.35, 0.55), count=(0, 1), speed=(0.8, 1.4), pitch=(30, 80),
+                                 rise=-9, opacity=(1, 1), scale=(0.45, 0.55)),
     "Kinetic_Fan_Soot": carried("Kinetic_Smoke.png", 32, 1, life=(1.0, 1.4), count=(0, 1), speed=(0.2, 0.35), pitch=(70, 110),
                                 rise=0.7, opacity=(0.55, 0.4), scale=(0.35, 0.45), grow=(2.0, 2.4),
                                 color=(GRAPHITE.hex[3], GRAPHITE.hex[1])),
-    "Kinetic_Fan_Glow": carried("Kinetic_Sparks.png", 8, 0, life=(0.4, 0.7), count=(0, 2), speed=(0.4, 0.9), pitch=(50, 130),
-                                rise=0.8, opacity=(1, 1), scale=(0.45, 0.65)),
+    "Kinetic_Fan_Glow": carried("Kinetic_Sparks.png", 32, 0, life=(0.4, 0.7), count=(0, 2), speed=(0.4, 0.9), pitch=(50, 130),
+                                rise=0.8, opacity=(1, 1), scale=(0.6, 0.8)),
 }
 
 

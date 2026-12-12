@@ -750,6 +750,11 @@ Circuitry's are yours to use: `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil
 It's in the state `Built` while it's in a machine: still solid, but with nothing to see. `Outline`
 is the particle system that shows a player where one goes, round the middle of the block's place.
 
+Two things about particles that the server doesn't check but players' games do: a particle's
+picture must be a multiple of 32 pixels each way, or it isn't shown; and the opacity and size that
+each frame of its `Animation` gives are multiplied by those of its `InitialAnimationFrame`, so if
+that one's `Opacity` is 0, it's never seen. `gradlew checkParticles` checks both in these mods.
+
 While a machine's built, it and its parts count as one block. Energy, items, sides, the Probe and
 the Wrench all reach it through any of them, and `Blocks.base` finds it from any. Until it's built,
 nothing puts energy or items in it or takes any out. Code that works a machine each tick waits for

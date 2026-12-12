@@ -57,8 +57,8 @@
   "Particle": {
     "Texture": "Particles/Textures/Infinite/Kinetic_Sparks.png",
     "FrameSize": {
-      "Width": 8,
-      "Height": 8
+      "Width": 32,
+      "Height": 32
     },
     "ScaleRatioConstraint": "OneToOne",
     "UVOption": "RandomFlipUV",

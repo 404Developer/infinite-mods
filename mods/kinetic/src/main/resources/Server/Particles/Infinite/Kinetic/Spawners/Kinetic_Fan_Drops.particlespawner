@@ -57,8 +57,8 @@
   "Particle": {
     "Texture": "Particles/Textures/Infinite/Kinetic_Drops.png",
     "FrameSize": {
-      "Width": 8,
-      "Height": 8
+      "Width": 32,
+      "Height": 32
     },
     "ScaleRatioConstraint": "OneToOne",
     "UVOption": "RandomFlipU",
@@ -86,8 +86,8 @@
     "InitialAnimationFrame": {
       "Scale": {
         "X": {
-          "Min": 0.3,
-          "Max": 0.4
+          "Min": 0.45,
+          "Max": 0.55
         }
       },
       "Opacity": 1,
