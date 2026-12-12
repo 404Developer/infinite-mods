@@ -47,6 +47,8 @@ import org.joml.Vector3i;
  *   <li>Two large cogs on axes at right angles, one block apart along each one's axis, mesh where
  *       their rims meet.
  *   <li>Blocks linked to each other, as a belt's are ({@link KineticBlock#links()}), turn together.
+ *   <li>Blocks a bearing carries round its axis, as a windmill's sails ({@link #carry}), turn with
+ *       it, about its axis.
  * </ul>
  */
 public final class KineticNetworks {
@@ -82,6 +84,10 @@ public final class KineticNetworks {
     private final Long2ObjectOpenHashMap<Striker> strikers = new Long2ObjectOpenHashMap<>();
     /** The blocks with a head that dips. */
     private final Long2ObjectOpenHashMap<Dipper> dippers = new Long2ObjectOpenHashMap<>();
+    /** What each block that carries blocks round its axis carries, by where it is. */
+    private final Long2ObjectOpenHashMap<Carry> carries = new Long2ObjectOpenHashMap<>();
+    /** What carries each carried block. */
+    private final Long2LongOpenHashMap carriers = new Long2LongOpenHashMap();
     /** Networks whose angles are to be sent again, and when. */
     private final ArrayList<Resend> resends = new ArrayList<>();
     /**
@@ -482,6 +488,203 @@ public final class KineticNetworks {
                 send(pos, part, node, false);
             }
         }
+    }
+
+    /**
+     * Blocks that a block carries round its axis, as a windmill's bearing carries its sails.
+     *
+     * @param blocks where they are
+     * @param pickup the carrier's angle at which they stand where they are: in turns about the
+     *     world's positive axis along its own, as {@link #angleNow} gives it
+     */
+    public record Carry(long[] blocks, double pickup) {}
+
+    /**
+     * The block's angle at this moment, in turns about the world's positive axis along its own,
+     * from 0 up to 1: where a bearing stands as it picks blocks up, for {@link #carry}. 0 if it's
+     * in no network yet.
+     */
+    public double angleNow(int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        Node node = nodes.get(pos);
+        Part part = node == null ? null : read(pos);
+        if (part == null) {
+            return 0;
+        }
+        double angle = KineticAnimation.angle(node, part.front(), KineticAnimation.seconds()) * part.front().sign();
+        return angle - Math.floor(angle);
+    }
+
+    /**
+     * From now on the kinetic block at x, y, z carries these blocks round its axis, as a windmill's
+     * bearing carries its sails: they turn with it, about its axis, at the angle it has turned
+     * through since it stood at {@code pickup}. Each must be a {@link KineticBlock#carried() carried}
+     * block at most {@link KineticAnimation#ORBIT_REACH} blocks from the axis either way across it,
+     * and carried by nothing else; the rest are left as they are. Each is turned to face along the
+     * axis, the way the carrier's front does if {@code ahead}, else the other way, and switched to
+     * its state for where it is round it. A carried block plays its animation forward as it turns
+     * counterclockwise from its own front, so a carrier that turns clockwise from its front should
+     * carry blocks facing back. Blocks it carried before and doesn't now it puts down.
+     *
+     * <p>Call on the world's thread, outside block systems: a block that has to turn is placed
+     * again. Carrying isn't kept with the world: a carrier's mod keeps what it carries, and carries
+     * it again when the carrier is loaded, at the same {@code pickup}.
+     *
+     * @param pickup the carrier's angle at which they stand where they are: {@link #angleNow} as it
+     *     first picks them up
+     * @return the blocks it carries, in the order given
+     */
+    @Nonnull
+    public long[] carry(int x, int y, int z, @Nonnull long[] blocks, boolean ahead, double pickup) {
+        long carrier = BlockPos.pack(x, y, z);
+        Carry old = carries.remove(carrier);
+        if (old != null) {
+            for (long pos : old.blocks()) {
+                if (carriers.containsKey(pos) && carriers.get(pos) == carrier) {
+                    carriers.remove(pos);
+                }
+            }
+        }
+        Part by = read(carrier);
+        LongOpenHashSet taken = new LongOpenHashSet();
+        LongArrayList kept = new LongArrayList();
+        if (by != null && !by.block().carried()) {
+            Direction face = ahead ? by.front() : by.front().opposite();
+            RotationTuple turned = RotationTuple.get(Blocks.rotationFacing(face));
+            for (long pos : blocks) {
+                if (pos == carrier || !taken.add(pos) || carriers.containsKey(pos)) {
+                    continue;
+                }
+                int bx = BlockPos.x(pos);
+                int bz = BlockPos.z(pos);
+                int byY = BlockPos.y(pos);
+                BlockType type = Blocks.type(world, bx, byY, bz);
+                KineticBlock block = KineticBlock.of(type);
+                String state = orbitStateAt(carrier, pos, turned);
+                if (block == null || !block.carried() || state == null) {
+                    continue;
+                }
+                BlockType base = Blocks.withoutState(type);
+                if (!state.equals(Blocks.DEFAULT_STATE) && base.getBlockForState(state) == null) {
+                    continue; // its type has no state for there
+                }
+                RotationTuple now = Blocks.rotation(world, bx, byY, bz);
+                if (now == null || now.index() != turned.index()) {
+                    Blocks.place(world, bx, byY, bz, base.getId(), turned);
+                }
+                Blocks.setState(world, bx, byY, bz, state);
+                kept.add(pos);
+            }
+        }
+        long[] carried = kept.toLongArray();
+        if (carried.length > 0) {
+            carries.put(carrier, new Carry(carried, pickup));
+            for (long pos : carried) {
+                carriers.put(pos, carrier);
+                dirty.add(pos);
+            }
+        }
+        if (old != null) {
+            for (long pos : old.blocks()) {
+                if (!carriers.containsKey(pos)) {
+                    putDown(pos);
+                }
+            }
+        }
+        dirty.add(carrier);
+        return carried;
+    }
+
+    /**
+     * Puts down what the block at x, y, z carries: each block still there goes back to standing
+     * where it was built, and stops. Call on the world's thread, outside block systems.
+     */
+    public void release(int x, int y, int z) {
+        long carrier = BlockPos.pack(x, y, z);
+        Carry carry = carries.remove(carrier);
+        if (carry == null) {
+            return;
+        }
+        for (long pos : carry.blocks()) {
+            if (carriers.containsKey(pos) && carriers.get(pos) == carrier) {
+                carriers.remove(pos);
+                putDown(pos);
+            }
+        }
+        dirty.add(carrier);
+    }
+
+    /** What the block at x, y, z carries round its axis; null if nothing. */
+    @Nullable
+    public Carry carrying(int x, int y, int z) {
+        return carries.get(BlockPos.pack(x, y, z));
+    }
+
+    /** Whether a block carries the block at x, y, z round its axis. */
+    public boolean isCarried(int x, int y, int z) {
+        return carriers.containsKey(BlockPos.pack(x, y, z));
+    }
+
+    /** How many of the blocks the block at x, y, z carries are still there, as it carries them. */
+    public int carriedCount(int x, int y, int z) {
+        long carrier = BlockPos.pack(x, y, z);
+        Carry carry = carries.get(carrier);
+        Part by = carry == null ? null : read(carrier);
+        if (by == null) {
+            return 0;
+        }
+        int count = 0;
+        for (long pos : carry.blocks()) {
+            Part part = read(pos);
+            if (part != null && carriesAsBuilt(carrier, by, pos, part)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** A block that was carried goes back to its state where it was built, if it's still there. */
+    private void putDown(long pos) {
+        int x = BlockPos.x(pos);
+        int y = BlockPos.y(pos);
+        int z = BlockPos.z(pos);
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        if (block != null && block.carried()) {
+            Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
+        }
+        dirty.add(pos);
+    }
+
+    /**
+     * Whether the block at {@code carrier} carries {@code part}, at {@code pos}, as it was when it
+     * took it up: a carried block, facing along its axis, in its state for where it is round it.
+     * Not a block put in its place since.
+     */
+    private boolean carriesAsBuilt(long carrier, Part by, long pos, Part part) {
+        if (!part.block().carried() || by.block().carried() || part.axis() != by.axis()) {
+            return false;
+        }
+        String state = orbitStateAt(carrier, pos, part.rotation());
+        return state != null && state.equals(Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+    }
+
+    /**
+     * The state that shows a carried block at {@code pos}, turned as {@code rotation} says, where it
+     * is round the axis of the block at {@code carrier}; null if that's out of reach.
+     */
+    @Nullable
+    private static String orbitStateAt(long carrier, long pos, RotationTuple rotation) {
+        int dx = BlockPos.x(pos) - BlockPos.x(carrier);
+        int dy = BlockPos.y(pos) - BlockPos.y(carrier);
+        int dz = BlockPos.z(pos) - BlockPos.z(carrier);
+        Vector3i across = Blocks.rotate(rotation, 1, 0, 0);
+        Vector3i other = Blocks.rotate(rotation, 0, 0, 1);
+        int a = dx * across.x + dy * across.y + dz * across.z;
+        int b = dx * other.x + dy * other.y + dz * other.z;
+        if (Math.abs(a) > KineticAnimation.ORBIT_REACH || Math.abs(b) > KineticAnimation.ORBIT_REACH) {
+            return null;
+        }
+        return KineticAnimation.orbitState(a, b);
     }
 
     /** Something to do with each solved block. */
@@ -909,7 +1112,7 @@ public final class KineticNetworks {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
-            double rest = restOf(pos, part, flipped);
+            double rest = rest(pos, part, walk, flipped);
             double ratio = walk.ratios.get(pos) * part.ownSign();
             int reading = switch (part.block().gauge()) {
                 case NONE -> -1;
@@ -939,7 +1142,22 @@ public final class KineticNetworks {
         }
     }
 
-    /** The block's angle when its network's drive stands at 0, as {@link Node#rest} says. */
+    /**
+     * The block's angle when its network's drive stands at 0, as {@link Node#rest} says. A carried
+     * block's is its carrier's, less the angle it picked it up at, so it stands where it was built
+     * when its carrier stands there; one that nothing carries rests at 0, where it was built.
+     */
+    private double rest(long pos, Part part, Walk walk, LongOpenHashSet flipped) {
+        if (!part.block().carried()) {
+            return restOf(pos, part, flipped);
+        }
+        long by = carriers.containsKey(pos) ? carriers.get(pos) : pos;
+        Carry carry = by == pos ? null : carries.get(by);
+        Part carrier = carry == null ? null : walk.parts.get(by);
+        return carrier == null ? 0 : restOf(by, carrier, flipped) - carry.pickup();
+    }
+
+    /** The angle a block that carries nothing and isn't carried rests at, as {@link Node#rest} says. */
     private static double restOf(long pos, Part part, LongOpenHashSet flipped) {
         if (!part.block().links().isEmpty()) {
             return 0; // A belt runs on from each block to the next, so they all rest alike.
@@ -970,7 +1188,7 @@ public final class KineticNetworks {
             }
             double sign = part.front().sign();
             double was = old.rest() * sign + old.ratio() * old.network().drive(now);
-            return (was - restOf(pos, part, flipped) * sign) / ratio;
+            return (was - rest(pos, part, walk, flipped) * sign) / ratio;
         }
         return 0;
     }
@@ -1028,6 +1246,24 @@ public final class KineticNetworks {
                     long next = BlockPos.offset(pos, d.x, d.y, d.z);
                     Part other = partAt(next);
                     if (other != null && other.axis() == part.axis() && linksTo(other, -d.x, -d.y, -d.z)) {
+                        reach(next, other, ratio);
+                    }
+                }
+                // What it carries round its axis, and what carries it: each turns as the other
+                // does about the world's axis, the same one.
+                Carry carry = carries.get(pos);
+                if (carry != null) {
+                    for (long next : carry.blocks()) {
+                        Part other = partAt(next);
+                        if (other != null && carriesAsBuilt(pos, part, next, other)) {
+                            reach(next, other, ratio);
+                        }
+                    }
+                }
+                if (carriers.containsKey(pos)) {
+                    long next = carriers.get(pos);
+                    Part other = partAt(next);
+                    if (other != null && carriesAsBuilt(next, other, pos, part)) {
                         reach(next, other, ratio);
                     }
                 }

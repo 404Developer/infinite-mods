@@ -44,6 +44,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Links` | list of `"x y z"` | Blocks this one turns together with, as a belt's blocks do, wherever they are: each as a step from this one in its model, in blocks, like `"0 0 1"` (see Axis and front). Default none. |
 | `Stroke` | turns | For a block with an arm that strikes as it turns, like the press: how many turns a stroke takes, fewer than two (see Strokes). Leave it out for any other. |
 | `Dip` | turns | For a block with a head that goes down into what it works on and comes up again, like the mixer: how many turns the head takes to go down, fewer than two (see Dipping heads). Leave it out for any other. New in 0.4. |
+| `Carried` | `true` or `false` | Whether a bearing can carry the block round its axis, like a windmill's sails (see Carried blocks). Give it `Shape` `None`. Default `false`. New in 0.4. |
 | `Overhead` | `true` or `false` | Whether the block works from above on what's two blocks below it, like the press or the mixer (see Placing blocks). Default `false`. |
 | `Wide` | `true` or `false` | Whether the block's model reaches into the eight blocks round it across its axis, like a large cogwheel's. Players need those clear to place it (see Placing blocks). Default `false`. |
 | `SweepsCorners` | `true` or `false` | Whether a `Wide` block's model sweeps through the four blocks at its corners too, like the water wheel's paddles, so not even a cog or shaft may stand there, and it shares none of the blocks round it with another wide block. Default `false`. |
@@ -160,6 +161,11 @@ places it as it comes, with no help.
   teeth reach only partway into those blocks, so two can share one (and at right angles, a step
   apart along each one's axis, they mesh there), but a water wheel's paddles fill them. Two water
   wheels side by side need their axles three blocks apart.
+
+- A `Carried` block faces the way the carried block it's put beside faces, if it goes on that
+  one's plane, so sails built side by side all face alike. Put on the front of a block that connects
+  nothing there, like a windmill's bearing, it faces the way that block's front does. Otherwise it
+  faces the player.
 
 The player is told why when a block can't go where they put it.
 
@@ -288,6 +294,38 @@ float depth = networks.depth(x, y, z);           // from 0, up, to 1, down; -1 i
 ```
 
 A head moves as fast as the shaft turns, and waits wherever it is while the shaft is still.
+
+### Carried blocks
+
+New in 0.4. A bearing can carry blocks round its axis, as a windmill's carries its sails. The
+blocks stay where they were built, and their models go round the axis, through blocks that may be
+taken by anything else.
+
+1. Set the block's `Carried` to `true`, and its `Shape` to `None`.
+2. In its model, put everything under `Rotor`, and everything that goes round under a node of its
+   own inside that, like `Sail`.
+3. Give it a state for each place round an axis it can be carried at: `Orbit_3_M2` for 3 blocks
+   along its model's X and 2 back along its Z, an `M` for minus, as far as 10 each way. Each
+   state's animation moves `Rotor` onto the axis, turns it once every 60 frames, and moves the node
+   inside it back out again. `anim.orbit` in `tools/art` makes one. A carried block has no
+   `Reverse` state: the bearing turns its blocks round to face the way that carries them forward.
+
+Then carry them, on the world's thread:
+
+```java
+KineticNetworks networks = KineticNetworks.of(world);
+double pickup = networks.angleNow(x, y, z);       // the bearing's angle now, about the world's axis
+long[] carried = networks.carry(x, y, z, blocks, ahead, pickup); // the blocks it took up
+networks.release(x, y, z);                        // puts them all down, as they were built
+KineticNetworks.Carry carry = networks.carrying(x, y, z); // null if it carries nothing
+int still = networks.carriedCount(x, y, z);       // how many it carries are still there
+```
+
+`blocks` are packed positions (`BlockPos.pack`), on the plane across the bearing's axis, and
+`ahead` says whether they face the way its front does. Carried blocks join the bearing's network
+and turn with it, from the angle they were built at, so that the first turn starts where they
+stand. Keep `pickup` with the bearing, and carry the same blocks with it again once they're all
+loaded after the world starts: a network doesn't remember what it carried.
 
 ### Sounds
 

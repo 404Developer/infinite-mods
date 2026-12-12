@@ -46,6 +46,10 @@ import org.joml.Vector3i;
  *       at right angles, a step apart along each one's axis. Which of the places it could go is
  *       the one on the side of the gear the player points at. Placed on a gear's axle, it goes on
  *       that axle.
+ *   <li>A block a bearing carries round ({@link KineticBlock#carried()}), as a windmill's sail,
+ *       faces the way the carried block it's put beside faces, if it goes on that one's plane,
+ *       across its axis; or else the way the front of a bearing it's put on faces; else the player,
+ *       or, crouching, away.
  *   <li>A machine that stands upright with its shaft level through it ({@link KineticBlock#axis()})
  *       turns that shaft in line with one that ends beside it.
  *   <li>A machine that works from above ({@link KineticBlock#overhead()}), put on the worktop or
@@ -173,6 +177,13 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         }
         if (block != null && block.axis() != Direction.UP) {
             turned = crouching || rotation == null ? null : linedUp(world, block, at, rotation);
+        } else if (block != null && block.carried()) {
+            Direction front = crouching ? null : carriedFacing(world, target, eye, look);
+            if (front == null && look != null) {
+                Direction looking = nearest(look.x, look.y, look.z);
+                front = crouching ? looking : looking.opposite();
+            }
+            turned = front == null ? null : RotationTuple.get(Blocks.rotationFacing(front));
         } else if (block != null) {
             Direction front = null;
             switch (block.shape()) {
@@ -260,6 +271,47 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         }
         Direction looking = nearest(look.x, look.y, look.z);
         return crouching ? looking : looking.opposite();
+    }
+
+    /**
+     * Which way a carried block put at {@code at} faces to go with what it's put beside: the block
+     * the player clicked, if it's one it goes with, else the first beside it that is; null if none.
+     */
+    @Nullable
+    private static Direction carriedFacing(World world, Vector3i at, @Nullable Vector3d eye, @Nullable Vector3d look) {
+        Clicked clicked = eye == null || look == null ? null : clicked(world, at, eye, look);
+        if (clicked != null) {
+            Direction front = carriedFront(world, clicked.x(), clicked.y(), clicked.z(), clicked.normal());
+            if (front != null) {
+                return front;
+            }
+        }
+        for (Direction d : Direction.ALL) {
+            Direction front = carriedFront(world, at.x + d.dx, at.y + d.dy, at.z + d.dz, d.opposite());
+            if (front != null) {
+                return front;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Which way a carried block put beside the block at x, y, z, the way {@code toward} from it,
+     * faces to go with it: the way that block faces, if it's a carried block and this goes on its
+     * plane, or if its front faces this way and connects nothing there, as a windmill bearing's;
+     * null if it goes with neither.
+     */
+    @Nullable
+    private static Direction carriedFront(World world, int x, int y, int z, Direction toward) {
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        Direction front = frontOf(world, block, x, y, z);
+        if (front == null) {
+            return null;
+        }
+        if (block.carried()) {
+            return front.axis() != toward.axis() ? front : null;
+        }
+        return front == toward && !KineticNetworks.connectsThrough(block.shape(), front, front) ? front : null;
     }
 
     /** Where a gear goes to mesh with the gear the player put it on, and its front. */

@@ -67,6 +67,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Dip", Codec.FLOAT), (b, v) -> b.dip = v, b -> b.dip)
         .documentation("How many turns the block's head takes to go down into what it works on, and as many to come up again, if it has one that its mod lowers and raises, as a mixer's: under 2. Such a block's animation holds its head's moves, as KineticAnimation says.")
         .add()
+        .append(new KeyedCodec<>("Carried", Codec.BOOLEAN), (b, v) -> b.carried = v, b -> b.carried)
+        .documentation("Whether a bearing can carry the block round its axis, as a windmill's bearing carries its sails. Carried, it turns with the bearing about the bearing's axis, in its state for where it is (KineticAnimation.orbitState). Give it Shape None: it joins a network only through what carries it.")
+        .add()
         .append(new KeyedCodec<>("Overhead", Codec.BOOLEAN), (b, v) -> b.overhead = v, b -> b.overhead)
         .documentation("Whether the block works from above, its arm reaching through the block below it to a worktop (a depot, say) under that. Put on a worktop, it goes a block higher.")
         .add()
@@ -132,6 +135,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private List<Vector3i> links = List.of();
     private float stroke;
     private float dip;
+    private boolean carried;
     private boolean overhead;
     private float speed;
     private float capacity;
@@ -154,6 +158,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         links = other.links;
         stroke = other.stroke;
         dip = other.dip;
+        carried = other.carried;
         overhead = other.overhead;
         speed = other.speed;
         capacity = other.capacity;
@@ -213,6 +218,11 @@ public final class KineticBlock implements Component<ChunkStore> {
     /** How many turns the block's head takes to go down, and to come up; 0 if it has none. */
     public float dip() {
         return dip;
+    }
+
+    /** Whether a bearing can carry the block round its axis (see {@link KineticNetworks#carry}). */
+    public boolean carried() {
+        return carried;
     }
 
     /** Whether the block works on a {@link Worktop} two blocks below it. */

@@ -2979,6 +2979,180 @@ def build_mixer() -> None:
     _made[0] = made
 
 
+WINDMILL_SEEDS = 1600
+# How far from a windmill's axis a sail can be carried, in blocks either way across it: keep in step
+# with KineticAnimation.ORBIT_REACH.
+ORBIT_REACH = 10
+SAIL_ANIMATIONS = "Blocks/Infinite/Kinetic/Sail"
+SAIL_THICK = 4  # how deep the frame is, across the sail
+SAIL_BAR = 3  # how wide each bar of its frame is
+SAIL_CLAMP = 5  # each corner clamp's side, in the sail's plane
+
+
+def orbit_state(a: int, b: int) -> str:
+    """The state of a carried block a and b blocks from its carrier's axis, along its model's X and
+    Z: as KineticAnimation.orbitState names it."""
+    def signed(n: int) -> str:
+        return f"M{-n}" if n < 0 else str(n)
+
+    return f"Orbit_{signed(a)}_{signed(b)}"
+
+
+def windmill_bearing_model() -> Model:
+    """The windmill's bearing: a stocky cobalt housing, brass on its stepped corners, on a bolted
+    steel back plate, with a bolted brass collar round its top. In front turns a broad brass hub
+    plate, ribbed in steel round a steel boss: the sails built on the block in front of it go round
+    with it. At its back a shaft's end turns, coming out of the dark through the back plate."""
+    blue = COBALT
+    back, body = sh.rounded(30, 30, (2, 1)), sh.rounded(26, 26, (3, 2, 1))
+    collar, hub, boss = sh.disc(28), sh.disc(30), sh.disc(12)
+    hole = sh.disc(12)
+    back_face = plinth_top(Outline(back, hole=hole_of(30, hole)), bolts=[(-13, -13), (10, -13), (-13, 10), (10, 10)])
+
+    @spatial
+    def recess(face, w, h, where, seed):
+        """Inside the back plate's hole, round the shaft: dark, lit only at the hole's edge."""
+        a, _, b = MODEL.local(where)
+        r = np.hypot(a, b)
+        return px.image(GRAPHITE, np.where(r > 5.2, 1, 0))
+
+    hub_face = brass_face(Outline(hub, ROTOR, hole=hole_of(30, boss)))
+    rib = plain(STEEL, tone=3, light=1, dark=2)
+    return Model(
+        [
+            *sh.slab("Back", back & ~hole_of(30, hole), 0, 3, {"bottom": back_face, "top": plinth_top(Outline(back, hole=hole_of(30, body))), "*": steel_wall(MODEL, 0, 3)}),
+            # The floor of the hole the shaft comes out of, a texel in.
+            *sh.slab("Back_Hole", hole, 1, 3, {"bottom": recess()}, top=False, sides=False),
+            *sh.slab("Body", body, 3, 21, {"top": enamel_top(blue, Outline(body, hole=sh.disc(28)[1:27, 1:27] & body)), "*": enamel_wall(blue, MODEL, 3, 21, corner=(10, 10))}, bottom=False),
+            *sh.slab("Collar", collar, 21, 23, {"top": brass_face(Outline(collar), lit=True, bolts=[(-12, -2), (9, -2), (-2, -12), (-2, 9)]),
+                                                "bottom": UNDERSIDE, "*": brass_wall(MODEL, 21, 23, tone=2)}),
+            rotor(
+                *shaft_parts(-16, -11),
+                *sh.slab("Hub", hub, 7.5, 10.5, {"top": hub_face, "bottom": UNDERSIDE, "*": brass_wall(ROTOR, 7.5, 10.5, tone=2)}),
+                # Sunk into the plate, so no face of theirs lies on its face.
+                *[Box(f"Rib_{k}", pos=(0, 11, 0), rot=quat("y", 45 + 90 * k), size=(28, 2, 3), paint=rib, faces=("front", "back", "top", "left", "right")) for k in range(2)],
+                *sh.slab("Boss", boss, 10, 14, {"top": plinth_top(Outline(boss, ROTOR), bolts=[(-1, -1)]), "*": steel_wall(ROTOR, 10, 14, dark=False)}, bottom=False),
+            ),
+        ]
+    )
+
+
+@painter
+def sail_bar(face, w, h, seed):
+    """A bar of a sail's frame: red enamel tiles, lit along one edge and dark along the other, a
+    brass rivet every few texels along its broad faces."""
+    t = 2 + px.tiles(*px.grid(w, h), seed, tw=3, th=2, p=0.35)
+    if h >= 3:
+        t[0, :] = 3
+        t[-1, :] = 1
+    if w >= 3:
+        t[:, 0] = np.maximum(t[:, 0], 2)
+    img = px.image(RED, np.clip(t, 0, RED.top))
+    if face in ("top", "bottom") and min(w, h) >= 3:
+        along = w >= h
+        for k in range(3, max(w, h) - 2, 6):
+            x, y = (k, h // 2) if along else (w // 2, k)
+            img[y, x, :3] = BRASS(3)
+            img[min(y + 1, h - 1) if along else y, x if along else min(x + 1, w - 1), :3] = BRASS(1)
+    return img
+
+
+@spatial
+def canvas_paint(face, w, h, where, seed):
+    """Sail canvas, ivory, the same on both sides: three cloths sewn side by side along X, a dark
+    seam stitched between each two, each billowing lighter down its middle; two rows of reef ties
+    across; shadowed next to the frame round it and the batten across its middle."""
+    a, _, b = ROTOR.local(where)
+    fa = np.floor(a + 1e-6).astype(int)
+    fb = np.floor(b + 1e-6).astype(int)
+    t = np.full(fa.shape, 2)
+    middle = np.isin(fa, (-10, -9, -1, 0, 8, 9))
+    t = np.where(middle, 3, t)
+    t = np.where(middle & (fb % 4 == 0), 2, t)
+    ties = np.isin(fb, (-7, 6))
+    t = np.where(ties & (fa % 2 == 0), 1, t)
+    t = np.where(np.isin(fb, (-2, 1)), 1, t)
+    t = np.where((np.abs(fa + 0.5) > 12) | (np.abs(fb + 0.5) > 12), 1, t)
+    seam = np.isin(fa, (-5, 4))
+    t = np.where(seam, 0, t)
+    stitch = np.isin(fa, (-4, 5)) & (fb % 2 == 0)
+    t = np.where(stitch, 1, t)
+    return px.image(IVORY, t)
+
+
+def sail_model(cloth: bool) -> Model:
+    """A sail, flat across its model's Y, which faces along a windmill's axis; the same from both
+    sides. A red enamel frame of four bars meets in a steel clamp at each corner. A sail spans it
+    with ivory canvas, a brass batten across its middle; a bare frame has a red enamel cross
+    instead, a steel boss where its bars cross. All under a node named Sail, in Rotor, which its
+    animations move round the axis of what carries it."""
+    k = SAIL_THICK
+    inner = 16 - SAIL_BAR
+    run = 2 * (16 - SAIL_CLAMP)
+    at = 16 - SAIL_BAR / 2
+    bar = sail_bar()
+    parts: list[Node] = [
+        Box("Bar_N", pos=(0, 0, -at), size=(run, k, SAIL_BAR), paint=bar, faces=("front", "back", "top", "bottom")),
+        Box("Bar_S", pos=(0, 0, at), size=(run, k, SAIL_BAR), paint=bar, faces=("front", "back", "top", "bottom")),
+        Box("Bar_W", pos=(-at, 0, 0), size=(SAIL_BAR, k, run), paint=bar, faces=("left", "right", "top", "bottom")),
+        Box("Bar_E", pos=(at, 0, 0), size=(SAIL_BAR, k, run), paint=bar, faces=("left", "right", "top", "bottom")),
+    ]
+    clamp = clamp_paint()
+    c = 16 - SAIL_CLAMP / 2
+    parts += [Box(f"Clamp_{i}", pos=(sx * c, 0, sz * c), size=(SAIL_CLAMP, k + 2, SAIL_CLAMP), paint=clamp) for i, (sx, sz) in enumerate(CORNERS)]
+    if cloth:
+        span = 2 * inner + 1  # into the bars, so its edges never show
+        parts += [
+            Box("Canvas", pos=(0, 0, 0), size=(span, 1, span), paint=canvas_paint(), faces=("top", "bottom")),
+            Box("Batten", pos=(0, 0, 0), size=(span, 2, 2), paint=plain(BRASS, tone=3), faces=("front", "back", "top", "bottom")),
+        ]
+    else:
+        span = 2 * inner + 1
+        parts += [
+            Box("Cross_X", pos=(0, 0, 0), size=(span, 2, 2), paint=sail_bar(), faces=("front", "back", "top", "bottom")),
+            Box("Cross_Z", pos=(0, 0, 0), size=(2, 3, span), paint=sail_bar(), faces=("left", "right", "top", "bottom")),
+            Box("Boss", pos=(0, 0, 0), size=(5, k, 5), paint=clamp_paint()),
+        ]
+    return Model([rotor(Node("Sail", children=parts))])
+
+
+def build_windmill() -> None:
+    """The windmill's bearing, its sails, and the animations that carry them round."""
+    ramps = px.KINETIC
+    made, _made[0] = _made[0], WINDMILL_SEEDS
+    block(KINETIC, "Kinetic", "Windmill_Bearing", "Kinetic_Windmill_Bearing", windmill_bearing_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=spin_poses({anim.ROTOR: ("y", 1)}))
+    spin = "Blocks/Infinite/Rotor_Spin.blockyanim"
+
+    def bearing_item(b):
+        b["ParticleColor"] = "#123d8f"
+        b["CustomModelAnimation"] = spin
+        b["State"] = {"Definitions": spin_states(spin)}
+
+    edit_item(KINETIC, "Kinetic_Windmill_Bearing", bearing_item)
+
+    orbits = {}
+    for a in range(-ORBIT_REACH, ORBIT_REACH + 1):
+        for b in range(-ORBIT_REACH, ORBIT_REACH + 1):
+            if a == 0 and b == 0:
+                continue
+            name = orbit_state(a, b)
+            path = f"{SAIL_ANIMATIONS}/{name}.blockyanim"
+            write_small_json(KINETIC / "Common" / path, anim.orbit((a, b)))
+            orbits[name] = {"CustomModelAnimation": path}
+    hitbox = [((-16, 16 - SAIL_THICK / 2 - 1, -16), (16, 16 + SAIL_THICK / 2 + 1, 16))]
+    for item_id, name, cloth, colour in (("Kinetic_Sail", "Sail", True, "#f2e9d6"), ("Kinetic_Sail_Frame", "Sail_Frame", False, "#b21e1e")):
+        _made[0] = WINDMILL_SEEDS + 60
+        block(KINETIC, "Kinetic", name, item_id, sail_model(cloth), hitbox, ramps, icon_rotation=tilt("x", 90))
+
+        def sail_item(b, colour=colour):
+            b["ParticleColor"] = colour
+            b["CustomModelAnimation"] = spin
+            b["State"] = {"Definitions": orbits}
+
+        edit_item_of_many_states(KINETIC, item_id, sail_item)
+    _made[0] = made
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -3110,6 +3284,7 @@ def build_kinetic():
     build_belt()
     build_fan()
     build_mixer()
+    build_windmill()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

@@ -72,6 +72,7 @@ final class SelfTest {
     private final BeltTests belts;
     private final FanTests fans;
     private final MixerTests mixers;
+    private final WindmillTests windmills;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -95,6 +96,8 @@ final class SelfTest {
         fans = new FanTests(this, world, OX, FY, OZ);
         // Under the fans' floor, in their section.
         mixers = new MixerTests(this, world, OX, FY - 16, OZ);
+        // Between the mixers and the fans' floor, in their section.
+        windmills = new WindmillTests(this, world, OX, FY - 7, OZ);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
@@ -201,6 +204,9 @@ final class SelfTest {
         last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
         last = Math.max(last, Math.max(belts.schedule(30), fans.schedule(32)));
         last = Math.max(last, mixers.schedule(34));
+        // Taking sails up and putting them down solves networks again: after the stretches in
+        // which nothing may be (ticks 48 to 58, and 75 to 110).
+        last = Math.max(last, windmills.schedule(112));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 

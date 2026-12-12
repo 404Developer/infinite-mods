@@ -42,6 +42,13 @@ import javax.annotation.Nullable;
  * end. A move can so begin wherever the shaft has got to ({@link #dipFrame}). The head's own parts
  * may turn at a speed of their own in each, as long as each picks up where the last left off.
  *
+ * <p>A block that a bearing carries round its axis, as a windmill's sails ({@link KineticBlock#carried()}),
+ * has a state for each place round the axis it can be carried at, out to {@value #ORBIT_REACH}
+ * blocks along its model's X and Z ({@link #orbitState}). Each state's animation moves its rotor to
+ * the axis and turns it there once a loop, the rest of the block under a node that it moves back by
+ * as much, so that the block goes round the axis at the speed a rotor would turn: the bearing's.
+ * It has no Reverse state, as it's carried facing the way that turns it forward.
+ *
  * <p>A block's angle follows its network: {@link KineticNetworks.Network#drive} counts the turns the
  * network has made, and a block turns {@link KineticNetworks.Node#ratio} times for each, from its
  * rest angle. When a network changes, the new one carries on from where the old one stood, so its
@@ -93,6 +100,14 @@ public final class KineticAnimation {
     public static final int DIP_UP_FROM = DIP_DOWN_FROM + ANIMATION_RPM_FRAMES * STROKE_SPAN_FRAMES;
 
     /**
+     * How far from the axis of what carries it a block can be carried round it, in blocks along each
+     * of its model's X and Z.
+     */
+    public static final int ORBIT_REACH = 10;
+    /** The start of the name of each state of a carried block for where it is round the axis. */
+    public static final String ORBIT_STATE = "Orbit";
+
+    /**
      * Where a block's parts are, besides its turn: a gauge's needle at {@code reading}; an arm
      * {@code stroke} turns into a stroke, or -1 at rest; and a head where {@code dip} says (null if
      * it has none), {@code dipTurns} turns into its move if it's on its way.
@@ -116,9 +131,11 @@ public final class KineticAnimation {
         float speed = node.speed();
         BlockType type = Blocks.type(world, x, y, z);
         float rate = Math.abs(speed) / ANIMATION_RPM;
+        // A block with no Reverse state keeps the state it's in: a carried block's says where it is.
+        boolean reversible = type != null && type.getBlockForState(REVERSE_STATE) != null;
         boolean reversed;
         if (speed < 0) {
-            reversed = type != null && type.getBlockForState(REVERSE_STATE) != null;
+            reversed = reversible;
             if (!reversed) {
                 rate = -rate; // no Reverse state: played backwards instead
             }
@@ -128,7 +145,7 @@ public final class KineticAnimation {
             // Still: it holds its angle, shown whichever way it was last turning.
             reversed = isReversed(Blocks.state(world, x, y, z));
         }
-        if (speed != 0) {
+        if (speed != 0 && reversible) {
             Blocks.setState(world, x, y, z, reversed ? REVERSE_STATE : Blocks.DEFAULT_STATE);
         }
         float frame = frame(node, front, pose, reversed, rate < 0, seconds());
@@ -242,6 +259,23 @@ public final class KineticAnimation {
         }
         double share = network.stress() / network.capacity();
         return (int) Math.max(0, Math.min(GAUGE_LEVELS, Math.ceil(GAUGE_LEVELS * share - 1.0e-6)));
+    }
+
+    /**
+     * The state of a carried block that shows it {@code x} and {@code z} blocks from the axis of
+     * what carries it, along its model's X and Z: "Orbit_3_M2" for 3 and -2, an "M" for minus (the game wants each part after a "_" to start with a capital or a digit); the
+     * default state on the axis. Its animation turns it round that axis.
+     */
+    @Nonnull
+    public static String orbitState(int x, int z) {
+        if (x == 0 && z == 0) {
+            return Blocks.DEFAULT_STATE;
+        }
+        return ORBIT_STATE + "_" + signed(x) + "_" + signed(z);
+    }
+
+    private static String signed(int n) {
+        return n < 0 ? "M" + -n : Integer.toString(n);
     }
 
     /** Whether a block in this state shows its turn backwards. */

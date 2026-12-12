@@ -47,6 +47,9 @@ import com.hytaleinfinite.kinetic.power.HandCrank;
 import com.hytaleinfinite.kinetic.power.HandCranks;
 import com.hytaleinfinite.kinetic.power.WaterWheel;
 import com.hytaleinfinite.kinetic.power.WaterWheels;
+import com.hytaleinfinite.kinetic.power.Windmill;
+import com.hytaleinfinite.kinetic.power.WindmillInteraction;
+import com.hytaleinfinite.kinetic.power.Windmills;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import javax.annotation.Nonnull;
 
@@ -54,7 +57,7 @@ import javax.annotation.Nonnull;
  * Infinite Kinetic: rotational power. Its shafts, cogwheels, gearboxes and motors are plain block
  * data on the Infinite API's rotation networks; blocks with behaviour of their own register here:
  * the dynamo, which turns rotation into the API's energy for any mod's machines; the hand crank and
- * the water wheel, which set their own speed; the motor's speed screen; the millstone and the
+ * the water wheel and the windmill, which set their own speed; the motor's speed screen; the millstone and the
  * press, the machines it drives; the depot, where a press finds its work; the mixer, with the basin
  * it mixes in and the burner that heats that; the chute, which carries items down into machines and
  * chests; and the belt, which carries them along.
@@ -63,6 +66,7 @@ public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Dynamo> dynamoType;
     private ComponentType<ChunkStore, HandCrank> crankType;
     private ComponentType<ChunkStore, WaterWheel> wheelType;
+    private ComponentType<ChunkStore, Windmill> windmillType;
     private ComponentType<ChunkStore, Millstone> millstoneType;
     private ComponentType<ChunkStore, Press> pressType;
     private ComponentType<ChunkStore, Depot> depotType;
@@ -83,6 +87,7 @@ public final class KineticPlugin extends JavaPlugin {
         EnergyLookup.registerComponent(dynamoType);
         crankType = getChunkStoreRegistry().registerComponent(HandCrank.class, HandCrank.ID, HandCrank.CODEC);
         wheelType = getChunkStoreRegistry().registerComponent(WaterWheel.class, WaterWheel.ID, WaterWheel.CODEC);
+        windmillType = getChunkStoreRegistry().registerComponent(Windmill.class, Windmill.ID, Windmill.CODEC);
         millstoneType = getChunkStoreRegistry().registerComponent(Millstone.class, Millstone.ID, Millstone.CODEC);
         ItemLookup.registerComponent(millstoneType);
         pressType = getChunkStoreRegistry().registerComponent(Press.class, Press.ID, Press.CODEC);
@@ -107,7 +112,9 @@ public final class KineticPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register(BeltUseInteraction.ID, BeltUseInteraction.class, BeltUseInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BasinInteraction.ID, BasinInteraction.class, BasinInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BurnerInteraction.ID, BurnerInteraction.class, BurnerInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(WindmillInteraction.ID, WindmillInteraction.class, WindmillInteraction.CODEC);
         WrenchInteraction.register(BeltBuilder::wrench);
+        WrenchInteraction.register(Windmills::wrench);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, MotorSpeedPage.class, MotorSpeedPage.ID, MotorSpeedPage::open);
     }
 
@@ -131,6 +138,13 @@ public final class KineticPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(wheelType) {});
         WaterWheels waterWheels = new WaterWheels(wheelType, wheels);
         WorldTicks.register(waterWheels::tick);
+
+        BlockTracker windmills = new BlockTracker(windmillType) {};
+        getChunkStoreRegistry().registerSystem(windmills);
+        getChunkStoreRegistry().registerSystem(new Windmills.Breaking(windmillType));
+        Windmills turning = new Windmills(windmillType, windmills);
+        WorldTicks.register(turning::tick);
+        Inspector.register(Windmills::inspect);
 
         BlockTracker millstones = new BlockTracker(millstoneType) {};
         getChunkStoreRegistry().registerSystem(millstones);

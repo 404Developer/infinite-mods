@@ -66,6 +66,25 @@ def spin(reverse: bool = False, node: str = ROTOR, frames: int = FRAMES) -> dict
     return turns({node: ("y", 1)}, reverse, frames)
 
 
+def orbit(across: tuple[int, int], rotor: str = ROTOR, carried: str = "Sail", frames: int = FRAMES, block: int = 32) -> dict:
+    """A carried block going round the axis of what carries it, `across` = (x, z) blocks from it
+    along the model's X and Z: `rotor`, at the block's middle, moved onto that axis and turning
+    about it once a loop, counterclockwise from +Y; `carried`, under it, moved back by as much, so
+    that at the start of the loop the block stands where it is."""
+    x, z = across
+    to_axis = (-block * x, 0, -block * z)
+    back = (block * x, 0, block * z)
+    return {
+        "formatVersion": 1,
+        "duration": frames,
+        "holdLastKeyframe": False,
+        "nodeAnimations": {
+            rotor: _track(orientation=_turning("y", 1, frames), position=[_offset(0, to_axis), _offset(frames // 2, to_axis)]),
+            carried: _track(position=[_offset(0, back), _offset(frames // 2, back)]),
+        },
+    }
+
+
 def sliding(slides: dict[str, tuple[int, int]], spins: dict[str, tuple[str, float]], reverse: bool = False, frames: int = FRAMES) -> dict:
     """A belt going round: the picture on each of a named node's faces slides down the face, `far`
     texels a loop, where it repeats itself every `period`: {name: (far, period)}. A whole number of
