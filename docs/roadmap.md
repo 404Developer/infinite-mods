@@ -33,6 +33,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Work tops, where machines work on things from above; items shown lying on a block
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
 - [ ] Heat standard for burners, boilers and furnaces
+- [ ] Shared signal inputs and outputs so machines from different mods can control each other
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
 - [x] Screens for blocks, each drawn as the front of its block, with slots for items
@@ -127,3 +128,22 @@ Electric industry.
 
 **Equipment**
 - [ ] Powered armour with a jetpack, powered tools, player augments
+
+## Signals
+
+A separate automation mod. Aim for one-to-one behaviour in familiar wiring, timing and logic
+circuits, with our own blocks, artwork and sounds. A signal controls a machine without supplying
+the energy or rotation it needs to work.
+
+- [ ] Levers, buttons and wire with strength from 0 to 15, one level lost per block, branches,
+  slopes and connections through solid blocks
+- [ ] Strong and weak power, directional updates, pulse timing and consistent update order
+- [ ] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
+  and subtract modes, including container fullness
+- [ ] Pressure plates, tripwires, daylight sensors, observers, targets and other sensors
+- [ ] Lamps, bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
+- [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
+- [ ] Kinetic controls for clutches, gearshifts and programmed motion
+- [ ] Circuitry machine controls and readings for inventories, energy and machine state
+- [ ] Test circuits for gates, clocks, memory, sorters, moving builds and update edge cases,
+  including after saving and reloading a world
