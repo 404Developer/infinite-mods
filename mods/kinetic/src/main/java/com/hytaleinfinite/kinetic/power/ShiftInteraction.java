@@ -41,10 +41,14 @@ public final class ShiftInteraction extends BlockInteraction {
         if (!KineticNetworks.of(world).setShifted(x, y, z, !shifted)) {
             return false;
         }
-        int sound = SoundEvent.getAssetMap().getIndexOrDefault(shifted ? "SFX_Kinetic_Engage" : "SFX_Kinetic_Shift", -1);
+        sound(world, x, y, z, shifted);
+        return true;
+    }
+
+    static void sound(World world, int x, int y, int z, boolean engaged) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault(engaged ? "SFX_Kinetic_Engage" : "SFX_Kinetic_Shift", -1);
         if (sound >= 0) {
             SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + 0.5, y + 0.5, z + 0.5, world.getEntityStore().getStore());
         }
-        return true;
     }
 }

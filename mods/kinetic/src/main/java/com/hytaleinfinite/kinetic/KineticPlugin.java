@@ -49,13 +49,17 @@ import com.hytaleinfinite.kinetic.power.Dynamo;
 import com.hytaleinfinite.kinetic.power.DynamoTicker;
 import com.hytaleinfinite.kinetic.power.HandCrank;
 import com.hytaleinfinite.kinetic.power.HandCranks;
+import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.ShiftInteraction;
+import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.WaterWheel;
 import com.hytaleinfinite.kinetic.power.WaterWheels;
 import com.hytaleinfinite.kinetic.power.Windmill;
 import com.hytaleinfinite.kinetic.power.WindmillInteraction;
 import com.hytaleinfinite.kinetic.power.Windmills;
+import com.hytaleinfinite.kinetic.ui.ControllerPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
+import com.hytaleinfinite.kinetic.ui.SequencerPage;
 import javax.annotation.Nonnull;
 
 /**
@@ -70,6 +74,7 @@ import javax.annotation.Nonnull;
 public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Dynamo> dynamoType;
     private ComponentType<ChunkStore, HandCrank> crankType;
+    private ComponentType<ChunkStore, Sequencer> sequencerType;
     private ComponentType<ChunkStore, WaterWheel> wheelType;
     private ComponentType<ChunkStore, Windmill> windmillType;
     private ComponentType<ChunkStore, Millstone> millstoneType;
@@ -90,6 +95,9 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);
+        Sequencer.register(sequencerType);
+        SpeedController.register(getChunkStoreRegistry().registerComponent(SpeedController.class, SpeedController.ID, SpeedController.CODEC));
         dynamoType = getChunkStoreRegistry().registerComponent(Dynamo.class, Dynamo.ID, Dynamo.CODEC);
         EnergyLookup.registerComponent(dynamoType);
         crankType = getChunkStoreRegistry().registerComponent(HandCrank.class, HandCrank.ID, HandCrank.CODEC);
@@ -127,11 +135,17 @@ public final class KineticPlugin extends JavaPlugin {
         WrenchInteraction.register(BeltBuilder::wrench);
         WrenchInteraction.register(Windmills::wrench);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, MotorSpeedPage.class, MotorSpeedPage.ID, MotorSpeedPage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, ControllerPage.class, ControllerPage.ID, ControllerPage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, SequencerPage.class, SequencerPage.ID, SequencerPage::open);
     }
 
     @Override
     protected void start() {
         // One subclass per system: the server registers systems by class.
+        BlockTracker sequencers = new BlockTracker(sequencerType) {};
+        getChunkStoreRegistry().registerSystem(sequencers);
+        WorldTicks.register(world -> Sequencer.tick(world, sequencers));
+
         BlockTracker dynamos = new BlockTracker(dynamoType) {};
         getChunkStoreRegistry().registerSystem(dynamos);
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(dynamoType) {});

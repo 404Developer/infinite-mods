@@ -34,6 +34,15 @@ The latest release is 0.4. The list below includes the machines in development f
   its switch. The clutch separates the two ends so the motor can keep turning while the machine
   stops. The gearshift reverses the output at the same speed. Press Use again to restore straight
   drive. Teal shows straight drive and red shows the other setting. Both work in either direction.
+- **Sequenced Gearshift** (Kinetic). Connect a turning shaft to one end. Press Use, then click
+  an action to cycle through Turn, Move, Delay, Wait and End. Add up to five steps. Set a turn in
+  degrees, a move in blocks of travel or a delay in seconds. Choose normal or double speed in
+  either direction. Run starts the program. Continue advances a Wait. Stop unlocks the controls
+  for editing. The gearshift remembers your settings when you close the screen.
+- **Rotation Speed Controller** (Kinetic). Leave a shaft between the motor and the controller
+  to give the teeth room. Place a large cogwheel on top, across the controller's shaft. Drive
+  the shaft or the cog and use the controller to set the other side from -256 to 256 RPM.
+  Stop disconnects the cog. The two ends of the horizontal shaft stay connected.
 - **Millstone** and **Chute** (Kinetic). A millstone, turned by a shaft underneath or a cogwheel at
   its side, grinds wheat into flour, stone into gravel and sand, rock salt into salt and flowers
   into petals, faster the faster it turns. A chute drops items from the block above it into the

@@ -35,7 +35,9 @@ import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import com.hytaleinfinite.circuitry.ui.WorkshopPage;
+import com.hytaleinfinite.kinetic.ui.ControllerPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
+import com.hytaleinfinite.kinetic.ui.SequencerPage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -94,6 +96,8 @@ final class ScreenTests {
     private final int y;
     private final int z;
     private Vector3i grinderPos;
+    private Vector3i sequencerPos;
+    private Vector3i controllerPos;
     private Vector3i assemblerPos;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
@@ -370,8 +374,69 @@ final class ScreenTests {
         test.later(77, () -> player.click(BlockScreen.CLOSE));
         test.later(79, () -> {
             test.expect(!player.hasPage(), "and close it with its button");
-            useWorkshop(player, () -> useGenerator(player, then));
+            useControls(player, () -> useWorkshop(player, () -> useGenerator(player, then)));
         });
+    }
+
+    void controls(Vector3i sequencer, Vector3i controller) {
+        sequencerPos = sequencer;
+        controllerPos = controller;
+        Set<String> first = open("a sequenced gearshift", SequencerPage.open(nobody(),
+            BlockModule.getBlockEntity(world, sequencer.x, sequencer.y, sequencer.z)));
+        test.expect(first.contains("#Mode1") && !first.contains("#Mode2") && first.contains("#Pulse"),
+            "the initial program shows its turn, End and Run buttons");
+        Set<String> second = open("a rotation speed controller", ControllerPage.open(nobody(),
+            BlockModule.getBlockEntity(world, controller.x, controller.y, controller.z)));
+        test.expect(second.contains("#ShaftForward1") && second.contains("#CogForward1"),
+            "both cogs on the controller screen turn at the initial drive speed");
+    }
+
+    private void useControls(PretendPlayer player, Runnable then) {
+        Steps steps = new Steps();
+        Vector3i a = sequencerPos;
+        Vector3i b = controllerPos;
+        player.open(SequencerPage.open(player.ref(), BlockModule.getBlockEntity(world, a.x, a.y, a.z)));
+        steps.then(() -> {
+            test.expect("90 deg".equals(player.text("Value0")), "the first instruction is a quarter turn");
+            player.click("More0");
+            player.click("Rate0");
+            player.click("Mode1");
+        });
+        steps.then(() -> {
+            test.expect("135 deg".equals(player.text("Value0")) && "+2x".equals(player.text("Rate0Text"))
+                && player.seen().contains("#Mode2"), "the program responds to amount, speed and action buttons");
+            player.click("Pulse");
+        });
+        steps.then(() -> {
+            test.expect(player.seen().contains("#Active0") && player.seen().contains("#Progress0"), "the running step lights up and counts up");
+            test.expectSpeed(a.x + 1, a.y, a.z, 32, "Run engages the programmed speed");
+            player.click("Stop");
+        });
+        steps.then(() -> {
+            test.expectSpeed(a.x + 1, a.y, a.z, 0, "Stop releases the shaft");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(() -> player.open(ControllerPage.open(player.ref(), BlockModule.getBlockEntity(world, b.x, b.y, b.z))));
+        steps.then(() -> {
+            player.click("Plus8");
+            player.click("Reverse");
+        });
+        steps.then(() -> {
+            test.expect("-24".equals(player.text("Target")) && player.seen().contains("#CogReverse1"),
+                "the controller shows the new speed and direction");
+            test.expectSpeed(b.x, b.y + 1, b.z + 1, -24, "the screen sets the cog speed");
+            player.click("Stop");
+        });
+        steps.then(() -> {
+            test.expect(player.seen().contains("#CogStill") && player.seen().contains("#ShaftForward1"),
+                "the stopped cog and turning shaft are shown independently");
+            player.click("Reset");
+        });
+        steps.then(() -> {
+            test.expectSpeed(b.x, b.y + 1, b.z + 1, 16, "the preset restarts the cog");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(then);
     }
 
     /** Collect the mill's three products, then click four different ingredients into the arm. */

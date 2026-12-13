@@ -1,0 +1,107 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Rotation_Speed_Controller.name",
+    "Description": "kinetic.items.Kinetic_Rotation_Speed_Controller.description"
+  },
+  "Categories": [
+    "Infinite.Transmission"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Rotation_Speed_Controller.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Speed_Gauge",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Rotation_Speed_Controller.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Rotation_Speed_Controller.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Rotation_Speed_Controller",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Controller",
+          "Sound": "SFX_Kinetic_Gearbox",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34,
+          "Axis": "X",
+          "Gauge": "Speed"
+        },
+        "KineticSpeedController": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.controller",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Rotation_Speed_Controller"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim"
+        }
+      }
+    }
+  }
+}

@@ -60,6 +60,24 @@ public final class Kinetics {
                 lines.add(shifted ? "Gearshift: reversing" : "Gearshift: straight through");
             }
         }
+        if (block != null && block.shape() == KineticShape.CONTROLLER) {
+            int target = KineticControl.read(block.shape(), world, x, y, z).setting();
+            lines.add(target == 0 ? "Cog disconnected" : "Target: " + target + " RPM");
+        }
+        if (block != null && block.shape() == KineticShape.SEQUENCER) {
+            int multiplier = KineticControl.read(block.shape(), world, x, y, z).setting();
+            if (multiplier == 0) {
+                lines.add("Output disengaged");
+                for (boolean end : new boolean[]{true, false}) {
+                    float rpm = networks.endSpeed(x, y, z, end);
+                    if (rpm != 0) {
+                        lines.add("Drive: " + Format.number(Math.abs(rpm)) + " RPM");
+                    }
+                }
+                return;
+            }
+            lines.add("Output: " + Format.number(Math.abs(speed) * multiplier) + " RPM relative to the drive");
+        }
         boolean gearbox = block != null && block.shape() == KineticShape.GEARBOX;
         String direction = gearbox ? "" : speed > 0 ? " (counterclockwise from its front)" : speed < 0 ? " (clockwise from its front)" : "";
         lines.add("Speed: " + Format.number(Math.abs(speed)) + " RPM" + direction);

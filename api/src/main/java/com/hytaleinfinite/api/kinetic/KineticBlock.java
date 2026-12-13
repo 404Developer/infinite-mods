@@ -38,7 +38,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     public static final BuilderCodec<KineticBlock> CODEC = BuilderCodec.builder(KineticBlock.class, KineticBlock::new)
         .documentation("Makes a block part of an Infinite rotation network.")
         .append(new KeyedCodec<>("Shape", Codec.STRING), KineticBlock::setShape, b -> pretty(b.shape))
-        .documentation("Shaft (both ends of the axis), Clutch (disconnects), Gearshift (reverses), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only), Back_Cog (back end only, with a gear), Face_Cog (front end only, with a gear) or None (neither end).")
+        .documentation("Shaft (both ends of the axis), Clutch (disconnects), Gearshift (reverses), Sequencer (variable ratio), Controller (sets RPM across a large cog), Cog (a shaft with a gear), Large_Cog (a shaft with a gear twice as big), Gearbox (the four sides round the axis), Face (front end only), Back (back end only), Back_Cog (back end only, with a gear), Face_Cog (front end only, with a gear) or None (neither end).")
         .add()
         .append(new KeyedCodec<>("Axis", Codec.STRING), KineticBlock::setAxis, b -> "XYZ".substring(b.axis.axis(), b.axis.axis() + 1))
         .documentation("Which way the block's axis runs in its model: Y (up, the default), or X or Z for a machine that stands upright with its shaft lying level through it. Its front is the end that points along it.")

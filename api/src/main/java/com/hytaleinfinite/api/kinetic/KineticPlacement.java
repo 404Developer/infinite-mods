@@ -191,12 +191,19 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             Direction front = null;
             switch (block.shape()) {
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
-                case CLUTCH, GEARSHIFT -> {
+                case CLUTCH, GEARSHIFT, SEQUENCER -> {
                     if (!crouching) {
                         front = shaftAxis(world, at, look);
                     }
                 }
                 case COG, LARGE_COG -> {
+                    if (!crouching && block.shape() == KineticShape.LARGE_COG) {
+                        Direction shaft = beside(world, at, -1, KineticShape.CONTROLLER);
+                        if (shaft != null) {
+                            front = shaft.dx == 0 ? Direction.EAST : Direction.SOUTH;
+                            break;
+                        }
+                    }
                     if (!crouching && eye != null && look != null) {
                         Spot spot = gearSpot(world, block.shape(), target, eye, look);
                         if (spot != null) {
@@ -231,6 +238,13 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         if (front == null || front.axis() == Direction.UP.axis()) {
             return null;
         }
+        if (block.shape() == KineticShape.CONTROLLER) {
+            Direction cog = beside(world, at, 1, KineticShape.LARGE_COG);
+            if (cog != null) {
+                return cog.axis() == front.axis()
+                    ? RotationTuple.of(rotation.yaw().add(Rotation.Ninety), rotation.pitch(), rotation.roll()) : null;
+            }
+        }
         boolean across = false;
         for (Direction d : Direction.ALL) {
             if (d.axis() == Direction.UP.axis() || !connectsFrom(world, at, d)) {
@@ -242,6 +256,12 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             across = true;
         }
         return across ? RotationTuple.of(rotation.yaw().add(Rotation.Ninety), rotation.pitch(), rotation.roll()) : null;
+    }
+
+    @Nullable
+    private static Direction beside(World world, Vector3i at, int dy, KineticShape shape) {
+        KineticBlock block = KineticBlock.of(Blocks.type(world, at.x, at.y + dy, at.z));
+        return block == null || block.shape() != shape ? null : frontOf(world, block, at.x, at.y + dy, at.z);
     }
 
     /** Align a transmission with either or both neighbours on one line. At a crossing, aim it. */
@@ -523,6 +543,10 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                 }
                 boolean corner = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 2;
                 KineticBlock there = KineticBlock.of(type);
+                if (!corner && d[1] == -1 && there != null && KineticNetworks.couples(there.shape(),
+                        frontOf(world, there, at.x, at.y - 1, at.z), block.shape(), front)) {
+                    continue;
+                }
                 if (corner && !block.sweepsCorners()
                     && fitsCorner(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
                     continue;
@@ -547,6 +571,10 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     Direction otherFront = frontOf(world, other, x, y, z);
                     if (otherFront == null || new int[] {dx, dy, dz}[otherFront.axis()] != 0) {
                         continue; // not across its axis: clear of its wheel
+                    }
+                    if (steps == 1 && dy == 1 && block != null
+                            && KineticNetworks.couples(block.shape(), front, other.shape(), otherFront)) {
+                        continue;
                     }
                     if (steps == 2 && !other.sweepsCorners() && fitsCorner(block, front, otherFront.axis())) {
                         continue; // a cog or shaft at its corner, clear of its wheel

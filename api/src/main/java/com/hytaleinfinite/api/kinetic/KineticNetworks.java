@@ -252,9 +252,14 @@ public final class KineticNetworks {
         if (!Blocks.setState(world, x, y, z, shifted ? "Shifted" : Blocks.DEFAULT_STATE)) {
             return false;
         }
-        fresh.add(BlockPos.pack(x, y, z));
-        markDirtyAround(x, y, z); // Opening a clutch can leave two separate networks to solve.
+        controlChanged(x, y, z);
         return true;
+    }
+
+    /** A change in gearing can split a network and change the animation even at the same input RPM. */
+    public void controlChanged(int x, int y, int z) {
+        fresh.add(BlockPos.pack(x, y, z));
+        markDirtyAround(x, y, z);
     }
 
     /**
@@ -1053,7 +1058,7 @@ public final class KineticNetworks {
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
         Direction front = part.front();
-        String variant = part.shifted() ? "Shifted" : "";
+        String variant = part.variant();
         if (part.open()) {
             // A clutch has no drive of its own while open. Its plates follow the shafts
             // beside them, without letting either source or its load cross the gap.
@@ -1062,11 +1067,11 @@ public final class KineticNetworks {
             if (a != null) {
                 node = a;
                 if (b != null) {
-                    variant = Math.signum(a.speed()) == Math.signum(b.speed()) ? "ShiftedBoth" : "ShiftedOpposed";
+                    variant += Math.signum(a.speed()) == Math.signum(b.speed()) ? "Both" : "Opposed";
                 }
             } else if (b != null) {
                 node = b;
-                variant = "ShiftedBack";
+                variant += "Back";
             }
         }
         int level = node.isGauge() ? shown.get(pos) : 0;
@@ -1168,9 +1173,29 @@ public final class KineticNetworks {
      * @param rotation how it's placed
      * @param shifted whether its clutch is open or its gearshift is reversing
      */
-    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, RotationTuple rotation, boolean shifted) {
+    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed,
+                        RotationTuple rotation, boolean shifted, KineticControl control) {
         boolean open() {
-            return shifted && shape() == KineticShape.CLUTCH;
+            return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
+        }
+
+        boolean output(Direction face) {
+            return shape() == KineticShape.SEQUENCER && (face == front) != control.frontInput();
+        }
+
+        String variant() {
+            if (shape() != KineticShape.SEQUENCER) {
+                return shifted ? "Shifted" : "";
+            }
+            return switch (control.setting()) {
+                case 1 -> "";
+                case 0 -> "Idle";
+                default -> (control.frontInput() ? "Front" : "Back") + switch (control.setting()) {
+                    case 2 -> "Fast";
+                    case -2 -> "FastReturn";
+                    default -> "Return";
+                };
+            };
         }
 
         KineticShape shape() {
@@ -1217,7 +1242,8 @@ public final class KineticNetworks {
             Float own = KineticSource.get(world, x, y, z);
             speed = own == null ? 0 : own;
         }
-        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type));
+        KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
+        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control);
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */
@@ -1237,10 +1263,23 @@ public final class KineticNetworks {
         return new Node(node.speed() * sign, node.network(), node.rest(), node.ratio() * sign, -1);
     }
 
+    /** RPM arriving at the chosen end from a neighbouring shaft, viewed along the block's front. */
+    public float endSpeed(int x, int y, int z, boolean atFront) {
+        long pos = BlockPos.pack(x, y, z);
+        Part part = read(pos);
+        return part == null ? 0 : endSpeed(pos, atFront ? part.front() : part.front().opposite(), part.front());
+    }
+
     /** RPM of one end of an open clutch, viewed along its front. */
     float endSpeed(long pos, Direction toward, Direction front) {
         Node end = shaftEnd(pos, toward, front);
         return end == null ? 0 : end.speed();
+    }
+
+    /** Only a crosswise horizontal large cog fits the channel in the controller below. */
+    public static boolean couples(KineticShape lower, @Nullable Direction shaft, KineticShape upper, @Nullable Direction cog) {
+        return lower == KineticShape.CONTROLLER && upper == KineticShape.LARGE_COG
+            && shaft != null && cog != null && shaft.dy == 0 && cog.dy == 0 && shaft.axis() != cog.axis();
     }
 
     /** Whether a part connects through the given face of its block, as a shaft would. */
@@ -1268,6 +1307,9 @@ public final class KineticNetworks {
      * axis flips.
      */
     private static float faceFactor(Part part, Direction face) {
+        if (part.output(face)) {
+            return part.control().setting();
+        }
         if (part.shape() == KineticShape.GEARSHIFT && part.shifted() && face != part.front()) {
             return -1;
         }
@@ -1325,25 +1367,9 @@ public final class KineticNetworks {
         walk.run();
         LongArrayList order = walk.order;
 
-        // Find how fast the start block turns about its world axis, from the sources.
-        float rootSpeed = 0;
-        boolean anySource = false;
+        float rootSpeed = walk.drive();
+        boolean anySource = rootSpeed != 0;
         boolean jammed = walk.jammed;
-        for (int i = 0; i < order.size(); i++) {
-            long pos = order.getLong(i);
-            Part part = walk.parts.get(pos);
-            if (part.speed() == 0) {
-                continue;
-            }
-            float wanted = part.speed() * part.ownSign() / walk.ratios.get(pos);
-            if (anySource && Math.signum(wanted) != Math.signum(rootSpeed)) {
-                jammed = true;
-            }
-            if (!anySource || Math.abs(wanted) > Math.abs(rootSpeed)) {
-                rootSpeed = wanted; // The fastest source drives the rest.
-            }
-            anySource = true;
-        }
 
         float capacity = 0;
         float stress = 0;
@@ -1379,14 +1405,23 @@ public final class KineticNetworks {
         boolean turning = status == Status.RUNNING;
         LongOpenHashSet flipped = walk.flips();
         double seconds = KineticAnimation.seconds();
+        double drive = carriedDrive(walk, flipped, seconds, 0, order.size());
         Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order),
-            carriedDrive(walk, flipped, seconds), seconds, turning ? rootSpeed / 60.0 : 0);
+            drive, seconds, turning ? rootSpeed / 60.0 : 0);
         int stressReading = KineticAnimation.stressLevel(network);
 
         // Every block is sent its angle at this one moment, the unchanged ones too: each player's
         // game plays a block on from the last angle it was sent, on a clock that can fall behind
         // ours, and the blocks already turning must meet the new ones where our clock says.
+        int groupIndex = 0;
+        double phase = 0;
         for (int i = 0; i < order.size(); i++) {
+            // A variable transmission couples speeds without locking the two shaft angles.
+            // Carry each side's angle through a reversal, restart or change of target RPM.
+            if (walk.groups != null && groupIndex < walk.groups.size() && walk.groups.get(groupIndex).start == i) {
+                Walk.Group group = walk.groups.get(groupIndex++);
+                phase = carriedDrive(walk, flipped, seconds, group.start, group.end) - drive;
+            }
             long pos = order.getLong(i);
             solved.add(pos);
             Part part = walk.parts.get(pos);
@@ -1397,8 +1432,8 @@ public final class KineticNetworks {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
-            double rest = rest(pos, part, walk, flipped);
             double ratio = walk.ratios.get(pos) * part.ownSign();
+            double rest = rest(pos, part, walk, flipped) + phase * ratio * part.front().sign();
             int reading = switch (part.block().gauge()) {
                 case NONE -> -1;
                 case SPEED -> KineticAnimation.gaugeLevel(speed);
@@ -1462,9 +1497,9 @@ public final class KineticNetworks {
      * so neither it nor anything turning with it jumps. Blocks that come from other networks take
      * up this one's angle; a network of new blocks starts from 0.
      */
-    private double carriedDrive(Walk walk, LongOpenHashSet flipped, double now) {
+    private double carriedDrive(Walk walk, LongOpenHashSet flipped, double now, int start, int end) {
         LongArrayList order = walk.order;
-        for (int i = 0; i < order.size(); i++) {
+        for (int i = start; i < end; i++) {
             long pos = order.getLong(i);
             Node old = nodes.get(pos);
             if (old == null) {
@@ -1504,6 +1539,20 @@ public final class KineticNetworks {
         boolean jammed;
         boolean tooLarge;
 
+        // Fixed gearing on either side of a variable drive is solved independently. Only the
+        // two ends need a lookup. Normal shaft networks allocate none of these extra tables.
+        private record Outlet(long here, long across, int target, float multiplier) {}
+        private static final class Group {
+            int start;
+            int end;
+            float rpm;
+            final ArrayList<Outlet> outlets = new ArrayList<>();
+        }
+        private Long2ObjectOpenHashMap<Group> ends;
+        private ArrayList<Group> groups;
+        private LongArrayList pending;
+        private Group group;
+
         Walk(long start, Part first) {
             parts.put(start, first);
             ratios.put(start, 1);
@@ -1512,6 +1561,107 @@ public final class KineticNetworks {
         }
 
         void run() {
+            int next = 0;
+            while (!tooLarge) {
+                int start = order.size() - 1;
+                followGears();
+                if (group == null) {
+                    return;
+                }
+                group.start = start;
+                group.end = order.size();
+                groups.add(group);
+                while (next < pending.size() && parts.containsKey(pending.getLong(next))) {
+                    next++;
+                }
+                if (next == pending.size()) {
+                    return;
+                }
+                long pos = pending.getLong(next++);
+                group = new Group();
+                reach(pos, partAt(pos), 1);
+            }
+        }
+
+        /** The fastest source in a run of fixed gearing drives it. Opposing sources jam. */
+        private float source(int start, int end) {
+            float rpm = 0;
+            for (int i = start; i < end; i++) {
+                long pos = order.getLong(i);
+                Part part = parts.get(pos);
+                if (part.speed() == 0) {
+                    continue;
+                }
+                float wanted = part.speed() * part.ownSign() / ratios.get(pos);
+                if (rpm != 0 && Math.signum(wanted) != Math.signum(rpm)) {
+                    jammed = true;
+                }
+                if (Math.abs(wanted) > Math.abs(rpm)) {
+                    rpm = wanted;
+                }
+            }
+            return rpm;
+        }
+
+        /**
+         * Start at actual sources, then drive across each regulator towards the unpowered side.
+         * Finally express every speed relative to one drive for shared stress and animation.
+         */
+        float drive() {
+            if (ends == null || tooLarge) {
+                return source(0, order.size());
+            }
+            ArrayList<Group> driven = new ArrayList<>();
+            for (Group g : groups) {
+                g.rpm = source(g.start, g.end);
+                if (g.rpm != 0) {
+                    driven.add(g);
+                }
+            }
+            if (driven.isEmpty()) {
+                return 0;
+            }
+            float root = driven.getFirst().rpm;
+            for (int i = 0; i < driven.size(); i++) {
+                Group from = driven.get(i);
+                for (Outlet outlet : from.outlets) {
+                    Group to = ends.get(outlet.across());
+                    float input = from.rpm * ratios.get(outlet.here());
+                    float target = outlet.multiplier() == 0 ? outlet.target() : input * outlet.multiplier();
+                    if (to.rpm == 0) {
+                        to.rpm = target / ratios.get(outlet.across());
+                        driven.add(to);
+                    } else if (Math.abs(to.rpm * ratios.get(outlet.across()) - target) > EPSILON
+                            && (outlet.multiplier() != 0 || Math.abs(input - target) > EPSILON)) {
+                        jammed = true; // A second path bypasses the regulator at a conflicting speed.
+                    }
+                }
+            }
+            for (Group g : driven) {
+                for (int i = g.start; i < g.end; i++) {
+                    long pos = order.getLong(i);
+                    ratios.put(pos, ratios.get(pos) * (g.rpm / root));
+                }
+            }
+            return root;
+        }
+
+        private void outlet(long pos, long next, int target, float multiplier) {
+            if (target == 0 && multiplier == 0) {
+                return;
+            }
+            if (ends == null) {
+                ends = new Long2ObjectOpenHashMap<>();
+                groups = new ArrayList<>();
+                pending = new LongArrayList();
+                group = new Group();
+            }
+            ends.put(pos, group);
+            group.outlets.add(new Outlet(pos, next, target, multiplier));
+            pending.add(next);
+        }
+
+        private void followGears() {
             while (!queue.isEmpty() && !tooLarge) {
                 long pos = queue.dequeueLong();
                 Part part = parts.get(pos);
@@ -1531,7 +1681,17 @@ public final class KineticNetworks {
                     }
                     float link;
                     if (connectsThrough(part, face) && connectsThrough(other, face.opposite())) {
-                        link = faceFactor(part, face) * faceFactor(other, face.opposite());
+                        link = faceFactor(part, face) / faceFactor(other, face.opposite());
+                        if (part.output(face) || other.output(face.opposite())) {
+                            outlet(pos, next, 0, link);
+                            continue;
+                        }
+                    } else if (face == Direction.UP && couples(part.shape(), part.front(), other.shape(), other.front())) {
+                        outlet(pos, next, part.control().setting(), 0);
+                        continue;
+                    } else if (face == Direction.DOWN && couples(other.shape(), other.front(), part.shape(), part.front())) {
+                        outlet(pos, next, other.control().setting(), 0);
+                        continue;
                     } else if (part.shape().isSmallGear() && other.shape().isSmallGear()
                         && face.axis() != part.axis() && other.axis() == part.axis()) {
                         link = -1; // Cogs side by side turn opposite ways.

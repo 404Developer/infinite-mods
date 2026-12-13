@@ -34,7 +34,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `Shape` | `Shaft`, `Clutch`, `Gearshift`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog`, `Face_Cog` or `None` | How the block connects (below). Default `Shaft`. |
+| `Shape` | `Shaft`, `Clutch`, `Gearshift`, `Sequencer`, `Controller`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog`, `Face_Cog` or `None` | How the block connects (below). Default `Shaft`. |
 | `Speed` | RPM | Makes the block a source that drives its network at this speed. Positive turns it counterclockwise seen from its front. |
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
@@ -92,6 +92,10 @@ front. The press has `"Axis": "X"` and `"VariantRotation": "NESW"`.
   so each side has its own speed, capacity and load.
 - **Gearshift** connects like a shaft. Switching it makes the two ends turn opposite ways
   at equal speed, whichever end is driven. Its reported speed is the front end's.
+- **Sequencer** splits a shaft into an input and a switchable output. Its reported speed is
+  the input speed while connected and zero when open.
+- **Controller** passes rotation along a horizontal shaft. A large cog directly above it with
+  a perpendicular horizontal axis fits in its slot. Either side can drive the other.
 - **Cog** is a shaft with teeth. It also meshes with cogs beside it that share its axis, and
   meshed cogs turn opposite ways.
 - **Large_Cog** is a shaft with a gear two blocks across. It meshes with cogs that share its axis
@@ -205,6 +209,24 @@ turning in `Shifted`. Add `ShiftedBack`, `ShiftedBoth` and `ShiftedOpposed`, eac
 both ends. A block plays one animation at a time, so two driven plates share the front plate's
 animation rate. The two networks keep their actual speeds. The open clutch transmits zero RPM
 and the Probe reads the two shafts separately.
+
+### Setting a transmission
+
+The two variable shapes read a `KineticControl` from the block's mod. Register the lookup once
+during setup with `KineticControl.register(shape, lookup)`. Store settings on the placed block.
+Call `KineticNetworks.of(world).controlChanged(x, y, z)` on the world thread whenever the
+connection changes. This updates both sides even when they separate.
+
+- A sequencer uses `new KineticControl(factor, frontInput)`. Set the factor to 1 or 2 for
+  forward drive, -1 or -2 for reverse and 0 for an open shaft. Read the adjacent shaft at either
+  end with `endSpeed(x, y, z, atFront)`. Both speeds are expressed about the block's front.
+  The built-in program accepts a pulse through `Sequencer.pulse(world, x, y, z)`. During playback
+  only a Wait accepts another pulse. A Move runs for one block per second at 25.6 RPM.
+  It measures shaft travel for a mechanism attached to the output.
+- A controller uses `new KineticControl(rpm, false)`. The setting is an absolute output speed
+  about the positive world axis, including its sign. Zero opens the link to the cog. The shaft
+  and cog share capacity and load whenever linked. A target supplies no power. Change a placed
+  controller with `SpeedController.set(world, x, y, z, rpm)`.
 
 ### Showing rotation: the Rotor convention
 

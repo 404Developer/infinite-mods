@@ -1,0 +1,403 @@
+// tools/art/infinite_art/control_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 552, Height: 452);
+    Background: "Kinetic_Controls/Kinetic_Rotation_Speed_Controller.png";
+
+    Label {
+      Anchor: (Left: 120, Top: 12, Width: 312, Height: 32);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.items.Kinetic_Rotation_Speed_Controller.name;
+    }
+
+    Group #ShaftStill {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      Background: "Kinetic_Controls/Still.png";
+      Visible: false;
+    }
+
+    Group #ShaftForward0 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 8;
+      }
+    }
+
+    Group #ShaftForward1 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 16;
+      }
+    }
+
+    Group #ShaftForward2 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 32;
+      }
+    }
+
+    Group #ShaftForward3 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 56;
+      }
+    }
+
+    Group #ShaftReverse0 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 8;
+      }
+    }
+
+    Group #ShaftReverse1 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 16;
+      }
+    }
+
+    Group #ShaftReverse2 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 32;
+      }
+    }
+
+    Group #ShaftReverse3 {
+      Anchor: (Left: 54, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 56;
+      }
+    }
+
+    Label #ShaftSpeed {
+      Anchor: (Left: 46, Top: 204, Width: 140, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #CogStill {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      Background: "Kinetic_Controls/Still.png";
+      Visible: false;
+    }
+
+    Group #CogForward0 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 8;
+      }
+    }
+
+    Group #CogForward1 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 16;
+      }
+    }
+
+    Group #CogForward2 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 32;
+      }
+    }
+
+    Group #CogForward3 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog_Back.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 56;
+      }
+    }
+
+    Group #CogReverse0 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 8;
+      }
+    }
+
+    Group #CogReverse1 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 16;
+      }
+    }
+
+    Group #CogReverse2 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 32;
+      }
+    }
+
+    Group #CogReverse3 {
+      Anchor: (Left: 372, Top: 74, Width: 126, Height: 126);
+      LayoutMode: Full;
+      Visible: false;
+      Sprite {
+        Anchor: (Width: 126, Height: 126);
+        TexturePath: "Kinetic_Motor_Speed/Cog.png";
+        Frame: (Width: 126, Height: 126, PerRow: 6, Count: 18);
+        FramesPerSecond: 56;
+      }
+    }
+
+    Label #CogSpeed {
+      Anchor: (Left: 364, Top: 204, Width: 140, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 204, Top: 92, Width: 144, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.drive.target;
+    }
+
+    Label #Target {
+      Anchor: (Left: 196, Top: 114, Width: 160, Height: 52);
+      Style: (FontSize: 40, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 204, Top: 162, Width: 144, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "RPM";
+    }
+
+    Label #Status {
+      Anchor: (Left: 56, Top: 252, Width: 440, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Minus32 {
+      Anchor: (Left: 64, Top: 294, Width: 56, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 56, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-32";
+    }
+    }
+
+    Button #Minus8 {
+      Anchor: (Left: 136, Top: 294, Width: 56, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 56, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-8";
+    }
+    }
+
+    Button #Minus1 {
+      Anchor: (Left: 208, Top: 294, Width: 56, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 56, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-1";
+    }
+    }
+
+    Button #Plus1 {
+      Anchor: (Left: 280, Top: 294, Width: 56, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 56, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+1";
+    }
+    }
+
+    Button #Plus8 {
+      Anchor: (Left: 352, Top: 294, Width: 56, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 56, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+8";
+    }
+    }
+
+    Button #Plus32 {
+      Anchor: (Left: 424, Top: 294, Width: 56, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Step.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 56, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+32";
+    }
+    }
+
+    Button #Reset {
+      Anchor: (Left: 88, Top: 348, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.drive.reset;
+    }
+    }
+
+    Button #Reverse {
+      Anchor: (Left: 222, Top: 348, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.drive.reverse;
+    }
+    }
+
+    Button #Stop {
+      Anchor: (Left: 356, Top: 348, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.drive.stop;
+    }
+    }
+
+    Button #Close {
+      Anchor: (Left: 488, Top: 14, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

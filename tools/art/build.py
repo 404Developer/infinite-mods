@@ -23,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from infinite_art import anim, battery_screen, glyph, machine_screen, motor_screen, outline  # noqa: E402
+from infinite_art import anim, battery_screen, control_screen, glyph, machine_screen, motor_screen, outline  # noqa: E402
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
@@ -1259,6 +1259,30 @@ def dynamo_model() -> Model:
     )
 
 
+def instrument_dial(tag: str, needle: str, dial_paint=dial_face) -> Node:
+    """A pressure gauge on the case's front (the back one is the same, turned round): a brass
+    bezel, an ivory face, a red needle on a node of its own for the gauge animations."""
+    rot = quat("x", 90)
+    back = tag == "Back"
+    frame = Frame((0, 16, -7 if back else 7), qmul(quat("y", 180), rot) if back else rot)
+    bezel = sh.ring(22, 16)
+    bezel_face = brass_face(Outline(bezel, frame, hole=~sh.disc(22) | hole_of(22, sh.disc(16))), lit=True, lip=0)
+    parts = [
+        *sh.slab(f"Bezel_{tag}", bezel, 0, 2, {"top": bezel_face, "bottom": UNDERSIDE, "*": brass_wall(frame, 0, 2, tone=2)}),
+        *sh.slab(f"Dial_{tag}", sh.disc(16), 0, 1, {"top": dial_paint(frame, 8)}, bottom=False, sides=False),
+    ]
+    arm = Node(
+        f"{needle}_Arm",
+        rot=quat("z", 225 - 90),
+        children=[
+            Box(f"{needle}_Pointer", pos=(0, 2.5, 0.5), size=(1, 8, 1), paint=needle_paint(), faces=("front", "left", "right", "top")),
+            Box(f"{needle}_Weight", pos=(0, -2, 0.5 - PROUD), size=(2, 2, 1 - 2 * PROUD), paint=needle_paint(), faces=("front", "left", "right", "top", "bottom")),
+        ],
+    )
+    cap_box = Box(f"{needle}_Cap", pos=(0, 0, 1.5), size=(2, 2, 1), paint=needle_paint(part="cap"))
+    stood = Node(f"Dial_{tag}_Body", pos=(0, 16, 7), rot=rot, children=parts)
+    return Node(f"Gauge_{tag}", rot=quat("y", 180) if back else quat("y", 0), children=[stood, Node(needle, pos=(0, 16, 8), children=[arm, cap_box])])
+
 def gauge_model(red=RED, dial_paint=None) -> Model:
     """The speed gauge: a red enamel case round the shaft, trimmed in brass, with a pressure gauge
     on its front and back whose needle shows how fast the shaft turns. Another gauge gets its own
@@ -1277,30 +1301,6 @@ def gauge_model(red=RED, dial_paint=None) -> Model:
             for x, y in ((0, 1), (w - 2, 1), (0, h - 4), (w - 2, h - 4)):
                 px.rivet(img, x, y)
 
-    def dial(tag: str, needle: str) -> Node:
-        """A pressure gauge on the case's front (the back one is the same, turned round): a brass
-        bezel, an ivory face, a red needle on a node of its own for the gauge animations."""
-        rot = quat("x", 90)
-        back = tag == "Back"
-        frame = Frame((0, 16, -7 if back else 7), qmul(quat("y", 180), rot) if back else rot)
-        bezel = sh.ring(22, 16)
-        bezel_face = brass_face(Outline(bezel, frame, hole=~sh.disc(22) | hole_of(22, sh.disc(16))), lit=True, lip=0)
-        parts = [
-            *sh.slab(f"Bezel_{tag}", bezel, 0, 2, {"top": bezel_face, "bottom": UNDERSIDE, "*": brass_wall(frame, 0, 2, tone=2)}),
-            *sh.slab(f"Dial_{tag}", sh.disc(16), 0, 1, {"top": dial_paint(frame, 8)}, bottom=False, sides=False),
-        ]
-        arm = Node(
-            f"{needle}_Arm",
-            rot=quat("z", 225 - 90),
-            children=[
-                Box(f"{needle}_Pointer", pos=(0, 2.5, 0.5), size=(1, 8, 1), paint=needle_paint(), faces=("front", "left", "right", "top")),
-                Box(f"{needle}_Weight", pos=(0, -2, 0.5 - PROUD), size=(2, 2, 1 - 2 * PROUD), paint=needle_paint(), faces=("front", "left", "right", "top", "bottom")),
-            ],
-        )
-        cap_box = Box(f"{needle}_Cap", pos=(0, 0, 1.5), size=(2, 2, 1), paint=needle_paint(part="cap"))
-        stood = Node(f"Dial_{tag}_Body", pos=(0, 16, 7), rot=rot, children=parts)
-        return Node(f"Gauge_{tag}", rot=quat("y", 180) if back else quat("y", 0), children=[stood, Node(needle, pos=(0, 16, 8), children=[arm, cap_box])])
-
     # The bearings turn with the shaft (its corners would cut through them if they stood still), so
     # they are built round the rotor.
     b0, b1 = y0 - 16, y1 - 16
@@ -1310,8 +1310,8 @@ def gauge_model(red=RED, dial_paint=None) -> Model:
             *sh.slab("Case", case, y0, y1, {"top": enamel_top(red, Outline(case, hole=np.pad(cap, 2))), "bottom": enamel_top(red, Outline(case)), "*": enamel_wall(red, MODEL, y0, y1, corner=(9, 4), shaded_top=False, decorate=decorate)}),
             *sh.slab("Cap_Top", cap, y1, y1 + 1, {"top": brass_face(Outline(cap), lit=True), "*": brass_wall(MODEL, y1, y1 + 1, tone=3)}, bottom=False),
             *sh.slab("Cap_Bottom", cap, y0 - 1, y0, {"bottom": brass_face(Outline(cap), lit=True), "*": brass_wall(MODEL, y0 - 1, y0, tone=2)}, top=False),
-            dial("Front", "Needle"),
-            dial("Back", "Needle_Back"),
+            instrument_dial("Front", "Needle", dial_paint),
+            instrument_dial("Back", "Needle_Back", dial_paint),
             rotor(
                 *shaft_parts(shadows=((14, 1), (-15, 0))),
                 *sh.slab("Bearing_Top", bearing, b1 + 1, b1 + 3, {"top": bearing_face, "bottom": bearing_face, "*": steel_wall(ROTOR, b1 + 1, b1 + 3, dark=False)}),
@@ -3501,7 +3501,7 @@ def build_crushing() -> None:
 # --- Clutch and gearshift -----------------------------------------------------------------------
 
 
-def transmission_model(clutch: bool) -> Model:
+def transmission_model(clutch: bool, sequenced: bool = False) -> Model:
     """Two ends of a shaft. The clutch exposes its friction plates between the supports.
     The gearshift has a pair of eight-tooth gears in each inspection window."""
     colour = RED if clutch else COBALT
@@ -3549,6 +3549,8 @@ def transmission_model(clutch: bool) -> Model:
                             rot=quat("y", i * 90), size=(2, 2, 4), paint=plain(STEEL, tone=2)))
             shaft.add(jaw)
         parts.append(shaft)
+    if sequenced:
+        return sequencer_case(parts)
     if clutch:
         for i, (sx, sz) in enumerate(CORNERS):
             parts.append(Box(f"Post{i}", (11 * sx, 16, 9 * sz), size=(4, 16, 4),
@@ -3638,6 +3640,116 @@ def build_transmissions() -> None:
                ((-6, 24, -16), (6, 28, 16))],
               px.KINETIC, poses=poses)
         edit_item(KINETIC, "Kinetic_" + name, lambda b: b.update(State={"Definitions": states}))
+    _made[0] = made
+
+
+def sequencer_case(parts: list[Node]) -> Model:
+    """Five brass keys on each side, with a red running indicator. Each exposed gear
+    follows one half of the shaft, including while a program waits."""
+    parts += sh.slab("Case", sh.rounded(24, 22, (2, 1)), 8, 24, {
+        "*": enamel_wall(COBALT, MODEL, 8, 24, corner=(9, 8))}, top=False, bottom=False)
+    pointer = Node("Indicator")
+    for tag, sign in (("Near", 1), ("Far", -1)):
+        parts.append(face_gear(tag, (0, 16, 11 * sign), "+Z" if sign > 0 else "-Z",
+                               8, 12, 6, reach=1, phase=22.5))
+        for i, x in enumerate((-10, 10)):
+            parts.append(Box(f"{tag}Rivet{i}", (x, 16, 11 * sign), size=(2, 4, 2), paint=foot_paint()))
+        parts += [
+            Box(tag + "Frame", (12 * sign, 16, 0), size=(2, 14, 20), paint=plain(BRASS, light=2)),
+            Box(tag + "Recess", (13 * sign, 16, 0), size=(1, 13, 18), paint=plain(GRAPHITE, tone=1)),
+        ]
+        for i in range(5):
+            y = 11 + 2.5 * i
+            parts += [
+                Box(f"{tag}Key{i}", (14 * sign, y, 0), size=(2, 2, 11), paint=plain(BRASS, tone=2, light=2)),
+                Box(f"{tag}Tip{i}", (15.5 * sign, y, (-3, 1, 3, 0, -2)[i]), size=(1, 2, 2),
+                    paint=plain(TEAL if i < 4 else RED, tone=2, light=2)),
+            ]
+        pointer.add(Box(tag + "Flag", (14 * sign, 11, -7), size=(3, 2, 2), paint=plain(RED, tone=3)))
+    parts.append(pointer)
+    return Model(parts)
+
+
+def sequencer_turns(variant: str) -> dict:
+    front, back = 1, 1
+    if variant.startswith("Idle"):
+        front = 0 if variant == "IdleBack" else 1
+        back = {"Idle": 0, "IdleOpposed": -1}.get(variant, 1)
+    elif variant:
+        factor = (2 if "Fast" in variant else 1) * (-1 if "Return" in variant else 1)
+        if variant.startswith("Front"):
+            back = factor
+        else:
+            front = factor
+    return {name: (axis, n) for name, axis, n in (
+        ("Front", "y", front), ("Back", "y", back), ("Near", "z", front), ("Far", "z", back)
+    ) if n}
+
+
+def speed_controller_model() -> Model:
+    """A brass saddle with room for the tips of a crosswise large cog. The two short
+    horizontal journals run in the ends of the saddle, below the arc of the teeth."""
+    parts = plinth_parts()
+    bed = sh.rounded(28, 24, (2, 1))
+    parts += sh.slab("Bed", bed, 2, 12, {
+        "top": plinth_top(Outline(bed)), "bottom": UNDERSIDE,
+        "*": enamel_wall(COBALT, MODEL, 2, 12, corner=(11, 9))}, bottom=False)
+    axle = Node(anim.ROTOR)
+    for tag, sign in (("Front", 1), ("Back", -1)):
+        # Two blue cheeks, with brass rails framing the slot and a dark steel lining.
+        parts += [
+            Box(tag + "Cheek", (0, 18, 8 * sign), size=(28, 12, 8),
+                paint={"*": enamel_wall(COBALT, MODEL, 12, 24), "top": plain(COBALT)}),
+            Box(tag + "Rail", (0, 25, 8 * sign), size=(30, 2, 8), paint=plain(BRASS, tone=2, light=2)),
+            Box(tag + "Cap", (0, 27, 8 * sign), size=(26, 2, 6), paint=plain(COBALT, light=2)),
+            Box(tag + "Liner", (0, 17, 4 * sign), size=(26, 10, 1), paint=plain(GRAPHITE, tone=2)),
+        ]
+        for i, x in enumerate((-11, 11)):
+            parts.append(Box(f"{tag}Bolt{i}", (x, 28.5, 8 * sign), size=(2, 1, 2), paint=foot_paint()))
+        dial = instrument_dial(tag, "Needle" if sign > 0 else "Needle_Back")
+        dial.pos = (0, -2, sign * 5)
+        parts.append(dial)
+        for i, z in enumerate((-9, 9)):
+            parts.append(Box(f"{tag}Brace{i}", (14 * sign, 13, z), size=(2, 20, 3), paint=plain(BRASS, tone=2)))
+        parts.append(Box(tag + "Shoe", (14 * sign, 9.25, 0), size=(3, 6, 10), paint=plain(STEEL, tone=2)))
+        a, b = (14, 16) if sign > 0 else (-16, -14)
+        axle.add(Box(tag + "Journal", (0, (a + b) / 2, 0), size=(5, 2, 5), paint=plain(STEEL, tone=2)))
+    parts.append(Node("Drive", (0, 16, 0), sh.FACING["+X"], [axle]))
+    return Model(parts)
+
+
+def build_controls() -> None:
+    made, _made[0] = _made[0], 2200
+    name = "Sequenced_Gearshift"
+    model = transmission_model(False, sequenced=True)
+    states, poses = {}, []
+    variants = ["", "Idle", "IdleBack", "IdleBoth", "IdleOpposed"]
+    variants += [end + mode for end in ("Front", "Back") for mode in ("Fast", "Return", "FastReturn")]
+    for variant in variants:
+        turns = sequencer_turns(variant)
+        flag = (0, 0 if variant.startswith("Idle") else 10, 0)
+        if variant in ("", "Idle", "FrontFastReturn"):
+            poses.extend(dict(pose, Indicator=flag) for pose in spin_poses(turns))
+        for reverse in (False, True):
+            state = ("Reverse" if reverse else "") + variant
+            path = f"Blocks/Infinite/Kinetic/{name}_{state or 'Spin'}.blockyanim"
+            data = anim.turns(turns, reverse)
+            data["nodeAnimations"]["Indicator"] = anim._track(position=[anim._offset(0, flag)])
+            write_small_json(KINETIC / "Common" / path, data)
+            if state:
+                states[state] = {"CustomModelAnimation": path}
+    block(KINETIC, "Kinetic", name, "Kinetic_" + name, model,
+          [((-14, 4, -13), (14, 28, 13)), ((-7, 0, -7), (7, 32, 7)),
+           ((-16, 9, -10), (16, 23, 10)), ((-9, 8, -15), (9, 24, 15))], px.KINETIC, poses=poses)
+    edit_item_of_many_states(KINETIC, "Kinetic_" + name, lambda b: b.update(State={"Definitions": states}))
+    _made[0] = 2300
+    name = "Rotation_Speed_Controller"
+    poses = [dict(p, **{n: quat("z", -GAUGE_SWEEP * level / GAUGE_LEVELS) for n in anim.NEEDLES})
+             for p in spin_poses({anim.ROTOR: ("y", 1)}) for level in (0, 24, 48)]
+    block(KINETIC, "Kinetic", name, "Kinetic_" + name, speed_controller_model(),
+          [((-15, 0, -15), (15, 14, 15)), ((-15, 14, -15), (15, 27, -4)),
+           ((-15, 14, 4), (15, 27, 15)), ((-16, 12, -3), (16, 19, 3))], px.KINETIC, poses=poses)
+    edit_item(KINETIC, "Kinetic_" + name, gauge_item_states)
     _made[0] = made
 
 
@@ -3776,6 +3888,8 @@ def build_kinetic():
     build_drill()
     build_crushing()
     build_transmissions()
+    build_controls()
+    control_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

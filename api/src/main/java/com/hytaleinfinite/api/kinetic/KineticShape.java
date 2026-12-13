@@ -12,6 +12,10 @@ public enum KineticShape {
     CLUTCH,
     /** A shaft whose ends turn in opposite directions when switched. */
     GEARSHIFT,
+    /** A split shaft. Its output can stop, reverse or turn at double the input speed. */
+    SEQUENCER,
+    /** A horizontal shaft coupled to a perpendicular large cog immediately above it. */
+    CONTROLLER,
     /**
      * A shaft with a small gear: also meshes with cogs beside it that share its axis, turning them
      * the other way, and with large cogs one block away diagonally across its axis.

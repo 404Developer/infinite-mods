@@ -15,6 +15,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Assembler** builds electrical parts from up to four ingredients.
 - [x] **Clutch** disconnects a line of shafts without stopping its motor.
 - [x] **Gearshift** reverses rotation at the same speed.
+- [x] **Sequenced Gearshift** runs up to five steps of programmed movement and pauses.
+- [x] **Rotation Speed Controller** sets the output RPM between a shaft and a large cogwheel.
 
 ## Infinite API
 
@@ -62,7 +64,7 @@ Mechanical power.
 - [x] Large cogwheel (2:1 with a cogwheel), gearbox
 - [ ] Encased shafts and cogs
 - [x] Clutch and gearshift
-- [ ] Sequenced gearshift and speed controller
+- [x] Sequenced gearshift and speed controller
 - [x] Belts between shafts
 - [ ] Chain drives
 - [x] Speed gauge

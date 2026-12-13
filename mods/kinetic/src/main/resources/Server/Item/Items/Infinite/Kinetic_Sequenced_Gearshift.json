@@ -1,0 +1,123 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Sequenced_Gearshift.name",
+    "Description": "kinetic.items.Kinetic_Sequenced_Gearshift.description"
+  },
+  "Categories": [
+    "Infinite.Transmission"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Sequenced_Gearshift.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Sequenced_Gearshift.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Sequenced_Gearshift.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "Pipe",
+    "HitboxType": "Kinetic_Sequenced_Gearshift",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Sequencer",
+          "Sound": "SFX_Kinetic_Gearshift",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        },
+        "KineticSequencer": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.program",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Sequenced_Gearshift"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_Reverse.blockyanim"},
+        "Idle": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_Idle.blockyanim"},
+        "ReverseIdle": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseIdle.blockyanim"},
+        "IdleBack": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_IdleBack.blockyanim"},
+        "ReverseIdleBack": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseIdleBack.blockyanim"},
+        "IdleBoth": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_IdleBoth.blockyanim"},
+        "ReverseIdleBoth": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseIdleBoth.blockyanim"},
+        "IdleOpposed": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_IdleOpposed.blockyanim"},
+        "ReverseIdleOpposed": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseIdleOpposed.blockyanim"},
+        "FrontFast": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_FrontFast.blockyanim"},
+        "ReverseFrontFast": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseFrontFast.blockyanim"},
+        "FrontReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_FrontReturn.blockyanim"},
+        "ReverseFrontReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseFrontReturn.blockyanim"},
+        "FrontFastReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_FrontFastReturn.blockyanim"},
+        "ReverseFrontFastReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseFrontFastReturn.blockyanim"},
+        "BackFast": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_BackFast.blockyanim"},
+        "ReverseBackFast": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseBackFast.blockyanim"},
+        "BackReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_BackReturn.blockyanim"},
+        "ReverseBackReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseBackReturn.blockyanim"},
+        "BackFastReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_BackFastReturn.blockyanim"},
+        "ReverseBackFastReturn": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sequenced_Gearshift_ReverseBackFastReturn.blockyanim"}
+      }
+    }
+  }
+}
