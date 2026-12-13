@@ -57,7 +57,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .documentation("How many slots it has for what it makes: up to " + PoweredMachine.OUTPUTS + ".")
         .add()
         .append(new KeyedCodec<>("Packs", Codec.STRING), (m, v) -> m.packs = v, m -> m.packs)
-        .documentation("The bench by whose recipes it packs what it has made, as soon as there's enough of it: small heaps of dust into big ones, say. Empty for none.")
+        .documentation("The bench for combining pieces from the second output into the first once per job. Empty for none.")
         .add()
         .append(new KeyedCodec<>("Capacity", Codec.LONG), (m, v) -> m.capacity = v, m -> m.capacity)
         .documentation("Most energy it holds.")
@@ -291,19 +291,20 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     }
 
     private boolean hasRoomFor(CraftingRecipe recipe) {
-        return hasRoomFor(recipe, (short) -1);
+        return preview(recipe, outputSlots()) != null;
     }
 
-    private boolean hasRoomFor(CraftingRecipe recipe, short packingSlot) {
-        // Room for them all at once, and not for each by itself.
-        SimpleItemContainer after = new SimpleItemContainer((short) outputSlots());
+    /** Try all products together on a copy of the first few output slots. */
+    @Nullable
+    private SimpleItemContainer preview(CraftingRecipe recipe, int slots) {
+        SimpleItemContainer after = new SimpleItemContainer((short) slots);
         Containers.copy(output, after);
-        if (packingSlot >= 0) {
-            // The last small pieces free a slot for the whole one, even in a full tray.
-            after.removeItemStackFromSlot(packingSlot, needed(recipe));
+        for (ItemStack made : CraftingManager.getOutputItemStacks(recipe)) {
+            if (!ItemStack.isEmpty(after.addItemStack(made, false, false, true).getRemainder())) {
+                return null;
+            }
         }
-        return CraftingManager.getOutputItemStacks(recipe).stream()
-            .allMatch(made -> ItemStack.isEmpty(after.addItemStack(made, false, false, true).getRemainder()));
+        return after;
     }
 
     /** Puts what a recipe makes with what it has made before, once there's room for it. */
@@ -311,20 +312,19 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         CraftingManager.getOutputItemStacks(recipe).forEach(made -> output.addItemStack(made, false, false, true));
     }
 
-    /** Packs what it has made, if it's a machine that does. */
+    /** Only the second output feeds the first. The third keeps accumulating the secondary metal. */
     private void pack() {
-        for (short slot = 0; slot < outputSlots() && !packs.isEmpty(); slot++) {
-            ItemStack made = output.getItemStack(slot);
-            CraftingRecipe recipe = MachineRecipes.find(packs, made);
-            if (recipe == null) {
-                continue;
-            }
-            // Only pack what was in this slot at the start, even if a pack supplies a circular recipe.
-            int batches = made.getQuantity() / needed(recipe);
-            for (int i = 0; i < batches && hasRoomFor(recipe, slot); i++) {
-                output.removeItemStackFromSlot(slot, needed(recipe));
-                put(recipe);
-            }
+        if (packs.isEmpty() || outputSlots() < 2) {
+            return;
+        }
+        ItemStack pieces = output.getItemStack((short) 1);
+        CraftingRecipe recipe = MachineRecipes.find(packs, pieces);
+        if (recipe == null || pieces.getQuantity() < needed(recipe)) {
+            return;
+        }
+        SimpleItemContainer first = preview(recipe, 1);
+        if (first != null && output.removeItemStackFromSlot((short) 1, needed(recipe)).succeeded()) {
+            output.setItemStackForSlot((short) 0, first.getItemStack((short) 0));
         }
     }
 

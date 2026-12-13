@@ -11,7 +11,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 ## In development for 0.6
 
-- [x] **Grinder** separates two metals from ore and packs the pieces into concentrates.
+- [x] **Grinder** combines pieces of the main metal and collects the second metal separately.
 - [x] **Assembler** builds electrical parts from up to four ingredients.
 - [x] **Clutch** disconnects a line of shafts without stopping its motor.
 - [x] **Gearshift** reverses rotation at the same speed.

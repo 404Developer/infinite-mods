@@ -883,8 +883,10 @@ below is one job.
 
 To add a recipe, use the same `Input` and `Output` lists as above and set the processing bench
 to `Circuitry_Assembler`. The assembler has four input slots and one output. The grinder has
-one input and three outputs. A grinder takes nine small pieces of a metal to make one concentrate,
-including those it produces itself. The pulverizer turns each concentrate into a dust of that metal.
+one input and three outputs. When grinding ore it combines nine small pieces from the second
+output into one concentrate in the first. Pieces of the secondary metal collect in the third
+output. Feed them back into the grinder in groups of nine for whole concentrates. The pulverizer
+turns each concentrate into a dust of that metal.
 
 ### Separation and casting
 
@@ -902,12 +904,16 @@ energy ports on every assembled part. A live signal at the base pauses the curre
 | Foundry | 1 gold bar and 1 red crystal | 1 electrum ingot | 2.5 |
 
 Each concentrate uses the same secondary metal as the grinder. For example, three copper ores
-yield four copper concentrates and one gold concentrate in the grinder. Spin the four copper
+yield four copper concentrates and nine small gold pieces in the grinder. Spin the four copper
 concentrates for four copper crystals and twelve small gold dusts. The foundry casts those four
 crystals into six copper bars. Its two input slots accept ingredients in either order, and a pair
 of crystals can share a slot.
 
 ### Powered machine settings
+
+Set `Packs` to the bench ID for automatic packing. After each job the machine tries one
+packing recipe on the second output. It consumes the pieces only if the full result fits in
+the first output. The third output is reserved for byproducts.
 
 For machines using Circuitry's `CircuitryMachine` component, `InputSlots` can be 1 to 4 and
 `OutputSlots` can be 1 to 3. Each defaults to 1. The screen names the slots `Input`, `Input2`,

@@ -509,7 +509,7 @@ final class ScreenTests {
             player.click("Output3", 0, false);
         });
         steps.then(() -> {
-            test.expect(pockets.count("Circuitry_Concentrate_Copper") == 4 && pockets.count("Circuitry_Concentrate_Gold") == 1
+            test.expect(pockets.count("Circuitry_Concentrate_Copper") == 4 && pockets.count("Circuitry_Concentrate_Small_Gold") == 9
                 && pockets.count("Soil_Gravel") == 1, "clicks collect all three grinder outputs");
             player.click(BlockScreen.CLOSE);
         });

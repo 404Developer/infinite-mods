@@ -28,12 +28,15 @@ final class WorkshopTests {
     private static final String FRAME = "Circuitry_Machine_Frame";
     private static final String CAKE = "Circuitry_Concentrate_Copper";
     private static final String SMALL = "Circuitry_Concentrate_Small_Copper";
-    private static final String GOLD = "Circuitry_Concentrate_Gold";
+    private static final String SMALL_GOLD = "Circuitry_Concentrate_Small_Gold";
+    private static final String ADAMANTITE = "Ore_Adamantite";
+    private static final String SMALL_THORIUM = "Circuitry_Concentrate_Small_Thorium";
 
     private final SelfTest test;
     private final World world;
     private final ScreenTests screens;
     private final Vector3i mill;
+    private final Vector3i secondMill;
     private final Vector3i bench;
     private long savedEnergy;
     private float savedProgress;
@@ -43,6 +46,7 @@ final class WorkshopTests {
         this.world = world;
         this.screens = screens;
         mill = new Vector3i(x, y, z);
+        secondMill = new Vector3i(x + 3, y, z);
         bench = new Vector3i(x + 6, y, z);
     }
 
@@ -50,6 +54,7 @@ final class WorkshopTests {
         test.step(0, this::clear);
         test.step(start, () -> {
             build(mill, GRINDER, 7);
+            build(secondMill, GRINDER, 7);
             build(bench, ASSEMBLER, 3);
         });
         test.step(start + 4, () -> {
@@ -92,8 +97,32 @@ final class WorkshopTests {
         return battery + 36;
     }
 
+    /** Run a whole stack with no extraction. The fourth ore used to stall after both metals packed. */
+    int grindStack(int start) {
+        int ticks = 45;
+        test.step(start, () -> insert(secondMill, ADAMANTITE, 25));
+        // A full buffer lasts just over four ores.
+        for (int ore = 0; ore < 25; ore += 4) {
+            test.step(start + ore * ticks, () -> at(secondMill).setEnergy(50_000));
+        }
+        test.step(start + 4 * ticks + 3, () -> test.expect(count(secondMill, ADAMANTITE) == 21
+            && count(secondMill, SMALL_THORIUM) == 12, "a fourth ore fits after packing the first three"));
+        int done = start + 25 * ticks + 4;
+        test.step(done, () -> {
+            test.expect(at(secondMill).input().isEmpty() && count(secondMill, "Circuitry_Concentrate_Adamantite") == 33
+                && count(secondMill, "Circuitry_Concentrate_Small_Adamantite") == 3 && count(secondMill, SMALL_THORIUM) == 75,
+                "25 Adamantite ores yield 33 concentrates, 3 small ones and 75 small Thorium pieces without emptying the tray");
+            ItemStack nine = port(secondMill).extract(9, s -> SMALL_THORIUM.equals(s.getItemId()), false);
+            port(secondMill).extract(100, s -> "Circuitry_Concentrate_Adamantite".equals(s.getItemId()), false);
+            test.expect(nine != null && port(secondMill).insert(nine, false) == 9, "feed nine secondary pieces back into the grinder");
+        });
+        test.step(done + ticks + 4, () -> test.expect(count(secondMill, "Circuitry_Concentrate_Thorium") == 1
+            && count(secondMill, SMALL_THORIUM) == 66, "nine small Thorium pieces make one concentrate as a separate job"));
+        return done + ticks + 5;
+    }
+
     private void clear() {
-        for (Vector3i p : List.of(mill, bench)) {
+        for (Vector3i p : List.of(mill, secondMill, bench)) {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     for (int dy = 0; dy <= 1; dy++) {
@@ -183,7 +212,7 @@ final class WorkshopTests {
 
     private void ground() {
         test.expect(count(mill, ORE) == 2 && count(mill, CAKE) == 1 && count(mill, SMALL) == 3
-            && count(mill, "Circuitry_Concentrate_Small_Gold") == 3, "one ore fills the three output slots in 1.5 s");
+            && count(mill, SMALL_GOLD) == 3, "one ore fills the three output slots in 1.5 s");
         test.expect(state(bench).equals("WorkingLong"), "a battery takes a long cycle");
     }
 
@@ -207,8 +236,8 @@ final class WorkshopTests {
     private void packed() {
         test.expect(state(bench).equals(Assembly.UNFOLD) && port(bench) == null && at(bench).getAmount() == savedEnergy
             && at(bench).progressShare() == savedProgress, "the arm lifts before the saved job resumes");
-        test.expect(count(mill, ORE) == 0 && count(mill, CAKE) == 4 && count(mill, GOLD) == 1 && count(mill, SMALL) == 0
-            && at(mill).getAmount() == 50_000 - 135 * 256, "three batches pack both metals, including the last full slot");
+        test.expect(count(mill, ORE) == 0 && count(mill, CAKE) == 4 && count(mill, SMALL_GOLD) == 9 && count(mill, SMALL) == 0
+            && at(mill).getAmount() == 50_000 - 135 * 256, "three batches pack only copper and keep all nine small gold pieces");
         insert(mill, "Rock_Stone", 1);
         at(mill).setEnergy(50_000);
         at(mill).output().addItemStack(new ItemStack(IRON, 1), false, false, true);

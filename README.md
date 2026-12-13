@@ -149,8 +149,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   ores make twelve bars, once the dust is smelted. It grinds all that a millstone does, too.
 - **Grinder** (Circuitry). Place the grinder, then add three machine frames, two pistons and two
   heating coils. Its three grinding shoes separate two metals from the same ore. Three copper
-  ores give four copper concentrates and one gold concentrate. It packs nine small pieces into
-  a whole one. Put concentrates through a pulverizer to get dust for the furnace. A block of ore
+  ores give four copper concentrates and nine small gold pieces. The grinder combines the
+  small copper pieces automatically. Feed the nine gold pieces back into the grinder for one
+  gold concentrate. Put concentrates through a pulverizer to get dust for the furnace. A block of ore
   still in its rock gives two loose ores in a pulverizer, plus a third of another metal in a grinder.
 - **Assembler** (Circuitry). Build it with two machine frames and a piston. Its arm puts parts
   together on a sliding carriage. Drop ingredients into its four slots in any order. Three copper

@@ -215,7 +215,8 @@ final class SelfTest {
         last = Math.max(last, windmills.schedule(112));
         last = Math.max(last, drills.schedule(36));
         last = Math.max(last, crushers.schedule(38));
-        last = Math.max(last, new WorkshopTests(this, world, screens, OX + 6, DY - 15, OZ + 7).schedule(20));
+        WorkshopTests workshop = new WorkshopTests(this, world, screens, OX + 6, DY - 15, OZ + 7);
+        last = Math.max(last, workshop.schedule(20));
         last = Math.max(last, new RefineryTests(this, world, screens, OX + 18, DY - 21, OZ + 24).schedule(15));
         last = Math.max(last, new TransmissionTests(this, world, OX + 18, DY - 17, OZ + 3).schedule(240));
         last = Math.max(last, new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(268));
@@ -223,10 +224,13 @@ final class SelfTest {
         last = Math.max(last, new StepTests(this, world, OX + 2, SY - 16, OZ + 3).schedule(215));
         last = Math.max(last, signals.schedule(350));
         last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
-        steps.put(Math.max(201, last), () -> screens.use(() -> {
+        // The second grinder can keep working while the player visits the other machines.
+        int visit = Math.max(201, last);
+        int stackDone = workshop.grindStack(visit);
+        step(visit, () -> screens.use(() -> step(Math.max(tick, stackDone), () -> {
             signals.leavePulse();
             finish();
-        }));
+        })));
     }
 
     /** Runs a step at a tick, after any that's already to run then. */
