@@ -39,20 +39,30 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.drive.speed;
     }
 
+    Group #Step0 {
+      Anchor: (Left: 58, Top: 102, Width: 46, Height: 38);
+      LayoutMode: Full;
+      Visible: false;
+      Group {
+        Anchor: (Left: 0, Top: 10, Width: 18, Height: 18);
+        Background: "Kinetic_Controls/Socket.png";
+      }
+      Label {
+      Anchor: (Left: 18, Top: 0, Width: 28, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "1";
+    }
+    }
+
     Group #Active0 {
       Anchor: (Left: 58, Top: 112, Width: 18, Height: 18);
       Background: "Kinetic_Controls/Light.png";
       Visible: false;
     }
 
-    Label {
-      Anchor: (Left: 76, Top: 102, Width: 28, Height: 38);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "1";
-    }
-
     Button #Mode0 {
       Anchor: (Left: 108, Top: 102, Width: 98, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -66,6 +76,12 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Display0 {
+      Anchor: (Left: 310, Top: 102, Width: 108, Height: 38);
+      Background: "Kinetic_Controls/Display.png";
+      Visible: false;
+    }
+
     Label #Value0 {
       Anchor: (Left: 310, Top: 102, Width: 108, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -74,6 +90,7 @@ $C.@PageOverlay {
 
     Button #Less0 {
       Anchor: (Left: 214, Top: 102, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -89,6 +106,7 @@ $C.@PageOverlay {
 
     Button #Minus0 {
       Anchor: (Left: 262, Top: 102, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -104,6 +122,7 @@ $C.@PageOverlay {
 
     Button #Plus0 {
       Anchor: (Left: 424, Top: 102, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -119,6 +138,7 @@ $C.@PageOverlay {
 
     Button #More0 {
       Anchor: (Left: 472, Top: 102, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -134,6 +154,7 @@ $C.@PageOverlay {
 
     Button #Rate0 {
       Anchor: (Left: 518, Top: 102, Width: 86, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Rate.png"),
         Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
@@ -147,20 +168,30 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Step1 {
+      Anchor: (Left: 58, Top: 148, Width: 46, Height: 38);
+      LayoutMode: Full;
+      Visible: false;
+      Group {
+        Anchor: (Left: 0, Top: 10, Width: 18, Height: 18);
+        Background: "Kinetic_Controls/Socket.png";
+      }
+      Label {
+      Anchor: (Left: 18, Top: 0, Width: 28, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "2";
+    }
+    }
+
     Group #Active1 {
       Anchor: (Left: 58, Top: 158, Width: 18, Height: 18);
       Background: "Kinetic_Controls/Light.png";
       Visible: false;
     }
 
-    Label {
-      Anchor: (Left: 76, Top: 148, Width: 28, Height: 38);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "2";
-    }
-
     Button #Mode1 {
       Anchor: (Left: 108, Top: 148, Width: 98, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -174,6 +205,12 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Display1 {
+      Anchor: (Left: 310, Top: 148, Width: 108, Height: 38);
+      Background: "Kinetic_Controls/Display.png";
+      Visible: false;
+    }
+
     Label #Value1 {
       Anchor: (Left: 310, Top: 148, Width: 108, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -182,6 +219,7 @@ $C.@PageOverlay {
 
     Button #Less1 {
       Anchor: (Left: 214, Top: 148, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -197,6 +235,7 @@ $C.@PageOverlay {
 
     Button #Minus1 {
       Anchor: (Left: 262, Top: 148, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -212,6 +251,7 @@ $C.@PageOverlay {
 
     Button #Plus1 {
       Anchor: (Left: 424, Top: 148, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -227,6 +267,7 @@ $C.@PageOverlay {
 
     Button #More1 {
       Anchor: (Left: 472, Top: 148, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -242,6 +283,7 @@ $C.@PageOverlay {
 
     Button #Rate1 {
       Anchor: (Left: 518, Top: 148, Width: 86, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Rate.png"),
         Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
@@ -255,20 +297,30 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Step2 {
+      Anchor: (Left: 58, Top: 194, Width: 46, Height: 38);
+      LayoutMode: Full;
+      Visible: false;
+      Group {
+        Anchor: (Left: 0, Top: 10, Width: 18, Height: 18);
+        Background: "Kinetic_Controls/Socket.png";
+      }
+      Label {
+      Anchor: (Left: 18, Top: 0, Width: 28, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "3";
+    }
+    }
+
     Group #Active2 {
       Anchor: (Left: 58, Top: 204, Width: 18, Height: 18);
       Background: "Kinetic_Controls/Light.png";
       Visible: false;
     }
 
-    Label {
-      Anchor: (Left: 76, Top: 194, Width: 28, Height: 38);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "3";
-    }
-
     Button #Mode2 {
       Anchor: (Left: 108, Top: 194, Width: 98, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -282,6 +334,12 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Display2 {
+      Anchor: (Left: 310, Top: 194, Width: 108, Height: 38);
+      Background: "Kinetic_Controls/Display.png";
+      Visible: false;
+    }
+
     Label #Value2 {
       Anchor: (Left: 310, Top: 194, Width: 108, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -290,6 +348,7 @@ $C.@PageOverlay {
 
     Button #Less2 {
       Anchor: (Left: 214, Top: 194, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -305,6 +364,7 @@ $C.@PageOverlay {
 
     Button #Minus2 {
       Anchor: (Left: 262, Top: 194, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -320,6 +380,7 @@ $C.@PageOverlay {
 
     Button #Plus2 {
       Anchor: (Left: 424, Top: 194, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -335,6 +396,7 @@ $C.@PageOverlay {
 
     Button #More2 {
       Anchor: (Left: 472, Top: 194, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -350,6 +412,7 @@ $C.@PageOverlay {
 
     Button #Rate2 {
       Anchor: (Left: 518, Top: 194, Width: 86, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Rate.png"),
         Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
@@ -363,20 +426,30 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Step3 {
+      Anchor: (Left: 58, Top: 240, Width: 46, Height: 38);
+      LayoutMode: Full;
+      Visible: false;
+      Group {
+        Anchor: (Left: 0, Top: 10, Width: 18, Height: 18);
+        Background: "Kinetic_Controls/Socket.png";
+      }
+      Label {
+      Anchor: (Left: 18, Top: 0, Width: 28, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "4";
+    }
+    }
+
     Group #Active3 {
       Anchor: (Left: 58, Top: 250, Width: 18, Height: 18);
       Background: "Kinetic_Controls/Light.png";
       Visible: false;
     }
 
-    Label {
-      Anchor: (Left: 76, Top: 240, Width: 28, Height: 38);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "4";
-    }
-
     Button #Mode3 {
       Anchor: (Left: 108, Top: 240, Width: 98, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -390,6 +463,12 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Display3 {
+      Anchor: (Left: 310, Top: 240, Width: 108, Height: 38);
+      Background: "Kinetic_Controls/Display.png";
+      Visible: false;
+    }
+
     Label #Value3 {
       Anchor: (Left: 310, Top: 240, Width: 108, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -398,6 +477,7 @@ $C.@PageOverlay {
 
     Button #Less3 {
       Anchor: (Left: 214, Top: 240, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -413,6 +493,7 @@ $C.@PageOverlay {
 
     Button #Minus3 {
       Anchor: (Left: 262, Top: 240, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -428,6 +509,7 @@ $C.@PageOverlay {
 
     Button #Plus3 {
       Anchor: (Left: 424, Top: 240, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -443,6 +525,7 @@ $C.@PageOverlay {
 
     Button #More3 {
       Anchor: (Left: 472, Top: 240, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -458,6 +541,7 @@ $C.@PageOverlay {
 
     Button #Rate3 {
       Anchor: (Left: 518, Top: 240, Width: 86, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Rate.png"),
         Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
@@ -471,20 +555,30 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Step4 {
+      Anchor: (Left: 58, Top: 286, Width: 46, Height: 38);
+      LayoutMode: Full;
+      Visible: false;
+      Group {
+        Anchor: (Left: 0, Top: 10, Width: 18, Height: 18);
+        Background: "Kinetic_Controls/Socket.png";
+      }
+      Label {
+      Anchor: (Left: 18, Top: 0, Width: 28, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "5";
+    }
+    }
+
     Group #Active4 {
       Anchor: (Left: 58, Top: 296, Width: 18, Height: 18);
       Background: "Kinetic_Controls/Light.png";
       Visible: false;
     }
 
-    Label {
-      Anchor: (Left: 76, Top: 286, Width: 28, Height: 38);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "5";
-    }
-
     Button #Mode4 {
       Anchor: (Left: 108, Top: 286, Width: 98, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -498,6 +592,12 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Display4 {
+      Anchor: (Left: 310, Top: 286, Width: 108, Height: 38);
+      Background: "Kinetic_Controls/Display.png";
+      Visible: false;
+    }
+
     Label #Value4 {
       Anchor: (Left: 310, Top: 286, Width: 108, Height: 38);
       Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -506,6 +606,7 @@ $C.@PageOverlay {
 
     Button #Less4 {
       Anchor: (Left: 214, Top: 286, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -521,6 +622,7 @@ $C.@PageOverlay {
 
     Button #Minus4 {
       Anchor: (Left: 262, Top: 286, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -536,6 +638,7 @@ $C.@PageOverlay {
 
     Button #Plus4 {
       Anchor: (Left: 424, Top: 286, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -551,6 +654,7 @@ $C.@PageOverlay {
 
     Button #More4 {
       Anchor: (Left: 472, Top: 286, Width: 42, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -566,6 +670,7 @@ $C.@PageOverlay {
 
     Button #Rate4 {
       Anchor: (Left: 518, Top: 286, Width: 86, Height: 38);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Rate.png"),
         Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
@@ -737,6 +842,7 @@ $C.@PageOverlay {
 
     Button #Pulse {
       Anchor: (Left: 382, Top: 398, Width: 106, Height: 42);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Go.png"),
         Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
@@ -752,6 +858,7 @@ $C.@PageOverlay {
 
     Button #Stop {
       Anchor: (Left: 500, Top: 398, Width: 106, Height: 42);
+      Visible: false;
       Style: (
         Default: (Background: "Kinetic_Controls/Stop.png"),
         Hovered: (Background: "Kinetic_Controls/StopHovered.png"),

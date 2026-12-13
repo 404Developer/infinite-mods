@@ -54,10 +54,6 @@ def front(name):
     paste(img, motor._lamp(), 16, 10)
     if name == SEQUENCE:
         paste(img, inset(280, 120), 24, 47)
-        for i in range(5):
-            y = 51 + i * 23
-            paste(img, relief(disc(9), STEEL, 1, light=2, dark=0), 29, y + 5)
-            paste(img, well(54, 19, GRAPHITE, 0, (GRAPHITE, 0), (STEEL, 2), 2), 155, y)
         paste(img, inset(278, 23), 25, 171)
         for i in range(24):
             paste(img, relief(box(10, 5), GRAPHITE, 1, light=2, dark=0), 32 + i * 11, 186)
@@ -90,13 +86,14 @@ def label(text, x, y, w, h, size=15, colour="#fff1d5", element=""):
     }}"""
 
 
-def button(name, kind, text, x, y, dynamic=False):
+def button(name, kind, text, x, y, dynamic=False, hidden=False):
     w, h, ramp = KEYS[kind]
     path = "Kinetic_Controls/" + kind
     word = label(text, 0, -1, w, h, 15, "#3a2205" if ramp == BRASS else "#061e30" if ramp == TEAL else "#fffaec",
                  f" #{name}Text" if dynamic else "")
+    visibility = "\n      Visible: false;" if hidden else ""
     return f"""Button #{name} {{
-      {anchor(x, y, w, h)}
+      {anchor(x, y, w, h)}{visibility}
       Style: (
         Default: (Background: "{path}.png"),
         Hovered: (Background: "{path}Hovered.png"),
@@ -120,19 +117,29 @@ def sequencer():
         yield label("%kinetic.customUI.drive." + text, x, 31, w, 16, 13)
     for i in range(5):
         y = 51 + i * 23
+        yield f"""Group #Step{i} {{
+      {anchor(29, y, 23, 19)}
+      LayoutMode: Full;
+      Visible: false;
+      Group {{
+        {anchor(0, 5, 9, 9)}
+        Background: "Kinetic_Controls/Socket.png";
+      }}
+      {label(str(i + 1), 9, 0, 14, 19)}
+    }}"""
         yield lamp(f"Active{i}", "Light", 29, y + 5, 9, 9)
-        yield label(str(i + 1), 38, y, 14, 19)
-        yield button(f"Mode{i}", "Action", "", 54, y, True)
+        yield button(f"Mode{i}", "Action", "", 54, y, True, hidden=True)
+        yield lamp(f"Display{i}", "Display", 155, y, 54, 19)
         yield label("", 155, y, 54, 19, 16, "#83f1dc", f" #Value{i}")
         for kind, x, text in (("Less", 107, "<<"), ("Minus", 131, "-"), ("Plus", 212, "+"), ("More", 236, ">>")):
-            yield button(f"{kind}{i}", "Small", text, x, y)
-        yield button(f"Rate{i}", "Rate", "", 259, y, True)
+            yield button(f"{kind}{i}", "Small", text, x, y, hidden=True)
+        yield button(f"Rate{i}", "Rate", "", 259, y, True, hidden=True)
     yield label("", 28, 171, 272, 15, 15, "#ffdf9e", " #Status")
     for i in range(24):
         yield lamp(f"Progress{i}", "Segment", 32 + 11 * i, 186, 10, 5)
     yield label("", 26, 198, 159, 23, 14, "#feecca", " #Help")
-    yield button("Pulse", "Go", "", 191, 199, True)
-    yield button("Stop", "Stop", "%kinetic.customUI.drive.stop", 250, 199)
+    yield button("Pulse", "Go", "", 191, 199, True, hidden=True)
+    yield button("Stop", "Stop", "%kinetic.customUI.drive.stop", 250, 199, hidden=True)
 
 
 def controller():
@@ -180,6 +187,8 @@ def save_all(folder: Path):
         for look in LOOKS:
             save(key(kind, look), parts / f"{kind}{look}@2x.png")
     save(motor._lamp(), parts / "Light@2x.png")
+    save(relief(disc(9), STEEL, 1, light=2, dark=0), parts / "Socket@2x.png")
+    save(well(54, 19, GRAPHITE, 0, (GRAPHITE, 0), (STEEL, 2), 2), parts / "Display@2x.png")
     save(relief(box(10, 5), TEAL, 2, light=3, dark=0), parts / "Segment@2x.png")
     save(motor.cog(0), parts / "Still@2x.png")
     for name, controls, title_key in ((SEQUENCE, sequencer, "sequencer"), (CONTROLLER, controller, "controller")):

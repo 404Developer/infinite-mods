@@ -105,10 +105,12 @@ public final class SequencerPage extends BlockScreen {
         for (int i = 0; i < Sequencer.SIZE; i++) {
             Step step = s.step(i);
             Mode mode = step.mode();
+            view.visible("#Step" + i, used);
             view.visible("#Mode" + i, used);
+            view.visible("#Display" + i, used && mode != Mode.END);
             view.text("#Mode" + i + "Text", mode.label);
             view.visible("#Rate" + i, used && mode.turns());
-            view.text("#Rate" + i + "Text", (step.factor() > 0 ? "+" : "") + step.factor() + "x");
+            view.text("#Rate" + i + "Text", mode.turns() ? (step.factor() > 0 ? "+" : "") + step.factor() + "x" : "");
             view.text("#Value" + i, !used ? "" : switch (mode) {
                 case TURN -> step.amount() + " deg";
                 case MOVE -> step.amount() + (step.amount() == 1 ? " block" : " blocks");

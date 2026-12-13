@@ -381,10 +381,21 @@ final class ScreenTests {
     void controls(Vector3i sequencer, Vector3i controller) {
         sequencerPos = sequencer;
         controllerPos = controller;
-        Set<String> first = open("a sequenced gearshift", SequencerPage.open(nobody(),
-            BlockModule.getBlockEntity(world, sequencer.x, sequencer.y, sequencer.z)));
-        test.expect(first.contains("#Mode1") && !first.contains("#Mode2") && first.contains("#Pulse"),
-            "the initial program shows its turn, End and Run buttons");
+        SequencerPage page = SequencerPage.open(nobody(), BlockModule.getBlockEntity(world, sequencer.x, sequencer.y, sequencer.z));
+        Set<String> first = open("a sequenced gearshift", page);
+        test.expect(first.containsAll(Set.of("#Mode1", "#Step1", "#Rate0", "#Plus0", "#Pulse"))
+            && !first.contains("#Mode2") && !first.contains("#Rate1") && !first.contains("#Less1")
+            && !first.contains("#Display1") && !first.contains("#Step2") && !first.contains("#Stop"),
+            "the first End has no amount or speed and hides the rest of the program");
+        // The screen only sends changes from hidden. A visible default leaks unused controls on first open.
+        String layout = page == null ? null : read(page, LAYOUTS + "Pages/Infinite/Kinetic_Sequenced_Gearshift.ui");
+        Pattern hidden = Pattern.compile("(?:Group|Button) (#\\w+)\\s*\\{[^{}]*Visible: false;");
+        Set<String> defaults = layout == null ? Set.of() : all(hidden, layout);
+        for (String prefix : List.of("Step", "Mode", "Display", "Less", "Minus", "Plus", "More", "Rate")) {
+            test.expect(java.util.stream.IntStream.range(0, 5).allMatch(i -> defaults.contains("#" + prefix + i)),
+                "all five " + prefix + " controls start hidden in the client layout");
+        }
+        test.expect(defaults.containsAll(Set.of("#Pulse", "#Stop")), "Run and Stop also start hidden");
         Set<String> second = open("a rotation speed controller", ControllerPage.open(nobody(),
             BlockModule.getBlockEntity(world, controller.x, controller.y, controller.z)));
         test.expect(second.contains("#ShaftForward1") && second.contains("#CogForward1"),
