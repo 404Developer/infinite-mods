@@ -3228,6 +3228,126 @@ def build_windmill() -> None:
     _made[0] = made
 
 
+# --- 0.5: the drill -------------------------------------------------------------------------------
+
+DRILL_SEEDS = 1700
+DRILL_FRONT = 17  # where its casing ends: the steel bezel round the bit stands on it
+DRILL_BEZEL = 2  # how thick the bezel is
+DRILL_OPENING = 18  # across the bezel's opening, a texel clear of the bit's collar all round
+# The bit's steps, from its collar out to its point: (across, from, to), up the model. Its point
+# reaches past the block's front, into what it drills.
+DRILL_STEPS = ((16, 17, 21), (14, 21, 23), (12, 23, 25), (10, 25, 27), (8, 27, 29), (6, 29, 31), (4, 31, 33), (2, 33, 35))
+DRILL_FLUTES = 3  # spiral grooves round the bit
+DRILL_TWIST = 0.05  # how far round a groove goes, in turns, for each texel it climbs
+# Solid as far as its bezel; the bit stands out of the hitbox, for the drill to hurt what walks into it.
+DRILL_HITBOX = [((-16, 0, -16), (16, DRILL_FRONT + DRILL_BEZEL, 16))]
+
+
+def flute(a, hh, b):
+    """How far round from the nearest of the bit's grooves each texel is, as a share of the way to the
+    next (0 in a groove's middle): the grooves climb the bit in a spiral, so turning it they run."""
+    turn = (np.degrees(np.arctan2(-b, a)) % 360) / 360
+    return np.abs(((turn * DRILL_FLUTES + hh * DRILL_TWIST * DRILL_FLUTES) % 1) - 0.5) * 2
+
+
+@spatial
+def bit_wall(face, w, h, where, seed, frame, y1):
+    """The side of a step of the drill's bit: bright steel cut by its spiral grooves, dark where they
+    bite in and lit along their trailing edge, a lit lip at the step's top."""
+    a, hh, b = frame.local(where)
+    row = _row(hh, y1)
+    t = 3 + px.tiles(wall_u(face, a, b), hh, seed, tw=2, th=2, p=0.4, up=0.4)
+    groove = flute(a, hh, b)
+    t = np.where(groove > 0.78, 0, np.where(groove > 0.66, 1, np.where(groove < 0.12, 4, t)))
+    t = np.where((row == 0) & (groove <= 0.66), 4, t)
+    return px.image(STEEL, np.clip(t, 0, 4))
+
+
+@spatial
+def bit_top(face, w, h, where, seed, outline):
+    """A step of the bit seen from the front: steel, its grooves running in to the point, lit at its
+    outer edge, in shadow where the next step stands on it."""
+    e, rim, a, hh, b = outline.at(where)
+    t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.4, up=0.4)
+    groove = flute(a, hh, b)
+    t = np.where(groove > 0.78, 0, np.where(groove > 0.66, 1, t))
+    t = np.where((e == 0) & (groove <= 0.66), 4, t)
+    t = np.where(rim == 0, 1, t)
+    return px.image(STEEL, np.clip(t, 0, 4))
+
+
+def drill_model() -> Model:
+    """The drill: a cobalt enamel casing, brass on its stepped corners and riveted at its back, where
+    a shaft keys into its brass coupling. At its front (the model's top) a bolted brass collar rings
+    a stepped steel bit, cut by spiral grooves that run as it turns, its point reaching past the
+    block into what it drills; the bit and the coupling turn with the shaft. It looks the same
+    whichever way it faces."""
+    blue = COBALT
+    y0, y1 = 2, DRILL_FRONT
+    body = sh.rounded(30, 30, (2, 1))
+    collar_d = DRILL_OPENING + 8
+    opening = sh.disc(DRILL_OPENING)
+    collar = sh.disc(collar_d) & ~hole_of(collar_d, opening)
+    coupling = sh.disc(14)
+
+    back = Outline(body, hole=hole_of(30, sh.disc(16)))
+
+    @spatial
+    def back_face(face, w, h, where, seed):
+        """The back, riveted at its corners; the gap round the coupling dark."""
+        img = enamel_top(blue, back, rivets=[(-13, -13), (11, -13), (-13, 11), (11, 11)])(face, w, h, where)
+        _, _, a, _, b = back.at(where)
+        img[np.hypot(a, b) < 8.2, :3] = GRAPHITE(0)
+        return img
+
+    front = Outline(body, hole=hole_of(30, sh.disc(collar_d)))
+    front_paint = enamel_top(blue, front, rivets=[(-13, -13), (11, -13), (-13, 11), (11, 11)])
+
+    @spatial
+    def front_face(face, w, h, where, seed):
+        """The casing's front round the collar; dark in the gap between the collar and the bit."""
+        img = front_paint(face, w, h, where)
+        _, _, a, _, b = front.at(where)
+        img[np.hypot(a, b) < DRILL_OPENING / 2 + 0.6, :3] = GRAPHITE(0)
+        return img
+
+    collar_top = brass_face(Outline(collar, hole=hole_of(collar_d, opening)), lit=True, bolts=[(-10, -2), (8, -2), (-2, -10), (-2, 8)])
+    collar_side = brass_wall(MODEL, y1, y1 + DRILL_BEZEL, tone=2)
+
+    @spatial
+    def collar_wall(face, w, h, where, seed):
+        """Brass outside; dark where it lines the opening."""
+        a, hh, b = MODEL.local(where)
+        img = collar_side(face, w, h, where)
+        inner = np.hypot(a, b) < DRILL_OPENING / 2 + 0.6
+        img[inner, :3] = BRASS.map(np.where(_row(hh, y1 + DRILL_BEZEL) == 0, 1, 0))[inner]
+        return img
+
+    bit = []
+    for i, (across, lo, hi) in enumerate(DRILL_STEPS):
+        step = sh.disc(across)
+        nxt = DRILL_STEPS[i + 1][0] if i + 1 < len(DRILL_STEPS) else None
+        hole = hole_of(across, sh.disc(nxt)) if nxt else None
+        top = bit_top(Outline(step, ROTOR, hole=hole))
+        bit += sh.slab(f"Bit_{i}", step, lo - 16, hi - 16, {"top": top, "*": bit_wall(ROTOR, hi - 16)}, bottom=False)
+    return Model(
+        [
+            *sh.slab("Casing", body, y0, y1, {"bottom": back_face(), "top": front_face(), "*": enamel_wall(blue, MODEL, y0, y1, corner=(12, 12))}),
+            *sh.slab("Collar", collar, y1, y1 + DRILL_BEZEL, {"top": collar_top, "*": collar_wall()}, bottom=False),
+            rotor(
+                *sh.slab("Coupling", coupling, -16, -14 + PROUD, {"bottom": socket_face(Outline(coupling, ROTOR)), "*": brass_wall(ROTOR, -16, -14, tone=2)}, top=False),
+                *bit,
+            ),
+        ]
+    )
+
+
+def build_drill() -> None:
+    made, _made[0] = _made[0], DRILL_SEEDS
+    block(KINETIC, "Kinetic", "Drill", "Kinetic_Drill", drill_model(), DRILL_HITBOX, px.KINETIC, icon_rotation=FAN_ICON, poses=spin_poses({anim.ROTOR: ("y", 1)}))
+    _made[0] = made
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -3360,6 +3480,7 @@ def build_kinetic():
     build_fan()
     build_mixer()
     build_windmill()
+    build_drill()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

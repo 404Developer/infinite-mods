@@ -7,7 +7,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - [ ] **Crushing wheels:** a pair of wheels that crush what's dropped between them: ore into crushed
   ore for more metal, and stone into gravel and sand.
-- [ ] **Drill:** breaks the block in front of it, faster the faster it turns.
+- [x] **Drill:** breaks the block in front of it, faster the faster it turns.
 
 ## Infinite API
 
@@ -65,7 +65,8 @@ Mechanical power.
 - [x] Press
 - [x] Mixer and basin, burner
 - [x] Fan processing: washing, smoking, blasting
-- [ ] Saw, drill, harvester, plough
+- [x] Drill
+- [ ] Saw, harvester, plough
 - [ ] Deployer (uses items like a player) and a mechanical crafting grid
 
 **Logistics and fluids**

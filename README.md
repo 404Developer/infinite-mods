@@ -69,6 +69,11 @@ All three are at 0.4. In them so far:
   can be built where they turn but plants. Use it again and it stops and puts its sails back as
   they were built. A wrench turns it the other way. Sails put beside sails, or on a bearing, face
   the way those do.
+- **Drill** (Kinetic). Connect a shaft to its back and it breaks the block in front of it, cracking
+  it bit by bit, faster the faster it turns and the softer the block: stone takes it a second and a
+  half at 64 RPM. What the block drops falls in front of it, as it would for a pickaxe, and a chest
+  spills what's in it. It starts on the next block as soon as one is there, and leaves alone what
+  nothing can break. Keep clear of its bit: it hurts, the harder the faster it turns.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both

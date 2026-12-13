@@ -86,17 +86,19 @@ final class ScreenTests {
     private final PressTests presses;
     private final BeltTests belts;
     private final FanTests fans;
+    private final DrillTests drills;
     private final World world;
     private final int x;
     private final int y;
     private final int z;
 
-    ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, World world, int x, int y, int z) {
+    ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, World world, int x, int y, int z) {
         this.test = test;
         this.assemblies = assemblies;
         this.presses = presses;
         this.belts = belts;
         this.fans = fans;
+        this.drills = drills;
         this.world = world;
         this.x = x;
         this.y = y;
@@ -498,7 +500,7 @@ final class ScreenTests {
             test.expect(!player.hasPage(), "and the screen closes if the furnace goes");
             pockets.clear();
             Blocks.place(world, x, y + 1, z + FURNACE, "air", Direction.UP);
-            assemblies.use(player, x + BUILT_X, y, z + BUILT_Z, () -> presses.use(player, x + BUILT_X, y, z + BUILT_Z, () -> belts.use(player, () -> fans.use(player, then))));
+            assemblies.use(player, x + BUILT_X, y, z + BUILT_Z, () -> presses.use(player, x + BUILT_X, y, z + BUILT_Z, () -> belts.use(player, () -> fans.use(player, () -> drills.use(player, then)))));
         });
     }
 

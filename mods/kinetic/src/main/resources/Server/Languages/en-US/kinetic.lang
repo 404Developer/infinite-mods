@@ -49,6 +49,8 @@ items.Kinetic_Basin.name = Basin
 items.Kinetic_Basin.description = Holds what a mixer over it mixes, a stack of each kind of thing, and what it makes. Use it with something in your hand to put that in, and with an empty hand to take everything out. What it makes pours out onto a belt or depot a block lower beside it.
 items.Kinetic_Burner.name = Burner
 items.Kinetic_Burner.description = Heats the basin on top of it while it burns, for recipes that need heat. Use it with fuel in your hand to feed it one at a time. Fire essence makes it burn fiercely for a while, for recipes that need more.
+items.Kinetic_Drill.name = Drill
+items.Kinetic_Drill.description = Breaks the block in front of it, faster the faster it turns and the softer the block; what the block drops falls at its front. Hurts anyone who walks into its bit. Connect a shaft to its back.
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn
@@ -79,3 +81,5 @@ customUI.motorSpeed.title = Creative Motor
 customUI.motorSpeed.counterclockwise = Counterclockwise, looking at its shaft
 customUI.motorSpeed.clockwise = Clockwise, looking at its shaft
 customUI.motorSpeed.reverse = Reverse
+
+deathCause.drill = You were caught in a drill!

@@ -1,0 +1,196 @@
+package com.hytaleinfinite.kinetic.machine;
+
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.world.BlockBreaking;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/**
+ * Each tick: every turning drill works at the block in front of it, in blows that each take it a
+ * tenth or more of the way through. The faster it turns, the sooner each blow follows the last, and
+ * the further a blow goes through a soft block; through the tenth, the block breaks as it would for
+ * a player's tool. It hurts whoever walks into its bit, the harder the faster it turns.
+ */
+public final class Drills {
+    /** A drill works in steps of a twentieth of a second, whatever the world's tick rate. */
+    static final double STEP = 1 / 20.0;
+    /** How far a drill has to go through a block, in blows of a tenth of the way. */
+    static final int THROUGH = 10;
+    /** A drill's wait while there's nothing in front of it to break. */
+    static final int IDLE = -1;
+    /** A drill's strength is its speed over this many RPM: see {@link #step}. */
+    static final float RPM_PER_STRENGTH = 100;
+    /** How many steps apart it hurts whoever's in its way. */
+    static final int HURT_EVERY = 10;
+    /** The cause it hurts with: its death message says a drill did it. */
+    public static final String CAUSE = "Kinetic_Drill";
+    /** A player's health: what it takes to kill one outright. */
+    static final float HEALTH = 100;
+    /** How far in from its block's sides whoever's in its way must be to be hurt. */
+    private static final double INSET = 0.1;
+
+    private static ComponentType<ChunkStore, Drill> type;
+
+    private final BlockTracker drills;
+
+    public Drills(@Nonnull ComponentType<ChunkStore, Drill> componentType, @Nonnull BlockTracker drills) {
+        type = componentType;
+        this.drills = drills;
+    }
+
+    /** The drill at a block, or null if there's none. */
+    @Nullable
+    public static Drill at(@Nonnull World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    /** Which way the drill at a block faces, or null if it isn't a kinetic block. */
+    @Nullable
+    static Direction front(@Nonnull World world, int x, int y, int z) {
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        return block == null ? null : block.front(Blocks.rotation(world, x, y, z));
+    }
+
+    public void tick(@Nonnull World world) {
+        long[] positions = drills.positions(world);
+        if (positions.length == 0) {
+            return;
+        }
+        KineticNetworks networks = KineticNetworks.of(world);
+        double seconds = 1.0 / Math.max(1, world.getTps());
+        for (long pos : positions) {
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
+            Drill drill = at(world, x, y, z);
+            float rpm = Math.abs(networks.speed(x, y, z));
+            Direction front = drill == null || rpm == 0 ? null : front(world, x, y, z);
+            if (front == null) {
+                continue;
+            }
+            drill.since += seconds;
+            boolean changed = false;
+            while (drill.since >= STEP) {
+                drill.since -= STEP;
+                changed |= step(world, drill, x, y, z, x + front.dx, y + front.dy, z + front.dz, rpm);
+                if (--drill.hurting <= 0) {
+                    drill.hurting = HURT_EVERY;
+                    hurt(world, x, y, z, rpm);
+                }
+            }
+            if (changed) {
+                BlockEntities.markChanged(world, x, y, z);
+            }
+        }
+    }
+
+    /**
+     * One step of a drill at the block in front of it: a blow, if it's due and there's something
+     * to break; else a step nearer one. A blow goes a tenth of the way through, or as many tenths
+     * as the drill's strength (its RPM over {@link #RPM_PER_STRENGTH}) is times the block's
+     * hardness; the next follows as many steps after it as the hardness is times the strength.
+     * Returns whether it changed what it keeps.
+     */
+    static boolean step(World world, Drill drill, int x, int y, int z, int bx, int by, int bz, float rpm) {
+        BlockType block = Blocks.type(world, bx, by, bz);
+        float hardness = BlockBreaking.hardness(block);
+        if (drill.wait == IDLE) {
+            if (hardness < 0) {
+                return false;
+            }
+            drill.wait = 1;
+        }
+        if (drill.wait-- > 0) {
+            return false;
+        }
+        if (hardness < 0) {
+            // Nothing there to break: it waits for something.
+            drill.working = null;
+            drill.progress = 0;
+            return true;
+        }
+        if (drill.working != block) {
+            // Something new in front of it: it starts afresh.
+            drill.working = block;
+            drill.progress = 0;
+        }
+        float strength = rpm / RPM_PER_STRENGTH;
+        int tenths = hardness == 0 ? THROUGH : (int) Math.min(THROUGH, strength / hardness);
+        drill.progress += Math.clamp(tenths, 1, THROUGH - drill.progress);
+        BlockBreaking.hitSound(world, block, x + 0.5, y + 0.5, z + 0.5);
+        if (drill.progress >= THROUGH) {
+            BlockBreaking.shatter(world, bx, by, bz);
+            drill.progress = 0;
+            drill.wait = IDLE;
+            drill.working = null;
+            return true;
+        }
+        drill.wait = (int) Math.min(Integer.MAX_VALUE, hardness / strength);
+        BlockBreaking.crack(world, bx, by, bz, drill.progress / (float) THROUGH);
+        return true;
+    }
+
+    /**
+     * How much a drill turning so fast hurts whoever's in its way each time it does: a twentieth of
+     * a player's health at least, half of it at most, rising with its speed.
+     */
+    public static float harm(float rpm) {
+        double tenths = Math.min(rpm / 16, 2) + Math.min(rpm / 32, 4) + Math.min(rpm / 64, 4);
+        return (float) Math.clamp(tenths, 1, 10) * HEALTH / 20;
+    }
+
+    /** Hurts the players and creatures in the drill's block, as they reach its bit. */
+    private static void hurt(World world, int x, int y, int z, float rpm) {
+        List<Ref<EntityStore>> inWay = Creatures.touching(world, new Vector3d(x + INSET, y + INSET, z + INSET),
+            new Vector3d(x + 1 - INSET, y + 1 - INSET, z + 1 - INSET));
+        for (Ref<EntityStore> ref : inWay) {
+            Creatures.hurt(world, ref, CAUSE, harm(rpm));
+        }
+    }
+
+    /** What the probe says of a drill. */
+    public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
+        Drill drill = at(world, x, y, z);
+        if (drill == null) {
+            return;
+        }
+        float rpm = Math.abs(KineticNetworks.of(world).speed(x, y, z));
+        Direction front = front(world, x, y, z);
+        float hardness = front == null ? BlockBreaking.UNBREAKABLE : BlockBreaking.hardness(world, x + front.dx, y + front.dy, z + front.dz);
+        if (rpm == 0) {
+            lines.add("Drill: still");
+        } else if (hardness < 0) {
+            lines.add("Drill: nothing in front of it to break");
+        } else {
+            lines.add("Drill: " + drill.progress * (100 / THROUGH) + "% through, " + Format.number(seconds(hardness, rpm)) + " s a block");
+        }
+    }
+
+    /** How long a drill turning so fast takes to break a block so hard, in seconds. */
+    static float seconds(float hardness, float rpm) {
+        float strength = rpm / RPM_PER_STRENGTH;
+        if (hardness <= 0) {
+            return (float) STEP;
+        }
+        int tenths = (int) Math.clamp(strength / hardness, 1, THROUGH);
+        int blows = (THROUGH + tenths - 1) / tenths;
+        int apart = (int) Math.min(Integer.MAX_VALUE / 2, hardness / strength) + 1;
+        return (float) (blows * apart * STEP);
+    }
+}

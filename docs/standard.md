@@ -932,6 +932,15 @@ Blocks.setState(world, x, y, z, works ? "Working" : idle);
     as a fan uses to tell how far into a block its air gets.
   - `WrenchInteraction.register((world, buffer, player, block) -> ...)` (new in 0.4) gives the
     wrench something to do with a block of your own. Return true if it did something.
+  - `BlockBreaking` (new in 0.5) is for machines that break blocks. `hardness` says how hard a
+    block is to a machine: stone is 1.5, and every other block is as many times that as an iron
+    tool takes blows to it; 0 for a block that gives way at once, -1 for one nothing can break.
+    `crack` shows a block cracked part of the way, as a player's tool does, and `hitSound` plays a
+    quiet blow at it. `shatter` breaks it as the game does for a player's tool: its sound and dust,
+    and what it drops, a chest's contents too.
+  - `Creatures` (new in 0.5): `touching` finds the players and creatures in a box, and `hurt` hurts
+    one with a damage cause of your own (a JSON file in `Server/Entity/Damage`, which can give it a
+    death message), unless it's a player in creative mode.
   - The server registers systems by class, so subclass both helpers for each use, for example
     `new BlockTracker(type) {}`.
 

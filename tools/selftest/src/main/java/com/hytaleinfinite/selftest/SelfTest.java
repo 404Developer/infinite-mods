@@ -58,6 +58,8 @@ final class SelfTest {
     private static final int CY = OY + 32;
     // And above that: fans, and the water, fire and lava they blow through.
     private static final int FY = CY + 32;
+    // And above those, in the open air: drills.
+    private static final int DY = FY + 32;
 
     private final World world;
     private final HytaleLogger logger;
@@ -73,6 +75,7 @@ final class SelfTest {
     private final FanTests fans;
     private final MixerTests mixers;
     private final WindmillTests windmills;
+    private final DrillTests drills;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -98,18 +101,19 @@ final class SelfTest {
         mixers = new MixerTests(this, world, OX, FY - 16, OZ);
         // Between the mixers and the fans' floor, in their section.
         windmills = new WindmillTests(this, world, OX, FY - 7, OZ);
+        drills = new DrillTests(this, world, OX, DY, OZ + 4);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
-        screens = new ScreenTests(this, assemblies, presses, belts, fans, world, OX + 28, CY, OZ + 4);
+        screens = new ScreenTests(this, assemblies, presses, belts, fans, drills, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
         log("starting in world " + world.getName());
-        loadSection(OY, () -> loadSection(SY, () -> loadSection(CY, () -> loadSection(FY, () -> {
+        loadSection(OY, () -> loadSection(SY, () -> loadSection(CY, () -> loadSection(FY, () -> loadSection(DY, () -> {
             schedule();
             tick = 0;
-        }))));
+        })))));
     }
 
     /** Loads the test's section at a height, and keeps it loaded; then goes on. */
@@ -207,6 +211,7 @@ final class SelfTest {
         // Taking sails up and putting them down solves networks again: after the stretches in
         // which nothing may be (ticks 48 to 58, and 75 to 110).
         last = Math.max(last, windmills.schedule(112));
+        last = Math.max(last, drills.schedule(36));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 
@@ -241,7 +246,7 @@ final class SelfTest {
      */
     private boolean wake() {
         boolean woke = false;
-        for (int y : new int[] {OY, SY, CY, FY}) {
+        for (int y : new int[] {OY, SY, CY, FY, DY}) {
             var ref = Blocks.sectionRef(world, OX, y, OZ);
             if (ref == null || !ref.isValid()) {
                 continue;
