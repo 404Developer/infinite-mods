@@ -32,6 +32,7 @@ import com.hytaleinfinite.kinetic.machine.Crushers;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel;
 import com.hytaleinfinite.kinetic.machine.Drill;
 import com.hytaleinfinite.kinetic.machine.Drills;
+import com.hytaleinfinite.kinetic.machine.HarvestSeed;
 import com.hytaleinfinite.kinetic.machine.Harvester;
 import com.hytaleinfinite.kinetic.machine.Saw;
 import com.hytaleinfinite.kinetic.machine.SawInteraction;
@@ -214,6 +215,7 @@ public final class KineticPlugin extends JavaPlugin {
 
         BlockTracker heads = new BlockTracker(harvesterType) {};
         getChunkStoreRegistry().registerSystem(heads);
+        getEntityStoreRegistry().registerSystem(new HarvestSeed());
         WorldTicks.register(world -> Harvester.tick(world, heads));
         Inspector.register(Harvester::inspect);
         BlockTracker crushingWheels = new BlockTracker(crushingWheelType) {};

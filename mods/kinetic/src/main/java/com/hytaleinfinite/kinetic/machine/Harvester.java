@@ -52,10 +52,13 @@ public final class Harvester implements Component<ChunkStore> {
             return;
         }
         var rotation = Blocks.rotation(world, x, y, z);
-        boolean picked = FarmingUtil.harvest(world.getChunkStore().getStore(), world.getEntityStore().getStore(),
-            null, new Vector3i(x, y, z));
-        if (picked && Blocks.type(world, x, y, z) == BlockType.EMPTY && Blocks.type(world, x, y - 1, z) != BlockType.EMPTY) {
-            Blocks.place(world, x, y, z, base.getId(), rotation);
+        HarvestSeed.Batch batch = new HarvestSeed.Batch(base.getId());
+        boolean picked = ScopedValue.where(HarvestSeed.ACTIVE, batch).call(() ->
+            FarmingUtil.harvest(world.getChunkStore().getStore(), world.getEntityStore().getStore(), null, new Vector3i(x, y, z)));
+        BlockType soil = Blocks.type(world, x, y - 1, z);
+        if (picked && Blocks.type(world, x, y, z) == BlockType.EMPTY && soil != null && soil != BlockType.EMPTY
+            && Blocks.place(world, x, y, z, base.getId(), rotation)) {
+            batch.useOne();
         }
     }
 

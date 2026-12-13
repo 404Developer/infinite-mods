@@ -1,0 +1,23 @@
+{
+  "Parent": "Plant_Crop_Wheat_Block",
+  "BlockType": {
+    "State": {
+      "Definitions": {
+        "SingleSeed": {
+          "Gathering": {
+            "Harvest": {
+              "ItemId": "Plant_Seeds_SelfTest"
+            }
+          }
+        },
+        "StageFinal": {
+          "Gathering": {
+            "Harvest": {
+              "DropList": "SelfTest_Crop_Harvest"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
     private static final String MOTOR = "Kinetic_Creative_Motor";
     private static final String WHEAT = "Plant_Crop_Wheat_Block";
     private static final String ETERNAL = WHEAT + "_Eternal";
+    private static final String SEED_CROP = "Plant_Crop_SelfTest_Block";
 
     int schedule(int t) {
         test.step(0, this::clear);
@@ -72,12 +73,12 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.place(x + 2, y + 4, z, "Plant_Leaves_Oak", Direction.UP);
         test.place(x + 2, y, z + 3, "Rock_Stone", Direction.UP);
-        for (int a = 1; a <= 4; a++) {
+        for (int a = 1; a <= 5; a++) {
             for (int b = 7; b <= 9; b++) {
                 test.place(x + a, y - 1, z + b, "Soil_Dirt", Direction.UP);
             }
             test.place(x + a, y, z + 7, HEAD, Direction.UP);
-            test.place(x + a, y, z + 8, a == 2 ? ETERNAL : WHEAT, Direction.UP);
+            test.place(x + a, y, z + 8, a == 2 ? ETERNAL : a >= 4 ? SEED_CROP : WHEAT, Direction.UP);
         }
         for (int i = 0; i < 2; i++) {
             test.place(x + 6, y, z - i, MOTOR, Direction.EAST);
@@ -99,6 +100,7 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
         for (int a : new int[]{1, 2, 4}) {
             test.expect(Blocks.setState(world, x + a, y, z + 8, "StageFinal"), "ripen crop " + a);
         }
+        test.expect(Blocks.setState(world, x + 5, y, z + 8, "SingleSeed"), "ripen a crop yielding just one seed");
         for (int i : new int[]{0, 3}) {
             KineticSource.set(world, x, y, z + i, 128);
         }
@@ -119,6 +121,7 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
 
     private void harvest() {
         test.expect(Blocks.state(world, x + 1, y, z + 8).equals("StageFinal"), "a stationary harvester leaves ripe grain alone");
+        DroppedItems.drop(world, x + 1.5, y + .25, z + 8.5, new ItemStack("Plant_Seeds_Wheat", 4));
         test.place(x, y, z + 7, MOTOR, Direction.EAST);
     }
 
@@ -136,12 +139,18 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void drive() {
-        test.expectSpeed(x + 4, y, z + 7, 16, "four heads share one drive");
+        test.expectSpeed(x + 5, y, z + 7, 16, "five heads share one drive");
         test.expect(Blocks.type(world, x + 1, y, z + 8).getId().equals(WHEAT), "ordinary wheat starts over on the same soil");
         test.expect(Blocks.withoutState(Blocks.type(world, x + 2, y, z + 8)).getId().equals(ETERNAL)
             && Blocks.state(world, x + 2, y, z + 8).equals("Stage1"), "eternal wheat keeps its own regrowth stage");
         test.expect(Blocks.type(world, x + 3, y, z + 8).getId().equals(WHEAT), "young grain is left alone");
         test.expect(drops("Plant_Crop_Wheat_Item", 6, 10) >= 3, "the ripe plants give their produce");
+        test.expect(Blocks.type(world, x + 4, y, z + 8).getId().equals(SEED_CROP), "the seed-bearing crop is replanted");
+        int left = drops("Plant_Seeds_SelfTest", 6, 10);
+        test.expect(Blocks.type(world, x + 5, y, z + 8).getId().equals(SEED_CROP), "the single seed crop restarts too");
+        test.expect(left == 2, "one seed per bed from harvests of three and one, left " + left);
+        test.expect(drops("Plant_Seeds_Wheat_Eternal", 6, 10) >= 1, "a different seed in the harvest is kept");
+        test.expect(drops("Plant_Seeds_Wheat", 6, 10) == 4, "no seeds are taken from loose items on the ground");
         test.expectSpeed(x + 7, y, z, 0, "stopped table");
         test.expect(table(0).contents().getFirst().getItemId().equals(OAK), "the log waits for rotation");
         KineticSource.set(world, x + 6, y, z, 64);

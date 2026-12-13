@@ -110,7 +110,8 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
 - **Harvester** (Kinetic). Place the open reel facing a crop at the same height as the plant.
   Drive either side with a shaft. Heads placed side by side share the drive. Each picks the ripe
   crop directly in front, leaves the produce on the ground and replants if the bed is empty.
-  Young plants keep growing and crops that regrow keep their own growth cycle.
+  When the harvest yields a matching seed, one goes back into the bed. You never need to
+  supply seeds. Young plants keep growing and crops that regrow keep their own growth cycle.
 - **Crushing Wheels** (Kinetic). Set two with the same axis a block apart and turn them toward each
   other, by a shaft at either end of each, and they draw in what falls into the gap between them
   and crush it: ore, and blocks of ore, into crushed ore, one and often two of it, which smelts into
