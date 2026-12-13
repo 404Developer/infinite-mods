@@ -6445,10 +6445,10 @@ CABLE_SIDES = (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0))
 
 @painter
 def cable_trace(face, w, h, seed, tone, mask=None):
-    """Continue the two edges and lit centre across a straight, bend or junction."""
+    """Keep the navy edges and use a single red across the conductor whenever powered."""
     img = px.fill(w, h, px.CARBON, 2)
     red = px.CABLE_RED(tone - 1)
-    core = px.SCARLET(6) if tone == 5 else px.CABLE_RED(tone)
+    core = px.CABLE_RED(2) if tone == 2 else red
     if mask is None:
         # The six-texel side runs across the cable, including the short lip of a step.
         across = img if w == 6 else img.swapaxes(0, 1)
