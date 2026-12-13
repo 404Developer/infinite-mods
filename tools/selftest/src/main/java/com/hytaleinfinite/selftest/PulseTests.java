@@ -135,6 +135,9 @@ final class PulseTests {
             case 3 -> {
                 var button = Blocks.type(world, x, y, z + 14);
                 test.expect(button.getCustomModelAnimation() != null && !button.isLooping(), "one press movement");
+                var light = Blocks.type(world, x + 2, y, z + 14).getLight();
+                test.expect(light != null && light.red == 15 && light.green == 13 && light.blue == 9,
+                    "the powered lamp casts warm golden light");
             }
             case 5 -> {
                 put(7, 13, "air");

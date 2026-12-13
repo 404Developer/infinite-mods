@@ -6,7 +6,7 @@ graphite trim, copper windings, ivory dials and signal teal lamps.
 Circuitry: pearl white steel in graphite frames, deep teal panels round the cells, emerald where
 there is power, amber where there is danger, violet for small screens.
 
-Signals pairs carbon housings with cool ceramic edges. Scarlet traces have a bright core when live.
+Signals pairs carbon housings with cool ceramic edges, scarlet cable and warm amber lamp glass.
 
 Every texel is one colour of one ramp: nothing is blended, blurred or graded. Faces carry their own
 light: a light line along their upper edges, a dark one along their lower edges and wherever parts
@@ -83,7 +83,10 @@ CIRCUITRY = (PEARL, FRAME, DEEP_TEAL, EMERALD, AMBER, VIOLET)
 CARBON = Ramp("Carbon", ["#070D16", "#111925", "#192433", "#263446", "#3A4B60", "#566B81", "#8297AA"], 2)
 CERAMIC = Ramp("Ceramic", ["#5E7188", "#879EB5", "#B9CDDD", "#D9E7F3", "#F2F8FF", "#FFFFFF"], 3)
 SCARLET = Ramp("Scarlet", ["#390B19", "#78132D", "#B0112D", "#E91030", "#FF2444", "#FF5364", "#FF9DA7", "#FFF0F2"], 3)
-SIGNALS = (CARBON, CERAMIC, SCARLET)
+CABLE_RED = Ramp("Red cable", ["#5C0B19", "#871026", "#B0112D", "#DB1124", "#F91421", "#FF3430"], 3)
+HONEY = Ramp("Honey glass", ["#261F1C", "#413127", "#5E4631", "#825D39", "#AC7E44", "#D49A45",
+                             "#F4B753", "#FFD36B", "#FFE59D", "#FFF1C3", "#FFFAE4"], 6)
+SIGNALS = (CARBON, CERAMIC, SCARLET, CABLE_RED, HONEY)
 
 # --- the game's metals ---------------------------------------------------------------------------
 

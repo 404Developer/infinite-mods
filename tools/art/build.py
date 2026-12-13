@@ -6449,14 +6449,17 @@ def solid(face, w, h, seed, ramp, tone):
 
 
 @painter
-def stripe(face, w, h, seed, tone, along_x=False):
-    """A continuous illuminated core across horizontal runs, switch leads and vertical bends."""
-    img = px.fill(w, h, px.SCARLET, tone - 1)
-    if w == 4 and not (h == 4 and along_x):
-        img[:, 1:3, :3] = px.SCARLET(tone + (tone > 1))
-    elif h == 4:
-        img[1:3, :, :3] = px.SCARLET(tone + (tone > 1))
+def cable_edge(face, w, h, seed, tone):
+    img = px.fill(w, h, px.CABLE_RED, tone - 1)
+    if h == 3:
+        img[-1, :, :3] = px.CABLE_RED(tone - 2)
     return img
+
+
+def cable_skin(tone: int) -> dict:
+    """The reel's red insulation. The broad face brightens with the signal."""
+    top = {1: 2, 2: 3, 4: 4, 6: 5}[tone]
+    return {"top": solid(px.CABLE_RED, top), "*": cable_edge(top)}
 
 
 def switch_base(live: bool, width: int) -> list:
@@ -6466,13 +6469,10 @@ def switch_base(live: bool, width: int) -> list:
     parts += sh.slab("Shell", foot, 2, 4, solid(px.CERAMIC, 3))
     parts += sh.slab("Face", sh.rounded(width - 2, 22), 4, 5, solid(px.CARBON, 2))
     for i, (x, z) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
-        core = stripe(6 if live else 1, along_x=bool(x))
         length = 16 - (width // 2 if x else 12)
         r = 16 - length / 2
-        parts.append(Box(f"Port{i}", (x * r, 1, z * r), size=(length if x else 6, 2, length if z else 6),
-                         paint=solid(px.CARBON, 2)))
-        parts.append(Box(f"Trace{i}", (x * r, 2.5, z * r), size=(length if x else 4, 1, length if z else 4),
-                         paint=core, shading="fullbright"))
+        parts.append(Box(f"Port{i}", (x * r, 1.5, z * r), size=(length if x else 6, 3, length if z else 6),
+                         paint=cable_skin(6 if live else 1), shading="fullbright"))
     return parts
 
 
@@ -6513,34 +6513,15 @@ def toggle_animation(on: bool) -> dict:
     return {"formatVersion": 1, "duration": 7, "holdLastKeyframe": True, "nodeAnimations": {"Toggle": anim._track(orientation=keys)}}
 
 
-@painter
-def junction(face, w, h, seed):
-    if min(w, h) < 4:
-        return px.fill(w, h, px.CARBON, 2)
-    img = px.fill(w, h, px.CARBON, 2)
-    for x, z in CORNERS:
-        px.put(img, px.CERAMIC, 2, 1 if x < 0 else w - 2, 1 if z < 0 else h - 2)
-    return img
-
-
 def signal_wire(tone: int) -> tuple[Model, list]:
-    """A flat jacket with a continuous four-texel trace. Bits run clockwise from north."""
-    jacket, lead = solid(px.CARBON, 2), stripe(tone)
-    nodes = [
-        Box("Socket", (0, 1, 0), size=(10, 2, 10), paint=junction()),
-        Box("Indicator", (0, 3, 0), size=(4, 2, 4), paint=solid(px.SCARLET, tone + 1), shading="fullbright"),
-    ]
+    """A single red cable of constant width. Bits run clockwise from north."""
+    skin = cable_skin(tone)
+    middle = Box("Centre", (0, 1.5, 0), size=(6, 3, 6), paint=skin, shading="fullbright")
     arms = []
     for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
-        def span(w, h, length):
-            return (length, h, w) if x else (w, h, length)
-
-        # The jacket stops at the socket. Only connected traces run on to the centre light.
-        arms.append([
-            Box(f"Jacket_{name}", (x * 10.5, 1, z * 10.5), size=span(6, 2, 11), paint=jacket),
-            Box(f"Lead_{name}", (x * 9, 2.5, z * 9), size=span(4, 1, 14), paint=lead, shading="fullbright"),
-        ])
-    model = Model(nodes + [box for arm in arms for box in arm])
+        size = (13, 3, 6) if x else (6, 3, 13)
+        arms.append([Box(f"Lead_{name}", (x * 9.5, 1.5, z * 9.5), size=size, paint=skin, shading="fullbright")])
+    model = Model([middle] + [box for arm in arms for box in arm])
     model.pack()
     return model, arms
 
@@ -6594,27 +6575,26 @@ def wire_reel() -> Model:
 
 @painter
 def signal_diffuser(face, w, h, seed, live):
-    """A single edge-lit diffuser with a slim red perimeter and a frosted centre."""
+    """Four square frosted panes behind a narrow carbon grid."""
     if min(w, h) < 4:
-        return px.fill(w, h, px.SCARLET if live else px.CARBON, 4 if live else 1)
+        return px.fill(w, h, px.CARBON, 1)
     y, x = np.indices((h, w))
-    u, v = np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)
-    edge = np.minimum(np.minimum(u, v), (u + v - 2) // 2)
+    u, v = x % 14, y % 14
+    edge = np.minimum.reduce([u, v, 13 - u, 13 - v])
     if live:
-        img = px.image(px.SCARLET, np.select([edge == 0, edge == 1, edge == 2], [3, 5, 6], default=7))
-        img[(edge > 3) & (x + y >= 19) & (x + y <= 34), :3] = px.CERAMIC(5)
+        tones = np.select([edge == 1, edge == 2, edge == 3, edge == 4], [6, 7, 8, 9], default=10)
+        tones += ((u + v < 8) & (edge > 1)).astype(int)
     else:
-        img = px.image(px.CARBON, np.select([edge == 0, edge == 1, x + y < 14, x + y < 28, x + y < 42],
-                                           [0, 1, 3, 4, 3], default=2))
-        px.rect(img, px.SCARLET, 3, 11, 23, 16, 23)
-    img[edge < 0, :3] = px.CARBON(2)
+        tones = np.where(edge == 1, 1, 2 + (u + v < 13).astype(int))
+        tones[(v == 2) & (u >= 3) & (u <= 8)] = 4
+    img = px.image(px.HONEY, tones)
+    img[edge == 0, :3] = px.CARBON(1)
     return img
 
 
 def signal_lamp(live: bool) -> Model:
-    parts = [Box("Case", (0, 16, 0), size=(30, 30, 30), paint=shell(px.CERAMIC, 3))]
+    parts = [Box("Case", (0, 16, 0), size=(30, 30, 30), paint=shell(px.CARBON, 2))]
     pane = signal_diffuser(live)
-    # Mount all four upright panels with their red indicator at the bottom.
     rotations = [qmul(quat("y", a), quat("x", 90)) for a in range(0, 360, 90)]
     for i, turn in enumerate(rotations + [quat("x", 0), quat("x", 180)]):
         lens = Box(f"Lens{i}", (0, 15.5, 0), size=(28, 1, 28), paint=pane,
@@ -6738,20 +6718,16 @@ def build_signals():
 
 
 def step_wire(tone: int) -> tuple[Model, list, list]:
-    """The lower wire owns the climb. Its lip turns over to meet the lead on the next tread."""
+    """The lower cable climbs the riser and meets the lead on the next tread."""
     flat, arms = signal_wire(tone)
-    bed, lead = solid(px.CARBON, 2), stripe(tone)
+    skin = cable_skin(tone)
     climbs = []
     for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
-        def strip(key, radius, y, width, height, depth, paint, shading="standard"):
-            size = (depth, height, width) if x else (width, height, depth)
-            return Box(f"{key}_{name}", (x * radius, y, z * radius), size=size, paint=paint, shading=shading)
-
-        climbs.append([
-            strip("Back", 15, 18.5, 6, 31, 2, bed),
-            strip("Rise", 13.5, 19, 4, 32, 1, lead, "fullbright"),
-            strip("Bend", 15, 34.5, 4, 1, 2, lead, "fullbright"),
-        ])
+        # The wide face continues the same colour from the floor, over the lip of the step.
+        broad = ("left", "right") if x else ("front", "back")
+        paint = {**skin, **dict.fromkeys(broad, skin["top"])}
+        size = (3, 32, 6) if x else (6, 32, 3)
+        climbs.append([Box(f"Rise_{name}", (x * 14.5, 19, z * 14.5), size=size, paint=paint, shading="fullbright")])
     model = Model(flat.nodes + [p for side in climbs for p in side])
     model.pack()
     return model, arms, climbs
@@ -6778,11 +6754,13 @@ def build_signal_wires():
     held = SIGNALS / "Common/Items/Infinite/Signals"
     reel.save(held / "Wire_Reel.blockymodel", held / "Wire_Reel.png")
     save_png(render_icon(reel, yaw=-28, pitch=26), SIGNALS / "Common/Icons/ItemsGenerated/Signals_Wire.png")
-    spans = [((-5, 0, -5), (5, 5, 5)), ((-4, 0, -16), (4, 3, -5)), ((5, 0, -4), (16, 3, 4)),
-             ((-4, 0, 5), (4, 3, 16)), ((-16, 0, -4), (-5, 3, 4))]
-    uprights = [((-4, 3, -16), (4, 32, -13)), ((13, 3, -4), (16, 32, 4)),
-                ((-4, 3, 13), (4, 32, 16)), ((-16, 3, -4), (-13, 32, 4))]
     states = {}
+
+    def bounds(box):
+        # Each straight piece has its own selection box. Only the visible bend reaches above the block.
+        x, y, z = box.pos
+        dx, dy, dz = (size / 2 for size in box.extent)
+        return (x - dx, y - dy, z - dz), (x + dx, min(y + dy, 32), z + dz)
 
     def look(name, texture):
         return {"CustomModel": f"{folder}/Wire_{name}.blockymodel",
@@ -6809,8 +6787,7 @@ def build_signal_wires():
                 name = f"{mask}Up{rise}" if rise else str(mask)
                 model = wire_variant(whole, arms, climbs, mask, rise)
                 write_small_json(out / f"Wire_{name}.blockymodel", model.to_json())
-                boxes = [spans[0]] + [spans[i + 1] for i in range(4) if mask & (1 << i)]
-                boxes += [uprights[i] for i in range(4) if rise & (1 << i)]
+                boxes = [bounds(box) for box in model.nodes]
                 write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json(boxes))
                 for index, band in enumerate(bands):
                     if mask or band != "Dark":

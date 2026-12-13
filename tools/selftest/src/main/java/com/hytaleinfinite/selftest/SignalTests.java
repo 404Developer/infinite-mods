@@ -176,7 +176,7 @@ final class SignalTests {
             && WIRE.equals(new ItemStack(WIRE, 1).getBlockKey()), "the held reel still places one signal wire");
         BlockType loose = BlockType.getAssetMap().getAsset(WIRE);
         test.expect(loose != null && "Blocks/Infinite/Signals/Wire_0.blockymodel".equals(loose.getCustomModel())
-            && loose.getCustomModelAnimation() == null, "an isolated placed wire uses the slim connector");
+            && loose.getCustomModelAnimation() == null, "an isolated placed wire uses the red cable");
         BlockType held = BlockType.getAssetMap().getAsset(LEVER);
         test.expect(held != null && held.getCustomModelAnimation() == null
             && "Blocks/Infinite/Signals/Lever_Rest.blockymodel".equals(held.getCustomModel()),

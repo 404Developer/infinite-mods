@@ -58,7 +58,7 @@
     ],
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#B9CDDD",
+    "ParticleColor": "#3A4B60",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -80,7 +80,7 @@
             }
           ],
           "Light": {
-            "Color": "#FDE"
+            "Color": "#FD9"
           }
         }
       }
