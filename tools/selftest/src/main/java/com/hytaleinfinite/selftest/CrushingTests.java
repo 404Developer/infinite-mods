@@ -43,7 +43,7 @@ import org.joml.Vector3d;
  * Crushing wheels: two that turn toward each other crush what falls between them; how long that
  * takes for one thing, and for a stack. Ore makes crushed ore, and more of it at a chance, and so
  * does every ore block, with a bit of its rock now and then; what only a millstone has a recipe for
- * comes out as a millstone makes it; what has neither is crushed to nothing, as the probe warns. What's crushed comes out underneath, or onto a depot there; or out of the side of a
+ * comes out as a millstone makes it; what has neither is crushed to nothing. What's crushed comes out underneath, or onto a depot there; or out of the side of a
  * gap that goes across. Wheels that turn the same way, or not at all, crush nothing, and what falls
  * between them rests there; what falls on a pair that turns up rests on top. A chute hands things
  * in, and the probe says what's going on; a player who falls in is drawn down, and hurt.
@@ -372,18 +372,10 @@ final class CrushingTests {
         test.expect(found.equals(Map.of(FLOUR, 1, WHEAT, 2)), "one flour comes out of seven wheat, and the two left over " + found);
     }
 
-    /**
-     * A block of iron ore, as the creative menu has, dropped where the iron ore was; and an iron bar
-     * handed into the gap that crushed one to nothing, which the probe warns of.
-     */
+    /** A block of iron ore, as the creative menu has, dropped where the iron ore was. */
     private void loadOreBlock() {
         DroppedItems.collect(world, new Vector3d(ore, y - 3, z - 1), new Vector3d(ore + 3, y, z + 2), new Bin());
         drop(ore, new ItemStack(ORE_BLOCK, 1));
-        ItemPort port = ItemLookup.find(world, nothing + 1, y, z, Direction.UP);
-        test.expect(port != null && port.insert(new ItemStack(BAR, 1), false) == 1, "an iron bar is handed into a gap");
-        List<String> lines = probe(nothing, z);
-        test.expect(lines.size() == 1 && lines.getFirst().startsWith("Crushing: 1 ") && lines.getFirst().endsWith("; nothing comes of it"),
-            "and the probe warns that nothing comes of it " + lines);
     }
 
     private void checkOreBlock() {
@@ -392,7 +384,6 @@ final class CrushingTests {
         int cobble = found.getOrDefault(COBBLE, 0);
         test.expect(crushed >= 1 && crushed <= 2 && cobble <= 1 && found.size() == (cobble > 0 ? 2 : 1),
             "a block of iron ore crushes to one or two crushed iron ore, and now and then a cobblestone " + found);
-        test.expect(under(nothing, z).isEmpty(), "and the iron bar to nothing " + under(nothing, z));
     }
 
     // --- data -----------------------------------------------------------------------------------

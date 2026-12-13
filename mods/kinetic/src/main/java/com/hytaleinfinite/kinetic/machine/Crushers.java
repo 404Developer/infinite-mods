@@ -705,8 +705,7 @@ public final class Crushers {
                 boolean turning = networks.speed(pair.x(), pair.y(), pair.z()) != 0 && networks.speed(pair.ox(), pair.oy(), pair.oz()) != 0;
                 lines.add(turning ? "Crushing: the wheels turn the same way; they have to turn toward each other" : "Crushing: the wheels have to turn");
             } else if (gap != null && !gap.input.isEmpty()) {
-                ItemStack input = gap.input.getItemStack((short) 0);
-                lines.add("Crushing: " + Format.items(input) + (recipe(input) == null ? "; nothing comes of it" : ""));
+                lines.add("Crushing: " + Format.items(gap.input.getItemStack((short) 0)));
             } else if (gap != null && !gap.output.isEmpty()) {
                 for (ItemStack made : Containers.stacks(gap.output)) {
                     lines.add("Crushed, to come out: " + Format.items(made));
