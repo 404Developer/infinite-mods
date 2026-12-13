@@ -467,10 +467,21 @@ work while preserving the current job. The wiring supplies no energy or rotation
 
 Signals samples the final switch settings of a step together, 20 times per simulation second.
 It carries the exact fraction of a step between server ticks even when the tick rate changes.
-In the loaded circuit, a lever or button supplies 15 to each first wire.
-Each further wire subtracts one, down to zero. At a branch or loop the strongest
-path wins. A machine reads the maximum across its six neighbours. Its Probe reading shows this
-value. A change on a second input that leaves the maximum unchanged produces no new edge.
+In the loaded circuit, a lever or button supplies 15 to adjacent wires and receivers. It also
+strongly powers its mounting block if that block conducts. All six neighbours of that block
+can then receive 15. This effect stops after one block. Opaque solid cubes and Signal Lamps
+conduct. Transparent blocks and stair models do not.
+
+Wires can climb one block per connection. A solid conductor above the lower wire breaks
+the connection. A conducting step carries the signal in both directions. A transparent
+solid cube or stair model supports uphill transmission only. Each further wire subtracts
+one, down to zero, including on a step. At a branch or loop the strongest path wins.
+
+A wire weakly powers its support and any conductor it points into. Adjacent receivers
+can use this level. Other wires cannot draw power from a weakly powered block. Changes to
+steps, covers and conducting blocks take effect on the next sample. A machine reads the
+maximum across its six neighbours. Its Probe reading shows this value. A change on a
+second input that leaves the maximum unchanged produces no new edge.
 
 All inputs are available on the world thread before callbacks run, in packed block position order.
 A receiver gets its initial level on loading as well as later changes. A pulse receiver should

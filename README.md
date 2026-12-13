@@ -18,17 +18,21 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
-- **Signal Button** and **Signal Lamp** (Signals). Put the button next to a lamp or join them
-  with a line of wire on the same surface. Press Use once. The button clicks down and sends
+- **Signal Button** and **Signal Lamp** (Signals). Put a button on a solid stone block.
+  Place the first wire behind the stone and run the line to a lamp. Press Use. The button sends
   strength 15 for one second. It pops back up with a second click. Pressing it again while
   it is down leaves the pulse unchanged. The lamp lights up immediately from any side and
-  goes dark a fifth of a second after the last signal ends. It accepts signals without passing
-  them on. For a steady light, use a lever.
+  goes dark a fifth of a second after the last signal ends. For a steady light, use a lever.
 - **Signal Lever** and **Signal Wire** (Signals). Place a lever beside a machine or lay wire
   from the lever to the machine. Use the lever to switch the line on and off. The first wire
   has strength 15 and each extra piece loses one. Use the Probe to read the exact strength.
-  Wire runs along floors, walls and ceilings and wraps around outside corners. Keep each
-  stretch on the same surface. One block space holds one wire.
+  Wire runs along floors, walls and ceilings and wraps around outside corners.
+  - To climb a staircase, lay one wire on top of each step. The wire runs up the side
+    automatically. Leave the space above the lower wire clear. Full stone steps carry a
+    signal both ways. Stair-shaped blocks carry it uphill only.
+  - A button or lever powers the solid block it sits on. Wire touching any face of that
+    block receives 15. A wire pointing into a solid block can light a lamp on the other
+    side. A second wire on the far side stays off.
   - A live line opens a clutch or reverses a gearshift. Switch off to restore straight drive.
   - Switching on starts a Sequenced Gearshift or advances a Wait. Switch off and on for the
     next pulse. Holding the lever on counts once.

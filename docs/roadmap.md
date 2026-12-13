@@ -171,8 +171,9 @@ step. This takes priority over reproducing quirks that depend on location or upd
 
 - [x] Levers and branching wire with strength from 0 to 15. The first wire receives 15.
 - [x] Buttons with a one-second pulse and lamps with a four-step turn-off delay
-- [ ] Slopes and connections through solid blocks
-- [ ] Strong and weak power, directional updates and consistent update order for every component
+- [x] Wire climbs one block at a time. Adding or removing a solid cover changes the connection.
+- [x] Strong power through the block holding a switch and weak power from a wire into a block
+- [ ] Directional updates and consistent update order for every component
 - [ ] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
   and subtract modes, including container fullness
 - [ ] Pressure plates, tripwires, daylight sensors, observers, targets and other sensors

@@ -6668,33 +6668,90 @@ def build_signals():
         }}
 
     edit_item(SIGNALS, "Signals_Lever", switch)
+    build_signal_wires()
+
+
+def step_wire(tone: int) -> tuple[Model, list, list]:
+    """The lower wire owns the climb. Its lip turns over to meet the lead on the next tread."""
+    flat, arms = signal_wire(tone)
+    bed, copper, lead = plain(px.PLUM, 1), plain(COPPER), plain(px.RUBY, tone)
+    climbs = []
+    for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
+        def strip(key, radius, y, width, height, depth, paint, shading="standard"):
+            size = (depth, height, width) if x else (width, height, depth)
+            return Box(f"{key}_{name}", (x * radius, y, z * radius), size=size, paint=paint, shading=shading)
+
+        climbs.append([
+            strip("Back", 15, 18.5, 7, 31, 2, bed),
+            strip("Rise", 13.5, 19, 4, 32, 1, lead, "fullbright"),
+            strip("Bend", 15, 34.5, 4, 1, 2, lead, "fullbright"),
+            strip("ClipLow", 14.5, 7, 8, 2, 2, copper),
+            strip("ClipHigh", 14.5, 28, 8, 2, 2, copper),
+        ])
+    model = Model(flat.nodes + [p for side in climbs for p in side])
+    model.pack()
+    return model, arms, climbs
+
+
+def wire_variant(whole, arms, climbs, mask, rise):
+    """Keep the UVs of the fully connected junction for all flat and raised combinations."""
+    remove = {id(box) for group, enabled in ((arms, mask), (climbs, rise))
+              for i, branch in enumerate(group) if not enabled & (1 << i) for box in branch}
+    model = Model([n for n in whole.nodes if id(n) not in remove])
+    model.placed = [p for p in whole.placed if id(p.box) not in remove]
+    model.texture = whole.texture
+    return model
+
+
+def build_signal_wires():
+    folder = "Blocks/Infinite/Signals"
+    out = SIGNALS / "Common" / folder
+    hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
     bands = {"Dark": 1, "Low": 3, "Warm": 4, "Bright": 6}
-    whole, arms = signal_wire(bands["Dark"])
-    for band, tone in bands.items():
-        wire, _ = signal_wire(tone)
-        assert whole.to_json() == wire.to_json()
-        write_report(f"Wire_{band}", wire, px.SIGNALS)
-        save_png(wire.texture, out / f"Wire_{band}.png")
-        if band == "Warm":
-            save_png(render_icon(wire), icons / "Signals_Wire.png")
+    spans = [((-5, 0, -5), (5, 5, 5)), ((-4, 0, -16), (4, 3, -5)), ((5, 0, -4), (16, 3, 4)),
+             ((-4, 0, 5), (4, 3, 16)), ((-16, 0, -4), (-5, 3, 4))]
+    uprights = [((-4, 3, -16), (4, 32, -13)), ((13, 3, -4), (16, 32, 4)),
+                ((-4, 3, 13), (4, 32, 16)), ((-16, 3, -4), (-13, 32, 4))]
+    states = {}
 
-    for mask in range(16):
-        removed = {id(b) for i, arm in enumerate(arms) if not mask & (1 << i) for b in arm}
-        model = Model([n for n in whole.nodes if id(n) not in removed])
-        model.placed = [p for p in whole.placed if id(p.box) not in removed]
-        model.texture = whole.texture
-        write_small_json(out / f"Wire_{mask}.blockymodel", model.to_json())
-        spans = [((-5, 0, -5), (5, 5, 5)), ((-4, 0, -16), (4, 3, -5)), ((5, 0, -4), (16, 3, 4)),
-                 ((-4, 0, 5), (4, 3, 16)), ((-16, 0, -4), (-5, 3, 4))]
-        boxes = [spans[0]] + [spans[i + 1] for i in range(4) if mask & (1 << i)]
-        write_json(hitboxes / f"Signals_Wire_{mask}.json", hitbox_json(boxes))
+    def look(name, texture):
+        return {"CustomModel": f"{folder}/Wire_{name}.blockymodel",
+                "CustomModelTexture": [{"Texture": f"{folder}/Wire_{texture}.png", "Weight": 1}],
+                "HitboxType": f"Signals_Wire_{name}"}
 
-    def look(mask, band):
-        return {"CustomModel": f"{folder}/Wire_{mask}.blockymodel", "CustomModelTexture": texture(f"Wire_{band}"), "HitboxType": f"Signals_Wire_{mask}"}
+    for raised in (False, True):
+        prefix = "Step_" if raised else ""
+        if raised:
+            whole, arms, climbs = step_wire(bands["Dark"])
+        else:
+            whole, arms = signal_wire(bands["Dark"])
+            climbs = []
+        for band, tone in bands.items():
+            wire = (step_wire(tone) if raised else signal_wire(tone))[0]
+            assert whole.to_json() == wire.to_json()
+            write_report(f"Wire_{prefix}{band}", wire, px.SIGNALS)
+            save_png(wire.texture, out / f"Wire_{prefix}{band}.png")
+            if not raised and band == "Warm":
+                save_png(render_icon(wire), SIGNALS / "Common/Icons/ItemsGenerated/Signals_Wire.png")
+
+        for mask in range(16):
+            for rise in range(1, 16) if raised else (0,):
+                if rise & ~mask:
+                    continue
+                name = f"{mask}Up{rise}" if rise else str(mask)
+                model = wire_variant(whole, arms, climbs, mask, rise)
+                write_small_json(out / f"Wire_{name}.blockymodel", model.to_json())
+                boxes = [spans[0]] + [spans[i + 1] for i in range(4) if mask & (1 << i)]
+                boxes += [uprights[i] for i in range(4) if rise & (1 << i)]
+                write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json(boxes))
+                for index, band in enumerate(bands):
+                    if mask or band != "Dark":
+                        states[raised, index, mask, rise] = (band + name, look(name, prefix + band))
 
     def line(b):
-        b.update(look(0, "Dark"))
-        b["State"] = {"Definitions": {f"{band}{m}": look(m, band) for band in bands for m in range(16) if m or band != "Dark"}}
+        b.update(look("0", "Dark"))
+        # Keep the order of the original states, including on existing worlds.
+        b["State"] = {"Definitions": dict(states[key] for key in sorted(states))}
 
     edit_item_of_many_states(SIGNALS, "Signals_Wire", line)
 
