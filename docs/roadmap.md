@@ -131,9 +131,27 @@ Electric industry.
 
 ## Signals
 
-A separate automation mod. Aim for one-to-one behaviour in familiar wiring, timing and logic
-circuits, with our own blocks, artwork and sounds. A signal controls a machine without supplying
-the energy or rotation it needs to work.
+A separate automation mod combining familiar block circuits with surface wiring and compact
+logic. Aim for one-to-one behaviour wherever it is predictable. Use our own names, artwork and
+sounds. A signal controls a machine without supplying the energy or rotation it needs to work.
+
+**Predictability comes first**
+
+The same circuit, initial state and timed inputs must give the same outputs on every simulation
+step. This takes priority over reproducing quirks that depend on location or update order.
+
+- [ ] Use a fixed simulation clock. Schedule pulses and delays in whole steps and carry fractional
+  time forward, including when the server runs slowly.
+- [ ] Read simultaneous inputs together. Resolve wire strengths, evaluate components from the
+  same state, then apply their outputs together. A machine sees each edge exactly once.
+- [ ] Specify what happens when inputs conflict, two movers compete or a clock feeds itself.
+  Give feedback a defined delay and flag unstable loops without hanging the world.
+- [ ] Save pending events, latch state and clock phase. Pause incomplete circuits at unloaded
+  chunk edges and resume without phantom pulses or lost actions.
+- [ ] Replay the same inputs and compare every output step after moving, rotating, mirroring,
+  rebuilding in another order, crossing chunk borders, changing server speed and reloading.
+
+**Basic circuits**
 
 - [ ] Levers, buttons and wire with strength from 0 to 15, one level lost per block, branches,
   slopes and connections through solid blocks
@@ -143,7 +161,20 @@ the energy or rotation it needs to work.
 - [ ] Pressure plates, tripwires, daylight sensors, observers, targets and other sensors
 - [ ] Lamps, bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
 - [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
+- [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
+
+**Wiring and compact logic**
+
+- [ ] Surface wires that run across floors, walls and ceilings and around corners
+- [ ] Insulated wires in 16 colours, with independent channels in a bundled cable
+- [ ] Wire spools, posts, relays, junctions, cable crossings and a signal strength display
+- [ ] A soldering bench and logic plates that turn on every face
+- [ ] Diodes, NOT, AND, NAND, OR, NOR, XOR and XNOR gates, two-input variants, pulse gates,
+  latches and multiplexers
+- [ ] Gates that work on all 16 channels independently, with tests for isolation and timing
+
+**Machine connections**
+
 - [ ] Kinetic controls for clutches, gearshifts and programmed motion
 - [ ] Circuitry machine controls and readings for inventories, energy and machine state
-- [ ] Test circuits for gates, clocks, memory, sorters, moving builds and update edge cases,
-  including after saving and reloading a world
+- [ ] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports
