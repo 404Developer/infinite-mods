@@ -16,6 +16,7 @@ infiniteMod {
             "Infinite:API" to "*",
             "Infinite:Kinetic" to "*",
             "Infinite:Circuitry" to "*",
+            "Infinite:Signals" to "*",
         )
     )
 }
@@ -24,4 +25,5 @@ dependencies {
     compileOnly(project(":api"))
     compileOnly(project(":kinetic"))
     compileOnly(project(":circuitry"))
+    compileOnly(project(":signals"))
 }

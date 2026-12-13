@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 API = ROOT / "api/src/main/resources"
 KINETIC = ROOT / "mods/kinetic/src/main/resources"
 CIRCUITRY = ROOT / "mods/circuitry/src/main/resources"
+SIGNALS = ROOT / "mods/signals/src/main/resources"
 
 CORNERS = ((-1, -1), (1, -1), (-1, 1), (1, 1))
 
@@ -1088,6 +1089,7 @@ def build_api():
     save_png(glyph.infinity(), icons / "Infinite.png")
     save_png(glyph.bolt(), icons / "Infinite-Power.png")
     save_png(glyph.gear(), icons / "Infinite-Transmission.png")
+    save_png(glyph.pulse(), icons / "Infinite-Signals.png")
     save_png(glyph.press(), icons / "Infinite-Machines.png")
     save_png(glyph.crate(), icons / "Infinite-Logistics.png")
     save_png(glyph.ingot(), icons / "Infinite-Materials.png")
@@ -6263,7 +6265,151 @@ def build_circuitry():
     build_workshop()
 
 
+# --- Signals -------------------------------------------------------------------------------------
+
+
+def signal_lever(on: bool, angle: float = 0) -> Model:
+    """A sprung ivory toggle in a copper saddle. Four lugs meet the four ends of a wire."""
+    _made[0] = 48700
+    copper, edge, plum = plain(COPPER), plain(COPPER, 3), plain(px.PLUM)
+    bed = plain(GRAPHITE, 1)
+    lamp = plain(px.RUBY, 6 if on else 1)
+    nodes = [
+        Box("Foot", (0, 1, 0), size=(22, 2, 24), paint=bed),
+        Box("Rim", (0, 2.5, 0), size=(21, 1, 23), paint=copper),
+        Box("Enamel", (0, 4, 0), size=(20, 2, 22), paint=plum),
+        Box("Slot", (0, 5.5, 0), size=(7, 1, 15), paint=bed),
+        Box("Pin", (0, 9, 0), size=(18, 4, 4), paint=edge),
+    ]
+    for s, side in ((-1, "L"), (1, "R")):
+        nodes.extend([
+            Box(f"Seat_{side}", (s * 6, 7, 0), size=(4, 4, 10), paint=copper),
+            Box(f"Saddle_{side}", (s * 6, 10.5, 0), size=(4, 3, 7), paint=edge),
+            Box(f"Lock_{side}", (s * 9.5, 9, 0), size=(1, 2, 2), paint=bed),
+            Box(f"Meter_{side}", (0, 5.5, s * 9), size=(10, 1, 2), paint=lamp, shading="fullbright"),
+            Box(f"Lug_X_{side}", (s * 13.5, 1, 0), size=(5, 2, 6), paint=copper),
+            Box(f"Lug_Z_{side}", (0, 1, s * 14), size=(6, 2, 4), paint=copper),
+            Box(f"Tap_X_{side}", (s * 13.5, 2.5, 0), size=(5, 1, 4), paint=lamp, shading="fullbright"),
+            Box(f"Tap_Z_{side}", (0, 2.5, s * 14), size=(4, 1, 4), paint=lamp, shading="fullbright"),
+        ])
+    for i, (sx, sz) in enumerate(CORNERS):
+        nodes.append(Box(f"Screw_{i}", (sx * 8, 5.5, sz * 9), size=(2, 1, 2), paint=edge))
+    nodes.append(Node("Toggle", (0, 9, 0), rot=quat("x", angle), children=[
+        Box("Stem", (0, 6, 0), size=(4, 10, 3), paint=plain(IVORY)),
+        Box("Collar", (0, 11, 0), size=(6, 2, 5), paint=copper),
+        Box("Grip", (0, 15, 0), size=(11, 6, 6), paint=plain(px.RUBY, 3, 2, 2)),
+        Box("Cap", (0, 18.5, 0), size=(9, 1, 4), paint=plain(px.RUBY, 4)),
+        Box("Band", (0, 15, 0), size=(3, 7, 7), paint=plain(px.RUBY, 6 if on else 2), shading="fullbright"),
+    ]))
+    return Model(nodes)
+
+
+def toggle_animation(on: bool) -> dict:
+    """Snap over the centre and settle against the stop."""
+    keys = []
+    for t, angle in [(0, -36), (2, -24), (5, 39), (7, 36)]:
+        q = quat("x", angle if on else -angle)
+        keys.append({"time": t, "delta": dict(zip("xyzw", q)), "interpolationType": "linear"})
+    return {"formatVersion": 1, "duration": 7, "holdLastKeyframe": True, "nodeAnimations": {"Toggle": anim._track(orientation=keys)}}
+
+
+def signal_wire(tone: int) -> tuple[Model, list]:
+    """One texture shared by every connection pattern. Bits run clockwise from north."""
+    _made[0] = 49000
+    bed, lug = plain(px.PLUM, 1), plain(COPPER)
+    glow, core = plain(px.RUBY, tone), plain(px.RUBY, tone + 1)
+    nodes = [
+        Box("Socket", (0, 1, 0), size=(10, 2, 10), paint=bed),
+        Box("Bezel", (0, 2.5, 0), size=(8, 1, 8), paint=lug),
+        Box("Glass", (0, 3.5, 0), size=(7, 1, 7), paint=glow, shading="fullbright"),
+        Box("Jewel", (0, 4.5, 0), size=(4, 1, 4), paint=core, shading="fullbright"),
+    ]
+    arms = []
+    for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
+        def span(w, h, length):
+            return (length, h, w) if x else (w, h, length)
+
+        arms.append([
+            Box(f"Insulator_{name}", (x * 10.5, 1, z * 10.5), size=span(7, 2, 11), paint=bed),
+            Box(f"Lead_{name}", (x * 10, 2.5, z * 10), size=span(4, 1, 12), paint=glow, shading="fullbright"),
+            Box(f"Contact_{name}", (x * 14, 1.5, z * 14), size=span(8, 2, 2), paint=lug),
+        ])
+    model = Model(nodes + [box for arm in arms for box in arm])
+    model.pack()
+    return model, arms
+
+
+def build_signals():
+    print("Signals")
+    folder = "Blocks/Infinite/Signals"
+    out = SIGNALS / "Common" / folder
+    hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
+    icons = SIGNALS / "Common/Icons/ItemsGenerated"
+    lever = signal_lever(False)
+    lever.pack()
+    poses = [{"Toggle": quat("x", a)} for a in range(-39, 40, 3)]
+    write_report("Signals_Lever", lever, px.SIGNALS, poses)
+    lever.save(out / "Lever.blockymodel", out / "Lever.png")
+    lit = signal_lever(True)
+    lit.pack()
+    assert lever.to_json() == lit.to_json()
+    write_report("Lever_On", lit, px.SIGNALS, poses)
+    save_png(lit.texture, out / "Lever_On.png")
+    icon = signal_lever(True, -36)
+    icon.pack()
+    save_png(render_icon(icon), icons / "Signals_Lever.png")
+    write_json(hitboxes / "Signals_Lever.json", hitbox_json([((-11, 0, -12), (11, 6, 12)), ((-9, 6, -11), (9, 25, 11))]))
+    for on, state in ((False, "Off"), (True, "On")):
+        write_json(out / f"Lever_{state}.blockyanim", toggle_animation(on))
+
+    def texture(name):
+        return [{"Texture": f"{folder}/{name}.png", "Weight": 1}]
+
+    def switch(b):
+        b["CustomModel"] = f"{folder}/Lever.blockymodel"
+        b["CustomModelTexture"] = texture("Lever")
+        b["CustomModelAnimation"] = f"{folder}/Lever_Off.blockyanim"
+        b["Looping"] = False
+        b["State"] = {"Definitions": {"On": {
+            "CustomModelTexture": texture("Lever_On"),
+            "CustomModelAnimation": f"{folder}/Lever_On.blockyanim",
+            "InteractionHint": "signals.interactionHints.turnOff",
+        }}}
+
+    edit_item(SIGNALS, "Signals_Lever", switch)
+    bands = {"Dark": 1, "Low": 3, "Warm": 4, "Bright": 6}
+    whole, arms = signal_wire(bands["Dark"])
+    for band, tone in bands.items():
+        wire, _ = signal_wire(tone)
+        assert whole.to_json() == wire.to_json()
+        write_report(f"Wire_{band}", wire, px.SIGNALS)
+        save_png(wire.texture, out / f"Wire_{band}.png")
+        if band == "Warm":
+            save_png(render_icon(wire), icons / "Signals_Wire.png")
+
+    for mask in range(16):
+        removed = {id(b) for i, arm in enumerate(arms) if not mask & (1 << i) for b in arm}
+        model = Model([n for n in whole.nodes if id(n) not in removed])
+        model.placed = [p for p in whole.placed if id(p.box) not in removed]
+        model.texture = whole.texture
+        write_small_json(out / f"Wire_{mask}.blockymodel", model.to_json())
+        spans = [((-5, 0, -5), (5, 5, 5)), ((-4, 0, -16), (4, 3, -5)), ((5, 0, -4), (16, 3, 4)),
+                 ((-4, 0, 5), (4, 3, 16)), ((-16, 0, -4), (-5, 3, 4))]
+        boxes = [spans[0]] + [spans[i + 1] for i in range(4) if mask & (1 << i)]
+        write_json(hitboxes / f"Signals_Wire_{mask}.json", hitbox_json(boxes))
+
+    def look(mask, band):
+        return {"CustomModel": f"{folder}/Wire_{mask}.blockymodel", "CustomModelTexture": texture(f"Wire_{band}"), "HitboxType": f"Signals_Wire_{mask}"}
+
+    def line(b):
+        b.update(look(0, "Dark"))
+        b["State"] = {"Definitions": {f"{band}{m}": look(m, band) for band in bands for m in range(16) if m or band != "Dark"}}
+
+    edit_item_of_many_states(SIGNALS, "Signals_Wire", line)
+
+
 if __name__ == "__main__":
     build_api()
     build_kinetic()
     build_circuitry()
+    build_signals()

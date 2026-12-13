@@ -89,6 +89,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         FULL,
         /** It has too little energy. */
         NO_ENERGY,
+        PAUSED,
         WORKING
     }
 
@@ -220,6 +221,13 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         }
         status = Status.TOO_FEW;
         return null;
+    }
+
+    /** Stop both the drive and the work clock, retaining the current batch and its progress. */
+    void pause() {
+        ticks++;
+        status = Status.PAUSED;
+        worked = Long.MIN_VALUE / 2;
     }
 
     /** Works for a tick of so many seconds, if it can: see {@link #status} for how that went. */
@@ -440,6 +448,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case TOO_FEW -> inputSlots() > 1 ? "Waiting for matching ingredients. Holds " + items
                 : "Holds: " + items + ", of the " + worksOn() + " it works on at a time";
             case FULL -> "Full, with more to work on: " + items;
+            case PAUSED -> "Paused by a signal";
             case NO_ENERGY -> "Needs energy, to work on: " + items;
             case WORKING -> "Working on: " + items + ", " + Math.round(100 * progressShare()) + "% through the next " + worksOn();
         });

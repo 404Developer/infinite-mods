@@ -107,6 +107,7 @@ customUI.machine.in = In
 customUI.machine.used = Used
 customUI.machine.full = Full: take out what it made
 customUI.machine.noEnergy = It needs more energy
+customUI.machine.paused = Paused by a signal
 
 customUI.furnace.title = Powered Furnace
 customUI.furnace.empty = Put something in to smelt

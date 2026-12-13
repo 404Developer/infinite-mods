@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.Kinetics;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.side.BlockSides;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.WorldTickSystem;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockFrames;
@@ -43,6 +44,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
     protected void start() {
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
         BlockScreen.start();
+        SignalInputs.start();
         Kinetics.start(this);
         Assemblies.start(this);
         Energy.start(this);

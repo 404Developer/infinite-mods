@@ -1,10 +1,12 @@
-"""Hard-edged pixel art from fixed ramps: the two mods' palettes, and the ways faces are painted.
+"""Hard-edged pixel art from fixed ramps, the mods' palettes and the ways faces are painted.
 
 Kinetic: enamel red and cobalt casings, polished brass for everything that moves, brushed steel and
 graphite trim, copper windings, ivory dials and signal teal lamps.
 
 Circuitry: pearl white steel in graphite frames, deep teal panels round the cells, emerald where
 there is power, amber where there is danger, violet for small screens.
+
+Signals uses plum insulation and copper contacts. Ruby conductors light up to a hot coral core.
 
 Every texel is one colour of one ramp: nothing is blended, blurred or graded. Faces carry their own
 light: a light line along their upper edges, a dark one along their lower edges and wherever parts
@@ -75,6 +77,10 @@ AMBER = Ramp("Amber", ["#AB4200", "#D87800", "#FFB02E", "#FFC85B", "#FFDB8A"], 2
 VIOLET = Ramp("Violet", ["#5931D5", "#8B5CF6", "#AE7BFF", "#CA9CFF"], 1)
 
 CIRCUITRY = (PEARL, FRAME, DEEP_TEAL, EMERALD, AMBER, VIOLET)
+
+PLUM = Ramp("Plum", ["#140F22", "#291C38", "#433158", "#624475", "#91678B"], 2)
+RUBY = Ramp("Ruby", ["#390D27", "#651239", "#9F183B", "#DA2244", "#FD4345", "#FF7A52", "#FFBD71", "#FFF2B5"], 3)
+SIGNALS = (GRAPHITE, COPPER, IVORY, PLUM, RUBY)
 
 # --- the game's metals ---------------------------------------------------------------------------
 

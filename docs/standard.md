@@ -442,6 +442,35 @@ creaking axle for the water wheel, pitched by speed; a ratchet that clicks four 
 the hand crank; and a heavy thump as the press comes down. A player who places a block where it
 can't go hears the game's error sound with the message.
 
+## Control signals
+
+In the development API, `com.hytaleinfinite.api.signal.SignalInputs` connects a block entity to
+optional wiring. Register the base block ID once in plugin setup. All its visual states share
+the input. With the API alone the level stays at zero.
+
+```java
+SignalInputs.register("Example_Loader", (world, x, y, z, previous, level) -> {
+    if (previous == 0 && level > 0) {
+        // Start one cycle.
+    }
+});
+```
+
+For continuous control, call `SignalInputs.register("Example_Loader")` instead and read
+`SignalInputs.level(world, x, y, z)` from the machine's world tick. A nonzero level can pause
+work while preserving the current job. The wiring supplies no energy or rotation.
+
+Signals samples the final switch settings of a step together, 20 times per simulation second.
+It carries fractional steps between server ticks. In the loaded circuit, a lever supplies 15 to
+each first wire. Each further wire subtracts one, down to zero. At a branch or loop the strongest
+path wins. A machine reads the maximum across its six neighbours. Its Probe reading shows this
+value. A change on a second input that leaves the maximum unchanged produces no new edge.
+
+All inputs are available on the world thread before callbacks run, in packed block position order.
+A receiver gets its initial level on loading as well as later changes. A pulse receiver should
+save whether it was already high, as the Sequenced Gearshift does. A high input on both sides
+of a reload then counts once. Changes made by callbacks take effect on a subsequent step.
+
 ## Energy
 
 Energy is counted in whole units, shown to players as **E**.

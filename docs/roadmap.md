@@ -17,6 +17,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Gearshift** reverses rotation at the same speed.
 - [x] **Sequenced Gearshift** runs up to five steps of programmed movement and pauses.
 - [x] **Rotation Speed Controller** sets the output RPM between a shaft and a large cogwheel.
+- [x] **Signal Lever** and **Signal Wire** control mechanical drives and pause powered machines.
 
 ## Infinite API
 
@@ -31,6 +32,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Sounds for turning blocks, by speed, quiet as soon as they stop; an error sound when a block
   can't go somewhere
 - [x] Item transfer standard: ports on machines, and on the game's chests and furnaces
+- [x] Optional signal inputs for reading strength and responding to changes
 - [x] Machine recipes that any mod or pack can add to
 - [x] Work tops, where machines work on things from above; items shown lying on a block
 - [ ] Fluid standard: tanks and pipes that any mod's fluids work with
@@ -142,21 +144,22 @@ sounds. A signal controls a machine without supplying the energy or rotation it 
 The same circuit, initial state and timed inputs must give the same outputs on every simulation
 step. This takes priority over reproducing quirks that depend on location or update order.
 
-- [ ] Use a fixed simulation clock. Schedule pulses and delays in whole steps and carry fractional
-  time forward, including when the server runs slowly.
-- [ ] Read simultaneous inputs together. Resolve wire strengths, evaluate components from the
-  same state, then apply their outputs together. A machine sees each edge exactly once.
+- [x] Sample switches together at 20 steps per simulation second. Resolve the strongest input
+  at each wire and publish all machine inputs together before running the machines.
+- [x] Test competing sources, simultaneous handoffs, loops and a saved lever held at a Wait.
+  Compare every tick of a line built in reverse order and a second line turned through 90 degrees.
+- [ ] Schedule pulses and delays in whole steps. Test clock behaviour across changes in server speed.
+- [ ] Evaluate logic components from the same state, then apply their outputs together.
 - [ ] Specify what happens when inputs conflict, two movers compete or a clock feeds itself.
   Give feedback a defined delay and flag unstable loops without hanging the world.
 - [ ] Save pending events, latch state and clock phase. Pause incomplete circuits at unloaded
   chunk edges and resume without phantom pulses or lost actions.
-- [ ] Replay the same inputs and compare every output step after moving, rotating, mirroring,
-  rebuilding in another order, crossing chunk borders, changing server speed and reloading.
+- [ ] Repeat the full trace comparison across chunk borders, changes in server speed and reloads.
 
 **Basic circuits**
 
-- [ ] Levers, buttons and wire with strength from 0 to 15, one level lost per block, branches,
-  slopes and connections through solid blocks
+- [x] Levers and branching wire with strength from 0 to 15. The first wire receives 15.
+- [ ] Buttons, slopes and connections through solid blocks
 - [ ] Strong and weak power, directional updates, pulse timing and consistent update order
 - [ ] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
   and subtract modes, including container fullness
@@ -167,7 +170,8 @@ step. This takes priority over reproducing quirks that depend on location or upd
 
 **Wiring and compact logic**
 
-- [ ] Surface wires that run across floors, walls and ceilings and around corners
+- [x] Surface wires across floors, walls and ceilings and around outside corners
+- [ ] Multiple mounting faces in one space, inside corners and detachment when support is removed
 - [ ] Insulated wires in 16 colours, with independent channels in a bundled cable
 - [ ] Wire spools, posts, relays, junctions, cable crossings and a signal strength display
 - [ ] A soldering bench and logic plates that turn on every face
@@ -177,6 +181,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 
 **Machine connections**
 
-- [ ] Kinetic controls for clutches, gearshifts and programmed motion
-- [ ] Circuitry machine controls and readings for inventories, energy and machine state
+- [x] Kinetic controls for clutches, gearshifts and programmed motion
+- [x] Pause and resume the powered furnace, pulverizer, grinder and assembler
+- [ ] Circuitry readings for inventories, energy and machine state
 - [ ] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports

@@ -1,0 +1,39 @@
+package com.hytaleinfinite.signals;
+
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import javax.annotation.Nonnull;
+
+public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driver {
+    public SignalsPlugin(@Nonnull JavaPluginInit init) {
+        super(init);
+    }
+
+    @Override
+    protected void setup() {
+        SignalPart.type = getChunkStoreRegistry().registerComponent(SignalPart.class, SignalPart.ID, SignalPart.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(LeverInteraction.ID, LeverInteraction.class, LeverInteraction.CODEC);
+    }
+
+    @Override
+    protected void start() {
+        getChunkStoreRegistry().registerSystem(new SignalSystem());
+        getEntityStoreRegistry().registerSystem(new SignalPlacement());
+        SignalInputs.install(this);
+        Inspector.register(SignalNetwork::inspect);
+    }
+
+    @Override
+    public void tick(World world) {
+        SignalNetwork.of(world).tick(world);
+    }
+
+    @Override
+    public int input(World world, long pos) {
+        return SignalNetwork.of(world).input(pos);
+    }
+}

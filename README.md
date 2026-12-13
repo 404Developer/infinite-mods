@@ -14,8 +14,20 @@ pack.
 | **Infinite API** | `Infinite:API` | The shared standard: rotation networks, energy, items, machine recipes, the Probe, the Infinite creative tab. Every other mod needs it. |
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
 | **Circuitry** | `Infinite:Circuitry` | Electric industry: generators, batteries, cables, processing machines and large multiblock builds. |
+| **Signals** | `Infinite:Signals` | Switches and surface wires that control other machines. |
 
-The latest release is 0.4. The list below includes the machines in development for 0.5 and 0.6.
+The latest release is 0.4. This list also covers the machines and wiring in development.
+
+- **Signal Lever** and **Signal Wire** (Signals). Place a lever beside a machine or lay wire
+  from the lever to the machine. Use the lever to switch the line on and off. The first wire
+  has strength 15 and each extra piece loses one. Use the Probe to read the exact strength.
+  Wire runs along floors, walls and ceilings and wraps around outside corners. Keep each
+  stretch on the same surface. One block space holds one wire.
+  - A live line opens a clutch or reverses a gearshift. Switch off to restore straight drive.
+  - Switching on starts a Sequenced Gearshift or advances a Wait. Switch off and on for the
+    next pulse. Holding the lever on counts once.
+  - Run the line up to the main block of a Powered Furnace, Pulverizer, Grinder or Assembler.
+    Switching on pauses work. Switching off resumes the same batch. Supply energy as usual.
 
 - **Shaft**, **Cogwheel**, **Large Cogwheel**, **Gearbox**, **Speed Gauge**, **Stress Gauge**,
   **Creative Motor**, **Hand Crank**, **Water Wheel** and **Dynamo** (Kinetic). Cogwheels side by
@@ -142,7 +154,8 @@ switched on in every world. To use them in plain Hytale or another pack instead:
 3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
    the blocks under Tinkering, the Probe and the Wrench under Tools.
 
-Machines run in the parts of the world near players, like the rest of the game.
+Signals is available in local builds alongside the matching API. All machines can also run
+without Signals. Machines run in the parts of the world near players, like the rest of the game.
 
 ## Build
 
@@ -175,6 +188,7 @@ Add `"Infinite:API": ">=0.4.0"` to your manifest's dependencies, then:
 - **Items:** implement `ItemPorts` on one of your block components and register it with
   `ItemLookup.registerComponent`. Every chute can then fill it and empty it.
 - **Recipes:** add a recipe file that names one of our machines. It needs no code.
+- **Machine controls** can subscribe to signal changes through `SignalInputs` in the development API.
 
 [docs/standard.md](docs/standard.md) is the full specification.
 

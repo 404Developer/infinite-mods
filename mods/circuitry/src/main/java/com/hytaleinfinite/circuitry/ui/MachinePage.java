@@ -53,6 +53,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             case TOO_FEW -> words(texts + "tooFew").replace("{count}", Integer.toString(machine.worksOn()));
             case FULL -> words("machine.full");
             case NO_ENERGY -> words("machine.noEnergy");
+            case PAUSED -> words("machine.paused");
             case WORKING -> words(texts + "working").replace("{seconds}", Integer.toString((int) Math.ceil(machine.secondsLeft())));
         });
     }

@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
@@ -47,6 +48,10 @@ public final class CircuitryPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        SignalInputs.register("Circuitry_Powered_Furnace");
+        SignalInputs.register("Circuitry_Pulverizer");
+        SignalInputs.register("Circuitry_Grinder");
+        SignalInputs.register("Circuitry_Assembler");
         batteryType = getChunkStoreRegistry().registerComponent(Battery.class, Battery.ID, Battery.CODEC);
         generatorType = getChunkStoreRegistry().registerComponent(Generator.class, Generator.ID, Generator.CODEC);
         machineType = getChunkStoreRegistry().registerComponent(PoweredMachine.class, PoweredMachine.ID, PoweredMachine.CODEC);

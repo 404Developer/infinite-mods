@@ -57,6 +57,13 @@ def bolt() -> np.ndarray:
     return _finish(img)
 
 
+def pulse() -> np.ndarray:
+    img, d = _canvas()
+    points = [(3, 28), (12, 28), (12, 11), (28, 11), (28, 36), (38, 36), (38, 23), (45, 23)]
+    d.line([(_s(x), _s(y)) for x, y in points], fill=255, width=int(_s(5)), joint="curve")
+    return _finish(img)
+
+
 def press() -> np.ndarray:
     img, d = _canvas()
     d.rectangle([_s(8), _s(4), _s(40), _s(14)], fill=255)

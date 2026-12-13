@@ -145,7 +145,7 @@ tasks.register<Exec>("checkMods") {
     doLast {
         // The server reports problems in its log but still exits cleanly, so read the log. A
         // problem is a warning or error, with the lines that follow it, that mentions our mods.
-        val ours = Regex("infinite|kinetic|circuitry", RegexOption.IGNORE_CASE)
+        val ours = Regex("infinite|kinetic|circuitry|\\bsignals\\b", RegexOption.IGNORE_CASE)
         val entry = Regex("""^\[\d{4}/\d{2}/\d{2} [\d:]+\s+(\w+)]""")
         val colour = Regex("\u001B\\[[0-9;]*m")
         val problems = mutableListOf<String>()

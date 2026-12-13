@@ -1,0 +1,21 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Signals/On_1.ogg",
+        "Sounds/Infinite/Signals/On_2.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 1,
+      "RandomSettings": {
+        "MinPitch": -0.2,
+        "MaxPitch": 0.2,
+        "MinVolume": -1,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -2,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Quiet"
+}

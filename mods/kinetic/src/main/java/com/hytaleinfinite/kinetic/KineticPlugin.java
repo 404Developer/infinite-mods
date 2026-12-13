@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockConfigSync;
@@ -97,6 +98,9 @@ public final class KineticPlugin extends JavaPlugin {
     protected void setup() {
         sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);
         Sequencer.register(sequencerType);
+        SignalInputs.register("Kinetic_Clutch", ShiftInteraction::signal);
+        SignalInputs.register("Kinetic_Gearshift", ShiftInteraction::signal);
+        SignalInputs.register("Kinetic_Sequenced_Gearshift", Sequencer::signal);
         SpeedController.register(getChunkStoreRegistry().registerComponent(SpeedController.class, SpeedController.ID, SpeedController.CODEC));
         dynamoType = getChunkStoreRegistry().registerComponent(Dynamo.class, Dynamo.ID, Dynamo.CODEC);
         EnergyLookup.registerComponent(dynamoType);

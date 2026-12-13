@@ -32,6 +32,7 @@ KINETIC = ROOT / "mods" / "kinetic" / "src" / "main" / "resources"
 SOUNDS = "Sounds/Infinite/Kinetic"
 EVENTS = KINETIC / "Server" / "Audio" / "SoundEvents" / "Infinite" / "Kinetic"
 CIRCUITRY = ROOT / "mods" / "circuitry" / "src" / "main" / "resources"
+SIGNALS = ROOT / "mods" / "signals" / "src" / "main" / "resources"
 
 RATE = 48_000
 # The water wheel's sound lasts this long, fading in and out over FADE; KineticSounds plays the
@@ -658,7 +659,7 @@ def write_ogg(path: Path, samples: np.ndarray) -> None:
 
 
 def write_event(name: str, files: list[str], parent: str, volume: float, pitch: float = 0.5, max_instance: int = 8, wobble_db: float = 1,
-                history: int = 1) -> None:
+                history: int = 1, folder: Path = EVENTS) -> None:
     event = {
         "Layers": [
             {
@@ -672,8 +673,8 @@ def write_event(name: str, files: list[str], parent: str, volume: float, pitch: 
         "MaxInstance": max_instance,
         "Parent": parent,
     }
-    EVENTS.mkdir(parents=True, exist_ok=True)
-    (EVENTS / f"{name}.json").write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8", newline="\n")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps(event, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def make(name: str, sound, variants: int, parent: str, volume: float, seed: int, pitch: float = 0.5, max_instance: int = 8, wobble_db: float = 1) -> None:
@@ -748,6 +749,26 @@ def shift(rng: np.random.Generator, engage: bool) -> np.ndarray:
         (.025, slide(rng, .085, (156, 98) if engage else (98, 156)), .12),
         (.105, thud(rng, 108 if engage else 145), 1),
     ])
+
+
+def signal_sounds() -> None:
+    """A spring releases, then the handle seats on a high or low stop."""
+    t = seconds(int(.13 * RATE))
+    for name, hz in (("On", 360), ("Off", 240)):
+        files = []
+        for i in range(2):
+            rng = np.random.default_rng(5100 + hz + i)
+            f = hz * rng.uniform(.985, 1.015)
+            tap = sum(v * np.sin(2 * np.pi * f * k * t) * np.exp(-t / decay)
+                      for k, v, decay in ((1, 1, .032), (2.35, .7, .021), (4.1, .35, .009)))
+            tap += low(rng.standard_normal(len(t)), 2300) * np.exp(-t / .007)
+            tap *= np.minimum(1, t / .001)
+            sound = .62 * once(.32, [(.004, tap[::2], .37), (.083, tap, 1), (.099, tap, .12)])
+            file = f"Sounds/Infinite/Signals/{name}_{i + 1}.ogg"
+            write_ogg(SIGNALS / "Common" / file, sound)
+            files.append(file)
+        write_event(f"SFX_Signals_{name}", files, "SFX_Attn_Quiet", -2, pitch=.2, max_instance=4,
+                    folder=SIGNALS / "Server/Audio/SoundEvents/Infinite/Signals")
 
 
 def transmission_sounds() -> None:
@@ -881,6 +902,7 @@ def main() -> None:
     make_once("Unfold", unfolding, -1, seed=41, parent="SFX_Attn_Quiet")
     make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
     workshop_sounds()
+    signal_sounds()
 
 
 if __name__ == "__main__":

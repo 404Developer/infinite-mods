@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.Blocks;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -36,7 +37,21 @@ public final class ShiftInteraction extends BlockInteraction {
         return use(world, block.x, block.y, block.z);
     }
 
+    /** The switch follows the line while driven. With no signal the handle still works by hand. */
+    public static void signal(World world, int x, int y, int z, int previous, int level) {
+        boolean high = level > 0;
+        if ((!high && previous == 0) || KineticNetworks.isShifted(Blocks.type(world, x, y, z)) == high) {
+            return;
+        }
+        if (KineticNetworks.of(world).setShifted(x, y, z, high)) {
+            sound(world, x, y, z, !high);
+        }
+    }
+
     public static boolean use(@Nonnull World world, int x, int y, int z) {
+        if (SignalInputs.level(world, x, y, z) > 0) {
+            return false;
+        }
         boolean shifted = KineticNetworks.isShifted(Blocks.type(world, x, y, z));
         if (!KineticNetworks.of(world).setShifted(x, y, z, !shifted)) {
             return false;

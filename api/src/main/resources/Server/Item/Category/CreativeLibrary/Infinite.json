@@ -13,6 +13,11 @@
       "Icon": "Icons/ItemCategories/Infinite-Transmission.png"
     },
     {
+      "Id": "Signals",
+      "Name": "infinite.ui.itemcategory.signals",
+      "Icon": "Icons/ItemCategories/Infinite-Signals.png"
+    },
+    {
       "Id": "Machines",
       "Name": "infinite.ui.itemcategory.machines",
       "Icon": "Icons/ItemCategories/Infinite-Machines.png"

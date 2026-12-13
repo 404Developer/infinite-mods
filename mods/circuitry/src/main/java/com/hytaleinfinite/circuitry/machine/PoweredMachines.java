@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -42,7 +43,11 @@ public final class PoweredMachines {
             if (machine == null || idle == null) {
                 continue;
             }
-            machine.work(seconds);
+            if (SignalInputs.level(world, x, y, z) > 0) {
+                machine.pause();
+            } else {
+                machine.work(seconds);
+            }
             if (machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
             }

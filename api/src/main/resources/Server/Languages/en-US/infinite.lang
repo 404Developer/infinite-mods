@@ -2,6 +2,7 @@
 
 ui.itemcategory.power = Power
 ui.itemcategory.transmission = Transmission
+ui.itemcategory.signals = Signals
 ui.itemcategory.machines = Machines
 ui.itemcategory.logistics = Logistics
 ui.itemcategory.materials = Materials

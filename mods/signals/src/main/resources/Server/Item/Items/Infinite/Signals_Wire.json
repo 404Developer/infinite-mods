@@ -1,0 +1,141 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Wire.name",
+    "Description": "signals.items.Signals_Wire.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Wire.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 8
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Wire_0.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Wire_Dark.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "Pipe",
+    "HitboxType": "Signals_Wire_0",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#9F183B",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalPart": {
+          "Lever": false
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Dark1": {"CustomModel": "Blocks/Infinite/Signals/Wire_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},
+        "Dark2": {"CustomModel": "Blocks/Infinite/Signals/Wire_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_2"},
+        "Dark3": {"CustomModel": "Blocks/Infinite/Signals/Wire_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_3"},
+        "Dark4": {"CustomModel": "Blocks/Infinite/Signals/Wire_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_4"},
+        "Dark5": {"CustomModel": "Blocks/Infinite/Signals/Wire_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_5"},
+        "Dark6": {"CustomModel": "Blocks/Infinite/Signals/Wire_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_6"},
+        "Dark7": {"CustomModel": "Blocks/Infinite/Signals/Wire_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7"},
+        "Dark8": {"CustomModel": "Blocks/Infinite/Signals/Wire_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_8"},
+        "Dark9": {"CustomModel": "Blocks/Infinite/Signals/Wire_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_9"},
+        "Dark10": {"CustomModel": "Blocks/Infinite/Signals/Wire_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_10"},
+        "Dark11": {"CustomModel": "Blocks/Infinite/Signals/Wire_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11"},
+        "Dark12": {"CustomModel": "Blocks/Infinite/Signals/Wire_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_12"},
+        "Dark13": {"CustomModel": "Blocks/Infinite/Signals/Wire_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13"},
+        "Dark14": {"CustomModel": "Blocks/Infinite/Signals/Wire_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14"},
+        "Dark15": {"CustomModel": "Blocks/Infinite/Signals/Wire_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15"},
+        "Low0": {"CustomModel": "Blocks/Infinite/Signals/Wire_0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_0"},
+        "Low1": {"CustomModel": "Blocks/Infinite/Signals/Wire_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},
+        "Low2": {"CustomModel": "Blocks/Infinite/Signals/Wire_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_2"},
+        "Low3": {"CustomModel": "Blocks/Infinite/Signals/Wire_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_3"},
+        "Low4": {"CustomModel": "Blocks/Infinite/Signals/Wire_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_4"},
+        "Low5": {"CustomModel": "Blocks/Infinite/Signals/Wire_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_5"},
+        "Low6": {"CustomModel": "Blocks/Infinite/Signals/Wire_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_6"},
+        "Low7": {"CustomModel": "Blocks/Infinite/Signals/Wire_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_7"},
+        "Low8": {"CustomModel": "Blocks/Infinite/Signals/Wire_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_8"},
+        "Low9": {"CustomModel": "Blocks/Infinite/Signals/Wire_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_9"},
+        "Low10": {"CustomModel": "Blocks/Infinite/Signals/Wire_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_10"},
+        "Low11": {"CustomModel": "Blocks/Infinite/Signals/Wire_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_11"},
+        "Low12": {"CustomModel": "Blocks/Infinite/Signals/Wire_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_12"},
+        "Low13": {"CustomModel": "Blocks/Infinite/Signals/Wire_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_13"},
+        "Low14": {"CustomModel": "Blocks/Infinite/Signals/Wire_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_14"},
+        "Low15": {"CustomModel": "Blocks/Infinite/Signals/Wire_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Low.png", "Weight": 1}], "HitboxType": "Signals_Wire_15"},
+        "Warm0": {"CustomModel": "Blocks/Infinite/Signals/Wire_0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_0"},
+        "Warm1": {"CustomModel": "Blocks/Infinite/Signals/Wire_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},
+        "Warm2": {"CustomModel": "Blocks/Infinite/Signals/Wire_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_2"},
+        "Warm3": {"CustomModel": "Blocks/Infinite/Signals/Wire_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_3"},
+        "Warm4": {"CustomModel": "Blocks/Infinite/Signals/Wire_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_4"},
+        "Warm5": {"CustomModel": "Blocks/Infinite/Signals/Wire_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_5"},
+        "Warm6": {"CustomModel": "Blocks/Infinite/Signals/Wire_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_6"},
+        "Warm7": {"CustomModel": "Blocks/Infinite/Signals/Wire_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_7"},
+        "Warm8": {"CustomModel": "Blocks/Infinite/Signals/Wire_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_8"},
+        "Warm9": {"CustomModel": "Blocks/Infinite/Signals/Wire_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_9"},
+        "Warm10": {"CustomModel": "Blocks/Infinite/Signals/Wire_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_10"},
+        "Warm11": {"CustomModel": "Blocks/Infinite/Signals/Wire_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_11"},
+        "Warm12": {"CustomModel": "Blocks/Infinite/Signals/Wire_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_12"},
+        "Warm13": {"CustomModel": "Blocks/Infinite/Signals/Wire_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_13"},
+        "Warm14": {"CustomModel": "Blocks/Infinite/Signals/Wire_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_14"},
+        "Warm15": {"CustomModel": "Blocks/Infinite/Signals/Wire_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Warm.png", "Weight": 1}], "HitboxType": "Signals_Wire_15"},
+        "Bright0": {"CustomModel": "Blocks/Infinite/Signals/Wire_0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_0"},
+        "Bright1": {"CustomModel": "Blocks/Infinite/Signals/Wire_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},
+        "Bright2": {"CustomModel": "Blocks/Infinite/Signals/Wire_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_2"},
+        "Bright3": {"CustomModel": "Blocks/Infinite/Signals/Wire_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_3"},
+        "Bright4": {"CustomModel": "Blocks/Infinite/Signals/Wire_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_4"},
+        "Bright5": {"CustomModel": "Blocks/Infinite/Signals/Wire_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_5"},
+        "Bright6": {"CustomModel": "Blocks/Infinite/Signals/Wire_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_6"},
+        "Bright7": {"CustomModel": "Blocks/Infinite/Signals/Wire_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_7"},
+        "Bright8": {"CustomModel": "Blocks/Infinite/Signals/Wire_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_8"},
+        "Bright9": {"CustomModel": "Blocks/Infinite/Signals/Wire_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_9"},
+        "Bright10": {"CustomModel": "Blocks/Infinite/Signals/Wire_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_10"},
+        "Bright11": {"CustomModel": "Blocks/Infinite/Signals/Wire_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_11"},
+        "Bright12": {"CustomModel": "Blocks/Infinite/Signals/Wire_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_12"},
+        "Bright13": {"CustomModel": "Blocks/Infinite/Signals/Wire_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_13"},
+        "Bright14": {"CustomModel": "Blocks/Infinite/Signals/Wire_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_14"},
+        "Bright15": {"CustomModel": "Blocks/Infinite/Signals/Wire_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Bright.png", "Weight": 1}], "HitboxType": "Signals_Wire_15"}
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+items.Signals_Lever.name = Signal Lever
+items.Signals_Lever.description = Use to switch a signal of strength 15 on or off. Place beside a wire or directly beside a machine that accepts signals.
+items.Signals_Wire.name = Signal Wire
+items.Signals_Wire.description = Carries a lever signal along floors, walls and ceilings. Each extra piece loses one strength. A Probe shows the exact level.
+interactionHints.turnOn = Press [{key}] to turn on
+interactionHints.turnOff = Press [{key}] to turn off

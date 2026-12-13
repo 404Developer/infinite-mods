@@ -27,6 +27,9 @@ public final class Sequencer implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Playing", Codec.INTEGER), (s, v) -> s.playing = v >= 0 && v < SIZE ? v : -1, s -> s.playing)
         .documentation("The current instruction, or -1 while idle.")
         .add()
+        .append(new KeyedCodec<>("SignalHigh", Codec.BOOLEAN), (s, v) -> s.signalHigh = v, s -> s.signalHigh)
+        .documentation("Remembers a held input across reloads so it cannot send another pulse.")
+        .add()
         .append(new KeyedCodec<>("FrontInput", Codec.BOOLEAN), (s, v) -> s.frontInput = v, s -> s.frontInput)
         .documentation("Which end received the drive when the program started.")
         .add()
@@ -95,6 +98,7 @@ public final class Sequencer implements Component<ChunkStore> {
     private Step[] steps = {new Step(Mode.TURN), END, END, END, END};
     private int playing = -1;
     private boolean frontInput;
+    private boolean signalHigh;
     private double progress;
     private String stopped = "";
 
@@ -140,6 +144,18 @@ public final class Sequencer implements Component<ChunkStore> {
         s.stopped = "";
         BlockEntities.markChanged(world, x, y, z);
         return true;
+    }
+
+    public static void signal(World world, int x, int y, int z, int previous, int level) {
+        Sequencer s = get(world, x, y, z);
+        boolean high = level > 0;
+        if (s != null && s.signalHigh != high) {
+            s.signalHigh = high;
+            BlockEntities.markChanged(world, x, y, z);
+            if (high) {
+                pulse(world, x, y, z);
+            }
+        }
     }
 
     /** One rising edge starts an idle program or advances a Wait. Other steps ignore pulses. */
@@ -242,6 +258,7 @@ public final class Sequencer implements Component<ChunkStore> {
         copy.steps = steps.clone();
         copy.playing = playing;
         copy.frontInput = frontInput;
+        copy.signalHigh = signalHigh;
         copy.progress = progress;
         return copy;
     }
