@@ -1226,6 +1226,7 @@ public final class KineticNetworks {
             return null;
         }
         RotationTuple rotation = Blocks.rotation(world, x, y, z);
+        block = block.drive(rotation);
         Direction front = block.front(rotation);
         if (front == null) {
             return null;

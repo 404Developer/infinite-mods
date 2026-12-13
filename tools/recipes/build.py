@@ -218,6 +218,18 @@ def crushing() -> dict[str, dict]:
     return out
 
 
+def cutting() -> dict[str, dict]:
+    """Keep the family of the log through both passes, even for trees added by other packs."""
+    out = {}
+    for wood in ("Blackwood", "Darkwood", "Deadwood", "Drywood", "Goldenwood", "Greenwood", "Hardwood", "Lightwood", "Redwood", "Softwood", "Tropicalwood"):
+        blank = f"Kinetic_Stripped_{wood}"
+        strip = recipe("Kinetic_Mechanical_Saw", "", 1, [(blank, 1)], 2.5)
+        strip["Input"] = [{"ResourceTypeId": f"Wood_{wood}_Trunk", "Quantity": 1}]
+        out[f"Cutting/Kinetic_Stripping_{wood}"] = strip
+        out[f"Cutting/Kinetic_Sawing_{wood}"] = recipe("Kinetic_Mechanical_Saw", blank, 1, [(f"Wood_{wood}_Planks", 6)], 2.5)
+    return out
+
+
 def crafting() -> dict[str, dict]:
     """Other ways to make things at the Workbench, besides the ones in their own files."""
     out = {}
@@ -413,5 +425,5 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
-    write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | crafting())
+    write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting())
     write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting())

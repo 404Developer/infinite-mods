@@ -19,6 +19,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Rotation Speed Controller** sets the output RPM between a shaft and a large cogwheel.
 - [x] **Signal Lever** and **Signal Wire** control mechanical drives and pause powered machines.
 - [x] **Foundry** and **Centrifuge** refine metal concentrates, cast bars and make alloys.
+- [x] **Mechanical Saw** fells trees and cuts trunks into stripped timber and planks.
+- [x] **Harvester** picks ripe crops and replants along a stationary row.
 
 ## Infinite API
 
@@ -80,7 +82,10 @@ Mechanical power.
 - [x] Mixer and basin, burner
 - [x] Fan processing: washing, smoking, blasting
 - [x] Drill
-- [ ] Saw, harvester, plough
+- [x] Mechanical Saw for felling trees and cutting timber
+- [ ] Saw filters, alternate cuts and stone cutting
+- [x] Stationary Harvester with a shared drive for a row of crops
+- [ ] Plough
 - [ ] Deployer (uses items like a player) and a mechanical crafting grid
 
 **Logistics and fluids**
@@ -93,7 +98,7 @@ Mechanical power.
 
 **Moving builds**
 - [ ] Pistons, pulleys, bearings, gantries, carts, glue, chassis
-- [ ] Drills, harvesters and storage that work while they move
+- [ ] Drills, saws, harvesters and storage that work while they move
 - [ ] Trains: track, stations, signals, schedules, trains built from blocks
 
 **Equipment and building**

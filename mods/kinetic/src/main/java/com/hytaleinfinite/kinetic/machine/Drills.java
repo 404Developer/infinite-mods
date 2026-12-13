@@ -91,7 +91,7 @@ public final class Drills {
                 changed |= step(world, drill, x, y, z, x + front.dx, y + front.dy, z + front.dz, rpm);
                 if (--drill.hurting <= 0) {
                     drill.hurting = HURT_EVERY;
-                    hurt(world, x, y, z, rpm);
+                    hurt(world, x, y, z, rpm, CAUSE);
                 }
             }
             if (changed) {
@@ -156,11 +156,11 @@ public final class Drills {
     }
 
     /** Hurts the players and creatures in the drill's block, as they reach its bit. */
-    private static void hurt(World world, int x, int y, int z, float rpm) {
+    static void hurt(World world, int x, int y, int z, float rpm, String cause) {
         List<Ref<EntityStore>> inWay = Creatures.touching(world, new Vector3d(x + INSET, y + INSET, z + INSET),
             new Vector3d(x + 1 - INSET, y + 1 - INSET, z + 1 - INSET));
         for (Ref<EntityStore> ref : inWay) {
-            Creatures.hurt(world, ref, CAUSE, harm(rpm));
+            Creatures.hurt(world, ref, cause, harm(rpm));
         }
     }
 

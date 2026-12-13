@@ -100,6 +100,17 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   half at 64 RPM. What the block drops falls in front of it, as it would for a pickaxe, and a chest
   spills what's in it. It starts on the next block as soon as one is there, and leaves alone what
   nothing can break. Keep clear of its bit: it hurts, the harder the faster it turns.
+- **Mechanical Saw** (Kinetic). Place the saw on the end of a horizontal shaft, blade against a
+  tree trunk. It cuts the wood in front of it and the unsupported parts fall. Keep clear of the
+  spinning blade. For a saw table, look straight down as you place it and connect the shaft to
+  either side. Press Use with a trunk in hand or drop it on top. An oak trunk comes out as
+  stripped hardwood. Feed that through again for six hardwood planks. A second powered table
+  or a depot can catch the output. The Probe shows which end to use. Reverse the shaft to swap
+  ends. Use an empty hand to take back a load.
+- **Harvester** (Kinetic). Place the open reel facing a crop at the same height as the plant.
+  Drive either side with a shaft. Heads placed side by side share the drive. Each picks the ripe
+  crop directly in front, leaves the produce on the ground and replants if the bed is empty.
+  Young plants keep growing and crops that regrow keep their own growth cycle.
 - **Crushing Wheels** (Kinetic). Set two with the same axis a block apart and turn them toward each
   other, by a shaft at either end of each, and they draw in what falls into the gap between them
   and crush it: ore, and blocks of ore, into crushed ore, one and often two of it, which smelts into

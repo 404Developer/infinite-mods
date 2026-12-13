@@ -32,6 +32,10 @@ import com.hytaleinfinite.kinetic.machine.Crushers;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel;
 import com.hytaleinfinite.kinetic.machine.Drill;
 import com.hytaleinfinite.kinetic.machine.Drills;
+import com.hytaleinfinite.kinetic.machine.Harvester;
+import com.hytaleinfinite.kinetic.machine.Saw;
+import com.hytaleinfinite.kinetic.machine.SawInteraction;
+import com.hytaleinfinite.kinetic.machine.Saws;
 import com.hytaleinfinite.kinetic.machine.Millstone;
 import com.hytaleinfinite.kinetic.machine.MillstoneInteraction;
 import com.hytaleinfinite.kinetic.machine.Millstones;
@@ -81,6 +85,8 @@ public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Millstone> millstoneType;
     private ComponentType<ChunkStore, Press> pressType;
     private ComponentType<ChunkStore, Drill> drillType;
+    private ComponentType<ChunkStore, Saw> sawType;
+    private ComponentType<ChunkStore, Harvester> harvesterType;
     private ComponentType<ChunkStore, CrushingWheel> crushingWheelType;
     private ComponentType<ChunkStore, Depot> depotType;
     private ComponentType<ChunkStore, Chute> chuteType;
@@ -111,6 +117,9 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(millstoneType);
         pressType = getChunkStoreRegistry().registerComponent(Press.class, Press.ID, Press.CODEC);
         drillType = getChunkStoreRegistry().registerComponent(Drill.class, Drill.ID, Drill.CODEC);
+        sawType = getChunkStoreRegistry().registerComponent(Saw.class, Saw.ID, Saw.CODEC);
+        ItemLookup.registerProvider(Saws::port);
+        harvesterType = getChunkStoreRegistry().registerComponent(Harvester.class, Harvester.ID, Harvester.CODEC);
         crushingWheelType = getChunkStoreRegistry().registerComponent(CrushingWheel.class, CrushingWheel.ID, CrushingWheel.CODEC);
         ItemLookup.registerProvider(Crushers::port);
         depotType = getChunkStoreRegistry().registerComponent(Depot.class, Depot.ID, Depot.CODEC);
@@ -130,6 +139,7 @@ public final class KineticPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(SawInteraction.ID, SawInteraction.class, SawInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(DepotInteraction.ID, DepotInteraction.class, DepotInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BeltInteraction.ID, BeltInteraction.class, BeltInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BeltUseInteraction.ID, BeltUseInteraction.class, BeltUseInteraction.CODEC);
@@ -195,6 +205,17 @@ public final class KineticPlugin extends JavaPlugin {
         Drills drilling = new Drills(drillType, drills);
         WorldTicks.register(drilling::tick);
         Inspector.register(Drills::inspect);
+
+        BlockTracker saws = new BlockTracker(sawType) {};
+        getChunkStoreRegistry().registerSystem(saws);
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(sawType, Saw::contents) {});
+        WorldTicks.register(new Saws(sawType, saws)::tick);
+        Inspector.register(Saws::inspect);
+
+        BlockTracker heads = new BlockTracker(harvesterType) {};
+        getChunkStoreRegistry().registerSystem(heads);
+        WorldTicks.register(world -> Harvester.tick(world, heads));
+        Inspector.register(Harvester::inspect);
         BlockTracker crushingWheels = new BlockTracker(crushingWheelType) {};
         getChunkStoreRegistry().registerSystem(crushingWheels);
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(crushingWheelType, CrushingWheel::contents) {});

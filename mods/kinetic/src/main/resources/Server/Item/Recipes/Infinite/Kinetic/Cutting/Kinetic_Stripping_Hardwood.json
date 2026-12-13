@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ResourceTypeId": "Wood_Hardwood_Trunk",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Stripped_Hardwood",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Stripped_Hardwood",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Saw"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

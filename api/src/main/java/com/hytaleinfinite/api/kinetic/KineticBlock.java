@@ -43,6 +43,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Axis", Codec.STRING), KineticBlock::setAxis, b -> "XYZ".substring(b.axis.axis(), b.axis.axis() + 1))
         .documentation("Which way the block's axis runs in its model: Y (up, the default), or X or Z for a machine that stands upright with its shaft lying level through it. Its front is the end that points along it.")
         .add()
+        .append(new KeyedCodec<>("UprightShaft", Codec.BOOLEAN), (b, v) -> b.uprightShaft = v, b -> b.uprightShaft)
+        .documentation("When facing up, use a through shaft along the model's X axis instead of the usual input.")
+        .add()
         .append(new KeyedCodec<>("Links", Codec.STRING_ARRAY), KineticBlock::setLinks, KineticBlock::writtenLinks)
         .documentation("The blocks this one's joined to as if by a belt, so that they turn together: where each is in this one's model, in blocks, as \"0 0 1\". Each must link back to this one, and have its axis along the same line. Up to one block away each way, and not at a corner.")
         .add()
@@ -132,6 +135,7 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private KineticShape shape = KineticShape.SHAFT;
     private Direction axis = Direction.UP;
+    private boolean uprightShaft;
     private List<Vector3i> links = List.of();
     private float stroke;
     private float dip;
@@ -155,6 +159,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private KineticBlock(KineticBlock other) {
         shape = other.shape;
         axis = other.axis;
+        uprightShaft = other.uprightShaft;
         links = other.links;
         stroke = other.stroke;
         dip = other.dip;
@@ -190,6 +195,22 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     public KineticShape shape() {
         return shape;
+    }
+
+    boolean uprightShaft() {
+        return uprightShaft;
+    }
+
+    /** Resolve the drive separately from the working face, without altering the shared block type. */
+    KineticBlock drive(RotationTuple rotation) {
+        if (!uprightShaft || front(rotation) != Direction.UP) {
+            return this;
+        }
+        KineticBlock drive = new KineticBlock(this);
+        drive.uprightShaft = false;
+        drive.shape = KineticShape.SHAFT;
+        drive.axis = Direction.EAST;
+        return drive;
     }
 
     /** Where the block's front is in its model: up, unless its shaft lies level through it. */

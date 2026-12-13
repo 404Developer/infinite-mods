@@ -1,0 +1,104 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mechanical_Saw.name",
+    "Description": "kinetic.items.Kinetic_Mechanical_Saw.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mechanical_Saw.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Mechanical_Saw.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mechanical_Saw.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mechanical_Saw.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "DoublePipe",
+    "HitboxType": "Kinetic_Mechanical_Saw",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#b21e1e",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Back",
+          "UprightShaft": true,
+          "Impact": 4,
+          "Sound": "SFX_Kinetic_Saw",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34,
+          "SoundWhen": "Working"
+        },
+        "KineticSaw": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mechanical_Saw_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.saw",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Mechanical_Saw"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Stripped_Darkwood.name",
+    "Description": "kinetic.items.Kinetic_Stripped.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Stripped_Darkwood.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Stripped.blockymodel",
+  "Texture": "Items/Infinite/Stripped_Darkwood.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Blocks_Wood",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

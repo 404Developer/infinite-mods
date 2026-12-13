@@ -40,6 +40,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
 | `Teeth` | count | Teeth on the block's gear, if it has one. Neighbouring gears are turned half a tooth apart so they look meshed. |
 | `Axis` | `X`, `Y` or `Z` | Which of its model's axes the block turns about (see Axis and front). Default `Y`. |
+| `UprightShaft` | `true` or `false` | When the working face points up, connect as a through shaft on the model's X axis. Other orientations keep the declared shape. Default `false`. |
 | `Gauge` | `None`, `Speed` or `Stress` | What the block's gauge shows, if it has one (see Gauges). Default `None`. |
 | `Links` | list of `"x y z"` | Blocks this one turns together with, as a belt's blocks do, wherever they are: each as a step from this one in its model, in blocks, like `"0 0 1"` (see Axis and front). Default none. |
 | `Stroke` | turns | For a block with an arm that strikes as it turns, like the press: how many turns a stroke takes, fewer than two (see Strokes). Leave it out for any other. |
@@ -56,6 +57,10 @@ A block joins rotation networks through its block entity in JSON, with no code:
 
 The values always come from the block's type, not from the placed block. When an update changes
 them, blocks that are already placed change too. The one exception is a source's own speed, below.
+
+The Mechanical Saw uses `Back` with `UprightShaft`. Place it while looking down to put the blade
+on top. It lines up with a neighbouring horizontal shaft. Sideways, the shaft goes into the back
+of the saw and the blade faces away from it.
 
 ### A speed of its own
 
@@ -776,6 +781,7 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Machine | Id | Time |
 | --- | --- | --- |
 | Millstone | `Kinetic_Millstone` | `TimeSeconds` at 16 RPM or less, half that at 32, and so on |
+| Mechanical Saw | `Kinetic_Mechanical_Saw` | One item per pass. At 20 steps per second start with `TimeSeconds × 20` units of work, cut below five units left, then allow 20 units for discharge. Each step removes at least one unit, increasing to the shaft speed in RPM divided by 24, rounded up. |
 | Press | `Kinetic_Press` | A stroke, which is 1.6 turns of its shaft |
 | Pulverizer | `Circuitry_Pulverizer` | `TimeSeconds` |
 | Grinder | `Circuitry_Grinder` | 1.5 seconds for metal and 3 for other jobs, set by `TimeSeconds` |

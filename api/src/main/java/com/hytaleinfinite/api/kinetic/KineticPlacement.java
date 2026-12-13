@@ -178,7 +178,13 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         if (block != null && block.overhead() && !crouching && ItemLookup.isWorkplace(world, target.x, target.y - 1, target.z)) {
             at = new Vector3i(target.x, target.y + 1, target.z);
         }
-        if (block != null && block.axis() != Direction.UP) {
+        if (block != null && block.uprightShaft() && look != null && nearest(look.x, look.y, look.z) == Direction.DOWN && !crouching) {
+            // Look down for the table even if the player places it against a horizontal shaft.
+            RotationTuple flat = rotation != null && block.front(rotation) == Direction.UP
+                ? rotation : RotationTuple.get(Blocks.rotationFacing(Direction.UP));
+            RotationTuple aligned = linedUp(world, block.drive(flat), at, flat);
+            turned = aligned == null ? flat : aligned;
+        } else if (block != null && block.axis() != Direction.UP) {
             turned = crouching || rotation == null ? null : linedUp(world, block, at, rotation);
         } else if (block != null && block.carried()) {
             Direction front = crouching ? null : carriedFacing(world, target, eye, look);
@@ -289,6 +295,9 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         int y = at.y + d.dy;
         int z = at.z + d.dz;
         KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+        if (other != null && other.uprightShaft()) {
+            other = other.drive(Blocks.rotation(world, x, y, z));
+        }
         Direction front = frontOf(world, other, x, y, z);
         return front != null && KineticNetworks.connectsThrough(other.shape(), front, d.opposite());
     }

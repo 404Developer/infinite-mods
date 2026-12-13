@@ -40,6 +40,14 @@ def material(mod: str, item: str, kind: str, model: str, texture: str, sound: st
     }
 
 
+def stripped() -> dict[str, dict]:
+    out = {}
+    for wood in ("Blackwood", "Darkwood", "Deadwood", "Drywood", "Goldenwood", "Greenwood", "Hardwood", "Lightwood", "Redwood", "Softwood", "Tropicalwood"):
+        name = f"Kinetic_Stripped_{wood}"
+        out[name] = material("kinetic", name, "Kinetic_Stripped", "Stripped", f"Stripped_{wood}", "ISS_Blocks_Wood")
+    return out
+
+
 def dusts() -> dict[str, dict]:
     out = {}
     for kind in ("Dust", "Dust_Small"):
@@ -140,6 +148,7 @@ def write(folder: Path, items: dict[str, dict]) -> None:
 
 if __name__ == "__main__":
     write(KINETIC / "Plates", plates())
+    write(KINETIC / "Stripped", stripped())
     write(KINETIC / "Belts", belts())
     write(CIRCUITRY / "Dusts", dusts())
     write(CIRCUITRY / "Refining", refinery())

@@ -3500,6 +3500,169 @@ def build_crushing() -> None:
     _made[0] = made
 
 
+# --- Saw and harvester -------------------------------------------------------------------------
+
+
+@painter
+def field_panel(face, w, h, seed, enamel):
+    """Bolt-on enamel panels with a brass bead and a shadow under the rolled edge."""
+    xx, yy = px.grid(w, h)
+    t = enamel.key + px.tiles(xx, yy, seed, tw=4, th=3, p=.38)
+    t[(xx == 0) | (yy == 0)] = enamel.top
+    t[(xx == w - 1) | (yy == h - 1)] = 0
+    t[(xx == w - 2) | (yy == h - 2)] = 1
+    img = px.image(enamel, t)
+    if min(w, h) >= 8:
+        for y in (1, h - 3):
+            px.rect(img, BRASS, 2 if y == 1 else 1, 1, y, w - 2, y)
+            for x in (2, w - 4):
+                px.screw(img, x, y, BRASS)
+    if w >= 14 and h >= 10 and face in SIDES:
+        for y in range(5, h - 4, 3):
+            px.rect(img, GRAPHITE, 0, 5, y, w - 6, y)
+            px.rect(img, enamel, enamel.key + 1, 5, y + 1, w - 6, y + 1)
+    return img
+
+
+@spatial
+def saw_disc(face, w, h, where, seed):
+    """Polished steel with concentric tool marks, light on the rim and three dark expansion slots."""
+    _, y, z = ROTOR.local(where)
+    r, a = np.hypot(y, z), np.arctan2(y, z)
+    glint = np.cos(2 * a + .31) + np.sin(4 * a + .2)
+    t = np.where(glint > .75, 4, np.where(glint < -.75, 1, 3))
+    t = np.where(r < 7, 2, t)
+    t = np.where((r > 8) & (r < 9), t - 1, t)
+    t = np.where(r > 11.9, 4, t)
+    img = px.image(STEEL, t)
+    img[(r > 9) & (np.cos(3 * a + .15 * r) > .985), :3] = GRAPHITE(0)
+    return img
+
+
+def saw_model() -> Model:
+    pieces = []
+    # The throat is four texels across. The disc turns clear of both cheeks and the lower drive.
+    for sign, end in ((-1, "Left"), (1, "Right")):
+        pieces.extend([
+            Box(end + "Case", (8 * sign, 11, 0), size=(12, 20, 28), paint=field_panel(RED)),
+            Box(end + "Foot", (9.75 * sign, 1, 0), size=(10, 2.04, 30), paint=plain(GRAPHITE)),
+            Box(end + "Deck", (8 * sign, 22, 0), size=(12, 2, 32), paint=plain(BRASS, 2)),
+            Box(end + "Slide", (8 * sign, 23.5, 0), size=(10, 1, 30), paint=field_panel(RED)),
+            Box(end + "Guide", (sign * 3, 23.6, 0), size=(1, 1, 31), paint=plain(STEEL)),
+            Box(end + "Inset", (14 * sign, 16, 0), size=(1, 12, 12), paint=plain(GRAPHITE)),
+        ])
+        for z in (-1, 1):
+            pieces.extend([
+                Box(end + "Rail" + str(z), (12.3 * sign, 11, z * 14), size=(4, 18, 2), paint=plain(BRASS)),
+                Box(end + "Shoe" + str(z), (12.35 * sign, 4, z * 14), size=(5, 4, 3), paint=foot_paint()),
+            ])
+    steel = saw_disc()
+    wheel = sh.slab("Blade", sh.disc(25), -1 - PROUD, 1 + PROUD,
+                    {"top": steel, "bottom": steel, "*": plain(STEEL, 2)})
+    wheel += sh.bars("Edge", 16, 15, 3, 2, plain(STEEL, 3))
+    # Each side of the centre shaft comes out through a recessed brass socket.
+    for sign, end in ((-1, "Left"), (1, "Right")):
+        wheel += sh.slab(end + "Collar", sh.disc(10), sign * 15 - .5, sign * 15 + .5, plain(BRASS, 3))
+        wheel += sh.slab(end + "Spindle", sh.disc(6), sign * 15 - 1, sign * 15 + 1, plain(STEEL))
+    pieces.append(sh.standing("Blade", (0, 16, 0), "+X", wheel, spin="Spindle"))
+    pieces.append(Node("Coupling", pos=(0, .4, 0), children=sh.slab("Socket", sh.disc(8), -.4, .4, plain(BRASS))))
+    return Model(pieces)
+
+
+def harvester_model() -> Model:
+    pieces = [
+        Box("Hood", (0, 18, -10), size=(30, 17, 9), paint=field_panel(COBALT)),
+        Box("Crown", (0, 27, -10), size=(26, 2, 8), paint=field_panel(COBALT)),
+        Box("Feed", (0, 9, -8), size=(26, 7, 6), paint=plain(GRAPHITE)),
+        Box("Apron", (0, 4, 3), size=(29, 2, 20), paint=field_panel(COBALT)),
+        Box("Comb", (0, 4, 13), size=(28, 2.1, 2), paint=plain(BRASS)),
+    ]
+    for x in range(-12, 13, 3):
+        pieces.append(Box(f"Finger{x}", (x, 4, 14.5), size=(2, 1, 3), paint=plain(STEEL, 3)))
+    for sign, end in ((-1, "Left"), (1, "Right")):
+        pieces.extend([
+            Box(end + "Support", (13.5 * sign, 15, 2), size=(3.02, 18, 14), paint=field_panel(COBALT)),
+            Box(end + "Foot", (13 * sign, 2, -2), size=(4, 4, 20), paint=plain(GRAPHITE)),
+            Box(end + "Band", (11 * sign, 25, -10), size=(3, 7, 10), paint=plain(BRASS)),
+            Box(end + "Pin", (14 * sign, 16, 7), size=(3, 6, 6), paint=plain(BRASS, 3)),
+        ])
+    # Opposed spiders carry four slats down the front and back over the cutter bar.
+    reel = sh.slab("Barrel", sh.disc(8), -12, 12, plain(COBALT))
+    for sign in (-1, 1):
+        reel += sh.bars(f"Arm{sign}", 4, 9, 3, 2, plain(BRASS, 3), y=sign * 10)
+        reel += sh.slab(f"Ring{sign}", sh.disc(10), sign * 10 - 1.5, sign * 10 + 1.5, plain(BRASS))
+    for k in range(4):
+        angle = k * 90
+        reel.append(Box(f"Rake{k}", sh.turned((8.5, 0, 0), angle), rot=quat("y", angle),
+                        size=(2, 23, 2), paint=plain(STEEL, 2)))
+        for i in range(-6, 7, 3):
+            reel.append(Box(f"Tine{k}_{i}", sh.turned((9, i, 1.5), angle), rot=quat("y", angle),
+                            size=(2, 1, 3), paint=plain(BRASS, 3)))
+    pieces.append(sh.standing("Reel", (0, 16, 5), "+X", reel, spin="Reel"))
+    # Only the two exposed axle ends turn with the reel.
+    caps = []
+    for side in (-1, 1):
+        caps += sh.slab(f"Stub{side}", sh.disc(7), side * 15 - 1, side * 15 + 1, plain(STEEL))
+    pieces.append(sh.standing("Axle", (0, 16, 0), "+X", caps, spin="Axle"))
+    return Model(pieces)
+
+
+TIMBER = {
+    "Blackwood": (GRAPHITE, STEEL), "Darkwood": (COPPER, GRAPHITE), "Deadwood": (STEEL, IVORY),
+    "Drywood": (IVORY, COPPER), "Goldenwood": (BRASS, IVORY), "Greenwood": (TEAL, BRASS),
+    "Hardwood": (COPPER, BRASS), "Lightwood": (IVORY, BRASS), "Redwood": (RED, COPPER),
+    "Softwood": (BRASS, COPPER), "Tropicalwood": (COPPER, IVORY),
+}
+
+
+@spatial
+def timber_grain(face, w, h, where, seed, bark, core):
+    x, y, z = MODEL.local(where)
+    if face in ("top", "bottom"):
+        r = np.maximum(np.abs(x - .5), np.abs(z + .5))
+        img = px.image(core, 2 + np.floor(r).astype(int) % 2)
+        img[r > 5, :3] = bark(1)
+        img[(r > 1) & (r < 4) & (x < 0) & (z > 0), :3] = core(1)
+        return img
+    u = np.floor(x + z)
+    tone = 2 + px.tiles(u, y, seed, tw=2, th=6, p=.55)
+    tone = np.where((u + 1) % 5 == 0, 1, tone)
+    tone = np.where(y < 7, 0, np.where(y > 25, 4, tone))
+    img = px.image(bark, tone)
+    stripe = (u % 7 == 0) & (y > 8) & (y < 23)
+    img[stripe, :3] = core(2)
+    return img
+
+
+def build_timber() -> None:
+    made = _made[0]
+    for wood, colours in TIMBER.items():
+        _made[0] = 10600
+        model = Model(sh.slab("Timber", sh.disc(12), 6, 26, timber_grain(*colours)))
+        model.pack()
+        write_report("Stripped_" + wood, model, px.KINETIC)
+        folder = KINETIC / "Common/Items/Infinite"
+        model.save(folder / "Stripped.blockymodel", folder / f"Stripped_{wood}.png")
+        save_png(render_icon(model, model_rotation=tilt("z", -55), margin=.08),
+                 KINETIC / f"Common/Icons/ItemsGenerated/Kinetic_Stripped_{wood}.png")
+    _made[0] = made
+
+
+def build_field_tools() -> None:
+    old, _made[0] = _made[0], 10200
+    for name, make, turns, height in (
+        ("Mechanical_Saw", saw_model, {"Spindle": ("x", 1), "Coupling": ("y", 1)}, 24),
+        ("Harvester", harvester_model, {"Reel": ("x", 1), "Axle": ("x", 1)}, 27),
+    ):
+        model = make()
+        block(KINETIC, "Kinetic", name, "Kinetic_" + name, model, [((-15, 0, -15), (15, height, 15))],
+              px.KINETIC, poses=spin_poses(turns))
+        for reverse in (False, True):
+            clip = name + ("_Reverse" if reverse else "")
+            write_json(KINETIC / f"Common/Blocks/Infinite/Kinetic/{clip}.blockyanim", anim.turns(turns, reverse))
+    _made[0] = old
+
+
 # --- Clutch and gearshift -----------------------------------------------------------------------
 
 
@@ -3888,6 +4051,8 @@ def build_kinetic():
     build_mixer()
     build_windmill()
     build_drill()
+    build_field_tools()
+    build_timber()
     build_crushing()
     build_transmissions()
     build_controls()

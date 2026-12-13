@@ -281,6 +281,28 @@ def millstone(k: int, rng: np.random.Generator) -> np.ndarray:
     return grain(bed, rng, -20 + SPEED_DB[k], low(crunch, 2200 * m, order=4), -8)
 
 
+def sawing(k: int, rng: np.random.Generator) -> np.ndarray:
+    """Soft grain tearing in short pulses over a spinning steel disc."""
+    n, m = 3 * RATE, SPEEDS[k]
+    teeth = (19, 28, 41, 57)[k]
+    bite = band(pink(n, rng), 360 * m, 1950 * m) * (.76 + .24 * np.sin(2 * np.pi * teeth * seconds(n)))
+    body = band(rng.standard_normal(n), 80 * m, 250 * m)
+    bed = at_rms(body, -3) + at_rms(bite, 0) * (.8 + .2 * wobble(n, rng, 8))
+    cuts = taps(n, rng, teeth, ((360 * m, .022, 1), (940 * m, .009, .38)), jitter=.17, attack=.002)
+    return grain(low(bed, 2400, order=4), rng, -20 + SPEED_DB[k], low(cuts, 2100, order=4), -8)
+
+
+def harvesting(k: int, rng: np.random.Generator) -> np.ndarray:
+    """The reel brushes the crop, then the comb taps the drive."""
+    return gearing(k, rng, (130, 1040), (3, 5, 8, 12), ((248, .03, 1.), (610, .014, .36)),
+                   (62, 150), 1850, -20, knock_db=-7, rumble_db=-9, box=410)
+
+
+def field_sounds() -> None:
+    make_by_speed("Saw", sawing, "SFX_Attn_Quiet", -3, seed=29, pitch=.2, wobble_db=.5)
+    make_by_speed("Harvester", harvesting, "SFX_Attn_Quiet", -4, seed=30, pitch=.2, wobble_db=.5)
+
+
 def crushing(k: int, rng: np.random.Generator) -> np.ndarray:
     """Crushing wheels at work: two heavy stone drums rolling hard against each other, a deep
     grinding rumble; and between them ore cracking, a few bits at a time, and grit crunching. All
@@ -942,6 +964,7 @@ def main() -> None:
     make_by_speed("Millstone", millstone, "SFX_Attn_Quiet", -3, seed=18, pitch=0.2, wobble_db=0.5)
     make_by_speed("Fan", fan, "SFX_Attn_Quiet", -4, seed=20, pitch=0.2, wobble_db=0.5)
     make_by_speed("Crushing", crushing, "SFX_Attn_Quiet", -1, seed=24, pitch=0.2, wobble_db=0.5)
+    field_sounds()
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
     make("Press", press, 4, "SFX_Attn_Quiet", -3, seed=19, pitch=0.4, max_instance=4)

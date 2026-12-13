@@ -220,6 +220,7 @@ final class SelfTest {
         last = Math.max(last, new TransmissionTests(this, world, OX + 18, DY - 17, OZ + 3).schedule(240));
         last = Math.max(last, new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(268));
         last = Math.max(last, new SignalTests(this, world, OX + 1, DY - 21, OZ + 2).schedule(350));
+        last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 
