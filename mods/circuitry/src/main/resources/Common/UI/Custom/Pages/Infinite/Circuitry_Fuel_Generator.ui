@@ -15,6 +15,58 @@ $C.@PageOverlay {
     Anchor: (Width: 600, Height: 744);
     Background: "Circuitry_Fuel_Generator/Front.png";
 
+    $M.@ShortTop #TopIdle {
+      Background: "Circuitry_Fuel_Generator/TopIdle.png";
+    }
+    $M.@ShortTop #Top1 {
+      Background: "Circuitry_Fuel_Generator/Top1.png";
+    }
+    $M.@ShortTop #Top2 {
+      Background: "Circuitry_Fuel_Generator/Top2.png";
+    }
+    $M.@ShortTop #Top3 {
+      Background: "Circuitry_Fuel_Generator/Top3.png";
+    }
+    $M.@ShortTop #Top4 {
+      Background: "Circuitry_Fuel_Generator/Top4.png";
+    }
+    $M.@ShortTop #Top5 {
+      Background: "Circuitry_Fuel_Generator/Top5.png";
+    }
+    $M.@ShortTop #Top6 {
+      Background: "Circuitry_Fuel_Generator/Top6.png";
+    }
+    $M.@ShortTop #Top7 {
+      Background: "Circuitry_Fuel_Generator/Top7.png";
+    }
+    $M.@ShortTop #Top8 {
+      Background: "Circuitry_Fuel_Generator/Top8.png";
+    }
+    $M.@ShortTop #Top9 {
+      Background: "Circuitry_Fuel_Generator/Top9.png";
+    }
+    $M.@ShortTop #Top10 {
+      Background: "Circuitry_Fuel_Generator/Top10.png";
+    }
+    $M.@ShortTop #Top11 {
+      Background: "Circuitry_Fuel_Generator/Top11.png";
+    }
+    $M.@ShortTop #Top12 {
+      Background: "Circuitry_Fuel_Generator/Top12.png";
+    }
+    $M.@ShortTop #Top13 {
+      Background: "Circuitry_Fuel_Generator/Top13.png";
+    }
+    $M.@ShortTop #Top14 {
+      Background: "Circuitry_Fuel_Generator/Top14.png";
+    }
+    $M.@ShortTop #Top15 {
+      Background: "Circuitry_Fuel_Generator/Top15.png";
+    }
+    $M.@ShortTop #Top16 {
+      Background: "Circuitry_Fuel_Generator/Top16.png";
+    }
+
     $M.@Title {
       @Text = %circuitry.customUI.generator.title;
     }

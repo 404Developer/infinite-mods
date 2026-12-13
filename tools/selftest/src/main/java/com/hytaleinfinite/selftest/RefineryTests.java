@@ -156,6 +156,7 @@ final class RefineryTests {
     private void blocked() {
         test.expect(at(cast).status() == PoweredMachine.Status.TOO_FEW && at(cast).getAmount() == 50_000, "a missing alloy ingredient costs nothing");
         test.expect(at(spin).status() == PoweredMachine.Status.FULL && at(spin).getAmount() == 10_000, "a full tray prevents spinning");
+        screens.refinery(cast, spin);
         take(spin, IRON);
         take(spin, GOLD);
         insert(cast, IRON, 1);
@@ -221,6 +222,7 @@ final class RefineryTests {
 
     private void spinning() {
         test.expect(state(spin).equals("WorkingLong") && progress < at(spin).progressShare(), "the rotor resumes the second batch");
+        screens.refinery(cast, spin);
     }
 
     private void transfer() {
@@ -234,6 +236,7 @@ final class RefineryTests {
     private void noEnergy() {
         test.expect(at(cast).status() == PoweredMachine.Status.NO_ENERGY && Math.abs(at(cast).progressShare() - 10f / 75) < .001f,
             "casting stops at the exact amount of work paid for");
+        screens.refinery(cast, spin);
         at(cast).setEnergy(50_000);
     }
 

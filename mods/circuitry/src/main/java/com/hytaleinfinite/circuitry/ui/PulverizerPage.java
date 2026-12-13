@@ -20,7 +20,7 @@ public final class PulverizerPage extends MachinePage {
     private static final int GRINDS = 24;
 
     private PulverizerPage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, "pulverizer");
+        super(player, world, block, ID, "pulverizer", false);
     }
 
     /** The screen for the block a player used, or null (and nothing opens) if it's no powered machine. */

@@ -62,6 +62,7 @@ import org.joml.Vector3i;
 final class ScreenTests {
     private static final String LAYOUTS = "/Common/UI/Custom/";
     private static final Pattern ELEMENT = Pattern.compile("#[A-Z]\\w*");
+    private static final Pattern TOP = Pattern.compile("#Top(Idle|[0-9]+)");
     private static final Pattern PICTURE = Pattern.compile("\"([\\w/]+)\\.png\"");
     private static final Pattern IMPORT = Pattern.compile("\\$\\w+ = \"([\\w./]+)\\.ui\"");
     private static final Pattern WORDS = Pattern.compile("%([\\w.]+)");
@@ -162,6 +163,7 @@ final class ScreenTests {
 
         Generators.at(world, x, y, z + GENERATOR).setEnergy(62_500);
         Set<String> generator = open("a generator", GeneratorPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + GENERATOR)));
+        checkTop(generator, false);
         test.expect("62,500".equals(display(generator)), "a generator's screen shows 62,500 on its display (" + display(generator) + ")");
         modes = generator.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
         test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Export")), "and each of its sides set to export " + modes);
@@ -177,6 +179,7 @@ final class ScreenTests {
 
         PoweredMachines.at(world, x, y, z + FURNACE).setEnergy(7);
         Set<String> furnace = open("a furnace", FurnacePage.open(nobody, world, new Vector3i(x, y, z + FURNACE)));
+        checkTop(furnace, false);
         test.expect("7".equals(display(furnace)), "a furnace's screen shows 7 on its display (" + display(furnace) + ")");
         modes = furnace.stream().filter(s -> s.contains("Side")).collect(Collectors.toSet());
         test.expect(modes.size() == 6 && modes.stream().allMatch(s -> s.endsWith("Side #Import")), "and each of its sides set to import " + modes);
@@ -184,7 +187,9 @@ final class ScreenTests {
         PoweredMachine pulverizer = PoweredMachines.at(world, x, y, z + PULVERIZER);
         pulverizer.setEnergy(25_000);
         pulverizer.input().setItemStackForSlot((short) 0, new ItemStack(ORE, 1), false);
-        Set<String> still = mill(open("a pulverizer", PulverizerPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + PULVERIZER))));
+        Set<String> idle = open("a pulverizer", PulverizerPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + PULVERIZER)));
+        checkTop(idle, false);
+        Set<String> still = mill(idle);
         test.expect(still.isEmpty(), "a pulverizer's screen shows nothing between its rollers till it starts " + still);
     }
 
@@ -194,6 +199,7 @@ final class ScreenTests {
         Set<String> grinder = open("a grinder", WorkshopPage.grinder(nobody(), world, mill));
         Set<String> assembler = open("an assembler", WorkshopPage.assembler(nobody(), world, bench));
         for (Set<String> shown : List.of(grinder, assembler)) {
+            checkTop(shown, first != 0);
             List<String> frames = shown.stream().filter(s -> s.startsWith("#Pass")).toList();
             int frame = frames.size() == 1 ? Integer.parseInt(frames.getFirst().substring(5)) : 0;
             test.expect(first == 0 ? frames.isEmpty() : frame >= first && frame <= last,
@@ -209,7 +215,13 @@ final class ScreenTests {
             boolean foundry = p == casting;
             Set<String> shown = foundry ? open("a foundry", WorkshopPage.foundry(nobody(), world, p))
                 : open("a centrifuge", WorkshopPage.centrifuge(nobody(), world, p));
-            int frame = (int) Math.ceil(PoweredMachines.at(world, p.x, p.y, p.z).progressShare() * 16);
+            PoweredMachine machine = PoweredMachines.at(world, p.x, p.y, p.z);
+            int frame = (int) Math.ceil(machine.progressShare() * 16);
+            boolean running = machine.status() == PoweredMachine.Status.WORKING;
+            String top = checkTop(shown, running);
+            if (foundry && running && frame != 0) {
+                test.expect(top.equals("#Top" + frame), "the pour follows the casting progress " + frame);
+            }
             List<String> visible = shown.stream().filter(s -> s.startsWith("#Pass")).toList();
             test.expect(frame == 0 ? visible.isEmpty() : visible.equals(List.of("#Pass" + frame)),
                 (foundry ? "pour" : "spin") + " display follows the batch at frame " + frame);
@@ -222,8 +234,19 @@ final class ScreenTests {
         test.expect(engine.size() == 3 && engine.contains("#Lamps") && engine.stream().anyMatch(s -> s.startsWith("#Stroke"))
                 && engine.stream().anyMatch(s -> s.startsWith("#Fire")),
             "a large generator's pistons go as it runs, over its fire, with its lamps lit " + engine);
-        Set<String> mill = mill(open("a pulverizer at work", PulverizerPage.open(nobody(), BlockModule.getBlockEntity(world, x, y, z + PULVERIZER))));
+        Set<String> running = open("a pulverizer at work", PulverizerPage.open(nobody(), BlockModule.getBlockEntity(world, x, y, z + PULVERIZER)));
+        checkTop(running, true);
+        Set<String> mill = mill(running);
         test.expect(mill.equals(Set.of("#Lamps", "#Grind3")), "and what it's grinding once it has, with its lamps lit " + mill);
+    }
+
+    /** A hidden drive leaves a hole. Two frames at once leave trails. */
+    private String checkTop(Set<String> shown, boolean running) {
+        List<String> tops = shown.stream().filter(TOP.asMatchPredicate()).toList();
+        String top = tops.size() == 1 ? tops.getFirst() : "";
+        test.expect(running ? top.matches("#Top([1-9]|1[0-6])") : top.equals("#TopIdle"),
+            "exactly one " + (running ? "working" : "parked") + " picture above the name " + tops);
+        return top;
     }
 
     /** What a pulverizer's screen shows of its mill. */
@@ -275,6 +298,12 @@ final class ScreenTests {
         }
 
         Set<String> elements = all(ELEMENT, layout);
+        if (layout.contains("#TopIdle")) {
+            Set<String> frames = elements.stream().filter(TOP.asMatchPredicate()).collect(Collectors.toSet());
+            test.expect(frames.size() == 17 && frames.contains("#TopIdle")
+                    && java.util.stream.IntStream.rangeClosed(1, 16).allMatch(i -> frames.contains("#Top" + i)),
+                block + " has every pose of the mechanism above its name");
+        }
         Set<String> missing = new TreeSet<>();
         asked.forEach(selector -> all(ELEMENT, selector).stream().filter(element -> !elements.contains(element)).forEach(missing::add));
         test.expect(!asked.isEmpty() && missing.isEmpty(), "everything " + block + "'s screen sets or listens to is in its layout (" + asked.size() + ") " + missing);
@@ -509,12 +538,16 @@ final class ScreenTests {
         steps.then(() -> {
             test.expect(machine.status() == PoweredMachine.Status.NO_ENERGY && machine.getAmount() == 0
                 && Math.abs(machine.progressShare() - 10f / 72) < .001f, "the arm pauses at the exact step it ran out of power");
+            checkTop(player.seen(), false);
+            test.expect(player.seen().contains("#Pass3"), "parking the arm preserves its batch display");
             machine.setEnergy(62 * 128);
         });
-        steps.wait(64);
+        steps.then(() -> checkTop(player.seen(), true));
+        steps.wait(61);
         steps.then(() -> {
             test.expect(machine.getAmount() == 0 && player.slots("Output").equals(List.of("1 Circuitry_Battery")),
                 "the remaining energy is enough to finish after a power cut");
+            checkTop(player.seen(), false);
             player.click(BlockScreen.CLOSE);
         });
         steps.then(then);
@@ -545,9 +578,15 @@ final class ScreenTests {
             player.click("Hotbar", 1, false);
         });
         steps.then(() -> test.expect(player.slots("Input2").equals(List.of("1 Circuitry_Carbon_Dust")), "the second alloy ingredient is visible"));
-        steps.wait(28);
+        steps.wait(8);
+        steps.then(() -> {
+            String pour = checkTop(player.seen(), true);
+            test.expect(player.seen().contains(pour.replace("#Top", "#Pass")), "the ladle follows the short alloy recipe");
+        });
+        steps.wait(17);
         steps.then(() -> {
             test.expect(player.slots("Output").equals(List.of("1 Circuitry_Ingot_Steel")), "the new alloy appears in the output tray");
+            checkTop(player.seen(), false);
             player.click(BlockScreen.CLOSE);
         });
         steps.then(then);
@@ -637,14 +676,20 @@ final class ScreenTests {
             SideMode mode = BlockSides.energy(world, x, y, z + GENERATOR, Direction.UP);
             test.expect(player.hasPage() && mode == SideMode.OFF && player.seen().contains("#TopSide #Off"), "and its sides' buttons still work (" + mode + ")");
             test.expect("Full: it burns nothing until energy goes out".equals(player.text("Status")), "it says why it's not burning (" + player.text("Status") + ")");
+            checkTop(player.seen(), false);
             generator.setEnergy(0);
         });
         steps.then(() -> {
             test.expect("Burning: 6 s left".equals(player.text("Status")) && player.seen().contains("#Flame8") && player.slots("Fuel").equals(List.of("4 " + CHARCOAL)),
                 "then that it is, with a full flame, and shows what's left (" + player.text("Status") + ", " + player.slots("Fuel") + ")");
         });
-        steps.wait(90);
+        List<String> drum = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            steps.then(() -> drum.add(checkTop(player.seen(), true)));
+        }
+        steps.wait(42);
         steps.then(() -> {
+            test.expect(Set.copyOf(drum).size() > 8, "the generator drum turns in the open screen " + drum);
             test.expect(player.seen().contains("#Flame4") && !player.seen().contains("#Flame5"), "half way through, the flame's half as high");
             player.click(BlockScreen.CLOSE);
         });
@@ -676,7 +721,10 @@ final class ScreenTests {
             test.expect("It needs more energy".equals(player.text("Status")), "it says that it needs energy (" + player.text("Status") + ")");
             furnace.setEnergy(10_000);
         });
-        steps.then(() -> test.expect("Smelting: 5 s left".equals(player.text("Status")), "then how long it'll be (" + player.text("Status") + ")"));
+        steps.then(() -> {
+            test.expect("Smelting: 5 s left".equals(player.text("Status")), "then how long it'll be (" + player.text("Status") + ")");
+            checkTop(player.seen(), true);
+        });
         steps.wait(75);
         steps.then(() -> test.expect(player.seen().contains("#Coil4") && !player.seen().contains("#Coil6"), "half way through, half its coil glows"));
         steps.wait(80);

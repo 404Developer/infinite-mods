@@ -16,7 +16,7 @@ public final class WorkshopPage extends MachinePage {
     private static final int FRAMES = 16;
 
     private WorkshopPage(PlayerRef player, World world, Vector3i pos, String layout, String texts) {
-        super(player, world, pos, layout, texts);
+        super(player, world, pos, layout, texts, ASSEMBLER.equals(layout) || FOUNDRY.equals(layout));
     }
 
     @Nullable

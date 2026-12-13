@@ -47,6 +47,7 @@ public final class GeneratorPage extends EnergyScreen<Generator> {
     protected void showLive(@Nonnull View view) {
         super.showLive(view);
         Generator generator = block();
+        showTop(view, generator.burning() > 0 && !generator.isFull() ? driveFrame() : 0);
         showLit(view, "#Flame", FLAME, (int) Math.ceil(generator.burningShare() * FLAME));
         view.text("#Status", status(generator));
     }

@@ -207,6 +207,19 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
         view.text(element, Format.number(perTick) + " E per tick");
     }
 
+    protected static final int TOP_FRAMES = 16;
+
+    /** A running drive keeps its speed across consecutive recipes, even with the screen closed. */
+    protected final int driveFrame() {
+        return (int) (world.getTick() / 2 % TOP_FRAMES) + 1;
+    }
+
+    /** The strip above the nameplate has a separate unlit, parked pose at zero. */
+    protected static void showTop(@Nonnull View view, int frame) {
+        view.visible("#TopIdle", frame == 0);
+        showOne(view, "#Top", TOP_FRAMES, frame);
+    }
+
     /** Shows one of some pictures, whose names are all this and a number from 1, or none of them for 0. */
     protected static void showOne(@Nonnull View view, @Nonnull String pictures, int count, int shown) {
         for (int picture = 1; picture <= count; picture++) {

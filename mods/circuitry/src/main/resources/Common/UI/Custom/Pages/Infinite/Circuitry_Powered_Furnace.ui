@@ -17,6 +17,58 @@ $C.@PageOverlay {
     Anchor: (Width: 600, Height: 744);
     Background: "Circuitry_Powered_Furnace/Front.png";
 
+    $M.@ShortTop #TopIdle {
+      Background: "Circuitry_Powered_Furnace/TopIdle.png";
+    }
+    $M.@ShortTop #Top1 {
+      Background: "Circuitry_Powered_Furnace/Top1.png";
+    }
+    $M.@ShortTop #Top2 {
+      Background: "Circuitry_Powered_Furnace/Top2.png";
+    }
+    $M.@ShortTop #Top3 {
+      Background: "Circuitry_Powered_Furnace/Top3.png";
+    }
+    $M.@ShortTop #Top4 {
+      Background: "Circuitry_Powered_Furnace/Top4.png";
+    }
+    $M.@ShortTop #Top5 {
+      Background: "Circuitry_Powered_Furnace/Top5.png";
+    }
+    $M.@ShortTop #Top6 {
+      Background: "Circuitry_Powered_Furnace/Top6.png";
+    }
+    $M.@ShortTop #Top7 {
+      Background: "Circuitry_Powered_Furnace/Top7.png";
+    }
+    $M.@ShortTop #Top8 {
+      Background: "Circuitry_Powered_Furnace/Top8.png";
+    }
+    $M.@ShortTop #Top9 {
+      Background: "Circuitry_Powered_Furnace/Top9.png";
+    }
+    $M.@ShortTop #Top10 {
+      Background: "Circuitry_Powered_Furnace/Top10.png";
+    }
+    $M.@ShortTop #Top11 {
+      Background: "Circuitry_Powered_Furnace/Top11.png";
+    }
+    $M.@ShortTop #Top12 {
+      Background: "Circuitry_Powered_Furnace/Top12.png";
+    }
+    $M.@ShortTop #Top13 {
+      Background: "Circuitry_Powered_Furnace/Top13.png";
+    }
+    $M.@ShortTop #Top14 {
+      Background: "Circuitry_Powered_Furnace/Top14.png";
+    }
+    $M.@ShortTop #Top15 {
+      Background: "Circuitry_Powered_Furnace/Top15.png";
+    }
+    $M.@ShortTop #Top16 {
+      Background: "Circuitry_Powered_Furnace/Top16.png";
+    }
+
     $M.@Title {
       @Text = %circuitry.customUI.furnace.title;
     }

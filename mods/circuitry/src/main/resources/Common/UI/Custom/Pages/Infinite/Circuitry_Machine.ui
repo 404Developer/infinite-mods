@@ -4,6 +4,17 @@ $C = "../../Common.ui";
 // everything here is put where that has a place for it: tools/art/infinite_art/machine_screen.py,
 // which draws them, says where those are.
 
+// Pictures above the nameplate. The screen shows exactly one, including when parked.
+@TallTop = Group {
+  Anchor: (Left: 44, Top: 0, Width: 512, Height: 88);
+  Visible: false;
+};
+
+@ShortTop = Group {
+  Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+  Visible: false;
+};
+
 // A digit of the display: those of its parts show that are lit.
 @Digit = Group {
   @Left = 0;

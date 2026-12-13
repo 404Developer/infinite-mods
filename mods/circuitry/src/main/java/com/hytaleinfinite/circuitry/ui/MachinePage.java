@@ -16,10 +16,13 @@ import org.joml.Vector3i;
 abstract class MachinePage extends EnergyScreen<PoweredMachine> {
     /** Which of the mod's texts are this machine's own. */
     private final String texts;
+    private final boolean oneStrokePerBatch;
 
-    MachinePage(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout, @Nonnull String texts) {
+    MachinePage(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout,
+                @Nonnull String texts, boolean oneStrokePerBatch) {
         super(player, world, block, layout, 6, PoweredMachines::at);
         this.texts = texts + ".";
+        this.oneStrokePerBatch = oneStrokePerBatch;
     }
 
     /** Number any further slots on each side starting at two. */
@@ -48,6 +51,15 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
     protected void showLive(@Nonnull View view) {
         super.showLive(view);
         PoweredMachine machine = block();
+        // A completed job clears progress on its last working tick. Finish the stroke before parking.
+        int frame = 0;
+        if (machine.status() == PoweredMachine.Status.WORKING) {
+            frame = oneStrokePerBatch ? (int) Math.ceil(machine.progressShare() * TOP_FRAMES) : driveFrame();
+            if (frame == 0) {
+                frame = TOP_FRAMES;
+            }
+        }
+        showTop(view, frame);
         view.text("#Status", switch (machine.status()) {
             case IDLE -> words(texts + "empty");
             case TOO_FEW -> words(texts + "tooFew").replace("{count}", Integer.toString(machine.worksOn()));

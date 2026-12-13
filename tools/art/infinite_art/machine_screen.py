@@ -191,7 +191,7 @@ def _generator_panel(img: np.ndarray) -> None:
     _chevrons(img, cx + 2, cy + 3, 2, tones=(1, 2))
 
 
-def _drum(w: int, h: int) -> np.ndarray:
+def _generator_drum(w: int, h: int, step: int) -> np.ndarray:
     """A graphite drum with amber bands, on its side."""
     xx, yy = px.grid(w, h)
     share = yy / (h - 1)
@@ -204,17 +204,29 @@ def _drum(w: int, h: int) -> np.ndarray:
         img[:, [x - 1, x + 12], :3] = FRAME(0)
     amber = px.image(AMBER, np.select([share < 0.1, share < 0.3, share < 0.55, share < 0.8], [2, 4, 3, 2], 1))
     img[band] = amber[band]
+    if step:
+        # Recessed longitudinal ribs roll under the bands. Project each rivet onto the cylinder.
+        for i in range(3):
+            angle = math.tau * ((step - 1) / TOP_FRAMES + i / 3)
+            if math.cos(angle) <= 0:
+                continue
+            y = round((h - 1) * (.5 + .42 * math.sin(angle)))
+            for row, tone in ((y - 1, 4), (y, 0)):
+                img[row, ~band[row], :3] = FRAME(tone)
+            for x in (w // 6, w // 2, w * 5 // 6):
+                px.rect(img, AMBER, 0, x - 3, y - 1, x + 3, y + 1)
+                px.rect(img, AMBER, 4, x - 2, y - 1, x + 2, y)
     img[0, :, :3] = np.where(band[0, :, None], AMBER(0), FRAME(0))
     img[-1, :, :3] = FRAME(0)
     return img
 
 
-def _generator_top(img: np.ndarray) -> None:
+def _generator_top(img: np.ndarray, step: int) -> None:
     w = SIZE[0]
     top = LID[0]
     paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 173, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 6)
     # The drum, between its brackets.
-    paste(img, _drum(98, 13), 46, 1)
+    paste(img, _generator_drum(98, 13, step), 46, 1)
     for x, ramp in ((36, FRAME), (143, AMBER)):
         bracket = relief(box(12, 17, 1, "top"), ramp, 2, light=4, dark=1, rim=(ramp, 0))
         paste(bracket, well(6, 6, FRAME, 1, (FRAME, 0) if ramp is FRAME else (AMBER, 0), (ramp, 3)), 3, 5)
@@ -224,6 +236,11 @@ def _generator_top(img: np.ndarray) -> None:
     paste(img, relief(box(38, 10), FRAME, tiled(38, 10, 181, 2, p=0.2), light=3, dark=0, rim=(FRAME, 0)), 204, 4)
     for y, tone in ((6, 3), (7, 2), (8, 1)):
         px.rect(img, AMBER, tone, 205, y, 240, y)
+    if step:
+        for i in range(6):
+            x = 205 + 6 * i
+            height = 1 + round(1 + math.sin(math.tau * (step / 8 - i / 5)))
+            px.rect(img, AMBER, 4, x, 9 - height, x + 5, 8)
     paste(img, relief(box(46, 6, 1), PEARL, tiled(46, 6, 191, 3, p=0.2), light=4, dark=1, rim=(FRAME, 0)), 200, 0)
 
 
@@ -283,7 +300,7 @@ def _furnace_panel(img: np.ndarray) -> None:
         paste(img, _slot_frame(), x - 3, y - 3)
 
 
-def _furnace_top(img: np.ndarray) -> None:
+def _furnace_top(img: np.ndarray, step: int) -> None:
     w = SIZE[0]
     top = LID[0]
     paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 211, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 5)
@@ -293,8 +310,21 @@ def _furnace_top(img: np.ndarray) -> None:
     px.rect(glow, AMBER, 3, 1, 2, 178, 2)
     paste(img, glow, 60, top - 13)
     for k in range(10):
+        x = 60 + round(k * (180 - 11) / 9)
         fin = relief(box(11, 15, 1, "top"), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
-        paste(img, fin, 60 + round(k * (180 - 11) / 9), 0)
+        if step:
+            # A wave of heat travels out from the middle. Sparks rise through the open vents.
+            heat = (step - 1 - abs(2 * k - 9)) % TOP_FRAMES
+            level = round(2 + 2 * math.cos(math.tau * heat / TOP_FRAMES))
+            px.rect(fin, FRAME, 0, 3, 3, 7, 11)
+            px.rect(fin, AMBER, level, 4, 8 - level, 6, 10)
+            px.rect(fin, AMBER, level + 1, 4, 8 - level, 4, 10)
+            if k < 9:
+                px.rect(img, AMBER, level, x + 11, 7, x + 18, 10)
+                px.rect(img, AMBER, 4, x + 11, 9, x + 18, 9)
+                up = (step + k * 5) % 8
+                paste(img, px.fill(2, 2, AMBER, 4 - up // 3), x + 14, 7 - up)
+        paste(img, fin, x, 0)
 
 
 # --- the large generator -------------------------------------------------------------------------
@@ -513,16 +543,23 @@ def front(top, panel, display_at=DISPLAY, rise: int = 0) -> np.ndarray:
 
     # What's on top of the machine is behind its lid.
     whole = clear(w, h + rise)
-    top(whole)
+    if top is not None:
+        top(whole)
     return paste(whole, img, 0, rise)
 
 
-def generator_front() -> np.ndarray:
-    return front(_generator_top, _generator_panel)
+TOP_FRAMES = 16
 
 
-def furnace_front() -> np.ndarray:
-    return front(_furnace_top, _furnace_panel)
+def _moving_front(folder: Path, top, panel, rise: int = 0) -> None:
+    """Only the strip above the nameplate changes. Leave it clear even behind the parked pose."""
+    save(front(None, panel, rise=rise), folder / "Front@2x.png")
+    for step in range(TOP_FRAMES + 1):
+        strip = clear(SIZE[0], LID[0] + rise)
+        top(strip, step)
+        assert not strip[:, :22, 3].any() and not strip[:, -22:, 3].any(), folder
+        name = f"Top{step}" if step else "TopIdle"
+        save(strip[:, 22:-22], folder / f"{name}@2x.png")
 
 
 def large_generator_front() -> np.ndarray:
@@ -646,24 +683,18 @@ def _hopper_row(img: np.ndarray, half: int, y: int, h: int, ramp, tone: int, see
 
 
 def hopper_lamps(lit: bool) -> np.ndarray:
-    """The lamps on the hopper, and the window into it."""
+    """The two lamps either side of the hatch."""
     img = clear(*HOPPER_LAMPS)
-    w, h = HOPPER_LAMPS
+    w, _ = HOPPER_LAMPS
     for x in (12, w - 19):
         lamp = relief(box(7, 6), EMERALD if lit else DEEP_TEAL, 2, light=3, dark=1 if lit else 0)
         if lit:
             px.rect(lamp, EMERALD, 4, 1, 1, 2, 2)
         paste(img, lamp, x, 2)
-    glass = np.zeros((h, w), dtype=bool)
-    glass[16:22, w // 2 - 9 : w // 2 + 9] = True
-    ink(img, glass, (AMBER, 1 if lit else 0))
-    if lit:
-        for inset, tone in ((2, 2), (5, 3), (8, 4)):
-            px.rect(img, AMBER, tone, w // 2 - 9 + inset, 17, w // 2 + 8 - inset, 20)
     return img
 
 
-def _pulverizer_top(img: np.ndarray) -> None:
+def _pulverizer_top(img: np.ndarray, step: int) -> None:
     w = SIZE[0]
     top = LID[0] + RISE
     middle_ = w // 2
@@ -682,26 +713,53 @@ def _pulverizer_top(img: np.ndarray) -> None:
         post = relief(box(9, 11, 1), PEARL, 3, light=4, dark=1, rim=(FRAME, 0))
         paste(img, post, middle_ - 79 if s < 0 else middle_ + 70, top - 37)
     _hopper_row(img, 84, top - 44, 8, PEARL, 3, 367, 4, 1)
-    port = relief(box(26, 12, 1), FRAME, 2, light=4, dark=1, rim=(FRAME, 0))
-    paste(img, port, middle_ - 13, top - 25)
+    # Through the inspection hatch, a pair of counter-rotating drums draws ore into the mill.
+    paste(img, _plate(84, 30, 371), middle_ - 42, 9)
+    hatch = well(72, 26, FRAME, 0, (FRAME, 0), (FRAME, 4))
+    # The chevrons light in sequence as material travels inward.
+    tones = tuple(3 if step and (step // 2 - i) % 4 == 0 else 1 for i in range(2))
+    _chevrons(hatch, 4, 10, 2, tones)
+    _chevrons(hatch[:, ::-1], 4, 10, 2, tones)
+    if step:
+        y = (step % 8) * 2 - 6
+        for row, line in enumerate(_LUMP):
+            for col, mark in enumerate(line):
+                if mark != "." and 1 <= y + row <= 13:
+                    px.put(hatch, *_LUMP_TONES[mark], 31 + col, y + row)
+        for i in range(7):
+            px.put(hatch, AMBER if i % 3 == 0 else PEARL, 2, 33 + i, 16 + (2 * step + 3 * i) % 8)
+    for cx, direction in ((27, 1), (45, -1)):
+        turn = direction * step * 180 / TOP_FRAMES + (22.5 if direction < 0 else 0)
+        _roller(hatch, cx, 13, turn)
+        angle = math.radians(turn)
+        for sign in (-1, 1):
+            x = cx + round(sign * 5 * math.cos(angle))
+            y = 13 + round(sign * 5 * math.sin(angle))
+            px.rect(hatch, AMBER, 3, x - 1, y - 1, x, y)
+    paste(img, hatch, middle_ - 36, 11)
     paste(img, hopper_lamps(False), *HOPPER_AT)
     # The deck it all stands on.
     paste(img, relief(box(w - 44, 8, 2, "top"), FRAME, tiled(w - 44, 8, 373, 2, tw=8, p=0.14, up=0.6), light=4, dark=1, rim=(FRAME, 0)), 22, top - 5)
 
 
-def pulverizer_front() -> np.ndarray:
-    return front(_pulverizer_top, _pulverizer_panel, rise=RISE)
-
-
 # --- Grinder and assembler -----------------------------------------------------------------------
 
 
-def _piece(img, x, y, w, h, ramp, tone=2, cut=1):
-    tones = tiled(w, h, 401 + x + 5 * y, tone, tw=4, th=2, p=.34)
+def _piece(img, x, y, w, h, ramp, tone=2, cut=1, seed=None):
+    # Carry the same flecks along with a moving part.
+    tones = tiled(w, h, 401 + x + 5 * y if seed is None else seed, tone, tw=4, th=2, p=.34)
     paste(img, relief(box(w, h, cut), ramp, tones, light=4, dark=1, rim=(FRAME, 0)), x, y)
 
 
-def _bridge(img):
+def _sparks(img, x, y, step):
+    """Two short arcs on each side of a contact point."""
+    for i, reach in enumerate((-14, 10, -9, 15)):
+        t = ((step + 3 * i) % 5 + 1) / 6
+        paste(img, px.fill(2, 2, AMBER, 4 - int(3 * t)), x + round(reach * t), y - round((6 + i) * 4 * t * (1 - t)))
+
+
+def _bridge(img, step):
+    """The mill turns three shoes under the fixed bridge, in front of and behind the spindle."""
     for x in (53, 220):
         _piece(img, x, 12, 27, 35, DEEP_TEAL)
         _piece(img, x + 4, 16, 19, 29, PEARL)
@@ -710,26 +768,57 @@ def _bridge(img):
     for x in (52, 233):
         _piece(img, x, 8, 15, 15, AMBER)
         px.rect(img, FRAME, 1, x + 5, 13, x + 9, 17)
-    for x, y, w, h, ramp in [(105, 5, 90, 19, DEEP_TEAL), (119, 2, 62, 7, FRAME), (130, 0, 40, 5, EMERALD),
-                               (124, 12, 52, 14, FRAME), (132, 15, 36, 7, EMERALD), (131, 26, 38, 17, PEARL)]:
+    for x, y, w, h, ramp in [(105, 5, 90, 16, DEEP_TEAL), (119, 2, 62, 7, FRAME), (130, 0, 40, 5, EMERALD),
+                              (124, 10, 52, 11, FRAME), (132, 12, 36, 6, EMERALD if step else DEEP_TEAL)]:
         _piece(img, x, y, w, h, ramp)
-    for x in (91, 132, 173):
-        _piece(img, x, 32, 36, 14, FRAME)
-        _piece(img, x + 3, 31, 30, 7, AMBER)
+    _piece(img, 82, 40, 136, 5, FRAME)
+    _piece(img, 89, 39, 122, 4, PEARL)
+    height = 25 + (round(2 * math.sin(math.tau * step / 8)) if step else -3)
+    _piece(img, 138, 21, 24, height - 15, PEARL, seed=405)
+    _piece(img, 91, height - 2, 118, 7, FRAME, seed=406)
+    shoes = []
+    for i in range(3):
+        a = math.tau * (i / 3 + step / TOP_FRAMES)
+        shoes.append((math.cos(a), 150 + round(44 * math.sin(a))))
+    for depth, cx in sorted(shoes):
+        y = min(28, height + round(3 * depth))
+        _piece(img, cx - 17, y, 34, 10, FRAME, seed=407)
+        _piece(img, cx - 15, y + 1, 30, 6, AMBER, 2 if depth >= 0 else 1, seed=408)
+        _piece(img, cx - 10, y + 7, 20, 4, PEARL, seed=409)
+        if step and y >= 27:
+            _sparks(img, cx, 39, step)
 
 
-def _arm(img):
-    for x, y, w, h, ramp in [
-        (187, 28, 46, 18, PEARL), (192, 8, 36, 25, FRAME), (197, 4, 26, 7, DEEP_TEAL),
-        (203, 1, 14, 5, EMERALD), (130, 11, 80, 14, PEARL), (88, 5, 60, 14, FRAME),
-        (122, 2, 27, 26, DEEP_TEAL), (68, 7, 41, 22, PEARL), (65, 1, 47, 9, FRAME),
-        (74, 13, 29, 10, DEEP_TEAL), (79, 15, 19, 6, EMERALD), (76, 29, 25, 6, FRAME),
-        (81, 35, 15, 5, AMBER), (86, 40, 5, 6, EMERALD),
-    ]:
-        _piece(img, x, y, w, h, ramp)
-    for x, y in ((128, 8), (201, 13)):
-        _piece(img, x, y, 15, 15, AMBER)
-        px.rect(img, FRAME, 1, x + 5, y + 5, x + 9, y + 9)
+def _arm(img, step):
+    """The carriage extends from the shoulder. The wrist lowers only at the welds."""
+    _piece(img, 188, 28, 46, 18, PEARL)
+    _piece(img, 193, 8, 36, 25, FRAME)
+    _piece(img, 198, 4, 26, 7, DEEP_TEAL)
+    _piece(img, 204, 1, 14, 5, EMERALD if step else DEEP_TEAL)
+    _piece(img, 71, 38, 88, 7, FRAME)
+    _piece(img, 77, 36, 76, 5, DEEP_TEAL)
+    for x in (86, 109, 132):
+        _piece(img, x, 35, 12, 5, AMBER)
+    x = (92, 92, 92, 92, 92, 100, 115, 115, 115, 125, 138, 138, 138, 132, 115, 99, 92)[step]
+    drop = (0, 1, 4, 6, 4, 1, 3, 6, 4, 1, 3, 6, 4, 1, 0, 0, 0)[step]
+    # A sleeve conceals the end of the sliding inner beam.
+    _piece(img, x, 8, 83, 11, FRAME, seed=411)
+    px.rect(img, PEARL, 1, x + 15, 12, x + 80, 14)
+    _piece(img, 157, 6, 56, 16, PEARL)
+    _piece(img, 151, 3, 19, 22, DEEP_TEAL)
+    for at in (161, 211):
+        _piece(img, at - 7, 7, 15, 15, AMBER)
+        px.rect(img, FRAME, 1, at - 2, 12, at + 2, 16)
+    _piece(img, x - 8, 14, 17, 10 + drop, FRAME, seed=412)
+    _piece(img, x - 6, 21 + drop, 13, 6, AMBER, seed=413)
+    _piece(img, x - 18, 4, 37, 16, PEARL, seed=414)
+    _piece(img, x - 20, 1, 41, 7, FRAME, seed=415)
+    _piece(img, x - 12, 9, 25, 9, DEEP_TEAL, seed=416)
+    _piece(img, x - 8, 10, 17, 6, EMERALD if step else FRAME, seed=417)
+    if drop >= 4:
+        paste(img, px.fill(5, 10 - drop, EMERALD, 2), x - 2, 26 + drop)
+        paste(img, px.fill(1, 10 - drop, EMERALD, 4), x, 26 + drop)
+        _sparks(img, x, 36, step)
 
 
 def _pass(grinder: bool, step: int):
@@ -770,38 +859,92 @@ def workshop_screens(pages: Path):
                 paste(img, slot(30, machine=True), left, top)
             paste(img, _pass(grinder, 0), x, 65)
 
-        save(front(crown, draw, rise=RISE), folder / "Front@2x.png")
+        _moving_front(folder, crown, draw, RISE)
         for step in range(1, 17):
             save(_pass(grinder, step), folder / f"Pass{step}@2x.png")
 
 
-def _ladle(img):
-    for x, y, w, h, ramp in (
-        (98, 2, 104, 12, FRAME), (102, 0, 96, 7, DEEP_TEAL), (121, 1, 58, 4, EMERALD),
-        (106, 10, 88, 23, PEARL), (113, 27, 74, 13, DEEP_TEAL), (132, 21, 36, 21, FRAME),
-        (141, 24, 18, 18, AMBER), (146, 25, 8, 16, FRAME),
-    ):
-        _piece(img, x, y, w, h, ramp)
-    for x in (67, 194):
-        _piece(img, x, 13, 39, 28, FRAME)
-        _piece(img, x + 5, 17, 29, 23, PEARL)
-        _piece(img, x + 11, 17, 17, 17, AMBER)
-        px.rect(img, FRAME, 1, x + 16, 22, x + 22, 28)
+def _ladle(img, step):
+    """Tip the crucible on its bearing, pour from the lip, then slide the mould out."""
+    _piece(img, 66, 37, 168, 8, FRAME)
+    _piece(img, 72, 16, 17, 26, PEARL)
+    _piece(img, 77, 14, 45, 11, FRAME)
+    _piece(img, 95, 37, 30, 7, DEEP_TEAL)
+    _piece(img, 210, 20, 19, 21, PEARL)
+    _piece(img, 213, 17, 13, 9, DEEP_TEAL)
+    _piece(img, 216, 18, 7, 5, EMERALD if step else FRAME)
+    # The lip is at (33, -5) relative to the bearing. Transform the metalwork and
+    # the outlet about the same point so the stream never detaches as the pot tips.
+    tilt = math.radians((0, 0, 3, 10, 18, 24, 24, 24, 24, 24, 24, 22, 17, 9, 3, 0, 0)[step])
+    c, s = math.cos(tilt), math.sin(tilt)
+    pot = clear(60, 24)
+    _piece(pot, 8, 10, 36, 14, DEEP_TEAL, cut=3)
+    _piece(pot, 3, 6, 45, 13, PEARL, cut=2)
+    _piece(pot, 0, 1, 52, 9, FRAME, cut=2)
+    _piece(pot, 42, 4, 18, 6, FRAME)
+    px.rect(pot, AMBER, 3 if step else 0, 5, 3, 46, 6)
+    if step:
+        px.rect(pot, AMBER, 4, 6, 4, 45, 4)
+        px.rect(pot, AMBER, 2, 45, 5, 45 + round(14 * tilt / math.radians(24)), 7)
+    xx, yy = px.grid(84, 44)
+    u = np.rint((xx - 40) * c + (yy - 19) * s).astype(int) + 26
+    v = np.rint((yy - 19) * c - (xx - 40) * s).astype(int) + 11
+    inside = (u >= 0) & (u < 60) & (v >= 0) & (v < 24)
+    turned = clear(84, 44)
+    turned[inside] = pot[v[inside], u[inside]]
+    paste(img, turned, 80, 0)
+    _piece(img, 110, 15, 21, 29, FRAME)
+    _piece(img, 113, 12, 15, 15, AMBER)
+    _piece(img, 117, 16, 7, 7, FRAME)
+    # The mould stays underneath the stream until the last drop has landed.
+    tray = 152 + (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 18, 33, 20, 0)[step]
+    _piece(img, tray - 21, 34, 43, 9, PEARL, seed=422)
+    _piece(img, tray - 18, 33, 37, 7, FRAME, seed=423)
+    if 5 <= step <= 14:
+        span = min(14, 2 + (step - 5) * 2)
+        px.rect(img, AMBER, 1, tray - span, 34, tray + span, 37)
+        px.rect(img, AMBER, 4 if step <= 11 else 2, tray - span, 34, tray + span, 35)
+    if 5 <= step <= 11:
+        x = 120 + round(33 * c + 5 * s)
+        y = 19 + round(33 * s - 5 * c)
+        paste(img, px.fill(5, 35 - y, AMBER, 2), x - 2, y)
+        paste(img, px.fill(2, 35 - y, AMBER, 4), x - 1, y)
+        _sparks(img, x, 35, step)
 
 
-def _drum(img):
+def _centrifuge_top(img, step):
+    """Four samples hang from the rotating rack. The shaft hides the back row."""
     for x in (75, 208):
         _piece(img, x, 16, 17, 30, FRAME)
         _piece(img, x - 3, 14, 23, 14, AMBER)
         px.rect(img, FRAME, 0, x + 5, 18, x + 11, 24)
-    _piece(img, 70, 9, 160, 9, FRAME, cut=3)
-    _piece(img, 81, 6, 138, 8, PEARL)
-    _piece(img, 101, 2, 98, 9, DEEP_TEAL)
-    _piece(img, 120, 0, 60, 6, EMERALD)
-    for i, x in enumerate((98, 126, 154, 182)):
-        _piece(img, x, 18, 20, 27, DEEP_TEAL)
-        _piece(img, x + 4, 26, 12, 11, EMERALD)
-        _piece(img, x - 1, 18, 22, 6, PEARL if i % 2 else AMBER)
+    _piece(img, 96, 38, 108, 6, FRAME)
+    positions = []
+    for i in range(4):
+        a = math.tau * (i / 4 + (step + 1) / TOP_FRAMES)
+        positions.append((math.cos(a), 150 + round(43 * math.sin(a)), i))
+    for rear in (True, False):
+        if not rear:
+            _piece(img, 138, 8, 24, 33, FRAME)
+            _piece(img, 144, 10, 12, 26, PEARL)
+            _piece(img, 132, 33, 36, 10, DEEP_TEAL)
+        for depth, x, i in sorted(positions):
+            if (depth < 0) != rear:
+                continue
+            y = 15 + round(5 * depth)
+            _piece(img, x - 4, 10, 9, y - 6, FRAME, seed=430)
+            _piece(img, x - 10, y, 21, 23, FRAME if rear else DEEP_TEAL, cut=3, seed=431)
+            _piece(img, x - 7, y + 5, 15, 15, FRAME, seed=432)
+            colour = AMBER if i == 0 else EMERALD
+            level = round(2 + depth) if step else 0
+            px.rect(img, colour, level, x - 5, y + 10, x + 5, y + 17)
+            px.rect(img, colour, level + 1, x - 5, y + 9, x + 5, y + 10)
+            px.rect(img, PEARL, 3 if not rear else 1, x - 4, y + 7, x - 3, y + 14)
+            _piece(img, x - 11, y, 23, 6, AMBER if i == 0 else PEARL, 1 if rear else 3, seed=433)
+    _piece(img, 70, 7, 160, 9, FRAME, cut=3)
+    _piece(img, 81, 4, 138, 8, PEARL)
+    _piece(img, 101, 2, 98, 8, DEEP_TEAL)
+    _piece(img, 120, 0, 60, 6, EMERALD if step else FRAME)
 
 
 def _refine(cast: bool, step: int):
@@ -838,7 +981,7 @@ def _refine(cast: bool, step: int):
 def refinery_screens(pages: Path):
     for name, crown, slots in (
         ("Foundry", _ladle, ((40, 59), (40, 90), (120, 74))),
-        ("Centrifuge", _drum, ((40, 74), (120, 59), (120, 90))),
+        ("Centrifuge", _centrifuge_top, ((40, 74), (120, 59), (120, 90))),
     ):
         folder = pages / f"Circuitry_{name}"
         cast = name == "Foundry"
@@ -850,7 +993,7 @@ def refinery_screens(pages: Path):
                 paste(img, slot(30, machine=True), left, top)
             paste(img, _refine(cast, 0), 76, 63)
 
-        save(front(crown, draw, rise=RISE), folder / "Front@2x.png")
+        _moving_front(folder, crown, draw, RISE)
         for step in range(1, 17):
             save(_refine(cast, step), folder / f"Pass{step}@2x.png")
 
@@ -869,19 +1012,19 @@ def save_all(pages: Path) -> None:
     for look in LOOKS:
         save(side_button(look, SIDE, SIDE_WELL), shared / f"Side{look}@2x.png")
     generator = pages / "Circuitry_Fuel_Generator"
-    save(generator_front(), generator / "Front@2x.png")
+    _moving_front(generator, _generator_top, _generator_panel)
     save(grate(), generator / "Grate@2x.png")
     for size in range(1, FLAME + 1):
         fire = flame(size)
         assert size == 1 or (fire[..., 3] >= flame(size - 1)[..., 3]).all(), f"fire {size} doesn't cover {size - 1}"
         save(fire, generator / f"Flame{size}@2x.png")
     furnace = pages / "Circuitry_Powered_Furnace"
-    save(furnace_front(), furnace / "Front@2x.png")
+    _moving_front(furnace, _furnace_top, _furnace_panel)
     for part in range(1, COIL + 1):
         save(coil(part), furnace / f"Coil{part}@2x.png")
     pulverizer = pages / "Circuitry_Pulverizer"
     save(slot(SLOT, machine=True), pulverizer / "Slot@2x.png")
-    save(pulverizer_front(), pulverizer / "Front@2x.png")
+    _moving_front(pulverizer, _pulverizer_top, _pulverizer_panel, RISE)
     save(hopper_lamps(True), pulverizer / "Lamps@2x.png")
     for picture in range(1, GRINDS + 1):
         save(grind(picture), pulverizer / f"Grind{picture}@2x.png")

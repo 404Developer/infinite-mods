@@ -17,7 +17,7 @@ public final class FurnacePage extends MachinePage {
     private static final int COIL = 8;
 
     private FurnacePage(PlayerRef player, World world, Vector3i block) {
-        super(player, world, block, ID, "furnace");
+        super(player, world, block, ID, "furnace", false);
     }
 
     /** The screen of a block, or null if it's no powered machine. */

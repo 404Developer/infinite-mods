@@ -120,6 +120,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   to make energy, and stops when it's full so that no fuel is wasted. A powered furnace smelts what a
   furnace does, twice as fast, on energy instead of fuel. Click things on their screens to put them
   in and take them out, or have chutes do it. Both keep their energy when they're broken.
+  Watch the top of a Circuitry machine's screen to see it at work. The drum turns as fuel
+  burns, the furnace fins glow in waves and the foundry tips its crucible once per batch.
+  The picture between the slots shows how far the batch has come, even during a pause.
 - **Pulverizer** and **Dusts** (Circuitry). A pulverizer grinds ore to dust, with some to spare: nine
   ores make twelve bars, once the dust is smelted. It grinds all that a millstone does, too.
 - **Grinder** (Circuitry). Place the grinder, then add three machine frames, two pistons and two

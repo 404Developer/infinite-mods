@@ -965,8 +965,15 @@ ItemGrid #Input {
 }
 ```
 
-The mods' own screens each look like the front of their block. That's one picture, drawn by
-`tools/art` like the block's textures, with the buttons, lights and words set on top of it.
+The mods' own screens each look like the front of their block. The pictures come from
+`tools/art`, with the buttons, lights and words set on top of them.
+
+Circuitry's recipe machines and Fuel Generator reserve the strip above the name for motion.
+Only one picture is visible there at a time, from `#Top1` to `#Top16` while working or
+`#TopIdle` at rest. The assembler and foundry follow the batch so even a short job gets a
+complete stroke. Drives and heat effects loop every 32 world ticks across consecutive jobs.
+An interruption parks the mechanism and leaves the progress display between the slots intact.
+The Large Generator uses separate piston and fire pictures.
 
 ## Machines built from parts
 

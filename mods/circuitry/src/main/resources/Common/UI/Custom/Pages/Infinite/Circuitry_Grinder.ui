@@ -14,6 +14,58 @@ $C.@PageOverlay {
     Anchor: (Width: 600, Height: 792);
     Background: "Circuitry_Grinder/Front.png";
 
+    $M.@TallTop #TopIdle {
+      Background: "Circuitry_Grinder/TopIdle.png";
+    }
+    $M.@TallTop #Top1 {
+      Background: "Circuitry_Grinder/Top1.png";
+    }
+    $M.@TallTop #Top2 {
+      Background: "Circuitry_Grinder/Top2.png";
+    }
+    $M.@TallTop #Top3 {
+      Background: "Circuitry_Grinder/Top3.png";
+    }
+    $M.@TallTop #Top4 {
+      Background: "Circuitry_Grinder/Top4.png";
+    }
+    $M.@TallTop #Top5 {
+      Background: "Circuitry_Grinder/Top5.png";
+    }
+    $M.@TallTop #Top6 {
+      Background: "Circuitry_Grinder/Top6.png";
+    }
+    $M.@TallTop #Top7 {
+      Background: "Circuitry_Grinder/Top7.png";
+    }
+    $M.@TallTop #Top8 {
+      Background: "Circuitry_Grinder/Top8.png";
+    }
+    $M.@TallTop #Top9 {
+      Background: "Circuitry_Grinder/Top9.png";
+    }
+    $M.@TallTop #Top10 {
+      Background: "Circuitry_Grinder/Top10.png";
+    }
+    $M.@TallTop #Top11 {
+      Background: "Circuitry_Grinder/Top11.png";
+    }
+    $M.@TallTop #Top12 {
+      Background: "Circuitry_Grinder/Top12.png";
+    }
+    $M.@TallTop #Top13 {
+      Background: "Circuitry_Grinder/Top13.png";
+    }
+    $M.@TallTop #Top14 {
+      Background: "Circuitry_Grinder/Top14.png";
+    }
+    $M.@TallTop #Top15 {
+      Background: "Circuitry_Grinder/Top15.png";
+    }
+    $M.@TallTop #Top16 {
+      Background: "Circuitry_Grinder/Top16.png";
+    }
+
     Group {
       LayoutMode: Full;
       Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
