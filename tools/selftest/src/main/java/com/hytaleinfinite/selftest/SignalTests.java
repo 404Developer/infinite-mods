@@ -1,6 +1,7 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -169,6 +170,13 @@ final class SignalTests {
     }
 
     private void enable() {
+        Item reel = Item.getAssetMap().getAsset(WIRE);
+        test.expect(reel != null && "Items/Infinite/Signals/Wire_Reel.blockymodel".equals(reel.getModel())
+            && "Items/Infinite/Signals/Wire_Reel.png".equals(reel.getTexture())
+            && WIRE.equals(new ItemStack(WIRE, 1).getBlockKey()), "the held reel still places one signal wire");
+        BlockType loose = BlockType.getAssetMap().getAsset(WIRE);
+        test.expect(loose != null && "Blocks/Infinite/Signals/Wire_0.blockymodel".equals(loose.getCustomModel())
+            && loose.getCustomModelAnimation() == null, "an isolated placed wire uses the slim connector");
         BlockType held = BlockType.getAssetMap().getAsset(LEVER);
         test.expect(held != null && held.getCustomModelAnimation() == null
             && "Blocks/Infinite/Signals/Lever_Rest.blockymodel".equals(held.getCustomModel()),

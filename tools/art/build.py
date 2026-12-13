@@ -6434,40 +6434,71 @@ def build_circuitry():
 # --- Signals -------------------------------------------------------------------------------------
 
 
+@painter
+def shell(face, w, h, seed, ramp, tone):
+    """Satin housing with a one-texel bevel and an unbroken highlight."""
+    img = px.fill(w, h, ramp, tone)
+    if min(w, h) >= 2:
+        px.border(img, ramp, 0, 0, w - 1, h - 1, tone + 1, tone + 1, tone - 1, tone - 1)
+    return img
+
+
+@painter
+def solid(face, w, h, seed, ramp, tone):
+    return px.fill(w, h, ramp, tone)
+
+
+@painter
+def stripe(face, w, h, seed, tone, along_x=False):
+    """A continuous illuminated core across horizontal runs, switch leads and vertical bends."""
+    img = px.fill(w, h, px.SCARLET, tone - 1)
+    if w == 4 and not (h == 4 and along_x):
+        img[:, 1:3, :3] = px.SCARLET(tone + (tone > 1))
+    elif h == 4:
+        img[1:3, :, :3] = px.SCARLET(tone + (tone > 1))
+    return img
+
+
+def switch_base(live: bool, width: int) -> list:
+    """Recessed face, ceramic edge and flush leads shared by both switch sizes."""
+    foot = sh.rounded(width, 24)
+    parts = sh.slab("Foot", foot, 0, 2, solid(px.CARBON, 1))
+    parts += sh.slab("Shell", foot, 2, 4, solid(px.CERAMIC, 3))
+    parts += sh.slab("Face", sh.rounded(width - 2, 22), 4, 5, solid(px.CARBON, 2))
+    for i, (x, z) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        core = stripe(6 if live else 1, along_x=bool(x))
+        length = 16 - (width // 2 if x else 12)
+        r = 16 - length / 2
+        parts.append(Box(f"Port{i}", (x * r, 1, z * r), size=(length if x else 6, 2, length if z else 6),
+                         paint=solid(px.CARBON, 2)))
+        parts.append(Box(f"Trace{i}", (x * r, 2.5, z * r), size=(length if x else 4, 1, length if z else 4),
+                         paint=core, shading="fullbright"))
+    return parts
+
+
 def signal_lever(on: bool, angle: float = 0) -> Model:
-    """A sprung ivory toggle in a copper saddle. Four lugs meet the four ends of a wire."""
-    _made[0] = 48700
-    copper, edge, plum = plain(COPPER), plain(COPPER, 3), plain(px.PLUM)
-    bed = plain(GRAPHITE, 1)
-    lamp = plain(px.RUBY, 6 if on else 1)
-    nodes = [
-        Box("Foot", (0, 1, 0), size=(22, 2, 24), paint=bed),
-        Box("Rim", (0, 2.5, 0), size=(21, 1, 23), paint=copper),
-        Box("Enamel", (0, 4, 0), size=(20, 2, 22), paint=plum),
-        Box("Slot", (0, 5.5, 0), size=(7, 1, 15), paint=bed),
-        Box("Pin", (0, 9, 0), size=(18, 4, 4), paint=edge),
-    ]
+    """A wide breaker paddle between two recessed bearings. The white index follows the hand."""
+    parts = switch_base(on, 22)
+    led = solid(px.SCARLET, 6 if on else 1)
+    parts.append(Box("Slot", (0, 5.5, 0), size=(9, 1, 16), paint=solid(px.CARBON, 0)))
     for s, side in ((-1, "L"), (1, "R")):
-        nodes.extend([
-            Box(f"Seat_{side}", (s * 6, 7, 0), size=(4, 4, 10), paint=copper),
-            Box(f"Saddle_{side}", (s * 6, 10.5, 0), size=(4, 3, 7), paint=edge),
-            Box(f"Lock_{side}", (s * 9.5, 9, 0), size=(1, 2, 2), paint=bed),
-            Box(f"Meter_{side}", (0, 5.5, s * 9), size=(10, 1, 2), paint=lamp, shading="fullbright"),
-            Box(f"Lug_X_{side}", (s * 13.5, 1, 0), size=(5, 2, 6), paint=copper),
-            Box(f"Lug_Z_{side}", (0, 1, s * 14), size=(6, 2, 4), paint=copper),
-            Box(f"Tap_X_{side}", (s * 13.5, 2.5, 0), size=(5, 1, 4), paint=lamp, shading="fullbright"),
-            Box(f"Tap_Z_{side}", (0, 2.5, s * 14), size=(4, 1, 4), paint=lamp, shading="fullbright"),
+        parts.extend([
+            Box(f"Bearing_{side}", (s * 6.5, 8, 0), size=(4, 6, 10), paint=shell(px.CARBON, 3)),
+            Box(f"Pad_{side}", (s * 6.5, 11.5, 0), size=(4, 1, 8), paint=solid(px.CERAMIC, 3)),
+            Box(f"Pin_{side}", (s * 9, 8, 0), size=(1, 4, 4), paint=shell(px.CARBON, 1)),
+            Box(f"Meter_{side}", (0, 5.5, s * 9.5), size=(12, 1, 1), paint=led, shading="fullbright"),
         ])
-    for i, (sx, sz) in enumerate(CORNERS):
-        nodes.append(Box(f"Screw_{i}", (sx * 8, 5.5, sz * 9), size=(2, 1, 2), paint=edge))
-    nodes.append(Node("Toggle", (0, 9, 0), rot=quat("x", angle), children=[
-        Box("Stem", (0, 6, 0), size=(4, 10, 3), paint=plain(IVORY)),
-        Box("Collar", (0, 11, 0), size=(6, 2, 5), paint=copper),
-        Box("Grip", (0, 15, 0), size=(11, 6, 6), paint=plain(px.RUBY, 3, 2, 2)),
-        Box("Cap", (0, 18.5, 0), size=(9, 1, 4), paint=plain(px.RUBY, 4)),
-        Box("Band", (0, 15, 0), size=(3, 7, 7), paint=plain(px.RUBY, 6 if on else 2), shading="fullbright"),
-    ]))
-    return Model(nodes)
+    parts.append(Box("Axle", (0, 8, 0), size=(9, 4, 4), paint=solid(px.CARBON, 1)))
+    swing = [
+        Box("Stem", (0, 5, 0), size=(7, 8, 3), paint=shell(px.CARBON, 3)),
+        Box("Grip", (0, 11, 0), size=(14, 6, 6), paint=shell(px.SCARLET, 4 if on else 3)),
+        Box("Index", (0, 14.5, 0), size=(10, 1, 2), paint=solid(px.CERAMIC, 5), shading="fullbright"),
+    ]
+    for s, side in ((-1, "Back"), (1, "Front")):
+        swing.append(Box(side, (0, 11.5, s * 3.5), size=(10, 1, 1), paint=solid(px.CERAMIC, 5),
+                         shading="fullbright"))
+    parts.append(Node("Toggle", (0, 8, 0), rot=quat("x", angle), children=swing))
+    return Model(parts)
 
 
 LEVER_STOP = 36
@@ -6482,104 +6513,139 @@ def toggle_animation(on: bool) -> dict:
     return {"formatVersion": 1, "duration": 7, "holdLastKeyframe": True, "nodeAnimations": {"Toggle": anim._track(orientation=keys)}}
 
 
+@painter
+def junction(face, w, h, seed):
+    if min(w, h) < 4:
+        return px.fill(w, h, px.CARBON, 2)
+    img = px.fill(w, h, px.CARBON, 2)
+    for x, z in CORNERS:
+        px.put(img, px.CERAMIC, 2, 1 if x < 0 else w - 2, 1 if z < 0 else h - 2)
+    return img
+
+
 def signal_wire(tone: int) -> tuple[Model, list]:
-    """One texture shared by every connection pattern. Bits run clockwise from north."""
-    _made[0] = 49000
-    bed, lug = plain(px.PLUM, 1), plain(COPPER)
-    glow, core = plain(px.RUBY, tone), plain(px.RUBY, tone + 1)
+    """A flat jacket with a continuous four-texel trace. Bits run clockwise from north."""
+    jacket, lead = solid(px.CARBON, 2), stripe(tone)
     nodes = [
-        Box("Socket", (0, 1, 0), size=(10, 2, 10), paint=bed),
-        Box("Bezel", (0, 2.5, 0), size=(8, 1, 8), paint=lug),
-        Box("Glass", (0, 3.5, 0), size=(7, 1, 7), paint=glow, shading="fullbright"),
-        Box("Jewel", (0, 4.5, 0), size=(4, 1, 4), paint=core, shading="fullbright"),
+        Box("Socket", (0, 1, 0), size=(10, 2, 10), paint=junction()),
+        Box("Indicator", (0, 3, 0), size=(4, 2, 4), paint=solid(px.SCARLET, tone + 1), shading="fullbright"),
     ]
     arms = []
     for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
         def span(w, h, length):
             return (length, h, w) if x else (w, h, length)
 
+        # The jacket stops at the socket. Only connected traces run on to the centre light.
         arms.append([
-            Box(f"Insulator_{name}", (x * 10.5, 1, z * 10.5), size=span(7, 2, 11), paint=bed),
-            Box(f"Lead_{name}", (x * 10, 2.5, z * 10), size=span(4, 1, 12), paint=glow, shading="fullbright"),
-            Box(f"Contact_{name}", (x * 14, 1.5, z * 14), size=span(8, 2, 2), paint=lug),
+            Box(f"Jacket_{name}", (x * 10.5, 1, z * 10.5), size=span(6, 2, 11), paint=jacket),
+            Box(f"Lead_{name}", (x * 9, 2.5, z * 9), size=span(4, 1, 14), paint=lead, shading="fullbright"),
         ])
     model = Model(nodes + [box for arm in arms for box in arm])
     model.pack()
     return model, arms
 
 
-@painter
-def lamp_glass(face, w, h, seed, live):
-    """A faceted ruby lens around a warm four-pointed filament."""
-    if face not in ("top", "bottom"):
-        return px.fill(w, h, px.RUBY, 4 if live else 0)
-    y, x = np.indices((h, w))
-    v, u = abs(2 * y - h + 1), abs(2 * x - w + 1)
-    edge = np.maximum(u, v)
-    r = np.maximum(2 * edge, (u + v) * 1.4)
-    tone = np.select([r > 39, r > 34, r > 30, r > 25, r > 20, r > 14], [0, 1, 2, 1, 2, 3], default=2)
-    tone[(u + v <= 12) | ((np.minimum(v, u) < 2) & (edge < 14))] = 4
-    tone[(u == 13) & (v == 13)] = 3
-    tone += ((x + y < w - 4) & (r < 36) & (r > 30)).astype(int)
-    img = px.image(px.RUBY, tone + 3 if live else np.maximum(0, tone - 1))
-    img[r > 40, :3] = px.PLUM(1)
-    px.rect(img, IVORY, 3 if live else 1, 5, 3, 8, 4)
-    px.rect(img, IVORY, 2 if live else 0, 4, 4, 5, 6)
+@spatial
+def reel_winding(face, w, h, where, seed):
+    """Five turns around the core. Line the grooves up across all the stepped facets."""
+    x, y, z = where.transpose(2, 0, 1)
+    r = np.hypot(x, z)
+    row = np.floor(y - 4).astype(int) % 3
+    tone = np.choose(row, [1, 3, 4]) + ((x > 1) & (x < 5)) + ((z < -1) & (z > -5))
+    img = px.image(px.SCARLET, tone)
+    img[r < 5, :3] = px.CARBON(2)
     return img
 
 
+@spatial
+def reel_cap(face, w, h, where, seed):
+    x, y, z = where.transpose(2, 0, 1)
+    r = np.hypot(x, z)
+    if face not in ("top", "bottom"):
+        img = px.image(px.CERAMIC, np.where((y > 22) | (y < 2), 4, 2))
+        img[r < 5, :3] = px.CARBON(3)
+        return img
+    img = px.image(px.CERAMIC, np.where(r > 11, 4, 3))
+    img[r < 6, :3] = px.CARBON(2)
+    img[(r >= 6) & (r < 7), :3] = px.CERAMIC(1)
+    for u, v in ((x, z), (z, -x), (-x, -z), (-z, x)):
+        img[(abs(u) < 2) & (v > 8), :3] = px.SCARLET(3)
+    return img
+
+
+def wire_reel() -> Model:
+    """Static held item. A hollow reel with an exposed cable end and a keyed plug."""
+    rim = sh.ring(24, 8)
+    cap = reel_cap()
+    gasket = solid(px.CARBON, 1)
+    parts = sh.slab("Lower", rim, 1, 3, cap)
+    parts += sh.slab("GasketLow", rim, 3, 4, gasket)
+    parts += sh.slab("Coil", sh.ring(20, 8), 4, 19, reel_winding())
+    parts += sh.slab("GasketHigh", rim, 19, 20, gasket)
+    parts += sh.slab("Upper", rim, 20, 23, cap)
+    parts += [
+        Box("Tail", (9, 14.5, 8), size=(3, 3, 10), paint=shell(px.SCARLET, 4)),
+        Box("Sleeve", (9, 14.5, 13.5), size=(5, 5, 3), paint=shell(px.CARBON, 2)),
+        Box("Plug", (9, 14.5, 16), size=(5, 3, 2), paint=shell(px.CERAMIC, 3)),
+        Box("Contact", (9, 14.5, 17.5), size=(3, 1, 1), paint=solid(px.SCARLET, 4)),
+    ]
+    return Model(parts)
+
+
 @painter
-def lamp_case(face, w, h, seed):
-    img = px.fill(w, h, px.PLUM, 2)
-    if min(w, h) >= 28:
-        px.border(img, px.PLUM, 0, 0, w, h, 3, 3, 0, 1)
-        px.border(img, COPPER, 1, 1, w - 1, h - 1, 2, 3, 1, 1)
-        for i in (3, 10, 17, 24):
-            px.rect(img, px.PLUM, 1, i, 2, i + 2, h - 2)
-            px.rect(img, px.PLUM, 1, 2, i, w - 2, i + 2)
+def signal_diffuser(face, w, h, seed, live):
+    """A single edge-lit diffuser with a slim red perimeter and a frosted centre."""
+    if min(w, h) < 4:
+        return px.fill(w, h, px.SCARLET if live else px.CARBON, 4 if live else 1)
+    y, x = np.indices((h, w))
+    u, v = np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)
+    edge = np.minimum(np.minimum(u, v), (u + v - 2) // 2)
+    if live:
+        img = px.image(px.SCARLET, np.select([edge == 0, edge == 1, edge == 2], [3, 5, 6], default=7))
+        img[(edge > 3) & (x + y >= 19) & (x + y <= 34), :3] = px.CERAMIC(5)
+    else:
+        img = px.image(px.CARBON, np.select([edge == 0, edge == 1, x + y < 14, x + y < 28, x + y < 42],
+                                           [0, 1, 3, 4, 3], default=2))
+        px.rect(img, px.SCARLET, 3, 11, 23, 16, 23)
+    img[edge < 0, :3] = px.CARBON(2)
     return img
 
 
 def signal_lamp(live: bool) -> Model:
-    _made[0] = 49600
-    parts = [Box("Case", (0, 16, 0), size=(29, 29, 29), paint=lamp_case())]
-    for i, side in enumerate(("+Z", "-Z", "+X", "-X", "+Y", "-Y")):
-        pieces = [
-            Box("Bezel", (0, 15, 0), size=(23, 1, 23), paint=plain(COPPER, 3)),
-            Box("Lens", (0, 15.5, 0), size=(21, 1, 21), paint=lamp_glass(live),
-                shading="fullbright" if live else "standard"),
-        ]
-        for j, (x, z) in enumerate(CORNERS):
-            pieces.append(Box(f"Clip{j}", (12 * x, 15.05, 12 * z), size=(3, 1.1, 3), paint=plain(COPPER, 2)))
-        parts.append(sh.standing(f"Window{i}", (0, 16, 0), side, pieces))
+    parts = [Box("Case", (0, 16, 0), size=(30, 30, 30), paint=shell(px.CERAMIC, 3))]
+    pane = signal_diffuser(live)
+    # Mount all four upright panels with their red indicator at the bottom.
+    rotations = [qmul(quat("y", a), quat("x", 90)) for a in range(0, 360, 90)]
+    for i, turn in enumerate(rotations + [quat("x", 0), quat("x", 180)]):
+        lens = Box(f"Lens{i}", (0, 15.5, 0), size=(28, 1, 28), paint=pane,
+                   shading="fullbright" if live else "standard")
+        parts.append(Node(f"Window{i}", (0, 16, 0), rot=turn, children=[lens]))
     return Model(parts)
 
 
+@painter
+def pulse_key(face, w, h, seed, down):
+    """White square pulse on the cap, echoing the creative tab."""
+    tone = 4 if down else 3
+    img = px.fill(w, h, px.SCARLET, tone)
+    if min(w, h) >= 12:
+        px.border(img, px.SCARLET, 0, 0, w - 1, h - 1, tone + 1, tone + 1, tone - 1, tone - 1)
+        for rect in [(1, 7, 4, 8), (3, 3, 4, 8), (4, 3, 9, 4), (9, 3, 10, 10), (10, 9, 12, 10)]:
+            px.rect(img, px.CERAMIC, 5, *rect)
+    return img
+
+
 def signal_button(down: bool) -> Model:
-    """A spring key with the same four copper contacts as the lever."""
-    _made[0] = 49400
-    lug, trim = plain(COPPER), plain(COPPER, 3)
-    lit = plain(px.RUBY, 6 if down else 1)
-    parts = [
-        Box("Foot", (0, 1, 0), size=(24, 2, 24), paint=plain(GRAPHITE, 1)),
-        Box("Trim", (0, 2.5, 0), size=(23, 1, 23), paint=lug),
-        Box("Enamel", (0, 3.5, 0), size=(22, 1, 22), paint=plain(px.PLUM)),
-    ]
-    for i, (x, z) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
-        parts.extend([
-            Box(f"Lug{i}", (x * 14, 1, z * 14), size=(4 if x else 6, 2, 6 if x else 4), paint=lug),
-            Box(f"Tap{i}", (x * 14, 2.5, z * 14), size=(4, 1, 4), paint=lit, shading="fullbright"),
-            Box(f"Meter{i}", (x * 10, 4.5, z * 10), size=(1 if x else 6, 1, 6 if x else 1),
-                paint=lit, shading="fullbright"),
-        ])
-    for i, (x, z) in enumerate(CORNERS):
-        parts.append(Box(f"Pin{i}", (x * 9, 4.5, z * 9), size=(2, 1, 2), paint=trim))
-    parts.extend(sh.slab("Socket", sh.disc(15), 4, 5, plain(GRAPHITE, 0)))
-    parts.extend(sh.slab("Post", sh.disc(10), 5, 8, trim))
-    key = sh.slab("Flange", sh.disc(18), 0, 1, lug)
-    key += sh.slab("Ruby", sh.disc(16), 1, 5, plain(px.RUBY, 4 if down else 3))
-    key += sh.slab("Crown", sh.disc(13), 5, 6, plain(px.RUBY, 5 if down else 4))
-    key += sh.slab("Dot", sh.disc(6), 6, 7, plain(px.RUBY, 7 if down else 6), shading="fullbright")
+    """A short-travel square key with a light strip on each side."""
+    parts = switch_base(down, 24)
+    parts += sh.slab("Well", sh.square_ring(18, 16), 5, 6, solid(px.CARBON, 0))
+    parts.append(Box("Post", (0, 6.5, 0), size=(12, 3, 12), paint=solid(px.CARBON, 3)))
+    led = solid(px.SCARLET, 6 if down else 1)
+    for s in (-1, 1):
+        parts.append(Box(f"Light{s}", (s * 10, 5.5, 0), size=(1, 1, 12), paint=led, shading="fullbright"))
+    key = sh.slab("Skirt", sh.rounded(16, 16), 0, 2, solid(px.SCARLET, 1))
+    key += sh.slab("Key", sh.rounded(16, 16, (1,)), 2, 5, solid(px.SCARLET, 3 if down else 2))
+    key.append(Box("Pulse", (0, 5.5, 0), size=(14, 1, 14), paint=pulse_key(down), shading="fullbright"))
     parts.append(Node("Plunger", (0, 8, 0), children=key))
     return Model(parts)
 
@@ -6674,7 +6740,7 @@ def build_signals():
 def step_wire(tone: int) -> tuple[Model, list, list]:
     """The lower wire owns the climb. Its lip turns over to meet the lead on the next tread."""
     flat, arms = signal_wire(tone)
-    bed, copper, lead = plain(px.PLUM, 1), plain(COPPER), plain(px.RUBY, tone)
+    bed, lead = solid(px.CARBON, 2), stripe(tone)
     climbs = []
     for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
         def strip(key, radius, y, width, height, depth, paint, shading="standard"):
@@ -6682,11 +6748,9 @@ def step_wire(tone: int) -> tuple[Model, list, list]:
             return Box(f"{key}_{name}", (x * radius, y, z * radius), size=size, paint=paint, shading=shading)
 
         climbs.append([
-            strip("Back", 15, 18.5, 7, 31, 2, bed),
+            strip("Back", 15, 18.5, 6, 31, 2, bed),
             strip("Rise", 13.5, 19, 4, 32, 1, lead, "fullbright"),
             strip("Bend", 15, 34.5, 4, 1, 2, lead, "fullbright"),
-            strip("ClipLow", 14.5, 7, 8, 2, 2, copper),
-            strip("ClipHigh", 14.5, 28, 8, 2, 2, copper),
         ])
     model = Model(flat.nodes + [p for side in climbs for p in side])
     model.pack()
@@ -6707,7 +6771,13 @@ def build_signal_wires():
     folder = "Blocks/Infinite/Signals"
     out = SIGNALS / "Common" / folder
     hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
-    bands = {"Dark": 1, "Low": 3, "Warm": 4, "Bright": 6}
+    bands = {"Dark": 1, "Low": 2, "Warm": 4, "Bright": 6}
+    reel = wire_reel()
+    reel.pack()
+    write_report("Wire_Reel", reel, px.SIGNALS)
+    held = SIGNALS / "Common/Items/Infinite/Signals"
+    reel.save(held / "Wire_Reel.blockymodel", held / "Wire_Reel.png")
+    save_png(render_icon(reel, yaw=-28, pitch=26), SIGNALS / "Common/Icons/ItemsGenerated/Signals_Wire.png")
     spans = [((-5, 0, -5), (5, 5, 5)), ((-4, 0, -16), (4, 3, -5)), ((5, 0, -4), (16, 3, 4)),
              ((-4, 0, 5), (4, 3, 16)), ((-16, 0, -4), (-5, 3, 4))]
     uprights = [((-4, 3, -16), (4, 32, -13)), ((13, 3, -4), (16, 32, 4)),
@@ -6731,8 +6801,6 @@ def build_signal_wires():
             assert whole.to_json() == wire.to_json()
             write_report(f"Wire_{prefix}{band}", wire, px.SIGNALS)
             save_png(wire.texture, out / f"Wire_{prefix}{band}.png")
-            if not raised and band == "Warm":
-                save_png(render_icon(wire), SIGNALS / "Common/Icons/ItemsGenerated/Signals_Wire.png")
 
         for mask in range(16):
             for rise in range(1, 16) if raised else (0,):

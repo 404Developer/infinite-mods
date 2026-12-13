@@ -23,8 +23,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   strength 15 for one second. It pops back up with a second click. Pressing it again while
   it is down leaves the pulse unchanged. The lamp lights up immediately from any side and
   goes dark a fifth of a second after the last signal ends. For a steady light, use a lever.
-- **Signal Lever** and **Signal Wire** (Signals). Place a lever beside a machine or lay wire
-  from the lever to the machine. Use the lever to switch the line on and off. The first wire
+- **Signal Lever** and **Signal Wire** (Signals). Look for the red wire reel in your hotbar.
+  Each placement lays one flat piece of wire. Run the line from a lever to a machine and
+  use the lever to switch it on and off. A bright stripe shows the live path. The first wire
   has strength 15 and each extra piece loses one. Use the Probe to read the exact strength.
   Wire runs along floors, walls and ceilings and wraps around outside corners.
   - To climb a staircase, lay one wire on top of each step. The wire runs up the side

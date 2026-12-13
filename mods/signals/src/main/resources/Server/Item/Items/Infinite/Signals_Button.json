@@ -57,7 +57,7 @@
     "HitboxType": "Signals_Button",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#9F183B",
+    "ParticleColor": "#E91030",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"

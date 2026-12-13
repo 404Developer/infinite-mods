@@ -6,7 +6,7 @@ graphite trim, copper windings, ivory dials and signal teal lamps.
 Circuitry: pearl white steel in graphite frames, deep teal panels round the cells, emerald where
 there is power, amber where there is danger, violet for small screens.
 
-Signals uses plum insulation and copper contacts. Ruby conductors light up to a hot coral core.
+Signals pairs carbon housings with cool ceramic edges. Scarlet traces have a bright core when live.
 
 Every texel is one colour of one ramp: nothing is blended, blurred or graded. Faces carry their own
 light: a light line along their upper edges, a dark one along their lower edges and wherever parts
@@ -78,9 +78,12 @@ VIOLET = Ramp("Violet", ["#5931D5", "#8B5CF6", "#AE7BFF", "#CA9CFF"], 1)
 
 CIRCUITRY = (PEARL, FRAME, DEEP_TEAL, EMERALD, AMBER, VIOLET)
 
-PLUM = Ramp("Plum", ["#140F22", "#291C38", "#433158", "#624475", "#91678B"], 2)
-RUBY = Ramp("Ruby", ["#390D27", "#651239", "#9F183B", "#DA2244", "#FD4345", "#FF7A52", "#FFBD71", "#FFF2B5"], 3)
-SIGNALS = (GRAPHITE, COPPER, IVORY, PLUM, RUBY)
+# --- Signals -------------------------------------------------------------------------------------
+
+CARBON = Ramp("Carbon", ["#070D16", "#111925", "#192433", "#263446", "#3A4B60", "#566B81", "#8297AA"], 2)
+CERAMIC = Ramp("Ceramic", ["#5E7188", "#879EB5", "#B9CDDD", "#D9E7F3", "#F2F8FF", "#FFFFFF"], 3)
+SCARLET = Ramp("Scarlet", ["#390B19", "#78132D", "#B0112D", "#E91030", "#FF2444", "#FF5364", "#FF9DA7", "#FFF0F2"], 3)
+SIGNALS = (CARBON, CERAMIC, SCARLET)
 
 # --- the game's metals ---------------------------------------------------------------------------
 
@@ -102,7 +105,7 @@ METALS = {
     )
 }
 
-ALL = KINETIC + CIRCUITRY + tuple(METALS.values())
+ALL = KINETIC + CIRCUITRY + SIGNALS + tuple(METALS.values())
 
 
 def _code(c: np.ndarray) -> int:

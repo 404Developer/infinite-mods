@@ -7,6 +7,8 @@
     "Infinite.Signals"
   ],
   "Icon": "Icons/ItemsGenerated/Signals_Wire.png",
+  "Model": "Items/Infinite/Signals/Wire_Reel.blockymodel",
+  "Texture": "Items/Infinite/Signals/Wire_Reel.png",
   "IconProperties": {
     "Scale": 0.6,
     "Rotation": [
@@ -57,7 +59,7 @@
     "HitboxType": "Signals_Wire_0",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#9F183B",
+    "ParticleColor": "#E91030",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
