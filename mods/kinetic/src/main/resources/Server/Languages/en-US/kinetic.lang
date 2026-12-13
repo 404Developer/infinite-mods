@@ -104,6 +104,8 @@ windmill.blocked = Its sails would hit something as they turn: clear what's show
 windmill.clockwise = It turns clockwise now, seen from the front.
 windmill.counterclockwise = It turns counterclockwise now, seen from the front.
 
+customUI.sequencer.title = Sequenced Gearshift
+customUI.controller.title = Rotation Speed Controller
 customUI.drive.step = Step
 customUI.drive.action = Action
 customUI.drive.amount = Amount

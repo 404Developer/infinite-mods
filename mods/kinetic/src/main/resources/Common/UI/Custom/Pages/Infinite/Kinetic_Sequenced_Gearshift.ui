@@ -12,7 +12,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 172, Top: 12, Width: 312, Height: 32);
       Style: (FontSize: 17, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.items.Kinetic_Sequenced_Gearshift.name;
+      Text: %kinetic.customUI.sequencer.title;
     }
 
     Label {

@@ -182,10 +182,10 @@ def save_all(folder: Path):
     save(motor._lamp(), parts / "Light@2x.png")
     save(relief(box(10, 5), TEAL, 2, light=3, dark=0), parts / "Segment@2x.png")
     save(motor.cog(0), parts / "Still@2x.png")
-    for name, controls in ((SEQUENCE, sequencer), (CONTROLLER, controller)):
+    for name, controls, title_key in ((SEQUENCE, sequencer, "sequencer"), (CONTROLLER, controller, "controller")):
         w, h = SIZES[name]
         save(front(name), parts / f"{name}@2x.png")
-        title = label(f"%kinetic.items.{name}.name", w // 2 - 78, 6, 156, 16, 17, "#3a2205")
+        title = label(f"%kinetic.customUI.{title_key}.title", w // 2 - 78, 6, 156, 16, 17, "#3a2205")
         rows = "\n\n    ".join(controls())
         layout = f"""// tools/art/infinite_art/control_screen.py
 $C = "../../Common.ui";
