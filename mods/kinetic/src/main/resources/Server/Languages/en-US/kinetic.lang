@@ -51,6 +51,19 @@ items.Kinetic_Burner.name = Burner
 items.Kinetic_Burner.description = Heats the basin on top of it while it burns, for recipes that need heat. Use it with fuel in your hand to feed it one at a time. Fire essence makes it burn fiercely for a while, for recipes that need more.
 items.Kinetic_Drill.name = Drill
 items.Kinetic_Drill.description = Breaks the block in front of it, faster the faster it turns and the softer the block; what the block drops falls at its front. Hurts anyone who walks into its bit. Connect a shaft to its back.
+items.Kinetic_Crushing_Wheel.name = Crushing Wheel
+items.Kinetic_Crushing_Wheel.description = Set two with the same axis a block apart, turning toward each other between them, and what falls into the gap is crushed: ore into crushed ore, which smelts into more metal than the ore would, and all that a millstone grinds. What can't be crushed is lost. Anyone who falls in is crushed too. Connect a shaft to either end of each.
+items.Kinetic_Crushed.description = Ore crushed between crushing wheels. Smelt it for a bar.
+items.Kinetic_Crushed_Adamantite.name = Crushed Adamantite Ore
+items.Kinetic_Crushed_Cobalt.name = Crushed Cobalt Ore
+items.Kinetic_Crushed_Copper.name = Crushed Copper Ore
+items.Kinetic_Crushed_Gold.name = Crushed Gold Ore
+items.Kinetic_Crushed_Iron.name = Crushed Iron Ore
+items.Kinetic_Crushed_Mithril.name = Crushed Mithril Ore
+items.Kinetic_Crushed_Onyxium.name = Crushed Onyxium Ore
+items.Kinetic_Crushed_Prisma.name = Crushed Prisma Ore
+items.Kinetic_Crushed_Silver.name = Crushed Silver Ore
+items.Kinetic_Crushed_Thorium.name = Crushed Thorium Ore
 
 interactionHints.motor = Press [{key}] to set its speed
 interactionHints.crank = Hold [{key}] to turn
@@ -83,3 +96,4 @@ customUI.motorSpeed.clockwise = Clockwise, looking at its shaft
 customUI.motorSpeed.reverse = Reverse
 
 deathCause.drill = You were caught in a drill!
+deathCause.crushing = You were crushed between two wheels!

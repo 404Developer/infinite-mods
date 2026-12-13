@@ -89,6 +89,8 @@ final class PretendPlayer {
     private final List<String> messages = new CopyOnWriteArrayList<>();
     /** How their game's been told to speed them up: by so much more, each time. */
     private final List<Vector3d> pushes = new CopyOnWriteArrayList<>();
+    /** How their game's been told to move them: at just so much, each time. */
+    private final List<Vector3d> moves = new CopyOnWriteArrayList<>();
     /** Items they see in the world, and where each is, by the game's number for it. */
     private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
     private final Map<Integer, Position> places = new ConcurrentHashMap<>();
@@ -205,6 +207,15 @@ final class PretendPlayer {
         return pushes;
     }
 
+    /** How their game's been told to move them, each time: at just so much, in blocks a second. */
+    List<Vector3d> moves() {
+        return moves;
+    }
+
+    void forgetMoves() {
+        moves.clear();
+    }
+
     void forgetPushes() {
         pushes.clear();
     }
@@ -290,6 +301,8 @@ final class PretendPlayer {
             }
         } else if (packet instanceof ChangeVelocity push && push.changeType == ChangeVelocityType.Add) {
             pushes.add(new Vector3d(push.x, push.y, push.z));
+        } else if (packet instanceof ChangeVelocity move && move.changeType == ChangeVelocityType.Set) {
+            moves.add(new Vector3d(move.x, move.y, move.z));
         } else if (packet instanceof ServerMessage told && told.message != null) {
             Map<String, String> filledIn = new TreeMap<>();
             if (told.message.params != null) {

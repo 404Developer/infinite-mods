@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** Items lying about in the world. Call on the world's thread, from a world tick or {@link World#execute}. */
@@ -47,15 +48,22 @@ public final class DroppedItems {
 
     /** Lets a stack fly from a point, at a speed in blocks a second. */
     public static void fling(@Nonnull World world, @Nonnull Vector3d from, @Nonnull Vector3d speed, @Nonnull ItemStack items) {
+        spawn(world, from, speed, items);
+    }
+
+    /**
+     * Lets a stack fly from a point, at a speed in blocks a second, and returns the item it is, or
+     * null if there's none. New in 0.5.
+     */
+    @Nullable
+    public static Ref<EntityStore> spawn(@Nonnull World world, @Nonnull Vector3d from, @Nonnull Vector3d speed, @Nonnull ItemStack items) {
         if (ItemStack.isEmpty(items)) {
-            return;
+            return null;
         }
         Store<EntityStore> store = world.getEntityStore().getStore();
         Holder<EntityStore> drop = ItemComponent.generateItemDrop(
             store, items, from, Rotation3f.ZERO, (float) speed.x, (float) speed.y, (float) speed.z);
-        if (drop != null) {
-            store.addEntity(drop, AddReason.SPAWN);
-        }
+        return drop == null ? null : store.addEntity(drop, AddReason.SPAWN);
     }
 
     /**

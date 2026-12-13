@@ -601,7 +601,9 @@ ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, s
   block spaces, like a large chest, is found from any of them.
 - `DroppedItems` handles items lying in the world: `collect` puts those in a box into a port, and
   `drop` and `scatter` let some fall. `fling` (new in 0.4) throws them, as the end of a belt does,
-  and `within` (new in 0.4) finds those in a box, as a fan's stream of air does.
+  and `within` (new in 0.4) finds those in a box, as a fan's stream of air does. `spawn` (new in
+  0.5) puts a stack in the world at a point, moving as you say, as crushing wheels do with what
+  they've crushed.
 - `Containers` (new in 0.3) moves items from a slot of one container to a slot of another, or to a
   port, as many as fit, and never loses any.
 - A `ScatterOnBreak` system drops what a block holds when it's broken. Subclass it for each
@@ -706,6 +708,7 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Fan, through lava, or over it in a hole | `Furnace`: the game's own recipes; what has none burns away | The same |
 | Mixer | `Kinetic_Mixer` | 2.3 seconds at 64 RPM, 0.8 at 256, a little longer for each halving of its speed; a recipe's `TimeSeconds` makes that as many times longer as it's over 5 |
 | Mixer, besides | `Cookingbench` and `Alchemybench`: the game's own recipes that take two or more kinds of thing | As its own that don't say |
+| Crushing wheels | `Kinetic_Crushing`, or else `Kinetic_Millstone` | One thing alone, a twentieth of `TimeSeconds` at any speed; a stack, about `TimeSeconds` × 12.5 ÷ RPM for each doubling of its size, so 5 seconds for four of 12.5 seconds' work at 64 RPM |
 
 New in 0.4. A mixer's recipes can take several things at once, from the basin under it, and can
 need heat: give the bench requirement the category `Heated` or `Superheated`, and the basin has to
@@ -733,6 +736,26 @@ CraftingRecipe recipe = MachineRecipes.find("My_Machine", stack); // null if it 
 ```
 
 `MachineRecipes.of("My_Machine")` lists all its recipes.
+
+New in 0.5. An output can come only so often: give it a `Chance` from 0 to 1 in its metadata. The
+crushing wheels roll for each thing they crush, so this recipe makes one crushed iron ore and, three
+times in four, another:
+
+```json
+{
+  "Input": [{ "ItemId": "Ore_Iron", "Quantity": 1 }],
+  "PrimaryOutput": { "ItemId": "Kinetic_Crushed_Iron", "Quantity": 1 },
+  "Output": [
+    { "ItemId": "Kinetic_Crushed_Iron", "Quantity": 1 },
+    { "ItemId": "Kinetic_Crushed_Iron", "Quantity": 1, "Metadata": { "Chance": 0.75 } }
+  ],
+  "BenchRequirement": [{ "Type": "Processing", "Id": "Kinetic_Crushing" }],
+  "TimeSeconds": 12.5
+}
+```
+
+A machine of your own rolls a recipe's outputs with `MachineRecipes.made(recipe, random)`, and
+`MachineRecipes.chance(output)` says how often one comes.
 
 ## Screens
 
@@ -940,7 +963,8 @@ Blocks.setState(world, x, y, z, works ? "Working" : idle);
     and what it drops, a chest's contents too.
   - `Creatures` (new in 0.5): `touching` finds the players and creatures in a box, and `hurt` hurts
     one with a damage cause of your own (a JSON file in `Server/Entity/Damage`, which can give it a
-    death message), unless it's a player in creative mode.
+    death message), unless it's a player in creative mode. `put` moves one to a point, a player
+    too, whose own game would otherwise keep them where it had them.
   - The server registers systems by class, so subclass both helpers for each use, for example
     `new BlockTracker(type) {}`.
 

@@ -27,6 +27,8 @@ import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.DepotInteraction;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.machine.Crushers;
+import com.hytaleinfinite.kinetic.machine.CrushingWheel;
 import com.hytaleinfinite.kinetic.machine.Drill;
 import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.machine.Millstone;
@@ -60,7 +62,7 @@ import javax.annotation.Nonnull;
  * data on the Infinite API's rotation networks; blocks with behaviour of their own register here:
  * the dynamo, which turns rotation into the API's energy for any mod's machines; the hand crank and
  * the water wheel and the windmill, which set their own speed; the motor's speed screen; the millstone, the
- * press and the drill, the machines it drives; the depot, where a press finds its work; the mixer, with the basin
+ * press, the drill and the crushing wheels, the machines it drives; the depot, where a press finds its work; the mixer, with the basin
  * it mixes in and the burner that heats that; the chute, which carries items down into machines and
  * chests; and the belt, which carries them along.
  */
@@ -72,6 +74,7 @@ public final class KineticPlugin extends JavaPlugin {
     private ComponentType<ChunkStore, Millstone> millstoneType;
     private ComponentType<ChunkStore, Press> pressType;
     private ComponentType<ChunkStore, Drill> drillType;
+    private ComponentType<ChunkStore, CrushingWheel> crushingWheelType;
     private ComponentType<ChunkStore, Depot> depotType;
     private ComponentType<ChunkStore, Chute> chuteType;
     private ComponentType<ChunkStore, Belt> beltType;
@@ -95,6 +98,8 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(millstoneType);
         pressType = getChunkStoreRegistry().registerComponent(Press.class, Press.ID, Press.CODEC);
         drillType = getChunkStoreRegistry().registerComponent(Drill.class, Drill.ID, Drill.CODEC);
+        crushingWheelType = getChunkStoreRegistry().registerComponent(CrushingWheel.class, CrushingWheel.ID, CrushingWheel.CODEC);
+        ItemLookup.registerProvider(Crushers::port);
         depotType = getChunkStoreRegistry().registerComponent(Depot.class, Depot.ID, Depot.CODEC);
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
@@ -170,6 +175,12 @@ public final class KineticPlugin extends JavaPlugin {
         Drills drilling = new Drills(drillType, drills);
         WorldTicks.register(drilling::tick);
         Inspector.register(Drills::inspect);
+        BlockTracker crushingWheels = new BlockTracker(crushingWheelType) {};
+        getChunkStoreRegistry().registerSystem(crushingWheels);
+        getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(crushingWheelType, CrushingWheel::contents) {});
+        Crushers crushing = new Crushers(crushingWheelType, crushingWheels);
+        WorldTicks.register(crushing::tick);
+        Inspector.register(Crushers::inspect);
 
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
         BlockTracker depots = new BlockTracker(depotType) {};

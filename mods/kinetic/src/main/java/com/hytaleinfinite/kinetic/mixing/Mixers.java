@@ -1,17 +1,9 @@
 package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.component.ComponentType;
-import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.math.vector.Transform;
-import com.hypixel.hytale.protocol.Color;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSounds;
@@ -20,6 +12,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.Bits;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,10 +38,6 @@ public final class Mixers {
     /** How high over the bottom of its basin it throws them up from, in blocks. */
     static final double BITS_FROM = 0.75;
     private static final String BITS = "Kinetic_Mixing";
-    /** How near players have to be to see those, in blocks. */
-    private static final double BITS_RANGE = 40;
-    /** The colour of bits of what has none of its own. */
-    private static final Color PLAIN = new Color((byte) 0xd8, (byte) 0xc0, (byte) 0x90);
 
     private static ComponentType<ChunkStore, Mixer> type;
 
@@ -164,41 +153,13 @@ public final class Mixers {
             return;
         }
         Vector3d at = new Vector3d(x + 0.5, y + BITS_FROM, z + 0.5);
-        List<Ref<EntityStore>> near = near(world, at);
-        if (near.isEmpty()) {
+        if (Bits.near(world, at).isEmpty()) {
             return;
         }
         Collections.shuffle(held, ThreadLocalRandom.current());
         for (ItemStack stack : held.subList(0, Math.min(BITS_KINDS, held.size()))) {
-            ParticleUtil.spawnParticleEffect(BITS, at, 0, 0, 0, 1, tint(stack), near, world.getEntityStore().getStore());
+            Bits.spawn(world, BITS, at, stack);
         }
-    }
-
-    /** The colour of bits of a thing: its block's, if it's a block with one; otherwise a plain one. */
-    private static Color tint(ItemStack stack) {
-        Item item = stack.getItem();
-        if (item != null && item.hasBlockType()) {
-            BlockType block = BlockType.getAssetMap().getAsset(item.getBlockId());
-            Color color = block == null ? null : block.getParticleColor();
-            if (color != null) {
-                return color;
-            }
-        }
-        return PLAIN;
-    }
-
-    /** The players near enough a place to see bits thrown up there. */
-    private static List<Ref<EntityStore>> near(World world, Vector3d at) {
-        List<Ref<EntityStore>> near = new ArrayList<>();
-        for (PlayerRef player : world.getPlayerRefs()) {
-            Ref<EntityStore> ref = player.getReference();
-            Transform transform = player.getTransform();
-            Vector3d where = transform == null ? null : transform.getPosition();
-            if (ref != null && ref.isValid() && where != null && where.distanceSquared(at) < BITS_RANGE * BITS_RANGE) {
-                near.add(ref);
-            }
-        }
-        return near;
     }
 
     /** What the probe says of a mixer. */

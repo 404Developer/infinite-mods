@@ -3348,6 +3348,156 @@ def build_drill() -> None:
     _made[0] = made
 
 
+# --- 0.5: crushing wheels, and the crushed ore they make -----------------------------------------
+
+CRUSHING_SEEDS = 1800
+CRUSHED_SEEDS = 1900
+WHEEL_DRUM = 54  # across its stone drum
+WHEEL_REACH = 31  # how far its ridges reach from the axle: a pair's pass two texels apart, in the middle of the gap
+WHEEL_RIDGES = 16
+WHEEL_RIDGE = 4  # how wide each ridge is
+WHEEL_FACE = 13  # where its drum ends, from its middle along the axle
+WHEEL_HUB = 30  # across the cobalt plate on each end
+WHEEL_BOSS = 14  # across the brass boss on each plate, round the shaft
+# The bolts round each plate, two texels across: six, a quarter of the way in from its edge.
+WHEEL_BOLTS = tuple((int(round(10 * math.cos(math.radians(60 * k + 30)))) - 1, int(round(10 * math.sin(math.radians(60 * k + 30)))) - 1) for k in range(6))
+
+
+@spatial
+def crusher_face(face, w, h, where, seed, outline):
+    """An end of a crushing wheel's drum: rough-dressed stone in chips a tone apart, jointed into
+    eight blocks, lit at its outer edge, dark round the plate that stands on it."""
+    e, rim, a, _, b = outline.at(where)
+    t = 2 + px.tiles(a, b, seed, tw=3, th=2, p=0.45, up=0.5)
+    ang = np.degrees(np.arctan2(-b, a)) % 45
+    t = np.where((ang < 2.2) & (np.hypot(a, b) > WHEEL_HUB / 2 + 1), 0, t)
+    t = np.where((ang >= 2.2) & (ang < 4.4) & (np.hypot(a, b) > WHEEL_HUB / 2 + 1), np.maximum(t, 3), t)
+    t = np.where(e == 0, np.maximum(t, 3), t)
+    t = np.where(rim == 0, 0, t)
+    return px.image(STEEL, t)
+
+
+@spatial
+def tread_wall(face, w, h, where, seed, frame, y0, y1):
+    """A crushing wheel's tread between its ridges: rough stone, lit along its upper edge, dark at its foot."""
+    a, hh, b = frame.local(where)
+    row = _row(hh, y1)
+    n = int(round(y1 - y0))
+    t = 1 + px.tiles(wall_u(face, a, b), hh, seed, tw=2, th=3, p=0.5, up=0.45)
+    t = np.where(row == 0, 3, np.where(row == n - 1, 0, t))
+    return px.image(STEEL, t)
+
+
+@painter
+def ridge(face, w, h, seed, kind):
+    """A stone ridge on a crushing wheel's tread: lit at its tip, rough on its flanks, dark at its foot."""
+    xx, yy = px.grid(w, h)
+    t = 2 + px.tiles(xx, yy, seed, tw=2, th=2, p=0.45, up=0.45)
+    if kind == "tip":
+        t = np.where(yy == 0, 4, np.where(yy == h - 1, 1, np.maximum(t, 3)))
+    elif kind == "flank":
+        t = np.where(yy == 0, 2, np.where(yy == h - 1, 0, np.minimum(t, 2)))
+    else:
+        t = np.where((xx == 0) | (xx == w - 1), 3, t)
+    return px.image(STEEL, np.clip(t, 0, 4))
+
+
+def ridge_paint() -> dict:
+    """Two opposite ridges in one bar: a ridge's tip at both ends."""
+    tip, flank, end = ridge(kind="tip"), ridge(kind="flank"), ridge(kind="end")
+    return {"top": end, "bottom": end, "left": tip, "right": tip, "front": flank, "back": flank}
+
+
+def crushing_wheel_model() -> Model:
+    """A crushing wheel: a drum of rough-dressed stone, near two blocks across and a block deep,
+    gripping with sixteen stone ridges round its tread; on each end a cobalt plate bolted in
+    brass, with a brass boss round the shaft. It all turns with the shaft. Two side by side meet in
+    the middle of the block between them, their ridges passing a hair apart."""
+    drum = sh.disc(WHEEL_DRUM)
+    hub = sh.disc(WHEEL_HUB)
+    boss = around(WHEEL_BOSS, SHAFT)
+    f = WHEEL_FACE
+    drum_face = crusher_face(Outline(drum, ROTOR, hole=hole_of(WHEEL_DRUM, hub)))
+    hub_face = enamel_top(COBALT, Outline(hub, ROTOR, hole=hole_of(WHEEL_HUB, sh.disc(WHEEL_BOSS))), rivets=WHEEL_BOLTS)
+    boss_face = brass_face(Outline(boss, ROTOR, hole=hole_of(WHEEL_BOSS, SHAFT)), lip=1)
+    return Model(
+        [
+            rotor(
+                *shaft_parts(),
+                *sh.slab("Drum", drum, -f, f, {"top": drum_face, "bottom": drum_face, "*": tread_wall(ROTOR, -f, f)}),
+                *sh.bars("Ridge", WHEEL_RIDGES, WHEEL_REACH, WHEEL_RIDGE, 2 * f - 2, ridge_paint()),
+                *sh.slab("Hub_Top", hub, f, f + 2, {"top": hub_face, "*": enamel_wall(COBALT, ROTOR, f, f + 2, shaded_top=False)}, bottom=False),
+                *sh.slab("Hub_Bottom", hub, -f - 2, -f, {"bottom": hub_face, "*": enamel_wall(COBALT, ROTOR, -f - 2, -f, shaded_top=False)}, top=False),
+                *sh.slab("Boss_Top", boss, f + 2, 16, {"top": boss_face, "*": brass_wall(ROTOR, f + 2, 16, tone=2)}, bottom=False),
+                *sh.slab("Boss_Bottom", boss, -16, -f - 2, {"bottom": boss_face, "*": brass_wall(ROTOR, -16, -f - 2, tone=2)}, top=False),
+            )
+        ]
+    )
+
+
+# Lumps of crushed ore, each from one corner to the other, in texels: four on the floor a texel
+# apart, two sunk into them, and two strays. No two have faces in one plane where they meet, so
+# none flicker.
+CRUSHED_LUMPS = (
+    ((-8, 0, -6), (-2, 4, 0)),
+    ((-1, 0, -7), (5, 5, -2)),
+    ((1, 0, -1), (8, 3, 6)),
+    ((-7, 0, 1), (0, 4, 7)),
+    ((-5, 2, -4), (2, 7, 2)),
+    ((3, 2, 1), (7, 6, 5)),
+    ((9, 0, -5), (11, 2, -3)),
+    ((-10, 0, 4), (-8, 2, 6)),
+)
+
+
+@spatial
+def crushed_lump(face, w, h, where, seed, ramp):
+    """A lump of crushed ore: the metal glinting on its top, grey rock showing through here and
+    there; darker down its sides, lit along their top edge, darkest at its foot."""
+    a, hh, b = MODEL.local(where)
+    ai, hi, bi = (np.floor(v + 1e-6).astype(int) for v in (a, hh, b))
+    if face in ("top", "bottom"):
+        n = px.hash2(ai, bi, seed)
+        t = np.where(n < 0.25, 2, np.where(n < 0.8, 3, 4)) if face == "top" else np.zeros_like(ai)
+        rock = (px.hash2(ai + 11, bi - 5, seed + 3) < 0.2) & (face == "top")
+        stone = np.where(px.hash2(ai - 2, bi + 9, seed + 5) < 0.5, 2, 3)
+    else:
+        u = wall_u(face, ai, bi)
+        n = px.hash2(u, hi, seed)
+        row = _row(hh, hh.max() + 0.5)
+        foot = hi == int(np.floor(hh.min() + 1e-6))
+        t = np.where(n < 0.4, 1, 2)
+        t = np.where(row == 0, 3, np.where(foot, 0, t))
+        rock = (px.hash2(u + 7, hi + 3, seed + 3) < 0.2) & (row > 0) & ~foot
+        stone = np.where(px.hash2(u - 4, hi, seed + 5) < 0.5, 1, 2)
+    img = px.image(ramp, t)
+    grey = px.image(STEEL, stone)
+    img[rock] = grey[rock]
+    return img
+
+
+def crushed_model(ramp) -> Model:
+    """Crushed ore, as an item: a little pile of lumps."""
+    paint = crushed_lump(ramp)
+    return Model([box_at(f"Lump_{k}", lo, hi, paint) for k, (lo, hi) in enumerate(CRUSHED_LUMPS)])
+
+
+def build_crushing() -> None:
+    """The crushing wheel; and the crushed ores it makes, all of one model, painted each its own metal."""
+    made, _made[0] = _made[0], CRUSHING_SEEDS
+    block(KINETIC, "Kinetic", "Crushing_Wheel", "Kinetic_Crushing_Wheel", crushing_wheel_model(), None, px.KINETIC, icon_rotation=tilt("x", 55), poses=spin_poses({anim.ROTOR: ("y", 1)}))
+    folder = KINETIC / "Common/Items/Infinite"
+    for metal_name in ORES:
+        _made[0] = CRUSHED_SEEDS
+        ramp = px.METALS[metal_name]
+        model = crushed_model(ramp)
+        model.pack()
+        write_report(f"Crushed_{metal_name}", model, (ramp, STEEL))
+        model.save(folder / "Crushed.blockymodel", folder / f"Crushed_{metal_name}.png")
+        save_png(render_icon(model, margin=0.08), KINETIC / f"Common/Icons/ItemsGenerated/Kinetic_Crushed_{metal_name}.png")
+    _made[0] = made
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -3481,6 +3631,7 @@ def build_kinetic():
     build_mixer()
     build_windmill()
     build_drill()
+    build_crushing()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

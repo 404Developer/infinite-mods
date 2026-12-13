@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Crushing_Bits"
+    }
+  ],
+  "LifeSpan": 0.25,
+  "CullDistance": 40,
+  "BoundingRadius": 2
+}

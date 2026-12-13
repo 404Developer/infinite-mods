@@ -58,7 +58,7 @@ final class SelfTest {
     private static final int CY = OY + 32;
     // And above that: fans, and the water, fire and lava they blow through.
     private static final int FY = CY + 32;
-    // And above those, in the open air: drills.
+    // And above those, in the open air: drills; and below them, in their section, crushing wheels.
     private static final int DY = FY + 32;
 
     private final World world;
@@ -76,6 +76,7 @@ final class SelfTest {
     private final MixerTests mixers;
     private final WindmillTests windmills;
     private final DrillTests drills;
+    private final CrushingTests crushers;
     private int passes;
     private int tick = -1;
     private long solvesBefore;
@@ -102,10 +103,11 @@ final class SelfTest {
         // Between the mixers and the fans' floor, in their section.
         windmills = new WindmillTests(this, world, OX, FY - 7, OZ);
         drills = new DrillTests(this, world, OX, DY, OZ + 4);
+        crushers = new CrushingTests(this, world, OX, DY - 8, OZ + 14);
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
-        screens = new ScreenTests(this, assemblies, presses, belts, fans, drills, world, OX + 28, CY, OZ + 4);
+        screens = new ScreenTests(this, assemblies, presses, belts, fans, drills, crushers, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
@@ -212,6 +214,7 @@ final class SelfTest {
         // which nothing may be (ticks 48 to 58, and 75 to 110).
         last = Math.max(last, windmills.schedule(112));
         last = Math.max(last, drills.schedule(36));
+        last = Math.max(last, crushers.schedule(38));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 

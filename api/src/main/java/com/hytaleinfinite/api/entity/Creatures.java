@@ -3,6 +3,7 @@ package com.hytaleinfinite.api.entity;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.EntityModule;
@@ -11,6 +12,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
@@ -65,6 +67,22 @@ public final class Creatures {
         return at.x + (box == null ? 0 : box.max.x) > min.x && at.x + (box == null ? 0 : box.min.x) < max.x
             && at.y + (box == null ? 0 : box.max.y) > min.y && at.y + (box == null ? 0 : box.min.y) < max.y
             && at.z + (box == null ? 0 : box.max.z) > min.z && at.z + (box == null ? 0 : box.min.z) < max.z;
+    }
+
+    /**
+     * Moves a player or creature to a place at once, facing as they were: here at once, and by the
+     * game's own teleport, which a player's game follows too. New in 0.5.
+     */
+    public static void put(@Nonnull World world, @Nonnull Ref<EntityStore> ref, @Nonnull Vector3d at) {
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        TransformComponent transform = ref.isValid() ? store.getComponent(ref, TransformComponent.getComponentType()) : null;
+        if (transform == null) {
+            return;
+        }
+        Rotation3f facing = transform.getRotation();
+        transform.teleportPosition(at);
+        boolean player = store.getComponent(ref, Player.getComponentType()) != null;
+        store.putComponent(ref, Teleport.getComponentType(), player ? Teleport.createForPlayer(at, facing) : new Teleport(at, facing));
     }
 
     /** Whether someone is a player in creative mode, whom nothing in the world hurts. */

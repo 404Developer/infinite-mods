@@ -1,0 +1,5 @@
+{
+  "Parent": "Physical",
+  "Inherits": "Physical",
+  "DeathMessageKey": "kinetic.deathCause.crushing"
+}

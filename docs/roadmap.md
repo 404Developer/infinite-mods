@@ -5,7 +5,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 ## Next: 0.5
 
-- [ ] **Crushing wheels:** a pair of wheels that crush what's dropped between them: ore into crushed
+- [x] **Crushing wheels:** a pair of wheels that crush what's dropped between them: ore into crushed
   ore for more metal, and stone into gravel and sand.
 - [x] **Drill:** breaks the block in front of it, faster the faster it turns.
 
@@ -61,7 +61,7 @@ Mechanical power.
 
 **Processing**
 - [x] Millstone
-- [ ] Crushing wheels
+- [x] Crushing wheels
 - [x] Press
 - [x] Mixer and basin, burner
 - [x] Fan processing: washing, smoking, blasting

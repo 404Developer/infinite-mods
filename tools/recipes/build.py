@@ -165,6 +165,37 @@ def mixing() -> dict[str, dict]:
     }
 
 
+# --- Kinetic: crushing wheels -------------------------------------------------------------------
+
+CRUSHING = "Kinetic_Crushing"
+# How long each ore takes to crush, in seconds: the deeper its metal, the longer. A lone ore goes
+# through a gap much sooner than that, and a stack of them sooner than one at a time.
+CRUSHING_SECONDS = {
+    "Copper": 12.5, "Gold": 12.5, "Iron": 12.5, "Silver": 12.5,
+    "Cobalt": 17.5, "Thorium": 17.5,
+    "Adamantite": 20, "Mithril": 20, "Onyxium": 20, "Prisma": 20,
+}
+# An ore crushes to one crushed ore, and three times in four to another (MachineRecipes.CHANCE).
+SECOND_CHANCE = 0.75
+
+
+def crushing() -> dict[str, dict]:
+    out = {}
+    for metal, seconds in CRUSHING_SECONDS.items():
+        crushed = f"Kinetic_Crushed_{metal}"
+        made = [{"ItemId": crushed, "Quantity": 1}, {"ItemId": crushed, "Quantity": 1, "Metadata": {"Chance": SECOND_CHANCE}}]
+        out[f"Crushing/Kinetic_Crushing_Ore_{metal}"] = {
+            "Input": [{"ItemId": f"Ore_{metal}", "Quantity": 1}],
+            "PrimaryOutput": made[0],
+            "Output": made,
+            "BenchRequirement": [{"Type": "Processing", "Id": CRUSHING}],
+            "TimeSeconds": seconds,
+        }
+        # Crushed ore smelts to a bar, in the time that its ore does.
+        out[f"Smelting/Kinetic_Smelting_Crushed_{metal}"] = recipe("Furnace", crushed, 1, [(f"Ingredient_Bar_{metal}", 1)], ORES[metal])
+    return out
+
+
 def crafting() -> dict[str, dict]:
     """Other ways to make things at the Workbench, besides the ones in their own files."""
     out = {}
@@ -256,5 +287,5 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
-    write(KINETIC, milling() | pressing() | washing() | mixing() | crafting())
+    write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | crafting())
     write(CIRCUITRY, pulverizing() | smelting())

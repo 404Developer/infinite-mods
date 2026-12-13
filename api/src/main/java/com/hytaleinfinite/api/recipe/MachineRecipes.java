@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.random.RandomGenerator;
+import org.bson.BsonDocument;
+import org.bson.BsonValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -40,8 +43,14 @@ import javax.annotation.Nullable;
  * requirement's categories ({@link #heat}); and such a machine may make the game's own recipes of
  * a bench too ({@link #crafted}), as the game makes them, all but the fuel they burn
  * ({@link #ingredients}).
+ *
+ * <p>An output can come only some of the time: give it {@code "Metadata": { "Chance": 0.75 }}, and
+ * {@link #made} makes it three times in four. New in 0.5.
  */
 public final class MachineRecipes {
+    /** The key, in an output's metadata, of how often it comes: from 0 to 1. New in 0.5. */
+    public static final String CHANCE = "Chance";
+
     /** The category of a recipe made over a fire: see {@link Heat}. */
     public static final String HEATED = "Heated";
     /** The category of a recipe made over a fire made fiercer still. */
@@ -89,6 +98,39 @@ public final class MachineRecipes {
     @Nullable
     public static CraftingRecipe find(@Nonnull String machine, @Nullable ItemStack item) {
         return ItemStack.isEmpty(item) ? null : machine(machine).find(item);
+    }
+
+    /**
+     * What a recipe makes, once: its outputs, as many of each as it says, each with a
+     * {@value #CHANCE} only so often. New in 0.5.
+     */
+    @Nonnull
+    public static List<ItemStack> made(@Nonnull CraftingRecipe recipe, @Nonnull RandomGenerator random) {
+        MaterialQuantity[] outputs = recipe.getOutputs();
+        if (outputs == null || outputs.length == 0) {
+            return CraftingManager.getOutputItemStacks(recipe);
+        }
+        List<ItemStack> made = new ArrayList<>(outputs.length);
+        for (MaterialQuantity output : outputs) {
+            float chance = chance(output);
+            if (output.getItemId() == null || output.getQuantity() <= 0 || (chance < 1 && random.nextFloat() >= chance)) {
+                continue;
+            }
+            BsonDocument metadata = output.getMetadata();
+            if (metadata != null && metadata.containsKey(CHANCE)) {
+                metadata = metadata.clone();
+                metadata.remove(CHANCE);
+            }
+            made.add(new ItemStack(output.getItemId(), output.getQuantity(), metadata == null || metadata.isEmpty() ? null : metadata));
+        }
+        return made;
+    }
+
+    /** How often an output comes, from 0 to 1: its {@value #CHANCE}, or always. New in 0.5. */
+    public static float chance(@Nonnull MaterialQuantity output) {
+        BsonDocument metadata = output.getMetadata();
+        BsonValue chance = metadata == null ? null : metadata.get(CHANCE);
+        return chance != null && chance.isNumber() ? (float) Math.clamp(chance.asNumber().doubleValue(), 0, 1) : 1f;
     }
 
     private static Machine machine(String name) {

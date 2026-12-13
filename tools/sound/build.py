@@ -280,6 +280,34 @@ def millstone(k: int, rng: np.random.Generator) -> np.ndarray:
     return grain(bed, rng, -20 + SPEED_DB[k], low(crunch, 2200 * m, order=4), -8)
 
 
+def crushing(k: int, rng: np.random.Generator) -> np.ndarray:
+    """Crushing wheels at work: two heavy stone drums rolling hard against each other, a deep
+    grinding rumble; and between them ore cracking, a few bits at a time, and grit crunching. All
+    of it faster, and a little higher, the faster they turn."""
+    m = SPEEDS[k]
+    n = 3 * RATE
+    rumble = band(rng.standard_normal(n), 38, 120) * (0.8 + 0.2 * wobble(n, rng, 2 * m))
+    grind = band(pink(n, rng), 120 * m, 700 * m) * (0.7 + 0.3 * wobble(n, rng, 7 * m))
+    bed = low(at_rms(rumble, 0) + at_rms(grind, -1), 1800 * m, order=4)
+    cracks = np.zeros(n)
+    q = int(0.12 * RATE)
+    t = seconds(q)
+    at = rng.uniform(0, 0.1)
+    while at < n / RATE:
+        # A piece of ore gives way: a short, dull crack, with a little grit in it.
+        hz = rng.uniform(150, 340) * m
+        crack = sum(
+            level * np.exp(-t / decay) * np.sin(2 * np.pi * hz * times * rng.uniform(0.95, 1.05) * t + rng.uniform(0, 2 * np.pi))
+            for times, decay, level in ((1, 0.018, 1.0), (2.1, 0.01, 0.5), (3.7, 0.005, 0.2))
+        )
+        crack += 0.8 * low(rng.standard_normal(q), 900 * m) * np.exp(-t / 0.01)
+        add(cracks, at, crack * np.minimum(1, t / 0.003), rng.uniform(0.35, 1.0))
+        at += rng.exponential(1 / (5, 7, 10, 14)[k])
+    crunch = taps(n, rng, (18, 24, 32, 44)[k], ((260 * m, 0.012, 1.0), (540 * m, 0.007, 0.6), (1100 * m, 0.003, 0.25)), attack=0.003, jitter=0.7)
+    knocks = low(at_rms(cracks, 0) + at_rms(crunch, -4), 2000 * m, order=4)
+    return grain(bed, rng, -20 + SPEED_DB[k], knocks, -5)
+
+
 def fan(k: int, rng: np.random.Generator) -> np.ndarray:
     """A fan: a soft, dark rush of air that flutters as its blades go by (its propeller turns five
     times as fast as its shaft, and has four blades), over a low rumble. Pitched up with the
@@ -727,6 +755,7 @@ def main() -> None:
     make_by_speed("Dynamo", dynamo, "SFX_Attn_Quiet", -2, seed=13)
     make_by_speed("Millstone", millstone, "SFX_Attn_Quiet", -3, seed=18, pitch=0.2, wobble_db=0.5)
     make_by_speed("Fan", fan, "SFX_Attn_Quiet", -4, seed=20, pitch=0.2, wobble_db=0.5)
+    make_by_speed("Crushing", crushing, "SFX_Attn_Quiet", -1, seed=24, pitch=0.2, wobble_db=0.5)
     make("Water_Wheel", water_wheel, VARIANTS, "SFX_Attn_Moderate", -2, seed=4)
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
     make("Press", press, 4, "SFX_Attn_Quiet", -3, seed=19, pitch=0.4, max_instance=4)
