@@ -6508,8 +6508,119 @@ def signal_wire(tone: int) -> tuple[Model, list]:
     return model, arms
 
 
+@painter
+def lamp_glass(face, w, h, seed, live):
+    """A faceted ruby lens around a warm four-pointed filament."""
+    if face not in ("top", "bottom"):
+        return px.fill(w, h, px.RUBY, 4 if live else 0)
+    y, x = np.indices((h, w))
+    v, u = abs(2 * y - h + 1), abs(2 * x - w + 1)
+    edge = np.maximum(u, v)
+    r = np.maximum(2 * edge, (u + v) * 1.4)
+    tone = np.select([r > 39, r > 34, r > 30, r > 25, r > 20, r > 14], [0, 1, 2, 1, 2, 3], default=2)
+    tone[(u + v <= 12) | ((np.minimum(v, u) < 2) & (edge < 14))] = 4
+    tone[(u == 13) & (v == 13)] = 3
+    tone += ((x + y < w - 4) & (r < 36) & (r > 30)).astype(int)
+    img = px.image(px.RUBY, tone + 3 if live else np.maximum(0, tone - 1))
+    img[r > 40, :3] = px.PLUM(1)
+    px.rect(img, IVORY, 3 if live else 1, 5, 3, 8, 4)
+    px.rect(img, IVORY, 2 if live else 0, 4, 4, 5, 6)
+    return img
+
+
+@painter
+def lamp_case(face, w, h, seed):
+    img = px.fill(w, h, px.PLUM, 2)
+    if min(w, h) >= 28:
+        px.border(img, px.PLUM, 0, 0, w, h, 3, 3, 0, 1)
+        px.border(img, COPPER, 1, 1, w - 1, h - 1, 2, 3, 1, 1)
+        for i in (3, 10, 17, 24):
+            px.rect(img, px.PLUM, 1, i, 2, i + 2, h - 2)
+            px.rect(img, px.PLUM, 1, 2, i, w - 2, i + 2)
+    return img
+
+
+def signal_lamp(live: bool) -> Model:
+    _made[0] = 49600
+    parts = [Box("Case", (0, 16, 0), size=(29, 29, 29), paint=lamp_case())]
+    for i, side in enumerate(("+Z", "-Z", "+X", "-X", "+Y", "-Y")):
+        pieces = [
+            Box("Bezel", (0, 15, 0), size=(23, 1, 23), paint=plain(COPPER, 3)),
+            Box("Lens", (0, 15.5, 0), size=(21, 1, 21), paint=lamp_glass(live),
+                shading="fullbright" if live else "standard"),
+        ]
+        for j, (x, z) in enumerate(CORNERS):
+            pieces.append(Box(f"Clip{j}", (12 * x, 15.05, 12 * z), size=(3, 1.1, 3), paint=plain(COPPER, 2)))
+        parts.append(sh.standing(f"Window{i}", (0, 16, 0), side, pieces))
+    return Model(parts)
+
+
+def signal_button(down: bool) -> Model:
+    """A spring key with the same four copper contacts as the lever."""
+    _made[0] = 49400
+    lug, trim = plain(COPPER), plain(COPPER, 3)
+    lit = plain(px.RUBY, 6 if down else 1)
+    parts = [
+        Box("Foot", (0, 1, 0), size=(24, 2, 24), paint=plain(GRAPHITE, 1)),
+        Box("Trim", (0, 2.5, 0), size=(23, 1, 23), paint=lug),
+        Box("Enamel", (0, 3.5, 0), size=(22, 1, 22), paint=plain(px.PLUM)),
+    ]
+    for i, (x, z) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        parts.extend([
+            Box(f"Lug{i}", (x * 14, 1, z * 14), size=(4 if x else 6, 2, 6 if x else 4), paint=lug),
+            Box(f"Tap{i}", (x * 14, 2.5, z * 14), size=(4, 1, 4), paint=lit, shading="fullbright"),
+            Box(f"Meter{i}", (x * 10, 4.5, z * 10), size=(1 if x else 6, 1, 6 if x else 1),
+                paint=lit, shading="fullbright"),
+        ])
+    for i, (x, z) in enumerate(CORNERS):
+        parts.append(Box(f"Pin{i}", (x * 9, 4.5, z * 9), size=(2, 1, 2), paint=trim))
+    parts.extend(sh.slab("Socket", sh.disc(15), 4, 5, plain(GRAPHITE, 0)))
+    parts.extend(sh.slab("Post", sh.disc(10), 5, 8, trim))
+    key = sh.slab("Flange", sh.disc(18), 0, 1, lug)
+    key += sh.slab("Ruby", sh.disc(16), 1, 5, plain(px.RUBY, 4 if down else 3))
+    key += sh.slab("Crown", sh.disc(13), 5, 6, plain(px.RUBY, 5 if down else 4))
+    key += sh.slab("Dot", sh.disc(6), 6, 7, plain(px.RUBY, 7 if down else 6), shading="fullbright")
+    parts.append(Node("Plunger", (0, 8, 0), children=key))
+    return Model(parts)
+
+
+def build_pulse_parts():
+    seed = _made[0]
+    out = SIGNALS / "Common/Blocks/Infinite/Signals"
+    icons = SIGNALS / "Common/Icons/ItemsGenerated"
+    for on in (False, True):
+        state = "On" if on else "Off"
+        lamp = signal_lamp(on)
+        lamp.pack()
+        write_report(f"Lamp_{state}", lamp, px.SIGNALS)
+        lamp.save(out / f"Lamp_{state}.blockymodel", out / f"Lamp_{state}.png")
+        if on:
+            save_png(render_icon(lamp), icons / "Signals_Lamp.png")
+        button = signal_button(on)
+        button.pack()
+        poses = [{"Plunger": (0, -i / 4, 0)} for i in range(1, 13)]
+        write_report(f"Button_{state}", button, px.SIGNALS, poses)
+        if on:
+            assert up.to_json() == button.to_json()
+        else:
+            up = button
+            write_small_json(out / "Button.blockymodel", button.to_json())
+            save_png(render_icon(button), icons / "Signals_Button.png")
+        save_png(button.texture, out / f"Button_{state}.png")
+        travel = (0, -2, -3, -2.75) if on else (-2.75, -1.25, 0, -.25, 0)
+        keys = [anim._offset(t, (0, y, 0)) for t, y in enumerate(travel)]
+        write_json(out / f"Button_{state}.blockyanim", {
+            "formatVersion": 1, "duration": len(keys) - 1, "holdLastKeyframe": True,
+            "nodeAnimations": {"Plunger": anim._track(position=keys)},
+        })
+    write_json(SIGNALS / "Server/Item/Block/Hitboxes/Infinite/Signals_Button.json",
+               hitbox_json([((-12, 0, -12), (12, 5, 12)), ((-9, 5, -9), (9, 15, 9))]))
+    _made[0] = seed
+
+
 def build_signals():
     print("Signals")
+    build_pulse_parts()
     folder = "Blocks/Infinite/Signals"
     out = SIGNALS / "Common" / folder
     hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"

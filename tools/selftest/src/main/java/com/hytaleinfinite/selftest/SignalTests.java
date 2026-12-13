@@ -45,6 +45,7 @@ final class SignalTests {
 
     int schedule(int start) {
         test.step(0, this::clear);
+        test.step(100, this::checkRelease);
         test.step(start - 6, this::checkReload);
         test.step(start, this::build);
         test.step(start + 5, this::enable);
@@ -65,8 +66,10 @@ final class SignalTests {
             int tick = i;
             test.step(start + 95 + tick, () -> replay(tick));
         }
+        // The pulse test measures world-wide solves. Run it after the last replay switch.
+        new PulseTests(test, world, x, y, z).schedule(start + 145);
         test.step(start + 220, this::finished);
-        return start + 221;
+        return start + 297;
     }
 
     private void clear() {
@@ -75,6 +78,9 @@ final class SignalTests {
                 // Leave the direct input and its drive alone until the saved Wait has been checked.
                 if (j == 10 && i >= 9 && i <= 11 || j == 11 && i == 10) {
                     continue;
+                }
+                if (j == 14 && i <= 2) {
+                    continue; // Keep a pulse from the previous run until its release check.
                 }
                 Blocks.place(world, x + i, y, z + j, "air", Direction.UP);
             }
@@ -85,6 +91,23 @@ final class SignalTests {
             }
         }
         Blocks.place(world, x + 19, y + 1, z + 12, "air", Direction.UP);
+    }
+
+    void leavePulse() {
+        flip(0, 14);
+        test.expect("On".equals(Blocks.state(world, x, y, z + 14)), "save the world with a button pressed");
+    }
+
+    private void checkRelease() {
+        var block = Blocks.withoutState(Blocks.type(world, x, y, z + 14));
+        if (block != null && "Signals_Button".equals(block.getId())) {
+            test.expect("Off".equals(Blocks.state(world, x, y, z + 14)) && signals.strength(x + 1, y, z + 14) == 0
+                && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 2, y, z + 14)),
+                "a saved button releases its wire and lamp after the world loads");
+        }
+        for (int i = 0; i <= 2; i++) {
+            floor(i, 14, "air");
+        }
     }
 
     private void floor(int i, int row, String id) {

@@ -1,0 +1,112 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Button.name",
+    "Description": "signals.items.Signals_Button.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Button.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 2
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Button.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Button_Off.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "Pipe",
+    "HitboxType": "Signals_Button",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#9F183B",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalTimer": {},
+        "InfiniteSignalPart": {
+          "Button": true
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.press",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Button_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim",
+          "Looping": false,
+          "InteractionHint": "signals.interactionHints.pressed"
+        },
+        "Off": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Button_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim",
+          "Looping": false,
+          "InteractionHint": "signals.interactionHints.press"
+        }
+      }
+    }
+  }
+}

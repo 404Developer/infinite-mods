@@ -22,22 +22,31 @@ final class SignalSystem extends RefSystem<ChunkStore> {
         return BlockModule.BlockStateInfo.getComponentType();
     }
 
-    private static void changed(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> buffer) {
+    private static void changed(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> buffer, boolean loaded) {
         Vector3i p = BlockEntities.position(ref, buffer);
         if (p != null) {
-            SignalNetwork.of(buffer.getExternalData().getWorld()).changed(BlockPos.pack(p.x, p.y, p.z));
+            SignalNetwork network = SignalNetwork.of(buffer.getExternalData().getWorld());
+            long pos = BlockPos.pack(p.x, p.y, p.z);
+            network.changed(pos);
+            if (loaded) {
+                // Rejoin before the very first step, including a release due on that step.
+                SignalTimer timer = buffer.getComponent(ref, SignalTimer.type);
+                if (timer != null) {
+                    network.track(pos, timer);
+                }
+            }
         }
     }
 
     @Override
     public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason, @Nonnull Store<ChunkStore> store,
                               @Nonnull CommandBuffer<ChunkStore> buffer) {
-        changed(ref, buffer);
+        changed(ref, buffer, reason == AddReason.LOAD);
     }
 
     @Override
     public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<ChunkStore> store,
                                @Nonnull CommandBuffer<ChunkStore> buffer) {
-        changed(ref, buffer);
+        changed(ref, buffer, false);
     }
 }

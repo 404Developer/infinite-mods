@@ -1,6 +1,12 @@
 items.Signals_Lever.name = Signal Lever
 items.Signals_Lever.description = Use to switch a signal of strength 15 on or off. Place beside a wire or directly beside a machine that accepts signals.
 items.Signals_Wire.name = Signal Wire
-items.Signals_Wire.description = Carries a lever signal along floors, walls and ceilings. Each extra piece loses one strength. A Probe shows the exact level.
+items.Signals_Wire.description = Carries signals along floors, walls and ceilings. Each extra piece loses one strength. A Probe shows the exact level.
+items.Signals_Button.name = Signal Button
+items.Signals_Button.description = Press to send a strength 15 signal for one second. Wait for the button to pop back up before pressing again.
+items.Signals_Lamp.name = Signal Lamp
+items.Signals_Lamp.description = Lights up from any adjacent signal. Stays bright for a fifth of a second after the last signal ends.
 interactionHints.turnOn = Press [{key}] to turn on
 interactionHints.turnOff = Press [{key}] to turn off
+interactionHints.press = Press [{key}] to send a pulse
+interactionHints.pressed = Sending a pulse

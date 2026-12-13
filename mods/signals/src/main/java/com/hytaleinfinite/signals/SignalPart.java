@@ -14,13 +14,21 @@ import javax.annotation.Nullable;
 public final class SignalPart implements Component<ChunkStore> {
     public static final String ID = "InfiniteSignalPart";
     public static final BuilderCodec<SignalPart> CODEC = BuilderCodec.builder(SignalPart.class, SignalPart::new)
-        .documentation("A surface wire or a switch that feeds the wires beside it.")
+        .documentation("A surface wire or a control that feeds the wires beside it.")
         .append(new KeyedCodec<>("Lever", Codec.BOOLEAN), (s, v) -> s.lever = v, s -> s.lever)
-        .documentation("A switch supplies a signal. A wire carries it.")
+        .documentation("A lever holds its signal until switched again.")
+        .add()
+        .append(new KeyedCodec<>("Button", Codec.BOOLEAN), (s, v) -> s.button = v, s -> s.button)
+        .documentation("A button sends one timed pulse per press.")
         .add().build();
 
     static ComponentType<ChunkStore, SignalPart> type;
     boolean lever;
+    boolean button;
+
+    boolean source() {
+        return lever || button;
+    }
 
     @Nullable
     static SignalPart of(@Nullable BlockType block) {
@@ -31,6 +39,7 @@ public final class SignalPart implements Component<ChunkStore> {
     public SignalPart clone() {
         SignalPart copy = new SignalPart();
         copy.lever = lever;
+        copy.button = button;
         return copy;
     }
 }

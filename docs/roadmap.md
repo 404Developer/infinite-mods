@@ -21,6 +21,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Foundry** and **Centrifuge** refine metal concentrates, cast bars and make alloys.
 - [x] **Mechanical Saw** fells trees and cuts trunks into stripped timber and planks.
 - [x] **Harvester** picks ripe crops and replants along a stationary row.
+- [x] **Signal Button** sends one timed pulse. **Signal Lamp** lights up from any side.
 
 ## Infinite API
 
@@ -157,7 +158,8 @@ step. This takes priority over reproducing quirks that depend on location or upd
   at each wire and publish all machine inputs together before running the machines.
 - [x] Test competing sources, simultaneous handoffs, loops and a saved lever held at a Wait.
   Compare every tick of a line built in reverse order and a second line turned through 90 degrees.
-- [ ] Schedule pulses and delays in whole steps. Test clock behaviour across changes in server speed.
+- [x] Time button pulses and lamp delays in whole steps. Test the clock across changes in server speed.
+- [x] Save button and lamp timers. Test a held button across a server restart.
 - [ ] Evaluate logic components from the same state, then apply their outputs together.
 - [ ] Specify what happens when inputs conflict, two movers compete or a clock feeds itself.
   Give feedback a defined delay and flag unstable loops without hanging the world.
@@ -168,12 +170,13 @@ step. This takes priority over reproducing quirks that depend on location or upd
 **Basic circuits**
 
 - [x] Levers and branching wire with strength from 0 to 15. The first wire receives 15.
-- [ ] Buttons, slopes and connections through solid blocks
-- [ ] Strong and weak power, directional updates, pulse timing and consistent update order
+- [x] Buttons with a one-second pulse and lamps with a four-step turn-off delay
+- [ ] Slopes and connections through solid blocks
+- [ ] Strong and weak power, directional updates and consistent update order for every component
 - [ ] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
   and subtract modes, including container fullness
 - [ ] Pressure plates, tripwires, daylight sensors, observers, targets and other sensors
-- [ ] Lamps, bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
+- [ ] Bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
 - [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
 - [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
 

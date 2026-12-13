@@ -21,7 +21,7 @@ public final class LeverInteraction extends BlockInteraction {
     public static final String ID = "Signals_Switch";
     public static final BuilderCodec<LeverInteraction> CODEC = BuilderCodec
         .builder(LeverInteraction.class, LeverInteraction::new, SimpleBlockInteraction.CODEC)
-        .documentation("Changes a signal lever between off and on.")
+        .documentation("Toggles a lever or presses a signal button.")
         .build();
 
     @Override
@@ -32,18 +32,25 @@ public final class LeverInteraction extends BlockInteraction {
 
     public static boolean use(World world, int x, int y, int z) {
         SignalPart part = SignalPart.of(Blocks.type(world, x, y, z));
-        if (part == null || !part.lever) {
+        if (part == null || !part.source()) {
             return false;
+        }
+        if (part.button) {
+            return SignalTimer.press(world, x, y, z);
         }
         boolean on = !SignalNetwork.ON.equals(Blocks.state(world, x, y, z));
         if (!Blocks.setState(world, x, y, z, on ? SignalNetwork.ON : "Off")) {
             return false;
         }
         SignalNetwork.of(world).changed(BlockPos.pack(x, y, z));
-        int sound = SoundEvent.getAssetMap().getIndexOrDefault(on ? "SFX_Signals_On" : "SFX_Signals_Off", -1);
+        sound(world, x, y, z, on ? "On" : "Off");
+        return true;
+    }
+
+    static void sound(World world, int x, int y, int z, String event) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Signals_" + event, -1);
         if (sound >= 0) {
             SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + .5, y + .5, z + .5, world.getEntityStore().getStore());
         }
-        return true;
     }
 }

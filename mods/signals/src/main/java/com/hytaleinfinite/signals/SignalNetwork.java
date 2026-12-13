@@ -5,12 +5,16 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalInputs.Receiver;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectAVLTreeMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,7 +25,7 @@ import java.util.WeakHashMap;
 /**
  * One clock per world. Every step samples all switch positions together, settles every wire,
  * then publishes all input levels before delivering any edges. No hash or placement order
- * participates in the result. Nothing is walked while the circuit is unchanged.
+ * participates in the result. Between changes only active timers need to run.
  */
 public final class SignalNetwork {
     static final String ON = "On";
@@ -31,10 +35,12 @@ public final class SignalNetwork {
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Part> parts = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Receiver> machines = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectAVLTreeMap<SignalTimer> timers = new Long2ObjectAVLTreeMap<>();
+    private final LongArrayList dueLamps = new LongArrayList();
     private Long2IntOpenHashMap inputs = new Long2IntOpenHashMap();
-    private int clock;
-    private int previousRate;
+    private final Clock clock = new Clock();
     private long solves;
+    private long steps;
 
     private SignalNetwork() {}
 
@@ -53,6 +59,18 @@ public final class SignalNetwork {
         return solves;
     }
 
+    public long stepCount() {
+        return steps;
+    }
+
+    void track(long pos, SignalTimer timer) {
+        if (timer.remaining > 0) {
+            timers.put(pos, timer);
+        } else {
+            timers.remove(pos);
+        }
+    }
+
     int input(long pos) {
         return inputs.get(pos);
     }
@@ -61,17 +79,77 @@ public final class SignalNetwork {
         edits.add(pos);
     }
 
-    void tick(World world) {
-        int rate = Math.max(1, world.getTps());
-        if (previousRate != 0 && rate != previousRate) {
-            clock = (int) ((long) clock * rate / previousRate);
+    /** Carry exact fractions of a step through server speed changes, including non-divisible rates. */
+    public static final class Clock {
+        private int rate;
+        private BigInteger unit = BigInteger.ONE;
+        private BigInteger fraction = BigInteger.ZERO;
+        private BigInteger increment;
+
+        public int advance(int ticksPerSecond) {
+            int next = Math.max(1, ticksPerSecond);
+            if (rate != next) {
+                rate = next;
+                BigInteger denominator = BigInteger.valueOf(rate);
+                BigInteger scale = denominator.divide(unit.gcd(denominator));
+                fraction = fraction.multiply(scale);
+                unit = unit.multiply(scale);
+                increment = unit.divide(denominator).multiply(BigInteger.valueOf(STEPS_PER_SECOND));
+            }
+            fraction = fraction.add(increment);
+            int elapsed = 0;
+            while (fraction.compareTo(unit) >= 0) {
+                fraction = fraction.subtract(unit);
+                elapsed++;
+            }
+            return elapsed;
         }
-        previousRate = rate;
-        clock += STEPS_PER_SECOND;
-        while (clock >= rate) {
-            clock -= rate;
+    }
+
+    void tick(World world) {
+        for (int n = clock.advance(world.getTps()); n > 0; n--) {
+            steps++;
+            if (!timers.isEmpty()) {
+                advanceTimers(world);
+            }
             if (!edits.isEmpty()) {
                 sample(world);
+            }
+            // A source returning on this very step takes priority over a pending shutoff.
+            for (int i = 0; i < dueLamps.size(); i++) {
+                long pos = dueLamps.getLong(i);
+                if (input(pos) == 0) {
+                    Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), Blocks.DEFAULT_STATE);
+                }
+            }
+            dueLamps.clear();
+        }
+    }
+
+    /** Expire all sources before sampling. A replacement at the same position has its own clock. */
+    private void advanceTimers(World world) {
+        var it = timers.long2ObjectEntrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            long pos = entry.getLongKey();
+            SignalTimer timer = entry.getValue();
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            if (SignalTimer.at(world, x, y, z) != timer) {
+                it.remove();
+                continue;
+            }
+            BlockEntities.markChanged(world, x, y, z);
+            if (--timer.remaining > 0) {
+                continue;
+            }
+            it.remove();
+            SignalPart part = SignalPart.of(Blocks.type(world, x, y, z));
+            if (part != null && part.button) {
+                Blocks.setState(world, x, y, z, "Off");
+                LeverInteraction.sound(world, x, y, z, "Release");
+                changed(pos);
+            } else {
+                dueLamps.add(pos);
             }
         }
     }
@@ -80,7 +158,7 @@ public final class SignalNetwork {
     private static final class Part {
         private static final Direction[] LOCAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         final long pos;
-        final boolean lever;
+        final boolean source;
         final Direction normal;
         final Direction[] sides = new Direction[4];
         final Part[] links = new Part[4];
@@ -88,9 +166,9 @@ public final class SignalNetwork {
         int mask;
         int level;
 
-        Part(long pos, boolean lever, boolean on, RotationTuple rotation) {
+        Part(long pos, boolean source, boolean on, RotationTuple rotation) {
             this.pos = pos;
-            this.lever = lever;
+            this.source = source;
             this.on = on;
             normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
             for (int i = 0; i < sides.length; i++) {
@@ -122,10 +200,20 @@ public final class SignalNetwork {
             SignalPart part = SignalPart.of(type);
             Part old = parts.get(pos);
             if (part != null) {
-                Part next = new Part(pos, part.lever, part.lever && ON.equals(Blocks.state(world, x, y, z)),
-                    Blocks.rotation(world, x, y, z));
-                if (old == null || old.lever != next.lever || old.on != next.on || !Arrays.equals(old.sides, next.sides)
-                        || (!part.lever && !old.wireState().equals(Blocks.state(world, x, y, z)))) {
+                boolean on = part.source() && ON.equals(Blocks.state(world, x, y, z));
+                if (on && part.button) {
+                    // A copied block can have the pressed picture without a live timer.
+                    SignalTimer button = SignalTimer.at(world, x, y, z);
+                    if (button == null || button.remaining <= 0) {
+                        Blocks.setState(world, x, y, z, "Off");
+                        on = false;
+                    } else {
+                        track(pos, button);
+                    }
+                }
+                Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z));
+                if (old == null || old.source != next.source || old.on != next.on || !Arrays.equals(old.sides, next.sides)
+                        || (!part.source() && !old.wireState().equals(Blocks.state(world, x, y, z)))) {
                     parts.put(pos, next);
                     dirty = true;
                 }
@@ -138,7 +226,7 @@ public final class SignalNetwork {
                 if (machines.remove(pos) != null) {
                     dirty = true;
                 }
-            } else if (machines.put(pos, receiver) != receiver || inputs.containsKey(pos)) {
+            } else if (machines.put(pos, receiver) != receiver || inputs.containsKey(pos) || Blocks.template(type, SignalTimer.type) != null) {
                 fresh.add(pos);
                 dirty = true;
             }
@@ -162,12 +250,12 @@ public final class SignalNetwork {
         // Taking the maximum gives the same answer at a branch or loop from either end.
         while (!queue.isEmpty()) {
             Part from = queue.removeFirst();
-            int offered = from.lever ? from.level : from.level - 1;
+            int offered = from.source ? from.level : from.level - 1;
             if (offered <= 0) {
                 continue;
             }
             for (Part wire : from.links) {
-                if (wire != null && !wire.lever && offered > wire.level) {
+                if (wire != null && !wire.source && offered > wire.level) {
                     wire.level = offered;
                     queue.addLast(wire);
                 }
@@ -177,7 +265,7 @@ public final class SignalNetwork {
         Long2IntOpenHashMap next = new Long2IntOpenHashMap();
         for (Part part : parts.values()) {
             long pos = part.pos;
-            if (!part.lever) {
+            if (!part.source) {
                 Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.wireState());
             }
             if (part.level > 0) {
@@ -231,7 +319,11 @@ public final class SignalNetwork {
     static void inspect(World world, int x, int y, int z, List<String> lines) {
         Part part = of(world).parts.get(BlockPos.pack(x, y, z));
         if (part != null) {
-            lines.add((part.lever ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
+            lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
+        }
+        SignalTimer timer = of(world).timers.get(BlockPos.pack(x, y, z));
+        if (timer != null) {
+            lines.add((part == null ? "Lamp turns off in " : "Button releases in ") + timer.remaining + " steps");
         }
     }
 }

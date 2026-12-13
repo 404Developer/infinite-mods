@@ -14,10 +14,16 @@ pack.
 | **Infinite API** | `Infinite:API` | The shared standard: rotation networks, energy, items, machine recipes, the Probe, the Infinite creative tab. Every other mod needs it. |
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
 | **Circuitry** | `Infinite:Circuitry` | Electric industry: generators, batteries, cables, processing machines and large multiblock builds. |
-| **Signals** | `Infinite:Signals` | Switches and surface wires that control other machines. |
+| **Signals** | `Infinite:Signals` | Switches, buttons, surface wires and lamps for controlling machines and seeing when a line is live. |
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Signal Button** and **Signal Lamp** (Signals). Put the button next to a lamp or join them
+  with a line of wire on the same surface. Press Use once. The button clicks down and sends
+  strength 15 for one second. It pops back up with a second click. Pressing it again while
+  it is down leaves the pulse unchanged. The lamp lights up immediately from any side and
+  goes dark a fifth of a second after the last signal ends. It accepts signals without passing
+  them on. For a steady light, use a lever.
 - **Signal Lever** and **Signal Wire** (Signals). Place a lever beside a machine or lay wire
   from the lever to the machine. Use the lever to switch the line on and off. The first wire
   has strength 15 and each extra piece loses one. Use the Probe to read the exact strength.

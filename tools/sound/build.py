@@ -303,6 +303,26 @@ def field_sounds() -> None:
     make_by_speed("Harvester", harvesting, "SFX_Attn_Quiet", -4, seed=30, pitch=.2, wobble_db=.5)
 
 
+def button_sounds() -> None:
+    """A short spring click followed by the key hitting the lower or upper stop."""
+    t = seconds(int(.14 * RATE))
+    for name, pitch, gap in (("Press", 325, .036), ("Release", 470, .054)):
+        files = []
+        for i in range(2):
+            rng = np.random.default_rng(6200 + pitch + i)
+            hz = pitch * rng.uniform(.985, 1.015)
+            strike = low(rng.standard_normal(len(t)), 2100) * np.exp(-t / .009)
+            strike += sum(v * np.sin(2 * np.pi * hz * n * t) * np.exp(-t / decay)
+                          for n, v, decay in ((1, .86, .019), (1.52, .5, .012), (3.18, .23, .008)))
+            tick = band(rng.standard_normal(len(t)), 750, 2050) * np.exp(-t / .006)
+            sound = .57 * once(.31, [(.005, tick, .8), (gap, strike, 1), (gap + .015, strike, .16)])
+            file = f"Sounds/Infinite/Signals/{name}_{i + 1}.ogg"
+            write_ogg(SIGNALS / "Common" / file, sound)
+            files.append(file)
+        write_event(f"SFX_Signals_{name}", files, "SFX_Attn_Quiet", -2, pitch=.15, max_instance=4,
+                    folder=SIGNALS / "Server/Audio/SoundEvents/Infinite/Signals")
+
+
 def crushing(k: int, rng: np.random.Generator) -> np.ndarray:
     """Crushing wheels at work: two heavy stone drums rolling hard against each other, a deep
     grinding rumble; and between them ore cracking, a few bits at a time, and grit crunching. All
@@ -983,6 +1003,7 @@ def main() -> None:
     workshop_sounds()
     refinery_sounds()
     signal_sounds()
+    button_sounds()
 
 
 if __name__ == "__main__":

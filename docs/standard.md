@@ -466,8 +466,9 @@ For continuous control, call `SignalInputs.register("Example_Loader")` instead a
 work while preserving the current job. The wiring supplies no energy or rotation.
 
 Signals samples the final switch settings of a step together, 20 times per simulation second.
-It carries fractional steps between server ticks. In the loaded circuit, a lever supplies 15 to
-each first wire. Each further wire subtracts one, down to zero. At a branch or loop the strongest
+It carries the exact fraction of a step between server ticks even when the tick rate changes.
+In the loaded circuit, a lever or button supplies 15 to each first wire.
+Each further wire subtracts one, down to zero. At a branch or loop the strongest
 path wins. A machine reads the maximum across its six neighbours. Its Probe reading shows this
 value. A change on a second input that leaves the maximum unchanged produces no new edge.
 
@@ -475,6 +476,14 @@ All inputs are available on the world thread before callbacks run, in packed blo
 A receiver gets its initial level on loading as well as later changes. A pulse receiver should
 save whether it was already high, as the Sequenced Gearshift does. A high input on both sides
 of a reload then counts once. Changes made by callbacks take effect on a subsequent step.
+
+A button supplies 15 for 20 consecutive steps starting at the first sample after Use. Further
+clicks while pressed do nothing. All releases take effect before sampling any inputs for the
+next step. A lamp is a receiver. Any positive input lights it immediately. It goes out four
+steps after the input first reaches zero, unless a positive input returns by that step. The
+lamp emits light during this delay even though the Probe reads zero. Neither its light nor
+its input drives other wires. Each block stores its remaining time in `InfiniteSignalTimer`
+and rejoins the clock when loaded.
 
 ## Energy
 
