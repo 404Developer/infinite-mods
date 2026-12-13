@@ -49,7 +49,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel",
+    "CustomModel": "Blocks/Infinite/Signals/Lever_Rest.blockymodel",
     "CustomModelTexture": [
       {
         "Texture": "Blocks/Infinite/Signals/Lever.png",
@@ -84,11 +84,10 @@
         ]
       }
     },
-    "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim",
-    "Looping": false,
     "State": {
       "Definitions": {
         "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel",
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Signals/Lever_On.png",
@@ -96,7 +95,20 @@
             }
           ],
           "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim",
+          "Looping": false,
           "InteractionHint": "signals.interactionHints.turnOff"
+        },
+        "Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Lever.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim",
+          "Looping": false,
+          "InteractionHint": "signals.interactionHints.turnOn"
         }
       }
     }

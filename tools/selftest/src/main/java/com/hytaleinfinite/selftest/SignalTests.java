@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -145,6 +146,12 @@ final class SignalTests {
     }
 
     private void enable() {
+        BlockType held = BlockType.getAssetMap().getAsset(LEVER);
+        test.expect(held != null && held.getCustomModelAnimation() == null
+            && "Blocks/Infinite/Signals/Lever_Rest.blockymodel".equals(held.getCustomModel()),
+            "the held lever uses a fixed pose with no switch animation");
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z + 9)),
+            "a freshly placed lever starts at rest");
         level(1, 0, 0);
         test.expect(Blocks.state(world, x + 1, y, z).equals("Dark10"), "unpowered straight wire joins both ends");
         test.expect(!LeverInteraction.use(world, x + 1, y, z), "a wire cannot be switched by hand");
@@ -168,7 +175,16 @@ final class SignalTests {
         test.expect(LeverInteraction.use(world, x + 18, y + 1, z + 3), "turn on the upper switch");
     }
 
+    private void checkToggle(String state) {
+        BlockType lever = Blocks.type(world, x, y, z + 9);
+        test.expect(lever != null && state.equals(Blocks.state(world, x, y, z + 9))
+            && "Blocks/Infinite/Signals/Lever.blockymodel".equals(lever.getCustomModel())
+            && ("Blocks/Infinite/Signals/Lever_" + state + ".blockyanim").equals(lever.getCustomModelAnimation())
+            && !lever.isLooping(), "the placed lever plays one swing to " + state);
+    }
+
     private void live() {
+        checkToggle("On");
         for (int i = 1; i <= 16; i++) {
             level(i, 0, 16 - i);
             level(i, 2, 16 - i);
@@ -196,6 +212,7 @@ final class SignalTests {
     }
 
     private void handoff() {
+        checkToggle("Off");
         level(4, 0, 12);
         level(6, 0, 0);
         level(3, 5, 0);
@@ -212,6 +229,7 @@ final class SignalTests {
     }
 
     private void release() {
+        checkToggle("On");
         level(15, 0, 1);
         level(12, 2, 4);
         test.expect(sequencer().playing() == 0 && SignalInputs.level(world, x + 10, y, z + 10) == 6,

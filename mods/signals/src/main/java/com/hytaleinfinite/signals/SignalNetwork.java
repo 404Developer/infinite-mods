@@ -99,10 +99,7 @@ public final class SignalNetwork {
             }
         }
 
-        String state() {
-            if (lever) {
-                return on ? ON : Blocks.DEFAULT_STATE;
-            }
+        String wireState() {
             if (mask == 0 && level == 0) {
                 return Blocks.DEFAULT_STATE;
             }
@@ -128,7 +125,7 @@ public final class SignalNetwork {
                 Part next = new Part(pos, part.lever, part.lever && ON.equals(Blocks.state(world, x, y, z)),
                     Blocks.rotation(world, x, y, z));
                 if (old == null || old.lever != next.lever || old.on != next.on || !Arrays.equals(old.sides, next.sides)
-                        || !old.state().equals(Blocks.state(world, x, y, z))) {
+                        || (!part.lever && !old.wireState().equals(Blocks.state(world, x, y, z)))) {
                     parts.put(pos, next);
                     dirty = true;
                 }
@@ -181,7 +178,7 @@ public final class SignalNetwork {
         for (Part part : parts.values()) {
             long pos = part.pos;
             if (!part.lever) {
-                Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.state());
+                Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.wireState());
             }
             if (part.level > 0) {
                 for (Direction face : Direction.ALL) {

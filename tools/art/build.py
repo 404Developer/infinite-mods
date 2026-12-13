@@ -6304,10 +6304,13 @@ def signal_lever(on: bool, angle: float = 0) -> Model:
     return Model(nodes)
 
 
+LEVER_STOP = 36
+
+
 def toggle_animation(on: bool) -> dict:
     """Snap over the centre and settle against the stop."""
     keys = []
-    for t, angle in [(0, -36), (2, -24), (5, 39), (7, 36)]:
+    for t, angle in [(0, -LEVER_STOP), (2, -24), (5, 39), (7, LEVER_STOP)]:
         q = quat("x", angle if on else -angle)
         keys.append({"time": t, "delta": dict(zip("xyzw", q)), "interpolationType": "linear"})
     return {"formatVersion": 1, "duration": 7, "holdLastKeyframe": True, "nodeAnimations": {"Toggle": anim._track(orientation=keys)}}
@@ -6350,12 +6353,19 @@ def build_signals():
     poses = [{"Toggle": quat("x", a)} for a in range(-39, 40, 3)]
     write_report("Signals_Lever", lever, px.SIGNALS, poses)
     lever.save(out / "Lever.blockymodel", out / "Lever.png")
+    # The hand and placement preview use the default block. Bake in the off pose so
+    # equipping it never starts a switch animation.
+    rest = signal_lever(False, -LEVER_STOP)
+    rest.pack()
+    assert np.array_equal(rest.texture, lever.texture)
+    write_report("Lever_Rest", rest, px.SIGNALS)
+    write_small_json(out / "Lever_Rest.blockymodel", rest.to_json())
     lit = signal_lever(True)
     lit.pack()
     assert lever.to_json() == lit.to_json()
     write_report("Lever_On", lit, px.SIGNALS, poses)
     save_png(lit.texture, out / "Lever_On.png")
-    icon = signal_lever(True, -36)
+    icon = signal_lever(True, -LEVER_STOP)
     icon.pack()
     save_png(render_icon(icon), icons / "Signals_Lever.png")
     write_json(hitboxes / "Signals_Lever.json", hitbox_json([((-11, 0, -12), (11, 6, 12)), ((-9, 6, -11), (9, 25, 11))]))
@@ -6366,15 +6376,19 @@ def build_signals():
         return [{"Texture": f"{folder}/{name}.png", "Weight": 1}]
 
     def switch(b):
-        b["CustomModel"] = f"{folder}/Lever.blockymodel"
+        b["CustomModel"] = f"{folder}/Lever_Rest.blockymodel"
         b["CustomModelTexture"] = texture("Lever")
-        b["CustomModelAnimation"] = f"{folder}/Lever_Off.blockyanim"
-        b["Looping"] = False
-        b["State"] = {"Definitions": {"On": {
-            "CustomModelTexture": texture("Lever_On"),
-            "CustomModelAnimation": f"{folder}/Lever_On.blockyanim",
-            "InteractionHint": "signals.interactionHints.turnOff",
-        }}}
+        b.pop("CustomModelAnimation", None)
+        b.pop("Looping", None)
+        b["State"] = {"Definitions": {
+            state: {
+                "CustomModel": f"{folder}/Lever.blockymodel",
+                "CustomModelTexture": texture("Lever_On" if state == "On" else "Lever"),
+                "CustomModelAnimation": f"{folder}/Lever_{state}.blockyanim",
+                "Looping": False,
+                "InteractionHint": "signals.interactionHints.turnOff" if state == "On" else "signals.interactionHints.turnOn",
+            } for state in ("On", "Off")
+        }}
 
     edit_item(SIGNALS, "Signals_Lever", switch)
     bands = {"Dark": 1, "Low": 3, "Warm": 4, "Bright": 6}
