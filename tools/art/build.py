@@ -6439,12 +6439,35 @@ def solid(face, w, h, seed, ramp, tone):
     return px.fill(w, h, ramp, tone)
 
 
-# The cable is four texels across on every surface, right up to the switch housing.
+# A four-texel red conductor with a one-texel graphite edge on either side.
 CABLE_SIDES = (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0))
 
 
+@painter
+def cable_trace(face, w, h, seed, tone, mask=None):
+    """Continue the two edges and lit centre across a straight, bend or junction."""
+    img = px.fill(w, h, px.CARBON, 2)
+    red = px.CABLE_RED(tone - 1)
+    core = px.SCARLET(6) if tone == 5 else px.CABLE_RED(tone)
+    if mask is None:
+        # The six-texel side runs across the cable, including the short lip of a step.
+        across = img if w == 6 else img.swapaxes(0, 1)
+        across[:, 1:5, :3] = red
+        across[:, 2:4, :3] = core
+    else:
+        img[1:5, 1:5, :3] = red
+        img[2:4, 2:4, :3] = core
+        for i in range(4):
+            if mask & (1 << i):
+                # Rotate the view so that the connected edge is at the top.
+                edge = np.rot90(img, i)
+                edge[0, 1:5, :3] = red
+                edge[:2, 2:4, :3] = core
+    return img
+
+
 def cable_skin(tone: int) -> dict:
-    return {"top": solid(px.CABLE_RED, tone), "*": solid(px.CABLE_RED, tone - 1)}
+    return {"top": cable_trace(tone), "*": solid(px.CARBON, 2)}
 
 
 def cable_ends(width: int, depth: int, skin: dict) -> list:
@@ -6453,18 +6476,9 @@ def cable_ends(width: int, depth: int, skin: dict) -> list:
     for name, x, z in CABLE_SIDES:
         length = 16 - (width if x else depth) // 2
         r = 16 - length / 2
-        size = (length, 2, 4) if x else (4, 2, length)
+        size = (length, 2, 6) if x else (6, 2, length)
         arms.append([Box(f"Lead_{name}", (x * r, 1, z * r), size=size, paint=skin, shading="fullbright")])
     return arms
-
-
-def signal_wire(tone: int) -> tuple[Model, list]:
-    skin = cable_skin(tone)
-    middle = Box("Centre", (0, 1, 0), size=(4, 2, 4), paint=skin, shading="fullbright")
-    arms = cable_ends(4, 4, skin)
-    model = Model([middle] + [box for arm in arms for box in arm])
-    model.pack()
-    return model, arms
 
 
 @spatial
@@ -6534,25 +6548,59 @@ def switch_motion(lever: bool, on: bool) -> tuple[dict, list]:
     return {"formatVersion": 1, "duration": keys[-1]["time"], "holdLastKeyframe": True, "nodeAnimations": tracks}, poses
 
 
+@painter
+def shell(face, w, h, seed, ramp, tone):
+    """Satin housing with a one-texel bevel and an unbroken highlight."""
+    img = px.fill(w, h, ramp, tone)
+    if min(w, h) >= 2:
+        px.border(img, ramp, 0, 0, w - 1, h - 1, tone + 1, tone + 1, tone - 1, tone - 1)
+    return img
+
+
 @spatial
 def reel_winding(face, w, h, where, seed):
-    """Three turns of the same red cable, with a shaded hollow core."""
+    """Five turns around the core. Line the grooves up across all the stepped facets."""
     x, y, z = where.transpose(2, 0, 1)
-    row = np.floor(y - 5).astype(int) % 4
-    tone = np.choose(row, [1, 3, 4, 3]) + ((x > 1) & (x < 5))
-    img = px.image(px.CABLE_RED, tone)
-    img[np.hypot(x, z) < 6, :3] = px.CARBON(2)
+    r = np.hypot(x, z)
+    row = np.floor(y - 4).astype(int) % 3
+    tone = np.choose(row, [1, 3, 4]) + ((x > 1) & (x < 5)) + ((z < -1) & (z > -5))
+    img = px.image(px.SCARLET, tone)
+    img[r < 5, :3] = px.CARBON(2)
+    return img
+
+
+@spatial
+def reel_cap(face, w, h, where, seed):
+    x, y, z = where.transpose(2, 0, 1)
+    r = np.hypot(x, z)
+    if face not in ("top", "bottom"):
+        img = px.image(px.CERAMIC, np.where((y > 22) | (y < 2), 4, 2))
+        img[r < 5, :3] = px.CARBON(3)
+        return img
+    img = px.image(px.CERAMIC, np.where(r > 11, 4, 3))
+    img[r < 6, :3] = px.CARBON(2)
+    img[(r >= 6) & (r < 7), :3] = px.CERAMIC(1)
+    for u, v in ((x, z), (z, -x), (-x, -z), (-z, x)):
+        img[(abs(u) < 2) & (v > 8), :3] = px.SCARLET(3)
     return img
 
 
 def wire_reel() -> Model:
-    """A compact, open reel with slim porcelain lips and a single dark retaining clip."""
-    rim = sh.ring(24, 10)
-    cap = {"*": solid(px.CERAMIC, 2), "top": solid(px.CERAMIC, 4)}
-    parts = sh.slab("Lower", rim, 4, 5, cap)
-    parts += sh.slab("Coil", sh.ring(22, 10), 5, 17, reel_winding())
-    parts += sh.slab("Upper", rim, 17, 18, cap)
-    parts.append(Box("Clip", (0, 11, 11.5), size=(4, 12, 1), paint=solid(px.CARBON, 2)))
+    """Static held item. A hollow reel with an exposed cable end and a keyed plug."""
+    rim = sh.ring(24, 8)
+    cap = reel_cap()
+    gasket = solid(px.CARBON, 1)
+    parts = sh.slab("Lower", rim, 1, 3, cap)
+    parts += sh.slab("GasketLow", rim, 3, 4, gasket)
+    parts += sh.slab("Coil", sh.ring(20, 8), 4, 19, reel_winding())
+    parts += sh.slab("GasketHigh", rim, 19, 20, gasket)
+    parts += sh.slab("Upper", rim, 20, 23, cap)
+    parts += [
+        Box("Tail", (9, 14.5, 8), size=(3, 3, 10), paint=shell(px.SCARLET, 4)),
+        Box("Sleeve", (9, 14.5, 13.5), size=(5, 5, 3), paint=shell(px.CARBON, 2)),
+        Box("Plug", (9, 14.5, 16), size=(5, 3, 2), paint=shell(px.CERAMIC, 3)),
+        Box("Contact", (9, 14.5, 17.5), size=(3, 1, 1), paint=solid(px.SCARLET, 4)),
+    ]
     return Model(parts)
 
 
@@ -6663,26 +6711,34 @@ def build_signals():
     _made[0] = seed
 
 
-def step_wire(tone: int) -> tuple[Model, list, list]:
-    """The lower cable climbs the riser and meets the lead on the next tread."""
-    flat, arms = signal_wire(tone)
+def signal_wires(tone: int, raised: bool) -> dict[tuple[int, int], Model]:
+    """Pack all sixteen centre patterns into one texture and keep just one in each model."""
     skin = cable_skin(tone)
+    centres = [
+        Box("Centre", (0, 1, 0), size=(6, 2, 6), shading="fullbright",
+            paint={**skin, "top": cable_trace(tone, mask)})
+        for mask in range(16)
+    ]
+    arms = cable_ends(6, 6, skin)
     climbs = []
-    for name, x, z in CABLE_SIDES:
-        # The wide face continues the same colour from the floor, over the lip of the step.
-        broad = ("left", "right") if x else ("front", "back")
-        paint = {**skin, **dict.fromkeys(broad, skin["top"])}
-        size = (2, 32, 4) if x else (4, 32, 2)
-        climbs.append([Box(f"Rise_{name}", (x * 15, 18, z * 15), size=size, paint=paint, shading="fullbright")])
-    model = Model(flat.nodes + [p for side in climbs for p in side])
-    model.pack()
-    return model, arms, climbs
+    if raised:
+        for name, x, z in CABLE_SIDES:
+            # The whole profile turns up at y=2 and meets the next tread at y=34.
+            broad = ("left", "right") if x else ("front", "back")
+            paint = {**skin, **dict.fromkeys(broad, skin["top"])}
+            size = (2, 32, 6) if x else (6, 32, 2)
+            climbs.append([Box(f"Rise_{name}", (x * 15, 18, z * 15), size=size, paint=paint, shading="fullbright")])
+    sheet = Model(centres + [p for side in arms + climbs for p in side])
+    sheet.pack()
+    return {(mask, rise): wire_variant(sheet, arms, climbs, mask, rise, centres)
+            for mask in range(16) for rise in (range(1, 16) if raised else (0,)) if not rise & ~mask}
 
 
-def wire_variant(whole, arms, climbs, mask, rise):
-    """Keep the UVs of the fully connected junction for all flat and raised combinations."""
+def wire_variant(whole, arms, climbs, mask, rise, centres=()):
+    """Keep the shared UVs when selecting the junction and connected sides."""
     remove = {id(box) for group, enabled in ((arms, mask), (climbs, rise))
               for i, branch in enumerate(group) if not enabled & (1 << i) for box in branch}
+    remove.update(id(box) for i, box in enumerate(centres) if i != mask)
     model = Model([n for n in whole.nodes if id(n) not in remove])
     model.placed = [p for p in whole.placed if id(p.box) not in remove]
     model.texture = whole.texture
@@ -6715,29 +6771,22 @@ def build_signal_wires():
 
     for raised in (False, True):
         prefix = "Step_" if raised else ""
-        if raised:
-            whole, arms, climbs = step_wire(bands["Dark"])
-        else:
-            whole, arms = signal_wire(bands["Dark"])
-            climbs = []
+        models = signal_wires(bands["Dark"], raised)
         for band, tone in bands.items():
-            wire = (step_wire(tone) if raised else signal_wire(tone))[0]
-            assert whole.to_json() == wire.to_json()
+            variants = models if band == "Dark" else signal_wires(tone, raised)
+            assert all(model.to_json() == variants[key].to_json() for key, model in models.items())
+            wire = variants[15, 15 if raised else 0]
             write_report(f"Wire_{prefix}{band}", wire, px.SIGNALS)
             save_png(wire.texture, out / f"Wire_{prefix}{band}.png")
 
-        for mask in range(16):
-            for rise in range(1, 16) if raised else (0,):
-                if rise & ~mask:
-                    continue
-                name = f"{mask}Up{rise}" if rise else str(mask)
-                model = wire_variant(whole, arms, climbs, mask, rise)
-                write_small_json(out / f"Wire_{name}.blockymodel", model.to_json())
-                boxes = [bounds(box) for box in model.nodes]
-                write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json(boxes))
-                for index, band in enumerate(bands):
-                    if mask or band != "Dark":
-                        states[raised, index, mask, rise] = (band + name, look(name, prefix + band))
+        for (mask, rise), model in models.items():
+            name = f"{mask}Up{rise}" if rise else str(mask)
+            write_small_json(out / f"Wire_{name}.blockymodel", model.to_json())
+            boxes = [bounds(box) for box in model.nodes]
+            write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json(boxes))
+            for index, band in enumerate(bands):
+                if mask or band != "Dark":
+                    states[raised, index, mask, rise] = (band + name, look(name, prefix + band))
 
     def line(b):
         b.update(look("0", "Dark"))
