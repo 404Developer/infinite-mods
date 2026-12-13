@@ -38,8 +38,9 @@ public final class LeverInteraction extends BlockInteraction {
         if (part.button) {
             return SignalTimer.press(world, x, y, z);
         }
-        boolean on = !SignalNetwork.ON.equals(Blocks.state(world, x, y, z));
-        if (!Blocks.setState(world, x, y, z, on ? SignalNetwork.ON : "Off")) {
+        String state = Blocks.state(world, x, y, z);
+        boolean on = !SwitchAppearance.powered(state);
+        if (!Blocks.setState(world, x, y, z, SwitchAppearance.move(state, on))) {
             return false;
         }
         SignalNetwork.of(world).changed(BlockPos.pack(x, y, z));

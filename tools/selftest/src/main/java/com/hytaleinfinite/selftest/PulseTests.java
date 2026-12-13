@@ -153,7 +153,7 @@ final class PulseTests {
             case 20, 22, 26 -> use(14, 14);
             case 21 -> {
                 var button = Blocks.type(world, x, y, z + 14);
-                test.expect("Off".equals(Blocks.state(world, x, y, z + 14))
+                test.expect("Off_2".equals(Blocks.state(world, x, y, z + 14))
                     && button.getCustomModelAnimation() != null && !button.isLooping(), "one release movement");
             }
             case 23 -> saved(2, 2);

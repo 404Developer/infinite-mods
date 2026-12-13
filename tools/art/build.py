@@ -6435,205 +6435,220 @@ def build_circuitry():
 
 
 @painter
-def shell(face, w, h, seed, ramp, tone):
-    """Satin housing with a one-texel bevel and an unbroken highlight."""
-    img = px.fill(w, h, ramp, tone)
-    if min(w, h) >= 2:
-        px.border(img, ramp, 0, 0, w - 1, h - 1, tone + 1, tone + 1, tone - 1, tone - 1)
-    return img
-
-
-@painter
 def solid(face, w, h, seed, ramp, tone):
     return px.fill(w, h, ramp, tone)
 
 
-@painter
-def cable_edge(face, w, h, seed, tone):
-    img = px.fill(w, h, px.CABLE_RED, tone - 1)
-    if h == 3:
-        img[-1, :, :3] = px.CABLE_RED(tone - 2)
-    return img
+# The cable is four texels across on every surface, right up to the switch housing.
+CABLE_SIDES = (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0))
 
 
 def cable_skin(tone: int) -> dict:
-    """The reel's red insulation. The broad face brightens with the signal."""
-    top = {1: 2, 2: 3, 4: 4, 6: 5}[tone]
-    return {"top": solid(px.CABLE_RED, top), "*": cable_edge(top)}
+    return {"top": solid(px.CABLE_RED, tone), "*": solid(px.CABLE_RED, tone - 1)}
 
 
-def switch_base(live: bool, width: int) -> list:
-    """Recessed face, ceramic edge and flush leads shared by both switch sizes."""
-    foot = sh.rounded(width, 24)
-    parts = sh.slab("Foot", foot, 0, 2, solid(px.CARBON, 1))
-    parts += sh.slab("Shell", foot, 2, 4, solid(px.CERAMIC, 3))
-    parts += sh.slab("Face", sh.rounded(width - 2, 22), 4, 5, solid(px.CARBON, 2))
-    for i, (x, z) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
-        length = 16 - (width // 2 if x else 12)
+def cable_ends(width: int, depth: int, skin: dict) -> list:
+    """Straight runs from the centre piece to the edge of the block."""
+    arms = []
+    for name, x, z in CABLE_SIDES:
+        length = 16 - (width if x else depth) // 2
         r = 16 - length / 2
-        parts.append(Box(f"Port{i}", (x * r, 1.5, z * r), size=(length if x else 6, 3, length if z else 6),
-                         paint=cable_skin(6 if live else 1), shading="fullbright"))
-    return parts
-
-
-def signal_lever(on: bool, angle: float = 0) -> Model:
-    """A wide breaker paddle between two recessed bearings. The white index follows the hand."""
-    parts = switch_base(on, 22)
-    led = solid(px.SCARLET, 6 if on else 1)
-    parts.append(Box("Slot", (0, 5.5, 0), size=(9, 1, 16), paint=solid(px.CARBON, 0)))
-    for s, side in ((-1, "L"), (1, "R")):
-        parts.extend([
-            Box(f"Bearing_{side}", (s * 6.5, 8, 0), size=(4, 6, 10), paint=shell(px.CARBON, 3)),
-            Box(f"Pad_{side}", (s * 6.5, 11.5, 0), size=(4, 1, 8), paint=solid(px.CERAMIC, 3)),
-            Box(f"Pin_{side}", (s * 9, 8, 0), size=(1, 4, 4), paint=shell(px.CARBON, 1)),
-            Box(f"Meter_{side}", (0, 5.5, s * 9.5), size=(12, 1, 1), paint=led, shading="fullbright"),
-        ])
-    parts.append(Box("Axle", (0, 8, 0), size=(9, 4, 4), paint=solid(px.CARBON, 1)))
-    swing = [
-        Box("Stem", (0, 5, 0), size=(7, 8, 3), paint=shell(px.CARBON, 3)),
-        Box("Grip", (0, 11, 0), size=(14, 6, 6), paint=shell(px.SCARLET, 4 if on else 3)),
-        Box("Index", (0, 14.5, 0), size=(10, 1, 2), paint=solid(px.CERAMIC, 5), shading="fullbright"),
-    ]
-    for s, side in ((-1, "Back"), (1, "Front")):
-        swing.append(Box(side, (0, 11.5, s * 3.5), size=(10, 1, 1), paint=solid(px.CERAMIC, 5),
-                         shading="fullbright"))
-    parts.append(Node("Toggle", (0, 8, 0), rot=quat("x", angle), children=swing))
-    return Model(parts)
-
-
-LEVER_STOP = 36
-
-
-def toggle_animation(on: bool) -> dict:
-    """Snap over the centre and settle against the stop."""
-    keys = []
-    for t, angle in [(0, -LEVER_STOP), (2, -24), (5, 39), (7, LEVER_STOP)]:
-        q = quat("x", angle if on else -angle)
-        keys.append({"time": t, "delta": dict(zip("xyzw", q)), "interpolationType": "linear"})
-    return {"formatVersion": 1, "duration": 7, "holdLastKeyframe": True, "nodeAnimations": {"Toggle": anim._track(orientation=keys)}}
+        size = (length, 2, 4) if x else (4, 2, length)
+        arms.append([Box(f"Lead_{name}", (x * r, 1, z * r), size=size, paint=skin, shading="fullbright")])
+    return arms
 
 
 def signal_wire(tone: int) -> tuple[Model, list]:
-    """A single red cable of constant width. Bits run clockwise from north."""
     skin = cable_skin(tone)
-    middle = Box("Centre", (0, 1.5, 0), size=(6, 3, 6), paint=skin, shading="fullbright")
-    arms = []
-    for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
-        size = (13, 3, 6) if x else (6, 3, 13)
-        arms.append([Box(f"Lead_{name}", (x * 9.5, 1.5, z * 9.5), size=size, paint=skin, shading="fullbright")])
+    middle = Box("Centre", (0, 1, 0), size=(4, 2, 4), paint=skin, shading="fullbright")
+    arms = cable_ends(4, 4, skin)
     model = Model([middle] + [box for arm in arms for box in arm])
     model.pack()
     return model, arms
 
 
 @spatial
-def reel_winding(face, w, h, where, seed):
-    """Five turns around the core. Line the grooves up across all the stepped facets."""
-    x, y, z = where.transpose(2, 0, 1)
-    r = np.hypot(x, z)
-    row = np.floor(y - 4).astype(int) % 3
-    tone = np.choose(row, [1, 3, 4]) + ((x > 1) & (x < 5)) + ((z < -1) & (z > -5))
-    img = px.image(px.SCARLET, tone)
-    img[r < 5, :3] = px.CARBON(2)
+def switch_plate(face, w, h, where, seed, lever):
+    """A single cut graphite plate. The toggle travels along a recessed centre line."""
+    x, _, z = where.transpose(2, 0, 1)
+    if face != "top":
+        return px.fill(w, h, px.CARBON, 1)
+    img = px.fill(w, h, px.CARBON, 3)
+    if lever:
+        img[(abs(x) < 2) & (abs(z) < 5), :3] = px.CARBON(0)
+        img[(abs(x) < 1) & (abs(z) < 6), :3] = px.CARBON(0)
     return img
 
 
+LEVER_STOP = 36
+KEY_TRAVEL = 1.5
+
+
+def signal_lever(on: bool) -> Model:
+    """A slender satin metal toggle with a porcelain tip and a single light band."""
+    parts = sh.slab("Plate", sh.rounded(10, 14, (1,)), 0, 2, switch_plate(True))
+    stem = {"*": solid(px.CERAMIC, 1), "front": solid(px.CERAMIC, 3), "back": solid(px.CERAMIC, 3)}
+    grip = {"*": solid(px.CERAMIC, 3), "top": solid(px.CERAMIC, 5)}
+    band = solid(px.SCARLET, 4 if on else 2)
+    handle = [
+        Box("Pin", (0, 2.5, 0), size=(2, 5, 2), paint=stem),
+        Box("Grip", (0, 6.5, 0), size=(4, 3, 3), paint=grip),
+        Box("Band", (0, 8.5, 0), size=(4, 1, 3), paint=band, shading="fullbright"),
+        Box("Tip", (0, 9.5, 0), size=(4, 1, 3), paint=grip),
+    ]
+    # Bake the end position into the child. The parent can make a single throw to zero
+    # or stay perfectly still when only a neighbouring cable changes.
+    pose = Node("Handle", rot=quat("x", LEVER_STOP if on else -LEVER_STOP), children=handle)
+    parts.append(Node("Toggle", (0, 1.5, 0), children=[pose]))
+    return Model(parts)
+
+
+def signal_button(down: bool) -> Model:
+    """A low, chamfered porcelain key. The short centre dash is the only indicator."""
+    parts = sh.slab("Plate", sh.rounded(12, 10, (1,)), 0, 2, switch_plate(False))
+    cap = {"*": solid(px.CERAMIC, 2), "top": solid(px.CERAMIC, 4)}
+    outline = sh.rounded(10, 7, (1,))
+    outline[3:7, 3] = False
+    key = sh.slab("Key", outline, 0, 2, cap)
+    key.append(Box("Dash", (0, 1, 0), size=(4, 2, 1), paint=solid(px.SCARLET, 4 if down else 2),
+                   shading="fullbright"))
+    parts.append(Node("Plunger", (0, 2 - (KEY_TRAVEL if down else 0), 0), children=key))
+    return Model(parts)
+
+
+def switch_motion(lever: bool, on: bool) -> tuple[dict, list]:
+    """One throw or one short press. Both settle at the pose already in the model."""
+    if lever:
+        sign = 1 if on else -1
+        keys = []
+        for t, angle in [(0, -2 * LEVER_STOP), (2, -60), (5, 3), (7, 0)]:
+            q = quat("x", angle * sign)
+            keys.append({"time": t, "delta": dict(zip("xyzw", q)), "interpolationType": "linear"})
+        tracks = {"Toggle": anim._track(orientation=keys)}
+        poses = [{"Toggle": quat("x", a * sign)} for a in range(-2 * LEVER_STOP, 4)]
+    else:
+        travel = (KEY_TRAVEL, .35, -.12, 0) if on else (-KEY_TRAVEL, -1, -.25, 0)
+        keys = [anim._offset(t, (0, y, 0)) for t, y in enumerate(travel)]
+        tracks = {"Plunger": anim._track(position=keys)}
+        poses = [{"Plunger": (0, y, 0)} for y in np.linspace(min(travel), max(travel), 18)]
+    return {"formatVersion": 1, "duration": keys[-1]["time"], "holdLastKeyframe": True, "nodeAnimations": tracks}, poses
+
+
 @spatial
-def reel_cap(face, w, h, where, seed):
+def reel_winding(face, w, h, where, seed):
+    """Three turns of the same red cable, with a shaded hollow core."""
     x, y, z = where.transpose(2, 0, 1)
-    r = np.hypot(x, z)
-    if face not in ("top", "bottom"):
-        img = px.image(px.CERAMIC, np.where((y > 22) | (y < 2), 4, 2))
-        img[r < 5, :3] = px.CARBON(3)
-        return img
-    img = px.image(px.CERAMIC, np.where(r > 11, 4, 3))
-    img[r < 6, :3] = px.CARBON(2)
-    img[(r >= 6) & (r < 7), :3] = px.CERAMIC(1)
-    for u, v in ((x, z), (z, -x), (-x, -z), (-z, x)):
-        img[(abs(u) < 2) & (v > 8), :3] = px.SCARLET(3)
+    row = np.floor(y - 5).astype(int) % 4
+    tone = np.choose(row, [1, 3, 4, 3]) + ((x > 1) & (x < 5))
+    img = px.image(px.CABLE_RED, tone)
+    img[np.hypot(x, z) < 6, :3] = px.CARBON(2)
     return img
 
 
 def wire_reel() -> Model:
-    """Static held item. A hollow reel with an exposed cable end and a keyed plug."""
-    rim = sh.ring(24, 8)
-    cap = reel_cap()
-    gasket = solid(px.CARBON, 1)
-    parts = sh.slab("Lower", rim, 1, 3, cap)
-    parts += sh.slab("GasketLow", rim, 3, 4, gasket)
-    parts += sh.slab("Coil", sh.ring(20, 8), 4, 19, reel_winding())
-    parts += sh.slab("GasketHigh", rim, 19, 20, gasket)
-    parts += sh.slab("Upper", rim, 20, 23, cap)
-    parts += [
-        Box("Tail", (9, 14.5, 8), size=(3, 3, 10), paint=shell(px.SCARLET, 4)),
-        Box("Sleeve", (9, 14.5, 13.5), size=(5, 5, 3), paint=shell(px.CARBON, 2)),
-        Box("Plug", (9, 14.5, 16), size=(5, 3, 2), paint=shell(px.CERAMIC, 3)),
-        Box("Contact", (9, 14.5, 17.5), size=(3, 1, 1), paint=solid(px.SCARLET, 4)),
-    ]
+    """A compact, open reel with slim porcelain lips and a single dark retaining clip."""
+    rim = sh.ring(24, 10)
+    cap = {"*": solid(px.CERAMIC, 2), "top": solid(px.CERAMIC, 4)}
+    parts = sh.slab("Lower", rim, 4, 5, cap)
+    parts += sh.slab("Coil", sh.ring(22, 10), 5, 17, reel_winding())
+    parts += sh.slab("Upper", rim, 17, 18, cap)
+    parts.append(Box("Clip", (0, 11, 11.5), size=(4, 12, 1), paint=solid(px.CARBON, 2)))
     return Model(parts)
 
 
 @painter
 def signal_diffuser(face, w, h, seed, live):
-    """Four square frosted panes behind a narrow carbon grid."""
-    if min(w, h) < 4:
-        return px.fill(w, h, px.CARBON, 1)
+    """One flush panel per side. Tint the unlit glass and soften the light at its edges."""
     y, x = np.indices((h, w))
-    u, v = x % 14, y % 14
-    edge = np.minimum.reduce([u, v, 13 - u, 13 - v])
+    edge = np.minimum.reduce([x, y, w - 1 - x, h - 1 - y])
+    u, v = abs(x - (w - 1) / 2), abs(y - (h - 1) / 2)
+    radius = np.power(u ** 4 + v ** 4, .25)
     if live:
-        tones = np.select([edge == 1, edge == 2, edge == 3, edge == 4], [6, 7, 8, 9], default=10)
-        tones += ((u + v < 8) & (edge > 1)).astype(int)
+        tones = np.select([edge == 1, radius > 13, radius > 11, radius > 7.5, radius > 4.5],
+                          [6, 7, 8, 9, 10], default=11)
     else:
-        tones = np.where(edge == 1, 1, 2 + (u + v < 13).astype(int))
-        tones[(v == 2) & (u >= 3) & (u <= 8)] = 4
+        tones = np.select([edge == 1, radius > 13, radius > 10, radius > 4.5], [1, 2, 3, 4], default=5)
+        tones += ((x + y <= 21) & (edge > 2)).astype(int)
+    glint = ((y == 2) & (x >= 4) & (x <= 13)) | ((x == 2) & (y >= 4) & (y <= 7))
+    tones[glint] = 11 if live else 5
     img = px.image(px.HONEY, tones)
-    img[edge == 0, :3] = px.CARBON(1)
+    img[(edge == 0) | (u + v >= w - 4), :3] = px.CARBON(2)
     return img
 
 
 def signal_lamp(live: bool) -> Model:
-    parts = [Box("Case", (0, 16, 0), size=(30, 30, 30), paint=shell(px.CARBON, 2))]
-    pane = signal_diffuser(live)
-    rotations = [qmul(quat("y", a), quat("x", 90)) for a in range(0, 360, 90)]
-    for i, turn in enumerate(rotations + [quat("x", 0), quat("x", 180)]):
-        lens = Box(f"Lens{i}", (0, 15.5, 0), size=(28, 1, 28), paint=pane,
-                   shading="fullbright" if live else "standard")
-        parts.append(Node(f"Window{i}", (0, 16, 0), rot=turn, children=[lens]))
-    return Model(parts)
+    return Model([Box("Lamp", (0, 16, 0), size=(32, 32, 32), paint=signal_diffuser(live),
+                      shading="fullbright" if live else "standard")])
 
 
-@painter
-def pulse_key(face, w, h, seed, down):
-    """White square pulse on the cap, echoing the creative tab."""
-    tone = 4 if down else 3
-    img = px.fill(w, h, px.SCARLET, tone)
-    if min(w, h) >= 12:
-        px.border(img, px.SCARLET, 0, 0, w - 1, h - 1, tone + 1, tone + 1, tone - 1, tone - 1)
-        for rect in [(1, 7, 4, 8), (3, 3, 4, 8), (4, 3, 9, 4), (9, 3, 10, 10), (10, 9, 12, 10)]:
-            px.rect(img, px.CERAMIC, 5, *rect)
-    return img
+def build_switch(name: str):
+    """Use the same two poses for switches at rest and at the end of each movement."""
+    lever = name == "Lever"
+    folder = "Blocks/Infinite/Signals"
+    out = SIGNALS / "Common" / folder
+    icons = SIGNALS / "Common/Icons/ItemsGenerated"
+    item = f"Signals_{name}"
+    width, depth = (10, 14) if lever else (12, 10)
+    boxes = [((-width / 2, 0, -depth / 2), (width / 2, 2 if lever else 4, depth / 2))]
+    if lever:
+        boxes.append(((-3, 2, -7), (3, 12, 7)))
+    write_json(SIGNALS / f"Server/Item/Block/Hitboxes/Infinite/{item}.json", hitbox_json(boxes))
+
+    # Preserve the original state order on existing worlds.
+    definitions = {"On": None, "Off": None}
+    for on in (False, True):
+        action = "On" if on else "Off"
+        still = "High" if on else "Low"
+        if lever:
+            body = signal_lever(on)
+            pose = "Lever" if on else "Lever_Rest"
+            texture = "Lever_On" if on else "Lever"
+            hint = "turnOff" if on else "turnOn"
+        else:
+            body = signal_button(on)
+            pose = "Button_Down" if on else "Button"
+            texture = f"Button_{action}"
+            hint = "pressed" if on else "press"
+        motion, poses = switch_motion(lever, on)
+        arms = cable_ends(width, depth, cable_skin(5 if on else 2))
+        model = Model(body.nodes + [box for arm in arms for box in arm])
+        model.pack()
+        write_report(f"{name}_{action}", model, px.SIGNALS, poses)
+        write_json(out / f"{name}_{action}.blockyanim", motion)
+        save_png(model.texture, out / f"{texture}.png")
+
+        for mask in range(16):
+            suffix = f"_{mask}" if mask else ""
+            filename = f"{pose}{suffix}.blockymodel"
+            variant = wire_variant(model, arms, [], mask, 0)
+            write_small_json(out / filename, variant.to_json())
+            look = {
+                "CustomModel": f"{folder}/{filename}",
+                "CustomModelTexture": [{"Texture": f"{folder}/{texture}.png", "Weight": 1}],
+                "InteractionHint": f"signals.interactionHints.{hint}",
+            }
+            definitions[action + suffix] = {**look, "CustomModelAnimation": f"{folder}/{name}_{action}.blockyanim",
+                                            "Looping": False}
+            if mask or on:
+                definitions[still + suffix] = look
+            else:
+                default = look
+                save_png(render_icon(variant, yaw=-52 if lever else -32, pitch=34), icons / f"{item}.png")
+                # Tilt the small part towards the player in hand. Share the placed texture and UVs.
+                variant.nodes = [Node("Display", (0, 8, 0), rot=quat("x", 26), children=variant.nodes)]
+                write_small_json(SIGNALS / f"Common/Items/Infinite/Signals/{name}_Held.blockymodel", variant.to_json())
+
+    def change(block):
+        block.update(default)
+        block["State"] = {"Definitions": definitions}
+
+    edit_item_of_many_states(SIGNALS, item, change)
 
 
-def signal_button(down: bool) -> Model:
-    """A short-travel square key with a light strip on each side."""
-    parts = switch_base(down, 24)
-    parts += sh.slab("Well", sh.square_ring(18, 16), 5, 6, solid(px.CARBON, 0))
-    parts.append(Box("Post", (0, 6.5, 0), size=(12, 3, 12), paint=solid(px.CARBON, 3)))
-    led = solid(px.SCARLET, 6 if down else 1)
-    for s in (-1, 1):
-        parts.append(Box(f"Light{s}", (s * 10, 5.5, 0), size=(1, 1, 12), paint=led, shading="fullbright"))
-    key = sh.slab("Skirt", sh.rounded(16, 16), 0, 2, solid(px.SCARLET, 1))
-    key += sh.slab("Key", sh.rounded(16, 16, (1,)), 2, 5, solid(px.SCARLET, 3 if down else 2))
-    key.append(Box("Pulse", (0, 5.5, 0), size=(14, 1, 14), paint=pulse_key(down), shading="fullbright"))
-    parts.append(Node("Plunger", (0, 8, 0), children=key))
-    return Model(parts)
-
-
-def build_pulse_parts():
+def build_signals():
+    print("Signals")
     seed = _made[0]
     out = SIGNALS / "Common/Blocks/Infinite/Signals"
-    icons = SIGNALS / "Common/Icons/ItemsGenerated"
     for on in (False, True):
         state = "On" if on else "Off"
         lamp = signal_lamp(on)
@@ -6641,80 +6656,11 @@ def build_pulse_parts():
         write_report(f"Lamp_{state}", lamp, px.SIGNALS)
         lamp.save(out / f"Lamp_{state}.blockymodel", out / f"Lamp_{state}.png")
         if on:
-            save_png(render_icon(lamp), icons / "Signals_Lamp.png")
-        button = signal_button(on)
-        button.pack()
-        poses = [{"Plunger": (0, -i / 4, 0)} for i in range(1, 13)]
-        write_report(f"Button_{state}", button, px.SIGNALS, poses)
-        if on:
-            assert up.to_json() == button.to_json()
-        else:
-            up = button
-            write_small_json(out / "Button.blockymodel", button.to_json())
-            save_png(render_icon(button), icons / "Signals_Button.png")
-        save_png(button.texture, out / f"Button_{state}.png")
-        travel = (0, -2, -3, -2.75) if on else (-2.75, -1.25, 0, -.25, 0)
-        keys = [anim._offset(t, (0, y, 0)) for t, y in enumerate(travel)]
-        write_json(out / f"Button_{state}.blockyanim", {
-            "formatVersion": 1, "duration": len(keys) - 1, "holdLastKeyframe": True,
-            "nodeAnimations": {"Plunger": anim._track(position=keys)},
-        })
-    write_json(SIGNALS / "Server/Item/Block/Hitboxes/Infinite/Signals_Button.json",
-               hitbox_json([((-12, 0, -12), (12, 5, 12)), ((-9, 5, -9), (9, 15, 9))]))
-    _made[0] = seed
-
-
-def build_signals():
-    print("Signals")
-    build_pulse_parts()
-    folder = "Blocks/Infinite/Signals"
-    out = SIGNALS / "Common" / folder
-    hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
-    icons = SIGNALS / "Common/Icons/ItemsGenerated"
-    lever = signal_lever(False)
-    lever.pack()
-    poses = [{"Toggle": quat("x", a)} for a in range(-39, 40, 3)]
-    write_report("Signals_Lever", lever, px.SIGNALS, poses)
-    lever.save(out / "Lever.blockymodel", out / "Lever.png")
-    # The hand and placement preview use the default block. Bake in the off pose so
-    # equipping it never starts a switch animation.
-    rest = signal_lever(False, -LEVER_STOP)
-    rest.pack()
-    assert np.array_equal(rest.texture, lever.texture)
-    write_report("Lever_Rest", rest, px.SIGNALS)
-    write_small_json(out / "Lever_Rest.blockymodel", rest.to_json())
-    lit = signal_lever(True)
-    lit.pack()
-    assert lever.to_json() == lit.to_json()
-    write_report("Lever_On", lit, px.SIGNALS, poses)
-    save_png(lit.texture, out / "Lever_On.png")
-    icon = signal_lever(True, -LEVER_STOP)
-    icon.pack()
-    save_png(render_icon(icon), icons / "Signals_Lever.png")
-    write_json(hitboxes / "Signals_Lever.json", hitbox_json([((-11, 0, -12), (11, 6, 12)), ((-9, 6, -11), (9, 25, 11))]))
-    for on, state in ((False, "Off"), (True, "On")):
-        write_json(out / f"Lever_{state}.blockyanim", toggle_animation(on))
-
-    def texture(name):
-        return [{"Texture": f"{folder}/{name}.png", "Weight": 1}]
-
-    def switch(b):
-        b["CustomModel"] = f"{folder}/Lever_Rest.blockymodel"
-        b["CustomModelTexture"] = texture("Lever")
-        b.pop("CustomModelAnimation", None)
-        b.pop("Looping", None)
-        b["State"] = {"Definitions": {
-            state: {
-                "CustomModel": f"{folder}/Lever.blockymodel",
-                "CustomModelTexture": texture("Lever_On" if state == "On" else "Lever"),
-                "CustomModelAnimation": f"{folder}/Lever_{state}.blockyanim",
-                "Looping": False,
-                "InteractionHint": "signals.interactionHints.turnOff" if state == "On" else "signals.interactionHints.turnOn",
-            } for state in ("On", "Off")
-        }}
-
-    edit_item(SIGNALS, "Signals_Lever", switch)
+            save_png(render_icon(lamp), SIGNALS / "Common/Icons/ItemsGenerated/Signals_Lamp.png")
+    build_switch("Lever")
+    build_switch("Button")
     build_signal_wires()
+    _made[0] = seed
 
 
 def step_wire(tone: int) -> tuple[Model, list, list]:
@@ -6722,12 +6668,12 @@ def step_wire(tone: int) -> tuple[Model, list, list]:
     flat, arms = signal_wire(tone)
     skin = cable_skin(tone)
     climbs = []
-    for name, x, z in (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0)):
+    for name, x, z in CABLE_SIDES:
         # The wide face continues the same colour from the floor, over the lip of the step.
         broad = ("left", "right") if x else ("front", "back")
         paint = {**skin, **dict.fromkeys(broad, skin["top"])}
-        size = (3, 32, 6) if x else (6, 32, 3)
-        climbs.append([Box(f"Rise_{name}", (x * 14.5, 19, z * 14.5), size=size, paint=paint, shading="fullbright")])
+        size = (2, 32, 4) if x else (4, 32, 2)
+        climbs.append([Box(f"Rise_{name}", (x * 15, 18, z * 15), size=size, paint=paint, shading="fullbright")])
     model = Model(flat.nodes + [p for side in climbs for p in side])
     model.pack()
     return model, arms, climbs
@@ -6747,7 +6693,7 @@ def build_signal_wires():
     folder = "Blocks/Infinite/Signals"
     out = SIGNALS / "Common" / folder
     hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
-    bands = {"Dark": 1, "Low": 2, "Warm": 4, "Bright": 6}
+    bands = {"Dark": 2, "Low": 3, "Warm": 4, "Bright": 5}
     reel = wire_reel()
     reel.pack()
     write_report("Wire_Reel", reel, px.SIGNALS)

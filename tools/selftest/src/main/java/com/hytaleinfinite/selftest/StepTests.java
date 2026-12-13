@@ -112,6 +112,8 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         put(22, 0, 10, STAIRS);
         put(22, 1, 10, WIRE);
         put(23, 1, 10, LEVER);
+        put(22, 0, 4, LEVER);
+        put(7, 0, 9, BUTTON);
     }
 
     private void enable() {
@@ -123,9 +125,16 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         use(12, 1, 7);
         use(16, 0, 6);
         use(20, 0, 10);
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 22, y, z + 4)), "a bare switch has no leads");
+        use(22, 0, 4);
+        use(7, 0, 9);
     }
 
     private void powered() {
+        test.expect("On".equals(Blocks.state(world, x + 22, y, z + 4)), "the original unwired on state still works");
+        put(21, 0, 4, WIRE);
+        put(22, 0, 3, WIRE);
+        put(8, 0, 9, WIRE);
         for (int i = 1; i <= 5; i++) {
             wire(i, Math.min(i - 1, 3), 0, 16 - i);
         }
@@ -159,6 +168,16 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void reversed() {
+        test.expect("High_9".equals(Blocks.state(world, x + 22, y, z + 4))
+            && Blocks.type(world, x + 22, y, z + 4).getCustomModelAnimation() == null,
+            "the live lever adds only north and west cables without another throw");
+        wire(21, 0, 4, 15);
+        wire(22, 0, 3, 15);
+        test.expect("High_2".equals(Blocks.state(world, x + 7, y, z + 9))
+            && !LeverInteraction.use(world, x + 7, y, z + 9), "a wired press stays held without restarting the pulse");
+        wire(8, 0, 9, 15);
+        put(21, 0, 4, "air");
+        put(22, 0, 3, "air");
         for (int i = 1; i <= 5; i++) {
             wire(i, Math.min(i - 1, 3), 0, 10 + i);
         }
@@ -170,6 +189,9 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void cut() {
+        test.expect("High".equals(Blocks.state(world, x + 22, y, z + 4)), "removing both cables keeps the lever on");
+        wire(22, 0, 4, 15);
+        use(22, 0, 4);
         wire(1, 0, 0, 0);
         wire(2, 1, 0, 0);
         wire(3, 2, 0, 13);
@@ -196,6 +218,9 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void released() {
+        test.expect("Off_2".equals(Blocks.state(world, x + 7, y, z + 9)), "the rewired button released on its own");
+        wire(8, 0, 9, 0);
+        wire(22, 0, 4, 0);
         wire(1, 0, 0, 11);
         wire(9, 0, 0, 0);
         wire(11, 0, 0, 15);

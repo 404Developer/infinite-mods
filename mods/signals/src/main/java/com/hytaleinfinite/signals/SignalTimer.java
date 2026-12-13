@@ -41,14 +41,15 @@ public final class SignalTimer implements Component<ChunkStore> {
     }
 
     static boolean press(World world, int x, int y, int z) {
-        if (SignalNetwork.ON.equals(Blocks.state(world, x, y, z)) || at(world, x, y, z) == null
-            || !Blocks.setState(world, x, y, z, SignalNetwork.ON)) {
+        String state = Blocks.state(world, x, y, z);
+        if (SwitchAppearance.powered(state) || at(world, x, y, z) == null
+            || !Blocks.setState(world, x, y, z, SwitchAppearance.move(state, true))) {
             return false;
         }
         // The next boundary samples the press. Release exactly PULSE boundaries after that.
         SignalTimer button = at(world, x, y, z);
         if (button == null) {
-            Blocks.setState(world, x, y, z, "Off");
+            Blocks.setState(world, x, y, z, SwitchAppearance.move(state, false));
             return false;
         }
         button.remaining = PULSE + 1;

@@ -7,6 +7,9 @@
     "Infinite.Signals"
   ],
   "Icon": "Icons/ItemsGenerated/Signals_Lever.png",
+  "Model": "Items/Infinite/Signals/Lever_Held.blockymodel",
+  "Texture": "Blocks/Infinite/Signals/Lever.png",
+  "Scale": 1.35,
   "IconProperties": {
     "Scale": 0.6,
     "Rotation": [
@@ -60,7 +63,7 @@
     "HitboxType": "Signals_Lever",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#E91030",
+    "ParticleColor": "#B9CDDD",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -86,30 +89,69 @@
     },
     "State": {
       "Definitions": {
-        "On": {
-          "CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel",
-          "CustomModelTexture": [
-            {
-              "Texture": "Blocks/Infinite/Signals/Lever_On.png",
-              "Weight": 1
-            }
-          ],
-          "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim",
-          "Looping": false,
-          "InteractionHint": "signals.interactionHints.turnOff"
-        },
-        "Off": {
-          "CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel",
-          "CustomModelTexture": [
-            {
-              "Texture": "Blocks/Infinite/Signals/Lever.png",
-              "Weight": 1
-            }
-          ],
-          "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim",
-          "Looping": false,
-          "InteractionHint": "signals.interactionHints.turnOn"
-        }
+        "On": {"CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "Off": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Off_1": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_1": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_2": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_2": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_3": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_3": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_4": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_4": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_5": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_5": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_6": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_6": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_7": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_7": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_8": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_8": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_9": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_9": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_10": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_10": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_11": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_11": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_12": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_12": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_13": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_13": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_14": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_14": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "Off_15": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_Off.blockyanim", "Looping": false},
+        "Low_15": {"CustomModel": "Blocks/Infinite/Signals/Lever_Rest_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOn"},
+        "High": {"CustomModel": "Blocks/Infinite/Signals/Lever.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_1": {"CustomModel": "Blocks/Infinite/Signals/Lever_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_1": {"CustomModel": "Blocks/Infinite/Signals/Lever_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_2": {"CustomModel": "Blocks/Infinite/Signals/Lever_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_2": {"CustomModel": "Blocks/Infinite/Signals/Lever_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_3": {"CustomModel": "Blocks/Infinite/Signals/Lever_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_3": {"CustomModel": "Blocks/Infinite/Signals/Lever_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_4": {"CustomModel": "Blocks/Infinite/Signals/Lever_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_4": {"CustomModel": "Blocks/Infinite/Signals/Lever_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_5": {"CustomModel": "Blocks/Infinite/Signals/Lever_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_5": {"CustomModel": "Blocks/Infinite/Signals/Lever_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_6": {"CustomModel": "Blocks/Infinite/Signals/Lever_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_6": {"CustomModel": "Blocks/Infinite/Signals/Lever_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_7": {"CustomModel": "Blocks/Infinite/Signals/Lever_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_7": {"CustomModel": "Blocks/Infinite/Signals/Lever_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_8": {"CustomModel": "Blocks/Infinite/Signals/Lever_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_8": {"CustomModel": "Blocks/Infinite/Signals/Lever_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_9": {"CustomModel": "Blocks/Infinite/Signals/Lever_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_9": {"CustomModel": "Blocks/Infinite/Signals/Lever_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_10": {"CustomModel": "Blocks/Infinite/Signals/Lever_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_10": {"CustomModel": "Blocks/Infinite/Signals/Lever_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_11": {"CustomModel": "Blocks/Infinite/Signals/Lever_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_11": {"CustomModel": "Blocks/Infinite/Signals/Lever_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_12": {"CustomModel": "Blocks/Infinite/Signals/Lever_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_12": {"CustomModel": "Blocks/Infinite/Signals/Lever_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_13": {"CustomModel": "Blocks/Infinite/Signals/Lever_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_13": {"CustomModel": "Blocks/Infinite/Signals/Lever_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_14": {"CustomModel": "Blocks/Infinite/Signals/Lever_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_14": {"CustomModel": "Blocks/Infinite/Signals/Lever_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"},
+        "On_15": {"CustomModel": "Blocks/Infinite/Signals/Lever_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff", "CustomModelAnimation": "Blocks/Infinite/Signals/Lever_On.blockyanim", "Looping": false},
+        "High_15": {"CustomModel": "Blocks/Infinite/Signals/Lever_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Lever_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.turnOff"}
       }
     }
   }

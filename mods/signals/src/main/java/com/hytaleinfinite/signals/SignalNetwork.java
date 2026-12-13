@@ -149,7 +149,7 @@ public final class SignalNetwork {
             it.remove();
             SignalPart part = SignalPart.of(Blocks.type(world, x, y, z));
             if (part != null && part.button) {
-                Blocks.setState(world, x, y, z, "Off");
+                Blocks.setState(world, x, y, z, SwitchAppearance.move(Blocks.state(world, x, y, z), false));
                 LeverInteraction.sound(world, x, y, z, "Release");
                 changed(pos);
             } else {
@@ -224,12 +224,14 @@ public final class SignalNetwork {
             SignalPart part = SignalPart.of(type);
             Part old = parts.get(pos);
             if (part != null) {
-                boolean on = part.source() && ON.equals(Blocks.state(world, x, y, z));
+                String state = Blocks.state(world, x, y, z);
+                boolean on = part.source() && SwitchAppearance.powered(state);
                 if (on && part.button) {
                     // A copied block can have the pressed picture without a live timer.
                     SignalTimer button = SignalTimer.at(world, x, y, z);
                     if (button == null || button.remaining <= 0) {
-                        Blocks.setState(world, x, y, z, "Off");
+                        state = SwitchAppearance.move(state, false);
+                        Blocks.setState(world, x, y, z, state);
                         on = false;
                     } else {
                         track(pos, button);
@@ -237,7 +239,7 @@ public final class SignalNetwork {
                 }
                 Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z));
                 if (old == null || old.source != next.source || old.on != next.on || !Arrays.equals(old.sides, next.sides)
-                        || (!part.source() && !old.wireState().equals(Blocks.state(world, x, y, z)))) {
+                        || !state.equals(old.source ? SwitchAppearance.connect(state, old.mask) : old.wireState())) {
                     parts.put(pos, next);
                     dirty = true;
                 }
@@ -309,9 +311,10 @@ public final class SignalNetwork {
         }
         for (Part part : parts.values()) {
             long pos = part.pos;
-            if (!part.source) {
-                Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.wireState());
-            }
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            String appearance = part.source
+                ? SwitchAppearance.connect(Blocks.state(world, x, y, z), part.mask) : part.wireState();
+            Blocks.setState(world, x, y, z, appearance);
             if (part.level > 0) {
                 for (Direction face : Direction.ALL) {
                     long neighbour = BlockPos.offset(pos, face);
@@ -399,7 +402,8 @@ public final class SignalNetwork {
                 other = null; // An occupied corner cannot also route a wire around the edge.
             }
             part.links[i] = other;
-            if (other != null || visible) {
+            // A switch only grows a lead where an actual cable meets its base.
+            if (part.source ? other != null && !other.source : other != null || visible) {
                 part.mask |= 1 << i;
             }
         }

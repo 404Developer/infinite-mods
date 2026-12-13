@@ -9,40 +9,40 @@
         {
           "time": 0,
           "delta": {
-            "x": 0.309017,
+            "x": 0.587785,
             "y": 0,
             "z": 0,
-            "w": 0.951057
+            "w": 0.809017
           },
           "interpolationType": "linear"
         },
         {
           "time": 2,
           "delta": {
-            "x": 0.207912,
+            "x": 0.5,
             "y": 0,
             "z": 0,
-            "w": 0.978148
+            "w": 0.866025
           },
           "interpolationType": "linear"
         },
         {
           "time": 5,
           "delta": {
-            "x": -0.333807,
+            "x": -0.026177,
             "y": 0,
             "z": 0,
-            "w": 0.942641
+            "w": 0.999657
           },
           "interpolationType": "linear"
         },
         {
           "time": 7,
           "delta": {
-            "x": -0.309017,
+            "x": 0.0,
             "y": 0,
             "z": 0,
-            "w": 0.951057
+            "w": 1.0
           },
           "interpolationType": "linear"
         }

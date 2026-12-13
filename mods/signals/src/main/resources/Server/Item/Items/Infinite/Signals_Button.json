@@ -7,6 +7,9 @@
     "Infinite.Signals"
   ],
   "Icon": "Icons/ItemsGenerated/Signals_Button.png",
+  "Model": "Items/Infinite/Signals/Button_Held.blockymodel",
+  "Texture": "Blocks/Infinite/Signals/Button_Off.png",
+  "Scale": 1.35,
   "IconProperties": {
     "Scale": 0.6,
     "Rotation": [
@@ -57,7 +60,7 @@
     "HitboxType": "Signals_Button",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
-    "ParticleColor": "#E91030",
+    "ParticleColor": "#B9CDDD",
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"
@@ -84,28 +87,69 @@
     },
     "State": {
       "Definitions": {
-        "On": {
-          "CustomModelTexture": [
-            {
-              "Texture": "Blocks/Infinite/Signals/Button_On.png",
-              "Weight": 1
-            }
-          ],
-          "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim",
-          "Looping": false,
-          "InteractionHint": "signals.interactionHints.pressed"
-        },
-        "Off": {
-          "CustomModelTexture": [
-            {
-              "Texture": "Blocks/Infinite/Signals/Button_Off.png",
-              "Weight": 1
-            }
-          ],
-          "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim",
-          "Looping": false,
-          "InteractionHint": "signals.interactionHints.press"
-        }
+        "On": {"CustomModel": "Blocks/Infinite/Signals/Button_Down.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "Off": {"CustomModel": "Blocks/Infinite/Signals/Button.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Off_1": {"CustomModel": "Blocks/Infinite/Signals/Button_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_1": {"CustomModel": "Blocks/Infinite/Signals/Button_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_2": {"CustomModel": "Blocks/Infinite/Signals/Button_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_2": {"CustomModel": "Blocks/Infinite/Signals/Button_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_3": {"CustomModel": "Blocks/Infinite/Signals/Button_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_3": {"CustomModel": "Blocks/Infinite/Signals/Button_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_4": {"CustomModel": "Blocks/Infinite/Signals/Button_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_4": {"CustomModel": "Blocks/Infinite/Signals/Button_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_5": {"CustomModel": "Blocks/Infinite/Signals/Button_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_5": {"CustomModel": "Blocks/Infinite/Signals/Button_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_6": {"CustomModel": "Blocks/Infinite/Signals/Button_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_6": {"CustomModel": "Blocks/Infinite/Signals/Button_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_7": {"CustomModel": "Blocks/Infinite/Signals/Button_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_7": {"CustomModel": "Blocks/Infinite/Signals/Button_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_8": {"CustomModel": "Blocks/Infinite/Signals/Button_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_8": {"CustomModel": "Blocks/Infinite/Signals/Button_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_9": {"CustomModel": "Blocks/Infinite/Signals/Button_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_9": {"CustomModel": "Blocks/Infinite/Signals/Button_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_10": {"CustomModel": "Blocks/Infinite/Signals/Button_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_10": {"CustomModel": "Blocks/Infinite/Signals/Button_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_11": {"CustomModel": "Blocks/Infinite/Signals/Button_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_11": {"CustomModel": "Blocks/Infinite/Signals/Button_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_12": {"CustomModel": "Blocks/Infinite/Signals/Button_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_12": {"CustomModel": "Blocks/Infinite/Signals/Button_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_13": {"CustomModel": "Blocks/Infinite/Signals/Button_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_13": {"CustomModel": "Blocks/Infinite/Signals/Button_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_14": {"CustomModel": "Blocks/Infinite/Signals/Button_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_14": {"CustomModel": "Blocks/Infinite/Signals/Button_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "Off_15": {"CustomModel": "Blocks/Infinite/Signals/Button_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_Off.blockyanim", "Looping": false},
+        "Low_15": {"CustomModel": "Blocks/Infinite/Signals/Button_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_Off.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.press"},
+        "High": {"CustomModel": "Blocks/Infinite/Signals/Button_Down.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_1": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_1": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_2": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_2": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_3": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_3": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_4": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_4": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_5": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_5": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_6": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_6": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_7": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_7": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_8": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_8": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_9": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_9": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_10": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_10": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_11": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_11": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_12": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_12": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_13": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_13": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_14": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_14": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"},
+        "On_15": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed", "CustomModelAnimation": "Blocks/Infinite/Signals/Button_On.blockyanim", "Looping": false},
+        "High_15": {"CustomModel": "Blocks/Infinite/Signals/Button_Down_15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Button_On.png", "Weight": 1}], "InteractionHint": "signals.interactionHints.pressed"}
       }
     }
   }

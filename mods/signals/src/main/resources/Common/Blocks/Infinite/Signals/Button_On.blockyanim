@@ -9,7 +9,7 @@
           "time": 0,
           "delta": {
             "x": 0.0,
-            "y": 0.0,
+            "y": 1.5,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -18,7 +18,7 @@
           "time": 1,
           "delta": {
             "x": 0.0,
-            "y": -2.0,
+            "y": 0.35,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -27,7 +27,7 @@
           "time": 2,
           "delta": {
             "x": 0.0,
-            "y": -3.0,
+            "y": -0.12,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -36,7 +36,7 @@
           "time": 3,
           "delta": {
             "x": 0.0,
-            "y": -2.75,
+            "y": 0.0,
             "z": 0.0
           },
           "interpolationType": "linear"

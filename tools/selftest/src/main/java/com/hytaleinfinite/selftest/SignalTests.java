@@ -96,13 +96,13 @@ final class SignalTests {
 
     void leavePulse() {
         flip(0, 14);
-        test.expect("On".equals(Blocks.state(world, x, y, z + 14)), "save the world with a button pressed");
+        test.expect("On_2".equals(Blocks.state(world, x, y, z + 14)), "save the world with a wired button pressed");
     }
 
     private void checkRelease() {
         var block = Blocks.withoutState(Blocks.type(world, x, y, z + 14));
         if (block != null && "Signals_Button".equals(block.getId())) {
-            test.expect("Off".equals(Blocks.state(world, x, y, z + 14)) && signals.strength(x + 1, y, z + 14) == 0
+            test.expect("Off_2".equals(Blocks.state(world, x, y, z + 14)) && signals.strength(x + 1, y, z + 14) == 0
                 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 2, y, z + 14)),
                 "a saved button releases its wire and lamp after the world loads");
         }
@@ -177,12 +177,17 @@ final class SignalTests {
         BlockType loose = BlockType.getAssetMap().getAsset(WIRE);
         test.expect(loose != null && "Blocks/Infinite/Signals/Wire_0.blockymodel".equals(loose.getCustomModel())
             && loose.getCustomModelAnimation() == null, "an isolated placed wire uses the red cable");
-        BlockType held = BlockType.getAssetMap().getAsset(LEVER);
-        test.expect(held != null && held.getCustomModelAnimation() == null
-            && "Blocks/Infinite/Signals/Lever_Rest.blockymodel".equals(held.getCustomModel()),
-            "the held lever uses a fixed pose with no switch animation");
-        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z + 9)),
-            "a freshly placed lever starts at rest");
+        for (String name : new String[]{"Lever", "Button"}) {
+            String id = "Signals_" + name;
+            Item item = Item.getAssetMap().getAsset(id);
+            BlockType rest = BlockType.getAssetMap().getAsset(id);
+            test.expect(item != null && ("Items/Infinite/Signals/" + name + "_Held.blockymodel").equals(item.getModel())
+                && id.equals(new ItemStack(id, 1).getBlockKey()) && rest != null && rest.getCustomModelAnimation() == null,
+                name + " has a still hand model and places the matching switch");
+        }
+        test.expect("Low_2".equals(Blocks.state(world, x, y, z + 9))
+            && Blocks.type(world, x, y, z + 9).getCustomModelAnimation() == null,
+            "a fresh lever connects to the east wire without a throw");
         level(1, 0, 0);
         test.expect(Blocks.state(world, x + 1, y, z).equals("Dark10"), "unpowered straight wire joins both ends");
         test.expect(!LeverInteraction.use(world, x + 1, y, z), "a wire cannot be switched by hand");
@@ -208,8 +213,9 @@ final class SignalTests {
 
     private void checkToggle(String state) {
         BlockType lever = Blocks.type(world, x, y, z + 9);
-        test.expect(lever != null && state.equals(Blocks.state(world, x, y, z + 9))
-            && "Blocks/Infinite/Signals/Lever.blockymodel".equals(lever.getCustomModel())
+        String pose = "On".equals(state) ? "Lever" : "Lever_Rest";
+        test.expect(lever != null && (state + "_2").equals(Blocks.state(world, x, y, z + 9))
+            && ("Blocks/Infinite/Signals/" + pose + "_2.blockymodel").equals(lever.getCustomModel())
             && ("Blocks/Infinite/Signals/Lever_" + state + ".blockyanim").equals(lever.getCustomModelAnimation())
             && !lever.isLooping(), "the placed lever plays one swing to " + state);
     }

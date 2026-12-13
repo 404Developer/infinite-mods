@@ -84,8 +84,8 @@ CARBON = Ramp("Carbon", ["#070D16", "#111925", "#192433", "#263446", "#3A4B60", 
 CERAMIC = Ramp("Ceramic", ["#5E7188", "#879EB5", "#B9CDDD", "#D9E7F3", "#F2F8FF", "#FFFFFF"], 3)
 SCARLET = Ramp("Scarlet", ["#390B19", "#78132D", "#B0112D", "#E91030", "#FF2444", "#FF5364", "#FF9DA7", "#FFF0F2"], 3)
 CABLE_RED = Ramp("Red cable", ["#5C0B19", "#871026", "#B0112D", "#DB1124", "#F91421", "#FF3430"], 3)
-HONEY = Ramp("Honey glass", ["#261F1C", "#413127", "#5E4631", "#825D39", "#AC7E44", "#D49A45",
-                             "#F4B753", "#FFD36B", "#FFE59D", "#FFF1C3", "#FFFAE4"], 6)
+HONEY = Ramp("Honey glass", ["#24242A", "#37353B", "#514947", "#695849", "#7B6750", "#947C5E",
+                             "#F4B753", "#FFD36B", "#FFE296", "#FFEBAF", "#FFF2C8", "#FFFAE4"], 6)
 SIGNALS = (CARBON, CERAMIC, SCARLET, CABLE_RED, HONEY)
 
 # --- the game's metals ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "duration": 4,
+  "duration": 3,
   "holdLastKeyframe": true,
   "nodeAnimations": {
     "Plunger": {
@@ -9,7 +9,7 @@
           "time": 0,
           "delta": {
             "x": 0.0,
-            "y": -2.75,
+            "y": -1.5,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -18,7 +18,7 @@
           "time": 1,
           "delta": {
             "x": 0.0,
-            "y": -1.25,
+            "y": -1.0,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -27,22 +27,13 @@
           "time": 2,
           "delta": {
             "x": 0.0,
-            "y": 0.0,
-            "z": 0.0
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 3,
-          "delta": {
-            "x": 0.0,
             "y": -0.25,
             "z": 0.0
           },
           "interpolationType": "linear"
         },
         {
-          "time": 4,
+          "time": 3,
           "delta": {
             "x": 0.0,
             "y": 0.0,
