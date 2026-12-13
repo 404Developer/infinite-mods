@@ -27,13 +27,19 @@ import org.joml.Vector3i;
 /**
  * Windmills: bearings facing up, each with its sails flat on the plane over it, in a layer of their
  * own between the mixers and the fans' floor. One has a cross of seventeen sails; one five, too
- * few; one none; one a row of twelve, too far out; one eight bare frames.
+ * few; one none; one a row of twelve, too far out; one eight bare frames; and one eight sails with
+ * a stone where they'd turn.
  */
 final class WindmillTests {
     private static final String BEARING = "Kinetic_Windmill_Bearing";
     private static final String SAIL = "Kinetic_Sail";
     private static final String FRAME = "Kinetic_Sail_Frame";
+    private static final String STONE = "Rock_Stone";
+    private static final String GRASS = "Plant_Grass_Lush";
     private static final String MESSAGES = "kinetic.windmill.";
+    private static final String CONNECT = "Connect";
+    /** The longest a windmill here may take to start, in ticks. */
+    private static final int STARTING = 60;
 
     private final SelfTest test;
     private final World world;
@@ -47,7 +53,12 @@ final class WindmillTests {
     private final Vector3i none;
     private final Vector3i far;
     private final Vector3i frames;
+    private final Vector3i crowded;
+    /** Where the stone is that's in the way of the crowded windmill's sails. */
+    private final Vector3i stone;
     private final List<Vector3i> mainSails = new ArrayList<>();
+    private final List<Vector3i> frameSails = new ArrayList<>();
+    private final List<Vector3i> crowdedSails = new ArrayList<>();
 
     WindmillTests(SelfTest test, World world, int ox, int y, int oz) {
         this.test = test;
@@ -60,29 +71,44 @@ final class WindmillTests {
         few = new Vector3i(ox + 20, y, oz + 4);
         none = new Vector3i(ox + 26, y, oz + 4);
         far = new Vector3i(ox + 2, y, oz + 16);
-        frames = new Vector3i(ox + 20, y, oz + 20);
+        frames = new Vector3i(ox + 20, y, oz + 22);
+        crowded = new Vector3i(ox + 27, y, oz + 11);
+        stone = new Vector3i(crowded.x + 2, sy, crowded.z);
     }
 
     /** When each step runs, from the tick {@code from} on. Returns the tick after the last. */
     int schedule(int from) {
+        KineticNetworks networks = KineticNetworks.of(world);
         test.step(0, this::clear);
         test.step(from, this::build);
-        test.step(from + 2, this::start);
-        test.step(from + 5, this::checkTurning);
-        test.step(from + 6, this::reverse);
-        test.step(from + 9, this::checkReversed);
-        test.step(from + 10, () -> {
-            breakSails();
-            KineticNetworks networks = KineticNetworks.of(world);
-            test.when(() -> networks.speed(main.x, main.y, main.z) == 1, 50, () -> {
-                checkFewer();
-                stop();
-                test.later(3, this::checkStopped);
-            });
+        test.step(from + 2, () -> {
+            start();
+            test.later(2, this::checkStarting);
+            // Its networks turn it a moment after it takes its sails up.
+            test.when(() -> carries(main) && carries(frames), STARTING, () -> test.later(3, () -> {
+                checkTurning();
+                reverse();
+                test.later(3, () -> {
+                    checkReversed();
+                    breakSails();
+                    test.when(() -> networks.speed(main.x, main.y, main.z) == 1, 50, () -> {
+                        checkFewer();
+                        stop();
+                        test.later(3, this::checkStopped);
+                    });
+                });
+                test.later(2, () -> {
+                    breakBearing();
+                    test.later(3, this::checkBearingGone);
+                });
+            }));
         });
-        test.step(from + 12, this::breakBearing);
-        test.step(from + 15, this::checkBearingGone);
-        return from + 80;
+        test.step(from + 4, this::startCrowded);
+        return from + 220;
+    }
+
+    private boolean carries(Vector3i bearing) {
+        return KineticNetworks.of(world).carrying(bearing.x, bearing.y, bearing.z) != null;
     }
 
     /** Takes away everything the last run left, the world being kept. */
@@ -117,10 +143,28 @@ final class WindmillTests {
         for (int k = 0; k < 12; k++) {
             test.place(far.x + k, sy, far.z, SAIL, Direction.UP);
         }
+        // Eight frames in a cross, one arm short: so that they turn clear of the others.
         test.place(frames.x, frames.y, frames.z, BEARING, Direction.UP);
-        for (int k = 0; k < 8; k++) {
-            test.place(frames.x + k, sy, frames.z, FRAME, Direction.UP);
+        frameSails.add(new Vector3i(frames.x, sy, frames.z));
+        for (Direction d : new Direction[] {Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH}) {
+            for (int k = 1; k <= (d == Direction.SOUTH ? 1 : 2); k++) {
+                frameSails.add(new Vector3i(frames.x + d.dx * k, sy, frames.z + d.dz * k));
+            }
         }
+        for (Vector3i frame : frameSails) {
+            test.place(frame.x, frame.y, frame.z, FRAME, Direction.UP);
+        }
+        // Eight sails, two by four, and a stone where they'd turn.
+        test.place(crowded.x, crowded.y, crowded.z, BEARING, Direction.UP);
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dz = 0; dz <= 3; dz++) {
+                crowdedSails.add(new Vector3i(crowded.x + dx, sy, crowded.z + dz));
+            }
+        }
+        for (Vector3i sail : crowdedSails) {
+            test.place(sail.x, sail.y, sail.z, SAIL, Direction.UP);
+        }
+        test.place(stone.x, stone.y, stone.z, STONE, Direction.UP);
         checkPlacement();
         test.log("built the windmills");
     }
@@ -142,17 +186,28 @@ final class WindmillTests {
             for (int a = -KineticAnimation.ORBIT_REACH; a <= KineticAnimation.ORBIT_REACH; a++) {
                 for (int b = -KineticAnimation.ORBIT_REACH; b <= KineticAnimation.ORBIT_REACH; b++) {
                     String state = KineticAnimation.orbitState(a, b);
-                    if (!(a == 0 && b == 0) && type.getBlockForState(state) == null) {
+                    if (type.getBlockForState(state) == null) {
                         missing.add(state);
                     }
                 }
             }
-            test.expect(missing.isEmpty(), id + " has a state for each place round the axis it can be carried at " + missing.subList(0, Math.min(4, missing.size())));
+            test.expect(missing.isEmpty(), id + " has a state for each place round the axis it can be carried at, the axis too " + missing.subList(0, Math.min(4, missing.size())));
             test.expect(type.getBlockForState(KineticAnimation.REVERSE_STATE) == null, "and no Reverse state: it's carried facing the way that turns it forward");
+            BlockType connect = type.getBlockForState(CONNECT);
+            BlockType hub = type.getBlockForState(KineticAnimation.orbitState(0, 0));
+            BlockType orbit = type.getBlockForState(KineticAnimation.orbitState(3, -2));
+            test.expect(connect != null && hub != null && orbit != null && Objects.equals(connect.getCustomModel(), hub.getCustomModel())
+                    && !Objects.equals(hub.getCustomModel(), type.getCustomModel()) && !Objects.equals(orbit.getCustomModel(), type.getCustomModel())
+                    && !Objects.equals(orbit.getCustomModel(), hub.getCustomModel()),
+                "and on the axis it shows a hub, running its axle out once as a windmill starts; carried round, a model of its own ("
+                    + (hub == null ? null : hub.getCustomModel()) + ", " + (orbit == null ? null : orbit.getCustomModel()) + ")");
         }
         test.expect("Orbit_3_M2".equals(KineticAnimation.orbitState(3, -2)) && "Orbit_M10_10".equals(KineticAnimation.orbitState(-10, 10))
-                && Blocks.DEFAULT_STATE.equals(KineticAnimation.orbitState(0, 0)),
-            "an orbit's state is named for where it is, an M for minus, and the axis is the default state");
+                && "Orbit_0_0".equals(KineticAnimation.orbitState(0, 0)),
+            "an orbit's state is named for where it is, an M for minus");
+        test.expect(Blocks.isClear(BlockType.getAssetMap().getAsset(GRASS)) && Blocks.isClear(BlockType.getAssetMap().getAsset("Plant_Grass_Sharp"))
+                && !Blocks.isClear(BlockType.getAssetMap().getAsset(STONE)),
+            "grass leaves its space clear for sails to turn through; stone doesn't");
         test.expect(Windmills.speed(8, false) == 1 && Windmills.speed(15, false) == 1 && Windmills.speed(16, false) == 2
                 && Windmills.speed(127, false) == 15 && Windmills.speed(128, false) == 16 && Windmills.speed(400, false) == 16
                 && Windmills.speed(17, true) == -2,
@@ -181,7 +236,11 @@ final class WindmillTests {
     }
 
     private KineticPlacement.Placement decide(Vector3i target) {
-        return KineticPlacement.decide(world, Objects.requireNonNull(BlockType.getAssetMap().getAsset(SAIL)), target, RotationTuple.NONE,
+        return decide(SAIL, target);
+    }
+
+    private KineticPlacement.Placement decide(String id, Vector3i target) {
+        return KineticPlacement.decide(world, Objects.requireNonNull(BlockType.getAssetMap().getAsset(id)), target, RotationTuple.NONE,
             null, new Vector3d(1, 0, 0), false);
     }
 
@@ -194,10 +253,22 @@ final class WindmillTests {
         test.expect(Windmills.use(world, frames.x, frames.y, frames.z) == null, "eight bare frames are enough");
     }
 
+    /** A moment after it's used: its hub running its axle out, its sails not yet taken up. */
+    private void checkStarting() {
+        KineticNetworks networks = KineticNetworks.of(world);
+        String hub = Blocks.state(world, main.x, sy, main.z);
+        test.expect(Windmills.isStarting(world, main.x, main.y, main.z) && CONNECT.equals(hub) && !carries(main)
+                && networks.speed(main.x, main.y, main.z) == 0 && !networks.isSwept(main.x + 3, sy, main.z + 3),
+            "a windmill starting runs the axle out of the sail on its axis first, before it takes its sails up (" + hub + ")");
+        List<String> lines = Inspector.inspect(world, main.x, main.y, main.z);
+        test.expect(lines.stream().anyMatch(l -> l.startsWith("Starting: its 17 sails")), "and the probe says it's starting " + lines);
+    }
+
     private void expectRefused(Vector3i at, String why, String what) {
         Message message = Windmills.use(world, at.x, at.y, at.z);
         String id = message == null ? null : message.getMessageId();
-        test.expect((MESSAGES + why).equals(id) && KineticNetworks.of(world).carrying(at.x, at.y, at.z) == null, what + " (" + id + ")");
+        test.expect((MESSAGES + why).equals(id) && KineticNetworks.of(world).carrying(at.x, at.y, at.z) == null
+                && !Windmills.isStarting(world, at.x, at.y, at.z), what + " (" + id + ")");
     }
 
     private void checkTurning() {
@@ -211,6 +282,29 @@ final class WindmillTests {
         test.expectSpeed(frames.x, frames.y, frames.z, -1, "eight frames turn a bearing at 1 RPM");
         List<String> lines = Inspector.inspect(world, main.x, main.y, main.z);
         test.expect(lines.stream().anyMatch(l -> l.startsWith("Sails: 17, for 2 RPM clockwise")), "the probe tells how many sails it has, and what for " + lines);
+        test.expect(Blocks.state(world, main.x, sy, main.z).equals(KineticAnimation.orbitState(0, 0)) && !Windmills.isStarting(world, main.x, main.y, main.z),
+            "its hub turns on the axis, its axle out (" + Blocks.state(world, main.x, sy, main.z) + ")");
+        checkSweep();
+    }
+
+    /**
+     * Where the main windmill's sails sweep: its arms reach four blocks out, so they sweep a disc
+     * four and a half across, on their plane; nothing can be built there but what leaves its space
+     * clear.
+     */
+    private void checkSweep() {
+        KineticNetworks networks = KineticNetworks.of(world);
+        Vector3i inside = new Vector3i(main.x + 3, sy, main.z + 3);
+        Vector3i outside = new Vector3i(main.x + 4, sy, main.z + 4);
+        Vector3i above = new Vector3i(main.x + 1, sy + 1, main.z);
+        test.expect(networks.isSwept(inside.x, inside.y, inside.z) && !networks.isSwept(outside.x, outside.y, outside.z)
+                && !networks.isSwept(above.x, above.y, above.z) && !networks.isSwept(main.x + 4, sy, main.z),
+            "its sails sweep the blocks they pass, between them, and not those beyond their reach, off their plane or their own");
+        KineticPlacement.Placement stoneIn = decide(STONE, inside);
+        KineticPlacement.Placement grassIn = decide(GRASS, inside);
+        KineticPlacement.Placement stoneOut = decide(STONE, outside);
+        test.expect(KineticPlacement.SWEPT.equals(stoneIn.refusal()) && grassIn.refusal() == null && stoneOut.refusal() == null,
+            "stone can't be built where they sweep, but grass can, and stone beyond them can (" + stoneIn.refusal() + ", " + grassIn.refusal() + ", " + stoneOut.refusal() + ")");
     }
 
     /**
@@ -259,9 +353,6 @@ final class WindmillTests {
      * and Z, turned the way it's placed, is where the sail is from the axis.
      */
     private static boolean showsWhere(String state, RotationTuple rotation, int dx, int dz) {
-        if (Blocks.DEFAULT_STATE.equals(state)) {
-            return dx == 0 && dz == 0;
-        }
         String[] parts = state.split("_");
         if (parts.length != 3 || !parts[0].equals(KineticAnimation.ORBIT_STATE)) {
             return false;
@@ -302,20 +393,38 @@ final class WindmillTests {
         KineticNetworks networks = KineticNetworks.of(world);
         test.expect(networks.carrying(main.x, main.y, main.z) == null && networks.speed(main.x, main.y, main.z) == 0,
             "and carries nothing now (" + networks.speed(main.x, main.y, main.z) + ")");
+        String wrong = putDown(mainSails);
+        test.expect(wrong == null, "its sails stand where they were built again, still, as they were built (" + wrong + ")");
+        test.expect(!networks.isSwept(main.x + 3, sy, main.z + 3) && decide(STONE, new Vector3i(main.x + 3, sy, main.z + 3)).refusal() == null,
+            "and where they swept, anything can be built again");
+        List<String> lines = Inspector.inspect(world, main.x, main.y, main.z);
+        test.expect(lines.stream().anyMatch(l -> l.startsWith("Stopped: use it")), "and the probe says how to start it " + lines);
+    }
+
+    /**
+     * What's wrong with sails that should be put down: each still there in its default state, not
+     * carried, still, and at no angle, as it was built. Null if nothing.
+     */
+    private String putDown(List<Vector3i> sails) {
+        KineticNetworks networks = KineticNetworks.of(world);
+        double seconds = KineticAnimation.seconds();
         String wrong = null;
-        for (Vector3i sail : mainSails) {
-            if (Blocks.type(world, sail.x, sail.y, sail.z) == BlockType.EMPTY || Blocks.isClear(Blocks.type(world, sail.x, sail.y, sail.z))) {
+        for (Vector3i sail : sails) {
+            BlockType type = Blocks.type(world, sail.x, sail.y, sail.z);
+            KineticBlock block = KineticBlock.of(type);
+            if (type == BlockType.EMPTY || Blocks.isClear(type) || block == null) {
                 continue; // broken
             }
             KineticNetworks.Node node = networks.node(sail.x, sail.y, sail.z);
+            Direction front = block.front(Blocks.rotation(world, sail.x, sail.y, sail.z));
+            double angle = node == null || front == null ? 0 : KineticAnimation.angle(node, front, seconds);
             if (!Blocks.DEFAULT_STATE.equals(Blocks.state(world, sail.x, sail.y, sail.z)) || networks.isCarried(sail.x, sail.y, sail.z)
-                || node == null || node.speed() != 0 || node.rest() != 0) {
-                wrong = Blocks.state(world, sail.x, sail.y, sail.z) + " at " + sail + (node == null ? "" : ", " + node.speed() + " RPM, rest " + node.rest());
+                || node == null || node.speed() != 0 || node.rest() != 0 || Math.abs(angle - Math.rint(angle)) > 1.0e-6) {
+                wrong = Blocks.state(world, sail.x, sail.y, sail.z) + " at " + sail
+                    + (node == null ? "" : ", " + node.speed() + " RPM, rest " + node.rest() + ", at " + angle + " turns");
             }
         }
-        test.expect(wrong == null, "its sails stand where they were built again, still (" + wrong + ")");
-        List<String> lines = Inspector.inspect(world, main.x, main.y, main.z);
-        test.expect(lines.stream().anyMatch(l -> l.startsWith("Stopped: use it")), "and the probe says how to start it " + lines);
+        return wrong;
     }
 
     private void breakBearing() {
@@ -323,15 +432,41 @@ final class WindmillTests {
     }
 
     private void checkBearingGone() {
-        KineticNetworks networks = KineticNetworks.of(world);
-        String wrong = null;
-        for (int k = 0; k < 8; k++) {
-            int x = frames.x + k;
-            if (!Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, sy, frames.z)) || networks.isCarried(x, sy, frames.z)) {
-                wrong = Blocks.state(world, x, sy, frames.z) + " at " + BlockPos.pack(x, sy, frames.z);
-            }
-        }
-        test.expect(networks.carrying(frames.x, frames.y, frames.z) == null && wrong == null,
-            "a broken bearing puts its sails down where they were built (" + wrong + ")");
+        String wrong = putDown(frameSails);
+        test.expect(!carries(frames) && wrong == null, "a broken bearing puts its sails down where they were built (" + wrong + ")");
+    }
+
+    /**
+     * The crowded windmill: a stone where its sails would turn stops it starting; without it, it
+     * starts; a stone put there while it turns stops it; and its bearing broken as it starts leaves
+     * its sails as they were built.
+     */
+    private void startCrowded() {
+        Message refused = Windmills.use(world, crowded.x, crowded.y, crowded.z);
+        String id = refused == null ? null : refused.getMessageId();
+        test.expect((MESSAGES + "blocked").equals(id) && !carries(crowded) && !Windmills.isStarting(world, crowded.x, crowded.y, crowded.z)
+                && Blocks.DEFAULT_STATE.equals(Blocks.state(world, crowded.x, sy, crowded.z)),
+            "a windmill won't start with a stone where its sails would turn (" + id + ")");
+        Blocks.place(world, stone.x, stone.y, stone.z, "air", Direction.UP);
+        Message started = Windmills.use(world, crowded.x, crowded.y, crowded.z);
+        test.expect(started == null && Windmills.isStarting(world, crowded.x, crowded.y, crowded.z), "with the stone gone, it starts");
+        test.when(() -> carries(crowded), STARTING, () -> {
+            test.expect(carries(crowded), "and takes its sails up");
+            test.place(stone.x, stone.y, stone.z, STONE, Direction.UP);
+            test.when(() -> !carries(crowded), 3 * Windmills.CHECK_EVERY, () -> test.later(3, () -> {
+                String wrong = putDown(crowdedSails);
+                test.expect(!carries(crowded) && KineticNetworks.of(world).speed(crowded.x, crowded.y, crowded.z) == 0 && wrong == null,
+                    "a stone put where its sails turn stops it soon after, its sails put down as they were built (" + wrong + ")");
+                Blocks.place(world, stone.x, stone.y, stone.z, "air", Direction.UP);
+                test.expect(Windmills.use(world, crowded.x, crowded.y, crowded.z) == null, "it starts again, the stone gone");
+                test.later(3, () -> {
+                    Blocks.place(world, crowded.x, crowded.y, crowded.z, "air", Direction.UP);
+                    test.later(3, () -> test.expect(putDown(crowdedSails) == null && !carries(crowded),
+                        "its bearing broken as it starts, its hub's back as it was built (" + putDown(crowdedSails) + ")"));
+                    test.later(STARTING, () -> test.expect(putDown(crowdedSails) == null && !carries(crowded),
+                        "and nothing takes its sails up after (" + putDown(crowdedSails) + ")"));
+                });
+            }));
+        });
     }
 }

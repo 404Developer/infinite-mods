@@ -32,6 +32,13 @@ public final class Windmill implements Component<ChunkStore> {
     boolean clockwise = true;
     int[] sails = new int[0];
     double pickup;
+    /**
+     * While it starts, its sails locking on: the tick it started at, the last it's seen to, and the
+     * tick it takes them up and turns at. Not kept: started again with the world, it turns at once.
+     */
+    long assembledAt;
+    long stepped;
+    long startsAt;
 
     public Windmill() {}
 
@@ -39,6 +46,9 @@ public final class Windmill implements Component<ChunkStore> {
         clockwise = other.clockwise;
         sails = other.sails.clone();
         pickup = other.pickup;
+        assembledAt = other.assembledAt;
+        stepped = other.stepped;
+        startsAt = other.startsAt;
     }
 
     /** Whether it has taken up its sails, and so turns. */

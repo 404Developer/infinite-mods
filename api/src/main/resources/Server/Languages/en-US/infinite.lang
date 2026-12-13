@@ -17,6 +17,7 @@ placement.inTheWay = A wheel beside this spot turns through it.
 placement.noMesh = Something is in the way of where that gear would mesh.
 placement.noRoomAbove = Something is in the way of where this goes, one block higher.
 placement.wheelsMeet = Its wheel would run into the wheel beside it.
+placement.swept = A windmill's sails turn through here.
 
 energy.held = Holds {energy} of {capacity} E.
 

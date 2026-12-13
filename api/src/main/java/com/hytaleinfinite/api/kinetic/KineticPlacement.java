@@ -64,6 +64,8 @@ import org.joml.Vector3i;
  *   <li>Two wide blocks can't share any of the blocks round them if either sweeps its corners: a
  *       water wheel's paddles fill them. Large cogs' teeth reach only partway into them, so two
  *       can share one, and at right angles they mesh there.
+ *   <li>Nothing but what leaves its space clear, like a plant, can be built where blocks carried
+ *       round an axis sweep through as they turn, like a windmill's sails ({@link KineticNetworks#isSwept}).
  * </ul>
  *
  * <p>Runs when a player places any block, before it's placed. {@link #decide} holds the rules, for
@@ -76,6 +78,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     public static final String NO_MESH = "infinite.placement.noMesh";
     public static final String NO_ROOM_ABOVE = "infinite.placement.noRoomAbove";
     public static final String WHEELS_MEET = "infinite.placement.wheelsMeet";
+    public static final String SWEPT = "infinite.placement.swept";
 
     /** How far from the middle of a gear's face, across its axis, its axle reaches. */
     private static final double AXLE = 0.2;
@@ -205,7 +208,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             return Placement.refuse(block.overhead() ? NO_ROOM_ABOVE : NO_MESH);
         }
         RotationTuple placed = turned != null ? turned : rotation;
-        String refusal = room(world, block, at, block == null || placed == null ? null : block.front(placed));
+        String refusal = room(world, block, at, block == null || placed == null ? null : block.front(placed), !Blocks.isClear(held));
         if (refusal != null) {
             return Placement.refuse(refusal);
         }
@@ -382,9 +385,12 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         return clicked == null ? null : new Vector3i(clicked.x(), clicked.y(), clicked.z());
     }
 
-    /** Whether something put here would stand in the wheel of a wide block beside it. */
+    /**
+     * Whether something put here would stand in the wheel of a wide block beside it, or where blocks
+     * carried round an axis sweep through.
+     */
     public static boolean isInWheel(@Nonnull World world, @Nonnull Vector3i at) {
-        return room(world, null, at, null) != null;
+        return room(world, null, at, null, true) != null;
     }
 
     /** The block a player clicked to place a block at {@code target}, and the face of it toward the target. */
@@ -473,13 +479,17 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     }
 
     /**
-     * Whether there's room for a block here: if it's wide, the eight blocks round it across its
-     * axis are clear, cogs and shafts aside at the corners; and it isn't inside the wheel of a
-     * wide block beside it, unless it's a cog or shaft at one of that block's corners (see
-     * {@link #fitsCorner}). Null if there is, else why not.
+     * Whether there's room for a block here: if it's {@code solid}, nothing carried round an axis
+     * sweeps through it; if it's wide, the eight blocks round it across its axis are clear, cogs
+     * and shafts aside at the corners; and it isn't inside the wheel of a wide block beside it,
+     * unless it's a cog or shaft at one of that block's corners (see {@link #fitsCorner}). Null if
+     * there is, else why not.
      */
     @Nullable
-    private static String room(World world, @Nullable KineticBlock block, Vector3i at, @Nullable Direction front) {
+    private static String room(World world, @Nullable KineticBlock block, Vector3i at, @Nullable Direction front, boolean solid) {
+        if (solid && KineticNetworks.of(world).isSwept(at.x, at.y, at.z)) {
+            return SWEPT; // blocks carried round an axis turn through it
+        }
         if (block != null && block.wide() && front != null) {
             int axis = front.axis();
             for (int[] d : ring(axis)) {

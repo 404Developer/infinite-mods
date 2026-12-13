@@ -61,11 +61,14 @@ All three are at 0.3. In them so far:
   recipes need heat: a burner under the basin heats it while it burns fuel, fed by hand, and fire
   essence makes it burn fiercely. Bronze can also be made by hand at the Workbench, a bar at a time.
 - **Windmill Bearing**, **Sail** and **Sail Frame** (Kinetic). Build sails side by side, flat in
-  front of a windmill bearing, within ten blocks of its middle, and use the bearing: it takes them
-  up and turns, 1 RPM for every 8 sails, up to 16, with 512 SU for each RPM. It needs 8 sails at
-  least; bare frames count as much as sails. Use it again and it stops and puts its sails back where
-  they were built. A wrench turns it the other way. Sails put beside sails, or on a bearing, face the
-  way those do.
+  front of a windmill bearing, within ten blocks of its middle, and use the bearing: the sail on its
+  axis runs an axle out to it, the sails lock on one after another, out from the middle, and it
+  turns, 1 RPM for every 8 sails, up to 16, with 512 SU for each RPM. It needs 8 sails at least;
+  bare frames count as much as sails. Its sails need room to turn: it won't start with anything in
+  their way, and shows what in red; one that's turning stops if something gets there, and nothing
+  can be built where they turn but plants. Use it again and it stops and puts its sails back as
+  they were built. A wrench turns it the other way. Sails put beside sails, or on a bearing, face
+  the way those do.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both

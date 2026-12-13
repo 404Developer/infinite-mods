@@ -1,0 +1,102 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "LightInfluence": 1,
+  "ParticleRotateWithSpawner": false,
+  "SpawnBurst": true,
+  "SpawnRate": {
+    "Min": 6,
+    "Max": 7
+  },
+  "TotalParticles": {
+    "Min": 6,
+    "Max": 7
+  },
+  "MaxConcurrentParticles": 7,
+  "ParticleLifeSpan": {
+    "Min": 0.4,
+    "Max": 0.65
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": 0.05,
+      "Max": 0.2
+    },
+    "Y": {
+      "Min": 0.05,
+      "Max": 0.2
+    },
+    "Z": {
+      "Min": 0.05,
+      "Max": 0.2
+    }
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": -50,
+      "Max": 50
+    },
+    "Speed": {
+      "Min": 0.25,
+      "Max": 0.6
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Kinetic_Smoke.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "UVOption": "RandomFlipU",
+    "Animation": {
+      "0": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 3
+        },
+        "Opacity": 0.6,
+        "Color": "#d8d0c2",
+        "Scale": {
+          "X": {
+            "Min": 1,
+            "Max": 1
+          }
+        }
+      },
+      "40": {
+        "Opacity": 0.45,
+        "Color": "#bdb5a8"
+      },
+      "100": {
+        "Opacity": 0,
+        "Color": "#958f86",
+        "Scale": {
+          "X": {
+            "Min": 1.4,
+            "Max": 1.7
+          }
+        }
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.11,
+          "Max": 0.16
+        }
+      },
+      "Opacity": 0.6,
+      "Color": "#d8d0c2",
+      "FrameIndex": {
+        "Min": 0,
+        "Max": 3
+      }
+    }
+  }
+}

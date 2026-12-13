@@ -166,6 +166,8 @@ places it as it comes, with no help.
   one's plane, so sails built side by side all face alike. Put on the front of a block that connects
   nothing there, like a windmill's bearing, it faces the way that block's front does. Otherwise it
   faces the player.
+- Nothing can be built where carried blocks sweep through as they turn, except what leaves its
+  space clear, like grass or flowers (material `Empty`).
 
 The player is told why when a block can't go where they put it.
 
@@ -309,6 +311,13 @@ taken by anything else.
    state's animation moves `Rotor` onto the axis, turns it once every 60 frames, and moves the node
    inside it back out again. `anim.orbit` in `tools/art` makes one. A carried block has no
    `Reverse` state: the bearing turns its blocks round to face the way that carries them forward.
+4. On the axis it's in `Orbit_0_0`, if it has that state, or else its default state. The sails give
+   it a model of its own there, a hub with an axle out to the bearing, turned by the same
+   animation that turns the default state.
+5. The game draws a block's model only while what the model reaches is on the screen, so a block
+   carried far from where it stands could vanish at the edge of the screen. Give each `Orbit_*`
+   state a model of its own with four hidden boxes (`"visible": false`) as far out across the
+   plane as it can be drawn: the sails' are 25 blocks out each way.
 
 Then carry them, on the world's thread:
 
@@ -324,8 +333,35 @@ int still = networks.carriedCount(x, y, z);       // how many it carries are sti
 `blocks` are packed positions (`BlockPos.pack`), on the plane across the bearing's axis, and
 `ahead` says whether they face the way its front does. Carried blocks join the bearing's network
 and turn with it, from the angle they were built at, so that the first turn starts where they
-stand. Keep `pickup` with the bearing, and carry the same blocks with it again once they're all
-loaded after the world starts: a network doesn't remember what it carried.
+stand. Put down, they stand as they were built again. Keep `pickup` with the bearing, and carry the
+same blocks with it again once they're all loaded after the world starts: a network doesn't
+remember what it carried.
+
+As they turn, carried blocks sweep through the blocks round them on their plane, as far out as
+each one's farthest corner reaches and as near the axis as it comes. Ask what's there before
+carrying them, and now and then while they turn:
+
+```java
+long[] spots = networks.sweep(x, y, z, blocks);   // where they would sweep, not counting themselves
+long[] hit = networks.inTheWay(spots);            // of those, the spots something that isn't clear fills
+long[] now = carry.sweep();                       // where blocks being carried sweep
+boolean swept = networks.isSwept(x, y, z);        // whether any do through x, y, z
+```
+
+A windmill won't start while anything's in the way, and shows the player where, outlined in red
+with the `Infinite_Outline_In_The_Way` particles; one that's turning stops if something gets there.
+
+A block can play its state's animation once, as the game plays it, and its network leaves it be
+for so many seconds: the windmill shows its hub running its axle out to the bearing as it starts.
+Give that state `"Looping": false` and an animation with `"holdLastKeyframe": true`.
+
+```java
+Blocks.setState(world, x, y, z, "Connect");
+networks.playOnce(x, y, z, 1.5);                  // from its first frame, for 1.5 seconds
+networks.stopPlaying(x, y, z);                    // shows it as its network turns it again, now
+```
+
+Carrying or putting the block down stops what it plays, too.
 
 ### Sounds
 

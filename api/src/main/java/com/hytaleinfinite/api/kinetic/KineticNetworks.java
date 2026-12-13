@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.kinetic;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -11,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -66,6 +68,11 @@ public final class KineticNetworks {
      * once more to be sure.
      */
     private static final long[] RESEND_AFTER = {250_000_000L, 1_000_000_000L};
+    /**
+     * How far a block and a spot it sweeps past may overlap, in blocks, and the spot still be clear
+     * of it: less than a texel, too little to see.
+     */
+    private static final double SWEEP_GRAZE = 0.02;
     /** How often to look for parked blocks whose chunk has gone, in nanoseconds. */
     private static final long PARKED_CHECK_NANOS = 2_000_000_000L;
 
@@ -88,6 +95,10 @@ public final class KineticNetworks {
     private final Long2ObjectOpenHashMap<Carry> carries = new Long2ObjectOpenHashMap<>();
     /** What carries each carried block. */
     private final Long2LongOpenHashMap carriers = new Long2LongOpenHashMap();
+    /** The spots carried blocks sweep through as they turn: how many carriers' blocks sweep each. */
+    private final Long2IntOpenHashMap swept = new Long2IntOpenHashMap();
+    /** Blocks playing an animation of their own once, and until when, on {@link System#nanoTime}. */
+    private final Long2LongOpenHashMap playing = new Long2LongOpenHashMap();
     /** Networks whose angles are to be sent again, and when. */
     private final ArrayList<Resend> resends = new ArrayList<>();
     /**
@@ -496,8 +507,9 @@ public final class KineticNetworks {
      * @param blocks where they are
      * @param pickup the carrier's angle at which they stand where they are: in turns about the
      *     world's positive axis along its own, as {@link #angleNow} gives it
+     * @param sweep the spots they sweep through as they turn ({@link #sweep})
      */
-    public record Carry(long[] blocks, double pickup) {}
+    public record Carry(long[] blocks, double pickup, long[] sweep) {}
 
     /**
      * The block's angle at this moment, in turns about the world's positive axis along its own,
@@ -539,6 +551,7 @@ public final class KineticNetworks {
         long carrier = BlockPos.pack(x, y, z);
         Carry old = carries.remove(carrier);
         if (old != null) {
+            countSwept(old.sweep(), -1);
             for (long pos : old.blocks()) {
                 if (carriers.containsKey(pos) && carriers.get(pos) == carrier) {
                     carriers.remove(pos);
@@ -560,25 +573,25 @@ public final class KineticNetworks {
                 int byY = BlockPos.y(pos);
                 BlockType type = Blocks.type(world, bx, byY, bz);
                 KineticBlock block = KineticBlock.of(type);
-                String state = orbitStateAt(carrier, pos, turned);
+                BlockType base = block == null ? null : Blocks.withoutState(type);
+                String state = base == null ? null : orbitStateAt(carrier, pos, turned, base);
                 if (block == null || !block.carried() || state == null) {
-                    continue;
-                }
-                BlockType base = Blocks.withoutState(type);
-                if (!state.equals(Blocks.DEFAULT_STATE) && base.getBlockForState(state) == null) {
-                    continue; // its type has no state for there
+                    continue; // not a carried block, or out of reach, or its type has no state for there
                 }
                 RotationTuple now = Blocks.rotation(world, bx, byY, bz);
                 if (now == null || now.index() != turned.index()) {
                     Blocks.place(world, bx, byY, bz, base.getId(), turned);
                 }
                 Blocks.setState(world, bx, byY, bz, state);
+                playing.remove(pos);
                 kept.add(pos);
             }
         }
         long[] carried = kept.toLongArray();
         if (carried.length > 0) {
-            carries.put(carrier, new Carry(carried, pickup));
+            long[] sweep = sweep(carrier, by.front(), carried);
+            countSwept(sweep, 1);
+            carries.put(carrier, new Carry(carried, pickup, sweep));
             for (long pos : carried) {
                 carriers.put(pos, carrier);
                 dirty.add(pos);
@@ -605,6 +618,7 @@ public final class KineticNetworks {
         if (carry == null) {
             return;
         }
+        countSwept(carry.sweep(), -1);
         for (long pos : carry.blocks()) {
             if (carriers.containsKey(pos) && carriers.get(pos) == carrier) {
                 carriers.remove(pos);
@@ -623,6 +637,75 @@ public final class KineticNetworks {
     /** Whether a block carries the block at x, y, z round its axis. */
     public boolean isCarried(int x, int y, int z) {
         return carriers.containsKey(BlockPos.pack(x, y, z));
+    }
+
+    /**
+     * The spots that blocks would sweep through as the block at x, y, z carried them round its axis:
+     * on each one's plane across the axis, every spot that one of them passes through as it goes
+     * round. Not the blocks themselves. None if the block at x, y, z isn't kinetic.
+     */
+    @Nonnull
+    public long[] sweep(int x, int y, int z, @Nonnull long[] blocks) {
+        long carrier = BlockPos.pack(x, y, z);
+        Part by = read(carrier);
+        return by == null ? new long[0] : sweep(carrier, by.front(), blocks);
+    }
+
+    /** Whether blocks carried round an axis sweep through the spot at x, y, z as they turn. */
+    public boolean isSwept(int x, int y, int z) {
+        return swept.containsKey(BlockPos.pack(x, y, z));
+    }
+
+    /**
+     * Of these spots, those that hold something blocks sweeping through them would hit: anything
+     * that isn't clear, as {@link Blocks#isClear} says. Spots in chunks that aren't loaded are
+     * taken to be clear.
+     */
+    @Nonnull
+    public long[] inTheWay(@Nonnull long[] spots) {
+        LongArrayList out = new LongArrayList();
+        for (long pos : spots) {
+            int x = BlockPos.x(pos);
+            int y = BlockPos.y(pos);
+            int z = BlockPos.z(pos);
+            if (Blocks.sectionRef(world, x, y, z) == null) {
+                continue;
+            }
+            BlockType type = Blocks.type(world, x, y, z);
+            if (type != null && !Blocks.isClear(type)) {
+                out.add(pos);
+            }
+        }
+        return out.toLongArray();
+    }
+
+    /**
+     * Plays the animation of the state the block at x, y, z is in once, from its start, as the
+     * game plays it: for a move a block makes at no angle it turns to, like a windmill's hub going
+     * out to its sails. Give that state "Looping": false. For {@code seconds} the block's network
+     * leaves its animation be; then it shows it as it turns again, unless it's been carried or put
+     * down since. False if the game's animations took nothing.
+     */
+    public boolean playOnce(int x, int y, int z, double seconds) {
+        BlockAnimationModule animations = BlockAnimationModule.get();
+        if (animations == null) {
+            return false;
+        }
+        playing.put(BlockPos.pack(x, y, z), System.nanoTime() + (long) (seconds * 1.0e9));
+        boolean sent = animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, 1f, 0f);
+        if (sent && BlockAnimations.afterChange(world, x, y, z)) {
+            animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, 0f);
+            BlockAnimations.afterChange(world, x, y, z);
+        }
+        return sent;
+    }
+
+    /** Stops what {@link #playOnce} played, at once: the block shows as its network turns it again. */
+    public void stopPlaying(int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        if (playing.containsKey(pos)) {
+            playing.put(pos, System.nanoTime());
+        }
     }
 
     /** How many of the blocks the block at x, y, z carries are still there, as it carries them. */
@@ -652,7 +735,80 @@ public final class KineticNetworks {
         if (block != null && block.carried()) {
             Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
         }
+        playing.remove(pos);
         dirty.add(pos);
+    }
+
+    /**
+     * The spots blocks sweep through as they turn round the axis of {@code carrier}, which faces
+     * {@code front}: on each block's plane across the axis, each spot that a block passes through
+     * as it goes round, from as near the axis as it comes to as far as its farthest corner reaches.
+     * Not the blocks themselves.
+     */
+    private static long[] sweep(long carrier, Direction front, long[] blocks) {
+        int axis = front.axis();
+        int[] at = {BlockPos.x(carrier), BlockPos.y(carrier), BlockPos.z(carrier)};
+        int u = axis == 0 ? 1 : 0; // the two ways across the axis
+        int v = axis == 2 ? 1 : 2;
+        // Each plane's blocks: how near the axis each comes and how far it reaches, in blocks.
+        Long2ObjectOpenHashMap<ArrayList<double[]>> planes = new Long2ObjectOpenHashMap<>();
+        LongOpenHashSet own = new LongOpenHashSet(blocks);
+        for (long pos : blocks) {
+            int[] p = {BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)};
+            planes.computeIfAbsent(p[axis] - at[axis], k -> new ArrayList<>()).add(reach(p[u] - at[u], p[v] - at[v]));
+        }
+        LongArrayList out = new LongArrayList();
+        for (Long2ObjectMap.Entry<ArrayList<double[]>> plane : planes.long2ObjectEntrySet()) {
+            double farthest = 0;
+            for (double[] r : plane.getValue()) {
+                farthest = Math.max(farthest, r[1]);
+            }
+            int span = (int) Math.ceil(farthest);
+            for (int a = -span; a <= span; a++) {
+                for (int b = -span; b <= span; b++) {
+                    double[] spot = reach(a, b);
+                    boolean hit = false;
+                    for (double[] r : plane.getValue()) {
+                        if (spot[0] < r[1] - SWEEP_GRAZE && spot[1] > r[0] + SWEEP_GRAZE) {
+                            hit = true;
+                            break;
+                        }
+                    }
+                    if (!hit) {
+                        continue;
+                    }
+                    int[] p = at.clone();
+                    p[axis] += (int) plane.getLongKey();
+                    p[u] += a;
+                    p[v] += b;
+                    long pos = BlockPos.pack(p[0], p[1], p[2]);
+                    if (!own.contains(pos)) {
+                        out.add(pos);
+                    }
+                }
+            }
+        }
+        return out.toLongArray();
+    }
+
+    /** How near the axis a block a and b blocks from it comes, and how far its farthest corner is. */
+    private static double[] reach(int a, int b) {
+        double nearA = Math.max(Math.abs(a) - 0.5, 0);
+        double nearB = Math.max(Math.abs(b) - 0.5, 0);
+        double farA = Math.abs(a) + 0.5;
+        double farB = Math.abs(b) + 0.5;
+        return new double[] {Math.sqrt(nearA * nearA + nearB * nearB), Math.sqrt(farA * farA + farB * farB)};
+    }
+
+    private void countSwept(long[] spots, int by) {
+        for (long pos : spots) {
+            int n = swept.get(pos) + by;
+            if (n > 0) {
+                swept.put(pos, n);
+            } else {
+                swept.remove(pos);
+            }
+        }
     }
 
     /**
@@ -664,16 +820,22 @@ public final class KineticNetworks {
         if (!part.block().carried() || by.block().carried() || part.axis() != by.axis()) {
             return false;
         }
-        String state = orbitStateAt(carrier, pos, part.rotation());
-        return state != null && state.equals(Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+        int x = BlockPos.x(pos);
+        int y = BlockPos.y(pos);
+        int z = BlockPos.z(pos);
+        BlockType type = Blocks.type(world, x, y, z);
+        String state = type == null ? null : orbitStateAt(carrier, pos, part.rotation(), Blocks.withoutState(type));
+        return state != null && state.equals(Blocks.state(world, x, y, z));
     }
 
     /**
-     * The state that shows a carried block at {@code pos}, turned as {@code rotation} says, where it
-     * is round the axis of the block at {@code carrier}; null if that's out of reach.
+     * The state that shows a carried block of type {@code base} at {@code pos}, turned as
+     * {@code rotation} says, where it is round the axis of the block at {@code carrier}: its
+     * {@link KineticAnimation#orbitState}, or on the axis its default state if it has no state of
+     * its own there. Null if that's out of reach, or its type has no state for there.
      */
     @Nullable
-    private static String orbitStateAt(long carrier, long pos, RotationTuple rotation) {
+    private static String orbitStateAt(long carrier, long pos, RotationTuple rotation, BlockType base) {
         int dx = BlockPos.x(pos) - BlockPos.x(carrier);
         int dy = BlockPos.y(pos) - BlockPos.y(carrier);
         int dz = BlockPos.z(pos) - BlockPos.z(carrier);
@@ -684,7 +846,11 @@ public final class KineticNetworks {
         if (Math.abs(a) > KineticAnimation.ORBIT_REACH || Math.abs(b) > KineticAnimation.ORBIT_REACH) {
             return null;
         }
-        return KineticAnimation.orbitState(a, b);
+        String state = KineticAnimation.orbitState(a, b);
+        if (base.getBlockForState(state) != null) {
+            return state;
+        }
+        return a == 0 && b == 0 ? Blocks.DEFAULT_STATE : null;
     }
 
     /** Something to do with each solved block. */
@@ -741,6 +907,7 @@ public final class KineticNetworks {
             }
         }
         moveGauges();
+        endPlaying();
         forgetUnloaded();
         long[] refresh;
         synchronized (toRefresh) {
@@ -769,6 +936,29 @@ public final class KineticNetworks {
         }
         for (Network network : due) {
             resend(network);
+        }
+    }
+
+    /** Shows each block that's done playing an animation of its own as its network turns it again. */
+    private void endPlaying() {
+        if (playing.isEmpty()) {
+            return;
+        }
+        long now = System.nanoTime();
+        LongArrayList done = new LongArrayList();
+        for (Long2LongMap.Entry entry : playing.long2LongEntrySet()) {
+            if (now - entry.getLongValue() >= 0) {
+                done.add(entry.getLongKey());
+            }
+        }
+        for (int i = 0; i < done.size(); i++) {
+            long pos = done.getLong(i);
+            playing.remove(pos);
+            Node node = nodes.get(pos);
+            Part part = node == null ? null : read(pos);
+            if (part != null) {
+                send(pos, part, node, true);
+            }
         }
     }
 
@@ -812,6 +1002,12 @@ public final class KineticNetworks {
      * has got with it: with its direction and speed too if {@code full}.
      */
     private void send(long pos, Part part, Node node, boolean full) {
+        if (playing.containsKey(pos)) {
+            if (System.nanoTime() - playing.get(pos) < 0) {
+                return; // it shows a move of its own for now
+            }
+            playing.remove(pos);
+        }
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
@@ -1182,6 +1378,9 @@ public final class KineticNetworks {
                 continue;
             }
             Part part = walk.parts.get(pos);
+            if (part.block().carried() && !carriers.containsKey(pos)) {
+                continue; // put down: it stands as it was built, at whatever angle it was carried
+            }
             double ratio = walk.ratios.get(pos) * part.ownSign();
             if (ratio == 0) {
                 continue;

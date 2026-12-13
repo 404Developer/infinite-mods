@@ -38,8 +38,8 @@ public final class WindmillInteraction extends BlockInteraction {
         if (Windmills.at(world, block.x, block.y, block.z) == null) {
             return false;
         }
-        Message message = Windmills.use(world, block.x, block.y, block.z);
         Ref<EntityStore> entity = context.getEntity();
+        Message message = Windmills.use(world, block.x, block.y, block.z, entity);
         PlayerRef player = entity == null ? null : commandBuffer.getComponent(entity, PlayerRef.getComponentType());
         if (message != null && player != null) {
             player.sendMessage(message);

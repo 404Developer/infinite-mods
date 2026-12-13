@@ -71,6 +71,7 @@ belt.inTheWay = Something is in the way between those shafts.
 windmill.noSails = Build sails on the block in front of it first, joined side by side.
 windmill.fewSails = A windmill needs {least} sails at least: it has {sails}.
 windmill.tooFar = Its sails reach too far: keep them within {reach} blocks of its middle.
+windmill.blocked = Its sails would hit something as they turn: clear what's shown in red first.
 windmill.clockwise = It turns clockwise now, seen from the front.
 windmill.counterclockwise = It turns counterclockwise now, seen from the front.
 

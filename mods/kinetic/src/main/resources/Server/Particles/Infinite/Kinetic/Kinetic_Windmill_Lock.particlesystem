@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Windmill_Lock"
+    }
+  ],
+  "LifeSpan": 1.2,
+  "CullDistance": 48,
+  "BoundingRadius": 2
+}

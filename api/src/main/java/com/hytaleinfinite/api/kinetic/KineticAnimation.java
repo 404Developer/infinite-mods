@@ -263,14 +263,13 @@ public final class KineticAnimation {
 
     /**
      * The state of a carried block that shows it {@code x} and {@code z} blocks from the axis of
-     * what carries it, along its model's X and Z: "Orbit_3_M2" for 3 and -2, an "M" for minus (the game wants each part after a "_" to start with a capital or a digit); the
-     * default state on the axis. Its animation turns it round that axis.
+     * what carries it, along its model's X and Z: "Orbit_3_M2" for 3 and -2, an "M" for minus (the
+     * game wants each part of a state's name after a "_" to start with a capital or a digit). Its
+     * animation turns it round that axis. On the axis it's "Orbit_0_0", which a block may leave
+     * out: then it shows its default state there.
      */
     @Nonnull
     public static String orbitState(int x, int z) {
-        if (x == 0 && z == 0) {
-            return Blocks.DEFAULT_STATE;
-        }
         return ORBIT_STATE + "_" + signed(x) + "_" + signed(z);
     }
 

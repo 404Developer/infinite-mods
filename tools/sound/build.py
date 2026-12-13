@@ -377,6 +377,28 @@ def press(rng: np.random.Generator) -> np.ndarray:
     return faded(peak(low(x * np.minimum(1, t / 0.003), 1800, order=4), -2), 0, 0.2)
 
 
+def windmill_start(rng: np.random.Generator) -> np.ndarray:
+    """A windmill starting: the axle of the sail on its axis sliding out to the bearing and locking
+    home, then its sails locking on one after another, out from the middle, softer and softer."""
+    locks = taps(int(0.6 * RATE), rng, 13, ((420, 0.014, 1.0), (980, 0.006, 0.4), (1900, 0.002, 0.1)), 0.002)
+    locks *= np.linspace(1, 0.4, len(locks))
+    return once(1.4, (
+        (0.0, slide(rng, 0.5, (80, 125), air=(160, 700)), 0.3),
+        (0.47, thud(rng, 70), 1.0),
+        (0.55, locks, 0.45),
+    ))
+
+
+def windmill_stop(rng: np.random.Generator) -> np.ndarray:
+    """A windmill stopping: its hub's knock as it lets go, and its sails settling where they were built."""
+    settle = taps(int(0.3 * RATE), rng, 16, ((380, 0.012, 1.0), (900, 0.005, 0.35)), 0.002)
+    settle *= np.linspace(1, 0.3, len(settle))
+    return once(0.8, (
+        (0.0, thud(rng, 60), 1.0),
+        (0.06, settle, 0.35),
+    ))
+
+
 # --- sounds that go round and round --------------------------------------------------------------
 
 # Each of Circuitry's machines' sounds lasts this long, in seconds, and then comes round again; but
@@ -709,6 +731,8 @@ def main() -> None:
     make("Crank", crank, 4, "SFX_Attn_Quiet", -3, seed=15, pitch=0.5, max_instance=4)
     make("Press", press, 4, "SFX_Attn_Quiet", -3, seed=19, pitch=0.4, max_instance=4)
     make("Mixer", mixer, GRAIN_VARIANTS, "SFX_Attn_Quiet", -3, seed=21, pitch=0.2, max_instance=6, wobble_db=0.5)
+    make("Windmill_Start", windmill_start, 2, "SFX_Attn_Quiet", -3, seed=22, pitch=0.2, max_instance=4)
+    make("Windmill_Stop", windmill_stop, 2, "SFX_Attn_Quiet", -3, seed=23, pitch=0.2, max_instance=4)
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
     make_round("Furnace", oven, -3, seed=32)

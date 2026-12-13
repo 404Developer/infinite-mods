@@ -8,9 +8,13 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
+import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -30,6 +34,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /**
@@ -37,9 +42,12 @@ import org.joml.Vector3i;
  * side on the plane across its axis, and turns, carrying them round: 1 RPM for every
  * {@value #SAILS_PER_RPM} sails, at least 1 and at most {@value #MOST_RPM}, the way a wrench last set
  * it. It needs {@value #LEAST_SAILS} sails at least, all within
- * {@value KineticAnimation#ORBIT_REACH} blocks of its axis. Used again, it stops and puts them down
- * where they were built. A sail broken while it turns is gone from it; with fewer than
- * {@value #LEAST_SAILS} left it stops.
+ * {@value KineticAnimation#ORBIT_REACH} blocks of its axis, and room for them to turn: nothing in
+ * the way of them as they go round, as the API's networks work it out. As it starts, the sail on its
+ * axis runs an axle out to it, and each sail locks on in turn, out from the middle, before they turn.
+ * Used again, it stops and puts them down where they were built. A sail broken while it turns is
+ * gone from it; with fewer than {@value #LEAST_SAILS} left it stops, and so it does if something
+ * gets in the way of its sails.
  */
 public final class Windmills {
     /** The fewest sails a windmill turns with. */
@@ -49,7 +57,23 @@ public final class Windmills {
     /** The fastest a windmill turns, however many sails it has. */
     public static final int MOST_RPM = 16;
     /** How often each windmill counts its sails, in ticks. Windmills take turns. */
-    static final int CHECK_EVERY = 20;
+    public static final int CHECK_EVERY = 20;
+    /** How long the sail on the axis takes to run its axle out to the bearing, in seconds: as long as its Connect animation. */
+    static final double CONNECT_SECONDS = 0.5;
+    /** How long after that the sails a block further out lock on, in seconds. */
+    static final double LOCK_SECONDS_PER_BLOCK = 0.06;
+    /** How long a windmill waits after its last sail's locked on before it turns, in seconds. */
+    static final double SETTLE_SECONDS = 0.15;
+    /** The state the sail on the axis is in while it runs its axle out. */
+    static final String CONNECT_STATE = "Connect";
+    /** The puff of dust where a sail locks on, or comes off. */
+    static final String LOCK_PARTICLES = "Kinetic_Windmill_Lock";
+    static final String START_SOUND = "SFX_Kinetic_Windmill_Start";
+    static final String STOP_SOUND = "SFX_Kinetic_Windmill_Stop";
+    /** The red outline at something in the way of a windmill's sails. */
+    static final String IN_THE_WAY = "Infinite_Outline_In_The_Way";
+    /** The most outlines a player's shown at once. */
+    private static final int MOST_OUTLINES = 48;
 
     /** What it tells players, in kinetic.lang. */
     private static final String MESSAGES = "kinetic.windmill.";
@@ -88,6 +112,10 @@ public final class Windmills {
             if (mill == null || !mill.isTurning()) {
                 continue;
             }
+            if (mill.startsAt != 0) {
+                assemble(world, x, y, z, mill, tick);
+                continue;
+            }
             boolean carried = networks.carrying(x, y, z) != null;
             if (carried && Math.floorMod(tick + (pos ^ (pos >>> 32)), CHECK_EVERY) != 0) {
                 continue;
@@ -100,7 +128,10 @@ public final class Windmills {
                 networks.carry(x, y, z, sails, !mill.clockwise, mill.pickup);
             }
             int count = networks.carriedCount(x, y, z);
-            if (count < LEAST_SAILS) {
+            KineticNetworks.Carry carry = networks.carrying(x, y, z);
+            long[] blocked = carry == null ? new long[0] : networks.inTheWay(carry.sweep());
+            if (count < LEAST_SAILS || blocked.length > 0) {
+                showInTheWay(world, blocked, null);
                 stop(world, x, y, z, mill);
             } else {
                 KineticSource.set(world, x, y, z, speed(count, mill.clockwise));
@@ -109,11 +140,80 @@ public final class Windmills {
     }
 
     /**
-     * A player uses a windmill's bearing: it takes up its sails and turns, or stops and puts them
-     * down. Returns what to tell them, or null for nothing.
+     * A windmill starting: the sail on its axis runs its axle out to the bearing, then each sail
+     * locks on, with a puff of dust, the further out the later; then it takes them up and turns.
+     */
+    private static void assemble(World world, int x, int y, int z, Windmill mill, long tick) {
+        long[] sails = mill.sails(x, y, z);
+        Direction front = front(world, x, y, z);
+        int tps = Math.max(1, world.getTps());
+        if (front != null) {
+            for (long pos : sails) {
+                long at = mill.assembledAt + lockTicks(x, y, z, pos, front, tps);
+                if (at > mill.stepped && at <= tick && isLoadedSail(world, pos)) {
+                    puff(world, pos, BlockPos.x(pos) == x + front.dx && BlockPos.y(pos) == y + front.dy && BlockPos.z(pos) == z + front.dz ? front : null);
+                }
+            }
+        }
+        mill.stepped = tick;
+        if (tick < mill.startsAt) {
+            return;
+        }
+        mill.startsAt = 0;
+        if (!loaded(world, sails)) {
+            return; // it'll take them up once they're there
+        }
+        KineticNetworks networks = KineticNetworks.of(world);
+        double pickup = networks.angleNow(x, y, z);
+        long[] carried = networks.carry(x, y, z, sails, !mill.clockwise, pickup);
+        KineticNetworks.Carry carry = networks.carrying(x, y, z);
+        long[] blocked = carry == null ? new long[0] : networks.inTheWay(carry.sweep());
+        if (carried.length < LEAST_SAILS || blocked.length > 0) {
+            showInTheWay(world, blocked, null);
+            stop(world, x, y, z, mill);
+            return;
+        }
+        mill.setSails(x, y, z, carried);
+        mill.pickup = pickup;
+        BlockEntities.markChanged(world, x, y, z);
+        KineticSource.set(world, x, y, z, speed(carried.length, mill.clockwise));
+    }
+
+    /**
+     * How long after a windmill starts the sail at {@code pos} locks on, in ticks: the one on the
+     * axis as its axle reaches the bearing, the rest after it by how far they are from the axis.
+     */
+    static int lockTicks(int x, int y, int z, long pos, Direction front, int tps) {
+        int[] off = {BlockPos.x(pos) - x, BlockPos.y(pos) - y, BlockPos.z(pos) - z};
+        off[front.axis()] = 0;
+        double far = Math.sqrt(off[0] * off[0] + off[1] * off[1] + off[2] * off[2]);
+        return (int) Math.round((CONNECT_SECONDS + LOCK_SECONDS_PER_BLOCK * far) * tps);
+    }
+
+    /** How long a windmill takes to start, in ticks: until its last sail's locked on, and a moment after. */
+    static int startTicks(int x, int y, int z, long[] sails, Direction front, int tps) {
+        int last = 0;
+        for (long pos : sails) {
+            last = Math.max(last, lockTicks(x, y, z, pos, front, tps));
+        }
+        return last + (int) Math.round(SETTLE_SECONDS * tps);
+    }
+
+    /**
+     * A player uses a windmill's bearing: it starts, takes up its sails and turns, or stops and puts
+     * them down. Returns what to tell them, or null for nothing.
      */
     @Nullable
     public static Message use(@Nonnull World world, int x, int y, int z) {
+        return use(world, x, y, z, null);
+    }
+
+    /**
+     * A player uses a windmill's bearing, as {@link #use(World, int, int, int)}; if something's in
+     * the way of its sails, they're shown where, in red.
+     */
+    @Nullable
+    public static Message use(@Nonnull World world, int x, int y, int z, @Nullable Ref<EntityStore> player) {
         Windmill mill = at(world, x, y, z);
         if (mill == null) {
             return null;
@@ -122,7 +222,13 @@ public final class Windmills {
             stop(world, x, y, z, mill);
             return null;
         }
-        return start(world, x, y, z, mill);
+        return start(world, x, y, z, mill, player);
+    }
+
+    /** Whether the windmill's bearing at x, y, z is starting: its sails locking on, before it turns. */
+    public static boolean isStarting(@Nonnull World world, int x, int y, int z) {
+        Windmill mill = at(world, x, y, z);
+        return mill != null && mill.startsAt != 0;
     }
 
     /** RPM a windmill with so many sails turns at, counterclockwise from its front unless {@code clockwise}. */
@@ -131,11 +237,13 @@ public final class Windmills {
         return clockwise ? -rpm : rpm;
     }
 
-    /** Takes up the sails in front of the bearing and turns; or says why it can't. */
+    /**
+     * Starts the windmill: the sail on its axis runs its axle out to the bearing, and the rest lock
+     * on, before it takes them up and turns (see {@link #assemble}). Or says why it can't.
+     */
     @Nullable
-    private static Message start(World world, int x, int y, int z, Windmill mill) {
-        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
-        Direction front = block == null ? null : block.front(Blocks.rotation(world, x, y, z));
+    private static Message start(World world, int x, int y, int z, Windmill mill, @Nullable Ref<EntityStore> player) {
+        Direction front = front(world, x, y, z);
         if (front == null) {
             return null;
         }
@@ -146,26 +254,129 @@ public final class Windmills {
         if (found.sails().length == 0) {
             return Message.translation(MESSAGES + "noSails");
         }
-        KineticNetworks networks = KineticNetworks.of(world);
-        double pickup = networks.angleNow(x, y, z);
-        long[] carried = found.sails().length < LEAST_SAILS ? found.sails() : networks.carry(x, y, z, found.sails(), !mill.clockwise, pickup);
-        if (carried.length < LEAST_SAILS) {
-            networks.release(x, y, z);
-            return Message.translation(MESSAGES + "fewSails").param("sails", carried.length).param("least", LEAST_SAILS);
+        if (found.sails().length < LEAST_SAILS) {
+            return Message.translation(MESSAGES + "fewSails").param("sails", found.sails().length).param("least", LEAST_SAILS);
         }
-        mill.setSails(x, y, z, carried);
-        mill.pickup = pickup;
+        KineticNetworks networks = KineticNetworks.of(world);
+        long[] blocked = networks.inTheWay(networks.sweep(x, y, z, found.sails()));
+        if (blocked.length > 0) {
+            showInTheWay(world, blocked, player);
+            return Message.translation(MESSAGES + "blocked");
+        }
+        long tick = world.getTick();
+        int tps = Math.max(1, world.getTps());
+        mill.setSails(x, y, z, found.sails());
+        mill.pickup = networks.angleNow(x, y, z);
+        mill.assembledAt = tick;
+        mill.stepped = tick;
+        mill.startsAt = tick + startTicks(x, y, z, found.sails(), front, tps);
         BlockEntities.markChanged(world, x, y, z);
-        KineticSource.set(world, x, y, z, speed(carried.length, mill.clockwise));
+        play(world, START_SOUND, x, y, z);
+        long hub = found.sails()[0];
+        int hx = BlockPos.x(hub);
+        int hy = BlockPos.y(hub);
+        int hz = BlockPos.z(hub);
+        if (Blocks.withoutState(Blocks.type(world, hx, hy, hz)).getBlockForState(CONNECT_STATE) != null) {
+            Blocks.setState(world, hx, hy, hz, CONNECT_STATE);
+            networks.playOnce(hx, hy, hz, (double) (mill.startsAt - tick) / tps + 1);
+        }
         return null;
     }
 
-    /** Stops and puts its sails down where they were built. */
+    /** Stops and puts its sails down where they were built, with a puff of dust at each. */
     private static void stop(World world, int x, int y, int z, Windmill mill) {
-        KineticNetworks.of(world).release(x, y, z);
+        long[] sails = mill.sails(x, y, z);
+        KineticNetworks networks = KineticNetworks.of(world);
+        networks.release(x, y, z);
         mill.sails = new int[0];
+        mill.startsAt = 0;
         BlockEntities.markChanged(world, x, y, z);
         KineticSource.set(world, x, y, z, 0);
+        putDown(world, networks, sails);
+        play(world, STOP_SOUND, x, y, z);
+    }
+
+    /**
+     * After its bearing's let them go: the sail on the axis goes back to standing as it was built if
+     * it was still running its axle out, and each sail puffs dust as it's put down.
+     */
+    private static void putDown(World world, KineticNetworks networks, long[] sails) {
+        for (long pos : sails) {
+            int sx = BlockPos.x(pos);
+            int sy = BlockPos.y(pos);
+            int sz = BlockPos.z(pos);
+            if (!isLoadedSail(world, pos)) {
+                continue;
+            }
+            if (CONNECT_STATE.equals(Blocks.state(world, sx, sy, sz))) {
+                Blocks.setState(world, sx, sy, sz, Blocks.DEFAULT_STATE);
+                networks.stopPlaying(sx, sy, sz);
+            }
+            puff(world, pos, null);
+        }
+    }
+
+    /** The way the bearing at x, y, z faces, toward its sails; null if it isn't kinetic. */
+    @Nullable
+    private static Direction front(World world, int x, int y, int z) {
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        return block == null ? null : block.front(Blocks.rotation(world, x, y, z));
+    }
+
+    /** Whether the block at {@code pos} is loaded, and a sail. */
+    private static boolean isLoadedSail(World world, long pos) {
+        int x = BlockPos.x(pos);
+        int y = BlockPos.y(pos);
+        int z = BlockPos.z(pos);
+        if (Blocks.sectionRef(world, x, y, z) == null) {
+            return false;
+        }
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        return block != null && block.carried();
+    }
+
+    /**
+     * A puff of dust at a sail: in its middle; or, at the sail on the axis as its axle reaches the
+     * bearing, where the two meet, on the bearing's face toward it ({@code bearingFront}).
+     */
+    private static void puff(World world, long pos, @Nullable Direction bearingFront) {
+        double px = BlockPos.x(pos) + 0.5;
+        double py = BlockPos.y(pos) + 0.5;
+        double pz = BlockPos.z(pos) + 0.5;
+        if (bearingFront != null) {
+            px -= bearingFront.dx * 0.5;
+            py -= bearingFront.dy * 0.5;
+            pz -= bearingFront.dz * 0.5;
+        }
+        ParticleUtil.spawnParticleEffect(LOCK_PARTICLES, new Vector3d(px, py, pz), world.getEntityStore().getStore());
+    }
+
+    private static void play(World world, String name, int x, int y, int z) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault(name, -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + 0.5, y + 0.5, z + 0.5, world.getEntityStore().getStore());
+        }
+    }
+
+    /**
+     * Shows where something's in the way of a windmill's sails, outlined in red: to a player who
+     * tried to start it, or, if none, to everyone near.
+     */
+    private static void showInTheWay(World world, long[] blocked, @Nullable Ref<EntityStore> player) {
+        if (blocked.length == 0) {
+            return;
+        }
+        boolean toPlayer = player != null && player.isValid();
+        Store<EntityStore> store = toPlayer ? player.getStore() : world.getEntityStore().getStore();
+        for (int i = 0; i < Math.min(blocked.length, MOST_OUTLINES); i++) {
+            long pos = blocked[i];
+            Vector3d middle = new Vector3d(BlockPos.x(pos) + 0.5, BlockPos.y(pos) + 0.5, BlockPos.z(pos) + 0.5);
+            if (toPlayer) {
+                ParticleUtil.spawnParticleEffect(IN_THE_WAY, middle, List.of(player), store);
+            } else {
+                ParticleUtil.spawnParticleEffect(IN_THE_WAY, middle, store);
+            }
+        }
     }
 
     /**
@@ -260,7 +471,7 @@ public final class Windmills {
         }
         mill.clockwise = !mill.clockwise;
         BlockEntities.markChanged(world, x, y, z);
-        if (mill.isTurning()) {
+        if (mill.isTurning() && mill.startsAt == 0) {
             KineticNetworks networks = KineticNetworks.of(world);
             long[] carried = networks.carry(x, y, z, mill.sails(x, y, z), !mill.clockwise, mill.pickup);
             mill.setSails(x, y, z, carried);
@@ -276,7 +487,9 @@ public final class Windmills {
             return;
         }
         String way = mill.clockwise ? "clockwise" : "counterclockwise";
-        if (mill.isTurning()) {
+        if (mill.startsAt != 0) {
+            lines.add("Starting: its " + mill.sails.length / 3 + " sails are locking on, to turn " + way);
+        } else if (mill.isTurning()) {
             int sails = KineticNetworks.of(world).carriedCount(x, y, z);
             lines.add("Sails: " + sails + ", for " + Format.number(Math.abs(speed(sails, false))) + " RPM " + way
                 + " (1 RPM for every " + SAILS_PER_RPM + ", up to " + MOST_RPM + ")");
@@ -288,9 +501,11 @@ public final class Windmills {
 
     /** Puts a windmill's sails down when its bearing goes, as when it's broken. */
     public static final class Breaking extends RefSystem<ChunkStore> {
+        private final ComponentType<ChunkStore, Windmill> type;
         private final Query<ChunkStore> query;
 
         public Breaking(@Nonnull ComponentType<ChunkStore, Windmill> type) {
+            this.type = type;
             this.query = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);
         }
 
@@ -321,11 +536,15 @@ public final class Windmills {
             if (pos == null) {
                 return;
             }
+            Windmill mill = commandBuffer.getComponent(ref, type);
+            long[] sails = mill == null ? new long[0] : mill.sails(pos.x, pos.y, pos.z);
             // Blocks go while the world's entities are being worked through: the rest waits until after.
             World world = commandBuffer.getExternalData().getWorld();
             world.execute(() -> {
                 if (at(world, pos.x, pos.y, pos.z) == null) {
-                    KineticNetworks.of(world).release(pos.x, pos.y, pos.z);
+                    KineticNetworks networks = KineticNetworks.of(world);
+                    networks.release(pos.x, pos.y, pos.z);
+                    putDown(world, networks, sails);
                 }
             });
         }

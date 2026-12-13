@@ -2987,6 +2987,21 @@ SAIL_ANIMATIONS = "Blocks/Infinite/Kinetic/Sail"
 SAIL_THICK = 4  # how deep the frame is, across the sail
 SAIL_BAR = 3  # how wide each bar of its frame is
 SAIL_CLAMP = 5  # each corner clamp's side, in the sail's plane
+# The hub of the sail on a windmill's axis: an axle each way out of it, square, with a round brass cap
+# on each end, a hair inside its block. The same both ways, as the sail may face either way; the
+# bearing's boss reaches up to meet the near cap, a hair inside its own block, so the two never lie
+# in one plane and flicker.
+SAIL_AXLE = 4
+SAIL_AXLE_LENGTH = 12
+SAIL_CAP = 8
+SAIL_FIXED = 1.9  # where each axle starts, inside the boss in the sail's middle
+HUB = "Hub_"  # what only the hub's model shows
+# Hidden marks, as far each way across the sail as a carried sail is ever drawn from its block (10
+# blocks to the axis, and round it as far again and its corner): so that the game, which draws what
+# a model's parts reach, draws a turning sail wherever its animation takes it.
+SAIL_MARK = 25 * 32
+MARK = "Mark_"
+CONNECT_FRAMES = 30  # how long the hub takes to run out to the bearing, at 60 frames a second
 
 
 def orbit_state(a: int, b: int) -> str:
@@ -3031,7 +3046,8 @@ def windmill_bearing_model() -> Model:
                 *sh.slab("Hub", hub, 7.5, 10.5, {"top": hub_face, "bottom": UNDERSIDE, "*": brass_wall(ROTOR, 7.5, 10.5, tone=2)}),
                 # Sunk into the plate, so no face of theirs lies on its face.
                 *[Box(f"Rib_{k}", pos=(0, 11, 0), rot=quat("y", 45 + 90 * k), size=(28, 2, 3), paint=rib, faces=("front", "back", "top", "left", "right")) for k in range(2)],
-                *sh.slab("Boss", boss, 10, 14, {"top": plinth_top(Outline(boss, ROTOR), bolts=[(-1, -1)]), "*": steel_wall(ROTOR, 10, 14, dark=False)}, bottom=False),
+                # Up to the hub of the sail on its axis, as near the block's face as may be.
+                *sh.slab("Boss", boss, 16 - PROUD - 6, 16 - PROUD, {"top": plinth_top(Outline(boss, ROTOR), bolts=[(-1, -1)]), "*": steel_wall(ROTOR, 16 - PROUD - 6, 16 - PROUD, dark=False)}, bottom=False),
             ),
         ]
     )
@@ -3080,7 +3096,7 @@ def canvas_paint(face, w, h, where, seed):
     return px.image(IVORY, t)
 
 
-def sail_model(cloth: bool) -> Model:
+def sail_model(cloth: bool, hub: bool = False, marks: bool = False) -> Model:
     """A sail, flat across its model's Y, which faces along a windmill's axis; the same from both
     sides. A red enamel frame of four bars meets in a steel clamp at each corner. A sail spans it
     with ivory canvas, a brass batten across its middle; a bare frame has a red enamel cross
@@ -3113,7 +3129,55 @@ def sail_model(cloth: bool) -> Model:
             Box("Cross_Z", pos=(0, 0, 0), size=(2, 3, span), paint=sail_bar(), faces=("left", "right", "top", "bottom")),
             Box("Boss", pos=(0, 0, 0), size=(5, k, 5), paint=clamp_paint()),
         ]
-    return Model([rotor(Node("Sail", children=parts))])
+    if hub:
+        parts += hub_parts(cloth)
+    nodes: list[Node] = [rotor(Node("Sail", children=parts))]
+    if marks:
+        nodes += [
+            Box(f"{MARK}{i}", pos=(sx * SAIL_MARK, 16, sz * SAIL_MARK), size=(1, 1, 1), paint=plain(STEEL), hidden=True)
+            for i, (sx, sz) in enumerate(CORNERS)
+        ]
+    return Model(nodes)
+
+
+def hub_parts(cloth: bool) -> list[Node]:
+    """The hub of the sail on a windmill's axis, its axle each way to its brass caps: one end meets
+    the bearing's boss, whichever way the sail faces, and the other caps the windmill's front. A
+    sail gets a steel boss in its middle for them; a frame has one."""
+    parts: list[Node] = []
+    if cloth:
+        parts.append(Box(f"{HUB}Boss", pos=(0, 0, 0), size=(5, SAIL_THICK, 5), paint=clamp_paint()))
+    middle = SAIL_FIXED + SAIL_AXLE_LENGTH / 2
+    for way, name in ((-1, "Back"), (1, "Front")):
+        parts.append(Box(f"{HUB}Axle_{name}", pos=(0, way * middle, 0), size=(SAIL_AXLE, SAIL_AXLE_LENGTH, SAIL_AXLE),
+                         paint=plain(STEEL, tone=3), faces=("front", "back", "left", "right")))
+        cap = SAIL_FIXED + SAIL_AXLE_LENGTH
+        parts += sh.slab(f"{HUB}Cap_{name}", sh.disc(SAIL_CAP), *sorted((way * cap, way * (cap + 2))), plain(BRASS, tone=3))
+    return parts
+
+
+def sail_block(item_id: str, name: str, cloth: bool, hitbox, ramps) -> None:
+    """A sail's three models, which share a texture: as it stands, as the hub on a windmill's axis,
+    and carried round it, with the marks that keep the game drawing it. And its icon and hitbox."""
+    _made[0] = WINDMILL_SEEDS + 60
+    full = sail_model(cloth, hub=True, marks=True)
+    full.pack()
+    write_report(item_id, full, ramps)
+    folder = KINETIC / "Common/Blocks/Infinite/Kinetic"
+    save_png(full.texture, folder / f"{name}.png")
+    data = full.to_json()
+
+    def without(nodes, prefixes):
+        return [dict(n, children=without(n["children"], prefixes)) for n in nodes if not n["name"].startswith(prefixes)]
+
+    for suffix, dropped in (("", (HUB, MARK)), ("_Hub", (MARK,)), ("_Orbit", (HUB,))):
+        write_json(folder / f"{name}{suffix}.blockymodel", dict(data, nodes=without(data["nodes"], dropped)))
+    write_json(KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{item_id}.json", hitbox_json(hitbox))
+    _made[0] = WINDMILL_SEEDS + 60
+    shown = sail_model(cloth)
+    shown.pack()
+    save_png(render_icon(shown, model_rotation=tilt("x", 90)), KINETIC / f"Common/Icons/ItemsGenerated/{item_id}.png")
+    MODELS[item_id] = (shown, tilt("x", 90))
 
 
 def build_windmill() -> None:
@@ -3140,14 +3204,25 @@ def build_windmill() -> None:
             write_small_json(KINETIC / "Common" / path, anim.orbit((a, b)))
             orbits[name] = {"CustomModelAnimation": path}
     hitbox = [((-16, 16 - SAIL_THICK / 2 - 1, -16), (16, 16 + SAIL_THICK / 2 + 1, 16))]
+    connect = f"{SAIL_ANIMATIONS}/Connect.blockyanim"
+    cap = SAIL_AXLE_LENGTH
+    write_json(KINETIC / "Common" / connect, anim.telescoping(
+        {f"{HUB}Axle_Back": (SAIL_AXLE_LENGTH, -1), f"{HUB}Axle_Front": (SAIL_AXLE_LENGTH, 1)},
+        {box.name: (-cap if "Back" in box.name else cap) for box in hub_parts(False) if "Cap" in box.name},
+        CONNECT_FRAMES))
     for item_id, name, cloth, colour in (("Kinetic_Sail", "Sail", True, "#f2e9d6"), ("Kinetic_Sail_Frame", "Sail_Frame", False, "#b21e1e")):
-        _made[0] = WINDMILL_SEEDS + 60
-        block(KINETIC, "Kinetic", name, item_id, sail_model(cloth), hitbox, ramps, icon_rotation=tilt("x", 90))
+        sail_block(item_id, name, cloth, hitbox, ramps)
+        model = f"Blocks/Infinite/Kinetic/{name}"
 
-        def sail_item(b, colour=colour):
+        def sail_item(b, colour=colour, model=model):
             b["ParticleColor"] = colour
             b["CustomModelAnimation"] = spin
-            b["State"] = {"Definitions": orbits}
+            states = {state: dict(orbit, CustomModel=f"{model}_Orbit.blockymodel") for state, orbit in orbits.items()}
+            # On the axis: the hub, turning there; and once, as the windmill starts, running out to its bearing.
+            states[orbit_state(0, 0)] = {"CustomModel": f"{model}_Hub.blockymodel", "CustomModelAnimation": spin}
+            states["Connect"] = {"CustomModel": f"{model}_Hub.blockymodel", "CustomModelAnimation": connect,
+                                 "CustomModelAnimationSpeed": 1, "Looping": False}
+            b["State"] = {"Definitions": states}
 
         edit_item_of_many_states(KINETIC, item_id, sail_item)
     _made[0] = made

@@ -85,6 +85,37 @@ def orbit(across: tuple[int, int], rotor: str = ROTOR, carried: str = "Sail", fr
     }
 
 
+def telescoping(axles: dict[str, tuple[float, float]], riders: dict[str, float], frames: int) -> dict:
+    """Axles that run out from where they're fixed, once, and hold there: each in `axles` grows
+    along Y from nothing to its whole length, its fixed end staying put, {name: (length, way)}, way
+    being +1 if it runs out toward +Y; each in `riders` rides on the free end of the axle that runs
+    out as far, {name: (way * length)}. Slower and slower, over `frames`."""
+    ease = EASES["out"]
+    count = max(2, frames // 3)
+    tracks = {}
+    for name, (length, way) in axles.items():
+        stretch, position = [], []
+        for i in range(count + 1):
+            f = i / count
+            s = max(0.02, ease(f))
+            stretch.append({"time": int(round(frames * f)), "delta": {"x": 1, "y": s, "z": 1}, "interpolationType": "linear"})
+            position.append(_offset(frames * f, (0, -way * length * (1 - s) / 2, 0)))
+        tracks[name] = dict(_track(position=position), shapeStretch=stretch)
+    for name, reach in riders.items():
+        position = []
+        for i in range(count + 1):
+            f = i / count
+            s = max(0.02, ease(f))
+            position.append(_offset(frames * f, (0, -reach * (1 - s), 0)))
+        tracks[name] = _track(position=position)
+    return {
+        "formatVersion": 1,
+        "duration": frames,
+        "holdLastKeyframe": True,
+        "nodeAnimations": tracks,
+    }
+
+
 def sliding(slides: dict[str, tuple[int, int]], spins: dict[str, tuple[str, float]], reverse: bool = False, frames: int = FRAMES) -> dict:
     """A belt going round: the picture on each of a named node's faces slides down the face, `far`
     texels a loop, where it repeats itself every `period`: {name: (far, period)}. A whole number of
