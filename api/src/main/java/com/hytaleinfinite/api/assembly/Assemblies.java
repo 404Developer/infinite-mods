@@ -77,6 +77,8 @@ public final class Assemblies {
         long[] parts;
         /** How much longer it takes to unfold, in ticks. */
         int unfolding;
+        /** Ticks left when the parts finish fitting together, or zero for a single animation. */
+        int unfoldAt;
     }
 
     /**
@@ -253,8 +255,13 @@ public final class Assemblies {
         }
         for (long pos : machines.keySet().toLongArray()) {
             Machine machine = machines.get(pos);
-            if (machine.unfolding > 0 && --machine.unfolding == 0) {
+            if (machine.unfolding == 0) {
+                continue;
+            }
+            if (--machine.unfolding == 0) {
                 setState(pos, Assembly.BUILT);
+            } else if (machine.unfolding == machine.unfoldAt) {
+                setState(pos, Assembly.UNFOLD);
             }
         }
         outlines.tick(tick);
@@ -326,8 +333,11 @@ public final class Assemblies {
             }
             if (!shown) {
                 unfold(pos, machine, assembly);
-            } else if (Assembly.UNFOLD.equals(state(pos))) {
-                setState(pos, Assembly.BUILT); // It was unfolding when it was last saved.
+            } else {
+                String saved = state(pos);
+                if (Assembly.UNFOLD.equals(saved) || Assembly.FIT.equals(saved)) {
+                    setState(pos, Assembly.BUILT); // It was unfolding when it was last saved.
+                }
             }
             refresh(pos);
         }
@@ -338,7 +348,12 @@ public final class Assemblies {
 
     private void unfold(long pos, Machine machine, Assembly assembly) {
         int ticks = Math.round(assembly.unfoldTime() * world.getTps());
-        if (ticks > 0 && setState(pos, Assembly.UNFOLD)) {
+        int fit = Math.round(assembly.fitTime() * world.getTps());
+        BlockType type = type(pos);
+        boolean fitting = fit > 0 && fit < ticks && type != null && type.getBlockForState(Assembly.UNFOLD) != null
+            && setState(pos, Assembly.FIT);
+        if (fitting || ticks > 0 && setState(pos, Assembly.UNFOLD)) {
+            machine.unfoldAt = fitting ? ticks - fit : 0;
             machine.unfolding = ticks;
         } else {
             setState(pos, Assembly.BUILT);
@@ -369,6 +384,7 @@ public final class Assemblies {
         long[] were = machine.parts == null ? NONE : machine.parts;
         machine.parts = null;
         machine.unfolding = 0;
+        machine.unfoldAt = 0;
         long pos = 0;
         for (long part : were) {
             pos = builtIn.remove(part);

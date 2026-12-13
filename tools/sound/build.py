@@ -766,16 +766,45 @@ def workshop_loop(rng: np.random.Generator, grinder: bool, length: float) -> np.
 
 
 def workshop_start(rng: np.random.Generator, grinder: bool) -> np.ndarray:
-    """The lock, lift and slide of the moving parts as the machine unfolds."""
+    """Match the two stages of the assembly. The lift begins 72 frames after the parts meet."""
     end = 6 if grinder else 4.44
-    lift = 2.5 if grinder else 1.72
-    extend = 3.83 if grinder else 2.36
-    return .58 * once(end, [
-        (0, thud(rng, 84), 1.3), (.58, slide(rng, lift, (69, 142)), .35),
-        (2.04, slide(rng, .54, (150, 100)), .21), (lift + .58, thud(rng, 77), 1.25),
-        (extend, slide(rng, 1.12, (128, 203)), .29), (extend + 1.11, thud(rng, 93), .92),
-        (end - .52, steam(rng, .45), .39), (end - .36, thud(rng, 112), .7),
-    ])
+    lift = 1.7 if grinder else 1.23
+    parts = [
+        (.03, slide(rng, .25, (125, 74)), .19),
+        (.28, thud(rng, 106), .62),
+        (.32, slide(rng, .69, (123, 66)), .24),
+        (.63, thud(rng, 123), .45),
+        (.78, thud(rng, 88), .76),
+        (1.05, thud(rng, 72), 1.1),
+        (1.15, steam(rng, .63), .27),
+        (1.20, slide(rng, lift, (69, 142)), .33),
+        (1.56, thud(rng, 137), .38),
+        (1.90, thud(rng, 114), .45),
+        (1.2 + lift, thud(rng, 77), 1.1),
+    ]
+    if grinder:
+        parts.extend([
+            (2.50, slide(rng, .5, (141, 187)), .2),
+            (3.18, thud(rng, 123), .55),
+            (3.35, thud(rng, 88), .68),
+        ])
+        # Each shoe turns a third of the way round and clicks into place.
+        for i in range(3):
+            start = (72 + 130 + i * 36) / 60
+            parts.extend([
+                (start, slide(rng, .5, (119, 78), (130, 650)), .32),
+                (start + .50, thud(rng, 104 + i * 4), .66),
+            ])
+        parts.append((5.22, thud(rng, 83), .98))
+    else:
+        parts.extend([
+            (2.08, slide(rng, .75, (174, 103)), .24),
+            (2.70, thud(rng, 132), .57),
+            (2.98, slide(rng, .68, (109, 188)), .27),
+            (3.57, thud(rng, 117), .9),
+        ])
+    parts.extend([(end - .58, steam(rng, .48), .29), (end - .36, thud(rng, 142), .47)])
+    return (.545 if grinder else .58) * once(end, parts)
 
 
 def workshop_sounds() -> None:

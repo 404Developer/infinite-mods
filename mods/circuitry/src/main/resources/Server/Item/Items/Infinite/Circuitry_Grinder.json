@@ -104,6 +104,7 @@
             ]
           ],
           "UnfoldTime": 6,
+          "FitTime": 1.2,
           "Sound": "SFX_Circuitry_Unfold_Grinder",
           "Screen": "Circuitry_Grinder"
         },
@@ -121,6 +122,17 @@
     },
     "State": {
       "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Grinder_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Grinder_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Grinder_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
         "Unfold": {
           "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
           "CustomModelTexture": [

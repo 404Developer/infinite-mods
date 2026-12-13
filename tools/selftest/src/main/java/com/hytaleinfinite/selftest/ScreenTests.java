@@ -182,13 +182,16 @@ final class ScreenTests {
         test.expect(still.isEmpty(), "a pulverizer's screen shows nothing between its rollers till it starts " + still);
     }
 
-    void workshop(Vector3i mill, Vector3i bench) {
+    void workshop(Vector3i mill, Vector3i bench, int first, int last) {
         grinderPos = mill;
         assemblerPos = bench;
         Set<String> grinder = open("a grinder", WorkshopPage.grinder(nobody(), world, mill));
         Set<String> assembler = open("an assembler", WorkshopPage.assembler(nobody(), world, bench));
         for (Set<String> shown : List.of(grinder, assembler)) {
-            test.expect(shown.stream().filter(s -> s.startsWith("#Pass")).count() == 1, "one frame of the work is shown");
+            List<String> frames = shown.stream().filter(s -> s.startsWith("#Pass")).toList();
+            int frame = frames.size() == 1 ? Integer.parseInt(frames.getFirst().substring(5)) : 0;
+            test.expect(first == 0 ? frames.isEmpty() : frame >= first && frame <= last,
+                "the work display should be on frame " + first + " through " + last + " (visible " + frames + ")");
             test.expect(!display(shown).isEmpty(), "its energy display is live");
         }
     }

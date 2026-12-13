@@ -4356,10 +4356,14 @@ def lump_moves() -> tuple[dict, dict]:
 # --- Circuitry: the grinder and assembler ---------------------------------------------------------
 
 
-@painter
-def workshop_panel(face, w, h, seed):
+def workshop_panel():
+    """Use the same enamel grain before and after the lift, even on different texture sheets."""
+    paint = metal_side(PEARL, 2, 2, 2)
+    return lambda face, w, h: workshop_doors(paint(face, w, h), w, h)
+
+
+def workshop_doors(img, w, h):
     """Divided pearl panels with recessed fasteners on each door."""
-    img = metal_side(PEARL, 2, 2, 2)(face, w, h)
     if w >= 7 and h >= 7:
         n = max(1, round(w / 18))
         for i in range(n):
@@ -4578,45 +4582,184 @@ def turn_joint(data: dict, joint: str, keys: list[tuple]) -> None:
     ]
 
 
+WORKSHOP_FIT = 72  # The first 1.2 seconds of either assembly, at 60 frames per second.
+
+
+def workshop_fit(machine: Model, grinder: bool) -> tuple[Model, dict]:
+    """Close the frames around the base and draw the actual coils and pistons into its deck.
+    Keeping this separate from the working head keeps both animated models small."""
+    rest = (0, 0, 0)
+    depth = 56 if grinder else 24
+    middle = (-16, 0, -16 if grinder else 0)
+    # Reuse the actual case, including its paint, so the last and first poses match.
+    bench = [n for n in machine.nodes[0].children if n.name.startswith(("Skid_", "Deck_", "Post_", "Guard_", "Chassis", "Casing"))]
+    parts, moves, shown = [], {}, {}
+
+    def part(name, pos, children, until):
+        group = Node(name, pos, children=children)
+        parts.append(group)
+        for node, _, _ in Model(children)._walk():
+            node.name = name + "_" + node.name
+            if isinstance(node, Box):
+                node.hidden = node.fleeting = True
+                shown[node.name] = [(0, True), (until, False)]
+
+    # Keep the face and corners of the placed control block. Its rounded edges and the feet
+    # under the moving parts reduce to single plates as the frames close around them.
+    frame = metal(FRAME)
+    base = [n for n in workshop_base(grinder).nodes if n.name.startswith(("Shell", "Post_", "Cap_", "Inset", "Display"))]
+    part("Control", rest, [
+        *base,
+        Box("Foot", (0, 1.5, 0), size=(30, 3, 30), paint=frame),
+        Box("Top", (0, 27.5, 0), size=(28, 5, 28), paint=frame),
+    ], 40)
+    moves["Control"] = [(16, 40, rest, (-5, 0, -5 if grinder else 0), "in")]
+    moves["Control_Top"] = [(18, 37, rest, (0, -4, 0))]
+
+    def close_frame(bars, start, end):
+        for node in bars:
+            z = node.pos[2]
+            # The narrow bench also draws both rows of corners in under its lid.
+            dz = -5 * np.sign(z) if not grinder else 0
+            dy = -6 if node.name.endswith("_1") else 0
+            if dz or dy:
+                moves[node.name] = [(start, end, rest, (0, dy, dz), "in")]
+
+    # Only the outer rails need to be visible between neighbouring frames.
+    for i, (sx, sz) in enumerate(CORNERS[:3] if grinder else [(-1, 0)]):
+        name = f"Frame{i}"
+        inside = ("EW"[sx > 0],) + (("SN"[sz > 0],) if sz else ())
+        bars = [n for n in frame_model().nodes if not n.name.startswith(tuple(
+            prefix + side for side in inside for prefix in ("Rail_", "Plate_")))]
+        part(name, (16 * (sx - 1), 0, 16 * (sz - 1) if sz else 0), bars, 40)
+        moves[name] = [(16, 40, rest, (-5 * sx, 0, -5 * sz), "in")]
+        close_frame(bars, 12, 37)
+
+    # A pair of shutters opens from the centre seam. The last pose has the same rounded deck,
+    # corner posts and footprint as the first frame of the lift.
+    for n in bench:
+        shown[n.name] = [(0, False), (20 if n.name.startswith(("Skid_", "Deck_")) else 31, True)]
+        if n.name.startswith("Deck_"):
+            moves[n.name] = [(20, 38, (0, 4, 0), rest, "in")]
+    for i, sign in enumerate((-1, 1)):
+        name = f"Shutter{i}"
+        bench.append(Box(name, (0, 14 + 5 * sign, 0), size=(54 - i, 10, depth - i), paint=enamel(), hidden=True, fleeting=True))
+        shown[name] = [(0, False), (14, True), (31, False)]
+        moves[name] = [(14, 31, (0, -5 * sign, 0), rest)]
+    parts.append(Node("Case", middle, children=bench))
+
+    for i in range(2 if grinder else 1):
+        x = (i - 1) * 32 if grinder else 0
+        lag = 5 * i
+        name = f"Press{i}"
+        part(name, (x, 32, -32 if grinder else 0), [
+            Box("Foot", (0, 1.5, 0), size=(30, 3, 30), paint=frame),
+            Node("Cylinder", (0, 1, 0), children=cylinder("A", cylinder_paints(), phase=0)),
+        ], 48 + lag)
+        shown[name + "_Foot"] = [(0, True), (31 + lag, False)]
+        moves[name + "_Piston_A"] = [(2 + lag, 17 + lag, rest, (0, -4.5, 0), "in")]
+        moves[name] = [(18 + lag, 47 + lag, rest, (0, -32, 0), "in")]
+        if grinder:
+            name = f"Coil{i}"
+            part(name, (x, 32, 0), [
+                Box("Foot", (0, 1.5, 0), size=(30, 3, 30), paint=frame),
+                *coil_parts(),
+            ], 59 + lag)
+            shown[name + "_Foot"] = [(0, True), (41 + lag, False)]
+            moves[name] = [(26 + lag, 58 + lag, rest, (0, -32, 0), "in")]
+            for cap in ("Cap_W", "Cap_E", "Rail"):
+                moves[name + "_" + cap] = [(16 + lag, 27 + lag, rest, (0, -4, 0))]
+        else:
+            upper = frame_model().nodes
+            part("Upper", (-32, 32, 0), upper, 64)
+            moves["Upper"] = [(24, 63, rest, (6, -32, 0), "in")]
+            close_frame(upper, 5, 25)
+
+    model = Model(parts)
+    return model, anim.unfolding(moves, shown, WORKSHOP_FIT)
+
+
 def workshop_unfold(model: Model, grinder: bool) -> dict:
-    """Open the shutters, raise the tower, extend the tooling and test the lamps."""
-    end = 360 if grinder else 266
+    """Lift the mechanism out of the closed case, lock the tooling and test it before use."""
+    end = (360 if grinder else 266) - WORKSHOP_FIT
     rest = (0, 0, 0)
     moves = {
-        "Shelf": [(35, 91, (0, 0, -3), rest)],
-        "Trim": [(35, 91, (0, 0, -3), rest)],
-        "Screen": [(122, 148, (0, 0, -2), rest)],
+        "Vent_E": [(9, 25, (-2, 0, 0), rest)],
+        "Vent_W": [(9, 25, (2, 0, 0), rest)],
+        "Lip": [(15, 24, (0, 0, -2), rest)],
+        "Shelf": [(27, 42, (0, 0, -4), rest)],
+        "Trim": [(27, 42, (0, 0, -4), rest)],
+        "Screen": [(34, 46, (0, 0, -3), rest)],
     }
-    shown = {}
+    for i, (_, side) in enumerate(CORNERS):
+        moves[f"Trim_{i}"] = [(12, 22, (0, 0, -2 * side), rest)]
+
+    def slide(names, start, stop, by):
+        for box, _, _ in model._boxes():
+            if box.name.startswith(names):
+                moves[box.name] = [(start, stop, by, rest)]
+
+    slide(("Panel", "Bay", "Chute", "Lights_", "Console_"), 4, 22, (0, 0, -3))
     if grinder:
-        moves.update({
-            "Bridge": [(35, 187, (0, -4, 0), rest)],
-            "Spindle": [(35, 187, (0, -4, 0), rest), (230, 310, rest, (0, -.6, 0)), (310, 345, (0, -.6, 0), rest)],
-            "Runner": [(123, 187, (0, 3, 0), rest)],
-            "Feed": [(230, 285, (0, -2, 0), rest)],
-            "Hatch": [(230, 285, (0, -2, 0), rest)],
-            "Rack": [(230, 300, (0, -4, 0), rest)],
-        })
+        lift = [(0, 25, (0, -28.5, 0), (0, -21, 0), "line"), (25, 102, (0, -21, 0), rest)]
+        moves["Bridge"] = lift
+        moves["Spindle"] = lift
+        # The two pistons raise the bridge in stages. The cap and its lamp come out last.
+        slide("Boot_", 0, 23, (0, -6.5, 0))
+        slide("Lower_", 16, 72, (0, -15, 0))
+        slide(("Ridge", "Drive_"), 60, 91, (0, -5, 0))
+        slide(("Cover", "Crown", "Cell"), 78, 104, (0, -8.5, 0))
+        slide(("Lock", "Power"), 88, 100, (0, -2, -6))
+        slide("BridgeCap_", 93, 108, (0, 0, -4))
+        slide("Table_", 82, 105, (0, -2.5, 0))
+        slide("Bed_", 96, 119, (0, -4.5, 0))
+        slide(("Feed", "Hatch"), 152, 176, (0, -3, 0))
+        slide("Rack", 174, 202, (0, -4.5, 0))
+        moves["Runner"] = [(109, 129, (0, 2.5, 0), rest, "in"),
+                           (224, 241, rest, (0, -1, 0), "in"), (241, 250, (0, -1, 0), rest)]
     else:
-        moves.update({
-            "Carriage": [(36, 140, (0, 0, -6), rest)],
-            "Printer": [(142, 215, (-4, 0, 0), rest)],
-            "Clamp_0": [(123, 185, (-2, 0, 0), rest)],
-            "Clamp_1": [(123, 185, (2, 0, 0), rest)],
-        })
+        moves["Carriage"] = [
+            (0, 16, (0, -29, -6), (0, -24, -6), "line"),
+            (16, 74, (0, -24, -6), (0, 0, -6)),
+            (81, 135, (0, 0, -6), rest),
+        ]
+        slide("RailBed", 8, 26, (0, -2.5, 0))
+        slide("Guide_", 20, 41, (0, -4.5, 0))
+        slide("Jig_", 45, 63, (0, -2.5, 0))
+        slide(("Bed", "Groove_"), 56, 74, (0, -5.5, 0))
+        for i, side in enumerate((-1, 1)):
+            out = (2 * side, 0, 0)
+            moves[f"Clamp_{i}"] = [(69, 90, (2 * side, -6.5, 0), out), (127, 142, out, rest, "in")]
+        moves["Printer"] = [(53, 98, (3, 0, 0), (-4, 0, 0)), (107, 148, (-4, 0, 0), rest)]
+        moves["Tip"] = [(92, 117, (0, 4, 0), rest), (129, 140, rest, (0, -1, 0), "in"),
+                        (140, 155, (0, -1, 0), rest)]
+
+    shown = {}
     for box, _, _ in model._boxes():
+        name = box.name
         if box.hidden:
-            shown[box.name] = [(0, False)]
-            if "Lit" in box.name:
-                shown[box.name] += [(end - 28, True), (end - 20, False), (end - 10, True)]
+            shown[name] = [(0, False)]
+            if "Lit" in name:
+                start = end - 44 + int(name[-1]) * 5
+                shown[name] += [(start, True), (end - 22, False), (end - 12, True)]
+        elif name in ("Power", "Field", "Cell", "Lens", "Nozzle"):
+            shown[name] = [(0, False), (end - 49, True)]
+        elif grinder and name.startswith(("Boot_", "Crosshead_")):
+            shown[name] = [(0, False), (2, True)]
+        elif grinder and name.startswith(("Lower_", "Ram_", "Band_")):
+            # Each post is wider than the case. Reveal it inside the preceding sleeve.
+            shown[name] = [(0, False), (26, True)]
     data = anim.unfolding(moves, shown, end)
     if grinder:
-        # Once the bridge has lifted, index each shoe over the bed and latch the runner.
-        index = [(0, -240), (222, -240), (242, -210), (264, -150), (282, -90), (300, -36), (320, -5), (336, 0)]
+        # Index each of the three shoes over the bed, then seat the runner.
+        index = [(0, -360)]
+        for i in range(3):
+            index += [(130 + i * 36 + t, -360 + i * 120 + a) for t, a in ((0, 0), (8, 20), (19, 88), (30, 120))]
         turn_joint(data, "Runner", [(t, quat("y", a)) for t, a in index])
     else:
+        # The counter-rotation at the wrist keeps the tool vertical through its test stroke.
         for joint, direction in (("Arm", 1), ("Wrist", -1)):
-            angles = [(0, 17), (36, 17), (104, -15), (140, -17), (176, 15), (215, 0)]
+            angles = [(0, 17), (22, 17), (54, -14), (74, -17), (107, -8), (138, 15), (154, 0)]
             turn_joint(data, joint, [(t, quat("z", a * direction)) for t, a in angles])
     return data
 
@@ -4652,6 +4795,10 @@ def build_workshop() -> None:
         block(CIRCUITRY, "Circuitry", name, "Circuitry_" + name, model, None, px.CIRCUITRY, poses=poses)
         _made[0] = seed
         block(CIRCUITRY, "Circuitry", name + "_Base", None, workshop_base(grinder), None, px.CIRCUITRY)
+        _made[0] = seed
+        fit, animation = workshop_fit(model, grinder)
+        save_animation(name + "_Fit", fit, animation)
+        block(CIRCUITRY, "Circuitry", name + "_Fit", None, fit, None, px.CIRCUITRY)
     flecks = tuple(tuple((x, y, EMERALD, tone) for x, y, _, tone in frame) for frame in SPARKS)
     save_png(bits_picture(flecks), CIRCUITRY / "Common/Particles/Textures/Infinite/Circuitry_Weld.png")
     build_concentrates()

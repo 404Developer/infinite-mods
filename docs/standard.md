@@ -906,6 +906,7 @@ It needs no code. The machine's block has the `InfiniteAssembly` component, and 
 | `Key` | The block that each letter in its `Layers` stands for. |
 | `Layers` | Where its parts go, in layers from the bottom up. Each is rows from back to front, and each row goes from left to right, as someone sees it who stands before the model's front, its +Z side. `*` is the machine itself, and a space is nothing. A part can be up to 4 blocks from it. |
 | `UnfoldTime` | How long it takes to unfold, in seconds. Leave it out, or the state `Unfold`, and it's built at once. |
+| `FitTime` | Optional. The machine shows its `Fit` state for the first few seconds of `UnfoldTime`, then switches to `Unfold` for the rest. Set this to a positive duration shorter than `UnfoldTime`. |
 | `Sound` | The sound event that's heard as it starts to unfold. |
 | `Particles` | The particle system that's seen where each of its parts was, as it starts to unfold. |
 | `Screen` | The screen it opens once it's built: the name that `BlockScreen.register("My_Engine", MyScreen::open)` gave one. |

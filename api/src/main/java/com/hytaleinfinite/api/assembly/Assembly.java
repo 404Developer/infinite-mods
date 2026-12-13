@@ -38,7 +38,9 @@ import javax.annotation.Nullable;
  *
  * <p>The block needs a state {@value #BUILT}, with the model of the whole machine; until it's
  * built it's in its default state. While it unfolds, for as long as {@code UnfoldTime} says, in
- * seconds, it's in its state {@value #UNFOLD}, if it has one. Its {@code Use} interaction is an
+ * seconds, it's in its state {@value #UNFOLD}, if it has one. It can spend the first
+ * {@code FitTime} seconds in {@value #FIT} to show the parts fitting together before the
+ * mechanism rises. Its {@code Use} interaction is an
  * {@link AssemblyInteraction}.
  *
  * <p>Until it's built, nothing puts energy or items in it, or takes any out. What works it each
@@ -49,6 +51,8 @@ public final class Assembly implements Component<ChunkStore> {
 
     /** The state of a machine that's built of all its parts; and that of a part built into one. */
     public static final String BUILT = "Built";
+    /** An optional opening shot with the parts in their original places. */
+    public static final String FIT = "Fit";
     /** The state of a machine that's unfolding. */
     public static final String UNFOLD = "Unfold";
 
@@ -64,6 +68,9 @@ public final class Assembly implements Component<ChunkStore> {
         .add()
         .append(new KeyedCodec<>("UnfoldTime", Codec.FLOAT), (a, v) -> a.unfoldTime = v, a -> a.unfoldTime)
         .documentation("How long it takes to unfold, in seconds.")
+        .add()
+        .append(new KeyedCodec<>("FitTime", Codec.FLOAT), (a, v) -> a.fitTime = v, a -> a.fitTime)
+        .documentation("How many seconds at the start of UnfoldTime to spend fitting the parts together.")
         .add()
         .append(new KeyedCodec<>("Sound", Codec.STRING), (a, v) -> a.sound = v, a -> a.sound)
         .documentation("What it sounds like as it unfolds: the id of a sound event.")
@@ -81,6 +88,7 @@ public final class Assembly implements Component<ChunkStore> {
     private Map<String, String> key = new HashMap<>();
     private String[][] layers = {};
     private float unfoldTime;
+    private float fitTime;
     private String sound = "";
     private String particles = "";
     private String screen = "";
@@ -124,6 +132,11 @@ public final class Assembly implements Component<ChunkStore> {
         return unfoldTime;
     }
 
+    /** How much of that time the parts take to fit together, in seconds. */
+    public float fitTime() {
+        return fitTime;
+    }
+
     /** What it sounds like as it unfolds: the id of a sound event, or "". */
     @Nonnull
     public String sound() {
@@ -148,6 +161,7 @@ public final class Assembly implements Component<ChunkStore> {
         copy.key = new HashMap<>(key);
         copy.layers = layers.clone();
         copy.unfoldTime = unfoldTime;
+        copy.fitTime = fitTime;
         copy.sound = sound;
         copy.particles = particles;
         copy.screen = screen;

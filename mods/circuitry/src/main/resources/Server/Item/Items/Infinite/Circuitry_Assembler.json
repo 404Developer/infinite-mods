@@ -100,6 +100,7 @@
             ]
           ],
           "UnfoldTime": 4.44,
+          "FitTime": 1.2,
           "Sound": "SFX_Circuitry_Unfold_Assembler",
           "Screen": "Circuitry_Assembler"
         },
@@ -117,6 +118,17 @@
     },
     "State": {
       "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Assembler_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Assembler_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Assembler_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
         "Unfold": {
           "CustomModel": "Blocks/Infinite/Circuitry/Assembler.blockymodel",
           "CustomModelTexture": [

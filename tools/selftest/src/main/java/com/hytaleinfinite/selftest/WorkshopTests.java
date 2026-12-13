@@ -54,15 +54,28 @@ final class WorkshopTests {
         });
         test.step(start + 4, () -> {
             for (Vector3i p : List.of(mill, bench)) {
-                test.expect(state(p).equals(Assembly.UNFOLD) && port(p) == null, "the " + p.x + " machine unfolds before taking items");
+                test.expect(state(p).equals(Assembly.FIT) && port(p) == null, "the " + p.x + " machine fits its parts before taking items");
             }
         });
-        test.step(start + 140, () -> test.expect(state(bench).equals(Assembly.BUILT) && state(mill).equals(Assembly.UNFOLD),
+        test.step(start + 8, () -> Blocks.place(world, bench.x, bench.y + 1, bench.z, "air", Direction.UP));
+        test.step(start + 13, () -> {
+            test.expect(Blocks.DEFAULT_STATE.equals(state(bench)), "taking out the piston interrupts the first stage");
+            test.place(bench.x, bench.y + 1, bench.z, "Circuitry_Piston", Direction.UP);
+        });
+        test.step(start + 40, () -> test.expect(state(mill).equals(Assembly.UNFOLD) && state(bench).equals(Assembly.FIT),
+            "only the arm restarts its opening animation"));
+        test.step(start + 56, () -> {
+            for (Vector3i p : List.of(mill, bench)) {
+                test.expect(state(p).equals(Assembly.UNFOLD) && port(p) == null, "the " + p.x + " machine lifts its head before taking items");
+            }
+        });
+        test.step(start + 153, () -> test.expect(state(bench).equals(Assembly.BUILT) && state(mill).equals(Assembly.UNFOLD),
             "the arm unfolds before the mill"));
         int ready = start + 185;
         test.step(ready, this::fill);
         test.step(ready + 5, this::start);
         test.step(ready + 15, this::working);
+        test.step(ready + 33, () -> screens.workshop(mill, bench, 9, 16));
         test.step(ready + 39, () -> test.expect(count(bench, COIL) == 0 && count(mill, CAKE) == 0, "neither machine finishes early"));
         test.step(ready + 43, this::coils);
         test.step(ready + 53, this::ground);
@@ -155,7 +168,7 @@ final class WorkshopTests {
         for (Vector3i p : List.of(mill, bench)) {
             test.expect(state(p).equals("Working") && at(p).progressShare() > 0, "the short job moves the head");
         }
-        screens.workshop(mill, bench);
+        screens.workshop(mill, bench, 1, 8);
     }
 
     private void coils() {
@@ -192,6 +205,8 @@ final class WorkshopTests {
     }
 
     private void packed() {
+        test.expect(state(bench).equals(Assembly.UNFOLD) && port(bench) == null && at(bench).getAmount() == savedEnergy
+            && at(bench).progressShare() == savedProgress, "the arm lifts before the saved job resumes");
         test.expect(count(mill, ORE) == 0 && count(mill, CAKE) == 4 && count(mill, GOLD) == 1 && count(mill, SMALL) == 0
             && at(mill).getAmount() == 50_000 - 135 * 256, "three batches pack both metals, including the last full slot");
         insert(mill, "Rock_Stone", 1);
@@ -218,5 +233,6 @@ final class WorkshopTests {
     private void idle() {
         test.expect(count(mill, "Soil_Gravel") == 1 && Containers.stacks(at(mill).input()).isEmpty(), "stone becomes gravel once there's room");
         test.expect(state(bench).equals(Assembly.BUILT), "the assembler goes still");
+        screens.workshop(mill, bench, 0, 0);
     }
 }
