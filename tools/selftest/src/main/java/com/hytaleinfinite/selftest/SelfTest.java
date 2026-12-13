@@ -216,6 +216,7 @@ final class SelfTest {
         last = Math.max(last, drills.schedule(36));
         last = Math.max(last, crushers.schedule(38));
         last = Math.max(last, new WorkshopTests(this, world, screens, OX + 6, DY - 15, OZ + 7).schedule(20));
+        last = Math.max(last, new TransmissionTests(this, world, OX + 18, DY - 17, OZ + 3).schedule(240));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 

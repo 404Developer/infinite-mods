@@ -5,7 +5,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 
 /** Wires rotation networks into the server. Called by the API plugin only. */
@@ -33,12 +35,31 @@ public final class Kinetics {
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
-        KineticNetworks.Node node = KineticNetworks.of(world).node(x, y, z);
+        KineticNetworks networks = KineticNetworks.of(world);
+        KineticNetworks.Node node = networks.node(x, y, z);
         if (node == null) {
             return;
         }
         float speed = node.speed();
-        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        var type = Blocks.type(world, x, y, z);
+        KineticBlock block = KineticBlock.of(type);
+        if (block != null && block.shape().switchable()) {
+            boolean shifted = KineticNetworks.isShifted(type);
+            if (block.shape() == KineticShape.CLUTCH) {
+                lines.add(shifted ? "Clutch: disconnected" : "Clutch: connected");
+                Direction front = block.front(Blocks.rotation(world, x, y, z));
+                if (shifted && front != null) {
+                    long pos = BlockPos.pack(x, y, z);
+                    for (Direction end : List.of(front, front.opposite())) {
+                        float rpm = networks.endSpeed(pos, end, front);
+                        lines.add(end + ": " + Format.number(Math.abs(rpm)) + " RPM");
+                    }
+                    return;
+                }
+            } else {
+                lines.add(shifted ? "Gearshift: reversing" : "Gearshift: straight through");
+            }
+        }
         boolean gearbox = block != null && block.shape() == KineticShape.GEARBOX;
         String direction = gearbox ? "" : speed > 0 ? " (counterclockwise from its front)" : speed < 0 ? " (clockwise from its front)" : "";
         lines.add("Speed: " + Format.number(Math.abs(speed)) + " RPM" + direction);

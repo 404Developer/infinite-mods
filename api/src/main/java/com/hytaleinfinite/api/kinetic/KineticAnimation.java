@@ -123,7 +123,7 @@ public final class KineticAnimation {
      * and its angle; for a gauge, at the reading {@code shown}, and for a block at a stroke, so many
      * turns into it (else -1). False if the game's animations took nothing (its section isn't loaded).
      */
-    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, Pose pose) {
+    static boolean apply(World world, int x, int y, int z, Direction front, KineticNetworks.Node node, Pose pose, String variant) {
         BlockAnimationModule animations = BlockAnimationModule.get();
         if (animations == null) {
             return false;
@@ -145,8 +145,9 @@ public final class KineticAnimation {
             // Still: it holds its angle, shown whichever way it was last turning.
             reversed = isReversed(Blocks.state(world, x, y, z));
         }
-        if (speed != 0 && reversible) {
-            Blocks.setState(world, x, y, z, reversed ? REVERSE_STATE : Blocks.DEFAULT_STATE);
+        if (reversible && (speed != 0 || !variant.isEmpty())) {
+            String state = reversed ? REVERSE_STATE + variant : variant;
+            Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state);
         }
         float frame = frame(node, front, pose, reversed, rate < 0, seconds());
         return animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, rate, frame);

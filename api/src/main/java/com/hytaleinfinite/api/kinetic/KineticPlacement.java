@@ -191,6 +191,11 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             Direction front = null;
             switch (block.shape()) {
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
+                case CLUTCH, GEARSHIFT -> {
+                    if (!crouching) {
+                        front = shaftAxis(world, at, look);
+                    }
+                }
                 case COG, LARGE_COG -> {
                     if (!crouching && eye != null && look != null) {
                         Spot spot = gearSpot(world, block.shape(), target, eye, look);
@@ -237,6 +242,25 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             across = true;
         }
         return across ? RotationTuple.of(rotation.yaw().add(Rotation.Ninety), rotation.pitch(), rotation.roll()) : null;
+    }
+
+    /** Align a transmission with either or both neighbours on one line. At a crossing, aim it. */
+    @Nullable
+    private static Direction shaftAxis(World world, Vector3i at, @Nullable Vector3d look) {
+        Direction along = null;
+        for (Direction d : Direction.ALL) {
+            if (connectsFrom(world, at, d)) {
+                if (along != null && along.axis() != d.axis()) {
+                    along = null;
+                    break;
+                }
+                along = d;
+            }
+        }
+        if (along == null && look != null) {
+            along = nearest(look.x, look.y, look.z);
+        }
+        return along == null ? null : positive(along.axis());
     }
 
     /** Whether the block beside this spot, the way {@code d}, connects toward it as a shaft would. */

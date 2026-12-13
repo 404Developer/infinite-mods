@@ -30,6 +30,10 @@ The latest release is 0.4. The list below includes the machines in development f
   machines sound like it: gears whirr, the motor hums, the dynamo whines and sparks, water splashes
   at the wheel and the crank's ratchet clicks, all higher the faster they go, and quiet as soon as
   they stop.
+- **Clutch** and **Gearshift** (Kinetic). Put either in a line of shafts and press Use to flip
+  its switch. The clutch separates the two ends so the motor can keep turning while the machine
+  stops. The gearshift reverses the output at the same speed. Press Use again to restore straight
+  drive. Teal shows straight drive and red shows the other setting. Both work in either direction.
 - **Millstone** and **Chute** (Kinetic). A millstone, turned by a shaft underneath or a cogwheel at
   its side, grinds wheat into flour, stone into gravel and sand, rock salt into salt and flowers
   into petals, faster the faster it turns. A chute drops items from the block above it into the

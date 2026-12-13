@@ -729,6 +729,34 @@ def make_round(name: str, sound, volume: float, seed: int, length: float = ROUND
     })
 
 
+def clutch(k: int, rng: np.random.Generator) -> np.ndarray:
+    """Two plates locked together, little more than a low whirr in the bearings."""
+    return gearing(k, rng, (105, 720), (2, 3, 5, 8), ((335, .025, 1), (625, .011, .3)), (50, 165),
+                   1400, -21, knock_db=-16, rumble_db=-6)
+
+
+def gearshift(k: int, rng: np.random.Generator) -> np.ndarray:
+    """The two pairs of small gears. A shorter, brighter knock than the gearbox."""
+    return gearing(k, rng, (155, 940), (6, 9, 12, 16), ((445, .017, 1), (710, .013, .52), (1050, .008, .18)),
+                   (55, 165), 1750, -21, knock_db=-11, rumble_db=-5, box=320)
+
+
+def shift(rng: np.random.Generator, engage: bool) -> np.ndarray:
+    """The catch lifting, the handle sliding and the detent clicking home."""
+    return .72 * once(.4, [
+        (.004, thud(rng, 215 if engage else 165), .45),
+        (.025, slide(rng, .085, (156, 98) if engage else (98, 156)), .12),
+        (.105, thud(rng, 108 if engage else 145), 1),
+    ])
+
+
+def transmission_sounds() -> None:
+    make_by_speed("Clutch", clutch, "SFX_Attn_Quiet", -2, seed=25, pitch=.2, wobble_db=.5)
+    make_by_speed("Gearshift", gearshift, "SFX_Attn_Quiet", -1, seed=26, pitch=.2, wobble_db=.5)
+    make("Shift", lambda rng: shift(rng, False), 2, "SFX_Attn_Quiet", -2, seed=27, pitch=.3, max_instance=4)
+    make("Engage", lambda rng: shift(rng, True), 2, "SFX_Attn_Quiet", -2, seed=28, pitch=.3, max_instance=4)
+
+
 def make_once(name: str, sound, volume: float, seed: int, parent: str) -> None:
     """A sound that's heard once, as a machine unfolds: SFX_Circuitry_<name>."""
     file = circuitry_sound(name, sound(np.random.default_rng(seed * 100)))
@@ -843,6 +871,7 @@ def main() -> None:
     make("Mixer", mixer, GRAIN_VARIANTS, "SFX_Attn_Quiet", -3, seed=21, pitch=0.2, max_instance=6, wobble_db=0.5)
     make("Windmill_Start", windmill_start, 2, "SFX_Attn_Quiet", -3, seed=22, pitch=0.2, max_instance=4)
     make("Windmill_Stop", windmill_stop, 2, "SFX_Attn_Quiet", -3, seed=23, pitch=0.2, max_instance=4)
+    transmission_sounds()
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
     make_round("Furnace", oven, -3, seed=32)

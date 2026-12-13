@@ -184,7 +184,7 @@ def ring_glints(t, a, b, mask, seed, tone, share=0.3):
     return np.where(mask & hit, tone, t)
 
 
-def socket(a, b):
+def shaft_socket(a, b):
     """Where the shaft's stepped section lies, about a part's axis: where a shaft keys in."""
     aa, bb = np.abs(a), np.abs(b)
     return (aa < 4) & (bb < 4) & ~((aa > 3) & (bb > 3))
@@ -324,8 +324,8 @@ def socket_face(face, w, h, where, seed, outline):
     e, _, a, _, b = outline.at(where)
     t = 3 + px.tiles(a, b, seed, tw=2, th=2, p=0.4, up=0.35)
     t = ring_glints(t, a, b, e == 0, seed, 4, share=0.55)
-    end = socket(a, b)
-    lip = socket(a * 0.8, b * 0.8) & ~end
+    end = shaft_socket(a, b)
+    lip = shaft_socket(a * 0.8, b * 0.8) & ~end
     t = np.where(lip, 1, t)
     img = px.image(BRASS, t)
     aa, bb = np.abs(a), np.abs(b)
@@ -3498,6 +3498,149 @@ def build_crushing() -> None:
     _made[0] = made
 
 
+# --- Clutch and gearshift -----------------------------------------------------------------------
+
+
+def transmission_model(clutch: bool) -> Model:
+    """Two ends of a shaft. The clutch exposes its friction plates between the supports.
+    The gearshift has a pair of eight-tooth gears in each inspection window."""
+    colour = RED if clutch else COBALT
+    cover = sh.rounded(24, 24, (2, 1))
+    rim = sh.rounded(28, 26, (2, 1))
+    end = sh.disc(14)
+    enamel_face = enamel_top(colour, Outline(cover, hole=hole_of(24, end)),
+                             rivets=[(-10, -10), (-10, 8), (8, -10), (8, 8)])
+    parts = []
+    for name, sign in (("Front", 1), ("Back", -1)):
+        y = 4 if sign < 0 else 26
+        band = 6 if sign < 0 else 24
+        trim = brass_face(Outline(rim), lit=True)
+        parts += [
+            *sh.slab(name + "Lid", cover, y, y + 2, {
+                "top": enamel_face, "bottom": enamel_face, "*": enamel_wall(colour, MODEL, y, y + 2, shaded_top=False)}),
+            *sh.slab(name + "Trim", rim, band, band + 2, {
+                "top": trim, "bottom": trim, "*": brass_wall(MODEL, band, band + 2)}),
+        ]
+        # The brass socket and protruding steel shaft turn together, flush with the next block.
+        shaft = Node(name, (0, 16, 0))
+        a, b = (12, 14) if sign > 0 else (-14, -12)
+        hole = socket_face(Outline(end, ROTOR))
+        shaft.add(*sh.slab(name + "Bearing", end, a, b, {
+            "top": hole, "bottom": hole, "*": brass_wall(ROTOR, a, b)}))
+        shaft.add(*shaft_parts(14, 16, name=name + "Stub") if sign > 0 else
+                  shaft_parts(-16, -14, name=name + "Stub"))
+        if clutch:
+            shaft.add(*shaft_parts(4, 8, name=name + "Axle") if sign > 0 else
+                      shaft_parts(-8, -4, name=name + "Axle"))
+            plate = sh.disc(18)
+            face = brass_face(Outline(plate, ROTOR), rivets=[(-1, -8), (6, -1), (-1, 6), (-8, -1)])
+            a, b = (1, 4) if sign > 0 else (-4, -1)
+            friction = sh.disc(16)
+            shoe = recess_face(Outline(friction, ROTOR))
+            jaw = Node(name + "Plate").add(
+                *sh.slab(name + "Disc", plate, a, b, {
+                    "top": face, "bottom": face, "*": brass_wall(ROTOR, a, b)}),
+                *sh.slab(name + "Lining", friction, min(0, sign), max(0, sign), {
+                    "top": shoe, "bottom": shoe, "*": graphite_wall(ROTOR, min(0, sign), max(0, sign))}),
+            )
+            # Steel keys on the rim make the driving plate easy to follow when the clutch opens.
+            for i in range(4):
+                jaw.add(Box(f"{name}Key{i}", sh.turned((9, (a + b) / 2, 0), i * 90),
+                            rot=quat("y", i * 90), size=(2, 2, 4), paint=plain(STEEL, tone=2)))
+            shaft.add(jaw)
+        parts.append(shaft)
+    if clutch:
+        for i, (sx, sz) in enumerate(CORNERS):
+            parts.append(Box(f"Post{i}", (11 * sx, 16, 9 * sz), size=(4, 16, 4),
+                             paint=enamel_wall(RED, MODEL, 8, 24), faces=SIDES))
+    else:
+        parts += sh.slab("Housing", sh.rounded(24, 20, (2, 1)), 8, 24, {
+            "*": enamel_wall(COBALT, MODEL, 8, 24, corner=(9, 7))}, top=False, bottom=False)
+        for side, direction, z in (("Near", "+Z", 10), ("Far", "-Z", -10)):
+            for j in range(2):
+                parts.append(face_gear(f"{side}{j}", (-6.5 + 13 * j, 16, z), direction, 8, 10, 4,
+                                       phase=j * 22.5, reach=2, rim_w=1))
+
+    handles = Node("Handles")
+    selector = Node("Selector")
+    for sign in (-1, 1):
+        # A small flag along the trim repeats the switch position on the two other faces.
+        parts += [
+            Box(f"Bezel{sign}", (0, 26.25, 13 * sign), size=(12, 4, 2), paint=plain(BRASS, tone=2)),
+            Box(f"Window{sign}", (0, 26, 14 * sign), size=(10, 3, 1), paint=plain(GRAPHITE, tone=1)),
+            Box(f"Straight{sign}", (2.5, 26, 14.5 * sign), size=(4, 2, 1), paint=plain(TEAL, tone=3)),
+            Box(f"Switched{sign}", (-2.5, 26, 14.5 * sign), size=(4, 2, 1), paint=plain(RED, tone=3)),
+        ]
+        selector.add(Box(f"Flag{sign}", (-2.5, 26, 15.5 * sign), size=(5, 3, 1), paint=plain(BRASS, tone=2)))
+        material = plain(BRASS, tone=2, light=2)
+        parts += [
+            Box(f"Frame{sign}", (12 * sign, 16, 0), size=(2, 16, 12), paint=material),
+            Box(f"Track{sign}", (13 * sign, 16, 0), size=(1, 14, 8), paint=plain(GRAPHITE, tone=1)),
+            *[Box(f"Stop{sign}_{i}", (13.5 * sign, h, 0), size=(2, 2, 6),
+                  paint=plain(TEAL if i else RED, tone=3)) for i, h in enumerate((12, 20))],
+        ]
+        handles.add(
+            Box(f"Grip{sign}", (14 * sign, 12, 0), size=(2, 5, 10), paint=plain(COBALT if clutch else RED, light=2, dark=2)),
+            Box(f"Latch{sign}", (15.5 * sign, 12, 0), size=(1, 3, 4), paint=foot_paint()),
+        )
+    return Model([*parts, handles, selector])
+
+
+def transmission_turns(clutch: bool, variant: str) -> dict:
+    """On the shifted pair, one end turns independently or counter to the other."""
+    if clutch:
+        turns = {}
+        if variant != "ShiftedBack":
+            turns["Front"] = ("y", 1)
+        if variant != "Shifted":
+            turns["Back"] = ("y", -1 if variant == "ShiftedOpposed" else 1)
+        return turns
+    back = -1 if variant else 1
+    return {"Front": ("y", 1), "Back": ("y", back), "Near0": ("z", 1), "Near1": ("z", -1),
+            "Far0": ("z", back), "Far1": ("z", -back)}
+
+
+def transmission_moves(clutch: bool) -> dict:
+    moves = {"Handles": (0, 8, 0), "Selector": (5, 0, 0)}
+    if clutch:
+        moves.update(FrontPlate=(0, 3, 0), BackPlate=(0, -3, 0))
+    return moves
+
+
+def build_transmissions() -> None:
+    made = _made[0]
+    for name, seed in (("Clutch", 2000), ("Gearshift", 2100)):
+        _made[0] = seed
+        clutch = name == "Clutch"
+        model = transmission_model(clutch)
+        variants = ["", "Shifted"]
+        if clutch:
+            variants += ["ShiftedBack", "ShiftedBoth", "ShiftedOpposed"]
+        states, poses = {}, []
+        for variant in variants:
+            turns = transmission_turns(clutch, variant)
+            moves = transmission_moves(clutch) if variant else {}
+            poses.extend({**pose, **moves} for pose in spin_poses(turns))
+            for reverse in (False, True):
+                state = ("Reverse" if reverse else "") + variant
+                path = f"Blocks/Infinite/Kinetic/{name}_{state or 'Spin'}.blockyanim"
+                data = anim.turns(turns, reverse)
+                for part, by in moves.items():
+                    data["nodeAnimations"][part] = anim._track(position=[anim._offset(0, by)])
+                write_small_json(KINETIC / "Common" / path, data)
+                if state:
+                    definition = {"CustomModelAnimation": path}
+                    if variant:
+                        definition["InteractionHint"] = "kinetic.interactionHints." + ("connect" if clutch else "straight")
+                    states[state] = definition
+        block(KINETIC, "Kinetic", name, "Kinetic_" + name, model,
+              [((-14, 4, -14), (14, 28, 14)), ((-7, 0, -7), (7, 32, 7)), ((-16, 8, -6), (16, 24, 6)),
+               ((-6, 24, -16), (6, 28, 16))],
+              px.KINETIC, poses=poses)
+        edit_item(KINETIC, "Kinetic_" + name, lambda b: b.update(State={"Definitions": states}))
+    _made[0] = made
+
+
 def build_kinetic():
     print("Kinetic")
     ramps = px.KINETIC
@@ -3632,6 +3775,7 @@ def build_kinetic():
     build_windmill()
     build_drill()
     build_crushing()
+    build_transmissions()
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
 

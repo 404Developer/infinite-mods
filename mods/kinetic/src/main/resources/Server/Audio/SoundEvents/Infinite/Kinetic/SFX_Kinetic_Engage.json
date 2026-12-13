@@ -1,0 +1,21 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Kinetic/Engage_1.ogg",
+        "Sounds/Infinite/Kinetic/Engage_2.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 1,
+      "RandomSettings": {
+        "MinPitch": -0.3,
+        "MaxPitch": 0.3,
+        "MinVolume": -1,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -2,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Quiet"
+}

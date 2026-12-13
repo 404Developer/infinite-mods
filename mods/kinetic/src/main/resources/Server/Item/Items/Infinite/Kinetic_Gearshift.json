@@ -1,0 +1,109 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Gearshift.name",
+    "Description": "kinetic.items.Kinetic_Gearshift.description"
+  },
+  "Categories": [
+    "Infinite.Transmission"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Gearshift.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Gearshift.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Gearshift.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Gearshift_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "Pipe",
+    "HitboxType": "Kinetic_Gearshift",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Gearshift",
+          "Sound": "SFX_Kinetic_Gearshift",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.reverse",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_Shift"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Gearshift_Reverse.blockyanim"
+        },
+        "Shifted": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Gearshift_Shifted.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.straight"
+        },
+        "ReverseShifted": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Gearshift_ReverseShifted.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.straight"
+        }
+      }
+    }
+  }
+}

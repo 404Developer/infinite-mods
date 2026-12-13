@@ -1,0 +1,133 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Clutch.name",
+    "Description": "kinetic.items.Kinetic_Clutch.description"
+  },
+  "Categories": [
+    "Infinite.Transmission"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Clutch.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Clutch.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Clutch.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "Pipe",
+    "HitboxType": "Kinetic_Clutch",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#b21e1e",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Clutch",
+          "Sound": "SFX_Kinetic_Clutch",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.disconnect",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_Shift"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_Reverse.blockyanim"
+        },
+        "Shifted": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_Shifted.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ReverseShifted": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ReverseShifted.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ShiftedBack": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ShiftedBack.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ReverseShiftedBack": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ReverseShiftedBack.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ShiftedBoth": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ShiftedBoth.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ReverseShiftedBoth": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ReverseShiftedBoth.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ShiftedOpposed": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ShiftedOpposed.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        },
+        "ReverseShiftedOpposed": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Clutch_ReverseShiftedOpposed.blockyanim",
+          "InteractionHint": "kinetic.interactionHints.connect"
+        }
+      }
+    }
+  }
+}

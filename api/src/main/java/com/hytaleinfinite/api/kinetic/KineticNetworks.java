@@ -78,6 +78,8 @@ public final class KineticNetworks {
 
     private final World world;
     private final LongOpenHashSet dirty = new LongOpenHashSet();
+    /** Open clutches touching a changed line. Draw their two ends after both lines have been solved. */
+    private final LongOpenHashSet openEnds = new LongOpenHashSet();
     /** Blocks whose angle to send again, for players just sent their chunk. Filled from any thread. */
     private final LongOpenHashSet toRefresh = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Node> nodes = new Long2ObjectOpenHashMap<>();
@@ -222,6 +224,37 @@ public final class KineticNetworks {
     /** Marks a block as changed, so its network is solved again next tick. */
     public void markDirty(int x, int y, int z) {
         dirty.add(BlockPos.pack(x, y, z));
+    }
+
+    /** The switch position is part of the saved block state, independent of the spin direction. */
+    public static boolean isShifted(@Nullable BlockType type) {
+        KineticBlock block = KineticBlock.of(type);
+        if (block == null || !block.shape().switchable()) {
+            return false;
+        }
+        String state = type.getCurrentInteractionState();
+        return state != null && (state.startsWith("Shifted") || state.startsWith("ReverseShifted"));
+    }
+
+    /**
+     * Switch a clutch open or a gearshift into reverse. False restores straight drive.
+     * Call on the world thread. Returns false if the block can't be switched.
+     */
+    public boolean setShifted(int x, int y, int z, boolean shifted) {
+        BlockType type = Blocks.type(world, x, y, z);
+        KineticBlock block = KineticBlock.of(type);
+        if (block == null || !block.shape().switchable()) {
+            return false;
+        }
+        if (isShifted(type) == shifted) {
+            return true;
+        }
+        if (!Blocks.setState(world, x, y, z, shifted ? "Shifted" : Blocks.DEFAULT_STATE)) {
+            return false;
+        }
+        fresh.add(BlockPos.pack(x, y, z));
+        markDirtyAround(x, y, z); // Opening a clutch can leave two separate networks to solve.
+        return true;
     }
 
     /**
@@ -905,6 +938,14 @@ public final class KineticNetworks {
                     solve(pos, solved);
                 }
             }
+            for (long pos : openEnds) {
+                Part part = read(pos);
+                Node node = nodes.get(pos);
+                if (part != null && part.open() && node != null) {
+                    send(pos, part, node, true);
+                }
+            }
+            openEnds.clear();
         }
         moveGauges();
         endPlaying();
@@ -1012,6 +1053,22 @@ public final class KineticNetworks {
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
         Direction front = part.front();
+        String variant = part.shifted() ? "Shifted" : "";
+        if (part.open()) {
+            // A clutch has no drive of its own while open. Its plates follow the shafts
+            // beside them, without letting either source or its load cross the gap.
+            Node a = shaftEnd(pos, front, front);
+            Node b = shaftEnd(pos, front.opposite(), front);
+            if (a != null) {
+                node = a;
+                if (b != null) {
+                    variant = Math.signum(a.speed()) == Math.signum(b.speed()) ? "ShiftedBoth" : "ShiftedOpposed";
+                }
+            } else if (b != null) {
+                node = b;
+                variant = "ShiftedBack";
+            }
+        }
         int level = node.isGauge() ? shown.get(pos) : 0;
         double seconds = KineticAnimation.seconds();
         Striker striker = strikers.get(pos);
@@ -1021,7 +1078,7 @@ public final class KineticNetworks {
             ? new KineticAnimation.Pose(level, stroke, null, 0)
             : new KineticAnimation.Pose(level, stroke, dipper.where, dipper.turns(node.speed(), seconds));
         boolean sent = full
-            ? KineticAnimation.apply(world, x, y, z, front, node, pose)
+            ? KineticAnimation.apply(world, x, y, z, front, node, pose, variant)
             : KineticAnimation.refresh(world, x, y, z, front, node, pose);
         if (sent && BlockAnimations.afterChange(world, x, y, z)) {
             // The game had started its count of the section's changes again, and setting it past
@@ -1109,8 +1166,13 @@ public final class KineticNetworks {
      * @param side where its model's +X points, for a gearbox; null for the rest
      * @param speed RPM it drives its network at about its front, if it's a source; else 0
      * @param rotation how it's placed
+     * @param shifted whether its clutch is open or its gearshift is reversing
      */
-    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, RotationTuple rotation) {
+    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, RotationTuple rotation, boolean shifted) {
+        boolean open() {
+            return shifted && shape() == KineticShape.CLUTCH;
+        }
+
         KineticShape shape() {
             return block.shape();
         }
@@ -1155,12 +1217,35 @@ public final class KineticNetworks {
             Float own = KineticSource.get(world, x, y, z);
             speed = own == null ? 0 : own;
         }
-        return new Part(block, front, side, speed, rotation);
+        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type));
+    }
+
+    /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */
+    @Nullable
+    private Node shaftEnd(long pos, Direction toward, Direction front) {
+        long other = BlockPos.offset(pos, toward);
+        Node node = nodes.get(other);
+        if (node == null || !node.isTurning()) {
+            return null;
+        }
+        Part part = read(other);
+        Direction face = toward.opposite();
+        if (part == null || !connectsThrough(part, face)) {
+            return null;
+        }
+        float sign = part.ownSign() * faceFactor(part, face) * front.sign();
+        return new Node(node.speed() * sign, node.network(), node.rest(), node.ratio() * sign, -1);
+    }
+
+    /** RPM of one end of an open clutch, viewed along its front. */
+    float endSpeed(long pos, Direction toward, Direction front) {
+        Node end = shaftEnd(pos, toward, front);
+        return end == null ? 0 : end.speed();
     }
 
     /** Whether a part connects through the given face of its block, as a shaft would. */
     private static boolean connectsThrough(Part part, Direction face) {
-        return connectsThrough(part.shape(), part.front(), face);
+        return !part.open() && connectsThrough(part.shape(), part.front(), face);
     }
 
     /** Whether a block of this shape, its front toward {@code front}, connects through {@code face}. */
@@ -1176,12 +1261,16 @@ public final class KineticNetworks {
 
     /**
      * How fast what a part drives through this face turns, about the world's positive axis, per
-     * unit of the part's own turn: 1, except on a gearbox. Looking at each of a gearbox's sides from
+     * unit of the part's own turn. A shifted gearshift has opposite signs on its two ends, so
+     * the ratio is -1 whichever end is driven. Looking at each of a gearbox's sides from
      * outside, the two its model's X axis points through turn the way its own turn says and the
      * other two the other way; seen along the world's positive axis instead, a side facing down its
      * axis flips.
      */
     private static float faceFactor(Part part, Direction face) {
+        if (part.shape() == KineticShape.GEARSHIFT && part.shifted() && face != part.front()) {
+            return -1;
+        }
         if (part.shape() != KineticShape.GEARBOX) {
             return 1;
         }
@@ -1330,7 +1419,11 @@ public final class KineticNetworks {
                 || old == null
                 || Math.abs(old.speed() - speed) > EPSILON
                 || old.rest() != rest;
-            send(pos, part, node, changed);
+            if (part.open()) {
+                openEnds.add(pos);
+            } else {
+                send(pos, part, node, changed);
+            }
         }
         long now = System.nanoTime();
         for (long after : RESEND_AFTER) {
@@ -1423,10 +1516,17 @@ public final class KineticNetworks {
                 long pos = queue.dequeueLong();
                 Part part = parts.get(pos);
                 float ratio = ratios.get(pos);
+                if (part.open()) {
+                    continue;
+                }
                 for (Direction face : Direction.ALL) {
                     long next = BlockPos.offset(pos, face);
                     Part other = partAt(next);
                     if (other == null) {
+                        continue;
+                    }
+                    if (other.open() && face.axis() == other.axis() && connectsThrough(part, face)) {
+                        openEnds.add(next);
                         continue;
                     }
                     float link;

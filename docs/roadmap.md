@@ -13,6 +13,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 
 - [x] **Grinder** separates two metals from ore and packs the pieces into concentrates.
 - [x] **Assembler** builds electrical parts from up to four ingredients.
+- [x] **Clutch** disconnects a line of shafts without stopping its motor.
+- [x] **Gearshift** reverses rotation at the same speed.
 
 ## Infinite API
 
@@ -58,7 +60,8 @@ Mechanical power.
 - [x] Shaft, cogwheel
 - [x] Large cogwheel (2:1 with a cogwheel), gearbox
 - [ ] Encased shafts and cogs
-- [ ] Clutch, gearshift, sequenced gearshift, speed controller
+- [x] Clutch and gearshift
+- [ ] Sequenced gearshift and speed controller
 - [x] Belts between shafts
 - [ ] Chain drives
 - [x] Speed gauge

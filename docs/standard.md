@@ -34,7 +34,7 @@ A block joins rotation networks through its block entity in JSON, with no code:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `Shape` | `Shaft`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog`, `Face_Cog` or `None` | How the block connects (below). Default `Shaft`. |
+| `Shape` | `Shaft`, `Clutch`, `Gearshift`, `Cog`, `Large_Cog`, `Gearbox`, `Face`, `Back`, `Back_Cog`, `Face_Cog` or `None` | How the block connects (below). Default `Shaft`. |
 | `Speed` | RPM | Makes the block a source that drives its network at this speed. Positive turns it counterclockwise seen from its front. |
 | `Capacity` | SU per RPM | Stress a source can carry for each RPM it turns at. |
 | `Impact` | SU per RPM | Stress the block puts on its network for each RPM it turns at. |
@@ -88,6 +88,10 @@ that's on with `Axis`, and its front is at the + end of it: +X, the model's righ
 front. The press has `"Axis": "X"` and `"VariantRotation": "NESW"`.
 
 - **Shaft** connects at both ends of its axis.
+- **Clutch** connects like a shaft. Switching it opens the clutch, separating the two networks
+  so each side has its own speed, capacity and load.
+- **Gearshift** connects like a shaft. Switching it makes the two ends turn opposite ways
+  at equal speed, whichever end is driven. Its reported speed is the front end's.
 - **Cog** is a shaft with teeth. It also meshes with cogs beside it that share its axis, and
   meshed cogs turn opposite ways.
 - **Large_Cog** is a shaft with a gear two blocks across. It meshes with cogs that share its axis
@@ -180,6 +184,27 @@ KineticNetworks.Node node = networks.node(x, y, z); // null if the block is in n
 // node.network().status(): RUNNING, IDLE, JAMMED, OVERSTRESSED, TOO_FAST or TOO_LARGE
 // node.network().stress(), .capacity(), .size()
 ```
+
+### Switching a clutch or gearshift
+
+Both shapes line up with shafts on either end when placed. Crouch to keep the game's placement.
+Kinetic provides a hand switch on each block. A mod can also set the switch on the world thread.
+
+```java
+boolean shifted = KineticNetworks.isShifted(Blocks.type(world, x, y, z));
+boolean accepted = KineticNetworks.of(world).setShifted(x, y, z, true);
+```
+
+Pass `true` to disconnect or reverse and `false` for straight drive. Repeating a setting is safe.
+The block saves the setting even when stopped. The networks on both sides update next tick.
+
+Provide the usual forward and `Reverse` animations plus `Shifted` and `ReverseShifted`. A shifted
+gearshift turns the rear shaft opposite the front. An open clutch shows only the front plate
+turning in `Shifted`. Add `ShiftedBack`, `ShiftedBoth` and `ShiftedOpposed`, each with a
+`Reverse` prefix for its reverse animation, for a drive on the back or independent drives on
+both ends. A block plays one animation at a time, so two driven plates share the front plate's
+animation rate. The two networks keep their actual speeds. The open clutch transmits zero RPM
+and the Probe reads the two shafts separately.
 
 ### Showing rotation: the Rotor convention
 

@@ -8,6 +8,10 @@ package com.hytaleinfinite.api.kinetic;
 public enum KineticShape {
     /** Connects at both ends of its axis, like a shaft. */
     SHAFT,
+    /** A shaft whose two ends disconnect when switched. */
+    CLUTCH,
+    /** A shaft whose ends turn in opposite directions when switched. */
+    GEARSHIFT,
     /**
      * A shaft with a small gear: also meshes with cogs beside it that share its axis, turning them
      * the other way, and with large cogs one block away diagonally across its axis.
@@ -48,6 +52,11 @@ public enum KineticShape {
      * a belt does ({@link KineticBlock#links()}).
      */
     NONE;
+
+    /** Whether {@link KineticNetworks#setShifted} can change how the ends turn together. */
+    public boolean switchable() {
+        return this == CLUTCH || this == GEARSHIFT;
+    }
 
     /** Whether the block connects at its front (true) or back (false) end. */
     public boolean connectsAt(boolean front) {

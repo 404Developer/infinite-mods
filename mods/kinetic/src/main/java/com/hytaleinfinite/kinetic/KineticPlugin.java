@@ -49,6 +49,7 @@ import com.hytaleinfinite.kinetic.power.Dynamo;
 import com.hytaleinfinite.kinetic.power.DynamoTicker;
 import com.hytaleinfinite.kinetic.power.HandCrank;
 import com.hytaleinfinite.kinetic.power.HandCranks;
+import com.hytaleinfinite.kinetic.power.ShiftInteraction;
 import com.hytaleinfinite.kinetic.power.WaterWheel;
 import com.hytaleinfinite.kinetic.power.WaterWheels;
 import com.hytaleinfinite.kinetic.power.Windmill;
@@ -115,6 +116,7 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(basinType);
         burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(DepotInteraction.ID, DepotInteraction.class, DepotInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(BeltInteraction.ID, BeltInteraction.class, BeltInteraction.CODEC);
