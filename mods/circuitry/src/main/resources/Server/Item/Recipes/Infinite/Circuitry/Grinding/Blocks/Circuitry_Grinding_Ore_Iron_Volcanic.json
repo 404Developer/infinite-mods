@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ore_Iron_Volcanic",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ore_Iron",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Ore_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ore_Cobalt",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}

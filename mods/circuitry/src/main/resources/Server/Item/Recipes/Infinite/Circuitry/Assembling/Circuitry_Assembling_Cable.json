@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Cable",
+    "Quantity": 12
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Cable",
+      "Quantity": 12
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 1.2
+}

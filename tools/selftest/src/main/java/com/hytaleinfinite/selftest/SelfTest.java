@@ -215,6 +215,7 @@ final class SelfTest {
         last = Math.max(last, windmills.schedule(112));
         last = Math.max(last, drills.schedule(36));
         last = Math.max(last, crushers.schedule(38));
+        last = Math.max(last, new WorkshopTests(this, world, screens, OX + 6, DY - 15, OZ + 7).schedule(20));
         steps.put(Math.max(201, last), () -> screens.use(this::finish));
     }
 

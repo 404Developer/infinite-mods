@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Assembler_Sparks",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

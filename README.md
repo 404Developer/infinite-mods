@@ -15,7 +15,7 @@ pack.
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
 | **Circuitry** | `Infinite:Circuitry` | Electric industry: generators, batteries, cables, processing machines and large multiblock builds. |
 
-All three are at 0.4. In them so far:
+The latest release is 0.4. The list below includes the machines in development for 0.5 and 0.6.
 
 - **Shaft**, **Cogwheel**, **Large Cogwheel**, **Gearbox**, **Speed Gauge**, **Stress Gauge**,
   **Creative Motor**, **Hand Crank**, **Water Wheel** and **Dynamo** (Kinetic). Cogwheels side by
@@ -96,12 +96,21 @@ All three are at 0.4. In them so far:
   in and take them out, or have chutes do it. Both keep their energy when they're broken.
 - **Pulverizer** and **Dusts** (Circuitry). A pulverizer grinds ore to dust, with some to spare: nine
   ores make twelve bars, once the dust is smelted. It grinds all that a millstone does, too.
+- **Grinder** (Circuitry). Place the grinder, then add three machine frames, two pistons and two
+  heating coils. Its three grinding shoes separate two metals from the same ore. Three copper
+  ores give four copper concentrates and one gold concentrate. It packs nine small pieces into
+  a whole one. Put concentrates through a pulverizer to get dust for the furnace. A block of ore
+  still in its rock gives two loose ores in a pulverizer, plus a third of another metal in a grinder.
+- **Assembler** (Circuitry). Build it with two machine frames and a piston. Its arm puts parts
+  together on a sliding carriage. Drop ingredients into its four slots in any order. Three copper
+  bars and an iron bar make two heating coils. It also makes frames, pistons, chimneys, cables and
+  batteries. See the [recipes](docs/standard.md#assembling).
 - **Large Generator** (Circuitry). An engine of eighteen blocks, three wide, three deep and two high,
   with pistons that pump as it runs. It makes eight times the energy of a fuel generator, and twice
   as much from each piece of fuel.
 - **Machine Frame**, **Heating Coil**, **Piston** and **Chimney** (Circuitry). The parts that you
-  build machines from. Place a powered furnace or a large generator, and glowing outlines show where
-  its parts go. Once the last one's in, the machine unfolds.
+  build machines from. Glowing outlines show where each part goes. The machine unfolds when the
+  last one goes in. Remove a part and the machine folds up, keeping its items and energy.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
 - **Infinite Wrench** (API). Right-click a side of a battery, generator or electric machine, or the

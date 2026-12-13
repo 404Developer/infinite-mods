@@ -693,6 +693,88 @@ def pulverizer_front() -> np.ndarray:
     return front(_pulverizer_top, _pulverizer_panel, rise=RISE)
 
 
+# --- Grinder and assembler -----------------------------------------------------------------------
+
+
+def _piece(img, x, y, w, h, ramp, tone=2, cut=1):
+    tones = tiled(w, h, 401 + x + 5 * y, tone, tw=4, th=2, p=.34)
+    paste(img, relief(box(w, h, cut), ramp, tones, light=4, dark=1, rim=(FRAME, 0)), x, y)
+
+
+def _bridge(img):
+    for x in (53, 220):
+        _piece(img, x, 12, 27, 35, DEEP_TEAL)
+        _piece(img, x + 4, 16, 19, 29, PEARL)
+        _piece(img, x + 6, 20, 15, 6, FRAME)
+    _piece(img, 45, 9, 210, 13, PEARL, cut=3)
+    for x in (52, 233):
+        _piece(img, x, 8, 15, 15, AMBER)
+        px.rect(img, FRAME, 1, x + 5, 13, x + 9, 17)
+    for x, y, w, h, ramp in [(105, 5, 90, 19, DEEP_TEAL), (119, 2, 62, 7, FRAME), (130, 0, 40, 5, EMERALD),
+                               (124, 12, 52, 14, FRAME), (132, 15, 36, 7, EMERALD), (131, 26, 38, 17, PEARL)]:
+        _piece(img, x, y, w, h, ramp)
+    for x in (91, 132, 173):
+        _piece(img, x, 32, 36, 14, FRAME)
+        _piece(img, x + 3, 31, 30, 7, AMBER)
+
+
+def _arm(img):
+    for x, y, w, h, ramp in [
+        (187, 28, 46, 18, PEARL), (192, 8, 36, 25, FRAME), (197, 4, 26, 7, DEEP_TEAL),
+        (203, 1, 14, 5, EMERALD), (130, 11, 80, 14, PEARL), (88, 5, 60, 14, FRAME),
+        (122, 2, 27, 26, DEEP_TEAL), (68, 7, 41, 22, PEARL), (65, 1, 47, 9, FRAME),
+        (74, 13, 29, 10, DEEP_TEAL), (79, 15, 19, 6, EMERALD), (76, 29, 25, 6, FRAME),
+        (81, 35, 15, 5, AMBER), (86, 40, 5, 6, EMERALD),
+    ]:
+        _piece(img, x, y, w, h, ramp)
+    for x, y in ((128, 8), (201, 13)):
+        _piece(img, x, y, 15, 15, AMBER)
+        px.rect(img, FRAME, 1, x + 5, y + 5, x + 9, y + 9)
+
+
+def _pass(grinder: bool, step: int):
+    """One job on the front panel. A light climbs the right edge as the head works."""
+    img = well(18, 48, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 4))
+    _piece(img, 2, 36, 12, 5, FRAME)
+    px.rect(img, EMERALD, 2, 15, 44 - 2 * step, 15, 44)
+    if grinder:
+        _piece(img, 5, 5, 6, 11, PEARL)
+        for k in range(3):
+            x = 8 + round(4 * math.sin(math.tau * (k / 3 + step / 16)))
+            _piece(img, x - 3, 15, 6, 10, AMBER)
+        for k in range(6):
+            px.rect(img, PEARL, k % 4, 3 + k * 2, 33 - (3 * k + step) % 7, 4 + k * 2, 35)
+    else:
+        x = 4 + round(3 * math.sin(math.tau * step / 16))
+        _piece(img, 2, 6, 12, 5, FRAME)
+        _piece(img, x, 10, 9, 12, PEARL)
+        _piece(img, x + 1, 20, 7, 6, AMBER)
+        if step:
+            px.rect(img, EMERALD, 3, x + 4, 26, x + 4, 35)
+            px.rect(img, EMERALD, 2, 3, 33, 3 + step * 10 // 16, 35)
+    return img
+
+
+def workshop_screens(pages: Path):
+    for name, crown, x, slots in (
+        ("Grinder", _bridge, 72, ((40, 74), (92, 59), (123, 59), (107, 90))),
+        ("Assembler", _arm, 101, ((38, 59), (69, 59), (38, 90), (69, 90), (122, 74))),
+    ):
+        folder = pages / f"Circuitry_{name}"
+        grinder = name == "Grinder"
+
+        def draw(img):
+            paste(img, _plate(122, 68, 411), *PANEL[:2])
+            for left, top in slots:
+                _piece(img, left - 2, top - 2, 34, 34, PEARL)
+                paste(img, slot(30, machine=True), left, top)
+            paste(img, _pass(grinder, 0), x, 65)
+
+        save(front(crown, draw, rise=RISE), folder / "Front@2x.png")
+        for step in range(1, 17):
+            save(_pass(grinder, step), folder / f"Pass{step}@2x.png")
+
+
 def digit_x(place: int, digits: int = DIGITS, first: int = DIGIT_AT[0]) -> int:
     """Where a digit of a display is, from the left, the first being 0."""
     commas = sum((digits - before) % 3 == 0 for before in range(1, place + 1))

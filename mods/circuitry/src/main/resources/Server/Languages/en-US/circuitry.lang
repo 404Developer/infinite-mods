@@ -1,5 +1,31 @@
 # Infinite Circuitry
 
+items.Circuitry_Assembler.description = Makes parts from four ingredients in any order. Add 2 Machine Frames and a Piston.
+items.Circuitry_Assembler.name = Assembler
+items.Circuitry_Concentrate.description = Grind this in a pulverizer for dust you can smelt.
+items.Circuitry_Concentrate_Adamantite.name = Adamantite Concentrate
+items.Circuitry_Concentrate_Cobalt.name = Cobalt Concentrate
+items.Circuitry_Concentrate_Copper.name = Copper Concentrate
+items.Circuitry_Concentrate_Gold.name = Gold Concentrate
+items.Circuitry_Concentrate_Iron.name = Iron Concentrate
+items.Circuitry_Concentrate_Mithril.name = Mithril Concentrate
+items.Circuitry_Concentrate_Onyxium.name = Onyxium Concentrate
+items.Circuitry_Concentrate_Prisma.name = Prisma Concentrate
+items.Circuitry_Concentrate_Silver.name = Silver Concentrate
+items.Circuitry_Concentrate_Small.description = Nine small pieces make one concentrate in a grinder.
+items.Circuitry_Concentrate_Small_Adamantite.name = Small Adamantite Concentrate
+items.Circuitry_Concentrate_Small_Cobalt.name = Small Cobalt Concentrate
+items.Circuitry_Concentrate_Small_Copper.name = Small Copper Concentrate
+items.Circuitry_Concentrate_Small_Gold.name = Small Gold Concentrate
+items.Circuitry_Concentrate_Small_Iron.name = Small Iron Concentrate
+items.Circuitry_Concentrate_Small_Mithril.name = Small Mithril Concentrate
+items.Circuitry_Concentrate_Small_Onyxium.name = Small Onyxium Concentrate
+items.Circuitry_Concentrate_Small_Prisma.name = Small Prisma Concentrate
+items.Circuitry_Concentrate_Small_Silver.name = Small Silver Concentrate
+items.Circuitry_Concentrate_Small_Thorium.name = Small Thorium Concentrate
+items.Circuitry_Concentrate_Thorium.name = Thorium Concentrate
+items.Circuitry_Grinder.description = Separates two metals from ore. Add 3 Machine Frames, 2 Pistons and 2 Heating Coils.
+items.Circuitry_Grinder.name = Grinder
 items.Circuitry_Battery.name = Battery
 items.Circuitry_Battery.description = Stores up to 100,000 E.
 items.Circuitry_Cable.name = Cable
@@ -91,3 +117,13 @@ customUI.pulverizer.title = Pulverizer
 customUI.pulverizer.empty = Put something in to grind
 customUI.pulverizer.tooFew = It grinds {count} of these at a time
 customUI.pulverizer.working = Grinding: {seconds} s left
+
+customUI.grinder.title = Grinder
+customUI.grinder.empty = Put in ore, metal or stone
+customUI.grinder.tooFew = It grinds {count} of these at a time
+customUI.grinder.working = Grinding · {seconds} s left
+
+customUI.assembler.title = Assembler
+customUI.assembler.empty = Try 3 copper bars and 1 iron bar for coils
+customUI.assembler.tooFew = Waiting for matching parts
+customUI.assembler.working = Assembling · {seconds} s left

@@ -1,0 +1,202 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+@Pass = Group {
+  Anchor: (Left: 144, Top: 130, Width: 36, Height: 96);
+  Visible: false;
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 792);
+    Background: "Circuitry_Grinder/Front.png";
+
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
+
+      $M.@Title {
+        @Text = %circuitry.customUI.grinder.title;
+      }
+
+      $M.@MachineSlot #Input {
+        @Left = 80;
+        @Top = 148;
+      }
+
+      $M.@MachineSlot #Output {
+        @Left = 184;
+        @Top = 118;
+      }
+
+      $M.@MachineSlot #Output2 {
+        @Left = 246;
+        @Top = 118;
+      }
+
+      $M.@MachineSlot #Output3 {
+        @Left = 214;
+        @Top = 180;
+      }
+
+      @Pass #Pass1 {
+        Background: "Circuitry_Grinder/Pass1.png";
+      }
+
+      @Pass #Pass2 {
+        Background: "Circuitry_Grinder/Pass2.png";
+      }
+
+      @Pass #Pass3 {
+        Background: "Circuitry_Grinder/Pass3.png";
+      }
+
+      @Pass #Pass4 {
+        Background: "Circuitry_Grinder/Pass4.png";
+      }
+
+      @Pass #Pass5 {
+        Background: "Circuitry_Grinder/Pass5.png";
+      }
+
+      @Pass #Pass6 {
+        Background: "Circuitry_Grinder/Pass6.png";
+      }
+
+      @Pass #Pass7 {
+        Background: "Circuitry_Grinder/Pass7.png";
+      }
+
+      @Pass #Pass8 {
+        Background: "Circuitry_Grinder/Pass8.png";
+      }
+
+      @Pass #Pass9 {
+        Background: "Circuitry_Grinder/Pass9.png";
+      }
+
+      @Pass #Pass10 {
+        Background: "Circuitry_Grinder/Pass10.png";
+      }
+
+      @Pass #Pass11 {
+        Background: "Circuitry_Grinder/Pass11.png";
+      }
+
+      @Pass #Pass12 {
+        Background: "Circuitry_Grinder/Pass12.png";
+      }
+
+      @Pass #Pass13 {
+        Background: "Circuitry_Grinder/Pass13.png";
+      }
+
+      @Pass #Pass14 {
+        Background: "Circuitry_Grinder/Pass14.png";
+      }
+
+      @Pass #Pass15 {
+        Background: "Circuitry_Grinder/Pass15.png";
+      }
+
+      @Pass #Pass16 {
+        Background: "Circuitry_Grinder/Pass16.png";
+      }
+
+      $M.@Digit #Digit1 {
+        @Left = 340;
+      }
+
+      $M.@Digit #Digit2 {
+        @Left = 368;
+      }
+
+      $M.@Digit #Digit3 {
+        @Left = 396;
+      }
+
+      $M.@Digit #Digit4 {
+        @Left = 432;
+      }
+
+      $M.@Digit #Digit5 {
+        @Left = 460;
+      }
+
+      $M.@Digit #Digit6 {
+        @Left = 488;
+      }
+
+      $M.@Comma #Comma {}
+
+      $M.@Capacity #Capacity {}
+
+      $M.@Rate {
+        @Top = 189;
+        @Color = #3cb4c4;
+        @Text = %circuitry.customUI.machine.in;
+      }
+
+      $M.@RateValue #In {
+        @Top = 189;
+      }
+
+      $M.@Rate {
+        @Top = 214;
+        @Color = #ffb02e;
+        @Text = %circuitry.customUI.machine.used;
+      }
+
+      $M.@RateValue #Used {
+        @Top = 214;
+      }
+
+      $M.@Status #Status {}
+
+      $M.@Side #TopSide {
+        @Name = %circuitry.customUI.sides.top;
+        @Left = 68;
+      }
+
+      $M.@Side #BottomSide {
+        @Name = %circuitry.customUI.sides.bottom;
+        @Left = 146;
+      }
+
+      $M.@Side #LeftSide {
+        @Name = %circuitry.customUI.sides.left;
+        @Left = 224;
+      }
+
+      $M.@Side #RightSide {
+        @Name = %circuitry.customUI.sides.right;
+        @Left = 302;
+      }
+
+      $M.@Side #FrontSide {
+        @Name = %circuitry.customUI.sides.front;
+        @Left = 380;
+      }
+
+      $M.@Side #BackSide {
+        @Name = %circuitry.customUI.sides.back;
+        @Left = 458;
+      }
+
+      $M.@Pockets #Storage {
+        @Top = 408;
+        @Height = 236;
+      }
+
+      $M.@Pockets #Hotbar {
+        @Top = 652;
+        @Height = 56;
+      }
+
+      $M.@Close #Close {}
+    }
+  }
+}

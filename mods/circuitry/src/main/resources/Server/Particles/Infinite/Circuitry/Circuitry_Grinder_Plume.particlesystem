@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Grinder_Plume",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

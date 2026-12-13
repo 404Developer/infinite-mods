@@ -3,11 +3,16 @@
 Each version is a small, playable step. It's tested in game before the next one starts, and the
 order changes as play-testing shows what matters. Ticked items are done.
 
-## Next: 0.5
+## In development for 0.5
 
 - [x] **Crushing wheels:** a pair of wheels that crush what's dropped between them: ore into crushed
   ore for more metal, and stone into gravel and sand.
 - [x] **Drill:** breaks the block in front of it, faster the faster it turns.
+
+## In development for 0.6
+
+- [x] **Grinder** separates two metals from ore and packs the pieces into concentrates.
+- [x] **Assembler** builds electrical parts from up to four ingredients.
 
 ## Infinite API
 
@@ -109,7 +114,8 @@ Electric industry.
 **Machines**
 - [x] Powered furnace
 - [x] Pulverizer
-- [ ] Grinder, assembler, foundry, centrifuge, atomic forge
+- [x] Grinder and assembler
+- [ ] Foundry, centrifuge, atomic forge
 - [ ] An ore-processing chain that multiplies yield
 - [ ] Add-ons placed beside a machine: speed, efficiency, capacity, yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser

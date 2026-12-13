@@ -34,6 +34,7 @@ import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
+import com.hytaleinfinite.circuitry.ui.WorkshopPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -92,6 +93,8 @@ final class ScreenTests {
     private final int x;
     private final int y;
     private final int z;
+    private Vector3i grinderPos;
+    private Vector3i assemblerPos;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -177,6 +180,17 @@ final class ScreenTests {
         pulverizer.input().setItemStackForSlot((short) 0, new ItemStack(ORE, 1), false);
         Set<String> still = mill(open("a pulverizer", PulverizerPage.open(nobody, BlockModule.getBlockEntity(world, x, y, z + PULVERIZER))));
         test.expect(still.isEmpty(), "a pulverizer's screen shows nothing between its rollers till it starts " + still);
+    }
+
+    void workshop(Vector3i mill, Vector3i bench) {
+        grinderPos = mill;
+        assemblerPos = bench;
+        Set<String> grinder = open("a grinder", WorkshopPage.grinder(nobody(), world, mill));
+        Set<String> assembler = open("an assembler", WorkshopPage.assembler(nobody(), world, bench));
+        for (Set<String> shown : List.of(grinder, assembler)) {
+            test.expect(shown.stream().filter(s -> s.startsWith("#Pass")).count() == 1, "one frame of the work is shown");
+            test.expect(!display(shown).isEmpty(), "its energy display is live");
+        }
     }
 
     private void checkRunning() {
@@ -353,8 +367,61 @@ final class ScreenTests {
         test.later(77, () -> player.click(BlockScreen.CLOSE));
         test.later(79, () -> {
             test.expect(!player.hasPage(), "and close it with its button");
-            useGenerator(player, then);
+            useWorkshop(player, () -> useGenerator(player, then));
         });
+    }
+
+    /** Collect the mill's three products, then click four different ingredients into the arm. */
+    private void useWorkshop(PretendPlayer player, Runnable then) {
+        Pockets pockets = new Pockets(player);
+        pockets.clear();
+        var ref = player.ref().getReference();
+        test.expect(BlockScreen.open(WorkshopPage.GRINDER, ref, ref.getStore(), world, grinderPos), "the grinder's screen is registered");
+        Steps steps = new Steps();
+        steps.then(() -> {
+            player.click("Output", 0, false);
+            player.click("Output2", 0, false);
+            player.click("Output3", 0, false);
+        });
+        steps.then(() -> {
+            test.expect(pockets.count("Circuitry_Concentrate_Copper") == 4 && pockets.count("Circuitry_Concentrate_Gold") == 1
+                && pockets.count("Soil_Gravel") == 1, "clicks collect all three grinder outputs");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(() -> {
+            pockets.clear();
+            test.expect(BlockScreen.open(WorkshopPage.ASSEMBLER, ref, ref.getStore(), world, assemblerPos), "the assembler's screen is registered");
+            player.click("Output", 0, false);
+        });
+        String[] ingredients = {"Circuitry_Heating_Coil", BAR, "Circuitry_Machine_Frame", "Ingredient_Crystal_Cyan"};
+        PoweredMachine machine = PoweredMachines.at(world, assemblerPos.x, assemblerPos.y, assemblerPos.z);
+        steps.then(() -> {
+            test.expect(pockets.count("Circuitry_Battery") == 1, "a player collects the assembled battery");
+            machine.setEnergy(10 * 128);
+            for (short i = 0; i < ingredients.length; i++) {
+                pockets.hotbar.setItemStackForSlot(i, new ItemStack(ingredients[i], 1));
+                player.click("Hotbar", i, false);
+            }
+        });
+        steps.then(() -> {
+            for (int i = 0; i < ingredients.length; i++) {
+                String grid = i == 0 ? "Input" : "Input" + (i + 1);
+                test.expect(player.slots(grid).equals(List.of("1 " + ingredients[i])), grid + " takes " + ingredients[i]);
+            }
+        });
+        steps.wait(25);
+        steps.then(() -> {
+            test.expect(machine.status() == PoweredMachine.Status.NO_ENERGY && machine.getAmount() == 0
+                && Math.abs(machine.progressShare() - 10f / 72) < .001f, "the arm pauses at the exact step it ran out of power");
+            machine.setEnergy(62 * 128);
+        });
+        steps.wait(64);
+        steps.then(() -> {
+            test.expect(machine.getAmount() == 0 && player.slots("Output").equals(List.of("1 Circuitry_Battery")),
+                "the remaining energy is enough to finish after a power cut");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(then);
     }
 
     /** Has them put fuel in a generator, by clicking on it, and take it out again. */

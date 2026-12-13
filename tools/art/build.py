@@ -4353,6 +4353,332 @@ def lump_moves() -> tuple[dict, dict]:
     return moves, seen
 
 
+# --- Circuitry: the grinder and assembler ---------------------------------------------------------
+
+
+@painter
+def workshop_panel(face, w, h, seed):
+    """Divided pearl panels with recessed fasteners on each door."""
+    img = metal_side(PEARL, 2, 2, 2)(face, w, h)
+    if w >= 7 and h >= 7:
+        n = max(1, round(w / 18))
+        for i in range(n):
+            x, end = i * w // n, (i + 1) * w // n
+            if x:
+                px.rect(img, FRAME, 1, x - 1, 0, x - 1, h - 1)
+                px.rect(img, PEARL, 4, x, 1, x, h - 2)
+            for u in (x + 2, end - 4):
+                for v in (2, h - 4):
+                    px.screw(img, u, v)
+    return img
+
+
+def enamel():
+    return {**metal(PEARL, 2), "*": workshop_panel()}
+
+
+def socket(name, x, y, z):
+    """An amber corner cap, with a dark inset."""
+    return [
+        Box(name, (x, y, z), size=(6, 6, 6), paint=metal(AMBER)),
+        Box(name + "_Bolt", (x, y, z + 3), size=(2, 2, 1), paint=metal(FRAME, 1)),
+    ]
+
+
+def workshop_base(grinder: bool) -> Model:
+    """The single box placed first. A three-lug socket or twin rails show what it opens into."""
+    frame, teal, white = metal(FRAME), metal(DEEP_TEAL), enamel()
+    base = [
+        *machine_foot(),
+        Box("Shell", (0, 14, 0), size=(26, 22, 26), paint=white),
+        *machine_deck("Rim", 28, 25, 28),
+        Box("Inset", (0, 14, 13.5), size=(18, 12, 1), paint=teal),
+        Box("Display", (0, 14, 14.5), size=(12, 6, 1), paint=small_screen(), shading="fullbright"),
+        *[Box(f"Post_{i}", (x * 12.4, 14, z * 12.4), size=(4, 22, 4), paint=frame) for i, (x, z) in enumerate(CORNERS)],
+        *[part for x in (-11.8, 11.8) for part in socket(f"Cap_{int(x)}", x, 24, 12)],
+        *sh.slab("Deck", sh.rounded(24, 24, (2, 1)), 28, 30, teal),
+    ]
+    if grinder:
+        base += sh.slab("Socket", sh.disc(14), 30, 31, frame)
+        for i in range(3):
+            base.append(Node(f"Lug_{i}", rot=quat("y", i * 120)).add(
+                Box("Key", (0, 31, 9.5), size=(4, 2, 4), paint=metal(AMBER))))
+    else:
+        base += [Box(f"Rail_{x}", (x, 31, 0), size=(4, 2, 20), paint=frame) for x in (-8, 8)]
+    base.append(Box("Cell", (0, 31, 0), size=(6, 2, 6), paint=lamp(True), shading="fullbright"))
+    return Model(base)
+
+
+def workbench(depth: int) -> list[Node]:
+    """Full width base, with an inset delivery tray, control strip and side vents."""
+    d = depth // 2
+    frame, dark, teal, white = metal(FRAME), metal(FRAME, 1), metal(DEEP_TEAL), enamel()
+    parts = [
+        *sh.slab("Skid", sh.rounded(60, depth + 2, (2, 1)), 0, 3, frame),
+        Box("Chassis", (0, 14, 0), size=(56, 22, depth - 2), paint={**teal, "left": workshop_panel(), "right": workshop_panel()}),
+        Box("Casing", (0, 14, 0), size=(54, 20, depth), paint=white),
+        *sh.slab("Deck", sh.rounded(60, depth + 2, (2, 1)), 25, 28, frame),
+        Box("Lip", (0, 26.5, d + 1), size=(42, 1, 1), paint=teal),
+        Box("Panel", (0, 14, d + .5), size=(32, 16, 1), paint=dark),
+        Box("Bay", (-3, 13, d + 1.5), size=(19, 10, 1), paint=teal),
+        Box("Chute", (-3, 13, d + 2), size=(15, 6, 1), paint=dark_back()),
+        Box("Shelf", (-3, 9.15, d + 2), size=(16, 2, 2), paint=metal(PEARL, 1)),
+        Box("Trim", (-3, 10.5, d + 2.7), size=(13, 1, 1), paint=metal(AMBER, 1)),
+        Box("Screen", (11, 16, d + 1.5), size=(6, 6, 1), paint=small_screen(), shading="fullbright"),
+        *machine_lamps("Console", [(8, 9), (12, 9)], d + 1),
+        *machine_lamps("Lights", [(-12, 19), (-6, 19), (0, 19)], d + 1, size=(5, 2)),
+        louvre("Vent_E", 90, 28, 9, 6, 22),
+        louvre("Vent_W", -90, 28, 9, 6, 22),
+    ]
+    for i, (sx, sz) in enumerate(CORNERS):
+        parts += [
+            Box(f"Post_{i}", (25.9 * sx, 14, sz * (d - 2)), size=(5, 22, 6), paint=frame),
+            Box(f"Trim_{i}", (26 * sx, 14, sz * (d + 1)), size=(3, 14, 1), paint=white),
+            *socket(f"Guard_{i}", 26.5 * sx, 24, sz * (d - 1)),
+        ]
+    return parts
+
+
+def grinder_model() -> Model:
+    """A three-shoe rotary mill hanging from a bridge above a stepped grinding bed."""
+    frame, dark, teal, white = metal(FRAME), metal(FRAME, 1), metal(DEEP_TEAL), enamel()
+    parts = workbench(56)
+    parts += [
+        *sh.slab("Table", sh.rounded(42, 42, (5, 3, 2, 1, 1)), 28, 30, teal),
+        *sh.slab("Bed", sh.rounded(38, 38, (4, 2, 1, 1)), 30, 32, dark),
+        Box("Feed", (0, 29, 24), size=(30, 2, 6), paint=white),
+        Box("Hatch", (0, 30, 24), size=(23, 1, 4), paint=frame),
+        Box("Rack", (0, 30, -24), size=(40, 4, 6), paint=frame),
+        Node("Work", (0, 35.2, 3.2)),
+    ]
+    arch = [
+        *sh.slab("Crosshead", sh.rounded(60, 16, (2, 1)), 51, 56, white),
+        Box("Web", (0, 50, 0), size=(42, 2, 13), paint=teal),
+        Box("Ridge", (0, 57, 0), size=(52, 2, 12), paint=frame),
+        *sh.slab("Drive", sh.rounded(24, 20, (3, 2, 1)), 56.5, 60.5, teal),
+        Box("Cover", (0, 61.5, 0), size=(18, 2, 14), paint=white),
+        Box("Crown", (0, 62.5, 0), size=(14, 1, 10), paint=dark),
+        Box("Cell", (0, 63.5, 0), size=(10, 1, 6), paint=lamp(True), shading="fullbright"),
+        Box("Lock", (0, 54, 9), size=(16, 8, 3), paint=frame),
+        Box("Power", (0, 54, 11), size=(10, 2, 1), paint=lamp(True), shading="fullbright"),
+    ]
+    for i, sx in enumerate((-1, 1)):
+        x = 25 * sx
+        parts += [
+            Box(f"Boot_{i}", (x, 31, 0), size=(8, 6, 20), paint=teal),
+            Box(f"Lower_{i}", (x, 37, 0), size=(7, 10, 16), paint=white),
+        ]
+        arch += [
+            Box(f"Ram_{i}", (x, 44, 0), size=(6, 14, 13), paint=frame),
+            Box(f"Band_{i}", (x, 46, 0), size=(8, 4, 15), paint=teal),
+            *socket(f"BridgeCap_{i}", x * .98, 53.5, 7),
+        ]
+    parts.append(Node("Bridge", children=arch))
+    spindle = Node("Spindle", (0, 40, 0)).add(
+        Box("Axle", (0, 5, 0), size=(8, 9, 8), paint=dark),
+        Box("Motor", (0, 6, 0), size=(13, 5, 13), paint=white),
+        Box("Field", (0, 3, 0), size=(12, 1, 12), paint=lamp(True), shading="fullbright"),
+        Box("Boss", (0, -1, 0), size=(10, 7, 10), paint=teal),
+    )
+    rotor = Node("Runner")
+    for i in range(3):
+        rotor.add(Node(f"Arm_{i}", rot=quat("y", 120 * i)).add(
+            Box(f"Spoke_{i}", (0, 0, 8), size=(5, 4, 12), paint=frame),
+            Box(f"Shoe_{i}", (0, -2, 13), size=(8, 8, 7), paint=white),
+            Box(f"Toe_{i}", (0, -5, 13), size=(9, 3, 8), paint=dark),
+            Box(f"Latch_{i}", (0, 1, 13), size=(6, 3, 8), paint=metal(AMBER)),
+            Box(f"Pin_{i}", (0, 2.25, 13), size=(2, 1, 2), paint=frame),
+        ))
+    parts.append(spindle.add(rotor))
+    return Model([Node("Mill", (-16, 0, -16), children=parts)])
+
+
+def assembler_model() -> Model:
+    """A travelling column and two linked arms. The wrist keeps the tool upright over its jig."""
+    frame, dark, teal, white = metal(FRAME), metal(FRAME, 1), metal(DEEP_TEAL), enamel()
+    parts = workbench(24)
+    parts += [
+        Box("RailBed", (18, 29, 0), size=(20, 2, 24), paint=teal),
+        *[Box(f"Guide_{i}", (x, 31, 0), size=(3, 2, 22), paint=metal(PEARL, 1)) for i, x in enumerate((13, 23))],
+        *sh.slab("Jig", sh.rounded(30, 22, (2, 1)), 28, 30, teal, centre=(-9, 0)),
+        Box("Bed", (-9, 31, 0), size=(24, 2, 18), paint=dark),
+        *[Box(f"Clamp_{i}", (x, 32, 0), size=(3, 4, 14), paint=white) for i, x in enumerate((-21, 3))],
+        *[Box(f"Groove_{i}", (-9, 32.5, z), size=(18, 1, 2), paint=frame) for i, z in enumerate((-6, 0, 6))],
+        Node("Work", (-8, 35.2, 0)),
+    ]
+    carriage = Node("Carriage", (18, 48, 2)).add(
+        Box("Slide", (0, -14, 0), size=(18, 4, 14), paint=frame),
+        Box("Sleeve", (0, -10, 0), size=(14, 7, 12), paint=white),
+        Box("Collar", (0, -6, 0), size=(15, 3, 13), paint=teal),
+        Box("Mast", (0, -2, 0), size=(10, 6, 9), paint=dark),
+        Box("Cylinder", (0, 0, 0), size=(12, 10, 12), paint=frame),
+        *socket("Pivot", 0, 0, 5),
+        Box("Crown", (0, 6, 0), size=(10, 2, 10), paint=teal),
+        Box("Cell", (0, 7.5, 0), size=(6, 1, 6), paint=lamp(True), shading="fullbright"),
+    )
+    arm = Node("Arm").add(
+        Box("Link", (-7, 1.75, 0), size=(12, 6, 7), paint=white),
+        Box("Line", (-8, 2, 3.5), size=(7, 2, 1), paint=teal),
+    )
+    wrist = Node("Wrist", (-13, 3, 0)).add(
+        Box("Fork", (-7, 0, 0), size=(14, 6, 8), paint=frame),
+        Box("Joint", (0, 0, 0), size=(8, 9, 10), paint=teal),
+        *socket("JointPin", 0, 0, 4),
+        Box("Track", (-12, -4, 0), size=(18, 2, 5), paint=metal(PEARL, 1)),
+        Box("TrackTop", (-12, 4, 0), size=(18, 2, 5), paint=white),
+    )
+    tool = Node("Printer", (-13, 0, 0)).add(
+        Box("Head", (0, 0, 0), size=(10, 12, 10), paint=white),
+        Box("Hood", (0, 6, 0), size=(12, 3, 12), paint=frame),
+        Box("HeadPlate", (0, 0, 5), size=(8, 7, 2), paint=teal),
+        Box("Lens", (0, 0, 6.5), size=(4, 3, 1), paint=lamp(True), shading="fullbright"),
+        Box("Cap", (0, 8, 0), size=(8, 1, 8), paint=metal(AMBER)),
+        Box("Chuck", (0, -7, 0), size=(8, 3, 8), paint=teal),
+        Node("Tip", (0, -9, 0)).add(
+            Box("Bit", (0, 0, 0), size=(5, 3, 4), paint=frame),
+            Box("Ring", (0, -2, 0), size=(4, 1, 4), paint=metal(AMBER)),
+            Box("Nozzle", (0, -3, 0), size=(2, 1, 2), paint=lamp(True), shading="fullbright"),
+        ),
+        Box("Arc", (0, -13.45, 0), size=(1, 2, 1), paint=lamp(True), shading="fullbright", hidden=True),
+    )
+    parts.append(carriage.add(arm.add(wrist.add(tool))))
+    return Model([Node("Bench", (-16, 0, 0), children=parts)])
+
+
+def workshop_motion(grinder: bool, frames: int) -> tuple[dict, dict]:
+    """Animation keys in fractions of a job. Angles are measured about each joint's own pivot."""
+    if grinder:
+        # Eight shoes pass the front. The runner has threefold symmetry.
+        angles = {
+            "Runner": ("y", [(i / 24, 40 * i) for i in range(25)]),
+            "Spindle": ("z", [(i / 36, 1.15 * math.sin(i * math.pi / 2)) for i in range(37)]),
+        }
+        offsets = {}
+    else:
+        joints = [(0, 0), (.458, 20), (.681, -18), (1, 0)]
+        angles = {
+            "Arm": ("z", joints),
+            "Wrist": ("z", [(t, -angle) for t, angle in joints]),
+            "Tip": ("y", [(i / 12, 60 * i) for i in range(13)]),
+        }
+        offsets = {
+            "Carriage": [(t, (0, 0, z)) for t, z in ((0, 0), (.32, -3.8), (.6, -.25), (.792, -5.13), (1, 0))],
+            "Printer": [(t, (x, 0, 0)) for t, x in ((0, 0), (.236, 2.25), (.486, -4), (.75, 2.25), (1, 0))],
+        }
+    moves = {k: [(round(t * frames), p) for t, p in keys] for k, keys in offsets.items()}
+    turns = {k: [(round(t * frames), quat(axis, angle)) for t, angle in keys] for k, (axis, keys) in angles.items()}
+    return moves, turns
+
+
+def turn_joint(data: dict, joint: str, keys: list[tuple]) -> None:
+    """Add rotation to a joint without discarding its existing travel or visibility."""
+    track = data["nodeAnimations"].setdefault(joint, anim._track())
+    track["orientation"] = [
+        {"time": t, "delta": dict(zip("xyzw", q)), "interpolationType": "linear"} for t, q in keys
+    ]
+
+
+def workshop_unfold(model: Model, grinder: bool) -> dict:
+    """Open the shutters, raise the tower, extend the tooling and test the lamps."""
+    end = 360 if grinder else 266
+    rest = (0, 0, 0)
+    moves = {
+        "Shelf": [(35, 91, (0, 0, -3), rest)],
+        "Trim": [(35, 91, (0, 0, -3), rest)],
+        "Screen": [(122, 148, (0, 0, -2), rest)],
+    }
+    shown = {}
+    if grinder:
+        moves.update({
+            "Bridge": [(35, 187, (0, -4, 0), rest)],
+            "Spindle": [(35, 187, (0, -4, 0), rest), (230, 310, rest, (0, -.6, 0)), (310, 345, (0, -.6, 0), rest)],
+            "Runner": [(123, 187, (0, 3, 0), rest)],
+            "Feed": [(230, 285, (0, -2, 0), rest)],
+            "Hatch": [(230, 285, (0, -2, 0), rest)],
+            "Rack": [(230, 300, (0, -4, 0), rest)],
+        })
+    else:
+        moves.update({
+            "Carriage": [(36, 140, (0, 0, -6), rest)],
+            "Printer": [(142, 215, (-4, 0, 0), rest)],
+            "Clamp_0": [(123, 185, (-2, 0, 0), rest)],
+            "Clamp_1": [(123, 185, (2, 0, 0), rest)],
+        })
+    for box, _, _ in model._boxes():
+        if box.hidden:
+            shown[box.name] = [(0, False)]
+            if "Lit" in box.name:
+                shown[box.name] += [(end - 28, True), (end - 20, False), (end - 10, True)]
+    data = anim.unfolding(moves, shown, end)
+    if grinder:
+        # Once the bridge has lifted, index each shoe over the bed and latch the runner.
+        index = [(0, -240), (222, -240), (242, -210), (264, -150), (282, -90), (300, -36), (320, -5), (336, 0)]
+        turn_joint(data, "Runner", [(t, quat("y", a)) for t, a in index])
+    else:
+        for joint, direction in (("Arm", 1), ("Wrist", -1)):
+            angles = [(0, 17), (36, 17), (104, -15), (140, -17), (176, 15), (215, 0)]
+            turn_joint(data, joint, [(t, quat("z", a * direction)) for t, a in angles])
+    return data
+
+
+def workshop_animations(name: str, model: Model, grinder: bool) -> list[dict]:
+    frames = 180 if grinder else 144
+    moves, turns = workshop_motion(grinder, frames)
+    dark = {box.name: [(0, False)] for box, _, _ in model._boxes() if box.hidden}
+    save_animation(name + "_Off", model, anim.machine(dark, frames=frames))
+    live = {key: [(0, True)] for key in dark}
+    for i in range(3):
+        live[f"Lights_Lit_{i}"] = [(0, i == 0), (frames // 3, i <= 1), (2 * frames // 3, True)]
+    if not grinder:
+        live["Arc"] = [(0, False), (39, True), (44, False), (53, True), (60, False), (95, True), (105, False)]
+    on = anim.machine(live, frames=frames, moves=moves)
+    for joint, keys in turns.items():
+        turn_joint(on, joint, keys)
+    save_animation(name + "_On", model, on)
+    save_animation(name + "_Unfold", model, workshop_unfold(model, grinder))
+    # Inspect the bed and head at both ends of their travel, as well as at rest.
+    if grinder:
+        return [{"Runner": quat("y", a), "Spindle": quat("z", tilt)} for a, tilt in ((35, -1.15), (77, 1.15))]
+    return [{"Arm": quat("z", a), "Wrist": quat("z", -a), "Carriage": (0, 0, z), "Printer": (x, 0, 0),
+             "Tip": quat("y", 30)} for a, z, x in ((20, -3, -4), (-18, -5.13, 2.25))]
+
+
+def build_workshop() -> None:
+    for name, make, seed in (("Grinder", grinder_model, 8600), ("Assembler", assembler_model, 8800)):
+        grinder = name == "Grinder"
+        _made[0] = seed
+        model = make()
+        poses = workshop_animations(name, model, grinder)
+        block(CIRCUITRY, "Circuitry", name, "Circuitry_" + name, model, None, px.CIRCUITRY, poses=poses)
+        _made[0] = seed
+        block(CIRCUITRY, "Circuitry", name + "_Base", None, workshop_base(grinder), None, px.CIRCUITRY)
+    flecks = tuple(tuple((x, y, EMERALD, tone) for x, y, _, tone in frame) for frame in SPARKS)
+    save_png(bits_picture(flecks), CIRCUITRY / "Common/Particles/Textures/Infinite/Circuitry_Weld.png")
+    build_concentrates()
+    machine_screen.workshop_screens(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+
+
+def build_concentrates() -> None:
+    """Compact faceted cakes and broken-off pieces in the ten metals' own colours."""
+    folder = CIRCUITRY / "Common/Items/Infinite"
+    for small in (False, True):
+        kind = "Concentrate_Small" if small else "Concentrate"
+        for metal_name in ORES:
+            _made[0] = 8910
+            ramp = px.METALS[metal_name]
+            parts = []
+            lumps = ((0, 0, 8, 6),) if small else ((-3, 3, 12, 9), (7, -4, 9, 7), (-2, -5, 7, 6))
+            for k, (x, z, w, h) in enumerate(lumps):
+                parts += sh.slab(f"Ore_{k}", sh.rounded(w, w - 2, (2, 1)), 0, h - 2, metal(ramp, 1), centre=(x, z))
+                parts += sh.slab(f"Facet_{k}", sh.rounded(w - 3, w - 4, (1,)), h - 2, h, metal(ramp, 2), centre=(x + .5, z))
+                parts.append(Box(f"Glint_{k}", (x, h + .5, z), size=(3, 1, 2), paint=metal(ramp, 3)))
+            model = Model(parts)
+            model.pack()
+            write_report(f"{kind}_{metal_name}", model, (ramp,))
+            model.save(folder / f"{kind}.blockymodel", folder / f"{kind}_{metal_name}.png")
+            save_png(render_icon(model, margin=.22 if small else .08), CIRCUITRY / f"Common/Icons/ItemsGenerated/Circuitry_{kind}_{metal_name}.png")
+
+
 # --- Circuitry: the dusts ------------------------------------------------------------------------
 
 # The metals that have an ore to grind.
@@ -5529,6 +5855,7 @@ def build_circuitry():
     build_cable()
     build_machines()
     build_dusts()
+    build_workshop()
 
 
 if __name__ == "__main__":

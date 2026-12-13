@@ -740,6 +740,58 @@ def make_once(name: str, sound, volume: float, seed: int, parent: str) -> None:
     })
 
 
+def workshop_loop(rng: np.random.Generator, grinder: bool, length: float) -> np.ndarray:
+    """Eight shoes brushing the bed, or a servo sweep with two short welds per pass."""
+    t = seconds(round(RATE * length))
+    phase = t / length
+    motor = round_hum(rng, ((57, 0), (114, -6), (171, -9), (342, -19)), length)
+    air = round_noise(rng, 100, 510, length=length)
+    if grinder:
+        pulse = (.5 - .5 * np.cos(16 * np.pi * phase)) ** 2
+        scrape = round_noise(rng, 175, 1120, length=length)
+        out = at_rms(motor, -6) + at_rms(air, 0) + at_rms(scrape, -4) * (.4 + .75 * pulse)
+        for k in range(8):
+            round_add(out, (k + .55) * length / 8, thud(rng, rng.uniform(78, 100)), .68)
+    else:
+        out = at_rms(motor, -4) + at_rms(air, -5)
+        for at, up in ((.083, True), (.50, False)):
+            sweep = slide(rng, length * .36, (130, 260) if up else (250, 120))
+            round_add(out, at * length, sweep, .85)
+        for at in (.278, .722):
+            weld = steam(rng, .14 * length)
+            round_add(out, at * length, weld, 1.8)
+            round_add(out, (at + .035) * length, thud(rng, 145), .7)
+    # A short taper gives the decoder a quiet joint even after Vorbis compression.
+    return faded(at_rms(round_low(out, 1700), -23), .007, .007)
+
+
+def workshop_start(rng: np.random.Generator, grinder: bool) -> np.ndarray:
+    """The lock, lift and slide of the moving parts as the machine unfolds."""
+    end = 6 if grinder else 4.44
+    lift = 2.5 if grinder else 1.72
+    extend = 3.83 if grinder else 2.36
+    return .58 * once(end, [
+        (0, thud(rng, 84), 1.3), (.58, slide(rng, lift, (69, 142)), .35),
+        (2.04, slide(rng, .54, (150, 100)), .21), (lift + .58, thud(rng, 77), 1.25),
+        (extend, slide(rng, 1.12, (128, 203)), .29), (extend + 1.11, thud(rng, 93), .92),
+        (end - .52, steam(rng, .45), .39), (end - .36, thud(rng, 112), .7),
+    ])
+
+
+def workshop_sounds() -> None:
+    for name, grinder, length, seed in (("Grinder", True, 1.5, 51), ("Assembler", False, 1.2, 54)):
+        make_once("Unfold_" + name, lambda rng: workshop_start(rng, grinder), -1, seed, "SFX_Attn_Moderate")
+        for k, suffix in enumerate(("", "_Long")):
+            sound = workshop_loop(np.random.default_rng(seed + k + 1), grinder, length * (k + 1))
+            file = circuitry_sound(name + suffix, sound)
+            # The strokes and their sounds always start together.
+            circuitry_event(name + suffix, {
+                "AudioCategory": "AudioCat_Ambient",
+                "Layers": [{"Files": [file], "Looping": True, "Volume": 0}],
+                "Volume": -2, "MaxInstance": 6, "Parent": "SFX_Attn_Quiet", "SpatialBlend": .4,
+            })
+
+
 def main() -> None:
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg isn't on the PATH")
@@ -770,6 +822,7 @@ def main() -> None:
     make_round("Large_Generator", engine, 0, seed=33, length=LARGE_ROUND, MaxInstance=4, StartAttenuationDistance=5, MaxDistance=18)
     make_once("Unfold", unfolding, -1, seed=41, parent="SFX_Attn_Quiet")
     make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
+    workshop_sounds()
 
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ public final class PoweredMachines {
             if (machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
             }
-            Blocks.setState(world, x, y, z, machine.isLit() ? WORKING : idle);
+            Blocks.setState(world, x, y, z, machine.isLit() ? machine.workingState() : idle);
         }
     }
 

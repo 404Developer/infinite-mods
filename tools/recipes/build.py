@@ -287,6 +287,79 @@ def pulverizing() -> dict[str, dict]:
     return out
 
 
+# --- Circuitry: the grinder and assembler ---------------------------------------------------------
+
+# A second metal occurs in each deposit. The same pairing applies to the rock and to the loose ore.
+SECONDARY = {
+    "Adamantite": "Thorium", "Cobalt": "Iron", "Copper": "Gold", "Gold": "Copper", "Iron": "Cobalt",
+    "Mithril": "Silver", "Onyxium": "Prisma", "Prisma": "Onyxium", "Silver": "Gold", "Thorium": "Copper",
+}
+GRINDER = "Circuitry_Grinder"
+GRIND_SECONDS = 1.5
+
+
+def grinding() -> dict[str, dict]:
+    out = {}
+    for metal in ORES:
+        extra = SECONDARY[metal]
+        full = f"Circuitry_Concentrate_{metal}"
+        bits = f"Circuitry_Concentrate_Small_{metal}"
+        dust = f"Circuitry_Dust_{metal}"
+        out[f"Grinding/Ores/Circuitry_Grinding_Ore_{metal}"] = recipe(
+            GRINDER, f"Ore_{metal}", 1, [(full, 1), (bits, 3), (f"Circuitry_Concentrate_Small_{extra}", 3)], GRIND_SECONDS
+        )
+        out[f"Grinding/Bars/Circuitry_Grinding_Bar_{metal}"] = recipe(
+            GRINDER, f"Ingredient_Bar_{metal}", 1, [(dust, 1)], GRIND_SECONDS
+        )
+        out[f"Packing/Circuitry_Packing_Concentrate_{metal}"] = recipe(
+            (GRINDER, "Circuitry_Packing"), bits, PACKED, [(full, 1)], GRIND_SECONDS
+        )
+        # This route to the furnace works without a centrifuge.
+        out[f"Pulverizing/Circuitry_Pulverizing_Concentrate_{metal}"] = recipe(
+            PULVERIZER, full, 1, [(dust, 1)], PULVERIZING_SECONDS
+        )
+        for rock in ORE_BLOCKS.get(metal, ()):
+            block = f"Ore_{metal}_{rock}"
+            out[f"Grinding/Blocks/Circuitry_Grinding_{block}"] = recipe(
+                GRINDER, block, 1, [(f"Ore_{metal}", 2), (f"Ore_{extra}", 1)], GRIND_SECONDS
+            )
+            out[f"Pulverizing/Blocks/Circuitry_Pulverizing_{block}"] = recipe(
+                PULVERIZER, block, 1, [(f"Ore_{metal}", 2)], PULVERIZING_SECONDS
+            )
+    for name, count, item, made_count, made, _ in MILLING:
+        out[f"Grinding/Circuitry_Grinding_{name}"] = recipe(GRINDER, item, count, [(made, made_count)], 3)
+    for colour, flowers in FLOWERS.items():
+        for flower in flowers:
+            out[f"Grinding/Flowers/Circuitry_Grinding_Flower_{flower}"] = recipe(
+                GRINDER, f"Plant_Flower_{flower}", 1, [(f"Plant_Petals_{colour}", PETALS)], 3
+            )
+    return out
+
+
+def assembling() -> dict[str, dict]:
+    """The four inputs may go in any order. Repeated materials can share a slot."""
+    iron, copper, crystal = "Ingredient_Bar_Iron", "Ingredient_Bar_Copper", "Ingredient_Crystal_Cyan"
+    jobs = {
+        "Heating_Coil": (2, 1.2, [(iron, 1), (copper, 3)]),
+        "Piston": (2, 1.2, [(iron, 2), (copper, 1), ("Ingredient_Bar_Cobalt", 1)]),
+        "Machine_Frame": (2, 2.4, [(iron, 3), (copper, 1)]),
+        "Chimney": (1, 1.2, [(iron, 2), ("Rock_Stone_Brick", 2)]),
+        "Cable": (12, 1.2, [(copper, 2), ("Ingredient_Fibre", 2)]),
+        "Battery": (1, 2.4, [("Circuitry_Machine_Frame", 1), (copper, 1), (crystal, 1), ("Circuitry_Heating_Coil", 1)]),
+    }
+    out = {}
+    for name, (count, seconds, inputs) in jobs.items():
+        made = {"ItemId": f"Circuitry_{name}", "Quantity": count}
+        out[f"Assembling/Circuitry_Assembling_{name}"] = {
+            "Input": [{"ItemId": item, "Quantity": amount} for item, amount in inputs],
+            "PrimaryOutput": made,
+            "Output": [made],
+            "BenchRequirement": [{"Type": "Processing", "Id": "Circuitry_Assembler"}],
+            "TimeSeconds": seconds,
+        }
+    return out
+
+
 def smelting() -> dict[str, dict]:
     """A dust smelts to a bar, in the time that its ore does."""
     return {
@@ -310,4 +383,4 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 if __name__ == "__main__":
     write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | crafting())
-    write(CIRCUITRY, pulverizing() | smelting())
+    write(CIRCUITRY, pulverizing() | grinding() | assembling() | smelting())

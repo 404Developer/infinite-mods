@@ -1,0 +1,207 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Grinder.name",
+    "Description": "circuitry.items.Circuitry_Grinder.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Grinder.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Pulverizer",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Grinder_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Grinder_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMachine": {
+          "Recipes": "Circuitry_Grinder",
+          "InputSlots": 1,
+          "OutputSlots": 3,
+          "EnergyPerTick": 256,
+          "Capacity": 50000,
+          "MaxTransfer": 2048,
+          "LongCycle": 3,
+          "Packs": "Circuitry_Packing"
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame",
+            "P": "Circuitry_Piston",
+            "H": "Circuitry_Heating_Coil"
+          },
+          "Layers": [
+            [
+              "FF",
+              "F*"
+            ],
+            [
+              "PP",
+              "HH"
+            ]
+          ],
+          "UnfoldTime": 6,
+          "Sound": "SFX_Circuitry_Unfold_Grinder",
+          "Screen": "Circuitry_Grinder"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Grinder.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Grinder_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Grinder.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Grinder_Off.blockyanim",
+          "Looping": true,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Grinder.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Grinder_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#153"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Grinder",
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimationSpeed": 2,
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Grinder_Plume",
+              "TargetNodeName": "Work"
+            }
+          ]
+        },
+        "WorkingLong": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Grinder.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Grinder_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#153"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Grinder_Long",
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimationSpeed": 1,
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Grinder_Plume",
+              "TargetNodeName": "Work"
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  }
+}

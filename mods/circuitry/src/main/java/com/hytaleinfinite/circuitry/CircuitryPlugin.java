@@ -25,6 +25,7 @@ import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
+import com.hytaleinfinite.circuitry.ui.WorkshopPage;
 import java.util.Set;
 import javax.annotation.Nonnull;
 
@@ -61,6 +62,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
         BlockScreen.register(FurnacePage.ID, FurnacePage::open);
+        BlockScreen.register(WorkshopPage.GRINDER, WorkshopPage::grinder);
+        BlockScreen.register(WorkshopPage.ASSEMBLER, WorkshopPage::assembler);
     }
 
     @Override
@@ -82,7 +85,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         WorldTicks.register(generators::tick);
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(machineType) {});
-        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType, Set.of(FURNACE, PULVERIZER), PoweredMachine::setEnergy) {});
+        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType,
+            Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER), PoweredMachine::setEnergy) {});
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents) {});
         BlockTracker machineTracker = new BlockTracker(machineType) {};
         getChunkStoreRegistry().registerSystem(machineTracker);

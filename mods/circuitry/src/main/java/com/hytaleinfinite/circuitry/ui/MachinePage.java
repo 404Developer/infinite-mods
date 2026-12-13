@@ -22,13 +22,15 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         this.texts = texts + ".";
     }
 
-    /** Its slots: Input, and Output, then Output2 and so on if it has more of those. */
+    /** Number any further slots on each side starting at two. */
     @Nonnull
     @Override
     protected final List<Slot> slots() {
         PoweredMachine machine = block();
         List<Slot> slots = new ArrayList<>();
-        slots.add(new Slot("Input", machine.input(), (short) 0, machine::takes));
+        for (short slot = 0; slot < machine.inputSlots(); slot++) {
+            slots.add(new Slot(slot == 0 ? "Input" : "Input" + (slot + 1), machine.input(), slot, machine::takes));
+        }
         for (int slot = 0; slot < machine.outputSlots(); slot++) {
             slots.add(Slot.output(slot == 0 ? "Output" : "Output" + (slot + 1), machine.output(), slot));
         }

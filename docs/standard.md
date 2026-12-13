@@ -702,6 +702,8 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Millstone | `Kinetic_Millstone` | `TimeSeconds` at 16 RPM or less, half that at 32, and so on |
 | Press | `Kinetic_Press` | A stroke, which is 1.6 turns of its shaft |
 | Pulverizer | `Circuitry_Pulverizer` | `TimeSeconds` |
+| Grinder | `Circuitry_Grinder` | 1.5 seconds for metal and 3 for other jobs, set by `TimeSeconds` |
+| Assembler | `Circuitry_Assembler` | 1.2 or 2.4 seconds, set by `TimeSeconds` |
 | Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
 | Fan, through water, or over it in a hole | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
 | Fan, through fire, a lit campfire or a burning brazier | `Campfire`: the game's own recipes | The same |
@@ -756,6 +758,32 @@ times in four, another:
 
 A machine of your own rolls a recipe's outputs with `MachineRecipes.made(recipe, random)`, and
 `MachineRecipes.chance(output)` says how often one comes.
+
+### Assembling
+
+New in 0.6. An assembler takes ingredients in any order. One stack can supply several of the
+same ingredient. It leaves any extra items in place and waits if its output is full. Each row
+below is one job.
+
+| Ingredients | Result | Seconds |
+| --- | --- | --- |
+| 3 copper bars and 1 iron bar | 2 heating coils | 1.2 |
+| 2 iron bars, 1 copper bar and 1 cobalt bar | 2 pistons | 1.2 |
+| 3 iron bars and 1 copper bar | 2 machine frames | 2.4 |
+| 2 iron bars and 2 stone bricks | 1 chimney | 1.2 |
+| 2 copper bars and 2 fibre | 12 cables | 1.2 |
+| 1 machine frame, 1 copper bar, 1 cyan crystal and 1 heating coil | 1 battery | 2.4 |
+
+To add a recipe, use the same `Input` and `Output` lists as above and set the processing bench
+to `Circuitry_Assembler`. The assembler has four input slots and one output. The grinder has
+one input and three outputs. A grinder takes nine small pieces of a metal to make one concentrate,
+including those it produces itself. The pulverizer turns each concentrate into a dust of that metal.
+
+For machines using Circuitry's `CircuitryMachine` component, `InputSlots` can be 1 to 4 and
+`OutputSlots` can be 1 to 3. Each defaults to 1. The screen names the slots `Input`, `Input2`,
+`Input3`, `Input4` and `Output`, `Output2`, `Output3`, up to the counts it needs. Set `LongCycle`
+in seconds to switch to the `WorkingLong` block state for recipes that take at least that long.
+Leave it out for a machine with a single `Working` state.
 
 ## Screens
 

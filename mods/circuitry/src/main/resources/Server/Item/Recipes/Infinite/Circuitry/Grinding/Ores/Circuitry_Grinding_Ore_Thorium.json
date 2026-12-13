@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ore_Thorium",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Concentrate_Thorium",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Concentrate_Thorium",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Concentrate_Small_Thorium",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Concentrate_Small_Copper",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}
