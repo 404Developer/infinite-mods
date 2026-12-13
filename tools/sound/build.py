@@ -870,6 +870,62 @@ def workshop_sounds() -> None:
             })
 
 
+def refinery_start(rng: np.random.Generator, casting: bool) -> np.ndarray:
+    """The piston seats, the cabinet shuts and the new mechanism performs its first test."""
+    duration = 268 / 60 if casting else 350 / 60
+    parts = [
+        (.01, slide(rng, .29, (163, 90)), .21), (.28, thud(rng, 124), .62),
+        (.38, slide(rng, .56, (131, 74)), .29), (.6, thud(rng, 95), .62),
+        (.98, thud(rng, 74), .89), (1.08, steam(rng, .54), .32),
+        (1.20, slide(rng, .97 if casting else 1.39, (65, 136)), .35),
+    ]
+    if casting:
+        parts += [
+            (1.91, thud(rng, 103), .69), (2.15, thud(rng, 66), .8),
+            (2.42, slide(rng, .45, (158, 84)), .24), (2.93, thud(rng, 119), .48),
+            (3.05, slide(rng, .64, (102, 172)), .21), (3.77, thud(rng, 112), .7),
+            (3.82, steam(rng, .44), .38),
+        ]
+    else:
+        parts += [(2.36, thud(rng, 83), .81), (2.86, thud(rng, 138), .5)]
+        for i in range(4):
+            parts.append((2.93 + i * .1, thud(rng, 142 + 4 * i), .31))
+        parts += [(3.33, slide(rng, .84, (95, 275)), .24), (4.02, slide(rng, 1.37, (274, 88)), .24),
+                  (5.41, thud(rng, 83), .67)]
+    return (.56 if casting else .50) * once(duration, parts)
+
+
+def refinery_loop(rng: np.random.Generator, casting: bool, length: float) -> np.ndarray:
+    t = seconds(round(RATE * length))
+    motor = round_hum(rng, ((62, 0), (124, -5), (248, -14), (372, -22)), length)
+    air = round_noise(rng, 85, 560, length=length)
+    if casting:
+        out = at_rms(motor, -5) + at_rms(air, 0)
+        round_add(out, length * .08, slide(rng, length * .21, (123, 93)), .52)
+        round_add(out, length * .27, steam(rng, length * .36), 1.6)
+        round_add(out, length * .59, slide(rng, length * .19, (102, 159)), .42)
+        for at, hz in ((.27, 99), (.74, 137), (.95, 81)):
+            round_add(out, length * at, thud(rng, hz), .82)
+    else:
+        blade = round_noise(rng, 190, 1050, length=length)
+        pulse = np.sin(2 * np.pi * t * 8 * (2 if length < 2 else 1))
+        out = at_rms(motor, -3) + at_rms(air, -1) + at_rms(blade, -7) * (1 + .28 * pulse)
+    return faded(at_rms(round_low(out, 1650), -23), .012, .022)
+
+
+def refinery_sounds() -> None:
+    for name, casting, fast, seed in (("Foundry", True, .8, 61), ("Centrifuge", False, 1.25, 65)):
+        make_once("Unfold_" + name, lambda rng: refinery_start(rng, casting), -1, seed, "SFX_Attn_Moderate")
+        for i, (suffix, length) in enumerate((("", fast), ("_Long", 2.5))):
+            sound = refinery_loop(np.random.default_rng(seed + i), casting, length)
+            file = circuitry_sound(name + suffix, sound)
+            circuitry_event(name + suffix, {
+                "AudioCategory": "AudioCat_Ambient",
+                "Layers": [{"Files": [file], "Looping": True, "Volume": 0}],
+                "Volume": -2, "MaxInstance": 6, "Parent": "SFX_Attn_Quiet", "SpatialBlend": .4,
+            })
+
+
 def main() -> None:
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg isn't on the PATH")
@@ -902,6 +958,7 @@ def main() -> None:
     make_once("Unfold", unfolding, -1, seed=41, parent="SFX_Attn_Quiet")
     make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
     workshop_sounds()
+    refinery_sounds()
     signal_sounds()
 
 

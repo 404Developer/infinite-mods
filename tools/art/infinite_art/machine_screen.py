@@ -775,6 +775,86 @@ def workshop_screens(pages: Path):
             save(_pass(grinder, step), folder / f"Pass{step}@2x.png")
 
 
+def _ladle(img):
+    for x, y, w, h, ramp in (
+        (98, 2, 104, 12, FRAME), (102, 0, 96, 7, DEEP_TEAL), (121, 1, 58, 4, EMERALD),
+        (106, 10, 88, 23, PEARL), (113, 27, 74, 13, DEEP_TEAL), (132, 21, 36, 21, FRAME),
+        (141, 24, 18, 18, AMBER), (146, 25, 8, 16, FRAME),
+    ):
+        _piece(img, x, y, w, h, ramp)
+    for x in (67, 194):
+        _piece(img, x, 13, 39, 28, FRAME)
+        _piece(img, x + 5, 17, 29, 23, PEARL)
+        _piece(img, x + 11, 17, 17, 17, AMBER)
+        px.rect(img, FRAME, 1, x + 16, 22, x + 22, 28)
+
+
+def _drum(img):
+    for x in (75, 208):
+        _piece(img, x, 16, 17, 30, FRAME)
+        _piece(img, x - 3, 14, 23, 14, AMBER)
+        px.rect(img, FRAME, 0, x + 5, 18, x + 11, 24)
+    _piece(img, 70, 9, 160, 9, FRAME, cut=3)
+    _piece(img, 81, 6, 138, 8, PEARL)
+    _piece(img, 101, 2, 98, 9, DEEP_TEAL)
+    _piece(img, 120, 0, 60, 6, EMERALD)
+    for i, x in enumerate((98, 126, 154, 182)):
+        _piece(img, x, 18, 20, 27, DEEP_TEAL)
+        _piece(img, x + 4, 26, 12, 11, EMERALD)
+        _piece(img, x - 1, 18, 22, 6, PEARL if i % 2 else AMBER)
+
+
+def _refine(cast: bool, step: int):
+    """The moving section of the screen. A rising strip at the foot also gives a linear reading."""
+    img = well(38, 52, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 4))
+    if cast:
+        n = min(6, step, 16 - step)
+        _piece(img, 7, 8 + n, 24, 8, PEARL)
+        _piece(img, 10, 5 + n, 18, 5, FRAME)
+        _piece(img, 14, 14 + n, 10, 5, AMBER)
+        _piece(img, 6, 36, 26, 6, FRAME)
+        if 5 <= step <= 12:
+            px.rect(img, AMBER, 3, 17, 18 + n, 20, 37)
+            px.rect(img, AMBER, 4, 18, 18 + n, 18, 37)
+        if step >= 5:
+            k = min(9, step - 4)
+            px.rect(img, AMBER, 3, 19 - k, 36, 18 + k, 38)
+    else:
+        _piece(img, 16, 5, 6, 38, FRAME)
+        _piece(img, 4, 21, 30, 6, PEARL)
+        for i in range(4):
+            a = math.tau * (i / 4 + step / 16)
+            x, y = round(19 + math.sin(a) * 11), round(22 + math.cos(a) * 11)
+            _piece(img, x - 4, y - 5, 8, 11, FRAME)
+            px.rect(img, AMBER if i == 0 else EMERALD, 3 if step else 1, x - 2, y - 3, x + 1, y + 3)
+        _piece(img, 15, 19, 8, 7, PEARL)
+    px.rect(img, FRAME, 1, 3, 45, 34, 48)
+    if step:
+        px.rect(img, EMERALD, 2, 3, 45, 2 + 2 * step, 48)
+        px.rect(img, EMERALD, 4, 3, 45, 2 + 2 * step, 45)
+    return img
+
+
+def refinery_screens(pages: Path):
+    for name, crown, slots in (
+        ("Foundry", _ladle, ((40, 59), (40, 90), (120, 74))),
+        ("Centrifuge", _drum, ((40, 74), (120, 59), (120, 90))),
+    ):
+        folder = pages / f"Circuitry_{name}"
+        cast = name == "Foundry"
+
+        def draw(img):
+            paste(img, _plate(122, 68, 477), *PANEL[:2])
+            for left, top in slots:
+                _piece(img, left - 2, top - 2, 34, 34, PEARL)
+                paste(img, slot(30, machine=True), left, top)
+            paste(img, _refine(cast, 0), 76, 63)
+
+        save(front(crown, draw, rise=RISE), folder / "Front@2x.png")
+        for step in range(1, 17):
+            save(_refine(cast, step), folder / f"Pass{step}@2x.png")
+
+
 def digit_x(place: int, digits: int = DIGITS, first: int = DIGIT_AT[0]) -> int:
     """Where a digit of a display is, from the left, the first being 0."""
     commas = sum((digits - before) % 3 == 0 for before in range(1, place + 1))

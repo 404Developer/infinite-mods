@@ -18,6 +18,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Sequenced Gearshift** runs up to five steps of programmed movement and pauses.
 - [x] **Rotation Speed Controller** sets the output RPM between a shaft and a large cogwheel.
 - [x] **Signal Lever** and **Signal Wire** control mechanical drives and pause powered machines.
+- [x] **Foundry** and **Centrifuge** refine metal concentrates, cast bars and make alloys.
 
 ## Infinite API
 
@@ -123,8 +124,11 @@ Electric industry.
 - [x] Powered furnace
 - [x] Pulverizer
 - [x] Grinder and assembler
-- [ ] Foundry, centrifuge, atomic forge
-- [ ] An ore-processing chain that multiplies yield
+- [x] Foundry and dry centrifuge processing
+- [x] Grind ore, separate concentrate and cast two matching crystals into three bars
+- [x] Steel, electrum and carbon fibre for more efficient assembly
+- [ ] Fluid attachment and tanks for washing concentrates and separating liquids
+- [ ] Atomic forge and further alloys
 - [ ] Add-ons placed beside a machine: speed, efficiency, capacity, yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser
 - [ ] Deep drill on resource nodes, a mining laser, a particle accelerator, a pump that drains
@@ -182,6 +186,6 @@ step. This takes priority over reproducing quirks that depend on location or upd
 **Machine connections**
 
 - [x] Kinetic controls for clutches, gearshifts and programmed motion
-- [x] Pause and resume the powered furnace, pulverizer, grinder and assembler
+- [x] Pause and resume the powered furnace, pulverizer, grinder, assembler, foundry and centrifuge
 - [ ] Circuitry readings for inventories, energy and machine state
 - [ ] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports

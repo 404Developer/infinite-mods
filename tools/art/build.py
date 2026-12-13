@@ -6263,6 +6263,7 @@ def build_circuitry():
     build_machines()
     build_dusts()
     build_workshop()
+    build_refinery()
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6420,6 +6421,348 @@ def build_signals():
         b["State"] = {"Definitions": {f"{band}{m}": look(m, band) for band in bands for m in range(16) if m or band != "Dark"}}
 
     edit_item_of_many_states(SIGNALS, "Signals_Wire", line)
+
+
+# --- Circuitry: casting and separation -----------------------------------------------------------
+
+
+def refinery_base(foundry: bool) -> Model:
+    """A pair of casting jaws or a four-point coupling on the control block."""
+    plate = [n for n in workshop_base(False).nodes if not n.name.startswith(("Rail_", "Cell"))]
+    if foundry:
+        for i, side in enumerate((-1, 1)):
+            plate.append(Box(f"Jaw_{i}", (side * 7, 31, 0), size=(4, 2, 16), paint=metal(AMBER)))
+        plate.append(Box("Core", (0, 30.5, 0), size=(6, 1, 12), paint=lamp(True), shading="fullbright"))
+    else:
+        plate.extend(sh.slab("Chuck", sh.disc(18), 30, 31, metal(FRAME)))
+        for i, (sx, sz) in enumerate(CORNERS):
+            plate.append(Box(f"Contact_{i}", (sx * 5, 31.5, sz * 5), size=(3, 1, 3), paint=metal(AMBER)))
+        plate.append(Box("Core", (0, 31.5, 0), size=(6, 1, 6), paint=lamp(True), shading="fullbright"))
+    return Model(plate)
+
+
+def refinery_case(foundry: bool) -> Node:
+    depth, z = (60, -16) if foundry else (28, 0)
+    frame, white, teal = metal(FRAME), enamel(), metal(DEEP_TEAL)
+    body = [
+        *sh.slab("Foot", sh.rounded(30, depth + 2), 0, 3, frame, centre=(0, z)),
+        Box("Insulator", (0, 13, z), size=(27, 20, depth - 1), paint=teal),
+        Box("Body", (0, 13, z), size=(28, 18, depth - 2), paint=white),
+        *sh.slab("Rim", sh.rounded(30, depth + 2), 23, 26, frame, centre=(0, z)),
+        Box("Door", (0, 13, 14), size=(20, 17, 2), paint=teal),
+        Box("Tray", (0, 10, 15), size=(14, 7, 1), paint=dark_back()),
+        Box("Sill", (0, 7.25, 15.5), size=(12, 1, 1), paint=metal(PEARL)),
+        Box("Monitor", (4, 17, 15), size=(6, 4, 1), paint=small_screen(), shading="fullbright"),
+        *machine_lamps("Bank", [(-7, 16), (-4, 16), (-1, 16)], 15.25, (2, 3)),
+    ]
+    for i, (sx, sz) in enumerate(CORNERS):
+        x, end = sx * 12, z + (depth / 2 - 2) * sz
+        body += [
+            Box(f"Post_{i}", (x, 13, end), size=(5, 20, 5), paint=frame),
+            *socket(f"Stud_{i}", x * .98, 21.5, end + .2 * sz),
+            Box(f"Insert_{i}", (x + 2.5 * sx, 12, end), size=(1, 9, 2), paint=teal),
+        ]
+    for side in (-1, 1):
+        body.append(Box(f"Louvre_{side}", (side * 14, 13, 0), size=(1, 12, 13), paint=vent_panel()))
+        if foundry:
+            body += [
+                Box(f"Power_{side}", (side * 14, 13, -30), size=(1, 15, 15), paint=teal),
+                *[Box(f"Cell_{side}_{i}", (side * 14.5, 13, -30 + i * 4), size=(1, 11, 2), paint=lamp(True),
+                      shading="fullbright") for i in (-1, 0, 1)],
+            ]
+    return Node("Cabinet", children=body)
+
+
+def foundry_model() -> Model:
+    """A ladle pivoting over a mould. The lip stops above its runner at 35 degrees."""
+    frame, dark, teal, white, amber = metal(FRAME), metal(FRAME, 1), metal(DEEP_TEAL), enamel(), metal(AMBER)
+    hot = glow_bar()
+    stand = [
+        Box("Cooler", (0, 39, -43), size=(20, 26, 6), paint=teal),
+        Box("Stack", (0, 51, -43), size=(16, 12, 7), paint=white),
+        Box("Top", (0, 58, -43), size=(18, 2, 8), paint=frame),
+        Box("Crown", (0, 60, -43), size=(14, 2, 6), paint=teal),
+        Box("Cell", (0, 62, -43), size=(10, 2, 4), paint=lamp(True), shading="fullbright"),
+    ]
+    for i, s in enumerate((-1, 1)):
+        stand += [
+            Box(f"Column_{i}", (s * 12, 37, -26), size=(5, 22, 13), paint=frame),
+            Box(f"Shield_{i}", (s * 12, 37, -26), size=(6, 18, 10), paint=white),
+            Box(f"Motor_{i}", (s * 12.3, 44, -26), size=(6, 10, 8), paint=teal),
+            Box(f"Bearing_{i}", (s * 11.75, 44, -26), size=(8, 6, 6), paint=amber),
+            Box(f"Hub_{i}", (s * 15.5, 44, -26), size=(1, 3, 3), paint=dark),
+            Box(f"Hose_{i}", (s * 11.25, 32, -36), size=(3, 3, 11), paint=teal),
+        ]
+    pot = [
+        *sh.slab("Bowl", sh.rounded(14, 15), -11, -6, dark),
+        *sh.slab("Jacket", sh.rounded(17, 18), -6, 5, white),
+        *sh.slab("Band", sh.rounded(18, 19), -4, -1, teal),
+        *sh.slab("Mouth", sh.rounded(18, 20), 5, 8, frame),
+        Box("Bath", (0, 8.25, 0), size=(13, 1, 15), paint=dark),
+        Box("Melt", (0, 8.4, 0), size=(12, 1, 14), paint=hot, hidden=True, shading="fullbright"),
+        Box("Lip", (0, 6, 16.5), size=(6, 2, 13), paint=frame),
+        Box("Channel", (0, 7.82, 15), size=(4, 1, 15), paint=hot, hidden=True, shading="fullbright"),
+    ]
+    for i, s in enumerate((-1, 1)):
+        pot += [
+            Box(f"Curb_{i}", (s * 2.75, 8.25, 16), size=(1, 3, 13), paint=amber),
+            Box(f"Wrap_{i}", (s * 5, -2.5, 9.5), size=(3, 2, 1), paint=amber),
+        ]
+    bed = [
+        Box("Seat", (0, 27.5, -1), size=(23, 3, 25), paint=teal),
+        Box("Liner", (0, 29.5, -1), size=(15, 1, 24), paint=dark),
+        Box("Rail_L", (-9, 30, -1), size=(3, 2, 24), paint=white),
+        Box("Rail_R", (9, 30, -1), size=(3, 2, 24), paint=white),
+        Node("Slide", (0, 30, -4), children=[
+            Box("Die", (0, 1, 0), size=(14, 2, 10), paint=frame),
+            Box("Socket", (0, 2.25, 0), size=(12, 1, 7), paint=dark),
+            Box("Ingot", (0, 2.5, 0), size=(11, 1, 5), paint=hot, hidden=True, shading="fullbright"),
+            Box("Grip", (0, 1, 5.5), size=(7, 2, 1), paint=amber),
+        ]),
+    ]
+    return Model([refinery_case(True), Node("Tower", children=stand), Node("Crucible", (0, 44, -26), children=pot),
+                  Node("Track", children=bed), Box("Pour", (0, 35.3, -3.6), size=(2, 5, 2), paint=hot, hidden=True, shading="fullbright")])
+
+
+def centrifuge_model() -> Model:
+    """A balanced cross carries four sample tubes behind an open guard cage."""
+    frame, teal, white, amber = metal(FRAME), metal(DEEP_TEAL), enamel(), metal(AMBER)
+    drive = [
+        *sh.slab("Flange", sh.rounded(25, 25, (5, 2)), 26, 28, teal),
+        *sh.slab("Motor", sh.rounded(17, 17, (4,)), 28, 31, frame),
+        Box("Shaft", (0, 42.5, 0), size=(4, 23, 4), paint=metal(PEARL)),
+    ]
+    top = [
+        *sh.slab("Seal", sh.rounded(28, 28, (4, 2, 1)), 54, 56, frame),
+        *sh.slab("Lid", sh.rounded(26, 26, (5, 2)), 56, 59, white),
+        *sh.slab("Crown", sh.rounded(19, 19, (4, 2)), 59, 61, teal),
+        *sh.slab("Cell", sh.rounded(12, 12, (3,)), 61, 63, lamp(True), shading="fullbright"),
+        Box("Sensor", (0, 57.5, 13), size=(8, 2, 1), paint=metal(DEEP_TEAL)),
+        Box("Indicator", (0, 57.5, 13.5), size=(6, 1, 1), paint=lamp(True), shading="fullbright", hidden=True),
+    ]
+    for i, (sx, sz) in enumerate(CORNERS):
+        drive += [
+            Box(f"Strut_{i}", (11 * sx, 39, 11 * sz), size=(3, 26, 3), paint=frame),
+            Box(f"Boot_{i}", (11 * sx, 30, 11 * sz), size=(4, 8, 4), paint=white),
+            Box(f"Catch_{i}", (11 * sx, 51.5, 11 * sz), size=(4, 5, 4), paint=amber),
+            Box(f"Bolt_{i}", (11 * sx, 51.5, 13 * sz), size=(2, 2, 1), paint=frame),
+        ]
+    spin = [
+        *sh.slab("Spindle", sh.rounded(8, 8, (2,)), -8, 8, teal),
+        *sh.slab("Clutch", sh.rounded(10, 10, (2,)), -3, 3, frame),
+    ]
+    for i in range(4):
+        spin.append(Node(f"Arm_{i}", rot=quat("y", i * 90), children=[
+            Box(f"Brace_{i}", (0, 0, 6), size=(4, 3, 4), paint=white),
+            Node(f"Sample_{i}", (0, 0, 9), children=[
+                Box(f"Tube_{i}", (0, 0, 0), size=(5, 15, 4), paint=teal),
+                Box(f"Holder_{i}", (0, 0, 0), size=(6, 4, 5), paint=frame),
+                Box(f"Tip_{i}", (0, -8.5, 0), size=(4, 2, 4), paint=white),
+                Box(f"Cap_{i}", (0, 7.5, 0), size=(6, 3, 5), paint=amber if i % 2 else white),
+                Box(f"Window_{i}", (0, -4.75, 2), size=(3, 4, 1), paint=lamp(False)),
+                Box(f"Glow_{i}", (0, -4.75, 2.15), size=(3, 4, 1), stretch=(1.03, 1.03, 1), paint=lamp(True), shading="fullbright", hidden=True),
+                Box(f"Mark_{i}", (0, 4, 2), size=(3, 2, 1), paint=metal(PEARL)),
+            ]),
+        ]))
+    return Model([refinery_case(False), Node("Drive", children=drive), Node("Spinner", (0, 42, 0), children=spin),
+                  Node("Hood", children=top)])
+
+
+REFINERY_FIT = 72
+REFINERY_FRAMES = {"Foundry": 268, "Centrifuge": 350}
+
+
+def refinery_fit(body: Node, foundry: bool) -> tuple[Model, dict]:
+    """Retract the piston and windings into the plinth. Its last pose starts the second lift."""
+    parts, moves, shown = [body], {}, {}
+    rest = (0, 0, 0)
+
+    def fold(label, at, boxes, stop):
+        for n, _, _ in Model(boxes)._walk():
+            n.name = f"{label}_{n.name}"
+            if isinstance(n, Box):
+                n.hidden = n.fleeting = True
+                shown[n.name] = [(0, True), (stop, False)]
+        parts.append(Node(label, at, children=boxes))
+
+    frame = metal(FRAME)
+    control = [n for n in refinery_base(foundry).nodes if n.name.startswith(("Shell", "Post_", "Cap_", "Inset", "Display"))]
+    control += [Box("Foot", (0, 1.5, 0), size=(30, 3, 30), paint=frame),
+                Box("Shutter", (0, 27.5, 0), size=(28, 5, 28), paint=metal(DEEP_TEAL))]
+    fold("Base", rest, control, 37)
+    moves["Base_Shutter"] = [(12, 32, rest, (0, -6, 0), "in")]
+    if foundry:
+        fold("Frame", (0, 0, -32), frame_model().nodes, 37)
+        moves["Frame"] = [(10, 36, rest, (0, 0, 5), "in")]
+        moves["Base"] = [(10, 36, rest, (0, 0, -5), "in")]
+        fold("Coil", (0, 32, -32), coil_model().nodes, 66)
+        moves["Coil"] = [(10, 30, rest, (0, -6, 4)), (30, 65, (0, -6, 4), (0, -31, 4), "in")]
+        for n in ("Cap_W", "Cap_E", "Rail"):
+            moves[f"Coil_{n}"] = [(5, 22, rest, (0, -6, 0))]
+    fold("Ram", (0, 32, 0), piston_model().nodes, 59)
+    # Seat the head flush with the two-block envelope before the piston retracts.
+    moves["Ram_Piston_A"] = [(0, 18, (0, -3.4, 0), (0, -9, 0), "in")]
+    moves["Ram"] = [(17, 27, rest, (0, -5, 0)), (29, 58, (0, -5, 0), (0, -31, 0), "in")]
+    for n, _, _ in Model([body])._boxes():
+        if n.hidden:
+            shown[n.name] = [(0, False)]
+        else:
+            t = 23 if n.name.startswith(("Foot", "Rim", "Post", "Stud")) else 37
+            shown[n.name] = [(0, False), (t, True)]
+            if n.name.startswith("Rim"):
+                moves[n.name] = [(23, 39, (0, 4.5, 0), rest, "in")]
+            elif n.name.startswith(("Door", "Tray", "Sill", "Monitor", "Bank")):
+                moves[n.name] = [(37, 58, (0, 0, -3), rest)]
+    return Model(parts), anim.unfolding(moves, shown, REFINERY_FIT)
+
+
+def refinery_lift(model: Model, foundry: bool, frames: int) -> dict:
+    rest = (0, 0, 0)
+    moves, shown = {}, {}
+    if foundry:
+        moves["Tower"] = [(0, 43, (0, -26, 0), rest)]
+        moves["Crucible"] = [(5, 56, (0, -31, 0), (0, 2, 0)), (56, 68, (0, 2, 0), rest, "in")]
+        moves["Track"] = [(14, 49, (0, -7, 0), rest)]
+        moves["Slide"] = [(45, 74, rest, (0, 0, 8)), (80, 104, (0, 0, 8), rest, "in")]
+        for name, drop in (("Stack", 11), ("Top", 15), ("Crown", 15), ("Cell", 16)):
+            moves[name] = [(40, 84, (0, -drop, 0), rest)]
+        for i, s in enumerate((-1, 1)):
+            moves[f"Hub_{i}"] = [(63, 75, (-3 * s, 0, 0), rest, "in")]
+            moves[f"Rail_{'LR'[i]}"] = [(24, 43, (-4 * s, 0, 0), rest)]
+    else:
+        # The motor comes up first. The lid follows the posts while the four tubes unseat.
+        moves["Drive"] = [(7, 70, (0, -26, 0), rest)]
+        moves["Hood"] = [(0, 7, (0, -33, 0), (0, -26, 0)),
+                         (7, 70, (0, -26, 0), rest), (76, 95, rest, (0, 1, 0)), (95, 101, (0, 1, 0), rest, "in")]
+        moves["Spinner"] = [(8, 86, (0, -26, 0), rest)]
+        for box, _, _ in model._boxes():
+            if box.name.startswith(("Crown_", "Cell_")):
+                moves[box.name] = [(78, 111, (0, -6, 0), rest)]
+        for i in range(4):
+            moves[f"Sample_{i}"] = [(86 + 6 * i, 104 + 6 * i, (0, 0, -4), rest)]
+    for box, _, _ in model._boxes():
+        if box.hidden:
+            shown[box.name] = [(0, False)]
+            if box.name.startswith("Bank_Lit_"):
+                t = frames - 48 + int(box.name[-1]) * 6
+                shown[box.name] += [(t, True), (frames - 22, False), (frames - 14, True)]
+            elif box.name.startswith("Glow_"):
+                shown[box.name] += [(100 + 6 * int(box.name[-1]), True), (frames - 28, False)]
+            elif box.name in ("Melt", "Indicator"):
+                shown[box.name] += [(106, True), (frames - 30, False)]
+        elif box.name == "Cell" or (not foundry and box.name.startswith("Cell_")):
+            shown[box.name] = [(0, False), (frames - 61, True)]
+        elif not foundry and box.name.startswith(("Catch_", "Bolt_", "Shaft")):
+            shown[box.name] = [(0, False), (6, True)]
+        elif box.name.startswith(("Column_", "Cooler", "Boot_", "Strut_", "Flange_")):
+            shown[box.name] = [(0, False), (9 if not foundry else 1, True)]
+    data = anim.unfolding(moves, shown, frames)
+    if foundry:
+        turns = [(0, -8), (56, -8), (70, 0), (104, 0), (123, 14), (131, 16), (146, 2), (154, 0)]
+        turn_joint(data, "Crucible", [(t, quat("x", a)) for t, a in turns])
+    else:
+        # Three test turns, easing up to speed then braking at the index mark.
+        keys = [(0, 0), (128, 0), (141, 17), (150, 54)]
+        keys += [(156 + i * 4, 108 + i * 54) for i in range(17)]
+        keys += [(227, 1026), (237, 1065), (253, 1080)]
+        turn_joint(data, "Spinner", [(t, quat("y", a)) for t, a in keys])
+    return data
+
+
+def refinery_motion(name: str, model: Model) -> list[dict]:
+    foundry = name == "Foundry"
+    frames = 180 if foundry else 540
+    dark = {box.name: [(0, False)] for box, _, _ in model._boxes() if box.hidden}
+    save_animation(name + "_Off", model, anim.machine(dark))
+    live = {n: [(0, True)] for n in dark}
+    for i in range(3):
+        live[f"Bank_Lit_{i}"] = [(0, i == 0), (frames // 3, i <= 1), (2 * frames // 3, True)]
+    if foundry:
+        live.update(Channel=[(0, False), (40, True), (108, False)], Pour=[(0, False), (51, True), (95, False)],
+                    Ingot=[(0, False), (57, True), (148, False)])
+        slide = [(t, (0, 0, z)) for t, z in ((0, 0), (106, 0), (112, 1), (134, 9), (150, 9), (175, 0))]
+        data = anim.machine(live, frames=frames, moves={"Slide": slide})
+        keys = [(0, 0), (14, 0), (22, 2), (43, 32), (51, 35), (95, 35), (103, 32), (126, 3), (135, 0)]
+        turn_joint(data, "Crucible", [(t, quat("x", a)) for t, a in keys])
+        poses = [{"Crucible": quat("x", a), "Slide": (0, 0, z)} for a, z in ((15, 0), (35, 0), (24, 3), (0, 9))]
+    else:
+        data = anim.machine(live, frames=frames)
+        data["nodeAnimations"]["Spinner"] = anim._track(orientation=anim._turning("y", 18, frames))
+        poses = [{"Spinner": quat("y", a)} for a in (10, 25, 45, 67)]
+    save_animation(name + "_On", model, data)
+    save_animation(name + "_Unfold", model, refinery_lift(model, foundry, REFINERY_FRAMES[name] - REFINERY_FIT))
+    return poses
+
+
+def build_refinery():
+    for name, make, seed in (("Foundry", foundry_model, 9300), ("Centrifuge", centrifuge_model, 9400)):
+        _made[0] = seed
+        foundry = name == "Foundry"
+        model = make()
+        poses = refinery_motion(name, model)
+        block(CIRCUITRY, "Circuitry", name, None, model, None, px.CIRCUITRY, poses=poses)
+        # Show a complete working pose on the icon, including the stream from the tilted lip.
+        icon = make()
+        if foundry:
+            icon.find("Crucible").rot = quat("x", 35)
+        icon.pack()
+        save_png(render_icon(icon), CIRCUITRY / f"Common/Icons/ItemsGenerated/Circuitry_{name}.png")
+        _made[0] = seed
+        block(CIRCUITRY, "Circuitry", name + "_Base", None, refinery_base(foundry), None, px.CIRCUITRY)
+        _made[0] = seed
+        fit, cycle = refinery_fit(model.nodes[0], foundry)
+        save_animation(name + "_Fit", fit, cycle)
+        block(CIRCUITRY, "Circuitry", name + "_Fit", None, fit, None, px.CIRCUITRY)
+
+    refinery_materials()
+    machine_screen.refinery_screens(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+
+
+def refinery_materials():
+    """Faceted ore crystals, alloy billets, powdered carbon and a bound bundle of fibres."""
+    folder = CIRCUITRY / "Common/Items/Infinite"
+    products = CIRCUITRY / "Common/Icons/ItemsGenerated"
+
+    def item(name, model_name, model, ramps):
+        model.pack()
+        write_report(name, model, ramps)
+        model.save(folder / f"{model_name}.blockymodel", folder / f"{name}.png")
+        save_png(render_icon(model, margin=.09), products / f"Circuitry_{name}.png")
+
+    for ore in ORES:
+        _made[0] = 9500
+        ramp = px.METALS[ore]
+        facets = []
+        for i, (d, low, high, tone) in enumerate(((8, 0, 3, 1), (12, 3, 7, 1), (15, 7, 16, 2),
+                                                    (12, 16, 19, 2), (8, 19, 22, 3), (4, 22, 24, 3))):
+            facets += sh.slab(f"Facet_{i}", sh.rounded(d, d, (d // 4, 1) if d > 4 else (1,)), low, high, metal(ramp, tone))
+        facets += [
+            Box("Glint", (3, 13, 7.5), size=(2, 5, 1), paint=plain(ramp, 4)),
+            Box("Flash", (1, 14.5, 7.5), size=(2, 2, 1), paint=plain(ramp, 4)),
+        ]
+        item(f"Crystal_{ore}", "Crystal", Model(facets), (ramp,))
+    for name, ramp in (("Steel", px.Ramp("Steel", ["#12202F", "#2D465D", "#546D83", "#899EA9", "#CDE1EB"], 2)),
+                       ("Electrum", px.Ramp("Electrum", ["#604023", "#AC753F", "#DFAC5B", "#FFE998", "#FFF7CB"], 2))):
+        _made[0] = 9550
+        billet = [
+            *sh.slab("Foot", sh.rounded(24, 13, (2,)), 0, 3, metal(ramp, 1)),
+            *sh.slab("Bar", sh.rounded(22, 12, (2,)), 3, 8, metal(ramp, 2)),
+            *sh.slab("Crown", sh.rounded(20, 10, (2,)), 8, 10, metal(ramp, 3)),
+            *[Box(f"Flute_{i}", (x, 10, 0), size=(3, 1, 8), paint=metal(ramp, 2)) for i, x in enumerate((-5, 5))],
+        ]
+        item("Ingot_" + name, "Alloy", Model(billet), (ramp,))
+    _made[0] = DUST_SEEDS
+    dust = dust_model("Dust", FRAME)
+    dust.pack()
+    assert json.loads((folder / "Dust.blockymodel").read_text()) == dust.to_json()
+    write_report("Carbon_Dust", dust, (FRAME,))
+    save_png(dust.texture, folder / "Carbon_Dust.png")
+    save_png(render_icon(dust, margin=MARGINS["Dust"]), products / "Circuitry_Carbon_Dust.png")
+    strands = [Box(f"Strand_{i}", (0, 2 + i // 3 * 3, 3 * (i % 3 - 1)), size=(24 - (i * 3 % 7), 3, 3),
+                   paint=plain(FRAME, 1 + i % 3)) for i in range(8)]
+    for i, x in enumerate((-6, 6)):
+        strands.append(Box(f"Tie_{i}", (x, 5, 0), size=(3, 10, 10), paint=metal(DEEP_TEAL)))
+    item("Carbon_Fibre", "Carbon_Fibre", Model(strands), px.CIRCUITRY)
 
 
 if __name__ == "__main__":

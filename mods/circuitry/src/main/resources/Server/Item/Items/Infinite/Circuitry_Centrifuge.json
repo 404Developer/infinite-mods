@@ -1,0 +1,202 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Centrifuge.name",
+    "Description": "circuitry.items.Circuitry_Centrifuge.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Centrifuge.png",
+  "IconProperties": {
+    "Scale": 0.72,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Centrifuge_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMachine": {
+          "Recipes": "Circuitry_Centrifuge",
+          "InputSlots": 1,
+          "OutputSlots": 2,
+          "EnergyPerTick": 64,
+          "Capacity": 10000,
+          "MaxTransfer": 512,
+          "LongCycle": 2.5
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "P": "Circuitry_Piston"
+          },
+          "Layers": [
+            [
+              "*"
+            ],
+            [
+              "P"
+            ]
+          ],
+          "UnfoldTime": 5.84,
+          "FitTime": 1.2,
+          "Sound": "SFX_Circuitry_Unfold_Centrifuge",
+          "Screen": "Circuitry_Centrifuge"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Centrifuge_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Centrifuge_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Centrifuge.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Centrifuge_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Centrifuge.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Centrifuge_Off.blockyanim",
+          "Looping": true,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Centrifuge.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Centrifuge_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#153"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Centrifuge",
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimationSpeed": 2
+        },
+        "WorkingLong": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Centrifuge.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Centrifuge_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#153"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Centrifuge_Long",
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "CustomModelAnimationSpeed": 1
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -49,6 +49,19 @@ def dusts() -> dict[str, dict]:
     return out
 
 
+def refinery() -> dict[str, dict]:
+    out = {}
+    for metal in ORES:
+        key = "Circuitry_Crystal_" + metal
+        out[key] = material("circuitry", key, "Circuitry_Crystal", "Crystal", "Crystal_" + metal, "ISS_Items_Ingots")
+    for name in ("Ingot_Steel", "Ingot_Electrum", "Carbon_Dust", "Carbon_Fibre"):
+        key = "Circuitry_" + name
+        model = "Alloy" if name.startswith("Ingot") else "Dust" if name == "Carbon_Dust" else name
+        sound = "ISS_Items_Ingots" if model == "Alloy" else "ISS_Blocks_Gravel"
+        out[key] = material("circuitry", key, key, model, name, sound)
+    return out
+
+
 def plates() -> dict[str, dict]:
     return {
         f"Kinetic_Plate_{metal}": material("kinetic", f"Kinetic_Plate_{metal}", "Kinetic_Plate", "Plate", f"Plate_{metal}", "ISS_Items_Ingots")
@@ -129,3 +142,4 @@ if __name__ == "__main__":
     write(KINETIC / "Plates", plates())
     write(KINETIC / "Belts", belts())
     write(CIRCUITRY / "Dusts", dusts())
+    write(CIRCUITRY / "Refining", refinery())

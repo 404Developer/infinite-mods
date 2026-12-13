@@ -41,6 +41,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .append(new KeyedCodec<>("Speed", Codec.FLOAT), (m, v) -> m.speed = v, m -> m.speed)
         .documentation("How many times as fast as the recipes say it works.")
         .add()
+        .append(new KeyedCodec<>("MinimumTime", Codec.FLOAT), (m, v) -> m.minimumTime = v, m -> m.minimumTime)
+        .documentation("Shortest job in seconds, including for recipes with no time. Defaults to one second.")
+        .add()
         .append(new KeyedCodec<>("LongCycle", Codec.FLOAT), (m, v) -> m.longCycle = v, m -> m.longCycle)
         .documentation("Time in seconds from which to use the longer WorkingLong animation and sound. Zero for a single cycle.")
         .add()
@@ -97,8 +100,6 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private static final int OUTPUTS = 3;
     /** A two by two tray at most. */
     private static final int INPUTS = 4;
-    /** The least time it takes over anything, in seconds, whatever its recipe says: some say none. */
-    private static final float LEAST_TIME = 1;
     /** Less time than this, in seconds, is none: it's only what's lost in adding up. */
     private static final float NO_TIME = 1e-3f;
     /** How long it looks at work after it last was, in ticks: one with too little energy works on and off. */
@@ -106,6 +107,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     private String recipes = "";
     private float speed = 1;
+    private float minimumTime = 1;
     private float longCycle;
     private boolean longJob;
     private int litTicks = LIT_TICKS;
@@ -154,6 +156,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     public void copySettingsFrom(@Nonnull PoweredMachine template) {
         recipes = template.recipes;
         speed = template.speed;
+        minimumTime = template.minimumTime;
         longCycle = template.longCycle;
         inputSlots = template.inputSlots;
         outputSlots = template.outputSlots;
@@ -332,7 +335,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     /** How long it takes over a recipe, in seconds. */
     private float time(CraftingRecipe recipe) {
-        return Math.max(LEAST_TIME, recipe.getTimeSeconds() / Math.max(0.01f, speed));
+        return Math.max(Math.max(0.01f, minimumTime), recipe.getTimeSeconds() / Math.max(0.01f, speed));
     }
 
     @Nonnull

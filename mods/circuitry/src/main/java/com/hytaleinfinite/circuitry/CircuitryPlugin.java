@@ -52,6 +52,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
         SignalInputs.register("Circuitry_Assembler");
+        SignalInputs.register(WorkshopPage.FOUNDRY);
+        SignalInputs.register(WorkshopPage.CENTRIFUGE);
         batteryType = getChunkStoreRegistry().registerComponent(Battery.class, Battery.ID, Battery.CODEC);
         generatorType = getChunkStoreRegistry().registerComponent(Generator.class, Generator.ID, Generator.CODEC);
         machineType = getChunkStoreRegistry().registerComponent(PoweredMachine.class, PoweredMachine.ID, PoweredMachine.CODEC);
@@ -69,6 +71,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         BlockScreen.register(FurnacePage.ID, FurnacePage::open);
         BlockScreen.register(WorkshopPage.GRINDER, WorkshopPage::grinder);
         BlockScreen.register(WorkshopPage.ASSEMBLER, WorkshopPage::assembler);
+        BlockScreen.register(WorkshopPage.FOUNDRY, WorkshopPage::foundry);
+        BlockScreen.register(WorkshopPage.CENTRIFUGE, WorkshopPage::centrifuge);
     }
 
     @Override
@@ -91,7 +95,8 @@ public final class CircuitryPlugin extends JavaPlugin {
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(machineType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType,
-            Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER), PoweredMachine::setEnergy) {});
+            Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER,
+                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE), PoweredMachine::setEnergy) {});
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents) {});
         BlockTracker machineTracker = new BlockTracker(machineType) {};
         getChunkStoreRegistry().registerSystem(machineTracker);

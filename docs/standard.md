@@ -780,6 +780,8 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Pulverizer | `Circuitry_Pulverizer` | `TimeSeconds` |
 | Grinder | `Circuitry_Grinder` | 1.5 seconds for metal and 3 for other jobs, set by `TimeSeconds` |
 | Assembler | `Circuitry_Assembler` | 1.2 or 2.4 seconds, set by `TimeSeconds` |
+| Foundry | `Circuitry_Foundry` | 0.8 or 2.5 seconds, set by `TimeSeconds` |
+| Centrifuge | `Circuitry_Centrifuge` | 1.25 or 2.5 seconds, set by `TimeSeconds` |
 | Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
 | Fan, through water, or over it in a hole | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
 | Fan, through fire, a lit campfire or a burning brazier | `Campfire`: the game's own recipes | The same |
@@ -849,17 +851,45 @@ below is one job.
 | 2 iron bars and 2 stone bricks | 1 chimney | 1.2 |
 | 2 copper bars and 2 fibre | 12 cables | 1.2 |
 | 1 machine frame, 1 copper bar, 1 cyan crystal and 1 heating coil | 1 battery | 2.4 |
+| 1 steel ingot and 1 copper bar | 2 machine frames | 2.4 |
+| 1 electrum ingot and 2 copper bars | 3 heating coils | 1.2 |
+| 1 carbon fibre and 2 copper bars | 16 cables | 1.2 |
 
 To add a recipe, use the same `Input` and `Output` lists as above and set the processing bench
 to `Circuitry_Assembler`. The assembler has four input slots and one output. The grinder has
 one input and three outputs. A grinder takes nine small pieces of a metal to make one concentrate,
 including those it produces itself. The pulverizer turns each concentrate into a dust of that metal.
 
+### Separation and casting
+
+The centrifuge has one input and two outputs. It holds 10,000 E, takes up to 512 E per transfer
+and uses 64 E per working tick. The foundry has two inputs and one output. It holds 50,000 E,
+takes up to 1,024 E per transfer and uses 128 E per working tick. Both use the normal item and
+energy ports on every assembled part. A live signal at the base pauses the current batch.
+
+| Machine | Input | Output | Seconds |
+| --- | --- | --- | --- |
+| Centrifuge | 1 concentrate | 1 matching crystal and 3 small dusts of the secondary metal | 2.5 |
+| Centrifuge | 1 carbon dust from pulverized charcoal | 1 carbon fibre | 1.25 |
+| Foundry | 2 identical metal crystals | 3 matching bars | 2.5 |
+| Foundry | 1 iron bar and 1 carbon dust | 1 steel ingot | 0.8 |
+| Foundry | 1 gold bar and 1 red crystal | 1 electrum ingot | 2.5 |
+
+Each concentrate uses the same secondary metal as the grinder. For example, three copper ores
+yield four copper concentrates and one gold concentrate in the grinder. Spin the four copper
+concentrates for four copper crystals and twelve small gold dusts. The foundry casts those four
+crystals into six copper bars. Its two input slots accept ingredients in either order, and a pair
+of crystals can share a slot.
+
+### Powered machine settings
+
 For machines using Circuitry's `CircuitryMachine` component, `InputSlots` can be 1 to 4 and
 `OutputSlots` can be 1 to 3. Each defaults to 1. The screen names the slots `Input`, `Input2`,
 `Input3`, `Input4` and `Output`, `Output2`, `Output3`, up to the counts it needs. Set `LongCycle`
 in seconds to switch to the `WorkingLong` block state for recipes that take at least that long.
-Leave it out for a machine with a single `Working` state.
+Leave it out for a machine with a single `Working` state. The minimum recipe duration is one
+second by default. Set `MinimumTime` in seconds to change it for one machine after applying
+its speed multiplier. The foundry uses 0.8 so a steel ingot takes 24 ticks at 30 ticks per second.
 
 ## Screens
 

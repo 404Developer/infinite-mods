@@ -26,7 +26,8 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   - A live line opens a clutch or reverses a gearshift. Switch off to restore straight drive.
   - Switching on starts a Sequenced Gearshift or advances a Wait. Switch off and on for the
     next pulse. Holding the lever on counts once.
-  - Run the line up to the main block of a Powered Furnace, Pulverizer, Grinder or Assembler.
+  - Run the line up to the main block of a Powered Furnace, Pulverizer, Grinder, Assembler,
+    Foundry or Centrifuge.
     Switching on pauses work. Switching off resumes the same batch. Supply energy as usual.
 
 - **Shaft**, **Cogwheel**, **Large Cogwheel**, **Gearbox**, **Speed Gauge**, **Stress Gauge**,
@@ -130,6 +131,13 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   together on a sliding carriage. Drop ingredients into its four slots in any order. Three copper
   bars and an iron bar make two heating coils. It also makes frames, pistons, chimneys, cables and
   batteries. See the [recipes](docs/standard.md#assembling).
+- **Centrifuge** (Circuitry). Place a piston on the base. Spin a copper concentrate into one
+  copper crystal and three small gold dusts. The other nine metals each have a second metal
+  of their own. The second tray catches the dust. You can also spin carbon dust into fibre.
+- **Foundry** (Circuitry). Put a machine frame behind the base, a heating coil on the frame
+  and a piston on the base. The crucible casts two matching metal crystals into three bars.
+  To make steel, pulverize charcoal and mix the carbon dust with an iron bar. A gold bar
+  and a red crystal make electrum. See [separation and casting](docs/standard.md#separation-and-casting).
 - **Large Generator** (Circuitry). An engine of eighteen blocks, three wide, three deep and two high,
   with pistons that pump as it runs. It makes eight times the energy of a fuel generator, and twice
   as much from each piece of fuel.

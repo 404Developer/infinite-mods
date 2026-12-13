@@ -357,6 +357,37 @@ def assembling() -> dict[str, dict]:
             "BenchRequirement": [{"Type": "Processing", "Id": "Circuitry_Assembler"}],
             "TimeSeconds": seconds,
         }
+    for name, count, ingredients in (
+        ("Cable", 16, [(copper, 2), ("Circuitry_Carbon_Fibre", 1)]),
+        ("Machine_Frame", 2, [("Circuitry_Ingot_Steel", 1), (copper, 1)]),
+        ("Heating_Coil", 3, [("Circuitry_Ingot_Electrum", 1), (copper, 2)]),
+    ):
+        job = recipe("Circuitry_Assembler", *ingredients[0], [(f"Circuitry_{name}", count)], jobs[name][1])
+        job["Input"].append({"ItemId": ingredients[1][0], "Quantity": ingredients[1][1]})
+        out[f"Assembling/Circuitry_Assembling_Reinforced_{name}"] = job
+    return out
+
+
+def refining() -> dict[str, dict]:
+    """Dry separation and casting. Two crystals can be fed together or split across the two slots."""
+    spin, cast = "Circuitry_Centrifuge", "Circuitry_Foundry"
+    powder = "Circuitry_Carbon_Dust"
+    out = {
+        "Pulverizing/Circuitry_Pulverizing_Charcoal": recipe(PULVERIZER, "Ingredient_Charcoal", 1, [(powder, 1)], 2.5),
+        "Separating/Circuitry_Separating_Carbon": recipe(spin, powder, 1, [("Circuitry_Carbon_Fibre", 1)], 1.25),
+    }
+    for metal, second in SECONDARY.items():
+        crystal = f"Circuitry_Crystal_{metal}"
+        out[f"Separating/Circuitry_Separating_{metal}"] = recipe(
+            spin, f"Circuitry_Concentrate_{metal}", 1, [(crystal, 1), (f"Circuitry_Dust_Small_{second}", 3)], 2.5)
+        out[f"Casting/Circuitry_Casting_{metal}"] = recipe(cast, crystal, 2, [(f"Ingredient_Bar_{metal}", 3)], 2.5)
+    for alloy, bar, other, seconds in (
+        ("Steel", "Iron", powder, .8),
+        ("Electrum", "Gold", "Ingredient_Crystal_Red", 2.5),
+    ):
+        job = recipe(cast, f"Ingredient_Bar_{bar}", 1, [(f"Circuitry_Ingot_{alloy}", 1)], seconds)
+        job["Input"].append({"ItemId": other, "Quantity": 1})
+        out[f"Casting/Circuitry_Casting_{alloy}"] = job
     return out
 
 
@@ -383,4 +414,4 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 if __name__ == "__main__":
     write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | crafting())
-    write(CIRCUITRY, pulverizing() | grinding() | assembling() | smelting())
+    write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting())

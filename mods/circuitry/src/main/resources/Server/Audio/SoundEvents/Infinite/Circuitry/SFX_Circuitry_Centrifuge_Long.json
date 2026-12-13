@@ -1,0 +1,16 @@
+{
+  "AudioCategory": "AudioCat_Ambient",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Circuitry/Centrifuge_Long.ogg"
+      ],
+      "Looping": true,
+      "Volume": 0
+    }
+  ],
+  "Volume": -2,
+  "MaxInstance": 6,
+  "Parent": "SFX_Attn_Quiet",
+  "SpatialBlend": 0.4
+}

@@ -99,6 +99,8 @@ final class ScreenTests {
     private Vector3i sequencerPos;
     private Vector3i controllerPos;
     private Vector3i assemblerPos;
+    private Vector3i foundryPos;
+    private Vector3i centrifugePos;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -197,6 +199,21 @@ final class ScreenTests {
             test.expect(first == 0 ? frames.isEmpty() : frame >= first && frame <= last,
                 "the work display should be on frame " + first + " through " + last + " (visible " + frames + ")");
             test.expect(!display(shown).isEmpty(), "its energy display is live");
+        }
+    }
+
+    void refinery(Vector3i casting, Vector3i spinning) {
+        foundryPos = casting;
+        centrifugePos = spinning;
+        for (Vector3i p : List.of(casting, spinning)) {
+            boolean foundry = p == casting;
+            Set<String> shown = foundry ? open("a foundry", WorkshopPage.foundry(nobody(), world, p))
+                : open("a centrifuge", WorkshopPage.centrifuge(nobody(), world, p));
+            int frame = (int) Math.ceil(PoweredMachines.at(world, p.x, p.y, p.z).progressShare() * 16);
+            List<String> visible = shown.stream().filter(s -> s.startsWith("#Pass")).toList();
+            test.expect(frame == 0 ? visible.isEmpty() : visible.equals(List.of("#Pass" + frame)),
+                (foundry ? "pour" : "spin") + " display follows the batch at frame " + frame);
+            test.expect(!display(shown).isEmpty(), "the machine displays stored energy");
         }
     }
 
@@ -374,7 +391,7 @@ final class ScreenTests {
         test.later(77, () -> player.click(BlockScreen.CLOSE));
         test.later(79, () -> {
             test.expect(!player.hasPage(), "and close it with its button");
-            useControls(player, () -> useWorkshop(player, () -> useGenerator(player, then)));
+            useControls(player, () -> useWorkshop(player, () -> useRefinery(player, () -> useGenerator(player, then))));
         });
     }
 
@@ -498,6 +515,39 @@ final class ScreenTests {
         steps.then(() -> {
             test.expect(machine.getAmount() == 0 && player.slots("Output").equals(List.of("1 Circuitry_Battery")),
                 "the remaining energy is enough to finish after a power cut");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(then);
+    }
+
+    private void useRefinery(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        Pockets pockets = new Pockets(player);
+        pockets.clear();
+        test.expect(BlockScreen.open(WorkshopPage.CENTRIFUGE, ref, ref.getStore(), world, centrifugePos), "the centrifuge screen is registered");
+        Steps steps = new Steps();
+        steps.then(() -> player.click("Output2", 0, false));
+        steps.then(() -> {
+            test.expect(pockets.count("Circuitry_Dust_Small_Gold") == 6, "the second tray gives up the gold dust");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(() -> {
+            pockets.clear();
+            test.expect(BlockScreen.open(WorkshopPage.FOUNDRY, ref, ref.getStore(), world, foundryPos), "the foundry screen is registered");
+            player.click("Output", 0, false);
+        });
+        steps.then(() -> {
+            test.expect(pockets.count("Ingredient_Bar_Copper") == 3, "collect the three cast bars");
+            pockets.clear();
+            pockets.hotbar.setItemStackForSlot((short) 0, new ItemStack("Ingredient_Bar_Iron", 1));
+            pockets.hotbar.setItemStackForSlot((short) 1, new ItemStack("Circuitry_Carbon_Dust", 1));
+            player.click("Hotbar", 0, false);
+            player.click("Hotbar", 1, false);
+        });
+        steps.then(() -> test.expect(player.slots("Input2").equals(List.of("1 Circuitry_Carbon_Dust")), "the second alloy ingredient is visible"));
+        steps.wait(28);
+        steps.then(() -> {
+            test.expect(player.slots("Output").equals(List.of("1 Circuitry_Ingot_Steel")), "the new alloy appears in the output tray");
             player.click(BlockScreen.CLOSE);
         });
         steps.then(then);
