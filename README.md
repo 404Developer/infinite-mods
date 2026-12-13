@@ -76,12 +76,12 @@ All three are at 0.4. In them so far:
   nothing can break. Keep clear of its bit: it hurts, the harder the faster it turns.
 - **Crushing Wheels** (Kinetic). Set two with the same axis a block apart and turn them toward each
   other, by a shaft at either end of each, and they draw in what falls into the gap between them
-  and crush it: ore into crushed ore, one and often two of it, which smelts into a bar at a furnace;
-  and all that a millstone grinds, stone into gravel and gravel into sand. One thing alone takes
+  and crush it: ore, and blocks of ore, into crushed ore, one and often two of it, which smelts into
+  a bar at a furnace; and all that a millstone grinds, stone into gravel and gravel into sand. One thing alone takes
   them a second at most, a stack longer the bigger it is and less the faster they turn. What's
   crushed falls out of the far side of the gap, onto a belt or depot if there's one there, and a
-  chute can hand things in. What can't be crushed is lost, and anyone who falls in is drawn down
-  and crushed too. Wheels turned the same way or not at all hold what falls in, and crush it once
+  chute can hand things in. What can't be crushed, a bar say, is lost (the probe warns of it), and
+  anyone who falls in is drawn down and crushed too. Wheels turned the same way or not at all hold what falls in, and crush it once
   they turn toward each other. Stack a pair, or lay it flat, and it crushes sideways; turn it the
   other way and it crushes upward, taking in only what comes from below.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it

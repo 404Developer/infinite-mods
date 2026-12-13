@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -40,9 +41,9 @@ import org.joml.Vector3d;
 
 /**
  * Crushing wheels: two that turn toward each other crush what falls between them; how long that
- * takes for one thing, and for a stack. Ore makes crushed ore, and more of it at a chance; what
- * only a millstone has a recipe for comes out as a millstone makes it; what has neither is crushed
- * to nothing. What's crushed comes out underneath, or onto a depot there; or out of the side of a
+ * takes for one thing, and for a stack. Ore makes crushed ore, and more of it at a chance, and so
+ * does every ore block, with a bit of its rock now and then; what only a millstone has a recipe for
+ * comes out as a millstone makes it; what has neither is crushed to nothing, as the probe warns. What's crushed comes out underneath, or onto a depot there; or out of the side of a
  * gap that goes across. Wheels that turn the same way, or not at all, crush nothing, and what falls
  * between them rests there; what falls on a pair that turns up rests on top. A chute hands things
  * in, and the probe says what's going on; a player who falls in is drawn down, and hurt.
@@ -60,6 +61,7 @@ final class CrushingTests {
     private static final String CHEST = "Furniture_Crude_Chest_Small";
     private static final String STONE = "Rock_Stone";
     private static final String ORE = "Ore_Iron";
+    private static final String ORE_BLOCK = "Ore_Iron_Stone";
     private static final String CRUSHED = "Kinetic_Crushed_Iron";
     private static final String COBBLE = "Rock_Stone_Cobble";
     private static final String GRAVEL = "Soil_Gravel";
@@ -129,7 +131,9 @@ final class CrushingTests {
         test.step(at + 77, this::checkStarted);
         test.step(at + 210, this::checkCrushed);
         test.step(at + 211, this::loadWheat);
+        test.step(at + 211, this::loadOreBlock);
         test.step(at + 310, this::checkWheat);
+        test.step(at + 310, this::checkOreBlock);
         return at + 312;
     }
 
@@ -368,6 +372,29 @@ final class CrushingTests {
         test.expect(found.equals(Map.of(FLOUR, 1, WHEAT, 2)), "one flour comes out of seven wheat, and the two left over " + found);
     }
 
+    /**
+     * A block of iron ore, as the creative menu has, dropped where the iron ore was; and an iron bar
+     * handed into the gap that crushed one to nothing, which the probe warns of.
+     */
+    private void loadOreBlock() {
+        DroppedItems.collect(world, new Vector3d(ore, y - 3, z - 1), new Vector3d(ore + 3, y, z + 2), new Bin());
+        drop(ore, new ItemStack(ORE_BLOCK, 1));
+        ItemPort port = ItemLookup.find(world, nothing + 1, y, z, Direction.UP);
+        test.expect(port != null && port.insert(new ItemStack(BAR, 1), false) == 1, "an iron bar is handed into a gap");
+        List<String> lines = probe(nothing, z);
+        test.expect(lines.size() == 1 && lines.getFirst().startsWith("Crushing: 1 ") && lines.getFirst().endsWith("; nothing comes of it"),
+            "and the probe warns that nothing comes of it " + lines);
+    }
+
+    private void checkOreBlock() {
+        Map<String, Integer> found = under(ore, z);
+        int crushed = found.getOrDefault(CRUSHED, 0);
+        int cobble = found.getOrDefault(COBBLE, 0);
+        test.expect(crushed >= 1 && crushed <= 2 && cobble <= 1 && found.size() == (cobble > 0 ? 2 : 1),
+            "a block of iron ore crushes to one or two crushed iron ore, and now and then a cobblestone " + found);
+        test.expect(under(nothing, z).isEmpty(), "and the iron bar to nothing " + under(nothing, z));
+    }
+
     // --- data -----------------------------------------------------------------------------------
 
     private void checkData() {
@@ -402,6 +429,31 @@ final class CrushingTests {
         }
         test.expect(MachineRecipes.find(Crushers.CRUSHING, new ItemStack(COBBLE, 1)) == null && MachineRecipes.find("Kinetic_Millstone", new ItemStack(COBBLE, 1)) != null,
             "cobblestone has no crushing recipe of its own, only a millstone's");
+
+        CraftingRecipe oreBlock = MachineRecipes.find(Crushers.CRUSHING, new ItemStack(ORE_BLOCK, 1));
+        MaterialQuantity[] made = oreBlock == null ? null : oreBlock.getOutputs();
+        test.expect(made != null && made.length == 3 && CRUSHED.equals(made[0].getItemId()) && CRUSHED.equals(made[1].getItemId()) && COBBLE.equals(made[2].getItemId())
+                && MachineRecipes.chance(made[0]) == 1f && Math.abs(MachineRecipes.chance(made[1]) - 0.75f) < 1.0e-6f
+                && Math.abs(MachineRecipes.chance(made[2]) - 0.125f) < 1.0e-6f,
+            "a block of iron ore crushes as iron ore does, and gives up a cobblestone one time in eight");
+        // Every ore the game has, and every block of it in whatever rock: a new one in an update of
+        // the game's would be crushed to nothing without a recipe of its own.
+        int ores = 0;
+        List<String> without = new ArrayList<>();
+        for (Map.Entry<String, Item> entry : Item.getAssetMap().getAssetMap().entrySet()) {
+            String id = entry.getKey();
+            String[] categories = entry.getValue().getCategories();
+            if (!id.startsWith("Ore_") || categories == null || !List.of(categories).contains("Blocks.Ores")) {
+                continue;
+            }
+            ores++;
+            CraftingRecipe recipe = MachineRecipes.find(Crushers.CRUSHING, new ItemStack(id, 1));
+            MaterialQuantity[] outputs = recipe == null ? null : recipe.getOutputs();
+            if (outputs == null || outputs.length == 0 || !("Kinetic_Crushed_" + id.split("_")[1]).equals(outputs[0].getItemId())) {
+                without.add(id);
+            }
+        }
+        test.expect(ores >= 37 && without.isEmpty(), "every ore of the game's, and every block of it, crushes to crushed ore (" + ores + ") " + without);
     }
 
     /** A random roll that always comes up the same. */

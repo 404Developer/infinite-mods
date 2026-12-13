@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ore_Silver_Stone",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Crushed_Silver",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Crushed_Silver",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Crushed_Silver",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.75
+      }
+    },
+    {
+      "ItemId": "Rock_Stone_Cobble",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.125
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 12.5
+}

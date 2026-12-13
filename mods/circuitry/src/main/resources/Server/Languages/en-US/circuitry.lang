@@ -6,7 +6,7 @@ items.Circuitry_Cable.name = Cable
 items.Circuitry_Cable.description = Carries energy to the machines and batteries it's joined to.
 items.Circuitry_Chimney.name = Chimney
 items.Circuitry_Chimney.description = A part for building machines.
-items.Circuitry_Dust.description = Smelts into a bar.
+items.Circuitry_Dust.description = Smelts into an ingot.
 items.Circuitry_Dust_Adamantite.name = Adamantite Dust
 items.Circuitry_Dust_Cobalt.name = Cobalt Dust
 items.Circuitry_Dust_Copper.name = Copper Dust
@@ -41,7 +41,7 @@ items.Circuitry_Piston.description = A part for building machines.
 items.Circuitry_Powered_Furnace.name = Powered Furnace
 items.Circuitry_Powered_Furnace.description = Smelts what a furnace does, twice as fast, on energy instead of fuel. Place it, then put a Heating Coil on top.
 items.Circuitry_Pulverizer.name = Pulverizer
-items.Circuitry_Pulverizer.description = Grinds things up on energy. Nine ores make enough dust for twelve bars.
+items.Circuitry_Pulverizer.description = Grinds things up on energy. Nine ores make enough dust for twelve ingots.
 
 interactionHints.battery = Press [{key}] to set its sides
 interactionHints.machine = Press [{key}] to open it

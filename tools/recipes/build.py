@@ -177,20 +177,42 @@ CRUSHING_SECONDS = {
 }
 # An ore crushes to one crushed ore, and three times in four to another (MachineRecipes.CHANCE).
 SECOND_CHANCE = 0.75
+# The game's ore blocks, by metal: the rock each is set in. An ore block crushes as its ore does,
+# and one time in eight gives up a bit of its rock too: what mining it drops besides its ore.
+ORE_BLOCKS = {
+    "Adamantite": ("Magma",),
+    "Cobalt": ("Shale", "Slate"),
+    "Copper": ("Sandstone", "Shale", "Stone"),
+    "Gold": ("Basalt", "Calcite", "Sandstone", "Shale", "Stone", "Volcanic"),
+    "Iron": ("Basalt", "Sandstone", "Shale", "Slate", "Stone", "Volcanic"),
+    "Mithril": ("Stone",),
+    "Silver": ("Basalt", "Sandstone", "Shale", "Slate", "Stone", "Volcanic"),
+    "Thorium": ("Mud", "Sandstone"),
+}
+ROCK_CHANCE = 0.125
+# What mining an ore block drops besides its ore: its rock's cobble, but for these.
+ROCK_DROPS = {"Magma": "Rock_Magma_Cooled", "Calcite": "Rock_Calcite", "Mud": "Soil_Dirt"}
 
 
 def crushing() -> dict[str, dict]:
     out = {}
-    for metal, seconds in CRUSHING_SECONDS.items():
-        crushed = f"Kinetic_Crushed_{metal}"
-        made = [{"ItemId": crushed, "Quantity": 1}, {"ItemId": crushed, "Quantity": 1, "Metadata": {"Chance": SECOND_CHANCE}}]
-        out[f"Crushing/Kinetic_Crushing_Ore_{metal}"] = {
-            "Input": [{"ItemId": f"Ore_{metal}", "Quantity": 1}],
+
+    def crush(name, item, seconds, made):
+        out[f"Crushing/{name}"] = {
+            "Input": [{"ItemId": item, "Quantity": 1}],
             "PrimaryOutput": made[0],
             "Output": made,
             "BenchRequirement": [{"Type": "Processing", "Id": CRUSHING}],
             "TimeSeconds": seconds,
         }
+
+    for metal, seconds in CRUSHING_SECONDS.items():
+        crushed = f"Kinetic_Crushed_{metal}"
+        made = [{"ItemId": crushed, "Quantity": 1}, {"ItemId": crushed, "Quantity": 1, "Metadata": {"Chance": SECOND_CHANCE}}]
+        crush(f"Kinetic_Crushing_Ore_{metal}", f"Ore_{metal}", seconds, made)
+        for rock in ORE_BLOCKS.get(metal, ()):
+            drop = ROCK_DROPS.get(rock, f"Rock_{rock}_Cobble")
+            crush(f"Kinetic_Crushing_Ore_{metal}_{rock}", f"Ore_{metal}_{rock}", seconds, made + [{"ItemId": drop, "Quantity": 1, "Metadata": {"Chance": ROCK_CHANCE}}])
         # Crushed ore smelts to a bar, in the time that its ore does.
         out[f"Smelting/Kinetic_Smelting_Crushed_{metal}"] = recipe("Furnace", crushed, 1, [(f"Ingredient_Bar_{metal}", 1)], ORES[metal])
     return out
