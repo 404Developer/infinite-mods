@@ -3,12 +3,11 @@
 Each version is a small, playable step. It's tested in game before the next one starts, and the
 order changes as play-testing shows what matters. Ticked items are done.
 
-## Next: 0.4
+## Next: 0.5
 
-- [x] **Belts:** carry things along from one machine to the next, and turn one shaft from another.
-- [x] **Fan:** blows things along, and washes, smokes or smelts what's in its wind.
-- [x] **Mixer:** mixes alloys, mud and the game's cooking and alchemy in a basin, heated by a burner.
-- [x] **Windmill:** a bearing that turns a build of sails.
+- [ ] **Crushing wheels:** a pair of wheels that crush what's dropped between them: ore into crushed
+  ore for more metal, and stone into gravel and sand.
+- [ ] **Drill:** breaks the block in front of it, faster the faster it turns.
 
 ## Infinite API
 
