@@ -5,7 +5,10 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -14,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -47,7 +51,9 @@ public final class Transport {
     private static final Map<World, Transport> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
     private final List<Route> routes = new ArrayList<>();
     private final Long2LongOpenHashMap boosters = new Long2LongOpenHashMap();
-    private boolean dirty = true;
+    private final LongOpenHashSet loaded = new LongOpenHashSet();
+    private final Long2ObjectOpenHashMap<ItemPipe> removed = new Long2ObjectOpenHashMap<>();
+    private LongOpenHashSet changed = new LongOpenHashSet();
     private long step;
     private int fraction;
 
@@ -75,35 +81,79 @@ public final class Transport {
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new ScatterOnBreak<>(ItemSplitter.type, ItemSplitter::contents) {});
-        registry.registerSystem(new ScatterOnBreak<>(ItemPipe.type, ItemPipe::contents) {});
         registry.registerSystem(new KeepEnergy<>(PipeBooster.type, "Circuitry_Pipe_Booster", PipeBooster::setEnergy) {});
         plugin.getEntityStoreRegistry().registerSystem(new TransportPlacement());
-        BlockTracker pipes = new BlockTracker(ItemPipe.type) {
-            @Override
-            public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
-                    @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
-                super.onEntityAdded(ref, reason, store, buffer);
-                of(store.getExternalData().getWorld()).dirty = true;
-            }
-
-            @Override
-            public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
-                    @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
-                World world = store.getExternalData().getWorld();
-                var pos = BlockEntities.position(ref, buffer);
-                if (pos != null) {
-                    BlockFrames.of(world).letGo(pos.x, pos.y, pos.z);
-                }
-                of(world).dirty = true;
-                super.onEntityRemove(ref, reason, store, buffer);
-            }
-        };
         BlockTracker splitters = new BlockTracker(ItemSplitter.type) {};
         BlockTracker boosts = new BlockTracker(PipeBooster.type) {};
-        registry.registerSystem(pipes);
+        registry.registerSystem(new PipeChanges());
         registry.registerSystem(splitters);
         registry.registerSystem(boosts);
-        WorldTicks.register(world -> of(world).tick(world, pipes, splitters, boosts));
+        WorldTicks.register(world -> of(world).tick(world, splitters, boosts));
+    }
+
+    /** The game replaces a block entity when its placement rules reshape a neighbour.
+     * Keep its data until the matching spawn, or drop any waiting items on a genuine break. */
+    private static final class PipeChanges extends RefSystem<ChunkStore> {
+        @Override
+        public Query<ChunkStore> getQuery() { return BlockModule.BlockStateInfo.getComponentType(); }
+
+        @Override
+        public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
+                @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+            var at = BlockEntities.position(ref, buffer);
+            if (at == null) {
+                return;
+            }
+            Transport t = of(buffer.getExternalData().getWorld());
+            long pos = BlockPos.pack(at.x, at.y, at.z);
+            ItemPipe pipe = buffer.getComponent(ref, ItemPipe.type);
+            if (pipe != null) {
+                t.loaded.add(pos);
+                if (reason == AddReason.SPAWN) {
+                    ItemPipe old = t.removed.remove(pos);
+                    if (old != null) {
+                        pipe.restore(old);
+                    }
+                }
+            }
+            t.refresh(pos);
+        }
+
+        @Override
+        public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+                @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+            var at = BlockEntities.position(ref, buffer);
+            if (at == null) {
+                return;
+            }
+            World world = buffer.getExternalData().getWorld();
+            Transport t = of(world);
+            long pos = BlockPos.pack(at.x, at.y, at.z);
+            t.refresh(pos);
+            ItemPipe pipe = buffer.getComponent(ref, ItemPipe.type);
+            if (pipe != null) {
+                t.loaded.remove(pos);
+                BlockFrames.of(world).letGo(at.x, at.y, at.z);
+                if (reason == RemoveReason.REMOVE) {
+                    t.removed.put(pos, pipe);
+                }
+            }
+        }
+    }
+
+    private void refresh(long pos) {
+        if (loaded.isEmpty()) {
+            return;
+        }
+        if (loaded.contains(pos)) {
+            changed.add(pos);
+        }
+        for (Direction face : Direction.ALL) {
+            long adjacent = BlockPos.offset(pos, face);
+            if (loaded.contains(adjacent)) {
+                changed.add(adjacent);
+            }
+        }
     }
 
     static Direction facing(World world, long pos) {
@@ -112,10 +162,22 @@ public final class Transport {
 
     static void changed(World world, long pos) {
         BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
-        of(world).dirty = true;
+        of(world).refresh(pos);
     }
 
-    private void tick(World world, BlockTracker pipes, BlockTracker splitters, BlockTracker boosts) {
+    private void tick(World world, BlockTracker splitters, BlockTracker boosts) {
+        for (var entry : removed.long2ObjectEntrySet()) {
+            long pos = entry.getLongKey();
+            if (entry.getValue().pending != null) {
+                DroppedItems.scatter(world, x(pos), y(pos), z(pos), entry.getValue().contents());
+            }
+        }
+        removed.clear();
+        // Refresh shapes and routes on the next world tick even between transfer steps.
+        boolean refreshed = !changed.isEmpty();
+        if (refreshed) {
+            rebuild(world, loaded.toLongArray(), boosts.positions(world));
+        }
         int rate = Math.max(1, world.getTps());
         fraction += 20;
         while (fraction >= rate) {
@@ -131,8 +193,9 @@ public final class Transport {
                 }
             }
             long[] units = boosts.positions(world);
-            if (dirty || step % 5 == 0) {
-                rebuild(world, pipes.positions(world), units);
+            if (!refreshed && step % 5 == 0 && !loaded.isEmpty()) {
+                // Dynamic ports can change availability without a block being placed or broken.
+                rebuild(world, loaded.toLongArray(), units);
             }
             for (Route route : routes) {
                 route.transfer(world, step, boosters);
@@ -158,7 +221,10 @@ public final class Transport {
 
     /** Walk each connected set once, even for loops. Direction order and position break distance ties. */
     private void rebuild(World world, long[] places, long[] units) {
-        dirty = false;
+        LongOpenHashSet edits = changed;
+        if (!edits.isEmpty()) {
+            changed = new LongOpenHashSet();
+        }
         routes.clear();
         boosters.clear();
         var pipes = new Long2ObjectOpenHashMap<ItemPipe>();
@@ -192,8 +258,10 @@ public final class Transport {
             queue.add(start);
             List<End> destinations = new ArrayList<>();
             List<Route> sources = new ArrayList<>();
+            boolean edited = false;
             while (!queue.isEmpty()) {
                 long pos = queue.removeFirst();
+                edited |= edits.contains(pos);
                 ItemPipe pipe = pipes.get(pos);
                 List<End> inputs = new ArrayList<>();
                 int sides = 0, pulling = 0;
@@ -234,6 +302,9 @@ public final class Transport {
                 }
             }
             for (Route source : sources) {
+                if (edited) {
+                    pipes.get(source.pos).connected();
+                }
                 source.outputs.addAll(destinations);
                 source.outputs.sort(Comparator.comparingInt((End e) -> e.distance(source.pos))
                     .thenComparingLong(End::pos).thenComparing(End::face));

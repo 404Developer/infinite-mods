@@ -1,10 +1,13 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.Containers;
@@ -49,6 +52,8 @@ final class TransportTests {
 
     int schedule(int start) {
         test.step(0, () -> {
+            // The test world persists between runs. Clear the riser as well as the horizontal line.
+            Blocks.place(world, x + 11, y + 1, z + 12, "air", UP);
             for (int i = 0; i <= 14; i++) {
                 for (int j = 0; j <= 14; j++) {
                     Blocks.place(world, x + i, y, z + j, "air", UP);
@@ -66,7 +71,83 @@ final class TransportTests {
         test.step(start + 80, () -> test.expect(splitter().reserved(EAST) == 0
             && count(1, 7, STICK) + splitter().count() == 15, "after one second the spare share is free for collection"));
         test.step(start + 93, this::finish);
-        return start + 94;
+        test.step(start + 7, this::startLine);
+        test.step(start + 12, this::extendLine);
+        test.step(start + 14, this::checkLine);
+        // After the line has been idle long enough to back off, add its destination.
+        test.step(start + 231, () -> {
+            chest(9, 12).addItemStack(new ItemStack(STICK, 8));
+            place(13, 12, CHEST);
+        });
+        test.step(start + 232, () -> shape(12, 0, 12, "Pipe48", "a new chest joins on the next world tick"));
+        test.step(start + 234, () -> {
+            test.expect(count(13, 12, STICK) == 8, "joining a destination wakes a sleeping input on the next transfer step");
+            place(13, 12, "air");
+        });
+        test.step(start + 235, () -> shape(12, 0, 12, "Pipe16", "the arm retracts as soon as its chest is gone"));
+        return start + 236;
+    }
+
+    /** Invoke the game's placement rules exactly as for cables, before any mod tick can help. */
+    private void lay(int i, int dy, int j) {
+        Vector3i pos = new Vector3i(x + i, y + dy, z + j);
+        test.place(pos.x, pos.y, pos.z, PIPE, UP);
+        ConnectedBlocksUtil.setConnectedBlockAndNotifyNeighbors(
+            world.getChunkStore(), BlockType.getAssetMap().getIndex(PIPE), RotationTuple.NONE, new Vector3i(0, 1, 0), pos,
+            Blocks.sectionRef(world, pos.x, pos.y, pos.z), Blocks.section(world, pos.x, pos.y, pos.z));
+    }
+
+    private void shape(int i, int dy, int j, String expected, String what) {
+        String state = Blocks.state(world, x + i, y + dy, z + j);
+        test.expect(expected.equals(state), what + " (expected " + expected + ", got " + state + ")");
+    }
+
+    private void startLine() {
+        place(9, 12, CHEST);
+        lay(10, 0, 12);
+        shape(10, 0, 12, "Pipe16", "a pipe sees its source chest during placement");
+        lay(11, 0, 12);
+        shape(10, 0, 12, "Pipe48", "the existing length joins the new piece immediately");
+        shape(11, 0, 12, "Pipe16", "the new piece points back down the line immediately");
+        test.expect("pull".equals(use(10, 12, WEST)), "set extraction on the player-placed line");
+        PipeInteraction.toggleConnection(world, x + 10, y, z + 12, NORTH);
+    }
+
+    private void extendLine() {
+        shape(10, 0, 12, "Pull48", "the marked input is ready for a new branch");
+        lay(10, 0, 13);
+        shape(10, 0, 12, "Pull56", "adding a branch preserves the marked pipe shape immediately");
+        lay(11, 0, 11);
+        shape(11, 0, 12, "Pipe20", "the corner turns in the placement operation");
+        place(12, 13, "Circuitry_Cable");
+        lay(12, 0, 12);
+        shape(12, 0, 12, "Pipe16", "an item pipe ignores the power cable next to it");
+        shape(11, 0, 12, "Pipe52", "a three-way junction appears immediately");
+        lay(11, 1, 12);
+        shape(11, 0, 12, "Pipe54", "the junction joins a vertical pipe immediately");
+        shape(11, 1, 12, "Pipe1", "the vertical pipe points down immediately");
+        lay(10, 0, 8);
+        shape(10, 0, 8, "Pipe4", "a splitter is recognised at placement");
+        lay(13, 0, 9);
+        shape(13, 0, 9, "Pipe0", "an isolated pipe uses its centre instead of the held model");
+        place(11, 4, CHEST);
+        test.place(x + 10, y, z + 4, FILTER, EAST);
+        lay(9, 0, 4);
+        shape(9, 0, 4, "Pipe32", "a pipe sees a filter facing a chest on placement");
+        place(8, 4, "Circuitry_Fuel_Generator");
+        lay(10, 0, 11);
+    }
+
+    private void checkLine() {
+        shape(9, 0, 4, "Pipe48", "the filter stays joined when a machine is placed at the other end");
+        shape(10, 0, 12, "Pull56", "a new neighbour leaves the closed arm off the extractor");
+        shape(10, 0, 11, "Pipe32", "the pipe across the closed joint also keeps that arm off");
+        test.expect(ItemPipe.at(world, x + 10, y, z + 12).pulls(WEST)
+            && BlockFrames.of(world).frame(x + 10, y, z + 12) == 49.5f, "the amber band stays on the old end");
+        test.expect(PipeInteraction.toggleConnection(world, x + 10, y, z + 12, NORTH),
+            "the disconnected face remained closed through the reshape");
+        place(11, 11, "air");
+        test.later(1, () -> shape(11, 0, 12, "Pipe50", "a removed branch disappears on the next world tick"));
     }
 
     private void place(int i, int j, String id) { test.place(x + i, y, z + j, id, UP); }

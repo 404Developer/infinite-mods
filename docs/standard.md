@@ -695,6 +695,11 @@ For blocks that don't keep their items in a component, register an `ItemProvider
 ItemLookup.registerProvider((world, x, y, z, side) -> myPortAt(world, x, y, z, side));
 ```
 
+If a block always exposes an inventory on every side, add `"Tags": { "Infinite": ["ItemPort"] }`
+to its item. This lets the game draw the connection as soon as a player places an item pipe.
+The server checks the actual port and applies any faces closed with a wrench. Blocks with
+conditional ports can leave the tag off and let the server decide when to connect them.
+
 ### Moving items
 
 - `ItemLookup.find(world, x, y, z, side)` returns a block's port as seen through one of its faces,

@@ -6164,23 +6164,22 @@ def cable_shapes(look: str) -> dict:
     return {"Held": {"State": "default"}, **shapes}
 
 
-def cable_rules() -> dict:
-    """The rules by which the game itself shapes a cable as it's placed, and those beside it, to join
-    whatever has energy: blocks tagged Infinite=Energy. A player's own game follows them too, so
-    the cable shows joined at once, without waiting to hear from the server."""
+def connection_rules(kind, blocks) -> dict:
+    """Shape each new length and its neighbours on placement, including on the player's client.
+    Match the channel's own tag and any individual blocks that expose a port in specific states."""
+    tag = f"Infinite_{kind}"
     faces = {"D": "Down", "U": "Up", "N": "North", "S": "South", "W": "West", "E": "East"}
 
     def tagged(sides) -> dict:
-        return {faces[s]: ["Infinite_Energy"] for s in sides}
+        return {faces[s]: [tag] for s in sides}
 
     everywhere = tagged(CABLE_SIDES)
     shapes = {
-        "Energy": {"Type": "TagPattern", "TagPattern": "Infinite_Energy", "FaceTags": everywhere},
+        kind: {"Type": "TagPattern", "TagPattern": tag, "FaceTags": everywhere},
         "Held": {"Type": "Templated", "TemplateId": "Held", "FaceTags": everywhere},
     }
-    # A machine's parts have energy once it's built: not as blocks of their own.
-    for part in PARTS.values():
-        shapes[part] = {"Type": "Block", "Block": f"*{part}_State_Definitions_Built", "FaceTags": everywhere}
+    for name, key in blocks.items():
+        shapes[name] = {"Type": "Block", "Block": key, "FaceTags": everywhere}
     patterns = []
     # The first that fits is taken: those that join the most sides come first.
     for sides in sorted(cable_side_sets(), key=len, reverse=True):
@@ -6189,6 +6188,10 @@ def cable_rules() -> dict:
         joined = {"Type": "FaceTag", "FaceTags": tagged(sides or CABLE_SIDES), "MatchType": "All" if sides else "Any"}
         patterns.append({"Rule": joined if sides else {"Type": "Not", "Rule": joined}, "Output": {"ShapeId": name}})
     return {"Shapes": shapes, "Patterns": patterns}
+
+
+def cable_rules() -> dict:
+    return connection_rules("Energy", {part: f"*{part}_State_Definitions_Built" for part in PARTS.values()})
 
 
 def build_cable() -> None:
@@ -7281,6 +7284,37 @@ def booster_model():
     return Model(parts)
 
 
+def item_pipe_rules():
+    # Stock furniture tags describe the style, so only match the actual inventory blocks.
+    families = ("Ancient", "Crude", "Desert", "Feran", "Frozen_Castle", "Goblin", "Royal_Magic",
+                "Human_Ruins", "Jungle", "Kweebec", "Lumberjack", "Scarak_Hive", "Tavern", "Temple_Dark",
+                "Temple_Emerald", "Temple_Light", "Temple_Scarak", "Temple_Wind", "Village")
+    blocks = [f"Furniture_{family}_Chest_{size}" for family in families for size in ("Small", "Large")]
+    blocks += [f"Furniture_Christmas_Chest_Small{colour}" for colour in ("", "_Green", "_Red", "_RedDotted", "_White")]
+    blocks += ["Furniture_Dungeon_Chest_Epic", "Furniture_Dungeon_Chest_Epic_Large",
+               "Furniture_Dungeon_Chest_Legendary_Large", "Furniture_Goblin_ChestStolen_Small", "Furniture_Goblin_Coffer"]
+    blocks += ["Bench_Campfire", "Bench_Furnace", "Bench_Salvage", "Bench_Tannery"]
+    blocks += ["Circuitry_Fuel_Generator", "Circuitry_Pulverizer"]
+    ports = {key: key for key in blocks}
+    for name in ("Fuel_Generator", "Pulverizer", "Powered_Furnace", "Large_Generator", "Grinder", "Assembler",
+                 "Foundry", "Centrifuge", "Machine_Frame", "Heating_Coil", "Piston", "Chimney"):
+        key = f"Circuitry_{name}"
+        info = json.loads((CIRCUITRY / f"Server/Item/Items/Infinite/{key}.json").read_text(encoding="utf-8"))
+        for state in info["BlockType"]["State"]["Definitions"]:
+            if state in {"Built", "Working", "WorkingLong", "Burning"}:
+                ports[f"{name}_{state}"] = f"*{key}_State_Definitions_{state}"
+    return connection_rules("ItemPort", ports)
+
+
+def pipe_shapes(pulling=False):
+    # Retain the extraction display when a new branch changes the mask. The server selects
+    # individual bands and applies any faces closed with a wrench.
+    shapes = {"Held": {"State": "default"}}
+    for mask, sides in enumerate(cable_side_sets()):
+        shapes[sides or "None"] = {"State": ("Pull" if mask and pulling else "Pipe") + str(mask)}
+    return {"Type": "Patterned", "RuleSetId": "Circuitry_Item_Pipe", "TemplatedShapes": shapes}
+
+
 def build_transport():
     folder = "Blocks/Infinite/Circuitry/Transport"
     out = CIRCUITRY / "Common" / folder
@@ -7320,6 +7354,8 @@ def build_transport():
         if energy:
             data["Tags"] = {"Infinite": ["Energy"]}
             components["InfiniteSides"] = {"Energy": dict.fromkeys(["Down", "Up", "North", "South", "West", "East"], "Import")}
+        else:
+            data["Tags"] = {"Infinite": ["ItemPort"]}
         block = data["BlockType"] = {
             "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", **look,
             "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#3a4046",
@@ -7336,6 +7372,8 @@ def build_transport():
             edit_item_of_many_states(CIRCUITRY, key, lambda b: b.update(State={"Definitions": states}))
 
     pipes = item_pipes()
+    write_small_json(CIRCUITRY / "Server/Item/ConnectedBlockRuleSets/Circuitry_Item_Pipe.json", item_pipe_rules())
+    pulling = pipe_shapes(True)
     write_report("Item_Pipe", pipes[63], px.CIRCUITRY)
     save_png(pipes[63].texture, out / "Pipe.png")
     write_json(out / "Pull.blockyanim", anim.readings({
@@ -7353,13 +7391,14 @@ def build_transport():
         states[f"Pipe{mask}"] = look
         if mask:
             states[f"Pull{mask}"] = {**look, "CustomModelAnimation": f"{folder}/Pull.blockyanim",
+                                     "ConnectedBlockRuleSet": pulling,
                                      "CustomModelAnimationSpeed": 0, "Looping": True}
     # Keep the held pipe and its inventory icon free of extraction signs.
     held = Model([n for n in pipes[48].nodes if not n.hidden])
     held.placed = [p for p in pipes[48].placed if not p.box.hidden]
     held.texture = pipes[48].texture
     write_small_json(out / "Held.blockymodel", held.to_json())
-    look = {**states["Pipe48"], "CustomModel": f"{folder}/Held.blockymodel"}
+    look = {**states["Pipe48"], "CustomModel": f"{folder}/Held.blockymodel", "ConnectedBlockRuleSet": pipe_shapes()}
     item("Item_Pipe", held, look, [("Ingredient_Fibre", 6), ("Ingredient_Bar_Iron", 3)], 6, states=states, hint="pipe")
 
     screen = filter_model()

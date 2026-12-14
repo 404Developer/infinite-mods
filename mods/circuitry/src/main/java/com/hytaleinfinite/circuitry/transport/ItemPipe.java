@@ -63,6 +63,13 @@ public final class ItemPipe implements Component<ChunkStore> {
         interval = 0;
     }
 
+    void connected() {
+        // An idle line can be sleeping for up to two seconds. Keep active transfer limits intact.
+        if (interval > (boosted ? 1 : 5)) {
+            wake();
+        }
+    }
+
     void attempted(long step, boolean boost, boolean moved) {
         boosted = boost;
         int normal = boost ? 1 : 5;
@@ -77,13 +84,22 @@ public final class ItemPipe implements Component<ChunkStore> {
         return pending == null ? List.of() : List.of(pending);
     }
 
+    /** Changing the visible connections must not reset a pipe's settings or its transfer timer. */
+    void restore(ItemPipe previous) {
+        pull = previous.pull;
+        closed = previous.closed;
+        pending = previous.pending;
+        origin = previous.origin;
+        next = previous.next;
+        lastSuccess = previous.lastSuccess;
+        interval = previous.interval;
+        boosted = previous.boosted;
+    }
+
     @Override
     public ItemPipe clone() {
         ItemPipe copy = new ItemPipe();
-        copy.pull = pull;
-        copy.closed = closed;
-        copy.pending = pending;
-        copy.origin = origin;
+        copy.restore(this);
         return copy;
     }
 }
