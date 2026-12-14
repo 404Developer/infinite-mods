@@ -4,52 +4,38 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.side.SideMode;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.Direction;
-import javax.annotation.Nullable;
 
 /** Fluid settings for the Infinite Wrench. */
 public final class FluidPipeInteraction {
     private FluidPipeInteraction() {}
 
-    /** Use the nearest connected port, so a pipe with just one can be used anywhere. */
-    @Nullable
-    public static String use(World world, int x, int y, int z, BlockHit hit) {
-        FluidPipe pipe = FluidPipe.at(world, x, y, z);
-        if (pipe == null) {
-            return null;
-        }
-        Direction side = null;
-        FluidPort port = null;
-        double best = -Double.MAX_VALUE;
-        for (Direction d : Direction.ALL) {
-            double toward = hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz;
-            if (!pipe.open(d) || toward < best || toward == best && d != hit.face()) {
-                continue;
-            }
-            FluidPort candidate = FluidLookup.find(world, x + d.dx, y + d.dy, z + d.dz, d.opposite());
-            if (candidate != null) {
-                side = d;
-                port = candidate;
-                best = toward;
-            }
-        }
+    public static String adjust(World world, int x, int y, int z, FluidPipe pipe, BlockHit hit) {
+        Direction side = WrenchInteraction.nearestEnd(hit, d ->
+            FluidPipe.at(world, x + d.dx, y + d.dy, z + d.dz) != null
+                || FluidLookup.find(world, x + d.dx, y + d.dy, z + d.dz, d.opposite()) != null);
         if (side == null) {
-            return "none";
+            return "circuitry.fluidRouting.none";
         }
-        if (!pipe.pulls(side) && !port.canExtract()) {
-            return "insertOnly";
+        FluidPort port = FluidLookup.find(world, x + side.dx, y + side.dy, z + side.dz, side.opposite());
+        if (port == null) {
+            return toggleConnection(world, x, y, z, pipe, side) ? "circuitry.routing.open" : "circuitry.routing.closed";
         }
-        pipe.togglePull(side);
+
+        SideMode current = !pipe.open(side) ? SideMode.OFF : pipe.pulls(side) ? SideMode.EXPORT : SideMode.IMPORT;
+        SideMode next = current.next(port.canInsert(), port.canExtract(), false);
+        pipe.setMode(side, next);
         FluidTransport.changed(world, x, y, z);
-        return pipe.pulls(side) ? "pull" : "deliver";
+        if (next == SideMode.OFF) {
+            return "circuitry.routing.closed";
+        }
+        return next.out() ? "circuitry.fluidRouting.pull" : "circuitry.fluidRouting.deliver";
     }
 
     /** Either end can reopen a joint, including one closed before its other pipe was placed. */
-    public static boolean toggleConnection(World world, int x, int y, int z, Direction face) {
-        FluidPipe pipe = FluidPipe.at(world, x, y, z);
-        if (pipe == null) {
-            return false;
-        }
+    private static boolean toggleConnection(World world, int x, int y, int z, FluidPipe pipe, Direction face) {
         int nx = x + face.dx, ny = y + face.dy, nz = z + face.dz;
         FluidPipe other = FluidPipe.at(world, nx, ny, nz);
         boolean open = !pipe.open(face);

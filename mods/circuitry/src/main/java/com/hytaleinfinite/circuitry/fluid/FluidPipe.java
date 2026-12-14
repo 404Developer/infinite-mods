@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
@@ -51,9 +52,9 @@ public final class FluidPipe implements Component<ChunkStore> {
         return (closed & bit(side)) == 0;
     }
 
-    void togglePull(Direction side) {
-        pull ^= bit(side);
-        wake();
+    void setMode(Direction side, SideMode mode) {
+        pull = mode.out() ? pull | bit(side) : pull & ~bit(side);
+        setOpen(side, mode != SideMode.OFF);
     }
 
     void setOpen(Direction side, boolean open) {

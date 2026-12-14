@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -93,16 +94,22 @@ public final class WrenchInteraction extends BlockInteraction {
         if (EnergyCable.of(Blocks.type(world, x, y, z)) == null) {
             return null;
         }
-        // Of the blocks a cable runs to, the one nearest where it's used.
+        Direction end = nearestEnd(hit, d -> BlockSides.canSet(world, x + d.dx, y + d.dy, z + d.dz));
+        return end == null ? null : BlockSides.nextEnergy(world, x + end.dx, y + end.dy, z + end.dz, end.opposite());
+    }
+
+    /** Pick the end nearest the click. Include compatible neighbours even when their arm is retracted. */
+    @Nullable
+    public static Direction nearestEnd(@Nonnull BlockHit hit, @Nonnull Predicate<Direction> available) {
         Direction end = null;
         double most = -Double.MAX_VALUE;
         for (Direction d : Direction.ALL) {
             double toward = hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz;
-            if (toward > most && BlockSides.canSet(world, x + d.dx, y + d.dy, z + d.dz)) {
+            if ((toward > most || toward == most && d == hit.face()) && available.test(d)) {
                 most = toward;
                 end = d;
             }
         }
-        return end == null ? null : BlockSides.nextEnergy(world, x + end.dx, y + end.dy, z + end.dz, end.opposite());
+        return end;
     }
 }

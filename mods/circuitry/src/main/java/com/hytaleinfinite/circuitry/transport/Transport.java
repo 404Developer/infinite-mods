@@ -453,12 +453,19 @@ public final class Transport {
         ItemPipe p = ItemPipe.at(world, x, y, z);
         if (p != null) {
             List<String> pulling = new ArrayList<>();
+            List<String> closed = new ArrayList<>();
             for (Direction face : Direction.ALL) {
-                if (p.pulls(face)) {
+                ItemPipe other = ItemPipe.at(world, x + face.dx, y + face.dy, z + face.dz);
+                if (!p.open(face) || other != null && !other.open(face.opposite())) {
+                    closed.add(face.name());
+                } else if (other == null && p.pulls(face)) {
                     pulling.add(face.name());
                 }
             }
-            lines.add(pulling.isEmpty() ? "Delivers items. Right-click the source end with the Infinite Wrench to pull items." : "Pulls from " + String.join(", ", pulling));
+            lines.add(pulling.isEmpty() ? "Right-click an end with the Infinite Wrench to set item flow." : "Pulls from " + String.join(", ", pulling));
+            if (!closed.isEmpty()) {
+                lines.add("Disconnected on " + String.join(", ", closed));
+            }
             if (p.pending != null) {
                 lines.add("Waiting to deliver " + p.pending.getQuantity() + " items");
             }

@@ -148,9 +148,7 @@ public final class BlockSides implements Component<ChunkStore> {
         if (mode == null || storage == null) {
             return null;
         }
-        do {
-            mode = SideMode.values()[(mode.ordinal() + 1) % SideMode.values().length];
-        } while (mode.in() && !storage.canInsert() || mode.out() && !storage.canExtract());
+        mode = mode.next(storage.canInsert(), storage.canExtract(), true);
         return setEnergy(world, x, y, z, side, mode) ? mode : null;
     }
 

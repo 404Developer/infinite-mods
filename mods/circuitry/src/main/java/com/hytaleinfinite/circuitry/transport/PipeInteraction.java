@@ -5,12 +5,13 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
-import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.side.SideMode;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.fluid.FluidPipe;
@@ -29,35 +30,13 @@ public final class PipeInteraction {
         if (hit == null || ref == null) {
             return false;
         }
-        MovementStatesComponent movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
-        boolean crouching = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
-        String result = adjust(world, block.x, block.y, block.z, hit, crouching);
+        String result = adjust(world, block.x, block.y, block.z, hit);
         if (result == null) {
             return false;
         }
         ref.sendMessage(Message.translation(result));
         click(world, block);
         return true;
-    }
-
-    /** A normal click sets flow. Crouch to isolate a pipe arm without changing its saved flow. */
-    @Nullable
-    public static String adjust(World world, int x, int y, int z, BlockHit hit, boolean crouching) {
-        boolean fluid = FluidPipe.at(world, x, y, z) != null;
-        if (crouching && (fluid || ItemPipe.at(world, x, y, z) != null)) {
-            Direction side = hit.face();
-            for (Direction d : Direction.ALL) {
-                if (hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz > .21) {
-                    side = d;
-                    break;
-                }
-            }
-            boolean open = fluid ? FluidPipeInteraction.toggleConnection(world, x, y, z, side)
-                                 : toggleConnection(world, x, y, z, side);
-            return open ? "circuitry.routing.open" : "circuitry.routing.closed";
-        }
-        String result = fluid ? FluidPipeInteraction.use(world, x, y, z, hit) : use(world, x, y, z, hit);
-        return result == null ? null : (fluid ? "circuitry.fluidRouting." : "circuitry.routing.") + result;
     }
 
     private static void click(World world, Vector3i block) {
@@ -68,9 +47,13 @@ public final class PipeInteraction {
         }
     }
 
-    /** Click the arm near an inventory. A pipe with a single inventory is usable from anywhere. */
+    /** Right-click the end nearest the hit, including a disconnected end on either side of a gap. */
     @Nullable
-    private static String use(World world, int x, int y, int z, BlockHit hit) {
+    public static String adjust(World world, int x, int y, int z, BlockHit hit) {
+        FluidPipe fluid = FluidPipe.at(world, x, y, z);
+        if (fluid != null) {
+            return FluidPipeInteraction.adjust(world, x, y, z, fluid, hit);
+        }
         long pos = BlockPos.pack(x, y, z);
         ItemSplitter splitter = ItemSplitter.at(world, x, y, z);
         if (splitter != null) {
@@ -78,68 +61,65 @@ public final class PipeInteraction {
             if (face.axis() == 1) {
                 splitter.cycle();
                 Transport.changed(world, pos);
-                return splitter.mode().name().toLowerCase(Locale.ROOT);
+                return "circuitry.routing." + splitter.mode().name().toLowerCase(Locale.ROOT);
             }
             splitter.setOutput(face, !splitter.output(face));
             Transport.changed(world, pos);
-            return splitter.output(face) ? "output" : "input";
+            return splitter.output(face) ? "circuitry.routing.output" : "circuitry.routing.input";
         }
         ItemPipe pipe = ItemPipe.at(world, x, y, z);
         if (pipe == null) {
             return null;
         }
-        Direction chosen = null;
-        ItemFilter.End inventory = null;
-        double best = -Double.MAX_VALUE;
-        for (Direction d : Direction.ALL) {
-            double distance = hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz;
-            if (!pipe.open(d) || distance < best || distance == best && d != hit.face()) {
-                continue;
-            }
-            ItemFilter.End end = ItemFilter.resolve(world, BlockPos.offset(pos, d), d.opposite());
-            if (end != null) {
-                chosen = d;
-                inventory = end;
-                best = distance;
-            }
+        Direction side = WrenchInteraction.nearestEnd(hit, d -> {
+            long next = BlockPos.offset(pos, d);
+            int nx = x + d.dx, ny = y + d.dy, nz = z + d.dz;
+            return ItemPipe.at(world, nx, ny, nz) != null
+                || PipeBooster.at(world, nx, ny, nz) != null && Transport.facing(world, next) == d.opposite()
+                || ItemFilter.resolve(world, next, d.opposite()) != null;
+        });
+        if (side == null) {
+            return "circuitry.routing.none";
         }
-        if (chosen == null) {
-            return "none";
+        ItemFilter.End inventory = ItemFilter.resolve(world, BlockPos.offset(pos, side), side.opposite());
+        if (inventory == null) {
+            return toggleConnection(world, pos, pipe, side) ? "circuitry.routing.open" : "circuitry.routing.closed";
         }
+
         long base = inventory.base();
         ItemSplitter other = ItemSplitter.at(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
-        boolean pull = !pipe.pulls(chosen);
-        if (other != null && inventory.side().axis() != 1) {
-            other.setOutput(inventory.side(), pull);
+        boolean configurable = other != null && inventory.side().axis() != 1;
+        SideMode current = !pipe.open(side) ? SideMode.OFF : pipe.pulls(side) ? SideMode.EXPORT : SideMode.IMPORT;
+        SideMode next = current.next(configurable || inventory.port().canInsert(),
+            configurable || inventory.port().canExtract(), false);
+        if (configurable) {
+            other.setOutput(inventory.side(), next.out());
             Transport.changed(world, base);
-        } else if (pull && !inventory.port().canExtract()) {
-            return "insertOnly";
         }
-        pipe.pull ^= ItemPipe.bit(chosen);
+        pipe.closed = next == SideMode.OFF ? pipe.closed | ItemPipe.bit(side) : pipe.closed & ~ItemPipe.bit(side);
+        pipe.pull = next.out() ? pipe.pull | ItemPipe.bit(side) : pipe.pull & ~ItemPipe.bit(side);
         pipe.wake();
         Transport.changed(world, pos);
-        return pull ? "pull" : "deliver";
+        if (next == SideMode.OFF) {
+            return "circuitry.routing.closed";
+        }
+        return next.out() ? "circuitry.routing.pull" : "circuitry.routing.deliver";
     }
 
-    public static boolean toggleConnection(World world, int x, int y, int z, Direction face) {
-        ItemPipe pipe = ItemPipe.at(world, x, y, z);
-        if (pipe == null) {
-            return false;
-        }
-        pipe.closed ^= ItemPipe.bit(face);
-        pipe.wake();
-        long pos = BlockPos.pack(x, y, z);
-        Transport.changed(world, pos);
-        // The other side of a cut pipe joint can also reconnect it.
+    /** The other side of a cut pipe joint can also reconnect it. */
+    private static boolean toggleConnection(World world, long pos, ItemPipe pipe, Direction face) {
         long next = BlockPos.offset(pos, face);
         ItemPipe adjacent = ItemPipe.at(world, BlockPos.x(next), BlockPos.y(next), BlockPos.z(next));
-        if (adjacent != null) {
-            if (!adjacent.open(face.opposite())) {
-                pipe.closed &= ~ItemPipe.bit(face);
-            }
+        boolean open = !pipe.open(face);
+        if (adjacent != null && !adjacent.open(face.opposite())) {
             adjacent.closed &= ~ItemPipe.bit(face.opposite());
+            adjacent.wake();
             Transport.changed(world, next);
+            open = true;
         }
-        return pipe.open(face);
+        pipe.closed = open ? pipe.closed & ~ItemPipe.bit(face) : pipe.closed | ItemPipe.bit(face);
+        pipe.wake();
+        Transport.changed(world, pos);
+        return open;
     }
 }

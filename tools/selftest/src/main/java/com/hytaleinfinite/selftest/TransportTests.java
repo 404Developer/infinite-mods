@@ -23,6 +23,7 @@ import com.hytaleinfinite.circuitry.transport.ItemPipe;
 import com.hytaleinfinite.circuitry.transport.ItemSplitter;
 import com.hytaleinfinite.circuitry.transport.PipeBooster;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -111,8 +112,10 @@ final class TransportTests {
         shape(10, 0, 12, "Pipe48", "the existing length joins the new piece immediately");
         shape(11, 0, 12, "Pipe16", "the new piece points back down the line immediately");
         test.expect("circuitry.routing.pull".equals(use(10, 12, WEST)), "set extraction on the player-placed line");
-        test.expect("circuitry.routing.closed".equals(PipeInteraction.adjust(world, x + 10, y, z + 12,
-            new BlockHit(UP, 0, .12, -.4), true)), "crouch-wrenching the top of the north arm closes that arm");
+        lay(10, 0, 11);
+        test.expect("circuitry.routing.closed".equals(wrenchFromAbove(world, x + 10, y, z + 12, NORTH, .4)),
+            "a wrench click on the north arm closes the joint beside an active chest");
+        place(10, 11, "air");
     }
 
     private void extendLine() {
@@ -132,6 +135,7 @@ final class TransportTests {
         shape(10, 0, 8, "Pipe4", "a splitter is recognised at placement");
         lay(13, 0, 9);
         shape(13, 0, 9, "Pipe0", "an isolated pipe uses its centre instead of the held model");
+        test.expect("circuitry.routing.none".equals(use(13, 9, WEST)), "a click on an isolated pipe leaves it ready to connect");
         place(11, 4, CHEST);
         test.place(x + 10, y, z + 4, FILTER, EAST);
         lay(9, 0, 4);
@@ -146,17 +150,34 @@ final class TransportTests {
         shape(10, 0, 11, "Pipe32", "the pipe across the closed joint also keeps that arm off");
         test.expect(ItemPipe.at(world, x + 10, y, z + 12).pulls(WEST)
             && BlockFrames.of(world).frame(x + 10, y, z + 12) == 49.5f, "the amber band stays on the old end");
-        test.expect("circuitry.routing.open".equals(PipeInteraction.adjust(world, x + 10, y, z + 12,
-            new BlockHit(NORTH, 0, 0, -.12), true)),
-            "the disconnected face remained closed through the reshape");
+        test.expect("circuitry.routing.open".equals(wrenchFromAbove(world, x + 10, y, z + 12, NORTH, .1)),
+            "a click near the missing north arm reopens it after the neighbour is replaced");
         place(11, 11, "air");
-        test.later(1, () -> shape(11, 0, 12, "Pipe50", "a removed branch disappears on the next world tick"));
+        test.later(1, () -> {
+            shape(10, 0, 12, "Pull60", "reopening the north arm keeps extraction at the west chest");
+            shape(11, 0, 12, "Pipe50", "a removed branch disappears on the next world tick");
+            test.expect("circuitry.routing.closed".equals(use(11, 12, UP)), "click the vertical joint at a junction");
+        });
+        test.later(3, () -> {
+            shape(11, 0, 12, "Pipe48", "only the vertical arm closes");
+            shape(11, 1, 12, "Pipe0", "the upper pipe retracts too");
+            test.expect("circuitry.routing.open".equals(PipeInteraction.adjust(world, x + 11, y + 1, z + 12,
+                new BlockHit(DOWN, 0, -.15, 0))), "the upper pipe can restore a vertical joint");
+        });
+        test.later(5, () -> shape(11, 0, 12, "Pipe50", "reopening a vertical joint restores the branch"));
     }
 
     private void place(int i, int j, String id) { test.place(x + i, y, z + j, id, UP); }
 
     private String use(int i, int j, Direction d) {
-        return PipeInteraction.adjust(world, x + i, y, z + j, new BlockHit(d, .45 * d.dx, .45 * d.dy, .45 * d.dz), false);
+        return PipeInteraction.adjust(world, x + i, y, z + j, new BlockHit(d, .45 * d.dx, .45 * d.dy, .45 * d.dz));
+    }
+
+    /** Use the actual hitboxes of both extended arms and retracted centres. */
+    static String wrenchFromAbove(World world, int x, int y, int z, Direction side, double offset) {
+        Vector3d eye = new Vector3d(x + .5 + side.dx * offset, y + 2.5, z + .5 + side.dz * offset);
+        BlockHit hit = BlockHit.of(world, new Vector3i(x, y, z), eye, new Vector3d(0, -1, 0));
+        return PipeInteraction.adjust(world, x, y, z, hit);
     }
 
     private ItemContainer chest(int i, int j) {
@@ -233,7 +254,8 @@ final class TransportTests {
         test.expect(energy != null && energy.insert(5000, true) == 4000 && energy.insert(96, false) == 96,
             "a booster accepts energy and caps each input at 4000 E");
         use(1, 4, WEST);
-        test.expect("circuitry.routing.insertOnly".equals(use(1, 14, EAST)), "cannot extract from a fuel input");
+        test.expect("circuitry.routing.closed".equals(use(1, 14, EAST))
+            && "circuitry.routing.deliver".equals(use(1, 14, EAST)), "fuel inputs cycle only between off and delivery");
         chest(0, 14).addItemStack(new ItemStack("Ingredient_Charcoal", 2));
         use(1, 14, WEST);
 
@@ -286,14 +308,15 @@ final class TransportTests {
         test.expect(port(2, 0, WEST).extract(1, i -> true, true) == null, "the block list protects extraction too");
         test.expect(booster().getAmount() == 32 && PipeBooster.CODEC.decode(PipeBooster.CODEC.encode(booster())).getAmount() == 32
             && "Ready".equals(Blocks.state(world, x + 1, y, z + 5)), "the parked booster retains its charge");
-        PipeInteraction.toggleConnection(world, x + 1, y, z + 4, SOUTH);
+        test.expect("circuitry.routing.closed".equals(use(1, 4, SOUTH)), "clicking the booster arm disconnects it");
         test.later(2, () -> test.expect("Retracting".equals(Blocks.state(world, x + 1, y, z + 5)),
             "the booster withdraws its head when disconnected"));
         test.expect(count(0, 14, "Ingredient_Charcoal") == 0 && Generators.at(world, x + 2, y, z + 14).getAmount() > 0,
             "a pipe fuels a running generator");
         test.expect(count(1, 7, STICK) == 7 && count(5, 7, STICK) == 7 && splitter().count() == 0,
             "even split sends seven items down each pipe");
-        PipeInteraction.toggleConnection(world, x + 4, y, z + 7, EAST);
+        test.expect("circuitry.routing.pull".equals(use(4, 7, EAST))
+            && "circuitry.routing.closed".equals(use(4, 7, EAST)), "a chest end cycles from delivery to extraction to off");
         port(3, 7, NORTH).insert(new ItemStack(STICK, 8), false);
 
         test.expect(count(3, 11, STICK) == 9 && count(6, 10, STICK) == 0, "the nearest chest wins even on a loop");
@@ -307,7 +330,7 @@ final class TransportTests {
 
     private void reroute() {
         test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 1, y, z + 5)), "the detached booster is folded");
-        PipeInteraction.toggleConnection(world, x + 1, y, z + 4, SOUTH);
+        test.expect("circuitry.routing.open".equals(use(1, 4, SOUTH)), "the same click reconnects the booster");
         test.later(2, () -> test.expect("Extending".equals(Blocks.state(world, x + 1, y, z + 5)),
             "the booster locks onto a reconnected pipe"));
         test.expect(count(3, 0, STICK) == 7 && count(3, 0, BAR) == 19, "changing the filter reroutes without replacing blocks");
@@ -316,16 +339,20 @@ final class TransportTests {
         use(3, 7, UP);
         test.expect(count(6, 10, STICK) == 6 && count(0, 10, STICK) == 0,
             "the nearest chest takes two and the other receives the remaining six once");
-        PipeInteraction.toggleConnection(world, x + 2, y, z + 10, EAST);
-        PipeInteraction.toggleConnection(world, x + 2, y, z + 11, EAST);
+        test.expect("circuitry.routing.closed".equals(use(2, 10, EAST)), "one click splits the pipe run");
+        test.expect("circuitry.routing.pull".equals(use(2, 11, EAST))
+            && "circuitry.routing.closed".equals(use(2, 11, EAST)), "close the other route at its chest");
         chest(0, 10).addItemStack(new ItemStack(STICK, 3));
         test.later(13, () -> {
             test.expect(count(0, 10, STICK) == 3, "cutting both paths stops the network");
-            test.expect(PipeInteraction.toggleConnection(world, x + 3, y, z + 10, WEST), "either side can rejoin the network");
+            test.expect("circuitry.routing.open".equals(wrenchFromAbove(world, x + 3, y, z + 10, WEST, .1)),
+                "either side can rejoin the network");
         });
     }
 
     private void finish() {
+        test.expect("circuitry.routing.deliver".equals(wrenchFromAbove(world, x + 4, y, z + 7, EAST, .1)),
+            "a disconnected chest end reopens for delivery");
         test.expect(count(6, 10, STICK) == 9 && count(0, 10, STICK) == 0, "the rejoined network resumes");
         test.expect(count(1, 7, STICK) == 15 && count(5, 7, STICK) == 7 && splitter().count() == 0,
             "overflow reassigns exactly the four items that could not leave");

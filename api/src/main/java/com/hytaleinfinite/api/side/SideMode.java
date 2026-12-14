@@ -20,4 +20,13 @@ public enum SideMode {
     public boolean out() {
         return this == EXPORT || this == BOTH;
     }
+
+    /** Cycle only through modes this port supports. Pipes use one direction at a time. */
+    public SideMode next(boolean canInsert, boolean canExtract, boolean allowBoth) {
+        SideMode next = this;
+        do {
+            next = values()[(next.ordinal() + 1) % values().length];
+        } while (next.in() && !canInsert || next.out() && !canExtract || next == BOTH && !allowBoth);
+        return next;
+    }
 }

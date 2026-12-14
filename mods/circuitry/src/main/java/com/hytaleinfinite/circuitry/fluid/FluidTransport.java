@@ -209,7 +209,7 @@ public final class FluidTransport {
                 pulling.add(face.name());
             }
         }
-        lines.add(pulling.isEmpty() ? "Delivers fluid. Right-click the source end with the Infinite Wrench to pull fluid." : "Set to pull fluid from " + String.join(", ", pulling));
+        lines.add(pulling.isEmpty() ? "Right-click an end with the Infinite Wrench to set fluid flow." : "Set to pull fluid from " + String.join(", ", pulling));
         if (!closed.isEmpty()) {
             lines.add("Disconnected on " + String.join(", ", closed));
         }

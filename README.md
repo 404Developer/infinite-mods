@@ -199,8 +199,10 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
 - **Item Pipe** (Circuitry). Join two chests with pipes. Right-click the pipe end beside the
   source with the **Infinite Wrench**. An amber band marks the end that pulls. Each pull moves
   up to eight items every quarter second. Pipes try the nearest available inventory first.
-  For both item and fluid pipes, right-click again with the wrench to switch back to delivery.
-  Crouch and right-click an arm with the wrench to disconnect or reconnect it.
+- **Pipe controls** (Circuitry). Use the **Infinite Wrench** on both item and fluid pipes.
+  Right-click a joint between pipes to disconnect it. To reconnect, right-click either
+  short end facing the gap. At a chest or tank, right-click the pipe end to cycle through
+  delivery, extraction and off. One-way machines skip the direction they cannot use.
 - **Item Filter** (Circuitry). Place it against a chest or machine and connect the pipe to the
   filter. Press **F** and click up to twelve examples in your inventory. You keep the items.
   Click an example to remove it. Allow passes only listed items, and Block passes everything
