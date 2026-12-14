@@ -21,6 +21,7 @@ import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import com.hytaleinfinite.circuitry.transport.Transport;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
@@ -48,6 +49,7 @@ public final class CircuitryPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        Transport.setup(this);
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -77,6 +79,7 @@ public final class CircuitryPlugin extends JavaPlugin {
 
     @Override
     protected void start() {
+        Transport.start(this);
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType, BATTERY, Battery::setEnergy) {});

@@ -1,0 +1,213 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Item_Pipe.name",
+    "Description": "circuitry.items.Circuitry_Item_Pipe.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Item_Pipe.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 6,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transport/Held.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Pipe48",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryItemPipe": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.pipe",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Circuitry_Route"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pipe0": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe0"},
+        "Pipe1": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe1"},
+        "Pull1": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe1", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe2": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe2"},
+        "Pull2": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe2", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe3": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe3"},
+        "Pull3": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe3", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe4": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe4"},
+        "Pull4": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe4", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe5": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe5"},
+        "Pull5": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe5", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe6": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe6"},
+        "Pull6": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe6", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe7": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe7"},
+        "Pull7": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe7", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe8": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe8"},
+        "Pull8": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe8", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe9": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe9"},
+        "Pull9": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe9", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe10": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe10"},
+        "Pull10": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe10", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe11": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe11"},
+        "Pull11": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe11", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe12": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe12"},
+        "Pull12": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe12", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe13": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe13"},
+        "Pull13": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe13", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe14": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe14"},
+        "Pull14": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe14", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe15": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe15"},
+        "Pull15": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe15", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe16": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe16.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe16"},
+        "Pull16": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe16.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe16", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe17": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe17.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe17"},
+        "Pull17": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe17.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe17", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe18": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe18.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe18"},
+        "Pull18": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe18.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe18", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe19": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe19.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe19"},
+        "Pull19": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe19.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe19", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe20": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe20.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe20"},
+        "Pull20": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe20.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe20", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe21": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe21.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe21"},
+        "Pull21": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe21.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe21", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe22": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe22.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe22"},
+        "Pull22": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe22.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe22", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe23": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe23.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe23"},
+        "Pull23": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe23.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe23", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe24": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe24.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe24"},
+        "Pull24": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe24.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe24", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe25": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe25.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe25"},
+        "Pull25": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe25.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe25", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe26": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe26.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe26"},
+        "Pull26": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe26.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe26", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe27": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe27.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe27"},
+        "Pull27": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe27.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe27", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe28": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe28.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe28"},
+        "Pull28": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe28.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe28", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe29": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe29.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe29"},
+        "Pull29": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe29.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe29", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe30": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe30.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe30"},
+        "Pull30": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe30.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe30", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe31": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe31.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe31"},
+        "Pull31": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe31.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe31", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe32": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe32.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe32"},
+        "Pull32": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe32.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe32", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe33": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe33.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe33"},
+        "Pull33": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe33.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe33", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe34": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe34.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe34"},
+        "Pull34": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe34.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe34", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe35": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe35.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe35"},
+        "Pull35": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe35.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe35", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe36": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe36.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe36"},
+        "Pull36": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe36.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe36", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe37": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe37.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe37"},
+        "Pull37": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe37.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe37", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe38": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe38.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe38"},
+        "Pull38": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe38.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe38", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe39": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe39.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe39"},
+        "Pull39": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe39.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe39", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe40": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe40.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe40"},
+        "Pull40": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe40.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe40", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe41": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe41.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe41"},
+        "Pull41": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe41.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe41", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe42": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe42.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe42"},
+        "Pull42": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe42.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe42", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe43": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe43.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe43"},
+        "Pull43": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe43.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe43", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe44": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe44.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe44"},
+        "Pull44": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe44.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe44", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe45": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe45.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe45"},
+        "Pull45": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe45.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe45", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe46": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe46.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe46"},
+        "Pull46": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe46.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe46", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe47": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe47.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe47"},
+        "Pull47": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe47.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe47", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe48": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe48.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe48"},
+        "Pull48": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe48.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe48", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe49": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe49.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe49"},
+        "Pull49": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe49.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe49", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe50": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe50.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe50"},
+        "Pull50": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe50.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe50", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe51": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe51.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe51"},
+        "Pull51": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe51.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe51", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe52": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe52.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe52"},
+        "Pull52": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe52.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe52", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe53": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe53.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe53"},
+        "Pull53": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe53.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe53", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe54": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe54.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe54"},
+        "Pull54": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe54.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe54", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe55": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe55.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe55"},
+        "Pull55": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe55.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe55", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe56": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe56.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe56"},
+        "Pull56": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe56.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe56", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe57": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe57.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe57"},
+        "Pull57": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe57.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe57", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe58": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe58.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe58"},
+        "Pull58": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe58.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe58", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe59": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe59.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe59"},
+        "Pull59": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe59.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe59", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe60": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe60.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe60"},
+        "Pull60": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe60.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe60", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe61": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe61.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe61"},
+        "Pull61": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe61.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe61", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe62": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe62.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe62"},
+        "Pull62": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe62.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe62", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true},
+        "Pipe63": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe63.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe63"},
+        "Pull63": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe63.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe63", "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transport/Pull.blockyanim", "CustomModelAnimationSpeed": 0, "Looping": true}
+      }
+    }
+  }
+}

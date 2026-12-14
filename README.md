@@ -13,7 +13,7 @@ pack.
 | --- | --- | --- |
 | **Infinite API** | `Infinite:API` | The shared standard: rotation networks, energy, items, machine recipes, the Probe, the Infinite creative tab. Every other mod needs it. |
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
-| **Circuitry** | `Infinite:Circuitry` | Electric industry: generators, batteries, cables, processing machines and large multiblock builds. |
+| **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item transport, processing machines and large multiblock builds. |
 | **Signals** | `Infinite:Signals` | Switches, buttons, surface wires and lamps for controlling machines and seeing when a line is live. |
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
@@ -139,6 +139,24 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   share all they hold. Cables carry energy from generators to batteries and machines: lay them side
   by side and they join up. They hold a little energy too, and glow green while there's any in them.
   Arrows on a cable's end show which way energy goes there: blue into the machine, amber out of it.
+- **Item Pipe** (Circuitry). Join two chests with pipes. Aim at the pipe end beside the source
+  and press **F**. An amber band marks the end that pulls. Each pull moves up to eight items
+  every quarter second. Pipes try the nearest available inventory first. Press **F** again to
+  deliver to that end, or use the wrench to disconnect a side.
+- **Item Filter** (Circuitry). Place it against a chest or machine and connect the pipe to the
+  filter. Press **F** and click up to twelve examples in your inventory. You keep the items.
+  Click an example to remove it. Allow passes only listed items, and Block passes everything
+  else. Both rules apply in either direction. Turn on Data or Wear to compare custom item data
+  or durability. The scanner above the title moves when items pass.
+- **Item Splitter** (Circuitry). Feed it from above and run separate pipes from its sides.
+  Set those pipes to pull at the splitter. This marks their sides as amber outputs. You can also
+  press **F** on a side to set it directly. Press **F** on top to cycle modes. Even split holds
+  each output's share, Overflow reassigns a blocked share after one second, and Round robin
+  gives each output a turn to take a load.
+- **Pipe Booster** (Circuitry). Place it against the pipe with the amber band and connect a
+  power cable. Its head extends to connect and its rotor spins during transfers. A powered
+  pipe can pull up to 64 items every twentieth of a second. Each successful pull costs 32 E.
+  With no power the pipe keeps its ordinary speed.
 - **Fuel Generator** and **Powered Furnace** (Circuitry). A fuel generator burns what a furnace does
   to make energy, and stops when it's full so that no fuel is wasted. A powered furnace smelts what a
   furnace does, twice as fast, on energy instead of fuel. Click things on their screens to put them

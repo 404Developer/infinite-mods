@@ -988,6 +988,13 @@ the player carries: `#Storage`, of 36 slots, and `#Hotbar`, of 9. `BlockScreen` 
 on something the player carries puts it in the first slot that takes it, or in place of what's
 there; a click on one of the block's slots takes out what's in it. A right click moves just one.
 
+For a screen that records examples, override `sampleClick(Slot slot, ItemStack carried)`.
+The server supplies the stack from the player's inventory with a null slot, or the selected
+block slot with a null carried stack. A carried stack may be empty. Return `true` to handle
+the click yourself and keep the default transfer from running. Save any changed rules with
+`BlockEntities.markChanged`. Circuitry's Item Filter stores one example per slot, never
+exposes the samples as inventory and discards them when the block breaks.
+
 ```
 ItemGrid #Input {
   Anchor: (Left: 80, Top: 148, Width: 60, Height: 60);

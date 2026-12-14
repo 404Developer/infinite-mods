@@ -831,6 +831,17 @@ def make_once(name: str, sound, volume: float, seed: int, parent: str) -> None:
     })
 
 
+def route_sound() -> None:
+    """A short double detent when changing a routing rule."""
+    def detent(rng):
+        t = seconds(round(.13 * RATE))
+        tap = low(rng.normal(size=t.shape), 2100) * np.exp(-115 * t)
+        ping = np.sin(2 * np.pi * 940 * t) * np.exp(-53 * t)
+        return .5 * once(.26, [(.005, tap, 1), (.047, tap + .11 * ping, .72)])
+
+    make_once("Route", detent, -3, seed=95, parent="SFX_Attn_Quiet")
+
+
 def workshop_loop(rng: np.random.Generator, grinder: bool, length: float) -> np.ndarray:
     """Eight shoes brushing the bed, or a servo sweep with two short welds per pass."""
     t = seconds(round(RATE * length))
@@ -1002,6 +1013,7 @@ def main() -> None:
     make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
     workshop_sounds()
     refinery_sounds()
+    route_sound()
     signal_sounds()
     button_sounds()
 

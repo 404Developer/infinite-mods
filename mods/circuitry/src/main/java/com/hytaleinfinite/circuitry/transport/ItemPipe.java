@@ -1,0 +1,89 @@
+package com.hytaleinfinite.circuitry.transport;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import javax.annotation.Nullable;
+
+/** One bit per world face. Connections are rebuilt from neighbours, settings belong to the pipe. */
+public final class ItemPipe implements Component<ChunkStore> {
+    static final String ID = "CircuitryItemPipe";
+    static ComponentType<ChunkStore, ItemPipe> type;
+    public static final BuilderCodec<ItemPipe> CODEC = BuilderCodec.builder(ItemPipe.class, ItemPipe::new)
+        .documentation("Carries stacks between connected inventories.")
+        .append(new KeyedCodec<>("Pull", Codec.INTEGER), (p, n) -> p.pull = n & 63, p -> p.pull)
+        .documentation("Faces that take items from an inventory.").add()
+        .append(new KeyedCodec<>("Closed", Codec.INTEGER), (p, n) -> p.closed = n & 63, p -> p.closed)
+        .documentation("Faces disconnected with a wrench.").add()
+        .append(new KeyedCodec<>("Pending", ItemStack.CODEC), (p, s) -> p.pending = ItemStack.isEmpty(s) ? null : s, p -> p.pending)
+        .documentation("Remainder if a destination accepted less than it advertised.").add()
+        .append(new KeyedCodec<>("Origin", Codec.LONG), (p, n) -> p.origin = n, p -> p.origin)
+        .documentation("Inventory the remainder came from.").add().build();
+
+    int pull;
+    int closed;
+    @Nullable ItemStack pending;
+    long origin;
+    private long next;
+    private long lastSuccess = -1;
+    private int interval;
+    private boolean boosted;
+
+    public static ItemPipe at(World world, int x, int y, int z) {
+        return BlockEntities.get(type, world, x, y, z);
+    }
+
+    static int bit(Direction face) {
+        return 1 << face.ordinal();
+    }
+
+    public boolean pulls(Direction side) {
+        return (pull & bit(side)) != 0 && open(side);
+    }
+
+    boolean open(Direction side) {
+        return (closed & bit(side)) == 0;
+    }
+
+    boolean due(long step, boolean boost) {
+        return step >= next || boost && !boosted;
+    }
+
+    void wake() {
+        next = 0;
+        lastSuccess = -1;
+        interval = 0;
+    }
+
+    void attempted(long step, boolean boost, boolean moved) {
+        boosted = boost;
+        int normal = boost ? 1 : 5;
+        if (moved || lastSuccess < 0) {
+            lastSuccess = step;
+        }
+        interval = step - lastSuccess < 100 ? normal : Math.min(40, 2 * Math.max(interval, normal));
+        next = step + interval;
+    }
+
+    List<ItemStack> contents() {
+        return pending == null ? List.of() : List.of(pending);
+    }
+
+    @Override
+    public ItemPipe clone() {
+        ItemPipe copy = new ItemPipe();
+        copy.pull = pull;
+        copy.closed = closed;
+        copy.pending = pending;
+        copy.origin = origin;
+        return copy;
+    }
+}

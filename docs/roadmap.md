@@ -123,7 +123,12 @@ Electric industry.
 - [x] Battery
 - [x] Cables
 - [ ] Faster cables, in tiers
-- [ ] Item and fluid pipes
+- [x] Item pipes that connect chests, machines and other inventories
+- [x] Item filters with twelve samples and optional data and durability matching
+- [x] Item splitters with even, overflow and round robin distribution
+- [x] Energy-powered pipe boosters for item transfers
+- [ ] Fluid pipes and pump connections
+- [ ] Windowed pipes that show moving items and framed pipes
 - [ ] Long-range transport by drone
 
 **Machines**

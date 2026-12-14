@@ -23,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from infinite_art import anim, battery_screen, control_screen, glyph, machine_screen, motor_screen, outline  # noqa: E402
+from infinite_art import anim, battery_screen, control_screen, filter_screen, glyph, machine_screen, motor_screen, outline  # noqa: E402
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
@@ -6429,6 +6429,7 @@ def build_circuitry():
     build_dusts()
     build_workshop()
     build_refinery()
+    build_transport()
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6440,7 +6441,7 @@ def solid(face, w, h, seed, ramp, tone):
 
 
 # A four-texel red conductor with a one-texel graphite edge on either side.
-CABLE_SIDES = (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0))
+SIGNAL_SIDES = (("N", 0, -1), ("E", 1, 0), ("S", 0, 1), ("W", -1, 0))
 
 
 @painter
@@ -6473,7 +6474,7 @@ def cable_skin(tone: int) -> dict:
 def cable_ends(width: int, depth: int, skin: dict) -> list:
     """Straight runs from the centre piece to the edge of the block."""
     arms = []
-    for name, x, z in CABLE_SIDES:
+    for name, x, z in SIGNAL_SIDES:
         length = 16 - (width if x else depth) // 2
         r = 16 - length / 2
         size = (length, 2, 6) if x else (6, 2, length)
@@ -6722,7 +6723,7 @@ def signal_wires(tone: int, raised: bool) -> dict[tuple[int, int], Model]:
     arms = cable_ends(6, 6, skin)
     climbs = []
     if raised:
-        for name, x, z in CABLE_SIDES:
+        for name, x, z in SIGNAL_SIDES:
             # The whole profile turns up at y=2 and meets the next tread at y=34.
             broad = ("left", "right") if x else ("front", "back")
             paint = {**skin, **dict.fromkeys(broad, skin["top"])}
@@ -7136,6 +7137,275 @@ def refinery_materials():
     for i, x in enumerate((-6, 6)):
         strands.append(Box(f"Tie_{i}", (x, 5, 0), size=(3, 10, 10), paint=metal(DEEP_TEAL)))
     item("Carbon_Fibre", "Carbon_Fibre", Model(strands), px.CIRCUITRY)
+
+
+# --- Circuitry item transport ---------------------------------------------------------------------
+
+
+@painter
+def socket_face(face, w, h, seed):
+    """Recessed graphite socket and a small square of teal glass."""
+    img = px.fill(w, h, FRAME, 2)
+    px.border(img, FRAME, 0, 0, w - 1, h - 1, 4, 3, 0, 1)
+    px.inset(img, FRAME, 1, 1, w - 2, h - 2)
+    px.rect(img, DEEP_TEAL, 1, 2, 2, w - 3, h - 3)
+    px.border(img, DEEP_TEAL, 2, 2, w - 3, h - 3, 3, 2, 0, 0)
+    px.rect(img, EMERALD, 2, 3, 3, w - 4, 3)
+    return img
+
+
+def item_pipes():
+    """A central socket, independent arms and individually illuminated extraction bands."""
+    _made[0] = 9900
+    arms = []
+    for letter, (axis, sign) in CABLE_SIDES.items():
+        def tube(name, span, k, paint, bright=False):
+            return cable_box(name + letter, axis, sign, span, ((-k, k), (-k, k)), paint,
+                             "io", "fullbright" if bright else "standard")
+
+        band = tube("Pull_", (7, 10), 5, shell(AMBER, 2), True)
+        band.hidden = True
+        arms.append([tube("Tube_", (5, 12), 4, shell(DEEP_TEAL, 2)),
+                     tube("Rim_", (11, 12), 5, solid(FRAME, 1)),
+                     tube("Cuff_", (12, 15), 5, shell(PEARL, 3)),
+                     tube("Joint_", (15, 16), 5, solid(FRAME, 2)), band])
+    whole = Model([Box("Hub", (0, 16, 0), size=(10, 10, 10), paint=socket_face()),
+                   *(n for arm in arms for n in arm)])
+    whole.pack()
+    return [wire_variant(whole, arms, [], mask, 0) for mask in range(64)]
+
+
+def filter_model():
+    """A stack of emerald sieves with a pearl catch ring at the inventory end."""
+    _made[0] = 9920
+    parts = []
+    for name, d, low, high, paint in (
+            ("Socket", 12, 0, 4, metal(FRAME)),
+            ("Skirt", 18, 4, 6, metal(DEEP_TEAL)),
+            ("Cover", 22, 6, 10, metal(PEARL)),
+            ("Seal", 20, 10, 12, metal(FRAME, 1)),
+            ("Glass", 16, 12, 22, metal(DEEP_TEAL, 1)),
+            ("Mesh1", 18, 13, 15, shell(EMERALD, 2)),
+            ("Mesh2", 18, 17, 19, shell(EMERALD, 2)),
+            ("Seal2", 20, 22, 24, metal(FRAME)),
+            ("Plate", 24, 24, 29, metal(PEARL)),
+            ("Gasket", 22, 29, 31, metal(DEEP_TEAL)),
+            ("Latch", 18, 31, 32, metal(FRAME))):
+        parts += sh.slab(name, sh.rounded(d, d), low, high, paint)
+    for i, (u, v) in enumerate(CORNERS):
+        parts.append(Box(f"Spar_{i}", (8 * u, 17, v * 8), size=(3, 14, 3), paint=metal(FRAME)))
+        parts.append(Box(f"Clip_{i}", (8 * u, 20, v * 8), size=(4, 3, 4), paint=shell(AMBER, 2)))
+    for i, letter in enumerate("NESW"):
+        axis, sign = CABLE_SIDES[letter]
+        parts.append(cable_box(f"Bezel_{i}", axis, sign, (9, 11), ((-4, 4), (-5, 5)), shell(FRAME, 2), "io"))
+        parts.append(cable_box(f"Panel_{i}", axis, sign, (11, 12), ((-3, 3), (-4, 4)), shell(DEEP_TEAL, 1), "io"))
+        for j, k in enumerate((3, 2, 1)):
+            span = ((-k, k), (1 - 2 * j, 2 - 2 * j))
+            parts.append(cable_box(f"Sieve_{i}_{j}", axis, sign, (12, 13), span if axis == 2 else span[::-1],
+                                   solid(EMERALD, 3), "io", "fullbright"))
+    return Model(parts)
+
+
+@painter
+def route_dial(face, w, h, seed, mode):
+    """An equals sign, an overflow weir, or a clockwise arrow on the top of the splitter."""
+    img = px.fill(w, h, DEEP_TEAL, 0)
+    px.border(img, FRAME, 0, 0, w - 1, h - 1, 0, 1, 4)
+    px.border(img, DEEP_TEAL, 1, 1, w - 2, h - 2, 1, 1, 2)
+    shapes = {
+        "Strict": ((3, 4, 10, 5), (3, 8, 10, 9)),
+        "Overflow": ((2, 7, 3, 10), (4, 9, 6, 10), (5, 3, 6, 9), (7, 3, 9, 4), (9, 5, 10, 7), (8, 7, 11, 7), (9, 8, 10, 8)),
+        "Round": ((4, 3, 8, 4), (3, 4, 4, 9), (4, 9, 9, 10), (9, 8, 10, 9), (8, 2, 9, 5), (7, 5, 10, 6), (10, 4, 11, 5)),
+    }
+    for rect in shapes[mode]:
+        px.rect(img, {"Strict": EMERALD, "Overflow": AMBER, "Round": VIOLET}[mode], 3, *rect)
+    return img
+
+
+def splitter_model(mode="Strict", outputs=0):
+    _made[0] = 10000
+    parts = []
+    for name, d, low, high, paint in (
+            ("Foot", 22, 0, 2, metal(FRAME)), ("Plinth", 26, 2, 5, metal(PEARL)),
+            ("Bottom", 24, 5, 7, metal(DEEP_TEAL)), ("Body", 22, 7, 24, metal(FRAME, 1)),
+            ("Top", 24, 24, 26, metal(DEEP_TEAL)), ("Rim", 26, 26, 29, metal(PEARL)),
+            ("Housing", 20, 29, 31, metal(FRAME))):
+        parts += sh.slab(name, sh.rounded(d, d), low, high, paint)
+    parts.append(Box("Dial", (0, 31.5, 0), size=(14, 1, 14),
+                     paint={"top": route_dial(mode), "*": solid(FRAME, 1)}, shading="fullbright"))
+    for i, (u, v) in enumerate(CORNERS):
+        parts.append(Box(f"Post_{i}", (u * 9, 15.5, v * 9), size=(5, 17, 5), paint=metal(PEARL, 2)))
+    for i, letter in enumerate("NESW"):
+        axis, sign = CABLE_SIDES[letter]
+        output = bool(outputs & (1 << i))
+        for name, a, b, k, paint in (("Seat", 11, 12, 7, metal(FRAME)),
+                                     ("Light", 12, 14, 7, shell(AMBER if output else DEEP_TEAL, 2)),
+                                     ("Plug", 14, 16, 6, socket_face())):
+            parts.append(cable_box(name + letter, axis, sign, (a, b), ((-k, k), (-k, k)), paint, "io"))
+        # Lights remain visible above connected pipes.
+        for j, k in enumerate((3, 2, 1)):
+            span = ((-k, k), (7 + j, 8 + j))
+            parts.append(cable_box(f"Arrow_{i}_{j}", axis, sign, (12, 13), span if axis == 2 else span[::-1],
+                                   solid(AMBER if output else FRAME, 3 if output else 2), "io", "fullbright"))
+    return Model(parts)
+
+
+def booster_model():
+    _made[0] = 10100
+    parts = []
+    for name, d, low, high, paint in (
+            ("Socket", 14, 0, 3, metal(FRAME)), ("Stripe", 18, 3, 5, metal(DEEP_TEAL)),
+            ("Body", 22, 5, 13, metal(PEARL)), ("Collar", 20, 13, 15, metal(FRAME)),
+            ("Drive", 12, 15, 17, metal(DEEP_TEAL)), ("Sleeve", 12, 21, 23, metal(DEEP_TEAL))):
+        parts += sh.slab(name, sh.rounded(d, d), low, high, paint)
+    for i, letter in enumerate("NESW"):
+        axis, sign = CABLE_SIDES[letter]
+        parts.append(cable_box("Grille_" + letter, axis, sign, (11, 12),
+                               ((-6, 6), (-10, -4)) if axis == 2 else ((-10, -4), (-6, 6)), shell(FRAME, 1), "io"))
+        for j, x in enumerate((-4, -1, 2)):
+            span = ((x, x + 2), (-9, -5))
+            parts.append(cable_box(f"Fin_{i}_{j}", axis, sign, (12, 13), span if axis == 2 else span[::-1],
+                                   shell(DEEP_TEAL, 3), "io"))
+    rotor = Node("Turbine", (0, 19, 0))
+    rotor.add(*sh.slab("Ring", sh.disc(18), -2, 2, metal(FRAME)))
+    for i in range(4):
+        rotor.add(Node(f"Vane_{i}", rot=quat("y", i * 90), children=[
+            Box(f"Brush_{i}", (0, 0, 9.5), size=(6, 4, 1), paint=shell(AMBER, 2)),
+            Box(f"Pulse_{i}", (0, 0, 10.5), size=(4, 2, 1), paint=solid(EMERALD, 3), shading="fullbright")]))
+    parts.append(rotor)
+    parts.append(Node("Head", (0, 23, 0), children=[
+        Box("Shaft", (0, -2, 0), size=(8, 4, 8), paint=metal(PEARL)),
+        *sh.slab("Flange", sh.rounded(16, 16), 0, 2, metal(FRAME)),
+        *sh.slab("Lock", sh.rounded(14, 14), 2, 4, metal(PEARL)),
+        *sh.slab("Contact", sh.rounded(12, 12), 4, 5, metal(AMBER))]))
+    return Model(parts)
+
+
+def build_transport():
+    folder = "Blocks/Infinite/Circuitry/Transport"
+    out = CIRCUITRY / "Common" / folder
+    items = CIRCUITRY / "Server/Item/Items/Infinite"
+    hitboxes = CIRCUITRY / "Server/Item/Block/Hitboxes/Infinite"
+    icons = CIRCUITRY / "Common/Icons/ItemsGenerated"
+
+    def shape(name, model, boxes, texture=None, poses=()):
+        if model.texture is None:
+            model.pack()
+        if texture is None:
+            write_report(name, model, px.CIRCUITRY, poses)
+            save_png(model.texture, out / f"{name}.png")
+        else:
+            assert model.seams() == ([], []), name
+        write_small_json(out / f"{name}.blockymodel", model.to_json())
+        key = "Circuitry_" + name
+        write_json(hitboxes / f"{key}.json", hitbox_json(boxes))
+        return {"CustomModel": f"{folder}/{name}.blockymodel",
+                "CustomModelTexture": [{"Texture": f"{folder}/{texture or name}.png", "Weight": 1}],
+                "HitboxType": key}
+
+    def item(name, icon, look, ingredients, count=1, states=None, hint=None, attach=False, energy=False):
+        key = "Circuitry_" + name
+        save_png(render_icon(icon), icons / f"{key}.png")
+        data = {
+            "TranslationProperties": {"Name": f"circuitry.items.{key}.name", "Description": f"circuitry.items.{key}.description"},
+            "Categories": ["Infinite.Machines"],
+            "Icon": f"Icons/ItemsGenerated/{key}.png",
+            "IconProperties": {"Scale": 0.58823, "Rotation": [22.5, 45, 22.5], "Translation": [0, -14]},
+            "PlayerAnimationsId": "Block",
+            "Recipe": {"Input": [{"ItemId": k, "Quantity": n} for k, n in ingredients],
+                       "OutputQuantity": count,
+                       "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}]},
+        }
+        components = {key.replace("_", ""): {}}
+        if energy:
+            data["Tags"] = {"Infinite": ["Energy"]}
+            components["InfiniteSides"] = {"Energy": dict.fromkeys(["Down", "Up", "North", "South", "West", "East"], "Import")}
+        block = data["BlockType"] = {
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", **look,
+            "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#3a4046",
+            "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
+        }
+        if attach:
+            block["VariantRotation"] = "DoublePipe"
+        if hint:
+            action = {"Type": "OpenCustomUI", "Page": {"Id": key}} if hint == "filter" else {"Type": "Circuitry_Route"}
+            block["InteractionHint"] = f"circuitry.interactionHints.{hint}"
+            block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
+        write_json(items / f"{key}.json", data)
+        if states:
+            edit_item_of_many_states(CIRCUITRY, key, lambda b: b.update(State={"Definitions": states}))
+
+    pipes = item_pipes()
+    write_report("Item_Pipe", pipes[63], px.CIRCUITRY)
+    save_png(pipes[63].texture, out / "Pipe.png")
+    write_json(out / "Pull.blockyanim", anim.readings({
+        f"Pull_{s}": [bool(mask & 1 << i) for mask in range(64)] for i, s in enumerate(CABLE_SIDES)
+    }))
+    states = {}
+    for mask, (sides, model) in enumerate(zip(cable_side_sets(), pipes)):
+        boxes = [((-5, 11, -5), (5, 21, 5))]
+        for letter in sides:
+            axis, sign = CABLE_SIDES[letter]
+            lo, hi = [-5, 11, -5], [5, 21, 5]
+            lo[axis], hi[axis] = sorted((16 * (axis == 1) + sign * v for v in (5, 16)))
+            boxes.append((lo, hi))
+        look = shape(f"Pipe{mask}", model, boxes, "Pipe")
+        states[f"Pipe{mask}"] = look
+        if mask:
+            states[f"Pull{mask}"] = {**look, "CustomModelAnimation": f"{folder}/Pull.blockyanim",
+                                     "CustomModelAnimationSpeed": 0, "Looping": True}
+    # Keep the held pipe and its inventory icon free of extraction signs.
+    held = Model([n for n in pipes[48].nodes if not n.hidden])
+    held.placed = [p for p in pipes[48].placed if not p.box.hidden]
+    held.texture = pipes[48].texture
+    write_small_json(out / "Held.blockymodel", held.to_json())
+    look = {**states["Pipe48"], "CustomModel": f"{folder}/Held.blockymodel"}
+    item("Item_Pipe", held, look, [("Ingredient_Fibre", 6), ("Ingredient_Bar_Iron", 3)], 6, states=states, hint="pipe")
+
+    screen = filter_model()
+    look = shape("Item_Filter", screen, [((-6, 0, -6), (6, 4, 6)), ((-12, 4, -12), (12, 32, 12))])
+    item("Item_Filter", screen, look, [("Ingredient_Fibre", 7), ("Ingredient_Crystal_Cyan", 1),
+                                      ("Ingredient_Bar_Iron", 1)], hint="filter", attach=True)
+
+    splitter = splitter_model()
+    look = shape("Item_Splitter", splitter, [((-13, 0, -13), (13, 32, 13)),
+                                           ((-16, 9, -7), (16, 23, 7)), ((-7, 9, -16), (7, 23, 16))])
+    states = {}
+    for mode in ("Strict", "Overflow", "Round"):
+        for mask in range(16):
+            variant = splitter_model(mode, mask)
+            variant.pack()
+            assert variant.to_json() == splitter.to_json()
+            name = f"{mode}{mask}"
+            texture = "Item_Splitter" if name == "Strict0" else name
+            if name != "Strict0":
+                save_png(variant.texture, out / f"{texture}.png")
+            states[name] = {"CustomModelTexture": [{"Texture": f"{folder}/{texture}.png", "Weight": 1}]}
+    item("Item_Splitter", splitter, look, [("Circuitry_Item_Pipe", 4), ("Circuitry_Item_Filter", 1)],
+         states=states, hint="splitter")
+
+    booster = booster_model()
+    poses = [{"Head": (0, i, 0)} for i in range(1, 5)]
+    poses += [{"Head": (0, 4, 0), "Turbine": quat("y", i * 20)} for i in range(18)]
+    look = shape("Pipe_Booster", booster, [((-11, 0, -11), (11, 15, 11)), ((-10, 15, -10), (10, 28, 10))], poses=poses)
+    states = {}
+    for state, head in {
+            "Extending": ((0, 0), (2, 1), (4, 3), (6, 4)),
+            "Retracting": ((0, 4), (2, 3), (4, 1), (6, 0)),
+            "Ready": ((0, 4), (6, 4)),
+            "Working": ((0, 4), (18, 4)),
+    }.items():
+        running = state == "Working"
+        duration = head[-1][0]
+        tracks = {"Head": anim._track(position=[anim._offset(t, (0, y, 0)) for t, y in head])}
+        if running:
+            tracks["Turbine"] = anim._track(orientation=anim._turning("y", 1, duration))
+        write_json(out / f"Booster_{state}.blockyanim",
+                   {"formatVersion": 1, "duration": duration, "holdLastKeyframe": not running, "nodeAnimations": tracks})
+        states[state] = {"CustomModelAnimation": f"{folder}/Booster_{state}.blockyanim", "Looping": running}
+    item("Pipe_Booster", booster, look, [("Circuitry_Item_Pipe", 6), ("Circuitry_Piston", 1), ("Circuitry_Cable", 2)],
+         states=states, attach=True, energy=True)
+    filter_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Item_Filter")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,415 @@
+package com.hytaleinfinite.circuitry.transport;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.KeepEnergy;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockFrames;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.ui.FilterPage;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nonnull;
+
+import static com.hytaleinfinite.api.world.BlockPos.x;
+import static com.hytaleinfinite.api.world.BlockPos.y;
+import static com.hytaleinfinite.api.world.BlockPos.z;
+
+/** Routes are positional. Resolve ports on the world thread for each attempt, never across unloads. */
+public final class Transport {
+    private static final Map<World, Transport> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private final List<Route> routes = new ArrayList<>();
+    private final Long2LongOpenHashMap boosters = new Long2LongOpenHashMap();
+    private boolean dirty = true;
+    private long step;
+    private int fraction;
+
+    private Transport() {}
+
+    private static Transport of(World world) {
+        return WORLDS.computeIfAbsent(world, ignored -> new Transport());
+    }
+
+    public static void setup(JavaPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        ItemPipe.type = registry.registerComponent(ItemPipe.class, ItemPipe.ID, ItemPipe.CODEC);
+        ItemFilter.type = registry.registerComponent(ItemFilter.class, ItemFilter.ID, ItemFilter.CODEC);
+        ItemSplitter.type = registry.registerComponent(ItemSplitter.class, ItemSplitter.ID, ItemSplitter.CODEC);
+        PipeBooster.type = registry.registerComponent(PipeBooster.class, PipeBooster.ID, PipeBooster.CODEC);
+        ItemLookup.registerProvider(ItemFilter::lookup);
+        ItemLookup.registerComponent(ItemSplitter.type);
+        EnergyLookup.registerComponent(PipeBooster.type);
+        Inspector.register(Transport::inspect);
+        plugin.getCodecRegistry(Interaction.CODEC).register(PipeInteraction.ID, PipeInteraction.class, PipeInteraction.CODEC);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, FilterPage.class, FilterPage.ID, FilterPage::open);
+        WrenchInteraction.register(PipeInteraction::wrench);
+    }
+
+    public static void start(JavaPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        registry.registerSystem(new ScatterOnBreak<>(ItemSplitter.type, ItemSplitter::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(ItemPipe.type, ItemPipe::contents) {});
+        registry.registerSystem(new KeepEnergy<>(PipeBooster.type, "Circuitry_Pipe_Booster", PipeBooster::setEnergy) {});
+        plugin.getEntityStoreRegistry().registerSystem(new TransportPlacement());
+        BlockTracker pipes = new BlockTracker(ItemPipe.type) {
+            @Override
+            public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
+                    @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+                super.onEntityAdded(ref, reason, store, buffer);
+                of(store.getExternalData().getWorld()).dirty = true;
+            }
+
+            @Override
+            public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+                    @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+                World world = store.getExternalData().getWorld();
+                var pos = BlockEntities.position(ref, buffer);
+                if (pos != null) {
+                    BlockFrames.of(world).letGo(pos.x, pos.y, pos.z);
+                }
+                of(world).dirty = true;
+                super.onEntityRemove(ref, reason, store, buffer);
+            }
+        };
+        BlockTracker splitters = new BlockTracker(ItemSplitter.type) {};
+        BlockTracker boosts = new BlockTracker(PipeBooster.type) {};
+        registry.registerSystem(pipes);
+        registry.registerSystem(splitters);
+        registry.registerSystem(boosts);
+        WorldTicks.register(world -> of(world).tick(world, pipes, splitters, boosts));
+    }
+
+    static Direction facing(World world, long pos) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x(pos), y(pos), z(pos)), 0, 1, 0));
+    }
+
+    static void changed(World world, long pos) {
+        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+        of(world).dirty = true;
+    }
+
+    private void tick(World world, BlockTracker pipes, BlockTracker splitters, BlockTracker boosts) {
+        int rate = Math.max(1, world.getTps());
+        fraction += 20;
+        while (fraction >= rate) {
+            fraction -= rate;
+            step++;
+            for (long pos : splitters.positions(world)) {
+                ItemSplitter s = ItemSplitter.at(world, x(pos), y(pos), z(pos));
+                if (s != null) {
+                    if (s.tick()) {
+                        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+                    }
+                    Blocks.setState(world, x(pos), y(pos), z(pos), s.state());
+                }
+            }
+            long[] units = boosts.positions(world);
+            if (dirty || step % 5 == 0) {
+                rebuild(world, pipes.positions(world), units);
+            }
+            for (Route route : routes) {
+                route.transfer(world, step, boosters);
+            }
+            for (long pos : units) {
+                PipeBooster b = PipeBooster.at(world, x(pos), y(pos), z(pos));
+                if (b != null) {
+                    Blocks.setState(world, x(pos), y(pos), z(pos), b.state(step));
+                }
+            }
+        }
+    }
+
+    private record End(long pos, Direction face) {
+        ItemFilter.End resolve(World world) {
+            return ItemFilter.resolve(world, pos, face);
+        }
+
+        int distance(long start) {
+            return Math.abs(x(pos) - x(start)) + Math.abs(y(pos) - y(start)) + Math.abs(z(pos) - z(start));
+        }
+    }
+
+    /** Walk each connected set once, even for loops. Direction order and position break distance ties. */
+    private void rebuild(World world, long[] places, long[] units) {
+        dirty = false;
+        routes.clear();
+        boosters.clear();
+        var pipes = new Long2ObjectOpenHashMap<ItemPipe>();
+        Arrays.sort(places);
+        for (long pos : places) {
+            ItemPipe pipe = ItemPipe.at(world, x(pos), y(pos), z(pos));
+            if (pipe != null) {
+                pipes.put(pos, pipe);
+            }
+        }
+        Arrays.sort(units);
+        for (long unit : units) {
+            PipeBooster booster = PipeBooster.at(world, x(unit), y(unit), z(unit));
+            if (booster == null) {
+                continue;
+            }
+            Direction side = facing(world, unit);
+            long at = BlockPos.offset(unit, side);
+            ItemPipe pipe = pipes.get(at);
+            booster.attach(pipe != null && pipe.open(side.opposite()) && !boosters.containsKey(at), step);
+            if (booster.attached()) {
+                boosters.put(at, unit);
+            }
+        }
+        var visited = new LongOpenHashSet();
+        var queue = new ArrayDeque<Long>();
+        for (long start : places) {
+            if (!pipes.containsKey(start) || !visited.add(start)) {
+                continue;
+            }
+            queue.add(start);
+            List<End> destinations = new ArrayList<>();
+            List<Route> sources = new ArrayList<>();
+            while (!queue.isEmpty()) {
+                long pos = queue.removeFirst();
+                ItemPipe pipe = pipes.get(pos);
+                List<End> inputs = new ArrayList<>();
+                int sides = 0, pulling = 0;
+                for (Direction d : Direction.ALL) {
+                    if (!pipe.open(d)) {
+                        continue;
+                    }
+                    long other = BlockPos.offset(pos, d);
+                    ItemPipe adjacent = pipes.get(other);
+                    if (adjacent != null) {
+                        if (!adjacent.open(d.opposite())) {
+                            continue;
+                        }
+                        if (visited.add(other)) {
+                            queue.add(other);
+                        }
+                    } else if (!boosters.containsKey(pos) || boosters.get(pos) != other) {
+                        var block = Blocks.type(world, x(other), y(other), z(other));
+                        if (block == null || Blocks.isClear(block)) {
+                            continue;
+                        }
+                        End end = new End(other, d.opposite());
+                        if (end.resolve(world) == null) {
+                            continue;
+                        }
+                        if (pipe.pulls(d)) {
+                            pulling |= ItemPipe.bit(d);
+                            inputs.add(end);
+                        } else {
+                            destinations.add(end);
+                        }
+                    }
+                    sides |= ItemPipe.bit(d);
+                }
+                show(world, pos, sides, pulling);
+                if (!inputs.isEmpty() || pipe.pending != null) {
+                    sources.add(new Route(pos, inputs, new ArrayList<>()));
+                }
+            }
+            for (Route source : sources) {
+                source.outputs.addAll(destinations);
+                source.outputs.sort(Comparator.comparingInt((End e) -> e.distance(source.pos))
+                    .thenComparingLong(End::pos).thenComparing(End::face));
+                routes.add(source);
+            }
+        }
+        routes.sort(Comparator.comparingLong(Route::pos));
+    }
+
+    private static void show(World world, long pos, int mask, int pull) {
+        int x = x(pos), y = y(pos), z = z(pos);
+        BlockFrames frames = BlockFrames.of(world);
+        String state = (pull == 0 ? "Pipe" : "Pull") + mask;
+        boolean changed = !state.equals(Blocks.state(world, x, y, z));
+        if (changed) {
+            Blocks.setState(world, x, y, z, state);
+        }
+        if (pull == 0) {
+            if (changed) {
+                frames.letGo(x, y, z);
+            }
+            return;
+        }
+        float frame = (pull + .5f) * 3;
+        if (changed || frames.frame(x, y, z) != frame) {
+            frames.hold(x, y, z, frame);
+        }
+    }
+
+    private record Route(long pos, List<End> inputs, List<End> outputs) {
+        void transfer(World world, long step, Long2LongOpenHashMap units) {
+            ItemPipe pipe = ItemPipe.at(world, x(pos), y(pos), z(pos));
+            if (pipe == null) {
+                return;
+            }
+            long unit = units.get(pos);
+            PipeBooster booster = units.containsKey(pos) ? PipeBooster.at(world, x(unit), y(unit), z(unit)) : null;
+            boolean fast = booster != null && booster.ready();
+            if (!pipe.due(step, fast)) {
+                return;
+            }
+            List<ItemFilter.End> targets = new ArrayList<>();
+            for (End output : outputs) {
+                ItemFilter.End end = output.resolve(world);
+                if (end != null && end.port().canInsert()) {
+                    targets.add(end);
+                }
+            }
+            boolean moved = false;
+            if (pipe.pending != null) {
+                boolean delivered = deliver(world, targets, pipe);
+                pipe.attempted(step, fast, delivered);
+                return;
+            }
+            if (!targets.isEmpty()) {
+                for (End input : inputs) {
+                    ItemFilter.End from = input.resolve(world);
+                    if (from == null || !from.port().canExtract()) {
+                        continue;
+                    }
+                    boolean boost = booster != null && booster.ready();
+                    if (move(world, pipe, from, targets, boost ? 64 : 8)) {
+                        moved = true;
+                        if (boost) {
+                            booster.run(step);
+                            BlockEntities.markChanged(world, x(unit), y(unit), z(unit));
+                        }
+                    }
+                    if (pipe.pending != null) {
+                        break;
+                    }
+                }
+            }
+            pipe.attempted(step, booster != null && booster.ready(), moved);
+        }
+
+        private boolean move(World world, ItemPipe pipe, ItemFilter.End from, List<ItemFilter.End> targets, int limit) {
+            int remaining = limit;
+            while (remaining > 0) {
+                // A rejected stack in slot zero must not hide a later stack that has a destination.
+                ItemStack offer = from.port().extract(remaining, item -> room(targets, from.base(), item.withQuantity(1)) > 0, true);
+                if (ItemStack.isEmpty(offer)) {
+                    break;
+                }
+                int count = room(targets, from.base(), offer);
+                if (count <= 0) {
+                    break;
+                }
+                ItemStack taken = from.port().extract(count, item -> item.isStackableWith(offer), false);
+                if (ItemStack.isEmpty(taken)) {
+                    break;
+                }
+                remaining -= taken.getQuantity();
+                // Reserve the stack before calling external ports. Keep any shortfall saved on the
+                // pipe for the next attempt, including when the source only allows extraction.
+                pipe.origin = from.base();
+                pipe.pending = taken;
+                BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+                deliver(world, targets, pipe);
+                if (pipe.pending != null || ItemSplitter.at(world, x(from.base()), y(from.base()), z(from.base())) != null) {
+                    break;
+                }
+            }
+            return remaining < limit;
+        }
+
+        private static ItemStack rest(ItemStack stack, int sent) {
+            return sent >= stack.getQuantity() ? null : stack.withQuantity(stack.getQuantity() - sent);
+        }
+
+        /** Probe just one destination at a time. Two filters may expose the same free slot. */
+        private static int room(List<ItemFilter.End> targets, long source, ItemStack stack) {
+            for (var end : targets) {
+                if (end.base() != source) {
+                    int n = end.port().insert(stack, true);
+                    if (n > 0) {
+                        return Math.min(n, stack.getQuantity());
+                    }
+                }
+            }
+            return 0;
+        }
+
+        private boolean deliver(World world, List<ItemFilter.End> targets, ItemPipe pipe) {
+            boolean moved = false;
+            for (var end : targets) {
+                if (end.base() == pipe.origin) {
+                    continue;
+                }
+                ItemStack stack = pipe.pending;
+                int n = end.port().insert(stack, false);
+                if (n > 0) {
+                    // Before calling another port, commit this one. Two fronts can share a chest.
+                    pipe.pending = rest(stack, n);
+                    moved = true;
+                    BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+                    if (pipe.pending == null) {
+                        break;
+                    }
+                }
+            }
+            return moved;
+        }
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        long pos = BlockPos.pack(x, y, z);
+        ItemPipe p = ItemPipe.at(world, x, y, z);
+        if (p != null) {
+            List<String> pulling = new ArrayList<>();
+            for (Direction face : Direction.ALL) {
+                if (p.pulls(face)) {
+                    pulling.add(face.name());
+                }
+            }
+            lines.add(pulling.isEmpty() ? "Delivers items. Use an end to pull from it." : "Pulls from " + String.join(", ", pulling));
+            if (p.pending != null) {
+                lines.add("Waiting to deliver " + p.pending.getQuantity() + " items");
+            }
+        }
+        ItemSplitter splitter = ItemSplitter.at(world, x, y, z);
+        if (splitter != null) {
+            lines.add("Split mode " + splitter.mode() + ", holding " + splitter.count());
+            for (Direction d : Direction.ALL) {
+                if (splitter.output(d)) {
+                    lines.add(d + " output" + (splitter.mode() == ItemSplitter.Mode.ROUND_ROBIN ? "" : " reserved " + splitter.reserved(d)));
+                }
+            }
+        }
+        PipeBooster b = PipeBooster.at(world, x, y, z);
+        if (b != null) {
+            lines.add(!b.attached() ? "Place against the pipe that pulls items" : b.ready() ? "Boost ready" : "Needs 32 E to boost");
+        }
+        ItemFilter filter = ItemFilter.at(world, x, y, z);
+        if (filter != null) {
+            lines.add((filter.blocksListed() ? "Blocks" : "Allows") + " listed items. Faces " + facing(world, pos));
+        }
+    }
+}

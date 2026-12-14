@@ -29,6 +29,8 @@ import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import com.hytaleinfinite.circuitry.transport.ItemFilter;
+import com.hytaleinfinite.circuitry.ui.FilterPage;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
@@ -102,6 +104,7 @@ final class ScreenTests {
     private Vector3i assemblerPos;
     private Vector3i foundryPos;
     private Vector3i centrifugePos;
+    private Vector3i filterPos;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -420,8 +423,53 @@ final class ScreenTests {
         test.later(77, () -> player.click(BlockScreen.CLOSE));
         test.later(79, () -> {
             test.expect(!player.hasPage(), "and close it with its button");
-            useControls(player, () -> useWorkshop(player, () -> useRefinery(player, () -> useGenerator(player, then))));
+            useFilter(player, () -> useControls(player, () -> useWorkshop(player, () -> useRefinery(player, () -> useGenerator(player, then)))));
         });
+    }
+
+    void filter(Vector3i pos, boolean active) {
+        filterPos = pos;
+        FilterPage page = FilterPage.open(nobody(), BlockModule.getBlockEntity(world, pos.x, pos.y, pos.z));
+        checkTop(open("an item filter", page), active);
+    }
+
+    private void useFilter(PretendPlayer player, Runnable then) {
+        Pockets pockets = new Pockets(player);
+        pockets.clear();
+        pockets.hotbar.setItemStackForSlot((short) 1, new ItemStack(STICK, 11));
+        ItemFilter filter = ItemFilter.at(world, filterPos.x, filterPos.y, filterPos.z);
+        filter.samples().clear();
+        filter.configure(false, false, false);
+        player.open(FilterPage.open(player.ref(), BlockModule.getBlockEntity(world, filterPos.x, filterPos.y, filterPos.z)));
+        Steps steps = new Steps();
+        steps.then(() -> {
+            player.click("Hotbar", 1, false);
+            player.click("Hotbar", 1, true);
+        });
+        steps.then(() -> {
+            test.expect(player.slots("Sample0").equals(List.of("1 " + STICK)) && pockets.count(STICK) == 11
+                && Containers.stacks(filter.samples()).size() == 1, "sample clicks neither move nor duplicate inventory");
+            player.click("Rule");
+            player.click("Wear");
+            player.click("Data");
+        });
+        steps.then(() -> {
+            test.expect(filter.blocksListed() && filter.matchesWear() && filter.matchesData()
+                && "Block list".equals(player.text("RuleText")), "all filter switches change the actual rules");
+            player.click("Sample0", 0, true);
+        });
+        steps.then(() -> {
+            test.expect(Containers.stacks(filter.samples()).isEmpty() && pockets.count(STICK) == 11,
+                "removing a sample never hands out the example");
+            player.click("Hotbar", 1, false);
+            player.click("Clear");
+        });
+        steps.then(() -> {
+            test.expect(Containers.stacks(filter.samples()).isEmpty() && pockets.count(STICK) == 11, "clear forgets only samples");
+            player.click(BlockScreen.CLOSE);
+            pockets.clear();
+        });
+        steps.then(then);
     }
 
     void controls(Vector3i sequencer, Vector3i controller) {

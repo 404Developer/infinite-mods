@@ -125,6 +125,12 @@ public abstract class BlockScreen extends CustomUIPage {
         return List.of();
     }
 
+    /** A screen with sample slots can handle a click without transferring any items.
+     * The slot is null for a click in the player's inventory. Only server-held items are supplied. */
+    protected boolean sampleClick(@Nullable Slot slot, @Nullable ItemStack carried) {
+        return false;
+    }
+
     /**
      * A slot for items.
      *
@@ -273,11 +279,17 @@ public abstract class BlockScreen extends CustomUIPage {
         if (grid.equals(STORAGE) || grid.equals(HOTBAR)) {
             ItemContainer carried = carried(grid);
             if (carried != null && index >= 0 && index < carried.getCapacity()) {
+                if (sampleClick(null, carried.getItemStack((short) index))) {
+                    return;
+                }
                 moved = putIn(slots, carried, (short) index, most);
             }
         } else {
             for (Slot slot : slots) {
                 if (slot.grid.equals(grid)) {
+                    if (sampleClick(slot, null)) {
+                        return;
+                    }
                     moved = Containers.move(slot.items, slot.slot, pockets(), most) > 0;
                 }
             }

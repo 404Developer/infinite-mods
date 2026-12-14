@@ -1,0 +1,186 @@
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+@Sample = ItemGrid {
+  @Left = 0;
+  @Top = 0;
+  Anchor: (Left: @Left, Top: @Top, Width: 56, Height: 56);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (
+    SlotSize: 56,
+    SlotIconSize: 48,
+    SlotSpacing: 0,
+    SlotBackground: "Circuitry_Item_Filter/Sample.png"
+  );
+};
+
+@Key = Button {
+  @Left = 0;
+  Anchor: (Left: @Left, Top: 310, Width: 108, Height: 44);
+  Style: (
+    Default: (Background: "Circuitry_Item_Filter/Key.png"),
+    Hovered: (Background: "Circuitry_Item_Filter/KeyHovered.png"),
+    Pressed: (Background: "Circuitry_Item_Filter/KeyPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 744);
+    Background: "Circuitry_Item_Filter/Front.png";
+
+    $M.@ShortTop #TopIdle {
+      Background: "Circuitry_Item_Filter/TopIdle.png";
+    }
+    $M.@ShortTop #Top1 {
+      Background: "Circuitry_Item_Filter/Top1.png";
+    }
+    $M.@ShortTop #Top2 {
+      Background: "Circuitry_Item_Filter/Top2.png";
+    }
+    $M.@ShortTop #Top3 {
+      Background: "Circuitry_Item_Filter/Top3.png";
+    }
+    $M.@ShortTop #Top4 {
+      Background: "Circuitry_Item_Filter/Top4.png";
+    }
+    $M.@ShortTop #Top5 {
+      Background: "Circuitry_Item_Filter/Top5.png";
+    }
+    $M.@ShortTop #Top6 {
+      Background: "Circuitry_Item_Filter/Top6.png";
+    }
+    $M.@ShortTop #Top7 {
+      Background: "Circuitry_Item_Filter/Top7.png";
+    }
+    $M.@ShortTop #Top8 {
+      Background: "Circuitry_Item_Filter/Top8.png";
+    }
+    $M.@ShortTop #Top9 {
+      Background: "Circuitry_Item_Filter/Top9.png";
+    }
+    $M.@ShortTop #Top10 {
+      Background: "Circuitry_Item_Filter/Top10.png";
+    }
+    $M.@ShortTop #Top11 {
+      Background: "Circuitry_Item_Filter/Top11.png";
+    }
+    $M.@ShortTop #Top12 {
+      Background: "Circuitry_Item_Filter/Top12.png";
+    }
+    $M.@ShortTop #Top13 {
+      Background: "Circuitry_Item_Filter/Top13.png";
+    }
+    $M.@ShortTop #Top14 {
+      Background: "Circuitry_Item_Filter/Top14.png";
+    }
+    $M.@ShortTop #Top15 {
+      Background: "Circuitry_Item_Filter/Top15.png";
+    }
+    $M.@ShortTop #Top16 {
+      Background: "Circuitry_Item_Filter/Top16.png";
+    }
+
+    $M.@Title {
+      @Text = %circuitry.filter.title;
+    }
+
+    @Sample #Sample0 {
+      @Left = 112;
+      @Top = 134;
+    }
+    @Sample #Sample1 {
+      @Left = 176;
+      @Top = 134;
+    }
+    @Sample #Sample2 {
+      @Left = 240;
+      @Top = 134;
+    }
+    @Sample #Sample3 {
+      @Left = 304;
+      @Top = 134;
+    }
+    @Sample #Sample4 {
+      @Left = 368;
+      @Top = 134;
+    }
+    @Sample #Sample5 {
+      @Left = 432;
+      @Top = 134;
+    }
+    @Sample #Sample6 {
+      @Left = 112;
+      @Top = 198;
+    }
+    @Sample #Sample7 {
+      @Left = 176;
+      @Top = 198;
+    }
+    @Sample #Sample8 {
+      @Left = 240;
+      @Top = 198;
+    }
+    @Sample #Sample9 {
+      @Left = 304;
+      @Top = 198;
+    }
+    @Sample #Sample10 {
+      @Left = 368;
+      @Top = 198;
+    }
+    @Sample #Sample11 {
+      @Left = 432;
+      @Top = 198;
+    }
+
+    Label #Hint {
+      Anchor: (Left: 86, Top: 258, Width: 428, Height: 32);
+      Style: (FontSize: 16, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+
+    @Key #Rule {
+      @Left = 78;
+      Label #RuleText {
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+    @Key #Data {
+      @Left = 190;
+      Label #DataText {
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+    @Key #Wear {
+      @Left = 302;
+      Label #WearText {
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+    @Key #Clear {
+      @Left = 414;
+      Label #ClearText {
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %circuitry.filter.clear;
+      }
+    }
+
+    $M.@Pockets #Storage {
+      @Top = 408;
+      @Height = 236;
+    }
+    $M.@Pockets #Hotbar {
+      @Top = 652;
+      @Height = 56;
+    }
+    $M.@Close #Close {}
+  }
+}

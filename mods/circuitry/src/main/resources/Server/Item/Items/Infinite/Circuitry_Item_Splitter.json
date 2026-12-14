@@ -1,0 +1,134 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Item_Splitter.name",
+    "Description": "circuitry.items.Circuitry_Item_Splitter.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Item_Splitter.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Item_Pipe",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Item_Filter",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transport/Item_Splitter.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transport/Item_Splitter.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Item_Splitter",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryItemSplitter": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.splitter",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Circuitry_Route"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Strict0": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Item_Splitter.png", "Weight": 1}]},
+        "Strict1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict1.png", "Weight": 1}]},
+        "Strict2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict2.png", "Weight": 1}]},
+        "Strict3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict3.png", "Weight": 1}]},
+        "Strict4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict4.png", "Weight": 1}]},
+        "Strict5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict5.png", "Weight": 1}]},
+        "Strict6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict6.png", "Weight": 1}]},
+        "Strict7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict7.png", "Weight": 1}]},
+        "Strict8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict8.png", "Weight": 1}]},
+        "Strict9": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict9.png", "Weight": 1}]},
+        "Strict10": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict10.png", "Weight": 1}]},
+        "Strict11": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict11.png", "Weight": 1}]},
+        "Strict12": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict12.png", "Weight": 1}]},
+        "Strict13": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict13.png", "Weight": 1}]},
+        "Strict14": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict14.png", "Weight": 1}]},
+        "Strict15": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Strict15.png", "Weight": 1}]},
+        "Overflow0": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow0.png", "Weight": 1}]},
+        "Overflow1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow1.png", "Weight": 1}]},
+        "Overflow2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow2.png", "Weight": 1}]},
+        "Overflow3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow3.png", "Weight": 1}]},
+        "Overflow4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow4.png", "Weight": 1}]},
+        "Overflow5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow5.png", "Weight": 1}]},
+        "Overflow6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow6.png", "Weight": 1}]},
+        "Overflow7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow7.png", "Weight": 1}]},
+        "Overflow8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow8.png", "Weight": 1}]},
+        "Overflow9": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow9.png", "Weight": 1}]},
+        "Overflow10": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow10.png", "Weight": 1}]},
+        "Overflow11": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow11.png", "Weight": 1}]},
+        "Overflow12": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow12.png", "Weight": 1}]},
+        "Overflow13": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow13.png", "Weight": 1}]},
+        "Overflow14": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow14.png", "Weight": 1}]},
+        "Overflow15": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Overflow15.png", "Weight": 1}]},
+        "Round0": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round0.png", "Weight": 1}]},
+        "Round1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round1.png", "Weight": 1}]},
+        "Round2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round2.png", "Weight": 1}]},
+        "Round3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round3.png", "Weight": 1}]},
+        "Round4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round4.png", "Weight": 1}]},
+        "Round5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round5.png", "Weight": 1}]},
+        "Round6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round6.png", "Weight": 1}]},
+        "Round7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round7.png", "Weight": 1}]},
+        "Round8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round8.png", "Weight": 1}]},
+        "Round9": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round9.png", "Weight": 1}]},
+        "Round10": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round10.png", "Weight": 1}]},
+        "Round11": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round11.png", "Weight": 1}]},
+        "Round12": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round12.png", "Weight": 1}]},
+        "Round13": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round13.png", "Weight": 1}]},
+        "Round14": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round14.png", "Weight": 1}]},
+        "Round15": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Round15.png", "Weight": 1}]}
+      }
+    }
+  }
+}
