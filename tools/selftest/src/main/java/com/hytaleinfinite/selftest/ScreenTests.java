@@ -109,6 +109,7 @@ final class ScreenTests {
     private Vector3i filterPos;
     private Vector3i funnelPos;
     private Vector3i sorterPos;
+    SmartChuteTests smartChutes;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -533,7 +534,11 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        steps.then(then);
+        steps.then(() -> smartChutes.use(this, player, then));
+    }
+
+    void checkFeed(String name, BlockScreen screen, boolean running) {
+        checkTop(open(name, screen), running);
     }
 
     void controls(Vector3i sequencer, Vector3i controller) {
@@ -670,7 +675,14 @@ final class ScreenTests {
         Pockets pockets = new Pockets(player);
         pockets.clear();
         test.expect(BlockScreen.open(WorkshopPage.CENTRIFUGE, ref, ref.getStore(), world, centrifugePos), "the centrifuge screen is registered");
+        PoweredMachine rotor = PoweredMachines.at(world, centrifugePos.x, centrifugePos.y, centrifugePos.z);
         Steps steps = new Steps();
+        steps.then(() -> player.click("WashMode"));
+        steps.then(() -> {
+            test.expect(rotor.washOnly(), "the centrifuge can wait for water before the attachment is fitted");
+            player.click("WashMode");
+        });
+        steps.then(() -> test.expect(!rotor.washOnly(), "the second click restores automatic separation"));
         steps.then(() -> player.click("Output2", 0, false));
         steps.then(() -> {
             test.expect(pockets.count("Circuitry_Dust_Small_Gold") == 6, "the second tray gives up the gold dust");

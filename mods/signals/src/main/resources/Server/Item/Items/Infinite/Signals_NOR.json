@@ -1,0 +1,143 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_NOR.name",
+    "Description": "signals.items.Signals_NOR.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_NOR.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/NOR_Gate0.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 7
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Gate1": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate2": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate3": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate4": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate5": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate6": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate7": {
+          "CustomModel": "Blocks/Infinite/Signals/Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/NOR_Gate7.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Signals_NOR",
+    "VariantRotation": "NESW"
+  },
+  "Model": "Items/Infinite/Signals/NOR_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/NOR_Held.png"
+}

@@ -3,12 +3,14 @@ package com.hytaleinfinite.circuitry.machine;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -46,7 +48,8 @@ public final class PoweredMachines {
             if (SignalInputs.level(world, x, y, z) > 0) {
                 machine.pause();
             } else {
-                machine.work(seconds);
+                var feed = machine.isCentrifuge() && !machine.input().isEmpty() ? FluidAttachments.find(world, x, y, z) : null;
+                machine.work(seconds, feed);
             }
             if (machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
@@ -60,6 +63,11 @@ public final class PoweredMachines {
         PoweredMachine machine = at(world, x, y, z);
         if (machine != null && Assemblies.isReady(world, x, y, z)) {
             machine.inspect(lines);
+            if (machine.isCentrifuge()) {
+                var feed = FluidAttachments.find(world, x, y, z);
+                String water = feed == null ? "No attachment" : Format.number(feed.inlet().amount()) + " mB of water";
+                lines.add((machine.washOnly() ? "Wash only" : "Auto") + " · " + water);
+            }
         }
     }
 }

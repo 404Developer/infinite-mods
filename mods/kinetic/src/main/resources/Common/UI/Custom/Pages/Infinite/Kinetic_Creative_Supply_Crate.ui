@@ -1,0 +1,198 @@
+// tools/art/kinetic_feed.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 744);
+    Background: "Kinetic_Feed/Crate.png";
+
+    Group #TopIdle {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/TopIdle.png";
+      Visible: false;
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Feed/Top16.png";
+      Visible: false;
+    }
+
+    Label {
+      Anchor: (Left: 144, Top: 48, Width: 312, Height: 32);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.feed.supplyCrate;
+    }
+
+    ItemGrid #Sample0 {
+      Anchor: (Left: 272, Top: 132, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Label #Choice {
+      Anchor: (Left: 56, Top: 196, Width: 488, Height: 38);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Status {
+      Anchor: (Left: 56, Top: 238, Width: 488, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 56, Top: 280, Width: 488, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.feed.fresh;
+    }
+
+    Label {
+      Anchor: (Left: 52, Top: 340, Width: 496, Height: 38);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.feed.choose;
+    }
+
+    ItemGrid #Storage {
+      Anchor: (Left: 32, Top: 408, Width: 536, Height: 236);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    ItemGrid #Hotbar {
+      Anchor: (Left: 32, Top: 652, Width: 536, Height: 56);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    Button #Close {
+      Anchor: (Left: 540, Top: 50, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

@@ -503,6 +503,11 @@ receives the actual output level. A comparator reads a chest directly behind it 
 one conducting cube. An empty chest gives zero. Other chests give one plus fourteen times
 the average fraction filled across slots, rounded down. Unopened loot stays sealed.
 
+The six two-input logic gates read the left and right sides together. The arrow points
+to the output. A positive level counts as on. After one step a true result gives 15
+and a false result gives 0. Swapping the active input in a single step keeps XOR high.
+The side lights show the sampled inputs. The arrow shows the committed output.
+
 Players and creatures activate a pressure plate immediately. While active it samples contact
 every twenty steps. A plate powers its neighbouring receivers directly. Only its supporting
 block can conduct that signal to receivers on the far side.
@@ -670,6 +675,51 @@ never see it unjoined:
 
 Cables notice blocks being placed, broken, loaded and unloaded, and sides being set. For a block
 that gains or loses its energy some other way, call `EnergyNetworks.of(world).refresh(x, y, z)`.
+
+## Fluids
+
+Use `com.hytaleinfinite.api.fluid` for stored fluids. One bucket holds 1,000 mB.
+The id is a case-sensitive string such as `Water`. An empty store has an empty id.
+A tank accepts one kind at a time and can change kind after a complete drain.
+
+Implement `FluidPorts` on a block component and register the component type with
+`FluidLookup.registerComponent(type)` in setup. A tank open on every side can use
+the same store for all faces.
+
+```java
+private final FluidStore tank = new FluidStore(16_000);
+
+@Override
+public FluidPort fluidPort(@Nullable Direction side) {
+    return tank;
+}
+```
+
+Return `tank.input()` for a filling face, `tank.output()` for a draining face and
+null for a disconnected face. A null side requests the whole block. Use
+`FluidStore.CODEC` for persistence, `copy()` when cloning and `set(id, amount)`
+when restoring the contents into a tank with its own capacity.
+
+Include `"Tags": {"Infinite": ["FluidPort"]}` on the item so a newly placed fluid pipe
+shows its connection immediately. The server resolves the real ports and their sides
+when the network changes.
+
+On the world thread, call `FluidLookup.find(world, x, y, z, side)` to get a port
+on a loaded block. It resolves the machine's base, skips incomplete assemblies
+and marks real changes for saving. Check for null. Look up both ends before
+transferring. Pass the source, destination and maximum volume to
+`FluidLookup.move(from, to, max)` to get the volume that moved.
+
+Both `insert(id, amount, simulate)` and `extract(id, amount, simulate)` return the
+volume accepted. A simulation must leave the port unchanged. The port must honour
+that volume or any smaller amount until its state changes. This lets a pipe check
+space at the destination before taking anything from the source.
+
+Each extracting pipe end moves up to 500 mB every three simulation steps (0.15 s).
+The first destination rotates between attempts. The pipe skips full destinations
+and other faces of the source. An idle network waits longer between attempts.
+Tanks feed compatible ports directly below them. A 256,000 mB tank shows its first
+fill mark as soon as it holds fluid and its last mark only when full.
 
 ## Items
 
@@ -925,12 +975,18 @@ energy ports on every assembled part. A live signal at the base pauses the curre
 | Machine | Input | Output | Seconds |
 | --- | --- | --- | --- |
 | Centrifuge | 1 concentrate | 1 matching crystal and 3 small dusts of the secondary metal | 2.5 |
+| Centrifuge with Fluid Attachment | 1 concentrate and 1,000 mB water | 2 matching crystals | 3.75 |
 | Centrifuge | 1 carbon dust from pulverized charcoal | 1 carbon fibre | 1.25 |
 | Foundry | 2 identical metal crystals | 3 matching bars | 2.5 |
 | Foundry | 1 iron bar and 1 carbon dust | 1 steel ingot | 0.8 |
 | Foundry | 1 gold bar and 1 red crystal | 1 electrum ingot | 2.5 |
 
-Each concentrate uses the same secondary metal as the grinder. For example, three copper ores
+The Fluid Attachment holds up to 16,000 mB of water. Place it beside the base of a
+built Centrifuge. Auto selects a wash if a full bucket is available at the start of a
+concentrate batch. Wash only waits for water. The chosen recipe stays with work in
+progress. Water is spent once, when the outputs fit and the batch finishes.
+
+Each dry concentrate recipe uses the same secondary metal as the grinder. For example, three copper ores
 yield four copper concentrates and nine small gold pieces in the grinder. Spin the four copper
 concentrates for four copper crystals and twelve small gold dusts. The foundry casts those four
 crystals into six copper bars. Its two input slots accept ingredients in either order, and a pair

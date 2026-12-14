@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Concentrate_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Crystal_Copper",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Crystal_Copper",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Washing"
+    }
+  ],
+  "TimeSeconds": 3.75
+}

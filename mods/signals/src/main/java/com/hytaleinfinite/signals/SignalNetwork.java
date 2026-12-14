@@ -178,7 +178,8 @@ public final class SignalNetwork {
         int level;
         int rear;
         int measuredRear;
-        int side;
+        int left;
+        int right;
         boolean through;
 
         Part(long pos, boolean source, boolean on, RotationTuple rotation, SignalLogic logic) {
@@ -198,6 +199,9 @@ public final class SignalNetwork {
         }
 
         Direction front() { return sides[2]; }
+        // Looking along the output (+Z), the player's left is local +X.
+        Direction leftFace() { return sides[1]; }
+        Direction rightFace() { return sides[3]; }
 
         boolean emits(Direction side) {
             if (logic == null || logic.kind == Kind.PLATE) {
@@ -207,8 +211,10 @@ public final class SignalNetwork {
         }
 
         boolean connects(Direction side) {
-            return logic == null || !logic.directional() || logic.kind == Kind.COMPARATOR
-                || side.axis() == front().axis();
+            if (logic != null && logic.gate()) {
+                return side == front() || side == leftFace() || side == rightFace();
+            }
+            return logic == null || logic.kind != Kind.REPEATER || side.axis() == front().axis();
         }
 
         long drivenBlock() {
@@ -354,13 +360,13 @@ public final class SignalNetwork {
             part.measuredRear = rear;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        boolean scheduled = logic.sample(rear, part.side);
+        boolean scheduled = logic.sample(rear, part.left, part.right);
         if (scheduled) {
             BlockEntities.markChanged(world, x, y, z);
         }
         if (dirty || scheduled || logic.travelling()) {
             String current = Blocks.state(world, x, y, z);
-            String state = logic.appearance(current, part.mask);
+            String state = logic.appearance(current, part.mask, part.left, part.right);
             if (!current.equals(state)) {
                 Blocks.setState(world, x, y, z, state);
             }
@@ -373,7 +379,7 @@ public final class SignalNetwork {
             return 0;
         }
         // Only an aimed diode locks a repeater. Comparators also accept wire from the side.
-        boolean diode = adjacent.logic != null && adjacent.logic.directional();
+        boolean diode = adjacent.logic != null && adjacent.logic.diode();
         boolean wire = !adjacent.source && part.logic.kind == Kind.COMPARATOR;
         return diode || wire ? adjacent.level : 0;
     }
@@ -449,10 +455,14 @@ public final class SignalNetwork {
         }
         // Freeze all logic inputs together. Sampling through a block also marks its wire terminal.
         for (Part part : controls.values()) {
-            if (part.logic.directional()) {
+            if (part.logic.gate()) {
+                part.left = readFace(world, part.pos, part.leftFace());
+                part.right = readFace(world, part.pos, part.rightFace());
+            } else if (part.logic.diode()) {
                 Direction back = part.front().opposite();
                 part.rear = readFace(world, part.pos, back);
-                part.side = Math.max(sideInput(part, part.sides[1]), sideInput(part, part.sides[3]));
+                part.left = sideInput(part, part.leftFace());
+                part.right = sideInput(part, part.rightFace());
                 part.through = part.logic.kind == Kind.COMPARATOR && terrain.conducts(world, BlockPos.offset(part.pos, back));
             } else if (part.logic.kind == Kind.TORCH) {
                 part.rear = readFace(world, part.pos, part.normal.opposite());
@@ -567,7 +577,7 @@ public final class SignalNetwork {
     static void inspect(World world, int x, int y, int z, List<String> lines) {
         Part part = of(world).parts.get(BlockPos.pack(x, y, z));
         if (part != null && part.logic != null) {
-            part.logic.inspect(lines, part.measuredRear, part.side);
+            part.logic.inspect(lines, part.measuredRear, part.left, part.right);
         } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
         }

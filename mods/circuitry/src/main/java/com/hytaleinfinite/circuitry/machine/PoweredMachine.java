@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,6 +33,8 @@ import javax.annotation.Nullable;
  */
 public final class PoweredMachine implements Component<ChunkStore>, EnergyStorage, ItemPorts, BlockConfigSync.Configurable<PoweredMachine> {
     public static final String ID = "CircuitryMachine";
+    public static final String CENTRIFUGE = "Circuitry_Centrifuge";
+    public static final String WASHING = "Circuitry_Washing";
 
     public static final BuilderCodec<PoweredMachine> CODEC = BuilderCodec.builder(PoweredMachine.class, PoweredMachine::new)
         .documentation("Uses energy to make things by recipes.")
@@ -80,6 +83,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .append(new KeyedCodec<>("ProgressRecipe", Codec.STRING), (m, v) -> m.progressRecipe = v, m -> m.progressRecipe)
         .documentation("Which recipe the saved work belongs to.")
         .add()
+        .append(new KeyedCodec<>("WashOnly", Codec.BOOLEAN), (m, v) -> m.washOnly = v, PoweredMachine::washOnly)
+        .documentation("Hold concentrates for water instead of starting a dry batch.")
+        .add()
         .build();
 
     /** How a machine is getting on. */
@@ -92,6 +98,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         FULL,
         /** It has too little energy. */
         NO_ENERGY,
+        /** A water recipe is waiting on a full bucket in its attachment. */
+        NO_WATER,
         PAUSED,
         WORKING
     }
@@ -122,6 +130,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private final SimpleItemContainer output = new SimpleItemContainer((short) OUTPUTS);
     private float progress;
     private String progressRecipe = "";
+    private boolean washOnly;
+    private boolean washing;
 
     /** What it's making, once it has made sure there's room for it. */
     @Nullable
@@ -150,6 +160,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         Containers.copy(other.output, output);
         progress = other.progress;
         progressRecipe = other.progressRecipe;
+        washOnly = other.washOnly;
     }
 
     @Override
@@ -170,7 +181,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     /** Whether there's something it makes of this, however many of it that takes. */
     public boolean takes(@Nullable ItemStack stack) {
         if (inputSlots() == 1) {
-            return MachineRecipes.find(recipes, stack) != null;
+            return MachineRecipes.find(washOnly() ? WASHING : recipes, stack) != null;
         }
         return !ItemStack.isEmpty(stack) && MachineRecipes.of(recipes).stream()
             .flatMap(r -> MachineRecipes.ingredients(r).stream())
@@ -181,19 +192,50 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         return Math.clamp(inputSlots, 1, INPUTS);
     }
 
+    public boolean isCentrifuge() {
+        return CENTRIFUGE.equals(recipes);
+    }
+
+    public boolean washOnly() {
+        return isCentrifuge() && washOnly;
+    }
+
+    public void toggleWashOnly() {
+        if (isCentrifuge()) {
+            washOnly = !washOnly;
+        }
+    }
+
+    public boolean washing() {
+        return making != null && washing;
+    }
+
     /** A matching recipe and the exact amounts to remove from its slots when the work finishes. */
-    private record Batch(CraftingRecipe recipe, int[] amounts) {}
+    private record Batch(CraftingRecipe recipe, int[] amounts, boolean wash) {}
+
+    private boolean inProgress(@Nullable CraftingRecipe recipe) {
+        return progress > 0 && recipe != null && progressRecipe.equals(recipe.getId());
+    }
 
     @Nullable
-    private Batch batch() {
+    private Batch batch(boolean hasWater) {
         if (inputSlots() == 1) {
             ItemStack stack = input.getItemStack((short) 0);
             CraftingRecipe recipe = MachineRecipes.find(recipes, stack);
+            boolean wash = false;
+            // Only pick a new route between batches. Keep paid work across mode changes and reloads.
+            if (isCentrifuge() && !inProgress(recipe)) {
+                CraftingRecipe wet = MachineRecipes.find(WASHING, stack);
+                if (washOnly || inProgress(wet) || wet != null && hasWater) {
+                    recipe = wet;
+                    wash = true;
+                }
+            }
             if (recipe == null || stack.getQuantity() < needed(recipe)) {
                 status = recipe == null ? Status.IDLE : Status.TOO_FEW;
                 return null;
             }
-            return new Batch(recipe, new int[] {needed(recipe)});
+            return new Batch(recipe, new int[] {needed(recipe)}, wash);
         }
 
         if (input.isEmpty()) {
@@ -209,7 +251,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         if (making != null && available.contains(making)) {
             int[] amounts = MachineRecipes.take(MachineRecipes.ingredients(making), held);
             if (amounts != null) {
-                return new Batch(making, amounts);
+                return new Batch(making, amounts, false);
             }
         }
         for (CraftingRecipe recipe : available) {
@@ -219,7 +261,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             }
             int[] amounts = MachineRecipes.take(ingredients, held);
             if (amounts != null) {
-                return new Batch(recipe, amounts);
+                return new Batch(recipe, amounts, false);
             }
         }
         status = Status.TOO_FEW;
@@ -234,9 +276,10 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     }
 
     /** Works for a tick of so many seconds, if it can: see {@link #status} for how that went. */
-    void work(float seconds) {
+    void work(float seconds, @Nullable FluidAttachments.Feed feed) {
         ticks++;
-        Batch batch = batch();
+        boolean hasWater = feed != null && feed.inlet().ready();
+        Batch batch = batch(hasWater);
         if (batch == null) {
             making = null;
             progress = 0;
@@ -254,10 +297,26 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
                 return;
             }
             making = recipe;
+            washing = batch.wash;
             progressRecipe = recipe.getId();
+        }
+        if (batch.wash && !hasWater) {
+            status = Status.NO_WATER;
+            worked = Long.MIN_VALUE / 2;
+            return;
         }
         if (energy < energyPerTick) {
             status = Status.NO_ENERGY;
+            return;
+        }
+        // Verify space again before spending the bucket and the last tick of energy.
+        boolean finishing = progress + seconds >= time(recipe) - NO_TIME;
+        if (finishing && !hasRoomFor(recipe)) {
+            status = Status.FULL;
+            return;
+        }
+        if (finishing && batch.wash && (feed == null || !feed.spendBucket())) {
+            status = Status.NO_WATER;
             return;
         }
         status = Status.WORKING;
@@ -268,18 +327,16 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         used.add(ticks, energyPerTick);
         worked = ticks;
         progress += seconds;
-        if (progress < time(recipe) - NO_TIME) {
+        if (!finishing) {
             return;
         }
-        if (hasRoomFor(recipe)) {
-            for (short i = 0; i < batch.amounts.length; i++) {
-                if (batch.amounts[i] > 0) {
-                    input.removeItemStackFromSlot(i, batch.amounts[i]);
-                }
+        for (short i = 0; i < batch.amounts.length; i++) {
+            if (batch.amounts[i] > 0) {
+                input.removeItemStackFromSlot(i, batch.amounts[i]);
             }
-            put(recipe);
-            pack();
         }
+        put(recipe);
+        pack();
         // The next one first makes sure of room again.
         making = null;
         progress = 0;
@@ -367,7 +424,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         if (inputSlots() > 1) {
             return making == null ? 0 : MachineRecipes.ingredients(making).stream().mapToInt(i -> i.getQuantity()).sum();
         }
-        CraftingRecipe recipe = MachineRecipes.find(recipes, input.getItemStack((short) 0));
+        CraftingRecipe recipe = making != null ? making
+            : MachineRecipes.find(washOnly() ? WASHING : recipes, input.getItemStack((short) 0));
         return recipe == null ? 0 : needed(recipe);
     }
 
@@ -453,6 +511,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case FULL -> "Full, with more to work on: " + items;
             case PAUSED -> "Paused by a signal";
             case NO_ENERGY -> "Needs energy, to work on: " + items;
+            case NO_WATER -> "Needs an attachment with 1,000 mB of water";
             case WORKING -> "Working on: " + items + ", " + Math.round(100 * progressShare()) + "% through the next " + worksOn();
         });
         for (ItemStack made : Containers.stacks(output)) {

@@ -381,7 +381,7 @@ def assembling() -> dict[str, dict]:
 
 
 def refining() -> dict[str, dict]:
-    """Dry separation and casting. Two crystals can be fed together or split across the two slots."""
+    """Separation, washing with a bucket of water, and casting in one or two slots."""
     spin, cast = "Circuitry_Centrifuge", "Circuitry_Foundry"
     powder = "Circuitry_Carbon_Dust"
     out = {
@@ -392,6 +392,8 @@ def refining() -> dict[str, dict]:
         crystal = f"Circuitry_Crystal_{metal}"
         out[f"Separating/Circuitry_Separating_{metal}"] = recipe(
             spin, f"Circuitry_Concentrate_{metal}", 1, [(crystal, 1), (f"Circuitry_Dust_Small_{second}", 3)], 2.5)
+        out[f"Washing/Circuitry_Washing_{metal}"] = recipe(
+            "Circuitry_Washing", f"Circuitry_Concentrate_{metal}", 1, [(crystal, 2)], 3.75)
         out[f"Casting/Circuitry_Casting_{metal}"] = recipe(cast, crystal, 2, [(f"Ingredient_Bar_{metal}", 3)], 2.5)
     for alloy, bar, other, seconds in (
         ("Steel", "Iron", powder, .8),

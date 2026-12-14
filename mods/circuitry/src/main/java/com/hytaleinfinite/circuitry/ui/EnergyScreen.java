@@ -133,12 +133,12 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
 
     @Nonnull
     @Override
-    protected final Collection<String> buttons() {
+    protected Collection<String> buttons() {
         return sides.keySet();
     }
 
     @Override
-    protected final void click(@Nonnull String button) {
+    protected void click(@Nonnull String button) {
         Direction side = sides.get(button);
         if (side != null) {
             BlockSides.nextEnergy(world, x, y, z, side);

@@ -13,11 +13,15 @@ pack.
 | --- | --- | --- |
 | **Infinite API** | `Infinite:API` | The shared standard: rotation networks, energy, items, machine recipes, the Probe, the Infinite creative tab. Every other mod needs it. |
 | **Kinetic** | `Infinite:Kinetic` | Mechanical power: shafts and cogwheels carrying rotation from motors, wheels and engines to the machines that use it. |
-| **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item transport, processing machines and large multiblock builds. |
-| **Signals** | `Infinite:Signals` | Switches, buttons, surface wires and lamps for controlling machines and seeing when a line is live. |
+| **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item and fluid transport, processing machines and large multiblock builds. |
+| **Signals** | `Infinite:Signals` | Switches, surface wires, gates, timers and lamps for controlling machines and seeing when a line is live. |
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Logic gates** (Signals). Point the arrow at a lamp. Connect one lever to each side.
+  **AND** needs both levers on. **OR** needs at least one. **XOR** needs exactly one.
+  A gold ring reverses the rule. **NAND** lights unless both are on, **NOR** needs both
+  off and **XNOR** lights when the levers match. Use the Probe to check both inputs.
 - **Signal Torch** (Signals). Put a torch on top of a stone block and a lever on the side
   of that same block. The torch starts lit. Turn the lever on to switch the torch off.
 - **Signal Repeater** (Signals). Face down the line when placing it. The arrows and side
@@ -85,6 +89,13 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   to give the teeth room. Place a large cogwheel on top, across the controller's shaft. Drive
   the shaft or the cog and use the controller to set the other side from -256 to 256 RPM.
   Stop disconnects the cog. The two ends of the horizontal shaft stay connected.
+- **Smart Chute** (Kinetic). Stack a chest, the chute and another chest from bottom to
+  top. Press **F** on the chute and click an inventory item to choose a sample. Set a
+  batch size from 1 to 64. **Exactly** waits for that many items. **Up to** also sends
+  a smaller batch. A signal pauses the chute.
+- **Creative Supply Crate** (Kinetic). Replace the upper chest with a crate and press
+  **F** to choose the item it supplies. A chute or item pipe can keep drawing fresh
+  items. Click the sample to switch it off. Everyone present must be in Creative mode.
 - **Millstone** and **Chute** (Kinetic). A millstone, turned by a shaft underneath or a cogwheel at
   its side, grinds wheat into flour, stone into gravel and sand, rock salt into salt and flowers
   into petals, faster the faster it turns. A chute drops items from the block above it into the
@@ -173,6 +184,18 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   share all they hold. Cables carry energy from generators to batteries and machines: lay them side
   by side and they join up. They hold a little energy too, and glow green while there's any in them.
   Arrows on a cable's end show which way energy goes there: blue into the machine, amber out of it.
+- **Fluid Pump** (Circuitry). Place directly above a still water source. Connect power to
+  collect up to four buckets per second at 512 E each. The water source stays in place.
+  A signal pauses pumping. The pump holds up to 16 buckets.
+- **Fluid Pipe** and **Fluid Tank** (Circuitry). Join the pump to a tank with pipes.
+  Press **F** on the pipe end touching the pump to draw water. The tank holds 256 buckets
+  of one fluid and feeds the block below it. Use the Probe to read the amount. Each
+  bucket is 1,000 mB. An amber band marks the extracting end of the pipe.
+- **Fluid Attachment** (Circuitry). Place it against the side of a Centrifuge base.
+  Run another pipe from the tank to the attachment and press **F** at the tank end.
+  Open the Centrifuge and choose **Wash only**. One copper concentrate and one bucket of
+  water yield two copper crystals. **Auto** uses the dry recipe when water runs short
+  before a new batch.
 - **Item Pipe** (Circuitry). Join two chests with pipes. Aim at the pipe end beside the source
   and press **F**. An amber band marks the end that pulls. Each pull moves up to eight items
   every quarter second. Pipes try the nearest available inventory first. Press **F** again to
@@ -274,6 +297,8 @@ Add `"Infinite:API": ">=0.4.0"` to your manifest's dependencies, then:
   `EnergyLookup.registerComponent`. Every Infinite generator, cable and machine can then reach it.
 - **Items:** implement `ItemPorts` on one of your block components and register it with
   `ItemLookup.registerComponent`. Every chute can then fill it and empty it.
+- **Fluids** use `FluidPorts` on a block component and `FluidLookup.registerComponent`.
+  A tank can give each face a separate fill or drain rule.
 - **Recipes:** add a recipe file that names one of our machines. It needs no code.
 - **Machine controls** can subscribe to signal changes through `SignalInputs` in the development API.
 

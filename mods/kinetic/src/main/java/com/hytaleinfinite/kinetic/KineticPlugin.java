@@ -29,6 +29,7 @@ import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.DepotInteraction;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.machine.Crushers;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel;
 import com.hytaleinfinite.kinetic.machine.Drill;
@@ -65,6 +66,7 @@ import com.hytaleinfinite.kinetic.power.Windmill;
 import com.hytaleinfinite.kinetic.power.WindmillInteraction;
 import com.hytaleinfinite.kinetic.power.Windmills;
 import com.hytaleinfinite.kinetic.ui.ControllerPage;
+import com.hytaleinfinite.kinetic.ui.FeedPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import com.hytaleinfinite.kinetic.ui.SequencerPage;
 import javax.annotation.Nonnull;
@@ -129,6 +131,9 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
         ItemLookup.registerComponent(chuteType);
+        SignalInputs.register("Kinetic_Smart_Chute", Chutes::signal);
+        SupplyCrate.setup(this);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FeedPage.class, FeedPage.ID, FeedPage::open);
         beltType = getChunkStoreRegistry().registerComponent(Belt.class, Belt.ID, Belt.CODEC);
         ItemLookup.registerProvider(Belts::port);
         ItemLookup.registerWorktops(Belts::worktop);
@@ -278,6 +283,7 @@ public final class KineticPlugin extends JavaPlugin {
         Inspector.register(Mixers::inspect);
 
         BlockTracker chutes = new BlockTracker(chuteType) {};
+        getEntityStoreRegistry().registerSystem(new SupplyCrate.Placing());
         getChunkStoreRegistry().registerSystem(chutes);
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(chuteType, Chute::contents) {});
         Chutes carrying = new Chutes(chuteType, chutes);

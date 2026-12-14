@@ -4048,6 +4048,10 @@ def build_kinetic():
     build_plates()
     build_belt()
     build_routing()
+    import kinetic_feed
+    feed_seed = _made[0]
+    kinetic_feed.screens(KINETIC / "Common/UI/Custom/Pages/Infinite")
+    _made[0] = feed_seed
     build_fan()
     build_mixer()
     build_windmill()
@@ -6434,6 +6438,10 @@ def build_circuitry():
     build_workshop()
     build_refinery()
     build_transport()
+    from fluids import build_fluids
+    fluid_seed = _made[0]
+    build_fluids()
+    _made[0] = fluid_seed
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6720,6 +6728,8 @@ def build_signals():
     build_switch("Button")
     build_logic()
     build_signal_wires()
+    from gates import build_gates
+    build_gates()
     _made[0] = seed
 
 

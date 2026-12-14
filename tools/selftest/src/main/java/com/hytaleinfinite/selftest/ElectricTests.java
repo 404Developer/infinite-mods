@@ -3,8 +3,10 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockBreakingDropType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -18,6 +20,8 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.energy.ItemEnergy;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -29,6 +33,7 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.fluid.TankItems;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
@@ -46,6 +51,7 @@ import org.joml.Vector3i;
 /** Circuitry's machines: the fuel generator, the powered furnace and the pulverizer. Each rig stands in a row of its own, along X. */
 final class ElectricTests {
     private static final String GENERATOR = "Circuitry_Fuel_Generator";
+    private static final String TANK = "Circuitry_Fluid_Tank";
     private static final String FURNACE = "Circuitry_Powered_Furnace";
     private static final String COIL = "Circuitry_Heating_Coil";
     private static final String PULVERIZER = "Circuitry_Pulverizer";
@@ -115,6 +121,12 @@ final class ElectricTests {
         test.step(filled + 10, this::checkFilledUp);
         test.step(filled + 10, this::breakThem);
         test.step(filled + 13, this::checkDropped);
+        test.step(filled + 13, this::replaceTank);
+        test.step(filled + 17, () -> {
+            FluidPort port = FluidLookup.find(world, ox + 4, oy, oz + BREAK, Direction.UP);
+            test.expect(port != null && port.amount() == 1_234 && port.fluid().equals("Water"),
+                "the placed tank restores its exact water level");
+        });
         test.step(filled + 12, this::checkPulverizers);
         test.step(filled + 15, this::checkPulverizerDropped);
         test.step(filled + GRIND_TICKS - 2, this::checkNotGround);
@@ -177,6 +189,7 @@ final class ElectricTests {
 
         // Some to break.
         placeFurnace(0, BREAK);
+        place(4, 0, BREAK, TANK);
         place(8, 0, BREAK, GENERATOR);
 
         // Pulverizers: one to time, one to pack its small dusts, and one with no room for what it would make.
@@ -315,6 +328,8 @@ final class ElectricTests {
         port(0, 0, BREAK, Direction.UP).insert(new ItemStack(ORE, 7), false);
         furnace(0, BREAK).output().setItemStackForSlot((short) 0, new ItemStack(BRICK, 3), false); // So it can't smelt.
         furnace(0, BREAK).setEnergy(5000);
+        test.expect(FluidLookup.find(world, ox + 4, oy, oz + BREAK, Direction.UP).insert("Water", 1_234, false) == 1_234,
+            "prepare a tank with a partial bucket for transport");
         generator(8, BREAK).setEnergy(100_000);
         port(8, 0, BREAK, Direction.UP).insert(new ItemStack(CHARCOAL, 5), false);
 
@@ -506,7 +521,22 @@ final class ElectricTests {
 
     private void breakThem() {
         breakBlock(0, 0, BREAK);
+        breakBlock(4, 0, BREAK);
         breakBlock(8, 0, BREAK);
+    }
+
+    private void replaceTank() {
+        List<ItemStack> items = dropped(4);
+        if (!test.expect(total(items, TANK) == 1, "breaking a full or partly filled tank drops one tank")) {
+            return;
+        }
+        ItemStack kept = items.stream().filter(i -> TANK.equals(i.getItemId())).findFirst().orElseThrow();
+        FluidPort port = TankItems.contents(kept);
+        test.expect(port != null && port.amount() == 1_234 && port.fluid().equals("Water"),
+            "the tank item carries its type and exact volume");
+        Vector3i pos = new Vector3i(ox + 4, oy, oz + BREAK);
+        TankItems.place(world, new PlaceBlockEvent(world.getChunkStore(), kept, pos, RotationTuple.NONE));
+        place(4, 0, BREAK, TANK);
     }
 
     private void checkDropped() {

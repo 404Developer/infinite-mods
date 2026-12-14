@@ -1,0 +1,65 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Creative_Supply_Crate.name",
+    "Description": "kinetic.items.Kinetic_Creative_Supply_Crate.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Creative_Supply_Crate.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Creative_Supply_Crate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Creative_Supply_Crate.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Creative_Supply_Crate",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticSupplyCrate": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.supply",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Feed"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Blocks/Infinite/Kinetic/Creative_Supply_Crate.blockymodel",
+  "Texture": "Blocks/Infinite/Kinetic/Creative_Supply_Crate.png"
+}

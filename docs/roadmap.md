@@ -24,6 +24,10 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Signal Button** sends one timed pulse. **Signal Lamp** lights up from any side.
 - [x] **Signal Torch**, **Signal Repeater**, **Signal Comparator** and **Signal Pressure Plate**
   add inversion, timed switching, chest readings and floor controls.
+- [x] **Fluid Pump**, **Fluid Tank**, **Fluid Pipe** and **Fluid Attachment** supply water
+  for washing metal concentrates in the Centrifuge.
+- [x] Six two-input **logic gates** combine two signals on a compact plate.
+- [x] **Smart Chute** filters batches and **Creative Supply Crate** feeds test builds.
 
 ## Infinite API
 
@@ -41,7 +45,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Optional signal inputs for reading strength and responding to changes
 - [x] Machine recipes that any mod or pack can add to
 - [x] Work tops, where machines work on things from above; items shown lying on a block
-- [ ] Fluid standard: tanks and pipes that any mod's fluids work with
+- [x] Fluid ports, single-fluid storage and transfers for any mod's fluid ids
 - [ ] Heat standard for burners, boilers and furnaces
 - [ ] Shared signal inputs and outputs so machines from different mods can control each other
 - [ ] In-game guide scenes that show how each block works, built from real blocks
@@ -93,7 +97,9 @@ Mechanical power.
 
 **Logistics and fluids**
 - [x] Chutes, depots
-- [ ] Slanted chutes, and ones that sort
+- [x] Smart Chute with a sample filter, batch size and signal control
+- [x] Creative Supply Crate for limitless test inputs
+- [ ] Slanted chutes
 - [x] Belts
 - [x] Funnel and Filtered Funnel with signal control
 - [x] Belt Tunnel and Sorting Tunnel with side filters and linked belts
@@ -131,7 +137,7 @@ Electric industry.
 - [x] Item filters with twelve samples and optional data and durability matching
 - [x] Item splitters with even, overflow and round robin distribution
 - [x] Energy-powered pipe boosters for item transfers
-- [ ] Fluid pipes and pump connections
+- [x] Fluid pipes with extraction, tanks and pumps above water sources
 - [ ] Windowed pipes that show moving items and framed pipes
 - [ ] Long-range transport by drone
 
@@ -142,7 +148,8 @@ Electric industry.
 - [x] Foundry and dry centrifuge processing
 - [x] Grind ore, separate concentrate and cast two matching crystals into three bars
 - [x] Steel, electrum and carbon fibre for more efficient assembly
-- [ ] Fluid attachment and tanks for washing concentrates and separating liquids
+- [x] Fluid attachment and tanks for washing concentrates
+- [ ] Separating liquids and handling other source fluids
 - [ ] Atomic forge and further alloys
 - [ ] Add-ons placed beside a machine: speed, efficiency, capacity, yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser
@@ -198,8 +205,8 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [ ] Insulated wires in 16 colours, with independent channels in a bundled cable
 - [ ] Wire spools, posts, relays, junctions, cable crossings and a signal strength display
 - [ ] A soldering bench and logic plates that turn on every face
-- [ ] Diodes, NOT, AND, NAND, OR, NOR, XOR and XNOR gates, two-input variants, pulse gates,
-  latches and multiplexers
+- [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
+- [ ] Diodes, NOT, three-input variants, pulse gates, latches and multiplexers
 - [ ] Gates that work on all 16 channels independently, with tests for isolation and timing
 
 **Machine connections**

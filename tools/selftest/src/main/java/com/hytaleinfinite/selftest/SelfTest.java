@@ -219,6 +219,7 @@ final class SelfTest {
         WorkshopTests workshop = new WorkshopTests(this, world, screens, OX + 6, DY - 15, OZ + 7);
         last = Math.max(last, workshop.schedule(20));
         last = Math.max(last, new RefineryTests(this, world, screens, OX + 18, DY - 21, OZ + 24).schedule(15));
+        last = Math.max(last, new FluidTests(this, world, OX + 18, OY - 5, OZ + 22).schedule(32));
         last = Math.max(last, new TransmissionTests(this, world, OX + 18, DY - 17, OZ + 3).schedule(240));
         last = Math.max(last, new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(268));
         SignalTests signals = new SignalTests(this, world, OX + 1, DY - 21, OZ + 2);
@@ -227,9 +228,12 @@ final class SelfTest {
         last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
         last = Math.max(last, new TransportTests(this, world, screens, OX + 3, DY - 23, OZ + 4).schedule(75));
         last = Math.max(last, new RoutingTests(this, world, screens, OX + 3, SY - 21, OZ + 5).schedule(118));
+        screens.smartChutes = new SmartChuteTests(this, world, OX + 4, SY - 20, OZ + 25);
+        last = Math.max(last, screens.smartChutes.schedule(118));
         LogicTests logic = new LogicTests(this, world, OX + 3, OY - 16, OZ + 4);
         // Finish the world-wide idle check before the stair circuit begins switching at tick 215.
         last = Math.max(last, logic.schedule(118));
+        last = Math.max(last, new GateTests(this, world, OX + 2, OY - 10, OZ + 2).schedule(280));
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
         int stackDone = workshop.grindStack(visit);

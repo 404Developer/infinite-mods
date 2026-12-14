@@ -201,7 +201,28 @@ $C.@PageOverlay {
         @Top = 214;
       }
 
-      $M.@Status #Status {}
+      Button #WashMode {
+        Anchor: (Left: 74, Top: 254, Width: 94, Height: 22);
+        Style: (
+          Default: (Background: "Circuitry_Item_Filter/Key.png"),
+          Hovered: (Background: "Circuitry_Item_Filter/KeyHovered.png"),
+          Pressed: (Background: "Circuitry_Item_Filter/KeyPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #WashModeText {
+          Style: (FontSize: 13, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center);
+        }
+      }
+
+      Label #Status {
+        Anchor: (Left: 168, Top: 250, Width: 234, Height: 30);
+        Style: (FontSize: 14, TextColor: #a9c4c6, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+
+      Label #Water {
+        Anchor: (Left: 402, Top: 250, Width: 118, Height: 30);
+        Style: (FontSize: 13, TextColor: #68dffc, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
 
       $M.@Side #TopSide {
         @Name = %circuitry.customUI.sides.top;

@@ -1,0 +1,90 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Fluid_Attachment.name",
+    "Description": "circuitry.items.Circuitry_Fluid_Attachment.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Fluid_Attachment.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Carbon_Fibre",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fluids/Attachment.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fluids/Attachment.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Fluid_Attachment",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFluidAttachment": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Linked": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Attachment_Linked.png", "Weight": 1}]},
+        "Ready": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Attachment_Ready.png", "Weight": 1}]}
+      }
+    }
+  }
+}

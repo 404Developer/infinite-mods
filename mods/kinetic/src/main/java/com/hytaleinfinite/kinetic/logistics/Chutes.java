@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -47,6 +48,14 @@ public final class Chutes {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    /** Shut the ports before belts or pipes can use them on the same tick. */
+    public static void signal(World world, int x, int y, int z, int previous, int level) {
+        Chute chute = at(world, x, y, z);
+        if (chute != null && chute.smart()) {
+            chute.powered = level > 0;
+        }
+    }
+
     public void tick(@Nonnull World world) {
         long[] positions = chutes.positions(world);
         if (positions.length == 0) {
@@ -61,6 +70,13 @@ public final class Chutes {
             Chute chute = at(world, x, y, z);
             if (chute == null) {
                 continue;
+            }
+            if (chute.smart()) {
+                chute.powered = SignalInputs.level(world, x, y, z) > 0;
+                Blocks.setState(world, x, y, z, chute.powered ? "Paused" : Blocks.DEFAULT_STATE);
+                if (chute.powered) {
+                    continue;
+                }
             }
             if (chute.wait > 0) {
                 chute.wait--;
@@ -78,14 +94,25 @@ public final class Chutes {
         if (at(world, x, y + 1, z) != null) {
             return false; // A chute above hands its own down.
         }
-        Predicate<ItemStack> wanted = wanted(world, x, y, z);
+        Predicate<ItemStack> wanted = wanted(world, x, y, z, chute);
         if (wanted == null) {
             return false;
         }
         ItemPort above = ItemLookup.find(world, x, y + 1, z, Direction.DOWN);
         if (above != null) {
-            ItemStack items = above.canExtract() ? above.extract(Chute.CARRIES, wanted, false) : null;
-            if (items == null) {
+            int limit = chute.amount();
+            if (!above.canExtract()) {
+                return false;
+            }
+            // A port can offer less than the stack it showed to the filter.
+            if (chute.exact()) {
+                ItemStack offer = above.extract(limit, wanted, true);
+                if (ItemStack.isEmpty(offer) || offer.getQuantity() < limit) {
+                    return false;
+                }
+            }
+            ItemStack items = above.extract(limit, wanted, false);
+            if (ItemStack.isEmpty(items)) {
                 return false;
             }
             chute.take(items);
@@ -99,13 +126,14 @@ public final class Chutes {
 
     /** Hands a chute's items to what's below it. Returns whether any went. */
     private static boolean empty(World world, int x, int y, int z, Chute chute) {
+        chute.falling = false;
         Chute below = at(world, x, y - 1, z);
         if (below != null) {
-            if (!below.isEmpty()) {
+            int taken = below.port(Direction.UP).insert(chute.items(), false);
+            if (taken == 0) {
                 return false;
             }
-            below.take(chute.items());
-            chute.give(Integer.MAX_VALUE);
+            chute.give(taken);
             BlockEntities.markChanged(world, x, y - 1, z);
             return true;
         }
@@ -132,22 +160,43 @@ public final class Chutes {
      * below it takes, or anything if it's open underneath. Null if it's stopped up.
      */
     @Nullable
-    private static Predicate<ItemStack> wanted(World world, int x, int y, int z) {
-        int below = y - 1;
-        while (at(world, x, below, z) != null) {
+    private static Predicate<ItemStack> wanted(World world, int x, int y, int z, Chute top) {
+        // Check the whole route before removing anything. Different samples close the column.
+        int below = y;
+        String sample = null;
+        for (Chute part = top; part != null; part = at(world, x, below, z)) {
+            if (part.powered()) {
+                return null;
+            }
+            if (part.sample() != null) {
+                String id = part.sample().getItemId();
+                if (sample != null && !sample.equals(id)) {
+                    return null;
+                }
+                sample = id;
+            }
             below--;
         }
+        String match = sample;
+        int minimum = top.exact() ? top.amount() : 1;
+        Predicate<ItemStack> accepts = stack -> stack.getQuantity() >= minimum
+            && (match == null || match.equals(stack.getItemId()));
         ItemPort port = ItemLookup.find(world, x, below, z, Direction.UP);
         if (port != null) {
-            return port.canInsert() ? stack -> port.insert(stack.withQuantity(1), true) > 0 : null;
+            return port.canInsert() ? accepts.and(stack -> port.insert(stack.withQuantity(minimum), true) >= minimum) : null;
         }
-        return Blocks.isClear(Blocks.type(world, x, below, z)) ? stack -> true : null;
+        return Blocks.isClear(Blocks.type(world, x, below, z)) ? accepts : null;
     }
 
     /** What the probe says of a chute. */
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Chute chute = at(world, x, y, z);
         if (chute != null) {
+            if (chute.smart()) {
+                lines.add((chute.exact() ? "Exactly " : "Up to ") + chute.amount()
+                    + (chute.powered() ? " · Paused by signal" : ""));
+                lines.add(chute.sample() == null ? "Any item" : "Matches: " + Format.items(chute.sample()));
+            }
             lines.add(chute.isEmpty() ? "Empty" : "Carries: " + Format.items(chute.items()));
         }
     }

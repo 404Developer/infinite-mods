@@ -1,0 +1,105 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Smart_Chute.name",
+    "Description": "kinetic.items.Kinetic_Smart_Chute.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Smart_Chute.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Chute",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Smart_Chute.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Smart_Chute.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Smart_Chute",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticChute": {
+          "Smart": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.chute",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Feed"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Smart_Chute_Paused.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Model": "Blocks/Infinite/Kinetic/Smart_Chute.blockymodel",
+  "Texture": "Blocks/Infinite/Kinetic/Smart_Chute.png"
+}
