@@ -1,4 +1,4 @@
-"""Build the two machine modules with python tools/art/machine_modules.py."""
+"""Build the two face-mounted upgrades with python tools/art/machine_modules.py."""
 
 import math
 
@@ -12,186 +12,226 @@ from infinite_art.model import Box, Model, Node, quat, save_png, write_json
 from infinite_art.pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL
 
 
+def mount():
+    """The contact is flush at Y=0. The shoulder steps out into the module's own cell."""
+    return [
+        Box("Contact", (0, 1, 0), size=(16, 2, 16), paint=b.metal(FRAME)),
+        *sh.slab("Gasket", sh.rounded(20, 20), 2, 3, b.metal(DEEP_TEAL)),
+    ]
+
+
 @b.painter
-def badge(face, w, h, seed, speed, on):
-    """A pair of amber chevrons or an emerald leaf with a stepped vein."""
-    tile = px.fill(w, h, FRAME, 0)
-    px.border(tile, DEEP_TEAL, 0, 0, w - 1, h - 1, 1, 1, 3, 2)
-    if speed:
-        for y in range(10):
-            offset = min(y, 9 - y)
-            for root in (1, 7):
-                x = root + offset
-                px.rect(tile, AMBER, 3 if on else 2, x, y + 1, x + 2, y + 1)
-                px.put(tile, AMBER, 4 if on else 3, x + 2, y + 1)
-                px.put(tile, AMBER, 2 if on else 1, x, y + 1)
-    else:
-        ends = (6, 4, 2, 1, 1, 0, 0, 0, 0, 0)
-        for y, left in enumerate(ends):
-            for x in range(left, 10 - ends[-1 - y]):
-                if x + y == 9 and 2 <= y <= 8:
-                    continue
-                tone = 2 if x + y < 10 else 1
-                if x == left or y == 0:
-                    tone = 3
-                px.put(tile, EMERALD, tone + int(on), x + 2, y + 2)
-        for i in range(3):
-            px.put(tile, EMERALD, 4 if on else 2, 1 + i, 12 - i)
-    return tile
-
-
-def panel(speed, on):
-    """The same flush contact on all four walls, with room for a seal behind it."""
-    w, h = (16, 12) if speed else (14, 14)
-    return Box("Indicator", (0, 14, 15.5), size=(w, h, 1),
-               paint={"front": badge(speed, on), "*": b.solid(FRAME, 1)},
-               shading="fullbright" if on else "standard")
+def chevrons(face, w, h, seed, on):
+    """Amber indicators on the four narrow edges of the turbine housing."""
+    strip = px.fill(w, h, PEARL, 2)
+    px.border(strip, PEARL, 0, 0, w - 1, h - 1, 4, 3, 0, 1)
+    if w >= 16:
+        cx = w // 2
+        px.rect(strip, FRAME, 0, cx - 6, 0, cx + 5, 5)
+        for y in range(h):
+            tip = min(y, h - 1 - y)
+            for start in (cx - 4, cx):
+                px.put(strip, AMBER, 3 if on else 1, start + tip, y)
+                px.put(strip, AMBER, 4 if on else 2, start + tip + 1, y)
+        for x in (1, w - 3):
+            px.rect(strip, PEARL, 0, x, 2, x + 1, 3)
+            px.put(strip, FRAME, 2, x, 2)
+    return strip
 
 
 @b.spatial
 def intake(face, w, h, where, seed):
-    """The motor bed and radial slots underneath the blades."""
+    """Recessed vents under the turbine, with a pearl edge around the housing."""
     x, z = where[..., 0], where[..., 2]
     r = x * x + z * z
     grill = px.fill(w, h, FRAME, 0)
-    grill[(r >= 32) & (r < 44), :3] = FRAME(2)
-    grill[(r >= 76) & (r < 90), :3] = DEEP_TEAL(2)
-    grill[(abs(x) < 1) | (abs(z) < 1) | (abs(abs(x) - abs(z)) < 1), :3] = FRAME(1)
+    grill[(r >= 30) & (r < 42), :3] = DEEP_TEAL(2)
+    grill[(abs(x) < 1) | (abs(z) < 1) | (abs(abs(x) - abs(z)) < 1), :3] = FRAME(2)
+    grill[r >= 98, :3] = PEARL(3)
+    grill[r >= 110, :3] = PEARL(4)
     return grill
 
 
-def impeller():
-    """The eight blades sweep a radius of just over nine inside the stationary shroud."""
-    rotor = [
+@b.painter
+def vane(face, w, h, seed, on):
+    img = px.fill(w, h, AMBER, 3 if on else 2)
+    img[:, 0, :3] = AMBER(1 if on else 0)
+    img[:, 1, :3] = AMBER(4 if on else 3)
+    return img
+
+
+def impeller(on):
+    """The blade tips sweep a radius of sqrt(53) inside the eight-texel bore."""
+    metal = {"top": vane(on), "*": b.metal_side(AMBER, 2, 1, 1)}
+    swept = [
         *sh.slab("Hub", sh.disc(8), 0, 1, b.metal(FRAME)),
-        Box("Axle", (0, 1.5, 0), size=(4, 1, 4), paint=b.metal(FRAME)),
-        Box("Nut", (0, 3, 0), size=(5, 2, 5), paint=b.amber_cap()),
+        Box("Rotor", (0, 2, 0), size=(4, 2, 4), paint=b.metal(DEEP_TEAL)),
+        *sh.slab("Bearing", sh.disc(6), 3, 4, b.metal(PEARL)),
+        Box("Axle", (0, 5, 0), size=(4, 2, 4), paint=b.metal(FRAME, 1)),
+        Box("Nut", (0, 7, 0), size=(4, 2, 4), paint=b.amber_cap()),
     ]
     for i in range(8):
-        rotor.append(Node(f"Vane{i}", rot=quat("y", 45 * i), children=[
-            Box("Root", (0, 1.5, 4.5), size=(2, 1, 3), paint=b.metal(PEARL, 2)),
-            Box("Blade", (0.5, 1.5, 7.5), size=(3, 1, 3), paint=b.metal(AMBER)),
+        swept.append(Node(f"Vane{i}", rot=quat("y", 45 * i), children=[
+            Box("Root", (0, 2, 4), size=(2, 2, 2), paint=b.metal(AMBER, 1)),
+            Box("Blade", (0.5, 2, 6), size=(3, 2, 2), paint=metal, shading="fullbright" if on else "standard"),
         ]))
-    return Node("Impeller", (0, 28, 0), children=rotor)
+    return Node("Impeller", (0, 10, 0), children=swept)
 
 
 def speed_module(on=False):
-    """Square cooling jacket, four corner lugs and a recessed turbine."""
-    parts = power.body([
-        ("Foot", 30, 0, 2, FRAME), ("Plinth", 32, 2, 5, PEARL), ("Seal", 30, 5, 6, DEEP_TEAL),
-        ("Shoulder", 32, 22, 24, FRAME), ("Cover", 30, 24, 26, PEARL),
-    ])
-    parts += [
-        Box("Motor", (0, 14, 0), size=(20, 16, 20), paint=b.metal(FRAME)),
-        *sh.slab("Bed", sh.rounded(26, 26, (5, 4, 3, 2, 1)), 26, 27,
-                 {"top": intake(), "*": b.solid(DEEP_TEAL, 2)}),
-        *sh.slab("Shroud", sh.ring(26, 22), 27, 30, b.metal(FRAME)),
-        Box("Drive", (0, 27.5, 0), size=(4, 1, 4), paint=b.metal(FRAME)),
-        impeller(),
+    parts = mount() + [
+        *sh.slab("Plate", sh.rounded(22, 22), 3, 9,
+                 {"top": intake(), "bottom": b.solid(FRAME, 2), "*": chevrons(on)}),
+        *sh.slab("Duct", sh.ring(20, 16), 9, 12, b.metal(DEEP_TEAL)),
+        *sh.slab("Lip", sh.ring(20, 16), 12, 13, b.metal(FRAME)),
+        Box("Motor", (0, 9.5, 0), size=(6, 1, 6), paint=b.metal(FRAME)),
+        impeller(on),
     ]
     for i, (u, v) in enumerate(b.CORNERS):
-        parts += [
-            power.post(13 * u, 13 * v, 6, 22, 6),
-            Box(f"Mount{i}", (12.5 * u, 27, 12.5 * v), size=(5, 2, 5), paint=b.metal(DEEP_TEAL)),
-            Box(f"Clip{i}", (12.5 * u, 30, 12.5 * v), size=(5, 4, 5), paint=b.amber_cap()),
-        ]
-    for side, angle in b.SIDE_TAGS:
-        parts.append(Node("Wall_" + side, rot=quat("y", angle), children=[
-            Box("Housing", (0, 14, 12), size=(20, 16, 4), paint=b.metal(FRAME)),
-            Box("Seal", (0, 14, 14.5), size=(18, 14, 1), paint=b.metal(DEEP_TEAL)),
-            Box("Lip", (0, 21.5, 15), size=(18, 1, 2), paint=b.metal(PEARL)),
-            Box("Sill", (0, 6.5, 15), size=(18, 1, 2), paint=b.metal(PEARL)),
-            panel(True, on),
-        ]))
+        parts.append(Box(f"Clip{i}", (9 * u, 10.5, 9 * v), size=(4, 3, 4), paint=b.amber_cap()))
     return Model(parts)
+
+
+@b.painter
+def leaf(face, w, h, seed, on):
+    panel = px.fill(w, h, FRAME, 0)
+    px.border(panel, DEEP_TEAL, 0, 0, w - 1, h - 1, 1, 1, 3, 2)
+    ends = (6, 4, 2, 1, 1, 0, 0, 0, 0, 0)
+    for y, left in enumerate(ends):
+        for x in range(left, 10 - ends[-1 - y]):
+            if x + y == 9 and 2 <= y <= 8:
+                continue
+            tone = 2 if x + y < 10 else 1
+            if x == left or y == 0:
+                tone = 3
+            px.put(panel, EMERALD, tone + int(on), x + 1, y + 1)
+    for i in range(2):
+        px.put(panel, EMERALD, 4 if on else 2, 1 + i, 10 - i)
+    return panel
 
 
 @b.painter
 def glass(face, w, h, seed, on):
-    """One heat recovery tube, with a bright vertical reflection and darker ends."""
+    """Long reflections and a pair of glints along the curved glass."""
     img = px.fill(w, h, DEEP_TEAL, 0)
-    for x, tone in enumerate((0, 2, 3, 2, 1)):
-        px.rect(img, EMERALD, tone if on else max(0, tone - 1), x, 1, x, h - 2)
+    if w == 1:
+        return px.fill(w, h, EMERALD, 1 if on else 0)
+    for x, tone in enumerate((1, 3, 2, 1)):
+        px.rect(img, EMERALD, tone if on else max(0, tone - 1), x, 0, x, h - 1)
     for y in (2, h - 4):
-        px.put(img, EMERALD, 4 if on else 3, 2, y)
-        px.put(img, EMERALD, 3 if on else 2, 1, y + 1)
+        px.put(img, EMERALD, 4 if on else 3, 1, y)
+        px.put(img, EMERALD, 3 if on else 1, 2, y + 1)
     return img
 
 
 @b.painter
-def core(face, w, h, seed, on):
-    """A stepped emerald window over the regulator."""
-    x, y = px.grid(w, h)
-    dx, dy = abs(x - (w - 1) / 2), abs(y - (h - 1) / 2)
-    panel = px.fill(w, h, FRAME, 0)
-    panel[dx + dy <= 6, :3] = DEEP_TEAL(2)
-    panel[dx + dy <= 5, :3] = EMERALD(1 if on else 0)
-    panel[dx + dy <= 3, :3] = EMERALD(3 if on else 2)
-    panel[dx + dy <= 1, :3] = EMERALD(4 if on else 3)
+def clamp(face, w, h, seed):
+    panel = px.fill(w, h, PEARL, 2)
+    px.border(panel, PEARL, 0, 0, w - 1, h - 1, 4, 3, 0, 1)
+    px.rect(panel, FRAME, 1, 1, 1, 4, 1)
+    px.rect(panel, AMBER, 2, 2, 1, 3, 1)
     return panel
 
 
-def efficiency_module(on=False):
-    """Narrow heat exchanger with four glass columns and a telescoping crown."""
-    light = "fullbright" if on else "standard"
-    parts = power.body([
-        ("Foot", 28, 0, 2, FRAME), ("Base", 30, 2, 4, PEARL), ("Collar", 26, 4, 6, DEEP_TEAL),
-        ("Shoulder", 28, 22, 24, PEARL), ("Seat", 24, 24, 25, FRAME),
-    ])
-    parts += [
-        Box("Tank", (0, 14, 0), size=(16, 16, 16), paint=b.metal(FRAME)),
-        *sh.slab("Guide", sh.ring(20, 14), 25, 28, b.metal(DEEP_TEAL)),
-        Node("Regulator", (0, 25, 0), children=[
-            Box("Stem", (0, 1.5, 0), size=(10, 3, 10), paint=b.shell(EMERALD, 2 if on else 0), shading=light),
-            *sh.slab("Crown", sh.disc(18), 3, 4, b.metal(PEARL)),
-            Box("Jewel", (0, 4.5, 0), size=(10, 1, 10), shading=light,
-                paint={"top": core(on), "*": b.solid(FRAME, 1)}),
-        ]),
-    ]
-    for i, (u, v) in enumerate(b.CORNERS):
-        parts += [
-            Box(f"Socket{i}", (12 * u, 7, 12 * v), size=(6, 2, 6), paint=b.metal(FRAME)),
-            Box(f"Cell{i}", (12.5 * u, 14, 12.5 * v), size=(5, 12, 5), shading=light,
-                paint={"top": b.solid(FRAME, 0), "bottom": b.solid(FRAME, 0), "*": glass(on)}),
-            Box(f"Clamp{i}", (12 * u, 21, 12 * v), size=(6, 2, 6), paint=b.metal(FRAME)),
-            Box(f"Stud{i}", (11 * u, 25.5, 11 * v), size=(4, 3, 4), paint=b.amber_cap()),
+@b.painter
+def vents(face, w, h, seed):
+    panel = px.fill(w, h, PEARL, 2)
+    px.border(panel, PEARL, 0, 0, w - 1, h - 1, 4, 4, 0, 0)
+    if w >= 16:
+        for i in (-5, -1, 3):
+            px.rect(panel, DEEP_TEAL, 0, w // 2 + i, 1, w // 2 + i + 1, 1)
+    return panel
+
+
+def cylinder(x, on):
+    """A six-texel glass tube running parallel to the mounting plate."""
+    tube = sh.rounded(6, 6, (1,))
+    paint = {"*": glass(on), "top": b.solid(FRAME, 1), "bottom": b.solid(FRAME, 1)}
+    pieces = sh.slab("Glass", tube, -6, 6, paint, shading="fullbright" if on else "standard")
+    for sign in (-1, 1):
+        pieces += [
+            Box("Seal", (0, 6.5 * sign, 0), size=(6, 1, 6), paint=b.solid(DEEP_TEAL, 0)),
+            Box("Clamp", (0, 8.5 * sign, 0), size=(6, 3, 6), paint={**b.metal(PEARL), "back": clamp()}),
+            Box("End", (0, 11 * sign, 0), size=(4, 2, 4), paint=b.metal(FRAME)),
         ]
-    for side, angle in b.SIDE_TAGS:
-        parts.append(Node("Wall_" + side, rot=quat("y", angle), children=[
-            Box("Fin", (0, 14, 10), size=(16, 16, 4), paint=b.metal(FRAME)),
-            Box("Bezel", (0, 14, 13.5), size=(16, 16, 3), paint=b.metal(DEEP_TEAL)),
-            power.post(-9, 13, 8, 20, 2), power.post(9, 13, 8, 20, 2),
-            panel(False, on),
-        ]))
+    return Node("Cell", (x, 9, 0), rot=quat("x", 90), children=pieces)
+
+
+def efficiency_module(on=False):
+    light = "fullbright" if on else "standard"
+    parts = mount() + [
+        *sh.slab("Plate", sh.rounded(24, 24, (3, 2, 1)), 3, 6, {**b.metal(PEARL), "*": vents()}),
+        Box("Seat", (0, 7, 0), size=(12, 2, 20), paint=b.metal(DEEP_TEAL)),
+        *sh.slab("Guide", sh.square_ring(12, 8), 8, 12, b.metal(FRAME)),
+        Node("Regulator", (0, 8, 0), children=[
+            Box("Piston", (0, 2, 0), size=(8, 4, 8), paint=b.shell(EMERALD, 2 if on else 0), shading=light),
+            Box("Rim", (0, 4.5, 0), size=(12, 1, 12), paint=b.metal(PEARL)),
+            Box("Leaf", (0, 5.5, 0), size=(12, 1, 12), shading=light,
+                paint={"top": leaf(on), "*": b.solid(DEEP_TEAL, 1)}),
+        ]),
+        cylinder(-9, on), cylinder(9, on),
+    ]
+    for sign in (-1, 1):
+        parts += [
+            Box("Rail", (0, 9.5, 8 * sign), size=(12, 3, 4), paint=b.metal(PEARL)),
+            Box("Port", (0, 11.5, 8 * sign), size=(6, 1, 2), paint=b.solid(DEEP_TEAL, 0)),
+            Box("Charge", (0, 12.5, 8 * sign), size=(4, 1, 2), paint=b.solid(EMERALD, 3 if on else 1), shading=light),
+        ]
     return Model(parts)
 
 
-def module(name, factory, poses, animation, recipe):
-    # All four side contacts meet the cell boundary. Use the same full hitbox as the capacitor.
+def mounting_hitbox(boxes):
+    """Preserve exact 1/32 steps, including the odd-width shoulders and the face at zero."""
+    def point(x, y, z):
+        return {"X": (x + 16) / 32, "Y": y / 32, "Z": (z + 16) / 32}
+
+    return {"Boxes": [{"Min": point(*lo), "Max": point(*hi)} for lo, hi in boxes]}
+
+
+def module(name, factory, boxes, poses, animation, recipe):
+    key = "Circuitry_" + name
     idle = power.asset(name, factory, False)
     active = power.asset(name + "_On", factory, True, poses=poses)
-    power.save_block(name, idle)
-    power.save_block(name + "_On", active)
+    storage.save_fitting(name, idle)
+    storage.save_fitting(name + "_On", active)
     write_json(power.OUT / f"{name}_On.blockyanim", animation)
-    data = storage.template("Capacitor", name, 1, recipe)
-    data.update(b.held_item(b.CIRCUITRY, "Circuitry_" + name, idle))
-    save_png(b.render_icon(idle, yaw=-33, pitch=28), b.CIRCUITRY / "Common" / data["Icon"])
+    write_json(b.CIRCUITRY / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", mounting_hitbox(boxes))
+
+    # Turn the face towards the player, centred around the middle of the idle fitting.
+    data = storage.template("Machine_Frame", name, 1, recipe)
+    icon = b.render_icon(idle, yaw=-32, pitch=24, model_rotation=b.tilt("x", 90))
+    save_png(icon, b.CIRCUITRY / "Common" / data["Icon"])
+    depth = idle.bounds()[1][1]
+    idle.nodes = [Node("Carried", (0, 16, 0), rot=quat("x", 90), children=[
+        Node("Centre", (0, -depth / 2, 0), children=idle.nodes)])]
+    data.update(b.held_item(b.CIRCUITRY, key, idle))
     on = {"CustomModel": power.BASE + name + "_On.blockymodel", "CustomModelTexture": power.texture(name + "_On"),
           "CustomModelAnimation": power.BASE + name + "_On.blockyanim", "Looping": True}
     data["BlockType"].update(CustomModel=power.BASE + name + ".blockymodel", CustomModelTexture=power.texture(name),
+                             VariantRotation="Pipe", HitboxType=key, BlockEntity={"Components": {"CircuitryModule": {}}},
                              State={"Definitions": {"On": on}})
-    write_json(power.ITEMS / f"Circuitry_{name}.json", data)
+    write_json(power.ITEMS / f"{key}.json", data)
 
 
 def build_machine_modules():
     frame = ("Circuitry_Machine_Frame", 1)
     cable = ("Circuitry_Cable", 2)
-    module("Speed_Module", speed_module,
+    pad = [((-8, 0, -8), (8, 2, 8)), ((-10, 2, -10), (10, 3, 10))]
+    # The last two steps enclose the turning bearing and nut at every angle.
+    speed = pad + [((-11, 3, -11), (11, 12, 11)), ((-10, 12, -10), (10, 13, 10)),
+                   ((-4, 13, -4), (4, 14, 4)), ((-3, 14, -3), (3, 18, 3))]
+    module("Speed_Module", speed_module, speed,
            ({"Impeller": quat("y", a)} for a in range(0, 360, 10)),
            anim.spin(node="Impeller", frames=96),
            [frame, ("Circuitry_Piston", 2), cable, ("Ingredient_Crystal_Yellow", 1)])
-    # The regulator starts at the bottom of a two-texel stroke and rises flush with the block top.
-    module("Efficiency_Module", efficiency_module,
+    # Only the centre advances to 16. The tube ends sit inboard of the clamps.
+    efficiency = pad + [((-12, 3, -12), (12, 6, 12)), ((-12, 6, -10), (12, 12, 10)),
+                        ((-6, 12, -6), (6, 16, 6))]
+    for side in (-1, 1):
+        z = side * 11
+        efficiency += [((x - 2, 7, z - 1), (x + 2, 11, z + 1)) for x in (-9, 9)]
+        efficiency.append(((-2, 12, side * 8 - 1), (2, 13, side * 8 + 1)))
+    module("Efficiency_Module", efficiency_module, efficiency,
            ({"Regulator": (0, 1 - math.cos(math.radians(a)), 0)} for a in range(0, 360, 15)),
            anim.machine({}, strokes={"Regulator": ((0, 1, 0), 1, -.25)}, frames=144),
            [frame, ("Circuitry_Heating_Coil", 1), cable, ("Ingredient_Crystal_Cyan", 2)])

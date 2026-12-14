@@ -75,8 +75,8 @@ record LargeBatteryTests(SelfTest test, World world, ScreenTests screens, int x,
         test.step(185, this::expanded);
         test.step(195, () -> {
             var next = Batteries.at(world, x, y, z + 2);
-            test.expect(Integer.bitCount(bank().expansionMask()) + Integer.bitCount(next.expansionMask()) == 9,
-                "one capacitor shared between neighbours counts only once");
+            test.expect(bank().expansionMask() == 255 && Integer.bitCount(next.expansionMask()) == 1,
+                "a capacitor mounted between two banks fits only the bank it faces");
             put(0, 0, 2, "air");
         });
         test.step(210, () -> {
@@ -115,11 +115,19 @@ record LargeBatteryTests(SelfTest test, World world, ScreenTests screens, int x,
             test.expect(saved.getAmount() == bank().getAmount() && saved.outputLimit() == 375
                 && saved.getCapacity() >= saved.getAmount() && saved.insert(1, false) == 0,
                 "saving without fitted capacitors preserves the reserve and output setting");
-            put(1, 1, -1, Batteries.CAPACITOR);
+            test.expect(Blocks.isClear(Blocks.type(world, x + 1, y + 1, z + 1))
+                && Batteries.CAPACITOR.equals(Blocks.type(world, x, y + 1, z + 1).getId()),
+                "removing one cell releases its front attachment and leaves the next cell's capacitor in place");
             put(1, 1, 0, CELL);
         });
         test.step(322, () -> waitFor(Assembly.FIT));
         test.step(380, () -> waitFor(Assembly.UNFOLD));
+        test.step(498, () -> {
+            test.expect(Assemblies.isReady(world, x, y, z) && bank().expansionMask() == 119
+                && bank().getAmount() > 34_000_000, "the rebuilt bank keeps six supported capacitors and its surplus energy");
+            test.place(x + 1, y + 1, z - 1, Batteries.CAPACITOR, Direction.NORTH);
+            test.place(x + 1, y + 1, z + 1, Batteries.CAPACITOR, Direction.SOUTH);
+        });
         test.step(510, () -> {
             test.expect(Assemblies.isReady(world, x, y, z) && bank().getAmount() > 34_000_000
                 && bank().expansionMask() == 255, "rebuilding restores the reserve and all sockets");
@@ -156,7 +164,7 @@ record LargeBatteryTests(SelfTest test, World world, ScreenTests screens, int x,
             "four rear capacitors increase storage and charging speed only");
         for (int dx = 0; dx <= 1; dx++) {
             for (int dy = 0; dy <= 1; dy++) {
-                put(dx, dy, 1, Batteries.CAPACITOR);
+                test.place(x + dx, y + dy, z + 1, Batteries.CAPACITOR, Direction.SOUTH);
             }
         }
         put(0, 0, 3, Batteries.CAPACITOR);

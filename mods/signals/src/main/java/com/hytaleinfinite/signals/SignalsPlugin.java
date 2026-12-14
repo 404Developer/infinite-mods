@@ -34,6 +34,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     @Override
     protected void start() {
         getChunkStoreRegistry().registerSystem(new SignalSystem());
+        getChunkStoreRegistry().registerSystem(new WirePulse.ChunkSync());
         getEntityStoreRegistry().registerSystem(new SignalPlacement());
         SignalInputs.install(this);
         Inspector.register(SignalNetwork::inspect);

@@ -38,8 +38,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Large Water Wheel**, **Valve Handle** and three **encased drives** provide and route rotation.
 - [x] **Daylight Sensor** and **Observer** read the sky and changes to neighbouring blocks.
 - [x] **Chain Drive**, **Adjustable Chain Drive** and **Flywheel** carry rotation between shafts.
-- [x] **Speed Modules**, **Efficiency Modules** and **Capacitors** upgrade six processors.
-- [x] Eight more logic plates and a subtle red pulse on live wire.
+- [x] **Speed Modules**, **Efficiency Modules** and **Capacitors** mount on six processors.
+- [x] Eight more logic plates and a red pulse that follows the signal down live wire.
 
 ## Infinite API
 
@@ -175,6 +175,7 @@ Electric industry.
 - [ ] Separating liquids and handling other source fluids
 - [ ] Atomic forge and further alloys
 - [x] Up to four side modules per processor for speed, efficiency and capacity
+- [x] Surface mounts with smaller hitboxes, face selection and removal with the support
 - [ ] Add-ons for extra yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser
 - [ ] Deep drill on resource nodes, a mining laser, a particle accelerator, a pump that drains
@@ -210,6 +211,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 **Basic circuits**
 
 - [x] Levers and branching wire with strength from 0 to 15. The first wire receives 15.
+- [x] Traveling pulses show the direction of power on branches, slopes and two-source lines.
 - [x] Constant source on all six faces and numeric strength display
 - [x] Buttons with a one-second pulse and lamps with a four-step turn-off delay
 - [x] Wire climbs one block at a time. Adding or removing a solid cover changes the connection.

@@ -139,8 +139,9 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
             wire(i, Math.min(i - 1, 3), 0, 16 - i);
         }
         input(5, 3, 1, 11);
-        test.expect("Bright10Up2".equals(Blocks.state(world, x + 1, y, z)), "lower wire displays an east riser");
-        test.expect("Bright15Up15".equals(Blocks.state(world, x + 12, y, z + 9)), "four climbing arms are visible");
+        test.expect("Bright10Up2From8".equals(Blocks.state(world, x + 1, y, z)), "the pulse climbs the east riser from the west");
+        test.expect("Bright15Up15From1".equals(Blocks.state(world, x + 12, y, z + 9)),
+            "the northern input feeds the other three climbing arms");
         wire(12, 0, 9, 14);
         wire(11, 1, 9, 13);
         wire(13, 1, 9, 13);
@@ -181,6 +182,8 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 1; i <= 5; i++) {
             wire(i, Math.min(i - 1, 3), 0, 10 + i);
         }
+        test.expect("Bright10Up2From2".equals(Blocks.state(world, x + 1, y, z)),
+            "switching ends sends the pulse down the same riser");
         wire(21, 0, 10, 0);
         // Only ordinary blocks change. There are no switch or wire events to wake the circuit.
         put(2, 2, 0, STONE);

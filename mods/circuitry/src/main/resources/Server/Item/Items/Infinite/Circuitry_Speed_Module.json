@@ -61,7 +61,7 @@
         "Weight": 1
       }
     ],
-    "HitboxType": "Circuitry_Machine_Part",
+    "HitboxType": "Circuitry_Speed_Module",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#e6e8ea",
@@ -89,7 +89,8 @@
           "Looping": true
         }
       }
-    }
+    },
+    "VariantRotation": "Pipe"
   },
   "Model": "Items/Infinite/Circuitry/Speed_Module_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Speed_Module_Held.png"

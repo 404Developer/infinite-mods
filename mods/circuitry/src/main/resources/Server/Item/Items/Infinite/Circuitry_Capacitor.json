@@ -57,7 +57,7 @@
         "Weight": 1
       }
     ],
-    "HitboxType": "Circuitry_Machine_Part",
+    "HitboxType": "Circuitry_Capacitor",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#e6e8ea",
@@ -70,7 +70,8 @@
       "Components": {
         "CircuitryModule": {}
       }
-    }
+    },
+    "VariantRotation": "Pipe"
   },
   "Model": "Items/Infinite/Circuitry/Capacitor_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Capacitor_Held.png"

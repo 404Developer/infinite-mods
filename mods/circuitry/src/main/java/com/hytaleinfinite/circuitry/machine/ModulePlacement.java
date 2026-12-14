@@ -1,0 +1,120 @@
+package com.hytaleinfinite.circuitry.machine;
+
+import com.hypixel.hytale.component.ArchetypeChunk;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.energy.Batteries;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** Local +Y points out from the support. A module's saved rotation identifies its one host. */
+public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
+    private static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
+    ModulePlacement() {
+        super(PlaceBlockEvent.class);
+    }
+
+    @Override
+    public Query<EntityStore> getQuery() {
+        return PlayerRef.getComponentType();
+    }
+
+    @Override
+    public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                       @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
+        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) {
+            return;
+        }
+        var held = event.getItemInHand();
+        String id = held == null ? null : held.getBlockKey();
+        Vector3i target = event.getTargetBlock();
+        if (target == null || MachineModule.kind(id) == null) {
+            return;
+        }
+        World world = store.getExternalData().getWorld();
+        Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
+        Direction clicked = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
+        Direction support = support(world, target.x, target.y, target.z, id, clicked);
+        if (support == null) {
+            event.setCancelled(true);
+            Blocks.resend(world, target.x, target.y, target.z);
+            var player = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (player != null) {
+                player.sendMessage(Message.translation(Batteries.CAPACITOR.equals(id)
+                    ? "circuitry.placement.capacitor" : "circuitry.placement.module"));
+            }
+            return;
+        }
+        event.setRotation(rotation(support));
+    }
+
+    /** The mounting pad points toward the host. The top rim (local -Z) stays upright on every wall. */
+    public static RotationTuple rotation(Direction support) {
+        Direction outward = support.opposite();
+        for (var rotation : RotationTuple.VALUES) {
+            if (Direction.of(Blocks.rotate(rotation, 0, 1, 0)) == outward
+                    && (outward.dy != 0 || Blocks.rotate(rotation, 0, 0, -1).y == 1)) {
+                return rotation;
+            }
+        }
+        return RotationTuple.get(Blocks.rotationFacing(outward));
+    }
+
+    /** Prefer the face actually clicked. Aiming at the floor beside a machine also snaps to its side. */
+    @Nullable
+    public static Direction support(World world, int x, int y, int z, String id, @Nullable Direction clicked) {
+        boolean capacitor = Batteries.CAPACITOR.equals(id);
+        if (clicked != null && (processor(world, x, y, z, clicked) != null
+                || capacitor && Batteries.socket(world, x, y, z, clicked))) {
+            return clicked;
+        }
+        if (capacitor) {
+            for (Direction side : SIDES) {
+                if (Batteries.socket(world, x, y, z, side)) {
+                    return side;
+                }
+            }
+        }
+        for (Direction side : SIDES) {
+            if (processor(world, x, y, z, side) != null) {
+                return side;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    static PoweredMachine processor(World world, int x, int y, int z, Direction side) {
+        if (side == Direction.DOWN) {
+            return null;
+        }
+        long pos = Blocks.base(world, x + side.dx, y + side.dy, z + side.dz);
+        int bx = BlockPos.x(pos), by = BlockPos.y(pos), bz = BlockPos.z(pos);
+        PoweredMachine machine = PoweredMachines.at(world, bx, by, bz);
+        if (machine == null || !Assemblies.isReady(world, bx, by, bz)) {
+            return null;
+        }
+        if (side == Direction.UP) {
+            var block = Blocks.withoutState(Blocks.type(world, bx, by, bz));
+            if (block == null || !"Circuitry_Powered_Furnace".equals(block.getId())) {
+                return null;
+            }
+        }
+        return machine;
+    }
+}

@@ -232,9 +232,20 @@ final class SignalTests {
         level(20, 3, 14);
         level(20, 4, 13);
         test.expect(signals.strength(x + 19, y - 1, z + 3) == 13, "wire wraps from wall to ceiling");
-        test.expect(Blocks.state(world, x + 1, y, z).equals("Bright10")
-            && Blocks.state(world, x + 8, y, z).equals("Warm10")
-            && Blocks.state(world, x + 15, y, z).equals("Low10"), "the three live bands keep the straight model");
+        for (int i = 1; i <= 15; i++) {
+            String state = (i <= 5 ? "Bright" : i <= 10 ? "Warm" : "Low") + "10From8";
+            var type = Blocks.type(world, x + i, y, z);
+            test.expect(state.equals(Blocks.state(world, x + i, y, z)) && state.equals(Blocks.state(world, x + i, y, z + 2))
+                && type.isLooping() && type.getCustomModelAnimation().endsWith("Wire_Pulse_10.blockyanim"),
+                "each brightness carries the pulse east in either placement order at " + i);
+        }
+        test.expect(Blocks.type(world, x + 16, y, z).getCustomModelAnimation() == null,
+            "the animation stops at the end of powered wire");
+        test.expect(test.animationRate(x + 1, y, z) == 1 && test.animationRate(x + 15, y, z) == 1,
+            "the server starts the near and far ends on the shared animation clock");
+        test.expect(Blocks.state(world, x + 1, y, z + 4).endsWith("From8")
+            && Blocks.state(world, x + 3, y, z + 5).endsWith("From1"),
+            "the wave splits at a branch and follows its south arm");
         test.expect(Inspector.inspect(world, x + 7, y, z).contains("Wire signal: 9 / 15"), "probe reports exact wire strength");
         test.expectSpeed(x + 3, y, z + 10, -16, "live wire reverses the gearshift");
         test.expectSpeed(x + 7, y, z + 10, 0, "live wire opens the clutch");
@@ -257,6 +268,10 @@ final class SignalTests {
         level(5, 6, 0);
         level(8, 2, 8);
         level(12, 2, 12);
+        test.expect("Warm10From10".equals(Blocks.state(world, x + 8, y, z + 2))
+            && "Bright10From2".equals(Blocks.state(world, x + 12, y, z + 2))
+            && "Bright10From8".equals(Blocks.state(world, x + 4, y, z + 2)),
+            "pulses from two levers travel toward their common centre");
         test.expect(SignalInputs.level(world, x + 10, y, z + 10) == 14 && sequencer().playing() == 0,
             "changing switches in one step makes no false pulse");
         test.expectSpeed(x + 3, y, z + 10, -16, "another source holds the gearshift");

@@ -3,11 +3,13 @@ package com.hytaleinfinite.circuitry.machine;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -16,15 +18,15 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import java.util.Arrays;
 import java.util.List;
+import javax.annotation.Nullable;
 
-/** A removable module touches a horizontal face of a finished machine, including its built parts. */
+/** A removable module attaches to one face of a finished machine, including its built parts. */
 public final class MachineModule implements Component<ChunkStore> {
     static final int LIMIT = 4;
     static final long EXTRA_CAPACITY = 2_000_000;
     static final long EXTRA_INPUT = 2_000;
     enum Kind { SPEED, EFFICIENCY, CAPACITOR }
 
-    private static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     private static ComponentType<ChunkStore, MachineModule> type;
 
     private Direction fitted;
@@ -33,6 +35,7 @@ public final class MachineModule implements Component<ChunkStore> {
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(MachineModule.class, "CircuitryModule",
             BuilderCodec.builder(MachineModule.class, MachineModule::new).build());
+        plugin.getEntityStoreRegistry().registerSystem(new ModulePlacement());
         Inspector.register(MachineModule::inspect);
     }
 
@@ -42,7 +45,17 @@ public final class MachineModule implements Component<ChunkStore> {
         return tracker;
     }
 
-    /** Stable ordering for excess and shared modules. Actual battery sockets have first use of capacitors. */
+    @Nullable
+    static Kind kind(@Nullable String id) {
+        return switch (id) {
+            case "Circuitry_Speed_Module" -> Kind.SPEED;
+            case "Circuitry_Efficiency_Module" -> Kind.EFFICIENCY;
+            case Batteries.CAPACITOR -> Kind.CAPACITOR;
+            case null, default -> null;
+        };
+    }
+
+    /** Stable ordering for excess modules. Breaking a support releases only its own attachment. */
     static void assign(World world, long[] positions) {
         Arrays.sort(positions);
         for (long pos : positions) {
@@ -52,27 +65,41 @@ public final class MachineModule implements Component<ChunkStore> {
             if (module == null || block == null) {
                 continue;
             }
-            Kind kind = switch (block.getId()) {
-                case "Circuitry_Speed_Module" -> Kind.SPEED;
-                case "Circuitry_Efficiency_Module" -> Kind.EFFICIENCY;
-                case Batteries.CAPACITOR -> Kind.CAPACITOR;
-                default -> null;
-            };
-            module.fitted = null;
-            module.bank = kind == Kind.CAPACITOR && Batteries.hasSocket(world, x, y, z);
-            if (kind == null || module.bank) {
+            Kind kind = kind(block.getId());
+            if (kind == null) {
                 continue;
             }
-            boolean working = false;
-            for (Direction side : SIDES) {
-                long base = Blocks.base(world, x + side.dx, y, z + side.dz);
-                int bx = BlockPos.x(base), by = BlockPos.y(base), bz = BlockPos.z(base);
-                PoweredMachine machine = PoweredMachines.at(world, bx, by, bz);
-                if (machine != null && Assemblies.isReady(world, bx, by, bz) && machine.fit(kind)) {
-                    module.fitted = side;
-                    working = machine.status() == PoweredMachine.Status.WORKING;
-                    break;
+            module.fitted = null;
+            module.bank = false;
+            Direction outward = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
+            if (outward == Direction.UP) {
+                // Legacy upright blocks were placed next to a machine without a stored mounting face.
+                Direction side = ModulePlacement.support(world, x, y, z, block.getId(), null);
+                if (side != null) {
+                    Blocks.place(world, x, y, z, block.getId(), ModulePlacement.rotation(side));
                 }
+                continue;
+            }
+            Direction side = outward.opposite();
+            var support = Blocks.type(world, x + side.dx, y + side.dy, z + side.dz);
+            if (support == null) {
+                continue; // The adjacent chunk has not loaded.
+            }
+            if (Blocks.isClear(support)) {
+                if (Blocks.place(world, x, y, z, "air", Direction.UP)) {
+                    DroppedItems.drop(world, x + .5, y + .5, z + .5, new ItemStack(block.getId(), 1));
+                }
+                continue;
+            }
+            module.bank = kind == Kind.CAPACITOR && Batteries.socket(world, x, y, z, side);
+            if (module.bank) {
+                continue;
+            }
+            PoweredMachine machine = ModulePlacement.processor(world, x, y, z, side);
+            boolean working = false;
+            if (machine != null && machine.fit(kind)) {
+                module.fitted = side;
+                working = machine.status() == PoweredMachine.Status.WORKING;
             }
             if (kind != Kind.CAPACITOR) {
                 Blocks.setState(world, x, y, z, working ? "On" : Blocks.DEFAULT_STATE);
@@ -86,9 +113,10 @@ public final class MachineModule implements Component<ChunkStore> {
             if (module.bank) {
                 lines.add("Fitted to a Large Battery");
             } else if (module.fitted != null) {
-                lines.add("Fitted to the machine facing " + module.fitted.name().toLowerCase(java.util.Locale.ROOT));
+                lines.add(module.fitted == Direction.UP ? "Fitted under the Powered Furnace"
+                    : "Fitted to the machine to the " + module.fitted.name().toLowerCase(java.util.Locale.ROOT));
             } else {
-                lines.add("Fit beside a finished machine with a free slot");
+                lines.add("Mount on a finished machine with a free slot");
             }
         }
     }

@@ -87,39 +87,28 @@ public final class Batteries {
             int sy = y + offset.y;
             int sz = z + offset.z;
             var type = Blocks.type(world, sx, sy, sz);
-            if (type != null && CAPACITOR.equals(type.getId()) && socketOwner(world, sx, sy, sz) == BlockPos.pack(x, y, z)) {
+            if (type == null || !CAPACITOR.equals(type.getId())) {
+                continue;
+            }
+            var normal = Blocks.rotate(rotation, 0, 0, i < 4 ? 1 : -1);
+            var mount = Blocks.rotate(Blocks.rotation(world, sx, sy, sz), 0, 1, 0);
+            if (mount.equals(normal)) {
                 mask |= 1 << i;
             }
         }
         return mask;
     }
 
-    /** A socket on a completed bank takes priority over a nearby processor. */
-    public static boolean hasSocket(World world, int x, int y, int z) {
-        return socketOwner(world, x, y, z) != Long.MAX_VALUE;
-    }
-
-    /** If two banks face the same capacitor, a stable position order gives it to just one. */
-    private static long socketOwner(World world, int x, int y, int z) {
-        long owner = Long.MAX_VALUE;
-        for (Direction d : Direction.ALL) {
-            if (d.dy != 0) {
-                continue;
-            }
-            long pos = Blocks.base(world, x + d.dx, y, z + d.dz);
-            if (pos >= owner) {
-                continue;
-            }
-            int bx = BlockPos.x(pos);
-            int by = BlockPos.y(pos);
-            int bz = BlockPos.z(pos);
-            Battery other = at(world, bx, by, bz);
-            if (other != null && other.large() && Assemblies.isReady(world, bx, by, bz)
-                    && Direction.of(Blocks.rotate(Blocks.rotation(world, bx, by, bz), 0, 0, 1)).axis() == d.axis()) {
-                owner = pos;
-            }
+    /** Only the two broad faces of a completed bank accept capacitors. */
+    public static boolean socket(World world, int x, int y, int z, Direction side) {
+        if (side.dy != 0) {
+            return false;
         }
-        return owner;
+        long pos = Blocks.base(world, x + side.dx, y, z + side.dz);
+        int bx = BlockPos.x(pos), by = BlockPos.y(pos), bz = BlockPos.z(pos);
+        Battery bank = at(world, bx, by, bz);
+        return bank != null && bank.large() && Assemblies.isReady(world, bx, by, bz)
+            && Direction.of(Blocks.rotate(Blocks.rotation(world, bx, by, bz), 0, 0, 1)).axis() == side.axis();
     }
 
     public void tick(@Nonnull World world) {

@@ -84,11 +84,11 @@ CARBON = Ramp("Carbon", ["#070D16", "#111925", "#192433", "#263446", "#3A4B60", 
 CERAMIC = Ramp("Ceramic", ["#5E7188", "#879EB5", "#B9CDDD", "#D9E7F3", "#F2F8FF", "#FFFFFF"], 3)
 SCARLET = Ramp("Scarlet", ["#390B19", "#78132D", "#B0112D", "#E91030", "#FF2444", "#FF5364", "#FF9DA7", "#FFF0F2"], 3)
 CABLE_RED = Ramp("Red cable", ["#5C0B19", "#871026", "#B0112D", "#DB1124", "#F91421", "#FF3430"], 3)
-# The quiet end of each live pulse stays well above the next lower strength band.
+# First light to crest. The whole conductor stays red and the border never changes.
 CABLE_PULSE = (
-    Ramp("Low pulse", ["#B0112D", "#AE112D", "#AC112C", "#AA112C", "#A8102B", "#A6102B", "#A4102A", "#A21029"], 0),
-    Ramp("Warm pulse", ["#DB1124", "#D91124", "#D61123", "#D41123", "#D11022", "#CF1022", "#CC1021", "#C91021"], 0),
-    Ramp("Bright pulse", ["#F91421", "#F61421", "#F31420", "#F01320", "#ED131F", "#EA131F", "#E7121E", "#E4121E"], 0),
+    Ramp("Low pulse", ["#A41029", "#A9102B", "#B0112D", "#B6122C", "#BC132B", "#C21429", "#C81528", "#CF1627"], 2),
+    Ramp("Warm pulse", ["#BA0D20", "#C30E21", "#CC0F22", "#D41023", "#DB1124", "#E41424", "#EB1824", "#F01E24"], 4),
+    Ramp("Bright pulse", ["#CD0B19", "#D70C1A", "#E00E1C", "#EA101E", "#F31220", "#F91421", "#FE1D23", "#FF2924"], 5),
 )
 HONEY = Ramp("Honey glass", ["#24242A", "#37353B", "#514947", "#695849", "#7B6750", "#947C5E",
                              "#F4B753", "#FFD36B", "#FFE296", "#FFEBAF", "#FFF2C8", "#FFFAE4"], 6)

@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.machine.ModulePlacement;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 
@@ -49,6 +50,18 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + dx, y + dy, z + dz, id, Direction.UP);
     }
 
+    private void fit(int dx, int dy, int dz, String id, Direction support) {
+        Direction mount = ModulePlacement.support(world, x + dx, y + dy, z + dz, id, support);
+        test.expect(mount == support, "the clicked face owns " + id + " at " + dx + "," + dy + "," + dz);
+        test.expect(Blocks.place(world, x + dx, y + dy, z + dz, id, ModulePlacement.rotation(support)),
+            "mount " + id + " against " + support);
+    }
+
+    private boolean faces(int dx, int dy, int dz, Direction outward) {
+        var rotation = Blocks.rotation(world, x + dx, y + dy, z + dz);
+        return Direction.of(Blocks.rotate(rotation, 0, 1, 0)) == outward && Blocks.rotate(rotation, 0, 0, -1).y == 1;
+    }
+
     private PoweredMachine mill(int dx) {
         return PoweredMachines.at(world, x + dx, y, z + 3);
     }
@@ -88,7 +101,8 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
 
         put(2, 0, 9, MILL);
         put(4, 0, 9, MILL);
-        put(3, 0, 9, SPEED);
+        put(12, 0, 7, "Circuitry_Powered_Furnace");
+        put(12, 1, 7, "Circuitry_Heating_Coil");
 
         // A module on the controller, one on each frame and one beside the missing piston.
         test.expect(Blocks.place(world, x + 10, y, z + 10, "Circuitry_Assembler", RotationTuple.NONE),
@@ -102,13 +116,21 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void shared() {
-        int left = PoweredMachines.at(world, x + 2, y, z + 9).speedModules();
-        int right = PoweredMachines.at(world, x + 4, y, z + 9).speedModules();
-        test.expect(left + right == 1, "a speed module between pulverizers serves exactly one");
-        put(left == 1 ? 2 : 4, 0, 9, "air");
-        int survivor = left == 1 ? 4 : 2;
-        test.later(20, () -> test.expect(PoweredMachines.at(world, x + survivor, y, z + 9).speedModules() == 1,
-            "removing the owner frees its module for the other pulverizer"));
+        test.expect(ModulePlacement.support(world, x + 3, y, z + 9, SPEED, Direction.WEST) == Direction.WEST,
+            "a module between two processors can be mounted to the western one");
+        test.expect(ModulePlacement.support(world, x + 2, y, z + 8, CAPACITOR, Direction.DOWN) == Direction.SOUTH,
+            "aiming at the floor beside a machine snaps to its side");
+        test.expect(ModulePlacement.support(world, x + 2, y, z + 7, SPEED, Direction.DOWN) == null,
+            "a loose upgrade cannot be placed on open ground");
+        fit(3, 0, 9, SPEED, Direction.EAST);
+        test.later(8, () -> {
+            test.expect(PoweredMachines.at(world, x + 2, y, z + 9).speedModules() == 0
+                && PoweredMachines.at(world, x + 4, y, z + 9).speedModules() == 1 && faces(3, 0, 9, Direction.WEST),
+                "only the clicked machine receives the upgrade, with the turbine facing out");
+            put(4, 0, 9, "air");
+        });
+        test.later(20, () -> test.expect(PoweredMachines.at(world, x + 2, y, z + 9).speedModules() == 0
+            && Blocks.isClear(Blocks.type(world, x + 3, y, z + 9)), "breaking its host releases the module without swapping machines"));
     }
 
     private void startAssembly() {
@@ -121,6 +143,9 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         var m = mill(BUFFER);
         test.expect(m.speedModules() == 1 && m.efficiencyModules() == 1 && m.capacitors() == 2
             && m.getCapacity() == 4_025_000, "all four horizontal faces work and both capacitors add storage");
+        test.expect(faces(BUFFER - 1, 0, 3, Direction.WEST) && faces(BUFFER + 1, 0, 3, Direction.EAST)
+            && faces(BUFFER, 0, 2, Direction.NORTH) && faces(BUFFER, 0, 4, Direction.SOUTH),
+            "legacy upright upgrades snap to their host on all four sides");
         m.setEnergy(22_000);
         var port = EnergyLookup.find(world, x + BUFFER, y, z + 3, Direction.UP);
         test.expect(port != null && port.insert(10_000, true) == 4_256 && m.getAmount() == 22_000
@@ -227,7 +252,7 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         test.later(10, () -> {
             test.expect(mill(LEAN).progressShare() > 0 && mill(LEAN).progressShare() == mill(PLAIN).progressShare(),
                 "the second batches start together at normal speed");
-            put(LEAN + 1, 0, 3, SPEED);
+            fit(LEAN + 1, 0, 3, SPEED, Direction.WEST);
         });
     }
 
@@ -235,6 +260,8 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         var m = mill(LEAN);
         test.expect(m.speedModules() == 1 && m.progressShare() > mill(PLAIN).progressShare(),
             "adding speed to a running machine puts the same batch ahead");
+        test.expect(faces(LEAN + 1, 0, 3, Direction.EAST) && "On".equals(Blocks.state(world, x + LEAN + 1, y, z + 3)),
+            "the spinning turbine keeps its outward rotation");
         put(LEAN + 1, 0, 3, "air");
         test.later(20, () -> {
             var normal = mill(LEAN);
@@ -263,16 +290,21 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void assembled() {
+        fit(12, -1, 7, EFFICIENCY, Direction.UP);
         var m = bench();
         test.expect(Assemblies.isReady(world, x + 10, y, z + 10) && m.speedModules() == 1 && m.efficiencyModules() == 1
             && m.capacitors() == 2, "controller, upper frame, lower frame and piston each contribute a module");
         var top = EnergyLookup.find(world, x + 9, y + 1, z + 10, Direction.UP);
         test.expect(top != null && top.getCapacity() == 4_050_000 && top.insert(10_000, true) == 5_024,
             "the upper frame exposes the upgraded capacity and input limit");
-        put(9, 0, 9, SPEED);
+        fit(9, 0, 9, SPEED, Direction.SOUTH);
     }
 
     private void fifthModule() {
+        var furnace = PoweredMachines.at(world, x + 12, y, z + 7);
+        test.expect(furnace.efficiencyModules() == 1
+            && Direction.of(Blocks.rotate(Blocks.rotation(world, x + 12, y - 1, z + 7), 0, 1, 0)) == Direction.DOWN,
+            "the furnace can accept a module on its underside with the regulator facing down");
         test.expect(modules(bench()) == 4, "the entire assembler shares a four-module limit");
         put(11, 0, 10, "air");
     }
@@ -295,8 +327,11 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         test.later(20, () -> {
             test.expect(!Assemblies.isReady(world, x + 10, y, z + 10) && modules(bench()) == 0 && bench().getAmount() == energy,
                 "breaking the piston releases all upgrades and keeps unspent energy");
+            test.expect(Blocks.isClear(Blocks.type(world, x + 10, y + 1, z + 9))
+                && faces(8, 1, 10, Direction.WEST), "only the attachment on the missing piston comes off");
             put(10, 1, 10, PISTON);
         });
+        test.later(180, () -> fit(10, 1, 9, CAPACITOR, Direction.SOUTH));
         test.later(190, () -> test.expect(Assemblies.isReady(world, x + 10, y, z + 10)
             && modules(bench()) == 4 && bench().getCapacity() == 4_050_000 && bench().getAmount() == energy
             && count(bench(), "Circuitry_Heating_Coil") == 2, "rebuilding restores upgrades without duplicating coils or energy"));

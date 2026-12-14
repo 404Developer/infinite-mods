@@ -55,6 +55,7 @@ public final class SignalNetwork {
     private final LongArrayList dueLamps = new LongArrayList();
     private Long2IntOpenHashMap inputs = new Long2IntOpenHashMap();
     private final Clock clock = new Clock();
+    final WirePulse pulse = new WirePulse();
     private long solves;
     private long steps;
 
@@ -77,6 +78,11 @@ public final class SignalNetwork {
 
     public long stepCount() {
         return steps;
+    }
+
+    int wireLevel(long pos) {
+        Part wire = parts.get(pos);
+        return wire == null || wire.source ? 0 : wire.level;
     }
 
     void track(long pos, SignalTimer timer) {
@@ -158,6 +164,7 @@ public final class SignalNetwork {
                 }
             }
             dueLamps.clear();
+            pulse.refresh(world, this);
             // See one committed picture, including lamps, wires and every control's latest state.
             // A pulse can only change a future step, independent of the order of the observers.
             for (Part control : observers) {
@@ -253,6 +260,8 @@ public final class SignalNetwork {
         int rise;
         int terminals;
         int level;
+        int incoming;
+        int animatedLevel;
         int rear;
         int measuredRear;
         int left;
@@ -344,7 +353,7 @@ public final class SignalNetwork {
                 return Blocks.DEFAULT_STATE;
             }
             String band = level == 0 ? "Dark" : level <= 5 ? "Low" : level <= 10 ? "Warm" : "Bright";
-            return band + drawn + (rise == 0 ? "" : "Up" + rise);
+            return band + drawn + (rise == 0 ? "" : "Up" + rise) + (incoming == 0 ? "" : "From" + incoming);
         }
     }
 
@@ -654,9 +663,19 @@ public final class SignalNetwork {
             }
             long pos = part.pos;
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-            String appearance = part.source
-                ? SwitchAppearance.connect(Blocks.state(world, x, y, z), part.mask) : part.wireState();
-            Blocks.setState(world, x, y, z, appearance);
+            String current = Blocks.state(world, x, y, z);
+            if (part.source) {
+                Blocks.setState(world, x, y, z, SwitchAppearance.connect(current, part.mask));
+                continue;
+            }
+            part.incoming = inlets(part);
+            String appearance = part.wireState();
+            if (!appearance.equals(current) || part.animatedLevel != part.level) {
+                if (Blocks.setState(world, x, y, z, appearance)) {
+                    pulse.changed(world, pos, part.level);
+                    part.animatedLevel = part.level;
+                }
+            }
         }
         Long2IntOpenHashMap previous = inputs;
         inputs = next;
@@ -675,6 +694,33 @@ public final class SignalNetwork {
                 machine.receiver.changed(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), before, level);
             }
         }
+    }
+
+    /** All strongest incoming arms carry the crest into the junction, regardless of traversal order. */
+    private int inlets(Part wire) {
+        if (wire.level == 0) {
+            return 0;
+        }
+        int result = 0;
+        for (int i = 0; i < wire.sides.length; i++) {
+            if ((wire.mask & 1 << i) == 0) {
+                continue;
+            }
+            Direction side = wire.sides[i];
+            Part other = wire.links[i];
+            int offered;
+            if (other == null) {
+                offered = poweredMounts.get(BlockPos.offset(wire.pos, side));
+            } else if (other.source) {
+                offered = other.emits(side.opposite()) ? other.level : 0;
+            } else {
+                offered = other.level - 1;
+            }
+            if (offered == wire.level) {
+                result |= 1 << i;
+            }
+        }
+        return result;
     }
 
     /** A directional output only drives its front. A powered solid block supplies all six neighbours. */

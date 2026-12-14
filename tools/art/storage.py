@@ -6,31 +6,84 @@ import build as b
 import large_battery as bank
 import power
 from infinite_art import outline, pixel as px
-from infinite_art.model import Box, Model, save_png, write_json
-from infinite_art.pixel import DEEP_TEAL, EMERALD, FRAME, PEARL
+from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
+from infinite_art.pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL
+
+
+@b.painter
+def glass(face, w, h, seed):
+    """A bright reflection down the crown and a shadow under each copper turn."""
+    img = px.fill(w, h, EMERALD, 0)
+    for x, tone in enumerate((1, 3, 2, 2, 1, 0)):
+        px.rect(img, EMERALD, tone, x, 0, x, h - 1)
+    for y in (0, 5, 11, 13):
+        px.rect(img, DEEP_TEAL, 1, 0, y, w - 1, y)
+        px.put(img, EMERALD, 1, 1, y)
+    for y in (1, 6, 12):
+        px.put(img, EMERALD, 4, 1, y)
+        px.put(img, EMERALD, 3, 2, y)
+    return img
+
+
+@b.painter
+def winding(face, w, h, seed):
+    """The two copper bands continue round the sides of each cell."""
+    img = px.fill(w, h, DEEP_TEAL, 1)
+    px.rect(img, EMERALD, 0, 0, 0, w - 1, 2)
+    px.rect(img, EMERALD, 1, 0, 1, w - 1, 1)
+    for x in (3, 9):
+        px.rect(img, AMBER, 1, x, 0, x + 1, h - 1)
+        px.rect(img, AMBER, 2, x, 0, x, h - 2)
+    return img
+
+
+@b.painter
+def strap(face, w, h, seed):
+    img = px.fill(w, h, AMBER, 1)
+    for x, tone in enumerate((2, 3, 4, 4, 3, 3, 2, 1)):
+        px.put(img, AMBER, tone, x, 0)
+        px.put(img, AMBER, tone - 1, x, 1)
+    return img
+
+
+@b.painter
+def fins(face, w, h, seed):
+    return px.vent(px.fill(w, h, FRAME, 0), FRAME, 0, 0, w - 1, h - 1)
 
 
 def capacitor():
-    """A pair of plates on each face around a bundle of four insulated coils."""
-    parts = power.body([
-        ("Foot", 28, 0, 2, FRAME), ("Cover", 30, 2, 5, PEARL),
-        ("Collar", 26, 5, 7, DEEP_TEAL), ("Collar", 26, 25, 27, DEEP_TEAL),
-        ("Cover", 30, 27, 30, PEARL), ("Cap", 28, 30, 32, FRAME),
-    ])
+    """Two glass cells clipped to the outside (+Y) of a flush mounting plate."""
+    parts = power.body([("Back", 28, 0, 2, FRAME), ("Plate", 28, 2, 4, PEARL)])
+    frame, teal = b.metal(FRAME, 1), b.metal(DEEP_TEAL, 0)
+    parts += [
+        Box("Socket", (0, 5, 0), size=(24, 2, 24), paint=frame),
+        Box("Cradle", (0, 7, 0), size=(16, 2, 20), paint=teal),
+    ]
+    contact = b.amber_cap()
     for i, (dx, dz) in enumerate(b.CORNERS):
-        parts.extend([
-            Box(f"Coil{i}", (6 * dx, 16, 6 * dz), size=(10, 18, 10),
-                paint=bank.tube(True, 2), shading="fullbright"),
-            Box(f"Post{i}", (12 * dx, 16, 12 * dz), size=(4, 20, 4), paint=b.metal(FRAME)),
-            Box(f"Contact{i}", (12 * dx, 16, 12 * dz), size=(5, 4, 5), paint=b.amber_cap()),
-        ])
-    for j, (dx, dz) in enumerate(((0, 1), (0, -1), (1, 0), (-1, 0))):
-        for y in (14, 18):
-            parts.append(Box(f"Plate{j}_{y}", (13 * dx, y, 13 * dz),
-                             size=(2 if dx else 14, 2, 2 if dx else 14), paint=b.metal(PEARL)))
-        for y in (10, 22):
-            parts.append(Box(f"Pin{j}_{y}", (13 * dx, y, 13 * dz),
-                             size=(2, 6, 2), paint=b.metal(DEEP_TEAL)))
+        parts.append(Box(f"Stud{i}", (10 * dx, 7, 10 * dz), size=(4, 2, 4), paint=contact))
+
+    side, vent, ceramic = winding(), {**frame, "top": fins()}, b.metal(PEARL)
+    crown = {"top": glass(), "*": b.solid(EMERALD, 1)}
+    copper = {**b.metal(AMBER), "top": strap()}
+    for sign, tag in bank.BANKS:
+        x = 5 * sign
+        parts += [
+            Box("Vent" + tag, (10 * sign, 7, 0), size=(4, 2, 14), paint=vent),
+            Box("Cell" + tag, (x, 10.5, 0), size=(8, 5, 14),
+                paint={"left": side, "right": side, "*": b.solid(EMERALD, 0)}),
+            Box("Glass" + tag, (x, 14, 0), size=(6, 2, 14), shading="fullbright", paint=crown),
+        ]
+        for z, end in bank.FACES:
+            key = tag + end
+            parts += [
+                Box("Insulator" + key, (x, 10.5, z * 8.5), size=(8, 5, 3), paint=ceramic),
+                Box("Terminal" + key, (x, 13.5, z * 8.5), size=(4, 1, 3), paint=contact),
+                Box("Band" + key, (x, 15.5, z * 3), size=(8, 1, 2), paint=copper),
+            ]
+            for dx, edge in bank.BANKS:
+                parts.append(Box("Clip" + key + edge, (x + dx * 3.5, 14, z * 3),
+                                 size=(1, 2, 2), paint=b.metal(AMBER)))
     return Model(parts)
 
 
@@ -43,23 +96,52 @@ def template(source, name, count, ingredients):
     return data
 
 
+def fitting(model):
+    """A short plug reaches recessed machine panels. The carried item and selection stay outside."""
+    seed = b._made[0]
+    try:
+        b._made[0] = 25295
+        fitted = Model([*model.nodes,
+                        Box("Seat", (0, -1, 0), size=(14, 2, 14), paint=b.metal(FRAME, 1)),
+                        Box("Plug", (0, -4.01, 0), size=(12, 4.02, 12), paint=b.metal(DEEP_TEAL, 1))])
+    finally:
+        b._made[0] = seed
+    fitted.pack()
+    return fitted
+
+
+def save_fitting(name, model):
+    fitted = fitting(model)
+    b.write_report(name + "_Fitted", fitted, px.CIRCUITRY)
+    power.save_block(name, fitted)
+
+
 def part(name, model, count, ingredients):
     key = "Circuitry_" + name
     model.pack()
     b.write_report(name, model, px.CIRCUITRY)
-    power.save_block(name, model)
     data = template("Machine_Frame", name, count, ingredients)
-    data.update(b.held_item(b.CIRCUITRY, key, model))
-    save_png(b.render_icon(model, yaw=-33, pitch=24), b.CIRCUITRY / "Common" / data["Icon"])
+    held = model
     block = data["BlockType"]
     block.update(CustomModel=power.BASE + name + ".blockymodel", CustomModelTexture=power.texture(name))
     if name == "Battery_Cell":
+        power.save_block(name, model)
         effect = "Circuitry_Outline_" + name
         block["BlockEntity"]["Components"]["InfinitePart"]["Outline"] = effect
         outline.save(b.CIRCUITRY, "/Circuitry", effect, name, EMERALD, 3)
     else:
-        block["BlockEntity"] = {"Components": {"CircuitryModule": {}}}
+        save_fitting(name, model)
+        block.update(VariantRotation="Pipe", HitboxType=key, BlockEntity={"Components": {"CircuitryModule": {}}})
         del block["State"]
+        bounds = [((-14, 0, -14), (14, 4, 14)), ((-12, 4, -12), (12, 8, 12)),
+                  ((-9, 8, -10), (9, 14, 10)), ((-9, 14, -7), (9, 16, 7))]
+        write_json(b.CIRCUITRY / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json(bounds))
+        # Stand the two cells upright and centre the half-block depth on the hand.
+        held = Model([Node("Capacitor", (0, 16, -8), rot=quat("x", 90), children=model.nodes)])
+        held.pack()
+        b.write_report(key + "_Held", held, px.CIRCUITRY)
+    data.update(b.held_item(b.CIRCUITRY, key, held))
+    save_png(b.render_icon(held, yaw=-33, pitch=24), b.CIRCUITRY / "Common" / data["Icon"])
     write_json(power.ITEMS / f"{key}.json", data)
 
 

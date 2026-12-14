@@ -6834,36 +6834,8 @@ def wire_variant(whole, arms, climbs, mask, rise, centres=()):
     return model
 
 
-def wire_pulse_sheet(texture, band):
-    """A UV frame changes only the conductor. End caps, bends and borders stay in place."""
-    steps = px.CABLE_PULSE[0].top
-    if band == 0:
-        return np.pad(texture, ((steps * texture.shape[0], 0), (0, 0), (0, 0)))
-    shades = px.CABLE_PULSE[band - 1]
-    red = np.all(texture[:, :, :3] == shades(0), axis=2)
-    assert red.any() and shades.top == steps
-    pages = np.repeat(texture[None, ...], steps + 1, axis=0)
-    for step in range(1, steps + 1):
-        pages[step, red, :3] = shades(step)
-    # Identical steps on either side of the resting UVs keep both UV directions in bounds.
-    return np.concatenate([*pages[:0:-1], *pages])
-
-
-def wire_pulse(model, stride):
-    """Two seconds, starting at normal brightness. UV keys step like the belt textures."""
-    frames = 120
-    keys = []
-    for t in range(frames):
-        step = round(px.CABLE_PULSE[0].top * (1 - math.cos(math.tau * t / frames)) / 2)
-        by = step * stride
-        if not keys or keys[-1]["delta"]["y"] != by:
-            keys.append({"time": t, "delta": {"x": 0, "y": by}})
-    assert keys[-1]["delta"] == keys[0]["delta"]
-    return {"formatVersion": 1, "duration": frames, "holdLastKeyframe": False,
-            "nodeAnimations": {box.name: anim._track(slide=keys) for box in model.nodes}}
-
-
 def build_signal_wires():
+    from infinite_art.wire_flow import Sheet
     folder = "Blocks/Infinite/Signals"
     out = SIGNALS / "Common" / folder
     hitboxes = SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
@@ -6882,8 +6854,8 @@ def build_signal_wires():
         dx, dy, dz = (size / 2 for size in box.extent)
         return (x - dx, y - dy, z - dz), (x + dx, min(y + dy, 32), z + dz)
 
-    def look(name, texture, live=False):
-        appearance = {"CustomModel": f"{folder}/Wire_{name}.blockymodel",
+    def look(name, texture, live=False, suffix=""):
+        appearance = {"CustomModel": f"{folder}/Wire_{name}{suffix}.blockymodel",
                       "CustomModelTexture": [{"Texture": f"{folder}/Wire_{texture}.png", "Weight": 1}],
                       "HitboxType": f"Signals_Wire_{name}"}
         if live:
@@ -6893,33 +6865,31 @@ def build_signal_wires():
     for raised in (False, True):
         prefix = "Step_" if raised else ""
         models = signal_wires(bands["Dark"], raised)
-        for index, (band, tone) in enumerate(bands.items()):
-            variants = models if band == "Dark" else signal_wires(tone, raised)
-            assert all(model.to_json() == variants[key].to_json() for key, model in models.items())
-            wire = variants[15, 15 if raised else 0]
-            write_report(f"Wire_{prefix}{band}", wire, px.SIGNALS)
-            sheet = wire_pulse_sheet(wire.texture, index)
-            assert not px.off_palette(sheet, px.SIGNALS)
-            save_png(sheet, out / f"Wire_{prefix}{band}.png")
+        sheet = Sheet(models)
+        write_report(f"Wire_{prefix}Dark", models[15, 15 if raised else 0], px.SIGNALS)
+        for index, band in enumerate(bands):
+            texture = sheet.texture(index)
+            assert not px.off_palette(texture, px.SIGNALS)
+            save_png(texture, out / f"Wire_{prefix}{band}.png")
 
         for (mask, rise), model in models.items():
             name = f"{mask}Up{rise}" if rise else str(mask)
-            stride = model.texture.shape[0]
-            data = model.to_json()
-            for node in data["nodes"]:
-                for face in node["shape"]["textureLayout"].values():
-                    face["offset"]["y"] += stride * px.CABLE_PULSE[0].top
-            write_small_json(out / f"Wire_{name}.blockymodel", data)
-            write_small_json(out / f"Wire_Pulse_{name}.blockyanim", wire_pulse(model, stride))
-            boxes = [bounds(box) for box in model.nodes]
-            write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json(boxes))
-            for index, band in enumerate(bands):
-                if mask or band != "Dark":
-                    states[raised, index, mask, rise] = (band + name, look(name, prefix + band, index > 0))
+            write_small_json(out / f"Wire_Pulse_{name}.blockyanim", sheet.clip(model))
+            write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json([bounds(box) for box in model.nodes]))
+            for inputs in range(mask + 1):
+                if inputs & ~mask:
+                    continue
+                suffix = f"From{inputs}" if inputs else ""
+                write_small_json(out / f"Wire_{name}{suffix}.blockymodel", sheet.mesh(model, mask, rise, inputs))
+                for index, band in enumerate(bands):
+                    if not index and (inputs or not mask):
+                        continue
+                    key = (inputs, raised, index, mask, rise)
+                    states[key] = (band + name + suffix, look(name, prefix + band, index > 0, suffix))
 
     def line(b):
         b.update(look("0", "Dark"))
-        # Keep the order of the original states, including on existing worlds.
+        # Keep the existing states in their original order, then add the directional layouts.
         b["State"] = {"Definitions": dict(states[key] for key in sorted(states))}
 
     edit_item_of_many_states(SIGNALS, "Signals_Wire", line)

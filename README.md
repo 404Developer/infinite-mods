@@ -85,8 +85,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   goes dark a fifth of a second after the last signal ends. For a steady light, use a lever.
 - **Signal Lever** and **Signal Wire** (Signals). Look for the red wire reel in your hotbar.
   Each placement lays one flat piece of wire. Run the line from a lever to a machine and
-  use the lever to switch it on and off. Live wire pulses gently every two seconds.
-  Only its brightness changes. The first wire has strength 15 and each extra piece
+  use the lever to switch it on and off. A brighter red pulse travels away from the
+  source and splits at branches. Power both ends to see the pulses meet. Only the
+  brightness changes. A lever gives the first wire strength 15 and each extra piece
   loses one. Use the Probe to read the exact strength.
   Wire runs along floors, walls and ceilings and wraps around outside corners.
   - To climb a staircase, lay one wire on top of each step. The wire runs up the side
@@ -252,11 +253,13 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   flow. Green means charging and amber means discharging.
 - **Speed Module**, **Efficiency Module** and **Capacitor** (Circuitry). Fit up to four in
   total against the sides of a Powered Furnace, Pulverizer, Grinder, Assembler, Foundry
-  or Centrifuge. Finish assembling the machine first. Press **F** on the machine to see
-  the upgrades. Each Speed Module adds half the base processing rate. An Efficiency
+  or Centrifuge. Finish assembling the machine first, then click the side where you
+  want the module. You can also fit one underneath a Powered Furnace. Press **F** on
+  the machine to see the upgrades. Each Speed Module adds half the base processing rate. An Efficiency
   Module offsets one speed upgrade's extra energy cost per job or saves energy on its
   own. Each Capacitor adds 2,000,000 E of storage and 2,000 E of input per tick.
-  A shared module serves one machine. Large Battery sockets have priority.
+  A module between two machines serves the face you clicked. Breaking that part
+  drops the fitting. Attach it again once you have rebuilt the machine.
 - **Capacitor** (Circuitry). Fit up to four against the front and four against the back
   of the completed Large Battery. Each adds 2,000,000 E to its 20,000,000 E capacity
   and 2,000 E per tick to its 25,000 E input limit. A capacitor between two batteries
