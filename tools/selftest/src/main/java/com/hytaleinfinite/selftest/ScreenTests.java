@@ -578,9 +578,13 @@ final class ScreenTests {
         player.open(LargeBatteryPage.open(player.ref(), world, pos));
         test.later(5, () -> {
             checkTop(player.seen(), false);
+            test.expect("36,000,000".equals(display(player.seen(), 9)), "the large battery digits show the full reserve");
+            for (int bit = 1; bit <= 8; bit++) {
+                test.expect(player.seen().contains("#Addon" + bit), "installed capacitor lights position " + bit);
+            }
             test.expect("/ 36,000,000 E".equals(player.text("Capacity")) && "8 / 8".equals(player.text("Count"))
-                && "100%".equals(player.text("Percent")) && player.seen().contains("#Cell22")
-                && player.seen().contains("#Addon8"), "the full bank shows eight capacitors and the exact capacity");
+                && "100%".equals(player.text("Percent")) && player.seen().contains("#Cell22"),
+                "the full bank shows eight capacitors and the exact capacity");
             test.place(pos.x + 1, pos.y + 1, pos.z - 1, "air", Direction.UP);
             player.click("LimitDown");
         });
@@ -603,9 +607,30 @@ final class ScreenTests {
             test.expect("/ 34,000,000 E".equals(player.text("Capacity")) && "7 / 8".equals(player.text("Count"))
                 && !player.seen().contains("#Addon8") && !player.seen().contains("#Cell22"),
                 "the animated bank page follows a discharge and a removed capacitor while open");
-            player.click(BlockScreen.CLOSE);
+            test.expect("400 E per tick".equals(player.text("Out")) && "0 E per tick".equals(player.text("In")),
+                "the live meters distinguish output from input");
+            // The graph samples on the battery's clock. A click refreshes the page between screen updates.
+            test.when(() -> bank.netSample(0) == -400, 32, () -> {
+                player.click("LimitDown");
+                test.later(4, () -> {
+                    test.expect("-400 E/t".equals(player.text("Net")) && player.seen().contains("#Bar1 #Loss1")
+                        && !player.seen().contains("#Bar1 #Gain1"), "the newest graph column shows a loss");
+                    bank.insert(18_000, false);
+                });
+                test.later(9, () -> test.expect("600 E per tick".equals(player.text("In")),
+                    "the input meter refreshes after charging"));
+                test.when(() -> bank.netSample(0) == 600, 35, () -> {
+                    player.click("LimitUp");
+                    test.later(4, () -> {
+                        test.expect("+600 E/t".equals(player.text("Net")) && player.seen().contains("#Bar1 #Gain1")
+                            && !player.seen().contains("#Bar1 #Loss1") && player.seen().contains("#Bar2 #Loss1"),
+                            "charging moves the previous loss one column back");
+                        player.click(BlockScreen.CLOSE);
+                    });
+                    test.later(8, then);
+                });
+            });
         });
-        test.later(27, then);
     }
 
     void fullBattery(BatteryPage page) {

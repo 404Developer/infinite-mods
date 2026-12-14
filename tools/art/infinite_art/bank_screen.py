@@ -342,7 +342,7 @@ def controls():
     for bit in range(8):
         yield picture(f"Addon{bit+1}", "Addon", *addon(bit), 16, 12)
     yield sides()
-    yield label("Hint", 26, H - 17, 248, 14, 14, text=WORDS + "battery.howTo")
+    yield label("Hint", 26, H - 17, 248, 14, 14, text=WORDS + "bank.howTo")
 
 
 def save_all(pages):

@@ -731,7 +731,7 @@ $C.@PageOverlay {
     Label #Hint {
       Anchor: (Left: 52, Top: 678, Width: 496, Height: 28);
       Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
-      Text: %circuitry.customUI.battery.howTo;
+      Text: %circuitry.customUI.bank.howTo;
     }
   }
 }
