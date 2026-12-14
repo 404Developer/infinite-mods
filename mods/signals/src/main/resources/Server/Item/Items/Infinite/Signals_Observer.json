@@ -1,0 +1,96 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Observer.name",
+    "Description": "signals.items.Signals_Observer.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Observer.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Repeater",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Observer.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Observer.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 11
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Observer.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Observer_On.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#A12"
+          }
+        }
+      }
+    },
+    "HitboxType": "Signals_Observer",
+    "VariantRotation": "DoublePipe"
+  },
+  "Model": "Items/Infinite/Signals/Observer_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Observer_Held.png"
+}

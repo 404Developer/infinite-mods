@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -32,6 +33,7 @@ import com.hytaleinfinite.circuitry.transport.Transport;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
+import com.hytaleinfinite.circuitry.ui.LargeBatteryPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import com.hytaleinfinite.circuitry.ui.SolarPage;
@@ -79,12 +81,14 @@ public final class CircuitryPlugin extends JavaPlugin {
         ItemLookup.registerComponent(generatorType);
         ItemLookup.registerComponent(machineType);
         MachineReadings.setup();
+        Inspector.register(Batteries::inspect);
         Inspector.register(Generators::inspect);
         Inspector.register(PoweredMachines::inspect);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, BatteryPage.class, BatteryPage.ID, BatteryPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, GeneratorPage.class, GeneratorPage.ID, GeneratorPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
         BlockScreen.register(SolarPage.ID, SolarPage::open);
+        BlockScreen.register(LargeBatteryPage.ID, LargeBatteryPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
         BlockScreen.register(FurnacePage.ID, FurnacePage::open);
         BlockScreen.register(WorkshopPage.GRINDER, WorkshopPage::grinder);
@@ -105,7 +109,12 @@ public final class CircuitryPlugin extends JavaPlugin {
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType,
-            Set.of(BATTERY, Batteries.HIGH_CAPACITY), Battery::setEnergy) {});
+            Set.of(BATTERY, Batteries.HIGH_CAPACITY, Batteries.LARGE), Battery::setEnergy) {
+            @Override
+            protected long restoreCapacity(Battery block, EnergyStorage storage) {
+                return block.portableCapacity();
+            }
+        });
         BlockTracker batteryTracker = new BlockTracker(batteryType) {};
         getChunkStoreRegistry().registerSystem(batteryTracker);
         Batteries batteries = new Batteries(batteryType, batteryTracker);

@@ -35,6 +35,7 @@ import com.hytaleinfinite.circuitry.ui.FilterPage;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
+import com.hytaleinfinite.circuitry.ui.LargeBatteryPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import com.hytaleinfinite.circuitry.ui.SolarPage;
@@ -115,6 +116,7 @@ final class ScreenTests {
     SensorSettingsTests sensors;
     PulsePageTests pulsePages;
     PowerTests power;
+    Vector3i largeBattery;
     Vector3i solarOpen;
     Vector3i solarShade;
 
@@ -541,7 +543,7 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, then));
+        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, () -> useLargeBattery(player, then)));
         Runnable checkPulses = () -> pulsePages.use(this, player, checkPower);
         steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, checkPulses)));
     }
@@ -568,6 +570,42 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
         });
         test.later(24, then);
+    }
+
+    private void useLargeBattery(PretendPlayer player, Runnable then) {
+        var pos = largeBattery;
+        var bank = Batteries.at(world, pos.x, pos.y, pos.z);
+        player.open(LargeBatteryPage.open(player.ref(), world, pos));
+        test.later(5, () -> {
+            checkTop(player.seen(), false);
+            test.expect("/ 36,000,000 E".equals(player.text("Capacity")) && "8 / 8".equals(player.text("Count"))
+                && "100%".equals(player.text("Percent")) && player.seen().contains("#Cell22")
+                && player.seen().contains("#Addon8"), "the full bank shows eight capacitors and the exact capacity");
+            test.place(pos.x + 1, pos.y + 1, pos.z - 1, "air", Direction.UP);
+            player.click("LimitDown");
+        });
+        test.later(10, () -> {
+            test.expect(bank.outputLimit() == 10_000 && "10,000 E".equals(player.text("Limit")),
+                "the minus button lowers the actual output limit");
+            player.click("LimitUp");
+        });
+        test.later(15, () -> {
+            test.expect("105%".equals(player.text("Percent")) && "/ 34,000,000 E".equals(player.text("Capacity"))
+                && bank.getAmount() == 36_000_000, "the bank reports the reduced capacity and the full surplus");
+            bank.setEnergy(24_000_000);
+            bank.extract(12_000, false);
+            player.click("TopSide");
+        });
+        test.later(23, () -> {
+            checkTop(player.seen(), true);
+            test.expect(bank.outputLimit() == 25_000 && BlockSides.energy(world, pos.x, pos.y, pos.z, Direction.UP) == SideMode.EXPORT,
+                "restoring the maximum leaves the side buttons independent");
+            test.expect("/ 34,000,000 E".equals(player.text("Capacity")) && "7 / 8".equals(player.text("Count"))
+                && !player.seen().contains("#Addon8") && !player.seen().contains("#Cell22"),
+                "the animated bank page follows a discharge and a removed capacitor while open");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(27, then);
     }
 
     void fullBattery(BatteryPage page) {

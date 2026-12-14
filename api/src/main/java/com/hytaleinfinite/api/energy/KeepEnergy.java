@@ -124,10 +124,15 @@ public abstract class KeepEnergy<T extends Component<ChunkStore>> extends RefSys
         return null;
     }
 
+    /** Charge the item can carry back, even before removable upgrades are fitted again. */
+    protected long restoreCapacity(T block, EnergyStorage storage) {
+        return storage.getCapacity();
+    }
+
     private void fill(World world, Vector3i pos, long energy) {
         T block = BlockEntities.get(type, world, pos.x, pos.y, pos.z);
         if (block instanceof EnergyStorage storage) {
-            setEnergy.accept(block, Math.min(storage.getAmount() + energy, storage.getCapacity()));
+            setEnergy.accept(block, Math.min(storage.getAmount() + energy, restoreCapacity(block, storage)));
             BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
         }
     }

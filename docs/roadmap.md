@@ -34,6 +34,9 @@ order changes as play-testing shows what matters. Ticked items are done.
   and **Toggle Latch** control signal strength, timing and memory.
 - [x] **Creative Power Source**, **Solar Panel**, **High Capacity Battery**, **Advanced Cable**
   and **Ultimate Cable** generate, store and distribute energy.
+- [x] **Large Battery**, **Battery Cells** and removable **Capacitors** store up to 36,000,000 E.
+- [x] **Large Water Wheel**, **Valve Handle** and three **encased drives** provide and route rotation.
+- [x] **Daylight Sensor** and **Observer** read the sky and changes to neighbouring blocks.
 
 ## Infinite API
 
@@ -69,9 +72,9 @@ Mechanical power.
 **Sources**
 - [x] Creative motor, with a screen to set its speed
 - [x] Hand crank
-- [ ] Valve handle
+- [x] Valve handle with adjustable angle, direction and one-turn reversal
 - [x] Water wheel
-- [ ] Large water wheel
+- [x] Large water wheel with a 5 by 5 sweep at 4 RPM and 512 SU
 - [x] Windmill: a bearing that turns a sail build
 - [ ] Steam engine on a heated boiler
 
@@ -81,7 +84,7 @@ Mechanical power.
 **Transmission**
 - [x] Shaft, cogwheel
 - [x] Large cogwheel (2:1 with a cogwheel), gearbox
-- [ ] Encased shafts and cogs
+- [x] Encased shaft and two sizes of encased cogwheel with independent axle caps
 - [x] Clutch and gearshift
 - [x] Sequenced gearshift and speed controller
 - [x] Belts between shafts
@@ -144,8 +147,9 @@ Electric industry.
 
 **Storage and transport**
 - [x] Single-block Battery and High Capacity Battery with 100,000 E and 1,000,000 E of storage
-- [ ] Large battery with 20,000,000 E of storage and 25,000 E transfers. Assemble one controller
-  and three cores in an upright 2 by 2 square. Support eight add-on positions.
+- [x] Large Battery with 20,000,000 E of storage and adjustable output up to 25,000 E per tick.
+  Assemble a controller, one Machine Frame and two Battery Cells in an upright 2 by 2 square.
+- [x] Eight Capacitor positions add up to 16,000,000 E of storage and 16,000 E of input per tick.
 - [x] Basic, Advanced and Ultimate cables with transfer limits in item descriptions and on the Probe
 - [x] Item pipes that connect chests, machines and other inventories
 - [x] Item filters with twelve samples and optional data and durability matching
@@ -209,7 +213,8 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
   and subtract modes, including chest fullness
 - [x] Pressure plates for players and creatures
-- [ ] Weighted plates, tripwires, daylight sensors, observers, targets and other sensors
+- [x] Daylight sensors with darkness mode and observers with a directional pulse
+- [ ] Weather and partial light sensing, weighted plates, tripwires, targets and other sensors
 - [ ] Bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
 - [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
 - [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses

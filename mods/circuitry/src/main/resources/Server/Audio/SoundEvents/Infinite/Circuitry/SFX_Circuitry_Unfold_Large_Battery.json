@@ -1,0 +1,13 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Circuitry/Unfold_Large_Battery.ogg"
+      ],
+      "Volume": 0
+    }
+  ],
+  "Volume": -1,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Moderate"
+}

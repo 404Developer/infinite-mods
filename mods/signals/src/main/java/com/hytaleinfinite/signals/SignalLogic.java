@@ -17,15 +17,17 @@ public final class SignalLogic implements Component<ChunkStore> {
     static final String ID = "InfiniteSignalLogic";
     static ComponentType<ChunkStore, SignalLogic> type;
     // The block templates and existing worlds store these numbers. Append new kinds only.
-    enum Kind { TORCH, REPEATER, COMPARATOR, PLATE, AND, NAND, OR, NOR, XOR, XNOR }
+    enum Kind { TORCH, REPEATER, COMPARATOR, PLATE, AND, NAND, OR, NOR, XOR, XNOR, DAYLIGHT, OBSERVER }
     private static final Kind[] KINDS = Kind.values();
     public static final BuilderCodec<SignalLogic> CODEC = BuilderCodec.builder(SignalLogic.class, SignalLogic::new)
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (s, n) -> s.kind = KINDS[Math.clamp(n, 0, KINDS.length - 1)], s -> s.kind.ordinal())
-        .documentation("Torch, repeater, comparator, pressure plate or two-input gate.").add()
+        .documentation("The type of logic block or sensor.").add()
         .append(new KeyedCodec<>("Delay", Codec.INTEGER), (s, n) -> s.delay = Math.clamp(n, 1, 4), s -> s.delay)
         .documentation("Repeater delay in tenths of a second.").add()
         .append(new KeyedCodec<>("Subtract", Codec.BOOLEAN), (s, v) -> s.subtract = v, s -> s.subtract)
         .documentation("Subtract the stronger side input.").add()
+        .append(new KeyedCodec<>("Inverted", Codec.BOOLEAN), (s, v) -> s.inverted = v, s -> s.inverted)
+        .documentation("A daylight sensor set to measure darkness.").add()
         .append(new KeyedCodec<>("Locked", Codec.BOOLEAN), (s, v) -> s.locked = v, s -> s.locked)
         .documentation("Hold the current repeater output.").add()
         .append(new KeyedCodec<>("Output", Codec.INTEGER), (s, n) -> s.output = Math.clamp(n, 0, 15), s -> s.output)
@@ -38,6 +40,9 @@ public final class SignalLogic implements Component<ChunkStore> {
     Kind kind = Kind.TORCH;
     private int delay = 1;
     private boolean subtract;
+    private boolean inverted;
+    private boolean refreshSky = true;
+    private boolean shaded;
     private boolean locked;
     private int output;
     private int target;
@@ -61,23 +66,50 @@ public final class SignalLogic implements Component<ChunkStore> {
     public int delay() { return delay; }
     public boolean locked() { return locked; }
     public boolean subtract() { return subtract; }
+    public boolean inverted() { return inverted; }
 
     boolean travelling() {
         return kind == Kind.REPEATER && remaining > 0;
     }
 
     boolean configure(World world, int x, int y, int z) {
-        if (!diode()) {
+        if (kind == Kind.DAYLIGHT) {
+            inverted = !inverted;
+            refreshSky = true; // Commit the new picture and output together on the next step.
+        } else if (kind == Kind.REPEATER) {
+            delay = delay % 4 + 1;
+        } else if (kind == Kind.COMPARATOR) {
+            subtract = !subtract;
+        } else {
             return false;
         }
-        if (kind == Kind.REPEATER) {
-            delay = delay % 4 + 1;
-        } else {
-            subtract = !subtract;
+        if (diode()) {
+            Blocks.setState(world, x, y, z, diodeState());
         }
-        Blocks.setState(world, x, y, z, diodeState());
         BlockEntities.markChanged(world, x, y, z);
         LeverInteraction.sound(world, x, y, z, "Press");
+        return true;
+    }
+
+    boolean daylight(World world, int x, int y, int z, boolean sample) {
+        if (!sample && !refreshSky) {
+            return false;
+        }
+        shaded = DaylightSensor.covered(world, x, y, z);
+        int next = DaylightSensor.strength(DaylightSensor.time(world), shaded, inverted);
+        boolean changed = refreshSky || output != next;
+        refreshSky = false;
+        output = next;
+        return changed;
+    }
+
+    /** Further changes during a pending or active pulse are folded into the same pulse. */
+    boolean trigger() {
+        if (remaining != 0 || output != 0) {
+            return false;
+        }
+        target = 15;
+        remaining = 2;
         return true;
     }
 
@@ -103,13 +135,17 @@ public final class SignalLogic implements Component<ChunkStore> {
         }
         if (--remaining == 0) {
             output = target;
+            if (kind == Kind.OBSERVER && output > 0) {
+                target = 0;
+                remaining = 2;
+            }
         }
         return true;
     }
 
     /** Schedule only. Changes made here are invisible to every other control until a later step. */
     boolean sample(int rear, int left, int right) {
-        if (kind == Kind.PLATE) {
+        if (kind == Kind.PLATE || kind == Kind.DAYLIGHT || kind == Kind.OBSERVER) {
             return false;
         }
         int side = Math.max(left, right);
@@ -130,7 +166,7 @@ public final class SignalLogic implements Component<ChunkStore> {
             case NOR -> side == 0 ? 15 : 0;
             case XOR -> (left > 0) != (right > 0) ? 15 : 0;
             case XNOR -> (left > 0) == (right > 0) ? 15 : 0;
-            case PLATE -> 0;
+            case PLATE, DAYLIGHT, OBSERVER -> 0;
         };
         if (remaining > 0) {
             // A short input still gets a full repeater pulse.
@@ -166,6 +202,12 @@ public final class SignalLogic implements Component<ChunkStore> {
     }
 
     String appearance(String current, int mask, int left, int right) {
+        if (kind == Kind.DAYLIGHT) {
+            return inverted ? "Inverted" + output : output == 0 ? Blocks.DEFAULT_STATE : "Level" + output;
+        }
+        if (kind == Kind.OBSERVER) {
+            return output == 0 ? Blocks.DEFAULT_STATE : SignalNetwork.ON;
+        }
         if (gate()) {
             int lights = (left > 0 ? 1 : 0) | (right > 0 ? 2 : 0) | (output > 0 ? 4 : 0);
             return lights == 0 ? Blocks.DEFAULT_STATE : "Gate" + lights;
@@ -182,6 +224,13 @@ public final class SignalLogic implements Component<ChunkStore> {
     }
 
     void inspect(List<String> lines, int rear, int left, int right) {
+        if (kind == Kind.DAYLIGHT) {
+            lines.add((inverted ? "Inverted" : "Daylight") + (shaded ? " · covered" : " · open sky"));
+        }
+        if (kind == Kind.OBSERVER && remaining > 0) {
+            lines.add((output == 0 ? "Pulse starts in " : "Pulse ends in ") + remaining
+                + (remaining == 1 ? " step" : " steps"));
+        }
         if (kind == Kind.REPEATER) {
             lines.add("Delay 0." + delay + " s" + (locked ? " · locked" : ""));
         }
@@ -201,6 +250,7 @@ public final class SignalLogic implements Component<ChunkStore> {
         copy.kind = kind;
         copy.delay = delay;
         copy.subtract = subtract;
+        copy.inverted = inverted;
         copy.locked = locked;
         copy.output = output;
         copy.target = target;

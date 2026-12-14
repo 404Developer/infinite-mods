@@ -59,6 +59,12 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   mode (−), which takes the stronger side away from the rear signal. Feed either side
   with wire or aim a repeater or comparator into it. Use the Probe to read the rear
   level, the stronger side and the output.
+- **Daylight Sensor** (Signals). Set a Signal Display beside the sensor. Check it under
+  open sky, then put a solid block over it. Under cover the reading falls to 0.
+  Press **F** for darkness mode and it rises to 15. Allow a second after changing the cover.
+- **Observer** (Signals). Place the round lens against a block to watch it. Put a lamp
+  against the square output on the opposite end. Breaking or replacing the watched block
+  sends one short pulse. The Probe shows the direction of both ends.
 - **Signal Pressure Plate** (Signals). Place one beside a lamp. Step on it to light the lamp.
   The solid block under the plate also powers nearby wire. A stone block beside the
   plate leaves a lamp on its far side dark. The plate checks once a second for players
@@ -86,6 +92,16 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
     Foundry or Centrifuge.
     Switching on pauses work. Switching off resumes the same batch. Supply energy as usual.
 
+- **Large Water Wheel** (Kinetic). Upgrade a Water Wheel with eight planks. Leave a clear
+  5 by 5 area across the axle. Run falling water down the outer paddles two blocks to one
+  side of the centre. The Probe should read 4 RPM and 512 SU. Moving the stream to the
+  other edge reverses the drive. Equal streams on both edges cancel.
+- **Valve Handle** (Kinetic). Fit it to a free shaft. Press **F** for a 45° turn.
+  Right-click with the wrench to set the direction and angle from 1° to 180°.
+  Crouch and press **F** to reverse a single turn. The handle supplies up to 256 SU.
+- **Encased Shaft**, **Encased Cogwheel** and **Encased Large Cogwheel** (Kinetic).
+  The shaft connects at both ends. Gear ends start capped. Right-click an end with the
+  wrench before connecting a shaft. The teeth still mesh when the ends are closed.
 - **Shaft**, **Cogwheel**, **Large Cogwheel**, **Gearbox**, **Speed Gauge**, **Stress Gauge**,
   **Creative Motor**, **Hand Crank**, **Water Wheel** and **Dynamo** (Kinetic). Cogwheels side by
   side mesh and turn the other way; a large cogwheel turns the cogwheels at its corners twice as
@@ -211,6 +227,16 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
 - **Creative Power Source** (Circuitry). Connect a cable or put a machine against it.
   Power is available while everyone in the world is in Creative. Right-click an output
   with the Infinite Wrench to close or reopen it.
+- **Large Battery** (Circuitry). Set the controller down and press **F** for the outline.
+  Fit a Machine Frame alongside and put a Battery Cell over each. When the case opens,
+  connect a source to the top and a load at the amber end. Press **F** to set the six
+  sides or cap the output at up to 25,000 E per tick. The graph shows 30 seconds of net
+  flow. Green means charging and amber means discharging.
+- **Capacitor** (Circuitry). Fit up to four against the front and four against the back
+  of the completed Large Battery. Each adds 2,000,000 E to its 20,000,000 E capacity
+  and 2,000 E per tick to its 25,000 E input limit. A capacitor between two batteries
+  serves only one. Removing one keeps the stored charge. Charging resumes when the
+  reserve drops below the new capacity.
 - **High Capacity Battery** (Circuitry). Holds 1,000,000 E and transfers up to 10,000 E
   at a time. Press **F** to configure the six faces as on a standard battery.
 - **Advanced Cable** and **Ultimate Cable** (Circuitry). Cyan stripes mark the 100,000 E

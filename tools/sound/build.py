@@ -1055,6 +1055,8 @@ def main() -> None:
     route_sound()
     signal_sounds()
     button_sounds()
+    from bank import main as large_battery_sound
+    large_battery_sound()
 
 
 if __name__ == "__main__":

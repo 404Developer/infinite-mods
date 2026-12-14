@@ -3,11 +3,16 @@ package com.hytaleinfinite.circuitry.energy;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -17,6 +22,8 @@ import javax.annotation.Nullable;
  * to {@code Charge_8} each light that many rows; its default state lights none.
  */
 public final class Batteries {
+    public static final String LARGE = "Circuitry_Large_Battery";
+    public static final String CAPACITOR = "Circuitry_Capacitor";
     public static final String HIGH_CAPACITY = "Circuitry_High_Capacity_Battery";
     /** Rows of cells on each side of a battery. */
     public static final int CELLS = 8;
@@ -58,22 +65,77 @@ public final class Batteries {
         return cells <= 0 ? Blocks.DEFAULT_STATE : CHARGE_STATE + Math.min(cells, CELLS);
     }
 
+    public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
+        Battery b = at(world, x, y, z);
+        if (b == null || !b.large() || !Assemblies.isReady(world, x, y, z)) {
+            return;
+        }
+        lines.add(Integer.bitCount(b.expansionMask()) + " / 8 Capacitors · fit to the front or back");
+        lines.add("In up to " + Format.number(b.inputLimit()) + " · out up to " + Format.number(b.outputLimit()) + " E per tick");
+        if (b.getAmount() > b.fittedCapacity()) {
+            lines.add("Charging paused until below " + Format.number(b.fittedCapacity()) + " E");
+        }
+    }
+
+    /** Read the two 2 by 2 banks of sockets in model space, even if the controller is turned. */
+    private static int sockets(World world, int x, int y, int z) {
+        var rotation = Blocks.rotation(world, x, y, z);
+        int mask = 0;
+        for (int i = 0; i < Battery.SOCKETS; i++) {
+            var offset = Blocks.rotate(rotation, i & 1, (i >> 1) & 1, i < 4 ? 1 : -1);
+            int sx = x + offset.x;
+            int sy = y + offset.y;
+            int sz = z + offset.z;
+            var type = Blocks.type(world, sx, sy, sz);
+            if (type != null && CAPACITOR.equals(type.getId()) && owns(world, sx, sy, sz, BlockPos.pack(x, y, z))) {
+                mask |= 1 << i;
+            }
+        }
+        return mask;
+    }
+
+    /** If two banks face the same capacitor, a stable position order gives it to just one. */
+    private static boolean owns(World world, int x, int y, int z, long owner) {
+        for (Direction d : Direction.ALL) {
+            if (d.dy != 0) {
+                continue;
+            }
+            long pos = Blocks.base(world, x + d.dx, y, z + d.dz);
+            if (pos >= owner) {
+                continue;
+            }
+            int bx = BlockPos.x(pos);
+            int by = BlockPos.y(pos);
+            int bz = BlockPos.z(pos);
+            Battery other = at(world, bx, by, bz);
+            if (other != null && other.large() && Assemblies.isReady(world, bx, by, bz)
+                    && Direction.of(Blocks.rotate(Blocks.rotation(world, bx, by, bz), 0, 0, 1)).axis() == d.axis()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public void tick(@Nonnull World world) {
         for (long pos : batteries.positions(world)) {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
             Battery battery = at(world, x, y, z);
-            if (battery == null) {
+            if (battery == null || (battery.large() && !Assemblies.isReady(world, x, y, z))) {
                 continue;
             }
+            if (battery.large() && battery.checkSockets()) {
+                battery.setExpansionMask(sockets(world, x, y, z));
+            }
             battery.tick();
-            long given = EnergyLookup.pushToNeighbours(world, x, y, z, Math.min(battery.getAmount(), battery.maxTransfer()));
+            long given = EnergyLookup.pushToNeighbours(world, x, y, z, battery.extract(battery.outputLimit(), true));
             if (given > 0) {
                 battery.extract(given, false);
                 BlockEntities.markChanged(world, x, y, z);
             }
-            Blocks.setState(world, x, y, z, state(cells(battery.getAmount(), battery.getCapacity())));
+            int rows = cells(battery.getAmount(), battery.getCapacity());
+            Blocks.setState(world, x, y, z, rows == 0 && battery.large() ? Assembly.BUILT : state(rows));
         }
     }
 }

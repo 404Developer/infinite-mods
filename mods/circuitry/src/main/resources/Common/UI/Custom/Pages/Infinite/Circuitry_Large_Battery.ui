@@ -1,0 +1,737 @@
+// tools/art/infinite_art/bank_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+@Column = Group {
+  @Left = 0;
+  LayoutMode: Full;
+  Anchor: (Left: @Left, Top: 344, Width: 10, Height: 98);
+
+  Group #Gain1 {
+    Anchor: (Left: 0, Top: 42, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss1 {
+    Anchor: (Left: 0, Top: 52, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain2 {
+    Anchor: (Left: 0, Top: 36, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss2 {
+    Anchor: (Left: 0, Top: 58, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain3 {
+    Anchor: (Left: 0, Top: 30, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss3 {
+    Anchor: (Left: 0, Top: 64, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain4 {
+    Anchor: (Left: 0, Top: 24, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss4 {
+    Anchor: (Left: 0, Top: 70, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain5 {
+    Anchor: (Left: 0, Top: 18, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss5 {
+    Anchor: (Left: 0, Top: 76, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain6 {
+    Anchor: (Left: 0, Top: 12, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss6 {
+    Anchor: (Left: 0, Top: 82, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain7 {
+    Anchor: (Left: 0, Top: 6, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss7 {
+    Anchor: (Left: 0, Top: 88, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+  Group #Gain8 {
+    Anchor: (Left: 0, Top: 0, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Gain.png";
+    Visible: false;
+  }
+  Group #Loss8 {
+    Anchor: (Left: 0, Top: 94, Width: 10, Height: 4);
+    Background: "Circuitry_Large_Battery/Loss.png";
+    Visible: false;
+  }
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 712);
+    Background: "Circuitry_Large_Battery/Front.png";
+
+    Group #TopIdle {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/TopIdle.png";
+      Visible: false;
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 116);
+      Background: "Circuitry_Large_Battery/Top16.png";
+      Visible: false;
+    }
+
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 76, Width: 600, Height: 82);
+      $M.@Title {
+        @Text = %circuitry.customUI.bank.title;
+      }
+      $M.@Close #Close {}
+    }
+
+    Group #Digits {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 76, Width: 350, Height: 160);
+      Visible: false;
+      $M.@Digit #Digit1 {
+        @Left = 84;
+      }
+      $M.@Digit #Digit2 {
+        @Left = 112;
+      }
+      $M.@Digit #Digit3 {
+        @Left = 140;
+      }
+      $M.@Digit #Digit4 {
+        @Left = 176;
+      }
+      $M.@Comma #Comma2 {
+        @Left = 166;
+      }
+      $M.@Digit #Digit5 {
+        @Left = 204;
+      }
+      $M.@Digit #Digit6 {
+        @Left = 232;
+      }
+      $M.@Digit #Digit7 {
+        @Left = 268;
+      }
+      $M.@Comma #Comma {
+        @Left = 258;
+      }
+      $M.@Digit #Digit8 {
+        @Left = 296;
+      }
+      $M.@Digit #Digit9 {
+        @Left = 324;
+      }
+    }
+
+    Label #Exact {
+      Anchor: (Left: 84, Top: 196, Width: 262, Height: 38);
+      Style: (FontSize: 32, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+      Visible: false;
+    }
+
+    Label #Percent {
+      Anchor: (Left: 84, Top: 238, Width: 78, Height: 26);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #8aeea8, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Label #Capacity {
+      Anchor: (Left: 162, Top: 238, Width: 184, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Group #Cell1 {
+      Anchor: (Left: 84, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell2 {
+      Anchor: (Left: 96, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell3 {
+      Anchor: (Left: 108, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell4 {
+      Anchor: (Left: 120, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell5 {
+      Anchor: (Left: 132, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell6 {
+      Anchor: (Left: 144, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell7 {
+      Anchor: (Left: 156, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell8 {
+      Anchor: (Left: 168, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell9 {
+      Anchor: (Left: 180, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell10 {
+      Anchor: (Left: 192, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell11 {
+      Anchor: (Left: 204, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell12 {
+      Anchor: (Left: 216, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell13 {
+      Anchor: (Left: 228, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell14 {
+      Anchor: (Left: 240, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell15 {
+      Anchor: (Left: 252, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell16 {
+      Anchor: (Left: 264, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell17 {
+      Anchor: (Left: 276, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell18 {
+      Anchor: (Left: 288, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell19 {
+      Anchor: (Left: 300, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell20 {
+      Anchor: (Left: 312, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell21 {
+      Anchor: (Left: 324, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell22 {
+      Anchor: (Left: 336, Top: 272, Width: 10, Height: 14);
+      Background: "Circuitry_Large_Battery/Cell.png";
+      Visible: false;
+    }
+
+    Label #InLabel {
+      Anchor: (Left: 368, Top: 192, Width: 30, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.battery.in;
+    }
+
+    Label #In {
+      Anchor: (Left: 398, Top: 192, Width: 120, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Label #OutLabel {
+      Anchor: (Left: 368, Top: 216, Width: 30, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffc85b, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.battery.out;
+    }
+
+    Label #Out {
+      Anchor: (Left: 398, Top: 216, Width: 120, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Label #LimitLabel {
+      Anchor: (Left: 368, Top: 244, Width: 150, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.bank.limit;
+    }
+
+    Label #Limit {
+      Anchor: (Left: 400, Top: 262, Width: 86, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Button #LimitDown {
+      Anchor: (Left: 368, Top: 262, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Large_Battery/LimitDown.png"),
+        Hovered: (Background: "Circuitry_Large_Battery/LimitDownHovered.png"),
+        Pressed: (Background: "Circuitry_Large_Battery/LimitDownPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Button #LimitUp {
+      Anchor: (Left: 488, Top: 262, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Large_Battery/LimitUp.png"),
+        Hovered: (Background: "Circuitry_Large_Battery/LimitUpHovered.png"),
+        Pressed: (Background: "Circuitry_Large_Battery/LimitUpPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Label #History {
+      Anchor: (Left: 82, Top: 312, Width: 226, Height: 24);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #d6d8da, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.bank.history;
+    }
+
+    Label #Net {
+      Anchor: (Left: 308, Top: 312, Width: 208, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Label #Upper {
+      Anchor: (Left: 76, Top: 342, Width: 74, Height: 22);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Label #Zero {
+      Anchor: (Left: 76, Top: 380, Width: 74, Height: 22);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "0";
+    }
+
+    Label #Lower {
+      Anchor: (Left: 76, Top: 420, Width: 74, Height: 22);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #ffc85b, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    @Column #Bar1 {
+      @Left = 504;
+    }
+
+    @Column #Bar2 {
+      @Left = 492;
+    }
+
+    @Column #Bar3 {
+      @Left = 480;
+    }
+
+    @Column #Bar4 {
+      @Left = 468;
+    }
+
+    @Column #Bar5 {
+      @Left = 456;
+    }
+
+    @Column #Bar6 {
+      @Left = 444;
+    }
+
+    @Column #Bar7 {
+      @Left = 432;
+    }
+
+    @Column #Bar8 {
+      @Left = 420;
+    }
+
+    @Column #Bar9 {
+      @Left = 408;
+    }
+
+    @Column #Bar10 {
+      @Left = 396;
+    }
+
+    @Column #Bar11 {
+      @Left = 384;
+    }
+
+    @Column #Bar12 {
+      @Left = 372;
+    }
+
+    @Column #Bar13 {
+      @Left = 360;
+    }
+
+    @Column #Bar14 {
+      @Left = 348;
+    }
+
+    @Column #Bar15 {
+      @Left = 336;
+    }
+
+    @Column #Bar16 {
+      @Left = 324;
+    }
+
+    @Column #Bar17 {
+      @Left = 312;
+    }
+
+    @Column #Bar18 {
+      @Left = 300;
+    }
+
+    @Column #Bar19 {
+      @Left = 288;
+    }
+
+    @Column #Bar20 {
+      @Left = 276;
+    }
+
+    @Column #Bar21 {
+      @Left = 264;
+    }
+
+    @Column #Bar22 {
+      @Left = 252;
+    }
+
+    @Column #Bar23 {
+      @Left = 240;
+    }
+
+    @Column #Bar24 {
+      @Left = 228;
+    }
+
+    @Column #Bar25 {
+      @Left = 216;
+    }
+
+    @Column #Bar26 {
+      @Left = 204;
+    }
+
+    @Column #Bar27 {
+      @Left = 192;
+    }
+
+    @Column #Bar28 {
+      @Left = 180;
+    }
+
+    @Column #Bar29 {
+      @Left = 168;
+    }
+
+    @Column #Bar30 {
+      @Left = 156;
+    }
+
+    Label #Time1 {
+      Anchor: (Left: 136, Top: 446, Width: 42, Height: 20);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "-30 s";
+    }
+
+    Label #Time2 {
+      Anchor: (Left: 256, Top: 446, Width: 42, Height: 20);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "-20 s";
+    }
+
+    Label #Time3 {
+      Anchor: (Left: 376, Top: 446, Width: 42, Height: 20);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "-10 s";
+    }
+
+    Label #Now {
+      Anchor: (Left: 462, Top: 446, Width: 54, Height: 20);
+      Style: (FontSize: 12, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.bank.now;
+    }
+
+    Label #Addons {
+      Anchor: (Left: 82, Top: 492, Width: 120, Height: 24);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.bank.addons;
+    }
+
+    Label #Count {
+      Anchor: (Left: 88, Top: 518, Width: 110, Height: 40);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+
+    Label #FrontLabel {
+      Anchor: (Left: 226, Top: 490, Width: 132, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.sides.front;
+    }
+
+    Label #BackLabel {
+      Anchor: (Left: 380, Top: 490, Width: 132, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.sides.back;
+    }
+
+    Group #Addon1 {
+      Anchor: (Left: 258, Top: 542, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon2 {
+      Anchor: (Left: 294, Top: 542, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon3 {
+      Anchor: (Left: 258, Top: 514, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon4 {
+      Anchor: (Left: 294, Top: 514, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon5 {
+      Anchor: (Left: 412, Top: 542, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon6 {
+      Anchor: (Left: 448, Top: 542, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon7 {
+      Anchor: (Left: 412, Top: 514, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group #Addon8 {
+      Anchor: (Left: 448, Top: 514, Width: 32, Height: 24);
+      Background: "Circuitry_Large_Battery/Addon.png";
+      Visible: false;
+    }
+
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 298, Width: 600, Height: 368);
+      $M.@Side #TopSide {
+        @Name = %circuitry.customUI.sides.top;
+        @Left = 68;
+      }
+      $M.@Side #BottomSide {
+        @Name = %circuitry.customUI.sides.bottom;
+        @Left = 146;
+      }
+      $M.@Side #LeftSide {
+        @Name = %circuitry.customUI.sides.left;
+        @Left = 224;
+      }
+      $M.@Side #RightSide {
+        @Name = %circuitry.customUI.sides.right;
+        @Left = 302;
+      }
+      $M.@Side #FrontSide {
+        @Name = %circuitry.customUI.sides.front;
+        @Left = 380;
+      }
+      $M.@Side #BackSide {
+        @Name = %circuitry.customUI.sides.back;
+        @Left = 458;
+      }
+    }
+
+    Label #Hint {
+      Anchor: (Left: 52, Top: 678, Width: 496, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.battery.howTo;
+    }
+  }
+}

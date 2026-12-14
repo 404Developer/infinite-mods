@@ -55,7 +55,7 @@ import org.joml.Vector3i;
  *   <li>A machine that works from above ({@link KineticBlock#overhead()}), put on the worktop or
  *       other {@link com.hytaleinfinite.api.item.Workplace} it would work on, goes a block higher,
  *       where it works.
- *   <li>A {@link KineticBlock#wide() wide} block needs the eight blocks round it across its axis
+ *   <li>A {@link KineticBlock#wide() wide} block needs the blocks within its sweep radius across its axis
  *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
  *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
  *       into them while it stands. A machine with a cog round it ({@link KineticShape#BACK_COG},
@@ -294,12 +294,14 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         int x = at.x + d.dx;
         int y = at.y + d.dy;
         int z = at.z + d.dz;
-        KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+        BlockType type = Blocks.type(world, x, y, z);
+        KineticBlock other = KineticBlock.of(type);
         if (other != null && other.uprightShaft()) {
             other = other.drive(Blocks.rotation(world, x, y, z));
         }
         Direction front = frontOf(world, other, x, y, z);
-        return front != null && KineticNetworks.connectsThrough(other.shape(), front, d.opposite());
+        return front != null && KineticNetworks.connectsThrough(other.shape(), front, d.opposite())
+            && GearAxles.of(type).allows(front == d.opposite());
     }
 
     /**
@@ -533,7 +535,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
 
     /**
      * Whether there's room for a block here: if it's {@code solid}, nothing carried round an axis
-     * sweeps through it; if it's wide, the eight blocks round it across its axis are clear, cogs
+     * sweeps through it; if it's wide, the blocks it reaches across its axis are clear, cogs
      * and shafts aside at the corners; and it isn't inside the wheel of a wide block beside it,
      * unless it's a cog or shaft at one of that block's corners (see {@link #fitsCorner}). Null if
      * there is, else why not.
@@ -545,36 +547,38 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         }
         if (block != null && block.wide() && front != null) {
             int axis = front.axis();
-            for (int[] d : ring(axis)) {
+            int radius = block.sweepRadius();
+            for (int[] d : ring(axis, radius)) {
                 BlockType type = Blocks.type(world, at.x + d[0], at.y + d[1], at.z + d[2]);
                 if (Blocks.isClear(type)) {
                     continue;
                 }
-                boolean corner = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 2;
+                int steps = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]);
                 KineticBlock there = KineticBlock.of(type);
-                if (!corner && d[1] == -1 && there != null && KineticNetworks.couples(there.shape(),
+                if (steps == 1 && d[1] == -1 && there != null && KineticNetworks.couples(there.shape(),
                         frontOf(world, there, at.x, at.y - 1, at.z), block.shape(), front)) {
                     continue;
                 }
-                if (corner && !block.sweepsCorners()
+                if (steps == 2 * radius && !block.sweepsCorners()
                     && fitsCorner(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
                     continue;
                 }
                 return NO_ROOM;
             }
         }
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
+        int reach = KineticBlock.MAX_SWEEP_RADIUS;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dy = -reach; dy <= reach; dy++) {
+                for (int dz = -reach; dz <= reach; dz++) {
                     int steps = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
-                    if (steps == 0 || steps == 3) {
+                    if (steps == 0 || dx != 0 && dy != 0 && dz != 0) {
                         continue;
                     }
                     int x = at.x + dx;
                     int y = at.y + dy;
                     int z = at.z + dz;
                     KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
-                    if (other == null || !other.wide()) {
+                    if (other == null || Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) > other.sweepRadius()) {
                         continue;
                     }
                     Direction otherFront = frontOf(world, other, x, y, z);
@@ -585,7 +589,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                             && KineticNetworks.couples(block.shape(), front, other.shape(), otherFront)) {
                         continue;
                     }
-                    if (steps == 2 && !other.sweepsCorners() && fitsCorner(block, front, otherFront.axis())) {
+                    if (steps == 2 * other.sweepRadius() && !other.sweepsCorners() && fitsCorner(block, front, otherFront.axis())) {
                         continue; // a cog or shaft at its corner, clear of its wheel
                     }
                     return IN_THE_WAY;
@@ -603,11 +607,17 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
      * if either sweeps its corners, the two can't share any of the blocks round them.
      */
     private static boolean wheelsMeet(World world, KineticBlock block, Vector3i at, int axis) {
-        int[][] mine = ring(axis);
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dy = -2; dy <= 2; dy++) {
-                for (int dz = -2; dz <= 2; dz++) {
+        int radius = block.sweepRadius();
+        int reach = radius + KineticBlock.MAX_SWEEP_RADIUS;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dy = -reach; dy <= reach; dy++) {
+                for (int dz = -reach; dz <= reach; dz++) {
                     if (dx == 0 && dy == 0 && dz == 0) {
+                        continue;
+                    }
+                    // Even a wheel at right angles cannot reach us from farther along our axle.
+                    int along = axis == 0 ? dx : axis == 1 ? dy : dz;
+                    if (Math.abs(along) > KineticBlock.MAX_SWEEP_RADIUS) {
                         continue;
                     }
                     int x = at.x + dx;
@@ -618,7 +628,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                         continue;
                     }
                     Direction otherFront = frontOf(world, other, x, y, z);
-                    if (otherFront != null && ringsShare(mine, new int[] {dx, dy, dz}, otherFront.axis())) {
+                    if (otherFront != null && sweepsMeet(new int[] {dx, dy, dz}, axis, radius, otherFront.axis(), other.sweepRadius())) {
                         return true;
                     }
                 }
@@ -627,27 +637,23 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         return false;
     }
 
-    /**
-     * Whether a block's ring ({@link #ring}) and the ring round another block at offset {@code d}
-     * from it, across {@code otherAxis}, have a block in common.
-     */
-    private static boolean ringsShare(int[][] ring, int[] d, int otherAxis) {
-        for (int[] u : ring) {
-            int[] v = {u[0] - d[0], u[1] - d[1], u[2] - d[2]};
-            boolean round = Math.abs(v[0]) <= 1 && Math.abs(v[1]) <= 1 && Math.abs(v[2]) <= 1 && (v[0] != 0 || v[1] != 0 || v[2] != 0);
-            if (round && v[otherAxis] == 0) {
-                return true;
+    /** Wheels reach across their axles but occupy just one block along them. */
+    private static boolean sweepsMeet(int[] d, int axis, int radius, int otherAxis, int otherRadius) {
+        for (int i = 0; i < 3; i++) {
+            int reach = (i == axis ? 0 : radius) + (i == otherAxis ? 0 : otherRadius);
+            if (Math.abs(d[i]) > reach) {
+                return false;
             }
         }
-        return false;
+        return true;
     }
 
-    /** The eight blocks round a block across this axis: four beside it, four at its corners. */
-    private static int[][] ring(int axis) {
-        int[][] out = new int[8][];
+    /** All blocks a wheel sweeps across this axis except its centre. */
+    private static int[][] ring(int axis, int radius) {
+        int[][] out = new int[4 * radius * (radius + 1)][];
         int n = 0;
-        for (int a = -1; a <= 1; a++) {
-            for (int b = -1; b <= 1; b++) {
+        for (int a = -radius; a <= radius; a++) {
+            for (int b = -radius; b <= radius; b++) {
                 if (a == 0 && b == 0) {
                     continue;
                 }

@@ -61,7 +61,8 @@ final class SelfTest {
     // And above those, in the open air: drills; and below them, in their section, crushing wheels.
     private static final int DY = FY + 32;
     private static final int MY = DY + 32;
-    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY};
+    private static final int NY = MY + 12;
+    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY};
 
     private final World world;
     private final HytaleLogger logger;
@@ -244,6 +245,11 @@ final class SelfTest {
         last = Math.max(last, screens.sensors.schedule(27));
         new WiredControlTests(this, world, OX, MY - 6, OZ).schedule();
         last = Math.max(last, new SolarTests(this, world, OX, MY - 6, OZ).schedule());
+        last = Math.max(last, new LargeBatteryTests(this, world, screens, OX + 5, NY + 18, OZ + 5).schedule());
+        last = Math.max(last, new InputSensorTests(this, world, OX, NY, OZ).schedule());
+        last = Math.max(last, new LargeWheelTests(this, world, OX, NY, OZ).schedule());
+        last = Math.max(last, new EnclosedTests(this, world, OX, NY, OZ).schedule());
+        last = Math.max(last, new ValveTests(this, world, OX, NY, OZ).schedule());
         screens.solarOpen = new Vector3i(OX + 4, MY - 6, OZ + 21);
         screens.solarShade = new Vector3i(OX + 10, MY - 6, OZ + 24);
         screens.power = new PowerTests(this, world, OX + 14, MY - 6, OZ + 18);

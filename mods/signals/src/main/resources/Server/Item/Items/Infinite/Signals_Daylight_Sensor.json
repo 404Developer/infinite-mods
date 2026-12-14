@@ -1,0 +1,404 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Daylight_Sensor.name",
+    "Description": "signals.items.Signals_Daylight_Sensor.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Daylight_Sensor.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Daylight_Sensor.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 10
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Level1": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level2": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level3": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level4": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level5": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level6": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level7": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level8": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level9": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level9.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level10": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level10.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level11": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level11.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level12": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level12.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level13": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level13.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level14": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level14.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Level15": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Level15.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.daylight"
+        },
+        "Inverted0": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted0.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted1": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted2": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted3": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted4": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted5": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted6": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted7": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted8": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted9": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted9.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted10": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted10.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted11": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted11.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted12": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted12.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted13": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted13.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted14": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted14.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        },
+        "Inverted15": {
+          "CustomModel": "Blocks/Infinite/Signals/Daylight_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Daylight_Sensor_Inverted15.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.inverted"
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.daylight",
+    "HitboxType": "Signals_Daylight_Sensor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Signals/Daylight_Sensor_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Daylight_Sensor_Held.png"
+}

@@ -1,0 +1,268 @@
+// tools/art/valve.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 552, Height: 360);
+    Background: "Kinetic_Valve_Handle.png";
+
+    Label {
+      Anchor: (Left: 140, Top: 12, Width: 272, Height: 30);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.valve.title;
+    }
+
+    Label #Angle {
+      Anchor: (Left: 232, Top: 74, Width: 262, Height: 50);
+      Style: (FontSize: 37, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #Clockwise {
+      Anchor: (Left: 230, Top: 120, Width: 266, Height: 28);
+      LayoutMode: Full;
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 266, Height: 28);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.valve.clockwise;
+    }
+    }
+
+    Group #Counterclockwise {
+      Anchor: (Left: 230, Top: 120, Width: 266, Height: 28);
+      LayoutMode: Full;
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 266, Height: 28);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.valve.counterclockwise;
+    }
+    }
+
+    Group #Segment1 {
+      Anchor: (Left: 232, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment2 {
+      Anchor: (Left: 254, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment3 {
+      Anchor: (Left: 276, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment4 {
+      Anchor: (Left: 298, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment5 {
+      Anchor: (Left: 320, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment6 {
+      Anchor: (Left: 342, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment7 {
+      Anchor: (Left: 364, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment8 {
+      Anchor: (Left: 386, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment9 {
+      Anchor: (Left: 408, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment10 {
+      Anchor: (Left: 430, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment11 {
+      Anchor: (Left: 452, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Group #Segment12 {
+      Anchor: (Left: 474, Top: 152, Width: 20, Height: 10);
+      Background: "Kinetic_Controls/Segment.png";
+      Visible: false;
+    }
+
+    Button #Less {
+      Anchor: (Left: 216, Top: 188, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-15";
+    }
+    }
+
+    Button #Minus {
+      Anchor: (Left: 264, Top: 188, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-1";
+    }
+    }
+
+    Button #Plus {
+      Anchor: (Left: 420, Top: 188, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+1";
+    }
+    }
+
+    Button #More {
+      Anchor: (Left: 468, Top: 188, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+15";
+    }
+    }
+
+    Button #Reverse {
+      Anchor: (Left: 310, Top: 186, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.valve.reverse;
+    }
+    }
+
+    Button #Eighth {
+      Anchor: (Left: 64, Top: 240, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "45°";
+    }
+    }
+
+    Button #Quarter {
+      Anchor: (Left: 176, Top: 240, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "90°";
+    }
+    }
+
+    Button #ThreeEighths {
+      Anchor: (Left: 288, Top: 240, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "135°";
+    }
+    }
+
+    Button #Half {
+      Anchor: (Left: 400, Top: 240, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "180°";
+    }
+    }
+
+    Label {
+      Anchor: (Left: 50, Top: 290, Width: 452, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.valve.hint;
+    }
+
+    Button #Close {
+      Anchor: (Left: 490, Top: 12, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

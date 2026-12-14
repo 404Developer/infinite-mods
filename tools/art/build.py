@@ -4099,6 +4099,13 @@ def build_kinetic():
     control_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")
 
     motor_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite/Kinetic_Motor_Speed")
+    from encased import build as encased
+    from large_wheel import main as large_wheel
+    from valve import build_valve
+    for part in ("Shaft", "Cogwheel", "Large_Cogwheel"):
+        encased(part)
+    large_wheel()
+    build_valve()
 
 
 # --- Circuitry ---------------------------------------------------------------------------------
@@ -6482,6 +6489,10 @@ def build_circuitry():
     build_fluids()
     build_reader()
     _made[0] = fluid_seed
+    from storage import build_storage
+    from infinite_art import bank_screen
+    build_storage()
+    bank_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6772,6 +6783,8 @@ def build_signals():
     from signal_indicators import build_indicators
     build_gates()
     build_indicators()
+    from input_sensors import build_input_sensors
+    build_input_sensors()
     _made[0] = seed
 
 

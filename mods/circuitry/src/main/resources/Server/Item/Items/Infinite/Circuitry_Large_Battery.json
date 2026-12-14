@@ -1,0 +1,268 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Large_Battery.name",
+    "Description": "circuitry.items.Circuitry_Large_Battery.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Large_Battery.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 8
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Large_Battery_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryBattery": {
+          "Capacity": 20000000,
+          "MaxTransfer": 25000,
+          "Large": true
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Export",
+            "East": "Import"
+          }
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame",
+            "C": "Circuitry_Battery_Cell"
+          },
+          "Layers": [
+            [
+              "*F"
+            ],
+            [
+              "CC"
+            ]
+          ],
+          "FitTime": 1.5,
+          "UnfoldTime": 4.5,
+          "Sound": "SFX_Circuitry_Unfold_Large_Battery",
+          "Screen": "Circuitry_Large_Battery"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Fit.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Unfold.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_0.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_1.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_2.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_3.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_4": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_4.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_5": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_5.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_6": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_6.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_7": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_7.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Charge_8": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Large_Battery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_8.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Large_Battery_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Large_Battery_Held.png",
+  "Scale": 0.5,
+  "MaxStack": 1
+}

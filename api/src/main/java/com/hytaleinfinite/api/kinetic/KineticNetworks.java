@@ -1172,9 +1172,10 @@ public final class KineticNetworks {
      * @param speed RPM it drives its network at about its front, if it's a source; else 0
      * @param rotation how it's placed
      * @param shifted whether its clutch is open or its gearshift is reversing
+     * @param axles which ends of a gear can transmit rotation along its axis
      */
     private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed,
-                        RotationTuple rotation, boolean shifted, KineticControl control) {
+                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles) {
         boolean open() {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
         }
@@ -1185,7 +1186,7 @@ public final class KineticNetworks {
 
         String variant() {
             if (shape() != KineticShape.SEQUENCER) {
-                return shifted ? "Shifted" : "";
+                return shifted ? "Shifted" : axles.variant();
             }
             return switch (control.setting()) {
                 case 1 -> "";
@@ -1244,7 +1245,8 @@ public final class KineticNetworks {
             speed = own == null ? 0 : own;
         }
         KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
-        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control);
+        GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
+        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles);
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */
@@ -1285,7 +1287,8 @@ public final class KineticNetworks {
 
     /** Whether a part connects through the given face of its block, as a shaft would. */
     private static boolean connectsThrough(Part part, Direction face) {
-        return !part.open() && connectsThrough(part.shape(), part.front(), face);
+        return !part.open() && part.axles().allows(face == part.front())
+            && connectsThrough(part.shape(), part.front(), face);
     }
 
     /** Whether a block of this shape, its front toward {@code front}, connects through {@code face}. */

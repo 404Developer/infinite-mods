@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.power;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -14,7 +15,7 @@ import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
 /**
- * Water wheels: each looks at the water in the four blocks round its axle now and then, and turns
+ * Water wheels: each looks at the water along its rim now and then, and turns
  * the way that water pushes its paddles, at its own speed however much water there is. Still water
  * doesn't turn it, and water pushing both ways at once holds it still.
  */
@@ -51,36 +52,47 @@ public final class WaterWheels {
     }
 
     /**
-     * The speed the water round a wheel turns it at, counterclockwise looking at its front: the
-     * pushes of the water in the four blocks beside it across its axle, added up, decide which way;
-     * {@code rpm} is how fast.
+     * Positive is counterclockwise facing the front. The small wheel feels one stream per side,
+     * the large one three per side, all on the outer rim and clear of the four corners.
      */
     public static float speed(@Nonnull World world, int x, int y, int z, float rpm) {
         Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
         if (front == null) {
             return 0;
         }
-        int axis = front.axis();
-        long turn = 0;
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        int radius = block == null ? 1 : Math.max(1, block.sweepRadius());
+        int turn = 0;
         for (Direction side : Direction.ALL) {
-            if (side.axis() == axis) {
+            if (side.axis() == front.axis()) {
                 continue;
             }
-            int nx = x + side.dx;
-            int ny = y + side.dy;
-            int nz = z + side.dz;
-            if (!Fluids.isWater(Fluids.fluid(world, nx, ny, nz))) {
-                continue;
+            // Across this edge in the positive direction of rotation.
+            int tx = front.dy * side.dz - front.dz * side.dy;
+            int ty = front.dz * side.dx - front.dx * side.dz;
+            int tz = front.dx * side.dy - front.dy * side.dx;
+            for (int offset = 1 - radius; offset < radius; offset++) {
+                int nx = x + radius * side.dx + offset * tx;
+                int ny = y + radius * side.dy + offset * ty;
+                int nz = z + radius * side.dz + offset * tz;
+                if (!Fluids.isWater(Fluids.fluid(world, nx, ny, nz))) {
+                    continue;
+                }
+                Vector3i flow = Fluids.flow(world, nx, ny, nz);
+                int along = tx * flow.x + ty * flow.y + tz * flow.z;
+                if (radius == 1) {
+                    turn += along;
+                    continue;
+                }
+                // Give each large paddle one vote if more than half the flow in the wheel's
+                // plane goes along its arc. A stream pointing at the hub does not drive it.
+                int across = side.dx * flow.x + side.dy * flow.y + side.dz * flow.z;
+                int push = radius * along - offset * across;
+                if (4 * push * push > (radius * radius + offset * offset) * (along * along + across * across)) {
+                    turn += Integer.signum(push);
+                }
             }
-            // Water flowing past a paddle turns the wheel about the axis of (side x flow).
-            Vector3i flow = Fluids.flow(world, nx, ny, nz);
-            turn += switch (axis) {
-                case 0 -> side.dy * flow.z - side.dz * flow.y;
-                case 1 -> side.dz * flow.x - side.dx * flow.z;
-                default -> side.dx * flow.y - side.dy * flow.x;
-            };
         }
-        // Counterclockwise looking at the front is counterclockwise about the world axis it points along.
-        return Math.signum(turn) * rpm * front.sign();
+        return Math.signum(turn) * rpm;
     }
 }

@@ -1,0 +1,68 @@
+package com.hytaleinfinite.kinetic.power;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.GearAxles;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+
+/** A wrench fits or removes the end of the axle on the face being pointed at. */
+public final class EnclosedDrives {
+    private EnclosedDrives() {}
+
+    public static void setup() {
+        GearAxles.register("Kinetic_Encased_Cogwheel");
+        GearAxles.register("Kinetic_Encased_Large_Cogwheel");
+        Inspector.register(EnclosedDrives::inspect);
+        WrenchInteraction.register((world, buffer, player, block) -> {
+            if (GearAxles.of(Blocks.type(world, block.x, block.y, block.z)) == GearAxles.FIXED) {
+                return false;
+            }
+            BlockHit hit = BlockHit.of(world, buffer, player, block);
+            return hit != null && toggle(world, block.x, block.y, block.z, hit.face());
+        });
+    }
+
+    public static boolean toggle(World world, int x, int y, int z, Direction face) {
+        BlockType type = Blocks.type(world, x, y, z);
+        GearAxles axles = GearAxles.of(type);
+        KineticBlock block = KineticBlock.of(type);
+        if (axles == GearAxles.FIXED || block == null) {
+            return false;
+        }
+        Direction front = block.front(Blocks.rotation(world, x, y, z));
+        if (front == null || face.axis() != front.axis()) {
+            return false;
+        }
+        GearAxles next = axles.toggle(face == front);
+        String reverse = KineticAnimation.REVERSE_STATE;
+        String state = (Blocks.state(world, x, y, z).startsWith(reverse) ? reverse : "") + next.variant();
+        if (!Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state)) {
+            return false;
+        }
+        KineticNetworks.of(world).controlChanged(x, y, z);
+        ShiftInteraction.sound(world, x, y, z, next.allows(face == front));
+        return true;
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        BlockType type = Blocks.type(world, x, y, z);
+        GearAxles axles = GearAxles.of(type);
+        if (axles == GearAxles.FIXED) {
+            return;
+        }
+        KineticBlock block = KineticBlock.of(type);
+        Direction front = block == null ? null : block.front(Blocks.rotation(world, x, y, z));
+        if (front != null) {
+            lines.add("Axle " + front + (axles.allows(true) ? " open" : " capped")
+                + " · " + front.opposite() + (axles.allows(false) ? " open" : " capped"));
+        }
+    }
+}

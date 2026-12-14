@@ -19,7 +19,7 @@ import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
-/** The positive Y axis points out from the mounting surface. */
+/** Local +Y points away from a mount, or into the block being watched by an observer. */
 public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     public SignalPlacement() {
         super(PlaceBlockEvent.class);
@@ -52,7 +52,7 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
             }
             return;
         }
-        if (logic != null && logic.kind == SignalLogic.Kind.PLATE) {
+        if (logic != null && (logic.kind == SignalLogic.Kind.PLATE || logic.kind == SignalLogic.Kind.DAYLIGHT)) {
             event.setRotation(RotationTuple.NONE);
             return;
         }
@@ -61,7 +61,20 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         }
         World world = store.getExternalData().getWorld();
         Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
-        if (hit != null && logic != null) {
+        if (logic != null && logic.kind == SignalLogic.Kind.OBSERVER) {
+            Direction watch = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
+            if (watch == null) {
+                HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
+                if (head == null) {
+                    return;
+                }
+                var look = head.getDirection();
+                watch = Math.abs(look.y()) >= Math.max(Math.abs(look.x()), Math.abs(look.z()))
+                    ? (look.y() > 0 ? Direction.UP : Direction.DOWN)
+                    : Direction.of(Blocks.rotate(along(look.x(), look.z()), 0, 0, 1));
+            }
+            event.setRotation(RotationTuple.get(Blocks.rotationFacing(watch)));
+        } else if (hit != null && logic != null) {
             Direction side = Direction.of(target.x - hit.x, target.y - hit.y, target.z - hit.z);
             event.setRotation(RotationTuple.get(Blocks.rotationFacing(side == null ? Direction.UP : side)));
         } else if (hit != null) {

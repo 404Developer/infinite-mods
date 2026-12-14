@@ -32,6 +32,8 @@ import org.joml.Vector3i;
 public final class KineticBlock implements Component<ChunkStore> {
     /** The name blocks use for this component in their JSON. */
     public static final String ID = "InfiniteKinetic";
+    /** How far placement checks for a wheel the player could build into. */
+    static final int MAX_SWEEP_RADIUS = 2;
     /** Seconds from one play of a block's sound to the next, as made, when its type doesn't say. */
     public static final float DEFAULT_SOUND_EVERY = 1.4f;
 
@@ -77,7 +79,10 @@ public final class KineticBlock implements Component<ChunkStore> {
         .documentation("Whether the block works from above, its arm reaching through the block below it to a worktop (a depot, say) under that. Put on a worktop, it goes a block higher.")
         .add()
         .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (b, v) -> b.wide = v, b -> b.wide)
-        .documentation("Whether the block's model reaches into the eight blocks round it across its axis, as a large cogwheel's or a water wheel's does. Players can place it only where those are clear, cogs and shafts aside at the corners, and can't build into them while it stands.")
+        .documentation("Whether the block needs clearance across its axis, as a large cogwheel or water wheel does.")
+        .add()
+        .append(new KeyedCodec<>("SweepRadius", Codec.INTEGER), (b, v) -> b.sweepRadius = v, b -> b.sweepRadius)
+        .documentation("How many blocks a Wide wheel reaches from its centre. One by default for a 3 by 3 wheel, two for a 5 by 5 wheel.")
         .add()
         .append(new KeyedCodec<>("SweepsCorners", Codec.BOOLEAN), (b, v) -> b.sweepsCorners = v, b -> b.sweepsCorners)
         .documentation("Whether a Wide block's model also sweeps through the four blocks at its corners, as a water wheel's paddles do: then those must be clear too, with no cog or shaft there, and it shares none of the blocks round it with another wide block, as two large cogs can.")
@@ -147,6 +152,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private int teeth;
     private Gauge gauge = Gauge.NONE;
     private boolean wide;
+    private int sweepRadius = 1;
     private boolean sweepsCorners;
     private String sound;
     private float soundEvery = DEFAULT_SOUND_EVERY;
@@ -171,6 +177,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         teeth = other.teeth;
         gauge = other.gauge;
         wide = other.wide;
+        sweepRadius = other.sweepRadius;
         sweepsCorners = other.sweepsCorners;
         sound = other.sound;
         soundEvery = other.soundEvery;
@@ -276,9 +283,14 @@ public final class KineticBlock implements Component<ChunkStore> {
         return gauge;
     }
 
-    /** Whether the block's model reaches into the eight blocks round it across its axis. */
+    /** Whether the block's model reaches into the blocks round it across its axis. */
     public boolean wide() {
         return wide;
+    }
+
+    /** Blocks of clearance to each side of the axle, or zero for an ordinary block. */
+    public int sweepRadius() {
+        return wide ? Math.clamp(sweepRadius, 1, MAX_SWEEP_RADIUS) : 0;
     }
 
     /** Whether the block is wide and its model sweeps through even the corners round it, leaving no room for a cog or shaft there. */

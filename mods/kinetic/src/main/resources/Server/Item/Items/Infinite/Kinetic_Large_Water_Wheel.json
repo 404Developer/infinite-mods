@@ -1,0 +1,99 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Large_Water_Wheel.name",
+    "Description": "kinetic.items.Kinetic_Large_Water_Wheel.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Large_Water_Wheel.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Water_Wheel",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 8
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Large_Water_Wheel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Large_Water_Wheel.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "Pipe",
+    "HitboxType": "Kinetic_Large_Water_Wheel",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#b21e1e",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Shaft",
+          "Capacity": 128,
+          "Wide": true,
+          "Sound": "SFX_Kinetic_Water_Wheel",
+          "SweepsCorners": true,
+          "SoundBySpeed": "Pitch",
+          "SoundEvery": 1.4,
+          "SweepRadius": 2
+        },
+        "InfiniteKineticSource": {
+          "Speed": 0
+        },
+        "KineticWaterWheel": {
+          "Speed": 4
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Large_Water_Wheel_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Large_Water_Wheel_Held.png",
+  "Scale": 0.207792
+}

@@ -1,0 +1,153 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Encased_Large_Cogwheel.name",
+    "Description": "kinetic.items.Kinetic_Encased_Large_Cogwheel.description"
+  },
+  "Categories": [
+    "Infinite.Transmission"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Encased_Large_Cogwheel.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Large_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "DoublePipe",
+    "HitboxType": "Kinetic_Encased_Large_Cogwheel",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Large_Cog",
+          "Teeth": 16,
+          "Wide": true,
+          "Sound": "SFX_Kinetic_Large_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "AxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleFront.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleFront.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "AxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBack.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBack.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "AxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBoth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Large_Cogwheel_AxleBoth.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Encased_Large_Cogwheel_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Encased_Large_Cogwheel_Held.png",
+  "Scale": 0.519573
+}
