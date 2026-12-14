@@ -136,14 +136,17 @@ Electric industry.
 - [x] Large generator
 - [ ] Liquid fuel for the large generator; lava and bio generators
 - [x] Creative Power Source for testing
-- [x] Solar Panel with daylight and shade detection
-- [ ] Large solar array
+- [x] Single-block Solar Panel with daylight and shade detection
+- [ ] Large solar array with a 3 by 3 footprint, a controller and 15 cores across two layers.
+  Fold the panels when light drops and unfold them in daylight.
 - [ ] Steam turbine
 - [ ] Reactor: a multiblock with fuel rods, heat and cooling
 
 **Storage and transport**
-- [x] Battery and High Capacity Battery
-- [x] Basic, Advanced and Ultimate cables with transfer limits shown on the Probe
+- [x] Single-block Battery and High Capacity Battery with 100,000 E and 1,000,000 E of storage
+- [ ] Large battery with 20,000,000 E of storage and 25,000 E transfers. Assemble one controller
+  and three cores in an upright 2 by 2 square. Support eight add-on positions.
+- [x] Basic, Advanced and Ultimate cables with transfer limits in item descriptions and on the Probe
 - [x] Item pipes that connect chests, machines and other inventories
 - [x] Item filters with twelve samples and optional data and durability matching
 - [x] Item splitters with even, overflow and round robin distribution
