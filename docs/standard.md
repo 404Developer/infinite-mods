@@ -1139,10 +1139,19 @@ which are blocks of their own, where it goes: a glowing outline shows them where
 part in, the machine unfolds, and its own model takes the place of theirs. Break any of them and
 it folds up again, with what it holds still in it.
 
-It needs no code. The machine's block has the `InfiniteAssembly` component, and uses the
-`Infinite_Assembly` interaction:
+The inventory icon and the model in hand show the finished machine. The first block placed
+in the world shows its controller. Give the item a still `Model` and `Texture` under `Items/`,
+centre the full machine over the hand and set the item's `Scale` so it fits in one block.
+Use the same geometry and texture as its `Built` or `On` state. The art generator's
+`held_item` helper does this with `miniature=True`.
+
+The machine's block uses the `InfiniteAssembly` component and the `Infinite_Assembly` interaction.
+For example, this controller stands at the front of a machine that is three blocks wide.
 
 ```json
+"Model": "Items/MyMod/Engine_Held.blockymodel",
+"Texture": "Items/MyMod/Engine_Held.png",
+"Scale": 0.333333,
 "BlockType": {
   "CustomModel": "Blocks/MyMod/Engine_Base.blockymodel",
   "VariantRotation": "NESW",
@@ -1165,7 +1174,10 @@ It needs no code. The machine's block has the `InfiniteAssembly` component, and 
         "CustomModel": "Blocks/MyMod/Engine.blockymodel",
         "CustomModelAnimation": "Blocks/MyMod/Engine_Unfold.blockyanim"
       },
-      "Built": { "CustomModel": "Blocks/MyMod/Engine.blockymodel" }
+      "Built": {
+        "CustomModel": "Blocks/MyMod/Engine.blockymodel",
+        "CustomModelTexture": [{ "Texture": "Blocks/MyMod/Engine.png", "Weight": 1 }]
+      }
     }
   }
 }
@@ -1182,8 +1194,8 @@ It needs no code. The machine's block has the `InfiniteAssembly` component, and 
 | `Screen` | The screen it opens once it's built: the name that `BlockScreen.register("My_Engine", MyScreen::open)` gave one. |
 
 A part is any block with the `InfinitePart` component. Many machines can use the same parts, and
-Circuitry's are yours to use: `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil`,
-`Circuitry_Piston` and `Circuitry_Chimney`.
+Circuitry provides `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil`, `Circuitry_Piston`,
+`Circuitry_Chimney` and `Circuitry_Solar_Cell`.
 
 ```json
 "BlockType": {

@@ -215,5 +215,8 @@
         ]
       }
     }
-  }
+  },
+  "Model": "Items/Infinite/Circuitry/Grinder_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Grinder_Held.png",
+  "Scale": 0.5
 }

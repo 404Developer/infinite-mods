@@ -46,7 +46,8 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
             test.step(2, array::base);
             test.step(5, array::parts);
             test.step(9, array::lastCell);
-            test.step(13, array::unfolding);
+            test.step(13, array::fitting);
+            test.step(75, array::unfolding);
             test.step(215, array::complete);
         }
 
@@ -91,7 +92,8 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
         test.step(291, () -> shade.put(1, 1, 1, "air"));
         test.step(301, shade::broken);
         test.step(316, shade::restore);
-        test.step(320, shade::unfolding);
+        test.step(320, shade::fitting);
+        test.step(382, shade::unfolding);
         // At sunrise a stroke already in progress must finish before the wings can fold.
         test.step(366, () -> {
             sun.parked();
@@ -241,9 +243,14 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
             put(0, 1, 0, CELL);
         }
 
+        void fitting() {
+            test.expect(Assembly.FIT.equals(state()) && !ready() && !panel().generating()
+                && EnergyLookup.find(world, cx, y, cz, null) == null, "the last solar cell starts the collapse with the outlets closed");
+        }
+
         void unfolding() {
             test.expect(Assembly.UNFOLD.equals(state()) && !ready() && !panel().generating()
-                && EnergyLookup.find(world, cx, y, cz, null) == null, "the last cell starts assembly with the outlets closed");
+                && EnergyLookup.find(world, cx, y, cz, null) == null, "the solar lift follows the collapse before power is available");
         }
 
         void complete() {

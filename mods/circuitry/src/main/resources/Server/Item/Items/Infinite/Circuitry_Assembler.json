@@ -211,5 +211,8 @@
         ]
       }
     }
-  }
+  },
+  "Model": "Items/Infinite/Circuitry/Assembler_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Assembler_Held.png",
+  "Scale": 0.533333
 }

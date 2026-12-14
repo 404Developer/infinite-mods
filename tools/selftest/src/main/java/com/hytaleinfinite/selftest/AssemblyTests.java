@@ -6,6 +6,7 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockBreakingDropType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.particle.config.ParticleSystem;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
@@ -195,6 +196,14 @@ final class AssemblyTests {
     }
 
     private void checkUnbuilt() {
+        for (String name : List.of("Powered_Furnace", "Large_Generator", "Grinder", "Assembler",
+                "Foundry", "Centrifuge", "Solar_Panel")) {
+            Item item = Item.getAssetMap().getAsset("Circuitry_" + name);
+            String held = "Items/Infinite/Circuitry/" + name + "_Held";
+            test.expect(item != null && (held + ".blockymodel").equals(item.getModel())
+                && (held + ".png").equals(item.getTexture()) && item.getScale() > 0 && item.getScale() < 1,
+                name + " loads a separate miniature and texture for the player's hand");
+        }
         Set<String> noOutline = new HashSet<>();
         for (String part : List.of(FRAME, COIL, PISTON, CHIMNEY, "Circuitry_Solar_Cell")) {
             AssemblyPart found = AssemblyPart.of(BlockType.getAssetMap().getAsset(part));
@@ -210,7 +219,7 @@ final class AssemblyTests {
             test.expect(assembly != null && (assembly.particles().isEmpty() || ParticleSystem.getAssetMap().getAsset(assembly.particles()) != null), "and what's seen then is there");
             test.expect(dropsItself(machine, Blocks.DEFAULT_STATE) && dropsItself(machine, Assembly.UNFOLD) && dropsItself(machine, Assembly.BUILT), "and drops itself alone, built or not");
         }
-        for (String cue : List.of("SFX_Circuitry_Solar_Open", "SFX_Circuitry_Solar_Close")) {
+        for (String cue : List.of("SFX_Circuitry_Unfold_Solar", "SFX_Circuitry_Solar_Open", "SFX_Circuitry_Solar_Close")) {
             test.expect(SoundEvent.getAssetMap().getAsset(cue) != null, "solar motion has a sound " + cue);
         }
         test.expect(dropsItself("Circuitry_Solar_Cell", Assembly.BUILT), "a built solar cell drops as a loose cell");

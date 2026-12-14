@@ -198,5 +198,8 @@
         ]
       }
     }
-  }
+  },
+  "Model": "Items/Infinite/Circuitry/Centrifuge_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Centrifuge_Held.png",
+  "Scale": 0.507937
 }

@@ -76,6 +76,29 @@ tasks.register("checkItemVisuals") {
         roots.forEach { root ->
             val common = root.resolve("Common")
             val paths = fileTree(common).files.map { it.relativeTo(common).invariantSeparatorsPath }.toSet()
+            // A miniature can move the root nodes to centre a machine whose controller sits
+            // at one edge. All of its parts and their texture coordinates must still match.
+            fun pieces(path: String): List<Any> {
+                val mesh = groovy.json.JsonSlurper().parse(common.resolve(path)) as Map<*, *>
+                return (mesh["nodes"] as List<*>).map { (it as Map<*, *>).filterKeys { k -> k != "position" } }
+            }
+            fun showsAssembly(item: Map<*, *>, block: Map<*, *>): Boolean {
+                val model = item["Model"] as? String ?: return false
+                val texture = item["Texture"] as? String ?: return false
+                val scale = (item["Scale"] as? Number)?.toDouble() ?: return false
+                if (model !in paths || texture !in paths || scale <= 0 || scale > 1 || "Animation" in item) return false
+                val states = (block["State"] as Map<*, *>)["Definitions"] as Map<*, *>
+                val held = pieces(model)
+                return listOf("Built", "On").any { name ->
+                    val state = states[name] as? Map<*, *> ?: return@any false
+                    val complete = state["CustomModel"] as? String ?: return@any false
+                    val skins = state["CustomModelTexture"] as? List<*> ?: return@any false
+                    complete in paths && held == pieces(complete) && skins.any { skin ->
+                        val path = (skin as Map<*, *>)["Texture"] as String
+                        path in paths && common.resolve(path).readBytes().contentEquals(common.resolve(texture).readBytes())
+                    }
+                }
+            }
             fileTree(root) { include("Server/Item/Items/**/*.json") }.forEach { file ->
                 val item = groovy.json.JsonSlurper().parse(file) as Map<*, *>
                 val block = item["BlockType"] as? Map<*, *>
@@ -94,6 +117,10 @@ tasks.register("checkItemVisuals") {
                     val textures = block["CustomModelTexture"] as? List<*>
                     if (textures.isNullOrEmpty()) problems += "${file.name} needs a block texture"
                     textures?.forEach { asset("a block texture", (it as? Map<*, *>)?.get("Texture"), "Blocks/") }
+                    val components = (block["BlockEntity"] as? Map<*, *>)?.get("Components") as? Map<*, *>
+                    if (components?.containsKey("InfiniteAssembly") == true && !showsAssembly(item, block)) {
+                        problems += "${file.name} needs a still miniature of the assembled machine in hand"
+                    }
                 }
                 count++
             }

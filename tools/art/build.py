@@ -993,13 +993,35 @@ def write_small_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
-def held_item(root: Path, name: str, model: Model) -> dict:
+def held_item(root: Path, name: str, model: Model, *, miniature=False) -> dict:
     """Keep the carried model and its texture together in the item atlas."""
     mod, part = name.split("_", 1)
     base = f"Items/Infinite/{mod}/{part}_Held"
-    write_small_json(root / f"Common/{base}.blockymodel", model.to_json())
+    item = {"Model": base + ".blockymodel", "Texture": base + ".png"}
+    mesh = model.to_json()
+    if miniature:
+        # The controller can be on the front or in a corner. Centre the finished machine
+        # over the hand and fit its longest side into one block, keeping every UV intact.
+        corners = np.concatenate([face.corners for face in model.placed if not face.box.hidden])
+        lo, hi = corners.min(axis=0), corners.max(axis=0)
+        origin = (lo + hi) / 2
+        origin[1] = lo[1]
+        for node in mesh["nodes"]:
+            for axis, offset in zip("xyz", origin):
+                node["position"][axis] = round(node["position"][axis] - float(offset), 6)
+        item["Scale"] = round(32 / float(max(hi - lo)), 6)
+    write_small_json(root / f"Common/{base}.blockymodel", mesh)
     save_png(model.texture, root / f"Common/{base}.png")
-    return {"Model": base + ".blockymodel", "Texture": base + ".png"}
+    return item
+
+
+def carried_machine(name: str, model: Model) -> None:
+    """Give a multiblock a static miniature of the same machine used for its world model."""
+    key = "Circuitry_" + name
+    path = CIRCUITRY / f"Server/Item/Items/Infinite/{key}.json"
+    item = json.loads(path.read_text(encoding="utf-8"))
+    item.update(held_item(CIRCUITRY, key, model, miniature=True))
+    write_json(path, item)
 
 
 def spin_states(animation: str) -> dict:
@@ -5236,6 +5258,7 @@ def build_workshop() -> None:
         model = make()
         poses = workshop_animations(name, model, grinder)
         block(CIRCUITRY, "Circuitry", name, "Circuitry_" + name, model, None, px.CIRCUITRY, poses=poses)
+        carried_machine(name, model)
         _made[0] = seed
         block(CIRCUITRY, "Circuitry", name + "_Base", None, workshop_base(grinder), None, px.CIRCUITRY)
         _made[0] = seed
@@ -6389,6 +6412,7 @@ def build_machines() -> None:
     _made[0] = FURNACE_SEEDS
     furnace = furnace_model()
     block(CIRCUITRY, "Circuitry", "Powered_Furnace", "Circuitry_Powered_Furnace", furnace, None, px.CIRCUITRY)
+    carried_machine("Powered_Furnace", furnace)
     # The lamps on its belt light one after another.
     chase = {f"Belt_Lamp_Lit_{i}": [(0, i == 0), (16, i <= 1), (32, True), (64, i >= 1), (80, i >= 2)] for i in range(3)}
     machine_looks("Powered_Furnace", furnace, 96, None, chase)
@@ -6419,6 +6443,7 @@ def build_machines() -> None:
     ends = [{name: (0, PISTON_REACH * (way - anim.stroke_start(phase)), 0) for name, (_, _, phase) in strokes.items()} for way in (-1, 1)]
     spins = {"Drum": ("z", 1), "Fan_W": ("z", 3), "Fan_E": ("z", 3)}
     block(CIRCUITRY, "Circuitry", "Large_Generator", "Circuitry_Large_Generator", large, None, px.CIRCUITRY, poses=[*ends, *spin_poses(spins)])
+    carried_machine("Large_Generator", large)
     lamps = {f"Spine_Lamp_Lit_{i}": [(0, i == 0), (16, i <= 1), (32, True), (64, i >= 1), (80, i >= 2)] for i in range(3)}
     machine_looks("Large_Generator", large, LARGE_LOOP, spins, {**fire, **lamps}, strokes)
     save_animation("Large_Generator_Unfold", large, large_unfolds(large))
@@ -7113,6 +7138,7 @@ def build_refinery():
         model = make()
         poses = refinery_motion(name, model)
         block(CIRCUITRY, "Circuitry", name, None, model, None, px.CIRCUITRY, poses=poses)
+        carried_machine(name, model)
         # Show a complete working pose on the icon, including the stream from the tilted lip.
         icon = make()
         if foundry:

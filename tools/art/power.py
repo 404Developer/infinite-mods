@@ -229,8 +229,8 @@ def item(name, held, bounds, ingredients):
     key = "Circuitry_" + name
     file = json.loads((ITEMS / "Circuitry_Battery.json").read_text(encoding="utf-8"))
     file["TranslationProperties"] = {k: f"circuitry.items.{key}.{k.lower()}" for k in ("Name", "Description")}
-    file.update(Icon=f"Icons/ItemsGenerated/{key}.png", **b.held_item(b.CIRCUITRY, key, held))
-    save_png(b.render_icon(held, yaw=-36, pitch=40 if name == SOLAR else 27), b.CIRCUITRY / "Common" / file["Icon"])
+    file.update(Icon=f"Icons/ItemsGenerated/{key}.png", **b.held_item(b.CIRCUITRY, key, held, miniature=name == SOLAR))
+    save_png(b.render_icon(held, yaw=-36, pitch=24 if name == SOLAR else 27), b.CIRCUITRY / "Common" / file["Icon"])
     write_json(b.CIRCUITRY / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json(bounds))
     if ingredients:
         file["Recipe"].update(OutputQuantity=1, Input=[{"ItemId": k, "Quantity": n} for k, n in ingredients])
@@ -325,12 +325,12 @@ def build_solar_cell():
 
 
 def build_solar_panel():
-    from solar_array import build_array
+    from solar_array import array, build_array
 
     build_solar_cell()
     resting = asset(SOLAR, panel, False)
     save_block(SOLAR, resting)
-    lit = asset(SOLAR + "_Held", panel, True)
+    lit = asset(SOLAR + "_Held", array, True)
     ingredients = [("Circuitry_Fuel_Generator", 1), ("Circuitry_Battery", 1),
                    ("Ingredient_Crystal_Cyan", 5), ("Circuitry_Ingot_Electrum", 2)]
     data = item(SOLAR, lit, FULL, ingredients)
@@ -342,8 +342,9 @@ def build_solar_panel():
         "InfiniteAssembly": {
             "Key": {"F": "Circuitry_Machine_Frame", "P": "Circuitry_Piston", "S": "Circuitry_Solar_Cell"},
             "Layers": [["FPF", " * ", "FPF"], ["SSS", "SSS", "SSS"]],
-            "UnfoldTime": 3.0,
-            "Sound": "SFX_Circuitry_Unfold_Large",
+              "FitTime": 1.6,
+              "UnfoldTime": 4.0,
+              "Sound": "SFX_Circuitry_Unfold_Solar",
             "Screen": "Circuitry_Solar_Panel",
         },
     }

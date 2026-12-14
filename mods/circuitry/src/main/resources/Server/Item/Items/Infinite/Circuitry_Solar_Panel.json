@@ -96,16 +96,29 @@
               "SSS"
             ]
           ],
-          "UnfoldTime": 3.0,
-          "Sound": "SFX_Circuitry_Unfold_Large",
+          "FitTime": 1.6,
+          "UnfoldTime": 4.0,
+          "Sound": "SFX_Circuitry_Unfold_Solar",
           "Screen": "Circuitry_Solar_Panel"
         }
       }
     },
     "State": {
       "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Solar_Array_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Solar_Array_Fit.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
         "Unfold": {
-          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array_Unfold.blockymodel",
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Circuitry/Solar_Array_Unfold.png",
@@ -176,5 +189,6 @@
     }
   },
   "Model": "Items/Infinite/Circuitry/Solar_Panel_Held.blockymodel",
-  "Texture": "Items/Infinite/Circuitry/Solar_Panel_Held.png"
+  "Texture": "Items/Infinite/Circuitry/Solar_Panel_Held.png",
+  "Scale": 0.336842
 }

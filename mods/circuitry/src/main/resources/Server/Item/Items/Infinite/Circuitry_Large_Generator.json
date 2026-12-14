@@ -179,5 +179,8 @@
         ]
       }
     }
-  }
+  },
+  "Model": "Items/Infinite/Circuitry/Large_Generator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Large_Generator_Held.png",
+  "Scale": 0.333333
 }

@@ -166,5 +166,8 @@
         ]
       }
     }
-  }
+  },
+  "Model": "Items/Infinite/Circuitry/Powered_Furnace_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Powered_Furnace_Held.png",
+  "Scale": 0.507937
 }
