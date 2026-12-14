@@ -412,8 +412,8 @@ def front() -> np.ndarray:
 
 def save_all(folder: Path) -> None:
     save(front(), folder / "Front@2x.png")
-    save(cogs(), folder / "Cog@2x.png")
-    save(cogs(backwards=True), folder / "Cog_Back@2x.png")
+    save(cogs(), folder / "Cog@2x.png", sprite_sheet=True)
+    save(cogs(backwards=True), folder / "Cog_Back@2x.png", sprite_sheet=True)
     _save_needles(folder)
     for number in range(10):
         save(digit(number), folder / f"Digit{number}@2x.png")

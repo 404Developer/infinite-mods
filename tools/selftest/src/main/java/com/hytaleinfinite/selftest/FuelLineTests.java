@@ -2,20 +2,26 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.machine.CompactGenerator;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
+import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.kinetic.fluid.FluidValves;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
-/** The same row can run a generator with a gear drive and shut off fuel while it is turning. */
+/** Feed a lava tower from either a single extraction pipe or a driven mechanical line. */
 record FuelLineTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, () -> {
+            for (int i = 0; i <= 2; i++) {
+                Blocks.place(world, x + i, y, z + 3, "air", UP);
+                Blocks.place(world, x + i, y + 1, z + 3, "air", UP);
+            }
             for (int i = 0; i <= 6; i++) {
                 for (int j = 0; j <= 1; j++) {
                     for (int h = -1; h <= 1; h++) {
@@ -25,12 +31,15 @@ record FuelLineTests(SelfTest test, World world, int x, int y, int z) {
             }
         });
         test.step(5, () -> {
+            test.place(x + 2, y, z + 3, CompactGenerators.LAVA, UP);
+            test.place(x + 2, y + 1, z + 3, "Circuitry_Machine_Frame", UP);
             test.place(x + 6, y, z, CompactGenerators.LAVA, UP);
             test.place(x + 6, y + 1, z, "Circuitry_Machine_Frame", UP);
             test.place(x + 5, y, z, "Kinetic_Fluid_Pipe", UP);
         });
         // Add the drives after the tests that measure a quiet world's rotation changes.
         test.step(117, this::build);
+        test.step(117, this::directPipe);
         test.step(123, () -> {
             KineticSource.set(world, x + 1, y, z + 1, 64);
             KineticSource.set(world, x + 4, y - 1, z, 16);
@@ -43,6 +52,22 @@ record FuelLineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(266, this::light);
         test.step(310, this::shut);
         return 329;
+    }
+
+    private void directPipe() {
+        int row = z + 3;
+        test.place(x, y, row, "Kinetic_Creative_Fluid_Tank", UP);
+        test.place(x + 1, y, row, "Circuitry_Fluid_Pipe", UP);
+        test.later(6, () -> {
+            test.expect(KineticTanks.wrench(world, x, y, row), "one wrench click selects lava on a new creative tank");
+            String mode = PipeInteraction.adjust(world, x + 1, y, row, new BlockHit(WEST, -.45, 0, 0));
+            test.expect("circuitry.fluidRouting.pull".equals(mode), "one wrench click on the supply end sets extraction");
+        });
+        test.later(36, () -> {
+            var tower = CompactGenerators.at(world, x + 2, y, row);
+            test.expect(tower.generating() && tower.fluidAmount() > 0 && tower.getAmount() > 0,
+                "one Circuitry fluid pipe from a creative tank starts the lava tower without a pump");
+        });
     }
 
     private void build() {

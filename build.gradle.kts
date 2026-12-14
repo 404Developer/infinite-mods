@@ -28,7 +28,7 @@ val modJars = provider {
 tasks.register("deploy") {
     group = "infinite"
     description = "Builds every mod and copies it into the Hytale: Infinite pack's instance, replacing older Infinite jars."
-    dependsOn("checkItemVisuals", "checkUiTranslations")
+    dependsOn("checkItemVisuals", "checkUiTranslations", "checkUiAtlas")
     dependsOn(releaseProjects.map { "${it.path}:jar" })
     doLast {
         val dir = file(deployDir.get())
@@ -169,6 +169,32 @@ tasks.register("checkItemVisuals") {
     }
 }
 
+fun pngSize(png: File): Pair<Int, Int> {
+    val head = png.inputStream().use { it.readNBytes(24) }
+    fun int(at: Int) = (0 until 4).fold(0) { n, i -> (n shl 8) or (head[at + i].toInt() and 0xFF) }
+    return int(16) to int(20)
+}
+
+// The client packs the whole family's UI together with its own, including hidden frames.
+// At 86 million pixels it dropped images, including stock controls. Reserve room for
+// other mods and packing gaps. This is our working budget, not a client limit.
+tasks.register("checkUiAtlas") {
+    group = "infinite"
+    description = "Checks the combined pixel area of the mods' menu images."
+    val images = releaseProjects.map { it.fileTree("src/main/resources/Common/UI/Custom") { include("**/*.png") } }
+    inputs.files(images)
+    doLast {
+        val budget = 64L * 1024 * 1024
+        val files = images.flatMap { it.files }
+        val pixels = files.sumOf { file ->
+            val (width, height) = pngSize(file)
+            width.toLong() * height
+        }
+        check(pixels <= budget) { "Menu images use $pixels pixels of $budget. Reduce repeated backgrounds or animation frames." }
+        logger.lifecycle("Checked ${files.size} menu images using $pixels of $budget pixels")
+    }
+}
+
 // What the game's client wants of particles that the server doesn't check when it loads them.
 tasks.register("checkParticles") {
     group = "infinite"
@@ -176,15 +202,10 @@ tasks.register("checkParticles") {
     val roots = releaseProjects.map { it.file("src/main/resources") }
     doLast {
         val problems = mutableListOf<String>()
-        fun size(png: File): Pair<Int, Int> {
-            val head = png.inputStream().use { it.readNBytes(24) }
-            fun int(at: Int) = (0 until 4).fold(0) { n, i -> (n shl 8) or (head[at + i].toInt() and 0xFF) }
-            return int(16) to int(20)
-        }
         roots.forEach { root ->
             // The client shows no particle picture whose sides aren't a multiple of 32 pixels.
             fileTree(root) { include("Common/Particles/**/*.png") }.forEach { png ->
-                val (w, h) = size(png)
+                val (w, h) = pngSize(png)
                 if (w < 32 || h < 32 || w % 32 != 0 || h % 32 != 0) {
                     problems += "${png.relativeTo(rootDir)} is ${w}x$h: the game shows particle pictures only in multiples of 32 pixels"
                 }
@@ -206,7 +227,7 @@ tasks.register("checkParticles") {
                 val frame = particle["FrameSize"] as? Map<*, *> ?: return@forEach
                 val fw = (frame["Width"] as Number).toInt()
                 val fh = (frame["Height"] as Number).toInt()
-                val (w, h) = size(png)
+                val (w, h) = pngSize(png)
                 if (fw <= 0 || fh <= 0 || w % fw != 0 || h % fh != 0) {
                     problems += "${file.name} cuts $texture (${w}x$h) into frames of ${fw}x$fh, which don't fit it"
                 }
@@ -224,7 +245,7 @@ tasks.register<Exec>("checkMods") {
     group = "infinite"
     description = "Loads every mod in the real Hytale server (bare, no world) and fails on any plugin or asset error."
     dependsOn(releaseProjects.map { "${it.path}:jar" })
-    dependsOn("checkParticles", "checkUiTranslations", "checkItemVisuals")
+    dependsOn("checkParticles", "checkUiTranslations", "checkUiAtlas", "checkItemVisuals")
     val work = layout.buildDirectory.dir("check-server").get().asFile
     val log = work.resolve("check.log")
     workingDir = work

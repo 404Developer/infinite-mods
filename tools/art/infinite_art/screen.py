@@ -1,9 +1,8 @@
 """Pictures for the mods' screens, in the same hard-edged pixel art and colours as their blocks.
 
-A machine's screen looks like the front of the machine: one picture of it, whole, and on that the
-buttons and the parts that light up or move. Each is drawn small, a pixel of it to every two of the
-screen's, and saved at twice the screen's size, as the game's own are: a file named X@2x.png is the
-picture that a screen calls X.png.
+A machine's screen looks like the front of the machine, with buttons and lights on top.
+Each painted pixel spans two layout units. The UI refers to X@2x.png as X.png and the
+anchor sets the displayed size of a background.
 
 This has what the screens share. A part is drawn from its outline: a mask of where it is, which
 `relief` shades, lit along its upper left and dark along its lower right.
@@ -19,15 +18,17 @@ from . import pixel as px
 from .model import save_png
 from .pixel import Ramp
 
-SCALE = 4
-"""How many pixels of the file each pixel drawn is, across."""
-
 Ink = tuple[Ramp, int]
 """A colour: a tone of a ramp."""
 
 
-def save(img: np.ndarray, path: Path) -> None:
-    save_png(np.repeat(np.repeat(img, SCALE, axis=0), SCALE, axis=1), path)
+def save(img: np.ndarray, path: Path, *, sprite_sheet: bool = False) -> None:
+    # All menus share the client's atlas. Store large backgrounds and animation
+    # frames at layout resolution. Small controls keep their double density, as
+    # do sprite sheets whose frame coordinates depend on the exact file size.
+    height, width = img.shape[:2]
+    scale = 4 if sprite_sheet or width * height <= 64 * 64 else 2
+    save_png(np.repeat(np.repeat(img, scale, axis=0), scale, axis=1), path)
 
 
 # --- outlines --------------------------------------------------------------------------------
