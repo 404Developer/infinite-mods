@@ -1,0 +1,113 @@
+{
+  "Model": "Items/Infinite/Circuitry/Machine_Reader_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Machine_Reader_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Machine_Reader.name",
+    "Description": "circuitry.items.Circuitry_Machine_Reader.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Machine_Reader.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Reader/Reader.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Reader/Reader.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Reader",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMachineReader": {}
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "InteractionHint": "circuitry.interactionHints.reader",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Circuitry_Machine_Reader"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Items0": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Items0.png", "Weight": 1}]},
+        "Items1": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Items1.png", "Weight": 1}]},
+        "Items2": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Items2.png", "Weight": 1}]},
+        "Items3": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Items3.png", "Weight": 1}]},
+        "Items4": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Items4.png", "Weight": 1}]},
+        "Fluid0": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Fluid0.png", "Weight": 1}]},
+        "Fluid1": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Fluid1.png", "Weight": 1}]},
+        "Fluid2": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Fluid2.png", "Weight": 1}]},
+        "Fluid3": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Fluid3.png", "Weight": 1}]},
+        "Fluid4": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Fluid4.png", "Weight": 1}]},
+        "Energy0": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Energy0.png", "Weight": 1}]},
+        "Energy1": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Energy1.png", "Weight": 1}]},
+        "Energy2": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Energy2.png", "Weight": 1}]},
+        "Energy3": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Energy3.png", "Weight": 1}]},
+        "Energy4": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Energy4.png", "Weight": 1}]},
+        "Activity0": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Activity0.png", "Weight": 1}]},
+        "Activity1": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Activity1.png", "Weight": 1}]},
+        "Activity2": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Activity2.png", "Weight": 1}]},
+        "Activity3": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Activity3.png", "Weight": 1}]},
+        "Activity4": {"CustomModel": "Blocks/Infinite/Circuitry/Reader/Linked.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Reader/Activity4.png", "Weight": 1}]}
+      }
+    }
+  }
+}

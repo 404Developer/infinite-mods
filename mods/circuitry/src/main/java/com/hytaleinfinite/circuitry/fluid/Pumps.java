@@ -61,9 +61,12 @@ public final class Pumps {
             if (pump == null) {
                 continue;
             }
-            if (SignalInputs.level(world, x, y, z) > 0 || pump.getAmount() < FluidPump.COST || !sourceBelow(world, x, y, z)) {
+            boolean enabled = SignalInputs.level(world, x, y, z) == 0
+                && pump.getAmount() >= FluidPump.COST && sourceBelow(world, x, y, z);
+            pump.pumping = enabled && pump.collect(strokes);
+            if (!enabled) {
                 pump.runningUntil = 0;
-            } else if (pump.collect(strokes)) {
+            } else if (pump.pumping) {
                 // Keep moving between half-bucket pipe pulls, without spending energy while blocked.
                 pump.runningUntil = tick + 2L * rate;
                 BlockEntities.markChanged(world, x, y, z);

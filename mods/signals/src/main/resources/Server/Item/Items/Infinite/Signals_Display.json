@@ -1,0 +1,202 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Display.name",
+    "Description": "signals.items.Signals_Display.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Display.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Display.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Display.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalTimer": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Level1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Display_Level15.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Signals_Display"
+  },
+  "Model": "Items/Infinite/Signals/Display_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Display_Held.png"
+}

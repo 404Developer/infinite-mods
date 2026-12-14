@@ -1,0 +1,128 @@
+package com.hytaleinfinite.api.signal;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.HashMap;
+import java.util.Map;
+import javax.annotation.Nullable;
+
+/** Read a machine without transferring anything or generating the contents of unopened loot chests. */
+public final class SignalReadings {
+    public enum Kind { AUTO, ITEMS, FLUID, ENERGY, ACTIVITY }
+
+    /** Inventory amounts use filled slot equivalents, so each stack counts against its own limit. */
+    public record Reading(Kind kind, double amount, double capacity) {
+        public double fraction() {
+            return capacity > 0 ? Math.clamp(amount / capacity, 0.0, 1.0) : 0;
+        }
+
+        /** Keep zero and full distinct from every partial load, even in large tanks. */
+        public int percent() {
+            double fill = fraction();
+            return fill <= 0 ? 0 : fill >= 1 ? 100 : Math.clamp(Math.round(fill * 100), 1, 99);
+        }
+
+        public int level() {
+            double fill = fraction();
+            return fill <= 0 ? 0 : 1 + (int) Math.floor((SignalInputs.MAX - 1) * fill);
+        }
+    }
+
+    @FunctionalInterface
+    public interface Provider {
+        /** Receives base coordinates and a specific kind. Return null to use the standard reading. */
+        @Nullable Reading read(World world, int x, int y, int z, Kind kind);
+    }
+
+    private static final Map<String, Provider> PROVIDERS = new HashMap<>();
+    private static final Kind[] PREFERENCE = {Kind.ITEMS, Kind.FLUID, Kind.ENERGY, Kind.ACTIVITY};
+
+    private SignalReadings() {}
+
+    public static void register(String block, Provider provider) {
+        if (PROVIDERS.putIfAbsent(block, provider) != null) {
+            throw new IllegalArgumentException("Readings already registered for " + block);
+        }
+    }
+
+    /** A supported empty store measures zero. An unavailable measurement returns null. */
+    @Nullable
+    public static Reading read(World world, int x, int y, int z, Kind kind) {
+        long base = Blocks.base(world, x, y, z);
+        int bx = BlockPos.x(base), by = BlockPos.y(base), bz = BlockPos.z(base);
+        BlockType type = Blocks.withoutState(Blocks.type(world, bx, by, bz));
+        if (type == null || Blocks.isClear(type) || !Assemblies.isReady(world, bx, by, bz)) {
+            return null;
+        }
+        Provider provider = PROVIDERS.get(type.getId());
+        if (kind != Kind.AUTO) {
+            return measure(world, bx, by, bz, kind, provider);
+        }
+        for (Kind choice : PREFERENCE) {
+            Reading reading = measure(world, bx, by, bz, choice, provider);
+            if (reading != null) {
+                return reading;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Reading measure(World world, int x, int y, int z, Kind kind, @Nullable Provider provider) {
+        if (provider != null) {
+            Reading reading = provider.read(world, x, y, z, kind);
+            if (reading != null) {
+                return reading;
+            }
+        }
+        return switch (kind) {
+            case ITEMS -> {
+                ItemContainerBlock chest = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y, z);
+                if (chest == null) {
+                    yield null;
+                }
+                if (chest.getDroplist() != null && !chest.getDroplist().isBlank()) {
+                    yield new Reading(kind, 0, 1);
+                }
+                yield inventory(chest.getItemContainer());
+            }
+            case FLUID -> {
+                var port = FluidLookup.find(world, x, y, z, null);
+                yield port != null && port.capacity() > 0 ? new Reading(kind, port.amount(), port.capacity()) : null;
+            }
+            case ENERGY -> {
+                var storage = EnergyLookup.find(world, x, y, z, null);
+                yield storage != null && storage.getCapacity() > 0 ? new Reading(kind, storage.getAmount(), storage.getCapacity()) : null;
+            }
+            default -> null;
+        };
+    }
+
+    public static Reading inventory(@Nullable ItemContainer items) {
+        if (items == null || items.getCapacity() == 0) {
+            return new Reading(Kind.ITEMS, 0, 1);
+        }
+        return new Reading(Kind.ITEMS, filledSlots(items, items.getCapacity()), items.getCapacity());
+    }
+
+    /** Count only slots enabled on this machine. A full stack or a single unstackable item counts as one. */
+    public static double filledSlots(ItemContainer items, int slots) {
+        double filled = 0;
+        for (short i = 0; i < Math.min(slots, items.getCapacity()); i++) {
+            ItemStack stack = items.getItemStack(i);
+            if (!ItemStack.isEmpty(stack)) {
+                filled += Math.min(1.0, (double) stack.getQuantity() / Math.max(1, stack.getItem().getMaxStack()));
+            }
+        }
+        return filled;
+    }
+}

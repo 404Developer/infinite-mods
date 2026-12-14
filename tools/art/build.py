@@ -4058,8 +4058,12 @@ def build_kinetic():
     build_belt()
     build_routing()
     import kinetic_feed
+    from threshold import build_threshold
+    from infinite_art import threshold_screen
     feed_seed = _made[0]
     kinetic_feed.screens(KINETIC / "Common/UI/Custom/Pages/Infinite")
+    build_threshold()
+    threshold_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")
     _made[0] = feed_seed
     build_fan()
     build_mixer()
@@ -6448,8 +6452,10 @@ def build_circuitry():
     build_refinery()
     build_transport()
     from fluids import build_fluids
+    from machine_reader import build_reader
     fluid_seed = _made[0]
     build_fluids()
+    build_reader()
     _made[0] = fluid_seed
 
 
@@ -6738,7 +6744,9 @@ def build_signals():
     build_logic()
     build_signal_wires()
     from gates import build_gates
+    from signal_indicators import build_indicators
     build_gates()
+    build_indicators()
     _made[0] = seed
 
 

@@ -465,6 +465,27 @@ For continuous control, call `SignalInputs.register("Example_Loader")` instead a
 `SignalInputs.level(world, x, y, z)` from the machine's world tick. A nonzero level can pause
 work while preserving the current job. The wiring supplies no energy or rotation.
 
+Register a block entity as a source with `SignalOutputs.register`. The wiring driver samples
+each source once per signal step in packed position order. Return the output face in world
+coordinates, including when the level is zero. A null face broadcasts to all six neighbours.
+The driver clamps levels to 0 through 15. Shared outputs drive adjacent wires and receivers
+directly. A sensor attached to a machine can send its output away from that machine.
+
+```java
+SignalOutputs.register("Example_Side_Meter", (world, x, y, z) -> {
+    var reading = SignalReadings.read(world, x - 1, y, z, SignalReadings.Kind.AUTO);
+    return new SignalOutputs.Output(reading == null ? 0 : reading.level(), Direction.EAST);
+});
+```
+
+`SignalReadings.read` resolves the base of an assembled machine. A missing or unsupported
+measurement returns null. A supported store can be empty. Auto checks items, fluid, energy
+and activity in that order, stopping at the first supported kind. The API reads chests and
+standard fluid and energy stores. A machine can register a `SignalReadings.Provider` by its
+base ID to supply measurements of its own. Its callback receives a specific kind. Return
+null to let the standard reader try that kind. A reading reports the amount and capacity.
+Use `fraction()` for exact thresholds, `percent()` for a rounded label and `level()` for wiring.
+
 Signals samples the final switch settings of a step together, 20 times per simulation second.
 It carries the exact fraction of a step between server ticks even when the tick rate changes.
 In the loaded circuit, a lever or button supplies 15 to adjacent wires and receivers. It also
@@ -496,12 +517,13 @@ shorter than the delay is extended to that delay. A powered repeater or comparat
 into either side holds the current output. Unlocking samples the current rear input again.
 The moving lights show the pending change. Only the front bar reports the actual output.
 
-Comparators read side levels from wire and from repeaters or comparators facing into
+Comparators read side levels from wire, shared outputs and repeaters or comparators facing into
 the side. They use the larger side input and pass the rear level when it meets or exceeds
 that value, or subtract it and clamp at zero. Both modes take two steps. The first wire
-receives the actual output level. A comparator reads a chest directly behind it or through
-one conducting cube. An empty chest gives zero. Other chests give one plus fourteen times
-the average fraction filled across slots, rounded down. Unopened loot stays sealed.
+receives the actual output level. A comparator reads a store directly behind it or through
+one conducting cube. It uses the automatic measurement. Empty gives zero. Other readings
+give one plus fourteen times the fraction filled, rounded down. For inventories, average
+the filled fraction across slots using each stack's own limit. Unopened loot stays sealed.
 
 The six two-input logic gates read the left and right sides together. The arrow points
 to the output. A positive level counts as on. After one step a true result gives 15

@@ -5,6 +5,10 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalInputs.Receiver;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalOutputs.Output;
+import com.hytaleinfinite.api.signal.SignalOutputs.Source;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -22,6 +26,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 
 /**
  * One clock per world. Switches and due outputs settle the wires together. Every control
@@ -37,6 +42,7 @@ public final class SignalNetwork {
     private final SignalTerrain terrain = new SignalTerrain();
     private final Long2IntOpenHashMap poweredMounts = new Long2IntOpenHashMap();
     private final Long2ObjectAVLTreeMap<Part> controls = new Long2ObjectAVLTreeMap<>();
+    private final Long2ObjectAVLTreeMap<Part> outputs = new Long2ObjectAVLTreeMap<>();
     private final LongOpenHashSet pressed = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Part> parts = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Receiver> machines = new Long2ObjectOpenHashMap<>();
@@ -53,7 +59,7 @@ public final class SignalNetwork {
         return WORLDS.computeIfAbsent(world, ignored -> new SignalNetwork());
     }
 
-    /** Exact strength on the surface wire or switch itself. */
+    /** Exact strength on the wire or output itself at the last settled step. */
     public int strength(int x, int y, int z) {
         Part part = parts.get(BlockPos.pack(x, y, z));
         return part == null ? 0 : part.level;
@@ -120,8 +126,8 @@ public final class SignalNetwork {
             boolean terrainChanged = terrain.changed(world);
             if (!edits.isEmpty() || terrainChanged) {
                 sample(world, terrainChanged);
-            } else if (!controls.isEmpty()) {
-                stepControls(world, false, null);
+            } else if (!controls.isEmpty() || !outputs.isEmpty()) {
+                stepSignals(world, false, null);
             }
             // A source returning on this very step takes priority over a pending shutoff.
             for (int i = 0; i < dueLamps.size(); i++) {
@@ -172,6 +178,8 @@ public final class SignalNetwork {
         final Part[] links = new Part[4];
         final boolean on;
         final SignalLogic logic;
+        final Source provider;
+        Output output;
         int mask;
         int rise;
         int terminals;
@@ -187,11 +195,22 @@ public final class SignalNetwork {
             this.source = source;
             this.on = on;
             this.logic = logic;
+            provider = null;
             normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
             for (int i = 0; i < sides.length; i++) {
                 Direction d = LOCAL[i];
                 sides[i] = Direction.of(Blocks.rotate(rotation, d.dx, d.dy, d.dz));
             }
+        }
+
+        /** Shared outputs specify a world face and have no switch mount or surface leads. */
+        Part(long pos, Source provider) {
+            this.pos = pos;
+            this.provider = provider;
+            source = true;
+            on = false;
+            logic = null;
+            normal = null;
         }
 
         long support() {
@@ -204,6 +223,9 @@ public final class SignalNetwork {
         Direction rightFace() { return sides[3]; }
 
         boolean emits(Direction side) {
+            if (output != null) {
+                return output.face() == null || output.face() == side;
+            }
             if (logic == null || logic.kind == Kind.PLATE) {
                 return true;
             }
@@ -211,6 +233,9 @@ public final class SignalNetwork {
         }
 
         boolean connects(Direction side) {
+            if (output != null) {
+                return emits(side);
+            }
             if (logic != null && logic.gate()) {
                 return side == front() || side == leftFace() || side == rightFace();
             }
@@ -261,10 +286,18 @@ public final class SignalNetwork {
             SignalPart part = SignalPart.of(type);
             Part old = parts.get(pos);
             SignalLogic logic = Blocks.template(type, SignalLogic.type) == null ? null : SignalLogic.at(world, x, y, z);
+            Source provider = logic == null ? SignalOutputs.source(type) : null;
             if (logic != null) {
                 Part next = new Part(pos, true, false, Blocks.rotation(world, x, y, z), logic);
                 if (old == null || old.logic != logic || !Arrays.equals(old.sides, next.sides)) {
                     controls.put(pos, next);
+                    parts.put(pos, next);
+                    dirty = true;
+                }
+            } else if (provider != null) {
+                if (old == null || old.provider != provider) {
+                    Part next = new Part(pos, provider);
+                    outputs.put(pos, next);
                     parts.put(pos, next);
                     dirty = true;
                 }
@@ -283,7 +316,8 @@ public final class SignalNetwork {
                     }
                 }
                 Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z), null);
-                if (old == null || old.logic != null || old.source != next.source || old.on != next.on || !Arrays.equals(old.sides, next.sides)
+                if (old == null || old.logic != null || old.provider != null || old.source != next.source
+                        || old.on != next.on || !Arrays.equals(old.sides, next.sides)
                         || !state.equals(old.source ? SwitchAppearance.connect(state, old.mask) : old.wireState())) {
                     parts.put(pos, next);
                     dirty = true;
@@ -295,6 +329,9 @@ public final class SignalNetwork {
             if (logic == null && old != null && old.logic != null) {
                 controls.remove(pos);
             }
+            if (provider == null && old != null && old.provider != null) {
+                outputs.remove(pos);
+            }
             Receiver receiver = SignalInputs.receiver(type);
             if (receiver == null) {
                 if (machines.remove(pos) != null) {
@@ -305,10 +342,20 @@ public final class SignalNetwork {
                 dirty = true;
             }
         }
-        stepControls(world, dirty, fresh);
+        stepSignals(world, dirty, fresh);
     }
 
-    private void stepControls(World world, boolean dirty, LongOpenHashSet fresh) {
+    private void stepSignals(World world, boolean dirty, LongOpenHashSet fresh) {
+        // Sample in position order, including zero outputs. Publish levels only after all sources
+        // have sampled the previous step. A face change also changes the visible wire connections.
+        for (Part part : outputs.values()) {
+            long pos = part.pos;
+            Output output = part.provider.sample(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (!output.equals(part.output)) {
+                part.output = output;
+                dirty = true;
+            }
+        }
         dirty |= advanceControls(world);
         if (dirty) {
             settle(world, fresh == null ? new LongOpenHashSet() : fresh);
@@ -342,20 +389,28 @@ public final class SignalNetwork {
         return changed;
     }
 
+    @Nullable
+    private static SignalReadings.Reading reading(World world, long pos) {
+        return SignalReadings.read(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), SignalReadings.Kind.AUTO);
+    }
+
     private void readControl(World world, Part part, boolean dirty) {
         long pos = part.pos;
         SignalLogic logic = part.logic;
         int rear = part.rear;
-        // Inventory contents can change without a wiring edit.
+        // A storage or machine reading can change without a wiring edit. Empty is a valid reading.
         if (logic.kind == Kind.COMPARATOR) {
             Direction back = part.front().opposite();
             long behind = BlockPos.offset(pos, back);
-            int level = SignalLogic.container(world, behind);
-            if (level < 0 && rear < 15 && part.through) {
-                level = SignalLogic.container(world, BlockPos.offset(behind, back));
-            }
-            if (level >= 0) {
-                rear = level;
+            // A wire or a source presents its settled face, even when it is facing away or off.
+            if (!parts.containsKey(behind)) {
+                SignalReadings.Reading measured = reading(world, behind);
+                if (measured == null && rear < SignalInputs.MAX && part.through) {
+                    measured = reading(world, BlockPos.offset(behind, back));
+                }
+                if (measured != null) {
+                    rear = measured.level();
+                }
             }
             part.measuredRear = rear;
         }
@@ -378,10 +433,10 @@ public final class SignalNetwork {
         if (adjacent == null || !adjacent.emits(side.opposite())) {
             return 0;
         }
-        // Only an aimed diode locks a repeater. Comparators also accept wire from the side.
+        // Only an aimed diode locks a repeater. Comparators also accept wire and shared outputs.
         boolean diode = adjacent.logic != null && adjacent.logic.diode();
-        boolean wire = !adjacent.source && part.logic.kind == Kind.COMPARATOR;
-        return diode || wire ? adjacent.level : 0;
+        boolean comparison = part.logic.kind == Kind.COMPARATOR && (!adjacent.source || adjacent.output != null);
+        return diode || comparison ? adjacent.level : 0;
     }
 
     private int readFace(World world, long pos, Direction side) {
@@ -411,9 +466,16 @@ public final class SignalNetwork {
         Long2IntOpenHashMap next = new Long2IntOpenHashMap();
         ArrayDeque<Part> queue = new ArrayDeque<>();
         for (Part part : parts.values()) {
+            if (part.output != null) {
+                part.level = part.output.level();
+                continue; // No strong power through a support.
+            }
             part.level = part.logic != null ? part.logic.output() : part.on ? SignalInputs.MAX : 0;
-            if (part.source && terrain.conducts(world, part.drivenBlock())) {
-                long driven = part.drivenBlock();
+            if (!part.source) {
+                continue;
+            }
+            long driven = part.drivenBlock();
+            if (!parts.containsKey(driven) && terrain.conducts(world, driven)) {
                 mounts.add(driven);
                 if (part.level > poweredMounts.get(driven)) {
                     poweredMounts.put(driven, part.level);
@@ -421,9 +483,11 @@ public final class SignalNetwork {
             }
         }
         for (Part part : parts.values()) {
-            connect(world, part, mounts);
+            if (part.output == null) {
+                connect(world, part, mounts);
+            }
             if (part.source && part.level > 0) {
-                if (part.logic == null) {
+                if (part.logic == null && part.output == null) {
                     queue.addLast(part); // Includes surface connections round an outside corner.
                 }
                 energize(part.pos, part.level, part, queue, next);
@@ -432,7 +496,7 @@ public final class SignalNetwork {
         for (var entry : poweredMounts.long2IntEntrySet()) {
             energize(entry.getLongKey(), entry.getIntValue(), null, queue, next);
         }
-        // All sources enter together. The first wire receives 15, each further wire loses one.
+        // All sources enter together. The first wire receives the full level, each further wire loses one.
         // Taking the maximum gives the same answer at a branch or loop from either end.
         while (!queue.isEmpty()) {
             Part from = queue.removeFirst();
@@ -469,7 +533,7 @@ public final class SignalNetwork {
             }
         }
         for (Part part : parts.values()) {
-            if (part.logic != null) {
+            if (part.logic != null || part.output != null) {
                 continue;
             }
             long pos = part.pos;
@@ -578,6 +642,8 @@ public final class SignalNetwork {
         Part part = of(world).parts.get(BlockPos.pack(x, y, z));
         if (part != null && part.logic != null) {
             part.logic.inspect(lines, part.measuredRear, part.left, part.right);
+        } else if (part != null && part.output != null) {
+            lines.add("Signal output: " + part.level + " / " + SignalInputs.MAX);
         } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
         }

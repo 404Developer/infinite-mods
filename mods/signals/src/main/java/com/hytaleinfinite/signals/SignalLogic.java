@@ -5,14 +5,9 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
-import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
-import com.hypixel.hytale.server.core.modules.block.BlockModule;
-import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
-import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -198,30 +193,6 @@ public final class SignalLogic implements Component<ChunkStore> {
             lines.add("Left " + left + " / 15 · Right " + right + " / 15");
         }
         lines.add("Output " + output + " / 15");
-    }
-
-    /** Negative means the rear is an ordinary signal input. Never open unrolled loot. */
-    static int container(World world, long pos) {
-        ItemContainerBlock chest = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world,
-            BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        if (chest == null) {
-            return -1;
-        }
-        if (chest.getDroplist() != null && !chest.getDroplist().isBlank()) {
-            return 0;
-        }
-        ItemContainer items = chest.getItemContainer();
-        if (items == null || items.getCapacity() == 0) {
-            return 0;
-        }
-        double filled = 0;
-        for (short i = 0; i < items.getCapacity(); i++) {
-            ItemStack stack = items.getItemStack(i);
-            if (!ItemStack.isEmpty(stack)) {
-                filled += Math.min(1.0, (double) stack.getQuantity() / Math.max(1, stack.getItem().getMaxStack()));
-            }
-        }
-        return filled == 0 ? 0 : 1 + (int) Math.floor(14 * filled / items.getCapacity());
     }
 
     @Override

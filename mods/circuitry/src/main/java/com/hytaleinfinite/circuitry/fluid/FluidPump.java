@@ -31,6 +31,7 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
 
     private final FluidStore tank = new FluidStore(16 * BUCKET);
     private long energy;
+    boolean pumping;
     /** End of the current animation, in world ticks. */
     long runningUntil;
 
@@ -45,6 +46,11 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
 
     boolean hasRoom() {
         return tank.capacity() - tank.amount() >= BUCKET;
+    }
+
+    /** Whether the last scheduled stroke collected water. The motor animation can coast longer. */
+    public boolean isPumping() {
+        return pumping;
     }
 
     /** A stroke always collects a whole bucket and spends energy exactly once. */

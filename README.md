@@ -18,6 +18,19 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Signal Source** and **Signal Display** (Signals). Build a straight line with a source,
+  three pieces of wire and a display. The first wire has strength 15, so the display reads
+  13. Remove the source to see 0. The source powers all six sides. The display shows the
+  strongest signal reaching it and draws no power from machines.
+- **Threshold Switch** (Kinetic). Place it against a chest and put a lamp against the
+  opposite face. The lamp comes on at 75% full and stays on until the chest drains to 25%.
+  Press **F** to set the two limits, invert the result or select a measurement. The bars show
+  fullness even when the switch is inverted. A missing measurement turns the output off.
+- **Machine Reader** (Circuitry). Mount it on a tank, battery or machine. Put a Signal Display
+  against the reader's exposed end. A half-full store gives 8, a full one 15. Press **F** to
+  cycle available measurements. Amber shows items, blue shows fluid, green shows energy
+  and purple shows activity. Activity gives 15 while working and 0 while idle. For either
+  sensor, Auto picks the first supported measurement in that order.
 - **Logic gates** (Signals). Point the arrow at a lamp. Connect one lever to each side.
   **AND** needs both levers on. **OR** needs at least one. **XOR** needs exactly one.
   A gold ring reverses the rule. **NAND** lights unless both are on, **NOR** needs both
@@ -31,7 +44,8 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   repeater or comparator aimed into the side locks the output until the side turns off.
 - **Signal Comparator** (Signals). Place one with the arrow pointing away from a chest.
   Put wire and a lamp in front. The lamp lights when the chest contains anything. The red
-  bar shows the level from 0 to 15. The rear can also read a signal. In compare mode (=)
+  bar shows the level from 0 to 15. The rear can also read a signal, tank, battery or
+  machine using the same automatic selection as the sensors. In compare mode (=)
   the rear level passes through if it equals or exceeds both sides. Press F for subtract
   mode (−), which takes the stronger side away from the rear signal. Feed either side
   with wire or aim a repeater or comparator into it. Use the Probe to read the rear

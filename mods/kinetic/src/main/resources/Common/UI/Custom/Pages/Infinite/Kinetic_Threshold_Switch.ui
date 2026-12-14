@@ -1,0 +1,480 @@
+// tools/art/infinite_art/threshold_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 604, Height: 498);
+    Background: "Kinetic_Threshold_Switch/Panel.png";
+
+    Group #TopIdle {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/TopIdle.png";
+      Visible: false;
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
+      Background: "Kinetic_Threshold_Switch/Top16.png";
+      Visible: false;
+    }
+
+    Label {
+      Anchor: (Left: 146, Top: 54, Width: 312, Height: 32);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.threshold.title;
+    }
+
+    Label #Reading {
+      Anchor: (Left: 60, Top: 118, Width: 152, Height: 48);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Percent {
+      Anchor: (Left: 222, Top: 118, Width: 160, Height: 48);
+      Style: (FontSize: 30, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #Lit {
+      Anchor: (Left: 400, Top: 134, Width: 18, Height: 18);
+      Background: "Kinetic_Controls/Light.png";
+      Visible: false;
+    }
+
+    Label #Output {
+      Anchor: (Left: 420, Top: 118, Width: 122, Height: 48);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #Fill1 {
+      Anchor: (Left: 82, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill2 {
+      Anchor: (Left: 104, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill3 {
+      Anchor: (Left: 126, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill4 {
+      Anchor: (Left: 148, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill5 {
+      Anchor: (Left: 170, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill6 {
+      Anchor: (Left: 192, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill7 {
+      Anchor: (Left: 214, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill8 {
+      Anchor: (Left: 236, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill9 {
+      Anchor: (Left: 258, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill10 {
+      Anchor: (Left: 280, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill11 {
+      Anchor: (Left: 302, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill12 {
+      Anchor: (Left: 324, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill13 {
+      Anchor: (Left: 346, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill14 {
+      Anchor: (Left: 368, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill15 {
+      Anchor: (Left: 390, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill16 {
+      Anchor: (Left: 412, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill17 {
+      Anchor: (Left: 434, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill18 {
+      Anchor: (Left: 456, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill19 {
+      Anchor: (Left: 478, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Group #Fill20 {
+      Anchor: (Left: 500, Top: 176, Width: 20, Height: 20);
+      Background: "Kinetic_Threshold_Switch/Cell.png";
+      Visible: false;
+    }
+
+    Label #HighRule {
+      Anchor: (Left: 56, Top: 246, Width: 162, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #HighLess {
+      Anchor: (Left: 224, Top: 246, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-10";
+    }
+    }
+
+    Button #HighMinus {
+      Anchor: (Left: 276, Top: 246, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Button #HighPlus {
+      Anchor: (Left: 436, Top: 246, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
+    Button #HighMore {
+      Anchor: (Left: 488, Top: 246, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+10";
+    }
+    }
+
+    Label #High {
+      Anchor: (Left: 328, Top: 244, Width: 98, Height: 40);
+      Style: (FontSize: 20, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #LowRule {
+      Anchor: (Left: 56, Top: 302, Width: 162, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #LowLess {
+      Anchor: (Left: 224, Top: 302, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-10";
+    }
+    }
+
+    Button #LowMinus {
+      Anchor: (Left: 276, Top: 302, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Button #LowPlus {
+      Anchor: (Left: 436, Top: 302, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
+    Button #LowMore {
+      Anchor: (Left: 488, Top: 302, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+10";
+    }
+    }
+
+    Label #Low {
+      Anchor: (Left: 328, Top: 300, Width: 98, Height: 40);
+      Style: (FontSize: 20, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 54, Top: 368, Width: 88, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.threshold.measure;
+    }
+
+    Button #Kind {
+      Anchor: (Left: 146, Top: 370, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #KindText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Group #Reversed {
+      Anchor: (Left: 260, Top: 380, Width: 18, Height: 18);
+      Background: "Kinetic_Controls/Light.png";
+      Visible: false;
+    }
+
+    Button #Invert {
+      Anchor: (Left: 286, Top: 368, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #InvertText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Reset {
+      Anchor: (Left: 432, Top: 370, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.threshold.reset;
+    }
+    }
+
+    Label #Status {
+      Anchor: (Left: 60, Top: 420, Width: 484, Height: 36);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Close {
+      Anchor: (Left: 540, Top: 56, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

@@ -22,8 +22,10 @@ import com.hytaleinfinite.circuitry.fluid.FluidTransport;
 import com.hytaleinfinite.circuitry.fluid.Pumps;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
+import com.hytaleinfinite.circuitry.machine.MachineReadings;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import com.hytaleinfinite.circuitry.monitor.MachineReaders;
 import com.hytaleinfinite.circuitry.transport.Transport;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
@@ -56,6 +58,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         Pumps.setup(this);
         FluidAttachments.setup(this);
         FluidTransport.setup(this);
+        MachineReaders.setup(this);
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -70,6 +73,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         EnergyLookup.registerComponent(machineType);
         ItemLookup.registerComponent(generatorType);
         ItemLookup.registerComponent(machineType);
+        MachineReadings.setup();
         Inspector.register(Generators::inspect);
         Inspector.register(PoweredMachines::inspect);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, BatteryPage.class, BatteryPage.ID, BatteryPage::open);
@@ -89,6 +93,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         Pumps.start(this);
         FluidAttachments.start(this);
         FluidTransport.start(this);
+        MachineReaders.start(this);
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType, BATTERY, Battery::setEnergy) {});

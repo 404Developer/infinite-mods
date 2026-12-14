@@ -28,6 +28,8 @@ order changes as play-testing shows what matters. Ticked items are done.
   for washing metal concentrates in the Centrifuge.
 - [x] Six two-input **logic gates** combine two signals on a compact plate.
 - [x] **Smart Chute** filters batches and **Creative Supply Crate** feeds test builds.
+- [x] **Signal Source** and **Signal Display** supply and show exact signal levels.
+- [x] **Threshold Switch** and **Machine Reader** send storage and machine readings to wiring.
 
 ## Infinite API
 
@@ -47,7 +49,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Work tops, where machines work on things from above; items shown lying on a block
 - [x] Fluid ports, single-fluid storage and transfers for any mod's fluid ids
 - [ ] Heat standard for burners, boilers and furnaces
-- [ ] Shared signal inputs and outputs so machines from different mods can control each other
+- [x] Shared signal inputs and outputs so machines from different mods can control each other
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
 - [x] Screens for blocks, each drawn as the front of its block, with slots for items
@@ -81,6 +83,7 @@ Mechanical power.
 - [ ] Chain drives
 - [x] Speed gauge
 - [x] Stress gauge
+- [x] Threshold switch with separate high and low limits and optional inverted output
 
 **Processing**
 - [x] Millstone
@@ -138,6 +141,7 @@ Electric industry.
 - [x] Item splitters with even, overflow and round robin distribution
 - [x] Energy-powered pipe boosters for item transfers
 - [x] Fluid pipes with extraction, tanks and pumps above water sources
+- [x] Machine Reader with automatic selection and individual measurement modes
 - [ ] Windowed pipes that show moving items and framed pipes
 - [ ] Long-range transport by drone
 
@@ -186,6 +190,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 **Basic circuits**
 
 - [x] Levers and branching wire with strength from 0 to 15. The first wire receives 15.
+- [x] Constant source on all six faces and numeric strength display
 - [x] Buttons with a one-second pulse and lamps with a four-step turn-off delay
 - [x] Wire climbs one block at a time. Adding or removing a solid cover changes the connection.
 - [x] Strong power through the block holding a switch and weak power from a wire into a block
@@ -203,7 +208,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Surface wires across floors, walls and ceilings and around outside corners
 - [ ] Multiple mounting faces in one space, inside corners and detachment when support is removed
 - [ ] Insulated wires in 16 colours, with independent channels in a bundled cable
-- [ ] Wire spools, posts, relays, junctions, cable crossings and a signal strength display
+- [ ] Wire spools, posts, relays, junctions and cable crossings
 - [ ] A soldering bench and logic plates that turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
 - [ ] Diodes, NOT, three-input variants, pulse gates, latches and multiplexers
@@ -213,5 +218,5 @@ step. This takes priority over reproducing quirks that depend on location or upd
 
 - [x] Kinetic controls for clutches, gearshifts and programmed motion
 - [x] Pause and resume the powered furnace, pulverizer, grinder, assembler, foundry and centrifuge
-- [ ] Circuitry readings for inventories, energy and machine state
+- [x] Circuitry readings for inventories, fluids, energy and machine activity
 - [ ] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports

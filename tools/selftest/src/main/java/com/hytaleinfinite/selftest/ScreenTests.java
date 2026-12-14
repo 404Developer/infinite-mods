@@ -110,6 +110,7 @@ final class ScreenTests {
     private Vector3i funnelPos;
     private Vector3i sorterPos;
     SmartChuteTests smartChutes;
+    SensorSettingsTests sensors;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -534,7 +535,7 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        steps.then(() -> smartChutes.use(this, player, then));
+        steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, then)));
     }
 
     void checkFeed(String name, BlockScreen screen, boolean running) {

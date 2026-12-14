@@ -66,10 +66,15 @@ final class SignalTerrain {
         if (type.getMaterial() != BlockMaterial.Solid) {
             return Cell.OPEN;
         }
+        // A wire or switch on one side of a display cannot feed the far side.
+        String id = Blocks.withoutState(type).getId();
+        if (SignalsPlugin.DISPLAY.equals(id)) {
+            return Cell.INSULATOR;
+        }
         if (type.isCubeDrawType()) {
             return type.getOpacity() == Opacity.Solid ? Cell.CONDUCTOR : Cell.INSULATOR;
         }
-        if ("Signals_Lamp".equals(Blocks.withoutState(type).getId())) {
+        if ("Signals_Lamp".equals(id)) {
             return Cell.CONDUCTOR;
         }
         // Stair models can carry a rising run but do not conduct through their partial shape.

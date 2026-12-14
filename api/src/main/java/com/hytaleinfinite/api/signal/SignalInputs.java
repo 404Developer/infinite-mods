@@ -53,6 +53,11 @@ public final class SignalInputs {
         driver = wiring;
     }
 
+    /** Standalone meters can update their displays themselves when no wiring mod is sampling them. */
+    public static boolean hasDriver() {
+        return driver != null;
+    }
+
     /** Strength at a machine, zero without wiring. Call from the world's thread. */
     public static int level(World world, int x, int y, int z) {
         return driver == null ? 0 : driver.input(world, BlockPos.pack(x, y, z));

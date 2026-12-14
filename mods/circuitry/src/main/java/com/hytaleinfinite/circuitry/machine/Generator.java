@@ -171,6 +171,11 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         return energy >= capacity;
     }
 
+    /** A full generator can still have fuel in the burner and light in the model. */
+    boolean generatedLastTick() {
+        return burned == ticks;
+    }
+
     /** Whether it looks lit: whether it burns, or did a moment ago. */
     public boolean isLit() {
         return ticks - burned <= LIT_TICKS;

@@ -60,6 +60,8 @@ final class SelfTest {
     private static final int FY = CY + 32;
     // And above those, in the open air: drills; and below them, in their section, crushing wheels.
     private static final int DY = FY + 32;
+    private static final int MY = DY + 32;
+    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY};
 
     private final World world;
     private final HytaleLogger logger;
@@ -112,14 +114,17 @@ final class SelfTest {
 
     void begin() {
         log("starting in world " + world.getName());
-        loadSection(OY, () -> loadSection(SY, () -> loadSection(CY, () -> loadSection(FY, () -> loadSection(DY, () -> {
-            schedule();
-            tick = 0;
-        })))));
+        loadSection(0);
     }
 
-    /** Loads the test's section at a height, and keeps it loaded; then goes on. */
-    private void loadSection(int y, Runnable then) {
+    /** Keep every test section loaded before running the first step. */
+    private void loadSection(int index) {
+        if (index == TEST_HEIGHTS.length) {
+            schedule();
+            tick = 0;
+            return;
+        }
+        int y = TEST_HEIGHTS[index];
         world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, y, OZ).whenComplete((ref, error) -> world.execute(() -> {
             if (error != null || ref == null) {
                 fail("the test section at y " + y + " did not load: " + error);
@@ -134,7 +139,7 @@ final class SelfTest {
             if (section != null) {
                 section.addKeepLoaded();
             }
-            then.run();
+            loadSection(index + 1);
         }));
     }
 
@@ -234,6 +239,9 @@ final class SelfTest {
         // Finish the world-wide idle check before the stair circuit begins switching at tick 215.
         last = Math.max(last, logic.schedule(118));
         last = Math.max(last, new GateTests(this, world, OX + 2, OY - 10, OZ + 2).schedule(280));
+        last = Math.max(last, new MonitorTests(this, world, OX + 1, MY - 16, OZ + 1).schedule(60));
+        screens.sensors = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
+        last = Math.max(last, screens.sensors.schedule(27));
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
         int stackDone = workshop.grindStack(visit);
@@ -274,7 +282,7 @@ final class SelfTest {
      */
     private boolean wake() {
         boolean woke = false;
-        for (int y : new int[] {OY, SY, CY, FY, DY}) {
+        for (int y : TEST_HEIGHTS) {
             var ref = Blocks.sectionRef(world, OX, y, OZ);
             if (ref == null || !ref.isValid()) {
                 continue;
