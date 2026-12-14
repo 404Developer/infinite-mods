@@ -7665,7 +7665,7 @@ def signal_plate(down):
 
 
 @spatial
-def signal_surface(face, w, h, where, seed, comparator, subtract, locked):
+def comparator_surface(face, w, h, where, seed, subtract):
     x, _, z = where.transpose(2, 0, 1)
     if face != "top":
         return px.fill(w, h, px.CERAMIC, 1)
@@ -7676,36 +7676,104 @@ def signal_surface(face, w, h, where, seed, comparator, subtract, locked):
     # A graphite chevron points to the output. The mode mark stays visible without power.
     v = z - 10 + abs(x)
     img[(abs(x) < 6) & (v > -2) & (v <= 0), :3] = px.CARBON(1)
-    if comparator:
-        img[(abs(x) < 4) & ((abs(z) < 1) if subtract else ((abs(z) >= 1) & (abs(z) < 3))), :3] = px.CARBON(1)
-    elif locked:
-        img[(abs(x) <= 3) & (z > -1) & (z < 3), :3] = px.CARBON(1)
-        img[(abs(x) < 2) & (z >= -3) & (z <= 0), :3] = px.CARBON(1)
-        img[(abs(x) < 1) & (z >= -2) & (z < -1), :3] = px.CERAMIC(3)
-    else:
-        img[(abs(x) < 1) & (abs(z) < 3), :3] = px.CARBON(3)
+    img[(abs(x) < 4) & ((abs(z) < 1) if subtract else ((abs(z) >= 1) & (abs(z) < 3))), :3] = px.CARBON(1)
     return img
 
 
-def signal_diode(comparator, level, delay=1, subtract=False, locked=False):
+def signal_comparator(level, subtract=False):
     parts = sh.slab("Base", sh.rounded(24, 28), 0, 2, solid(px.CARBON, 2))
-    parts += sh.slab("Panel", sh.rounded(22, 26), 2, 3, signal_surface(comparator, subtract, locked))
+    parts += sh.slab("Panel", sh.rounded(22, 26), 2, 3, comparator_surface(subtract))
     for sign in (-1, 1):
         parts.extend([
             Box("Port", (sign * 14, 1, 0), size=(4, 2, 6), paint=solid(px.CARBON, 2)),
-            Box("PortLight", (sign * 14, 2.5, 0), size=(4, 1, 2), paint=solid(px.HONEY, 7) if locked else
-                solid(px.SCARLET, 3 if subtract else 1), shading="fullbright"),
+            Box("PortLight", (sign * 14, 2.5, 0), size=(4, 1, 2),
+                paint=solid(px.SCARLET, 3 if subtract else 1), shading="fullbright"),
             Box("Terminal", (0, 1, 15 * sign), size=(6, 2, 2), paint=cable_skin(5 if level and sign == 1 else 2),
                 shading="fullbright"),
         ])
-    for i in range(15 if comparator else 4):
-        lit = i < (level if comparator else delay)
-        parts.append(Box("Segment", (i - 7 if comparator else 4 * i - 6, 3.5, -7),
-                         size=(1 if comparator else 3, 1, 3), shading="fullbright",
-                         paint=solid(px.CABLE_RED, 4) if lit else solid(px.CARBON, 3)))
+    for i in range(15):
+        parts.append(Box("Segment", (i - 7, 3.5, -7), size=(1, 1, 3), shading="fullbright",
+                         paint=solid(px.CABLE_RED, 4) if i < level else solid(px.CARBON, 3)))
     parts.append(Box("Light", (0, 3.5, 11.5), size=(6, 1, 1), paint=solid(px.SCARLET, 4 if level else 1),
                      shading="fullbright"))
     return Model(parts)
+
+
+@painter
+def repeater_track(face, w, h, seed, active, phase):
+    """A dark rail that fills from the rear toward the output in four sections."""
+    img = px.fill(w, h, px.CARBON, 3)
+    for j in range(4):
+        y = j * 6
+        if active != (j < phase):
+            px.rect(img, px.CABLE_RED, 4, 0, y, w - 1, y + 4)
+        px.rect(img, px.CARBON, 1, 0, y + 5, w - 1, y + 5)
+    return img
+
+
+@painter
+def repeater_delay(face, w, h, seed, delay):
+    img = px.fill(w, h, px.CARBON, 1)
+    for i in range(4):
+        x = 3 * i
+        colour = px.CERAMIC if i < delay else px.CARBON
+        px.rect(img, colour, 5 if i < delay else 3, x, 1, x + 1, 3)
+    return img
+
+
+@painter
+def repeater_window(face, w, h, seed, active, phase, locked):
+    """Two broad chevrons on a graphite bed. A locked line keeps the front arrow."""
+    img = px.fill(w, h, px.CARBON, 2)
+    px.border(img, px.CARBON, 0, 0, w - 1, h - 1, 0, 1, 4, 3)
+    for i in range(2):
+        if i == 0 and locked:
+            px.border(img, px.HONEY, 4, 1, 7, 4, 8)
+            px.rect(img, px.HONEY, 7, 3, 3, 8, 6)
+            px.rect(img, px.CARBON, 1, 5, 4, 6, 5)
+            continue
+        lit = active != (phase >= 2 + i)
+        for x in range(1, w - 1):
+            y = 1 + i * 7 + (min(x, w - 1 - x) - 1) * 3 // 4
+            px.rect(img, px.CABLE_RED if lit else px.CARBON, 4 if lit else 5, x, y, x, y + 2)
+    return img
+
+
+def signal_repeater(level, delay=1, locked=False, phase=0):
+    active = level > 0
+    parts = sh.slab("Base", sh.rounded(24, 28), 0, 2, solid(px.CARBON, 2))
+    parts += sh.slab("Panel", sh.rounded(22, 26), 2, 3, solid(px.CERAMIC, 3))
+    track = {"top": repeater_track(active, phase), "*": solid(px.CARBON, 2)}
+    for sign in (-1, 1):
+        terminal = active if sign == 1 else active != (phase > 0)
+        parts.extend([
+            Box("Port", (sign * 14, 1, 0), size=(4, 2, 6), paint=solid(px.CARBON, 2)),
+            Box("Lock", (sign * 14, 2.5, 0), size=(4, 1, 2),
+                paint=solid(px.HONEY, 7) if locked else solid(px.SCARLET, 1), shading="fullbright"),
+            Box("Terminal", (0, 1, 15 * sign), size=(6, 2, 2), paint=cable_skin(5 if terminal else 2),
+                shading="fullbright"),
+            Box("Rail", (sign * 8.5, 3.5, 0), size=(3, 1, 24), paint=track, shading="fullbright"),
+        ])
+    parts.append(Box("Arrows", (0, 3.5, 1.5), size=(12, 1, 15), shading="fullbright",
+                     paint={"top": repeater_window(active, phase, locked), "*": solid(px.CARBON, 1)}))
+    parts.append(Box("Output", (0, 3.5, 11), size=(10, 1, 2), shading="fullbright",
+                     paint=solid(px.CABLE_RED, 4) if active else solid(px.CARBON, 2)))
+    parts.append(Box("Delay", (0, 3.5, -9.5), size=(12, 1, 5), shading="fullbright",
+                     paint={"top": repeater_delay(delay), "*": solid(px.CARBON, 1)}))
+    return Model(parts)
+
+
+def repeater_states():
+    # Keep the established state order. Transitions are extra pictures of the same stationary block.
+    for locked in (False, True):
+        for delay in range(1, 5):
+            for level in (0, 15):
+                state = f"{'Locked' if locked else 'Delay'}{delay}{'On' if level else 'Off'}"
+                yield state, signal_repeater(level, delay, locked), f"delay{delay}"
+    for delay in range(1, 5):
+        for level, edge in ((0, "Rise"), (15, "Fall")):
+            for phase in range(1, 5):
+                yield f"{edge}{delay}_{phase}", signal_repeater(level, delay, phase=phase), f"delay{delay}"
 
 
 def logic_item(name, kind, model, bounds, rest, states, ingredients, hint=None, rotation=None):
@@ -7785,14 +7853,11 @@ def build_logic():
 
     for comparator, name in ((False, "Repeater"), (True, "Comparator")):
         states = {}
-        model = signal_diode(comparator, 0)
+        model = signal_comparator(0) if comparator else signal_repeater(0)
         model.pack()
         write_small_json(out / f"{name}.blockymodel", model.to_json())
-        options = [(f"{'Subtract' if sub else 'Compare'}{level}", signal_diode(True, level, subtract=sub),
-                    "subtract" if sub else "compare") for sub in (False, True) for level in range(16)] if comparator else [
-            (f"{'Locked' if lock else 'Delay'}{delay}{'On' if level else 'Off'}",
-             signal_diode(False, level, delay=delay, locked=lock), f"delay{delay}")
-            for lock in (False, True) for delay in range(1, 5) for level in (0, 15)]
+        options = [(f"{'Subtract' if sub else 'Compare'}{level}", signal_comparator(level, sub),
+                    "subtract" if sub else "compare") for sub in (False, True) for level in range(16)] if comparator else list(repeater_states())
         for i, (state, variant, hint) in enumerate(options):
             variant.pack()
             assert model.to_json() == variant.to_json()
@@ -7804,7 +7869,7 @@ def build_logic():
             else:
                 rest = info
         ingredients = [iron, copper, ("Signals_Torch", 2), red] if comparator else [copper, torch, red]
-        logic_item(name, 2 if comparator else 1, signal_diode(comparator, 0), [((-12, 0, -14), (12, 4, 14))],
+        logic_item(name, 2 if comparator else 1, model, [((-12, 0, -14), (12, 4, 14))],
                    rest, states, ingredients, options[0][2], "NESW")
     _made[0] = seed
 

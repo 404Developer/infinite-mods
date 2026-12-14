@@ -494,14 +494,18 @@ The torch reads its mounting block and supplies its other faces after two steps.
 read the rear and supply 15 in front after two, four, six or eight steps. An incoming pulse
 shorter than the delay is extended to that delay. A powered repeater or comparator aimed
 into either side holds the current output. Unlocking samples the current rear input again.
-Comparators use the larger side input. They pass the rear level when it meets or exceeds
+The moving lights show the pending change. Only the front bar reports the actual output.
+
+Comparators read side levels from wire and from repeaters or comparators facing into
+the side. They use the larger side input and pass the rear level when it meets or exceeds
 that value, or subtract it and clamp at zero. Both modes take two steps. The first wire
 receives the actual output level. A comparator reads a chest directly behind it or through
 one conducting cube. An empty chest gives zero. Other chests give one plus fourteen times
 the average fraction filled across slots, rounded down. Unopened loot stays sealed.
 
 Players and creatures activate a pressure plate immediately. While active it samples contact
-every twenty steps. A plate powers its mounting block and all neighbouring receivers.
+every twenty steps. A plate powers its neighbouring receivers directly. Only its supporting
+block can conduct that signal to receivers on the far side.
 A receiver gets its initial level on loading as well as later changes. A pulse receiver should
 save whether it was already high, as the Sequenced Gearshift does. A high input on both sides
 of a reload then counts once. Changes made by callbacks take effect on a subsequent step.

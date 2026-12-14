@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.Blocks;
@@ -61,6 +62,7 @@ final class LogicTests {
         }
         test.step(at + 27, this::live);
         test.step(at + 38, this::locked);
+        test.step(at + 46, this::halfFull);
         test.step(at + 55, this::unlock);
         test.step(at + 78, this::checkOff);
         test.step(at + 91, this::quiet);
@@ -113,17 +115,29 @@ final class LogicTests {
         diode(16, 2, COMPARATOR, NORTH);
         put(16, 1, WIRE);
         diode(17, 4, COMPARATOR, EAST);
+        put(17, 5, LEVER);
         put(18, 4, WIRE);
         put(19, 4, LAMP);
+        put(12, 14, LEVER);
+        put(13, 14, WIRE);
+        diode(14, 14, COMPARATOR, EAST);
+        put(14, 12, LEVER);
+        put(14, 13, WIRE);
+        put(15, 14, WIRE);
         put(4, 11, "Rock_Stone");
         test.place(x + 3, y, z + 11, LEVER, WEST);
         test.place(x + 4, y + 1, z + 11, "Signals_Torch", UP);
         test.place(x + 5, y + 1, z + 11, WIRE, UP);
         test.place(x + 6, y + 1, z + 11, LAMP, UP);
         test.place(x + 19, y - 1, z + 9, "Rock_Stone", UP);
+        test.place(x + 19, y - 1, z + 8, WIRE, UP);
         put(19, 9, "Signals_Pressure_Plate");
         put(20, 9, WIRE);
         put(21, 9, LAMP);
+        put(18, 9, "Rock_Stone");
+        put(17, 9, LAMP);
+        put(19, 10, "Rock_Stone");
+        put(19, 11, WIRE);
         // An output drives a solid block, but a wire on the side cannot lock a repeater.
         put(8, 11, LEVER);
         diode(9, 11, REPEATER, EAST);
@@ -149,6 +163,9 @@ final class LogicTests {
         }
         use(8, 4);
         use(11, 0);
+        use(17, 5);
+        use(12, 14);
+        use(14, 12);
         use(3, 11);
         use(8, 11);
         use(9, 9);
@@ -164,6 +181,11 @@ final class LogicTests {
     private void trace() {
         long age = signals.stepCount() - startStep;
         int expected = age > 8 ? 15 : 0;
+        if (age > 0) {
+            String look = age > 8 ? "Delay4On" : "Rise4_" + ((age + 1) / 2);
+            test.expect(look.equals(Blocks.state(world, x + 3, y, z + 1))
+                && look.equals(Blocks.state(world, x + 3, y, z + 5)), "both repeaters show the same rising phase " + look);
+        }
         test.expect(level(3, 1) == expected && level(3, 5) == expected && level(4, 1) == expected
             && level(4, 5) == expected, "reverse build order, delayed output on step " + age + " expected "
                 + expected + ", got " + level(3, 1) + "/" + level(3, 5));
@@ -182,6 +204,11 @@ final class LogicTests {
         }
         int first = age >= 9 && age < 17 ? 15 : 0;
         int second = age >= 11 && age < 19 ? 15 : 0;
+        if (age >= 9 && age < 17) {
+            String look = "Fall4_" + ((age - 7) / 2);
+            test.expect(look.equals(Blocks.state(world, x + 1, y, z + 14)),
+                "the falling edge moves along the first repeater while its output stays high " + look);
+        }
         test.expect(level(1, 14) == first && level(2, 14) == second && level(3, 14) == second,
             "a one-step pulse stretches to eight steps then travels through a second repeater at step " + age);
     }
@@ -193,12 +220,18 @@ final class LogicTests {
             "a side wire cannot lock a repeater and its front powers through a solid cube");
         test.expect(level(10, 4) == 14 && level(11, 3) == 13 && level(12, 4) == 14 && level(13, 4) == 13,
             "comparison passes the stronger rear signal without amplifying it");
+        test.expect(level(13, 14) == 15 && level(14, 13) == 15 && level(15, 14) == 15,
+            "equal rear and side levels pass in compare mode");
+        test.expect(level(17, 5) == 15 && level(17, 4) == 1
+            && Inspector.inspect(world, x + 17, y, z + 4).contains("Rear 1 / 15 · Strongest side 0 / 15"),
+            "a direct side lever does not override a chest reading");
         test.expect(level(18, 4) == 1 && level(16, 1) == 1 && SignalInputs.level(world, x + 19, y, z + 4) == 1,
             "one item in a chest sends a strength of one directly and through a solid cube");
         test.expect(signals.strength(x + 5, y + 1, z + 11) == 0, "powering a mounting block turns the torch off");
         test.expect(level(19, 9) == 0, "a dropped item leaves the pressure plate up");
         use(3, 3);
         use(11, 4);
+        use(14, 14);
         int full = new ItemStack(STICK, 1).getItem().getMaxStack();
         for (short i = 0; i < chest().getCapacity(); i++) {
             chest().setItemStackForSlot(i, new ItemStack(STICK, full));
@@ -211,13 +244,22 @@ final class LogicTests {
         test.expect(control(11, 4).subtract() && level(12, 4) == 1 && level(13, 4) == 0,
             "subtract mode gives 14 minus 13 and drops off after the first wire");
         test.expect(level(18, 4) == 15 && level(16, 1) == 15, "a full chest sends fifteen in both directions");
-        chest().clear();
+        test.expect(level(15, 14) == 0, "subtracting an equal side signal gives zero");
+        int half = new ItemStack(STICK, 1).getItem().getMaxStack() / 2;
+        for (short i = 0; i < chest().getCapacity(); i++) {
+            chest().setItemStackForSlot(i, new ItemStack(STICK, half));
+        }
         use(0, 1);
         use(0, 5);
         use(3, 11);
         use(11, 4);
         use(8, 4);
         use(8, 11);
+    }
+
+    private void halfFull() {
+        test.expect(level(18, 4) == 8 && level(16, 1) == 8, "half-full slots send eight even when every slot is occupied");
+        chest().clear();
     }
 
     private void unlock() {
@@ -242,11 +284,16 @@ final class LogicTests {
         test.later(5, () -> {
             test.expect(level(19, 9) == 15 && level(20, 9) == 15 && SignalInputs.level(world, x + 21, y, z + 9) == 15,
                 "a player standing on a plate runs its lamp");
+            test.expect(signals.strength(x + 19, y - 1, z + 8) == 15,
+                "a pressure plate powers wire beside the solid block supporting it");
+            test.expect(level(19, 11) == 0 && SignalInputs.level(world, x + 17, y, z + 9) == 0,
+                "a plain block beside the plate relays no power to wire or a lamp on its far side");
             player.stand(x + 17.5, y + 1, z + 9.5);
             test.later(8, () -> test.expect(level(19, 9) == 15, "the pressure signal outlasts a short step"));
             test.later(36, () -> {
                 test.expect(level(19, 9) == 0 && level(20, 9) == 0 && SignalInputs.level(world, x + 21, y, z + 9) == 0,
                     "an empty pressure plate releases on its next check");
+                test.expect(signals.strength(x + 19, y - 1, z + 8) == 0, "the plate releases its supporting block too");
                 then.run();
             });
         });

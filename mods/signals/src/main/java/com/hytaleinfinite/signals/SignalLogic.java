@@ -58,6 +58,10 @@ public final class SignalLogic implements Component<ChunkStore> {
     public boolean locked() { return locked; }
     public boolean subtract() { return subtract; }
 
+    boolean travelling() {
+        return kind == Kind.REPEATER && remaining > 0;
+    }
+
     boolean configure(World world, int x, int y, int z) {
         if (!directional()) {
             return false;
@@ -135,6 +139,11 @@ public final class SignalLogic implements Component<ChunkStore> {
 
     private String directionalState() {
         if (kind == Kind.REPEATER) {
+            // Four bands follow the pending edge. The front terminal follows only the committed output.
+            if (travelling()) {
+                int phase = Math.max(1, 4 - (remaining - 1) * 2 / delay);
+                return (target > 0 ? "Rise" : "Fall") + delay + "_" + phase;
+            }
             return !locked && delay == 1 && output == 0 ? Blocks.DEFAULT_STATE
                 : (locked ? "Locked" : "Delay") + delay + (output > 0 ? "On" : "Off");
         }
@@ -153,12 +162,13 @@ public final class SignalLogic implements Component<ChunkStore> {
         return SwitchAppearance.powered(current) == (output > 0) ? connected : SwitchAppearance.move(connected, output > 0);
     }
 
-    void inspect(List<String> lines) {
+    void inspect(List<String> lines, int rear, int side) {
         if (kind == Kind.REPEATER) {
             lines.add("Delay 0." + delay + " s" + (locked ? " · locked" : ""));
         }
         if (kind == Kind.COMPARATOR) {
             lines.add(subtract ? "Subtract" : "Compare");
+            lines.add("Rear " + rear + " / 15 · Strongest side " + side + " / 15");
         }
         lines.add("Output " + output + " / 15");
     }

@@ -177,6 +177,7 @@ public final class SignalNetwork {
         int terminals;
         int level;
         int rear;
+        int measuredRear;
         int side;
         boolean through;
 
@@ -350,13 +351,14 @@ public final class SignalNetwork {
             if (level >= 0) {
                 rear = level;
             }
+            part.measuredRear = rear;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         boolean scheduled = logic.sample(rear, part.side);
         if (scheduled) {
             BlockEntities.markChanged(world, x, y, z);
         }
-        if (dirty || scheduled) {
+        if (dirty || scheduled || logic.travelling()) {
             String current = Blocks.state(world, x, y, z);
             String state = logic.appearance(current, part.mask);
             if (!current.equals(state)) {
@@ -370,10 +372,10 @@ public final class SignalNetwork {
         if (adjacent == null || !adjacent.emits(side.opposite())) {
             return 0;
         }
-        if (part.logic.kind == Kind.REPEATER && (adjacent.logic == null || !adjacent.logic.directional())) {
-            return 0;
-        }
-        return adjacent.level;
+        // Only an aimed diode locks a repeater. Comparators also accept wire from the side.
+        boolean diode = adjacent.logic != null && adjacent.logic.directional();
+        boolean wire = !adjacent.source && part.logic.kind == Kind.COMPARATOR;
+        return diode || wire ? adjacent.level : 0;
     }
 
     private int readFace(World world, long pos, Direction side) {
@@ -565,7 +567,7 @@ public final class SignalNetwork {
     static void inspect(World world, int x, int y, int z, List<String> lines) {
         Part part = of(world).parts.get(BlockPos.pack(x, y, z));
         if (part != null && part.logic != null) {
-            part.logic.inspect(lines);
+            part.logic.inspect(lines, part.measuredRear, part.side);
         } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
         }
