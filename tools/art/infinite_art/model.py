@@ -557,4 +557,10 @@ def write_json(path: Path, data: dict) -> None:
 def save_png(pixels: np.ndarray, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     data = (np.clip(pixels, 0, 1) * 255 + 0.5).astype(np.uint8)
+    # The hand atlas accepts whole 32-pixel tiles. Grow right and down only so all
+    # existing face offsets, including those shared with placed models, stay exact.
+    if any(p.name == "Items" and p.parent.name == "Common" for p in path.parents):
+        height, width = data.shape[:2]
+        if height % 32 or width % 32:
+            data = np.pad(data, ((0, -height % 32), (0, -width % 32), (0, 0)))
     Image.fromarray(data, "RGBA").save(path, optimize=True)

@@ -1,12 +1,13 @@
 """Construction parts, capacitor modules and wiring for the large battery."""
 
 import json
+from copy import deepcopy
 
 import build as b
 import large_battery as bank
 import power
 from infinite_art import outline, pixel as px
-from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
+from infinite_art.model import Box, Model, hitbox_json, qmatrix, qmul, quat, save_png, write_json
 from infinite_art.pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL
 
 
@@ -116,16 +117,31 @@ def save_fitting(name, model):
     power.save_block(name, fitted)
 
 
+def held_fitting(key, model):
+    """Present the idle face at an angle, filling the same hand space as a machine."""
+    held = deepcopy(model)
+    turn = quat("x", 38)
+    matrix = qmatrix(turn)
+    # Turn the packed model, keeping the surface artwork in the fitting's own axes.
+    for node in held.nodes:
+        node.pos = tuple(matrix @ node.pos)
+        node.rot = qmul(turn, node.rot)
+    for face in held.placed:
+        face.corners = face.corners @ matrix.T
+    return b.held_item(b.CIRCUITRY, key, held, miniature=True)
+
+
 def part(name, model, count, ingredients):
     key = "Circuitry_" + name
     model.pack()
     b.write_report(name, model, px.CIRCUITRY)
     data = template("Machine_Frame", name, count, ingredients)
-    held = model
     block = data["BlockType"]
     block.update(CustomModel=power.BASE + name + ".blockymodel", CustomModelTexture=power.texture(name))
     if name == "Battery_Cell":
         power.save_block(name, model)
+        data.update(b.held_item(b.CIRCUITRY, key, model))
+        icon = b.render_icon(model, yaw=-33, pitch=24)
         effect = "Circuitry_Outline_" + name
         block["BlockEntity"]["Components"]["InfinitePart"]["Outline"] = effect
         outline.save(b.CIRCUITRY, "/Circuitry", effect, name, EMERALD, 3)
@@ -136,12 +152,9 @@ def part(name, model, count, ingredients):
         bounds = [((-14, 0, -14), (14, 4, 14)), ((-12, 4, -12), (12, 8, 12)),
                   ((-9, 8, -10), (9, 14, 10)), ((-9, 14, -7), (9, 16, 7))]
         write_json(b.CIRCUITRY / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json(bounds))
-        # Stand the two cells upright and centre the half-block depth on the hand.
-        held = Model([Node("Capacitor", (0, 16, -8), rot=quat("x", 90), children=model.nodes)])
-        held.pack()
-        b.write_report(key + "_Held", held, px.CIRCUITRY)
-    data.update(b.held_item(b.CIRCUITRY, key, held))
-    save_png(b.render_icon(held, yaw=-33, pitch=24), b.CIRCUITRY / "Common" / data["Icon"])
+        data.update(held_fitting(key, model))
+        icon = b.render_icon(model, yaw=-33, pitch=24, model_rotation=b.tilt("x", 90))
+    save_png(icon, b.CIRCUITRY / "Common" / data["Icon"])
     write_json(power.ITEMS / f"{key}.json", data)
 
 

@@ -74,5 +74,6 @@
     "VariantRotation": "Pipe"
   },
   "Model": "Items/Infinite/Circuitry/Capacitor_Held.blockymodel",
-  "Texture": "Items/Infinite/Circuitry/Capacitor_Held.png"
+  "Texture": "Items/Infinite/Circuitry/Capacitor_Held.png",
+  "Scale": 1.142857
 }

@@ -197,14 +197,10 @@ def module(name, factory, boxes, poses, animation, recipe):
     write_json(power.OUT / f"{name}_On.blockyanim", animation)
     write_json(b.CIRCUITRY / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", mounting_hitbox(boxes))
 
-    # Turn the face towards the player, centred around the middle of the idle fitting.
     data = storage.template("Machine_Frame", name, 1, recipe)
     icon = b.render_icon(idle, yaw=-32, pitch=24, model_rotation=b.tilt("x", 90))
     save_png(icon, b.CIRCUITRY / "Common" / data["Icon"])
-    depth = idle.bounds()[1][1]
-    idle.nodes = [Node("Carried", (0, 16, 0), rot=quat("x", 90), children=[
-        Node("Centre", (0, -depth / 2, 0), children=idle.nodes)])]
-    data.update(b.held_item(b.CIRCUITRY, key, idle))
+    data.update(storage.held_fitting(key, idle))
     on = {"CustomModel": power.BASE + name + "_On.blockymodel", "CustomModelTexture": power.texture(name + "_On"),
           "CustomModelAnimation": power.BASE + name + "_On.blockyanim", "Looping": True}
     data["BlockType"].update(CustomModel=power.BASE + name + ".blockymodel", CustomModelTexture=power.texture(name),

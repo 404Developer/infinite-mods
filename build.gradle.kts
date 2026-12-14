@@ -8,6 +8,8 @@
 // They find Hytale and the launcher's data in their default places; pass -Phytale.home=... or
 // -Pinfinite.deployDir=... to change that.
 
+import javax.imageio.ImageIO
+
 val appData: String = System.getenv("APPDATA") ?: ""
 val hytaleHome = providers.gradleProperty("hytale.home")
     .orElse("$appData/Hytale/install/release/package/game/latest")
@@ -73,6 +75,21 @@ tasks.register("checkItemVisuals") {
     doLast {
         val problems = mutableListOf<String>()
         var count = 0
+        // Item textures occupy whole 32-pixel tiles in the client atlas. A miniature
+        // can have transparent padding to the right and below the original pixels.
+        fun sameArtwork(placed: File, held: File): Boolean {
+            val original = ImageIO.read(placed) ?: return false
+            val item = ImageIO.read(held) ?: return false
+            if (item.width != (original.width + 31) / 32 * 32 ||
+                item.height != (original.height + 31) / 32 * 32) return false
+            for (y in 0 until item.height) {
+                for (x in 0 until item.width) {
+                    val expected = if (x < original.width && y < original.height) original.getRGB(x, y) else 0
+                    if (item.getRGB(x, y) != expected) return false
+                }
+            }
+            return true
+        }
         roots.forEach { root ->
             val common = root.resolve("Common")
             val paths = fileTree(common).files.map { it.relativeTo(common).invariantSeparatorsPath }.toSet()
@@ -95,7 +112,7 @@ tasks.register("checkItemVisuals") {
                     val skins = state["CustomModelTexture"] as? List<*> ?: return@any false
                     complete in paths && held == pieces(complete) && skins.any { skin ->
                         val path = (skin as Map<*, *>)["Texture"] as String
-                        path in paths && common.resolve(path).readBytes().contentEquals(common.resolve(texture).readBytes())
+                        path in paths && sameArtwork(common.resolve(path), common.resolve(texture))
                     }
                 }
             }
@@ -111,6 +128,13 @@ tasks.register("checkItemVisuals") {
                 if (block == null || "Model" in item || "Texture" in item) {
                     asset("a carried model", item["Model"], "Items/")
                     asset("a carried texture", item["Texture"], "Items/")
+                    val texture = item["Texture"] as? String
+                    if (texture != null && texture in paths) {
+                        val image = ImageIO.read(common.resolve(texture))
+                        if (image == null || image.width % 32 != 0 || image.height % 32 != 0) {
+                            problems += "${file.name} needs a carried texture in whole 32-pixel tiles ($texture)"
+                        }
+                    }
                 }
                 if (block != null && block["DrawType"] == "Model") {
                     asset("a block model", block["CustomModel"], "Blocks/")

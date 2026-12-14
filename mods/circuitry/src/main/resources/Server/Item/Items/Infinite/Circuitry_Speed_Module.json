@@ -93,5 +93,6 @@
     "VariantRotation": "Pipe"
   },
   "Model": "Items/Infinite/Circuitry/Speed_Module_Held.blockymodel",
-  "Texture": "Items/Infinite/Circuitry/Speed_Module_Held.png"
+  "Texture": "Items/Infinite/Circuitry/Speed_Module_Held.png",
+  "Scale": 1.398773
 }
