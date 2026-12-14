@@ -4110,6 +4110,24 @@ def build_kinetic():
     build_valve()
     flywheel()
     build_chain_drives()
+    build_mechanical_fluids()
+
+
+def build_mechanical_fluids():
+    # When this script runs as __main__, the helpers still draw their seeds from the imported module.
+    from build import _made as shared_seed
+    from fluid_valve import build_valve
+    from kinetic_pipes import build_kinetic_pipes
+    from kinetic_tanks import tank
+
+    seed = shared_seed[0]
+    try:
+        build_kinetic_pipes()
+        build_valve()
+        tank()
+        tank(creative=True)
+    finally:
+        shared_seed[0] = seed
 
 
 # --- Circuitry ---------------------------------------------------------------------------------
@@ -6503,6 +6521,15 @@ def build_circuitry():
     upgrade_screen.save_all(pages)
     for machine in upgrade_screen.MACHINES:
         upgrade_screen.update_layout(pages / f"Circuitry_{machine}.ui")
+    build_generator_towers()
+
+
+def build_generator_towers():
+    from fluid_generators import build_fluid_generators
+    from infinite_art import fuel_generator_screen
+
+    build_fluid_generators()
+    fuel_generator_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6796,7 +6823,9 @@ def build_signals():
     from input_sensors import build_input_sensors
     build_input_sensors()
     from compact_gates import build_compact_gates
+    from memory_gates import build_memory_gates
     build_compact_gates()
+    build_memory_gates()
     _made[0] = seed
 
 
