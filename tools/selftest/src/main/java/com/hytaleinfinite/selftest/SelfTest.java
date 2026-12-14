@@ -167,6 +167,7 @@ final class SelfTest {
 
     private void schedule() {
         steps.put(0, this::build);
+        steps.put(1, () -> FluidStoreTests.run(this));
         steps.put(2, this::describe);
         steps.put(4, this::checkNeedleRising);
         steps.put(10, () -> {

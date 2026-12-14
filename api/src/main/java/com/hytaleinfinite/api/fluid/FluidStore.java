@@ -1,0 +1,100 @@
+package com.hytaleinfinite.api.fluid;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import javax.annotation.Nonnull;
+
+/** One tank. Its fluid type is released when the last drop leaves. */
+public final class FluidStore implements FluidPort {
+    public static final BuilderCodec<FluidStore> CODEC = BuilderCodec.builder(FluidStore.class, () -> new FluidStore(0))
+        .documentation("One fluid tank in millibuckets.")
+        .append(new KeyedCodec<>("Capacity", Codec.INTEGER), (t, n) -> t.capacity = Math.max(0, n), FluidStore::capacity)
+        .documentation("Maximum stored volume.").add()
+        .append(new KeyedCodec<>("Fluid", Codec.STRING), (t, id) -> t.fluid = id, FluidStore::fluid)
+        .documentation("Fluid id, empty when drained.").add()
+        .append(new KeyedCodec<>("Amount", Codec.INTEGER), (t, n) -> t.amount = n, FluidStore::amount)
+        .documentation("Stored volume.").add()
+        .afterDecode(t -> t.set(t.fluid, t.amount))
+        .build();
+
+    private int capacity;
+    private String fluid = "";
+    private int amount;
+
+    public FluidStore(int capacity) {
+        this.capacity = Math.max(0, capacity);
+    }
+
+    /** Restores contents within this tank's own capacity. */
+    public void set(@Nonnull String fluid, int amount) {
+        this.amount = fluid.isBlank() ? 0 : Math.clamp(amount, 0, capacity);
+        this.fluid = this.amount == 0 ? "" : fluid;
+    }
+
+    public FluidStore copy() {
+        FluidStore copy = new FluidStore(capacity);
+        copy.set(fluid, amount);
+        return copy;
+    }
+
+    @Override public int capacity() { return capacity; }
+    @Override public int amount() { return amount; }
+    @Override @Nonnull public String fluid() { return fluid; }
+
+    @Override
+    public int insert(@Nonnull String id, int requested, boolean simulate) {
+        if (requested <= 0 || id.isBlank() || amount > 0 && !fluid.equals(id)) {
+            return 0;
+        }
+        int accepted = Math.min(requested, capacity - amount);
+        if (!simulate && accepted > 0) {
+            fluid = id;
+            amount += accepted;
+        }
+        return accepted;
+    }
+
+    @Override
+    public int extract(@Nonnull String id, int requested, boolean simulate) {
+        if (requested <= 0 || !fluid.equals(id)) {
+            return 0;
+        }
+        int taken = Math.min(requested, amount);
+        if (!simulate) {
+            amount -= taken;
+            if (amount == 0) {
+                fluid = "";
+            }
+        }
+        return taken;
+    }
+
+    /** A face that can only fill this tank. */
+    public FluidPort input() { return new Face(this, true); }
+
+    /** A face that can only drain this tank. */
+    public FluidPort output() { return new Face(this, false); }
+
+    static FluidPort storage(FluidPort port) {
+        return port instanceof Face face ? face.tank() : port;
+    }
+
+    private record Face(FluidStore tank, boolean input) implements FluidPort {
+        @Override @Nonnull public String fluid() { return tank.fluid(); }
+        @Override public int amount() { return tank.amount(); }
+        @Override public int capacity() { return tank.capacity(); }
+        @Override public boolean canInsert() { return input; }
+        @Override public boolean canExtract() { return !input; }
+
+        @Override
+        public int insert(@Nonnull String id, int amount, boolean simulate) {
+            return input ? tank.insert(id, amount, simulate) : 0;
+        }
+
+        @Override
+        public int extract(@Nonnull String id, int amount, boolean simulate) {
+            return input ? 0 : tank.extract(id, amount, simulate);
+        }
+    }
+}
