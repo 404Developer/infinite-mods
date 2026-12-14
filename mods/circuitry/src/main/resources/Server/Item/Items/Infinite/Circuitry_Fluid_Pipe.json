@@ -1,4 +1,6 @@
 {
+  "Model": "Items/Infinite/Circuitry/Fluid_Pipe_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Fluid_Pipe_Held.png",
   "TranslationProperties": {
     "Name": "circuitry.items.Circuitry_Fluid_Pipe.name",
     "Description": "circuitry.items.Circuitry_Fluid_Pipe.description"
@@ -271,17 +273,6 @@
     "BlockEntity": {
       "Components": {
         "CircuitryFluidPipe": {}
-      }
-    },
-    "InteractionHint": "circuitry.interactionHints.fluidPipe",
-    "Interactions": {
-      "Use": {
-        "RequireNewClick": true,
-        "Interactions": [
-          {
-            "Type": "Circuitry_Fluid_Route"
-          }
-        ]
       }
     },
     "State": {

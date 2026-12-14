@@ -9,7 +9,6 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -73,7 +72,6 @@ public final class Transport {
         ItemLookup.registerComponent(ItemSplitter.type);
         EnergyLookup.registerComponent(PipeBooster.type);
         Inspector.register(Transport::inspect);
-        plugin.getCodecRegistry(Interaction.CODEC).register(PipeInteraction.ID, PipeInteraction.class, PipeInteraction.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, FilterPage.class, FilterPage.ID, FilterPage::open);
         WrenchInteraction.register(PipeInteraction::wrench);
     }
@@ -460,7 +458,7 @@ public final class Transport {
                     pulling.add(face.name());
                 }
             }
-            lines.add(pulling.isEmpty() ? "Delivers items. Use an end to pull from it." : "Pulls from " + String.join(", ", pulling));
+            lines.add(pulling.isEmpty() ? "Delivers items. Right-click the source end with the Infinite Wrench to pull items." : "Pulls from " + String.join(", ", pulling));
             if (p.pending != null) {
                 lines.add("Waiting to deliver " + p.pending.getQuantity() + " items");
             }

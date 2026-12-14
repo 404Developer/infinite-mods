@@ -188,18 +188,19 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   collect up to four buckets per second at 512 E each. The water source stays in place.
   A signal pauses pumping. The pump holds up to 16 buckets.
 - **Fluid Pipe** and **Fluid Tank** (Circuitry). Join the pump to a tank with pipes.
-  Press **F** on the pipe end touching the pump to draw water. The tank holds 256 buckets
-  of one fluid and feeds the block below it. Use the Probe to read the amount. Each
-  bucket is 1,000 mB. An amber band marks the extracting end of the pipe.
+  Right-click the pipe end touching the pump with the **Infinite Wrench** to draw water.
+  The tank holds 256 buckets of one fluid and feeds the block below it. Use the Probe to
+  read the amount. Each bucket is 1,000 mB. An amber band marks the extracting end.
 - **Fluid Attachment** (Circuitry). Place it against the side of a Centrifuge base.
-  Run another pipe from the tank to the attachment and press **F** at the tank end.
+  Run another pipe from the tank to the attachment and right-click the tank end with the wrench.
   Open the Centrifuge and choose **Wash only**. One copper concentrate and one bucket of
   water yield two copper crystals. **Auto** uses the dry recipe when water runs short
   before a new batch.
-- **Item Pipe** (Circuitry). Join two chests with pipes. Aim at the pipe end beside the source
-  and press **F**. An amber band marks the end that pulls. Each pull moves up to eight items
-  every quarter second. Pipes try the nearest available inventory first. Press **F** again to
-  deliver to that end, or use the wrench to disconnect a side.
+- **Item Pipe** (Circuitry). Join two chests with pipes. Right-click the pipe end beside the
+  source with the **Infinite Wrench**. An amber band marks the end that pulls. Each pull moves
+  up to eight items every quarter second. Pipes try the nearest available inventory first.
+  For both item and fluid pipes, right-click again with the wrench to switch back to delivery.
+  Crouch and right-click an arm with the wrench to disconnect or reconnect it.
 - **Item Filter** (Circuitry). Place it against a chest or machine and connect the pipe to the
   filter. Press **F** and click up to twelve examples in your inventory. You keep the items.
   Click an example to remove it. Allow passes only listed items, and Block passes everything
@@ -207,9 +208,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   or durability. The scanner above the title moves when items pass.
 - **Item Splitter** (Circuitry). Feed it from above and run separate pipes from its sides.
   Set those pipes to pull at the splitter. This marks their sides as amber outputs. You can also
-  press **F** on a side to set it directly. Press **F** on top to cycle modes. Even split holds
-  each output's share, Overflow reassigns a blocked share after one second, and Round robin
-  gives each output a turn to take a load.
+  right-click a side with the **Infinite Wrench** to set it directly. Right-click the top with
+  the wrench to cycle modes. Even split holds each output's share, Overflow reassigns a
+  blocked share after one second, and Round robin gives each output a turn to take a load.
 - **Pipe Booster** (Circuitry). Place it against the pipe with the amber band and connect a
   power cable. Its head extends to connect and its rotor spins during transfers. A powered
   pipe can pull up to 64 items every twentieth of a second. Each successful pull costs 32 E.

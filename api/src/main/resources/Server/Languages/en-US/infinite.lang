@@ -11,7 +11,7 @@ ui.itemcategory.tools = Tools
 items.Infinite_Probe.name = Infinite Probe
 items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.
 items.Infinite_Wrench.name = Infinite Wrench
-items.Infinite_Wrench.description = Right-click the side of a battery or dynamo, or the end of a cable joined to it, to set that side to import, export, in and out, or off.
+items.Infinite_Wrench.description = Right-click a battery, dynamo or cable end to set energy flow. Right-click a pipe end to switch flow or a splitter to set its outputs and mode. Crouch and right-click a pipe arm to disconnect or reconnect it.
 
 placement.noRoom = Not enough room: this needs the blocks around its axle clear.
 placement.inTheWay = A wheel beside this spot turns through it.

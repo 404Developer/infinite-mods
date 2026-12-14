@@ -1,7 +1,7 @@
 // Tasks for the whole family. Each mod's own build lives in its folder (see build-logic/).
 //
 //   gradlew checkMods   load every mod in the real Hytale server (no world) and fail on any error;
-//                       first, check particles and UI translations the client would reject
+//                       first, check item visuals, particles and UI translations
 //   gradlew selfTest    build test machines in a headless world and check them
 //   gradlew deploy      copy every mod into the Hytale: Infinite pack's instance to play-test it
 //
@@ -26,7 +26,7 @@ val modJars = provider {
 tasks.register("deploy") {
     group = "infinite"
     description = "Builds every mod and copies it into the Hytale: Infinite pack's instance, replacing older Infinite jars."
-    dependsOn("checkUiTranslations")
+    dependsOn("checkItemVisuals", "checkUiTranslations")
     dependsOn(releaseProjects.map { "${it.path}:jar" })
     doLast {
         val dir = file(deployDir.get())
@@ -61,6 +61,46 @@ tasks.register("checkUiTranslations") {
             }
         }
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
+    }
+}
+
+// A placed block can look fine while its carried item has a missing texture. Check the
+// item and block paths separately, with the same case-sensitive names as the packaged files.
+tasks.register("checkItemVisuals") {
+    group = "infinite"
+    description = "Checks carried models, textures and icons for every item."
+    val roots = releaseProjects.map { it.file("src/main/resources") }
+    doLast {
+        val problems = mutableListOf<String>()
+        var count = 0
+        roots.forEach { root ->
+            val common = root.resolve("Common")
+            val paths = fileTree(common).files.map { it.relativeTo(common).invariantSeparatorsPath }.toSet()
+            fileTree(root) { include("Server/Item/Items/**/*.json") }.forEach { file ->
+                val item = groovy.json.JsonSlurper().parse(file) as Map<*, *>
+                val block = item["BlockType"] as? Map<*, *>
+                fun asset(label: String, path: Any?, directory: String) {
+                    if (path !is String || !path.startsWith(directory) || path !in paths) {
+                        problems += "${file.name} needs $label in $directory (found $path)"
+                    }
+                }
+                asset("an icon", item["Icon"], "Icons/")
+                if (block == null || "Model" in item || "Texture" in item) {
+                    asset("a carried model", item["Model"], "Items/")
+                    asset("a carried texture", item["Texture"], "Items/")
+                }
+                if (block != null && block["DrawType"] == "Model") {
+                    asset("a block model", block["CustomModel"], "Blocks/")
+                    val textures = block["CustomModelTexture"] as? List<*>
+                    if (textures.isNullOrEmpty()) problems += "${file.name} needs a block texture"
+                    textures?.forEach { asset("a block texture", (it as? Map<*, *>)?.get("Texture"), "Blocks/") }
+                }
+                count++
+            }
+        }
+        check(count > 0) { "No item definitions found" }
+        check(problems.isEmpty()) { problems.joinToString("\n") }
+        logger.lifecycle("Checked carried visuals for $count items")
     }
 }
 
@@ -119,7 +159,7 @@ tasks.register<Exec>("checkMods") {
     group = "infinite"
     description = "Loads every mod in the real Hytale server (bare, no world) and fails on any plugin or asset error."
     dependsOn(releaseProjects.map { "${it.path}:jar" })
-    dependsOn("checkParticles", "checkUiTranslations")
+    dependsOn("checkParticles", "checkUiTranslations", "checkItemVisuals")
     val work = layout.buildDirectory.dir("check-server").get().asFile
     val log = work.resolve("check.log")
     workingDir = work

@@ -273,17 +273,6 @@
         "CircuitryItemPipe": {}
       }
     },
-    "InteractionHint": "circuitry.interactionHints.pipe",
-    "Interactions": {
-      "Use": {
-        "RequireNewClick": true,
-        "Interactions": [
-          {
-            "Type": "Circuitry_Route"
-          }
-        ]
-      }
-    },
     "State": {
       "Definitions": {
         "Pipe0": {"CustomModel": "Blocks/Infinite/Circuitry/Transport/Pipe0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Pipe.png", "Weight": 1}], "HitboxType": "Circuitry_Pipe0"},

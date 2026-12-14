@@ -991,6 +991,31 @@ def refinery_sounds() -> None:
             })
 
 
+def pump_sound() -> None:
+    """Four strokes a second, with water rushing back in between strokes."""
+    def pump(rng: np.random.Generator) -> np.ndarray:
+        t = seconds(int(ROUND * RATE))
+        stroke = (1 - np.cos(2 * np.pi * 4 * t)) * .5
+        motor = round_hum(rng, ((82, 0), (164, -5), (246, -9), (410, -17)))
+        suction = round_noise(rng, 105, 465)
+        water = round_noise(rng, 370, 1850) * (.85 + .15 * round_sway(rng, 3))
+        out = at_rms(motor, -5) * (.72 + .28 * stroke)
+        out += at_rms(suction, 0) * (.48 + .52 * stroke)
+        out += at_rms(water, -7) * (1 - .57 * stroke)
+        for i in range(int(ROUND * 4)):
+            at = i / 4
+            round_add(out, at, thud(rng, rng.uniform(107, 121)), .52)
+            # Short rising bubbles, at different pitches and times on each intake.
+            for _ in range(rng.integers(1, 4)):
+                b = seconds(int(rng.uniform(.028, .064) * RATE))
+                hz = rng.uniform(295, 720)
+                bubble = np.sin(2 * np.pi * hz * b * (1 + 2.4 * b)) * np.sin(np.pi * b / b[-1]) ** 2
+                round_add(out, at + rng.uniform(.16, .25), bubble, rng.uniform(.24, .65))
+        return at_rms(round_low(out, 2100), -23)
+
+    make_round("Fluid_Pump", pump, -2, seed=71)
+
+
 def main() -> None:
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg isn't on the PATH")
@@ -1025,6 +1050,7 @@ def main() -> None:
     make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
     workshop_sounds()
     refinery_sounds()
+    pump_sound()
     flap_sound()
     route_sound()
     signal_sounds()

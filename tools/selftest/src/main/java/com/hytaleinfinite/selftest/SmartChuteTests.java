@@ -1,7 +1,10 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.blockphysics.BlockPhysicsUtil;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -21,6 +24,7 @@ import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.ui.FeedPage;
 import com.hytaleinfinite.signals.LeverInteraction;
 import java.util.List;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
@@ -64,10 +68,25 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             .mapToInt(ItemStack::getQuantity).sum();
     }
 
+    // Direct placement skips the face check that the player must pass before placing a chest.
+    private void chestSupport(int i) {
+        BlockType chute = Blocks.type(world, x + i, y + 1, z);
+        var faces = chute.getSupporting(Blocks.rotation(world, x + i, y + 1, z).index());
+        for (String id : new String[]{CHEST, "Furniture_Crude_Chest_Large"}) {
+            var required = BlockType.getAssetMap().getAsset(id).getSupport(0).get(BlockFace.DOWN);
+            test.expect(faces != null && BlockPhysicsUtil.doesMatchFaceType(
+                new Vector3i(), required[0].getFaceType(), BlockFace.UP, faces),
+                chute.getId() + " supports the base of " + id);
+        }
+    }
+
     private void build() {
         for (int i : new int[]{0, 3, 6, 9, 12}) {
             put(i, 0, CHEST);
             put(i, 1, i == 6 ? PLAIN : SMART);
+            if (i == 0 || i == 6) {
+                chestSupport(i);
+            }
             if (i == 3 || i == 6) {
                 put(i, 2, i == 3 ? PLAIN : SMART);
                 put(i, 3, CHEST);
@@ -126,6 +145,7 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void paused() {
+        chestSupport(0);
         Chute first = chute(0, 1);
         test.expect(first.powered() && "Paused".equals(Blocks.state(world, x, y + 1, z))
             && first.items().getQuantity() == 4 && count(0, 0, STICK) == 0

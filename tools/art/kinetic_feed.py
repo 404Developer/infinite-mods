@@ -112,9 +112,9 @@ def item(smart):
     data["TranslationProperties"] = {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")}
     base = f"Blocks/Infinite/Kinetic/{name}"
     # These blocks are still in hand. Use the unpowered model and texture for both displays.
-    data.update(Icon=f"Icons/ItemsGenerated/{key}.png", Model=base + ".blockymodel", Texture=base + ".png")
+    data.update(Icon=f"Icons/ItemsGenerated/{key}.png", **b.held_item(b.KINETIC, key, model))
     block = data["BlockType"]
-    block.update(CustomModel=data["Model"], CustomModelTexture=[{"Texture": data["Texture"], "Weight": 1}],
+    block.update(CustomModel=base + ".blockymodel", CustomModelTexture=[{"Texture": base + ".png", "Weight": 1}],
                  HitboxType=key, ParticleColor="#123D8F" if smart else "#B21E1E",
                  InteractionHint="kinetic.interactionHints." + ("chute" if smart else "supply"),
                  Interactions={"Use": {"RequireNewClick": True, "Interactions": [
@@ -132,6 +132,7 @@ def item(smart):
         block["State"] = {"Definitions": {"Paused": {"CustomModelTexture": [{"Texture": path, "Weight": 1}]}}}
     else:
         del data["Recipe"]
+        block.pop("Supporting", None)
         block["BlockEntity"]["Components"] = {"KineticSupplyCrate": {}}
     write_json(items / f"{key}.json", data)
     return key

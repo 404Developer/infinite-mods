@@ -58,6 +58,13 @@
       }
     ],
     "HitboxType": "Kinetic_Smart_Chute",
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#123D8F",
@@ -100,6 +107,6 @@
       }
     }
   },
-  "Model": "Blocks/Infinite/Kinetic/Smart_Chute.blockymodel",
-  "Texture": "Blocks/Infinite/Kinetic/Smart_Chute.png"
+  "Model": "Items/Infinite/Kinetic/Smart_Chute_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Smart_Chute_Held.png"
 }

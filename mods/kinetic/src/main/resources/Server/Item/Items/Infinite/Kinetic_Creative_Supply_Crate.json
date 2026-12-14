@@ -60,6 +60,6 @@
       }
     }
   },
-  "Model": "Blocks/Infinite/Kinetic/Creative_Supply_Crate.blockymodel",
-  "Texture": "Blocks/Infinite/Kinetic/Creative_Supply_Crate.png"
+  "Model": "Items/Infinite/Kinetic/Creative_Supply_Crate_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Creative_Supply_Crate_Held.png"
 }

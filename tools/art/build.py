@@ -993,6 +993,15 @@ def write_small_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
+def held_item(root: Path, name: str, model: Model) -> dict:
+    """Keep the carried model and its texture together in the item atlas."""
+    mod, part = name.split("_", 1)
+    base = f"Items/Infinite/{mod}/{part}_Held"
+    write_small_json(root / f"Common/{base}.blockymodel", model.to_json())
+    save_png(model.texture, root / f"Common/{base}.png")
+    return {"Model": base + ".blockymodel", "Texture": base + ".png"}
+
+
 def spin_states(animation: str) -> dict:
     """The Reverse state of a turning block, playing its own animation backwards."""
     return {"Reverse": {"CustomModelAnimation": animation.replace(".blockyanim", "_Reverse.blockyanim")}}
@@ -7382,7 +7391,7 @@ def build_transport():
         if attach:
             block["VariantRotation"] = "DoublePipe"
         if hint:
-            action = {"Type": "OpenCustomUI", "Page": {"Id": key}} if hint == "filter" else {"Type": "Circuitry_Route"}
+            action = {"Type": "OpenCustomUI", "Page": {"Id": key}}
             block["InteractionHint"] = f"circuitry.interactionHints.{hint}"
             block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
         write_json(items / f"{key}.json", data)
@@ -7417,7 +7426,7 @@ def build_transport():
     held.texture = pipes[48].texture
     write_small_json(out / "Held.blockymodel", held.to_json())
     look = {**states["Pipe48"], "CustomModel": f"{folder}/Held.blockymodel", "ConnectedBlockRuleSet": pipe_shapes()}
-    item("Item_Pipe", held, look, [("Ingredient_Fibre", 6), ("Ingredient_Bar_Iron", 3)], 6, states=states, hint="pipe")
+    item("Item_Pipe", held, look, [("Ingredient_Fibre", 6), ("Ingredient_Bar_Iron", 3)], 6, states=states)
 
     screen = filter_model()
     look = shape("Item_Filter", screen, [((-6, 0, -6), (6, 4, 6)), ((-12, 4, -12), (12, 32, 12))])
@@ -7439,7 +7448,7 @@ def build_transport():
                 save_png(variant.texture, out / f"{texture}.png")
             states[name] = {"CustomModelTexture": [{"Texture": f"{folder}/{texture}.png", "Weight": 1}]}
     item("Item_Splitter", splitter, look, [("Circuitry_Item_Pipe", 4), ("Circuitry_Item_Filter", 1)],
-         states=states, hint="splitter")
+         states=states)
 
     booster = booster_model()
     poses = [{"Head": (0, i, 0)} for i in range(1, 5)]
@@ -7597,6 +7606,7 @@ def build_routing():
         data["Recipe"]["Input"] = [{"ItemId": "Ingredient_" + k, "Quantity": qty} for k, qty in inputs]
         data["Recipe"]["OutputQuantity"] = 2
         b = data["BlockType"]
+        b.pop("Supporting", None)  # The chute is a support for chests. Belt fittings are not.
         base = "Blocks/Infinite/Kinetic/" + name
 
         def texture(suffix):

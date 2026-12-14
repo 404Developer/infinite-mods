@@ -1,4 +1,6 @@
 {
+  "Model": "Items/Infinite/Circuitry/Fluid_Attachment_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Fluid_Attachment_Held.png",
   "TranslationProperties": {
     "Name": "circuitry.items.Circuitry_Fluid_Attachment.name",
     "Description": "circuitry.items.Circuitry_Fluid_Attachment.description"

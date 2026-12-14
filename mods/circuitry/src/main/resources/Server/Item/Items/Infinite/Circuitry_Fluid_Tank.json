@@ -1,4 +1,6 @@
 {
+  "Model": "Items/Infinite/Circuitry/Fluid_Tank_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Fluid_Tank_Held.png",
   "TranslationProperties": {
     "Name": "circuitry.items.Circuitry_Fluid_Tank.name",
     "Description": "circuitry.items.Circuitry_Fluid_Tank.description"

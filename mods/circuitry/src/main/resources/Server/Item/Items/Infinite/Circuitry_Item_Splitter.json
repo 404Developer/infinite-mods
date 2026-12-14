@@ -72,17 +72,6 @@
         "CircuitryItemSplitter": {}
       }
     },
-    "InteractionHint": "circuitry.interactionHints.splitter",
-    "Interactions": {
-      "Use": {
-        "RequireNewClick": true,
-        "Interactions": [
-          {
-            "Type": "Circuitry_Route"
-          }
-        ]
-      }
-    },
     "State": {
       "Definitions": {
         "Strict0": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Transport/Item_Splitter.png", "Weight": 1}]},

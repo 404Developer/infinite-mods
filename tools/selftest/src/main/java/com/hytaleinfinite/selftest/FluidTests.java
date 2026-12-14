@@ -21,9 +21,9 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.circuitry.fluid.FluidAttachment;
 import com.hytaleinfinite.circuitry.fluid.FluidPipe;
-import com.hytaleinfinite.circuitry.fluid.FluidPipeInteraction;
 import com.hytaleinfinite.circuitry.fluid.FluidPump;
 import com.hytaleinfinite.circuitry.fluid.FluidTank;
+import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.signals.LeverInteraction;
 import org.joml.Vector3i;
 
@@ -150,15 +150,20 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void resume() {
+        test.expect(Blocks.type(world, x, y, z).getAmbientSoundEventId() == null, "the paused pump is silent");
         test.expect(water(pump(), 0) && power().getAmount() == 512, "a powered pump spends nothing while paused");
         test.expect(LeverInteraction.use(world, x, y, z + 1), "release the pump");
         test.when(() -> pump().amount() > 0, 12, () -> {
             state(0, "Running");
+            BlockType running = Blocks.type(world, x, y, z);
+            test.expect("SFX_Circuitry_Fluid_Pump".equals(running.getAmbientSoundEventId())
+                && running.getAmbientSoundEventIndex() >= 0, "a running pump has a loaded sound loop");
             test.expect(water(pump(), 1_000) && power().getAmount() == 0, "one pump stroke costs 512 E");
         });
     }
 
     private void stack() {
+        test.expect(Blocks.type(world, x, y, z).getAmbientSoundEventId() == null, "an unpowered pump stops its sound loop");
         var below = Fluids.fluid(world, x, y - 1, z);
         test.expect(Fluids.isSource(below) && Fluids.isWater(below), "the pump leaves the water source intact");
         test.expect(water(pump(), 1_000) && water(tank(), 0), "unmarked pipes leave the bucket in the pump");
@@ -166,14 +171,14 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private String use(int i, Direction side) {
-        return FluidPipeInteraction.use(world, x + i, y, z, new BlockHit(side, .45 * side.dx, .45 * side.dy, .45 * side.dz));
+        return PipeInteraction.adjust(world, x + i, y, z, new BlockHit(side, .45 * side.dx, .45 * side.dy, .45 * side.dz), false);
     }
 
     private void pull() {
         test.expect(water(upper(), 0) && "Lava".equals(tank().fluid()) && tank().amount() == 1_000,
             "stacked tanks drain downwards without a pipe");
         state(3, "Fill1");
-        test.expect("pull".equals(use(1, WEST)), "mark the pipe end beside the pump for extraction");
+        test.expect("circuitry.fluidRouting.pull".equals(use(1, WEST)), "mark the pipe end beside the pump for extraction");
     }
 
     private void blocked() {
@@ -189,7 +194,8 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     private void cut() {
         test.expect(water(tank(), 256_000) && water(pump(), 875), "only the 125 mB that fit left the pump");
         state(3, "Fill8");
-        test.expect(!FluidPipeInteraction.toggleConnection(world, x + 1, y, z, EAST), "cut the joint between the pipes");
+        test.expect("circuitry.routing.closed".equals(PipeInteraction.adjust(world, x + 1, y, z,
+            new BlockHit(UP, .4, .12, 0), true)), "crouch with the wrench to cut the joint between the pipes");
         test.expect(tank().extract("Water", 255_875, false) == 255_875, "remove just the water used to fill the tank");
     }
 
@@ -201,14 +207,15 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(pipe.pulls(WEST) && !pipe.open(EAST), "the pull band and wrench cut survive a save");
         FluidTank tank = saved(FluidTank.CODEC, FluidTank.at(world, x + 3, y, z));
         test.expect(water(tank.fluidPort(null), 125), "the saved tank retains the partial delivery");
-        test.expect(FluidPipeInteraction.toggleConnection(world, x + 2, y, z, WEST), "rejoin from across the cut");
+        test.expect("circuitry.routing.open".equals(PipeInteraction.adjust(world, x + 2, y, z,
+            new BlockHit(WEST, -.12, 0, 0), true)), "rejoin from across the cut");
         test.when(() -> pump().amount() < 875, 8, () ->
             test.expect(water(pump(), 375) && water(tank(), 625), "the first full pull moves exactly 500 mB"));
     }
 
     private void fillPump() {
         test.expect(water(pump(), 0) && water(tank(), 1_000), "the rejoined line delivers the original bucket exactly once");
-        test.expect("deliver".equals(use(1, WEST)), "stop extracting from the pump");
+        test.expect("circuitry.fluidRouting.deliver".equals(use(1, WEST)), "stop extracting from the pump");
         // Leave one stroke in reserve to test the room and source checks independently.
         EnergyStorage energy = power();
         for (int i = 0; i < 17; i++) {
@@ -245,8 +252,8 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
             "the attachment accepts only water and a simulated fill leaves all sixteen buckets free");
         pipe(4);
         state(4, "Pipe48");
-        test.expect("insertOnly".equals(use(4, EAST)), "the attachment end cannot become a source");
-        test.expect("pull".equals(use(4, WEST)), "the opposite end draws from the tank");
+        test.expect("circuitry.fluidRouting.insertOnly".equals(use(4, EAST)), "the attachment end cannot become a source");
+        test.expect("circuitry.fluidRouting.pull".equals(use(4, WEST)), "the opposite end draws from the tank");
     }
 
     private void load() {
@@ -303,9 +310,9 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void branch() {
-        test.expect("deliver".equals(use(4, WEST)), "stop drawing from the first tank");
+        test.expect("circuitry.fluidRouting.deliver".equals(use(4, WEST)), "stop drawing from the first tank");
         test.place(x + 2, y, z + 1, TANK, UP);
-        test.expect(pump().extract("Water", 14_000, false) == 14_000 && "pull".equals(use(1, WEST)),
+        test.expect(pump().extract("Water", 14_000, false) == 14_000 && "circuitry.fluidRouting.pull".equals(use(1, WEST)),
             "leave four half-bucket pulls for the two outlets");
     }
 

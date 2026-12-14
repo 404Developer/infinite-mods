@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -109,8 +110,9 @@ final class TransportTests {
         lay(11, 0, 12);
         shape(10, 0, 12, "Pipe48", "the existing length joins the new piece immediately");
         shape(11, 0, 12, "Pipe16", "the new piece points back down the line immediately");
-        test.expect("pull".equals(use(10, 12, WEST)), "set extraction on the player-placed line");
-        PipeInteraction.toggleConnection(world, x + 10, y, z + 12, NORTH);
+        test.expect("circuitry.routing.pull".equals(use(10, 12, WEST)), "set extraction on the player-placed line");
+        test.expect("circuitry.routing.closed".equals(PipeInteraction.adjust(world, x + 10, y, z + 12,
+            new BlockHit(UP, 0, .12, -.4), true)), "crouch-wrenching the top of the north arm closes that arm");
     }
 
     private void extendLine() {
@@ -144,7 +146,8 @@ final class TransportTests {
         shape(10, 0, 11, "Pipe32", "the pipe across the closed joint also keeps that arm off");
         test.expect(ItemPipe.at(world, x + 10, y, z + 12).pulls(WEST)
             && BlockFrames.of(world).frame(x + 10, y, z + 12) == 49.5f, "the amber band stays on the old end");
-        test.expect(PipeInteraction.toggleConnection(world, x + 10, y, z + 12, NORTH),
+        test.expect("circuitry.routing.open".equals(PipeInteraction.adjust(world, x + 10, y, z + 12,
+            new BlockHit(NORTH, 0, 0, -.12), true)),
             "the disconnected face remained closed through the reshape");
         place(11, 11, "air");
         test.later(1, () -> shape(11, 0, 12, "Pipe50", "a removed branch disappears on the next world tick"));
@@ -153,7 +156,7 @@ final class TransportTests {
     private void place(int i, int j, String id) { test.place(x + i, y, z + j, id, UP); }
 
     private String use(int i, int j, Direction d) {
-        return PipeInteraction.use(world, x + i, y, z + j, new BlockHit(d, .45 * d.dx, .45 * d.dy, .45 * d.dz));
+        return PipeInteraction.adjust(world, x + i, y, z + j, new BlockHit(d, .45 * d.dx, .45 * d.dy, .45 * d.dz), false);
     }
 
     private ItemContainer chest(int i, int j) {
@@ -204,6 +207,10 @@ final class TransportTests {
     }
 
     private void load() {
+        for (String id : new String[]{PIPE, "Circuitry_Fluid_Pipe", SPLITTER}) {
+            var interactions = BlockType.getAssetMap().getAsset(id).getInteractions();
+            test.expect(interactions == null || !interactions.containsKey(InteractionType.Use), id + " has no bare-hand Use action");
+        }
         screens.filter(new Vector3i(x + 2, y, z), false);
         ItemFilter f = filter();
         ItemStack copper = new ItemStack(BAR, 19);
@@ -217,7 +224,7 @@ final class TransportTests {
             "testing capacity through the filter neither moves nor animates items");
         chest(0, 0).addItemStack(new ItemStack(STICK, 7));
         chest(0, 0).addItemStack(copper);
-        test.expect("pull".equals(use(1, 0, WEST)), "the pipe pulls from its west end");
+        test.expect("circuitry.routing.pull".equals(use(1, 0, WEST)), "the pipe pulls from its west end");
         ItemPipe pipe = ItemPipe.at(world, x + 1, y, z);
         test.expect(ItemPipe.CODEC.decode(ItemPipe.CODEC.encode(pipe)).pulls(WEST), "pipe settings survive a save");
 
@@ -226,7 +233,7 @@ final class TransportTests {
         test.expect(energy != null && energy.insert(5000, true) == 4000 && energy.insert(96, false) == 96,
             "a booster accepts energy and caps each input at 4000 E");
         use(1, 4, WEST);
-        test.expect("insertOnly".equals(use(1, 14, EAST)), "cannot extract from a fuel input");
+        test.expect("circuitry.routing.insertOnly".equals(use(1, 14, EAST)), "cannot extract from a fuel input");
         chest(0, 14).addItemStack(new ItemStack("Ingredient_Charcoal", 2));
         use(1, 14, WEST);
 
@@ -253,7 +260,7 @@ final class TransportTests {
         ItemSplitter copy = ItemSplitter.CODEC.decode(ItemSplitter.CODEC.encode(s));
         test.expect(copy.reserved(NORTH) == 3 && copy.reserved(EAST) == 3 && copy.count() == 6,
             "remainders rotate and saved reservations balance");
-        test.expect("overflow".equals(use(10, 7, UP)) && "round_robin".equals(use(10, 7, UP)),
+        test.expect("circuitry.routing.overflow".equals(use(10, 7, UP)) && "circuitry.routing.round_robin".equals(use(10, 7, UP)),
             "the top cycles the three distribution modes");
         test.expect(b.extract(1, i -> true, false) == null && a.extract(2, i -> true, true) != null
             && a.extract(2, i -> true, false).getQuantity() == 2 && a.extract(2, i -> true, false) == null

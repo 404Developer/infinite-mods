@@ -25,6 +25,7 @@
   "MaxStack": 1,
   "Interactions": {
     "Secondary": {
+      "RequireNewClick": true,
       "Interactions": [
         {
           "Type": "Infinite_Wrench"

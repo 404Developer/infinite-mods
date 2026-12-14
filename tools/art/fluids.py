@@ -36,10 +36,8 @@ def item(name, model, look, states, ingredients, count=1):
         "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#3a4046",
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
     }
-    if name == "Pipe":
-        block["InteractionHint"] = "circuitry.interactionHints.fluidPipe"
-        block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Circuitry_Fluid_Route"}]}}
     data = {
+        **art.held_item(art.CIRCUITRY, key, model),
         "TranslationProperties": {"Name": f"circuitry.items.{key}.name", "Description": f"circuitry.items.{key}.description"},
         "Categories": ["Infinite.Machines"],
         "Icon": f"Icons/ItemsGenerated/{key}.png",
@@ -323,7 +321,8 @@ def machine(name, base, variants, boxes, ingredients):
         if state == "Running":
             animation, poses = motion()
             write_json(OUT / f"{label}.blockyanim", animation)
-            states[state].update(CustomModelAnimation=f"{FOLDER}/{label}.blockyanim", Looping=True)
+            states[state].update(CustomModelAnimation=f"{FOLDER}/{label}.blockyanim", Looping=True,
+                                 AmbientSoundEventId="SFX_Circuitry_Fluid_Pump")
         art.write_report(label, variant, RAMPS, poses)
         save_png(variant.texture, OUT / f"{label}.png")
     item(name, base, look, states, ingredients)

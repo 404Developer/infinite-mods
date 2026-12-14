@@ -50,6 +50,13 @@
       }
     ],
     "HitboxType": "Kinetic_Chute",
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#8c8f94",

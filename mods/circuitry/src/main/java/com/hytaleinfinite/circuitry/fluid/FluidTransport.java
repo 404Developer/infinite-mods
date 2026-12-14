@@ -8,13 +8,11 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
-import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
@@ -59,8 +57,6 @@ public final class FluidTransport {
         FluidTank.type = registry.registerComponent(FluidTank.class, FluidTank.ID, FluidTank.CODEC);
         FluidLookup.registerComponent(FluidTank.type);
         Inspector.register(FluidTransport::inspect);
-        plugin.getCodecRegistry(Interaction.CODEC).register(FluidPipeInteraction.ID, FluidPipeInteraction.class, FluidPipeInteraction.CODEC);
-        WrenchInteraction.register(FluidPipeInteraction::wrench);
     }
 
     public static void start(JavaPlugin plugin) {
@@ -213,7 +209,7 @@ public final class FluidTransport {
                 pulling.add(face.name());
             }
         }
-        lines.add(pulling.isEmpty() ? "Delivers fluid. Use an end to pull from it." : "Set to pull fluid from " + String.join(", ", pulling));
+        lines.add(pulling.isEmpty() ? "Delivers fluid. Right-click the source end with the Infinite Wrench to pull fluid." : "Set to pull fluid from " + String.join(", ", pulling));
         if (!closed.isEmpty()) {
             lines.add("Disconnected on " + String.join(", ", closed));
         }

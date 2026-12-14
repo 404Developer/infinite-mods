@@ -1,49 +1,63 @@
 package com.hytaleinfinite.circuitry.transport;
 
-import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
-import com.hypixel.hytale.server.core.entity.InteractionContext;
-import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
-import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.fluid.FluidPipe;
+import com.hytaleinfinite.circuitry.fluid.FluidPipeInteraction;
 import java.util.Locale;
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-public final class PipeInteraction extends BlockInteraction {
-    static final String ID = "Circuitry_Route";
-    static final BuilderCodec<PipeInteraction> CODEC = BuilderCodec
-        .builder(PipeInteraction.class, PipeInteraction::new, SimpleBlockInteraction.CODEC)
-        .documentation("Sets the direction of a pipe end or the outputs of a splitter.").build();
+/** The Infinite Wrench is the only tool that changes pipe ends, joints and splitter ports. */
+public final class PipeInteraction {
+    private PipeInteraction() {}
 
-    @Override
-    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
-            @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
-        var entity = context.getEntity();
-        PlayerRef player = entity == null ? null : buffer.getComponent(entity, PlayerRef.getComponentType());
-        BlockHit hit = player == null ? null : BlockHit.of(world, buffer, entity, block);
-        if (hit == null) {
+    static boolean wrench(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {
+        BlockHit hit = BlockHit.of(world, buffer, player, block);
+        PlayerRef ref = buffer.getComponent(player, PlayerRef.getComponentType());
+        if (hit == null || ref == null) {
             return false;
         }
-        String result = use(world, block.x, block.y, block.z, hit);
+        MovementStatesComponent movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+        boolean crouching = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
+        String result = adjust(world, block.x, block.y, block.z, hit, crouching);
         if (result == null) {
             return false;
         }
-        player.sendMessage(Message.translation("circuitry.routing." + result));
+        ref.sendMessage(Message.translation(result));
         click(world, block);
         return true;
+    }
+
+    /** A normal click sets flow. Crouch to isolate a pipe arm without changing its saved flow. */
+    @Nullable
+    public static String adjust(World world, int x, int y, int z, BlockHit hit, boolean crouching) {
+        boolean fluid = FluidPipe.at(world, x, y, z) != null;
+        if (crouching && (fluid || ItemPipe.at(world, x, y, z) != null)) {
+            Direction side = hit.face();
+            for (Direction d : Direction.ALL) {
+                if (hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz > .21) {
+                    side = d;
+                    break;
+                }
+            }
+            boolean open = fluid ? FluidPipeInteraction.toggleConnection(world, x, y, z, side)
+                                 : toggleConnection(world, x, y, z, side);
+            return open ? "circuitry.routing.open" : "circuitry.routing.closed";
+        }
+        String result = fluid ? FluidPipeInteraction.use(world, x, y, z, hit) : use(world, x, y, z, hit);
+        return result == null ? null : (fluid ? "circuitry.fluidRouting." : "circuitry.routing.") + result;
     }
 
     private static void click(World world, Vector3i block) {
@@ -56,7 +70,7 @@ public final class PipeInteraction extends BlockInteraction {
 
     /** Click the arm near an inventory. A pipe with a single inventory is usable from anywhere. */
     @Nullable
-    public static String use(World world, int x, int y, int z, BlockHit hit) {
+    private static String use(World world, int x, int y, int z, BlockHit hit) {
         long pos = BlockPos.pack(x, y, z);
         ItemSplitter splitter = ItemSplitter.at(world, x, y, z);
         if (splitter != null) {
@@ -105,29 +119,6 @@ public final class PipeInteraction extends BlockInteraction {
         pipe.wake();
         Transport.changed(world, pos);
         return pull ? "pull" : "deliver";
-    }
-
-    static boolean wrench(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {
-        ItemPipe pipe = ItemPipe.at(world, block.x, block.y, block.z);
-        if (pipe == null) {
-            return false;
-        }
-        var hit = BlockHit.of(world, buffer, player, block);
-        PlayerRef ref = buffer.getComponent(player, PlayerRef.getComponentType());
-        if (hit == null || ref == null) {
-            return false;
-        }
-        Direction side = hit.face();
-        for (Direction d : Direction.ALL) {
-            if (hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz > .21) {
-                side = d;
-                break;
-            }
-        }
-        boolean open = toggleConnection(world, block.x, block.y, block.z, side);
-        ref.sendMessage(Message.translation("circuitry.routing." + (open ? "open" : "closed")));
-        click(world, block);
-        return true;
     }
 
     public static boolean toggleConnection(World world, int x, int y, int z, Direction face) {
