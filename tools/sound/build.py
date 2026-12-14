@@ -1028,6 +1028,29 @@ def refinery_sounds() -> None:
             })
 
 
+def filling_sounds() -> None:
+    """A nozzle closes over the rising pitch of a fill. A draining canister gulps more slowly."""
+    def pour(rng, drain):
+        t = seconds(RATE)
+        out = np.zeros_like(t)
+        add(out, .006, thud(rng, 141 if drain else 203), .44)
+        flow = band(pink(len(t), rng), 240 if drain else 420, 1650 if drain else 2750)
+        envelope = np.sin(np.pi * np.clip((t - .055) / .70, 0, 1)) ** .7
+        out += at_rms(flow, -20) * envelope * (1 + .3 * wobble(len(t), rng, 11))
+        count = 5 if drain else 12
+        for i in range(count):
+            a = i / count
+            drop = seconds(int(RATE * (.128 if drain else .055)))
+            hz = (294 - 100 * a if drain else 410 + 405 * a) * rng.uniform(.85, 1.15)
+            bubble = np.sin(2 * np.pi * hz * drop * (1 + 2.3 * drop)) * np.sin(np.pi * drop / drop[-1]) ** 2
+            add(out, .08 + .62 * a + rng.uniform(0, .022), bubble, .13 if drain else .075)
+        add(out, .75, thud(rng, 191 if drain else 246), .38)
+        return peak(faded(at_rms(out, -22), .006, .084), -5)
+
+    for name, drain in (("Spout", False), ("Item_Drain", True)):
+        make(name, lambda rng: pour(rng, drain), 3, "SFX_Attn_Quiet", -4, seed=111 + drain, pitch=.25, max_instance=4)
+
+
 def pump_sound() -> None:
     """Four strokes a second, with water rushing back in between strokes."""
     def pump(rng: np.random.Generator) -> np.ndarray:
@@ -1089,6 +1112,7 @@ def main() -> None:
     workshop_sounds()
     refinery_sounds()
     pump_sound()
+    filling_sounds()
     flap_sound()
     route_sound()
     signal_sounds()

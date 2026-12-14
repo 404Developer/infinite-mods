@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -28,6 +29,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.fluid.Spout;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
@@ -250,7 +252,7 @@ public final class Belts {
                 }
                 return arrived || before != thing.items;
             }
-            if (isUnderMachine(world, pos)) {
+            if (isUnderMachine(world, pos, thing.items)) {
                 thing.at = middle;
                 thing.waits = WAIT;
                 return true;
@@ -263,11 +265,14 @@ public final class Belts {
         return false;
     }
 
-    /** Whether a machine that works from above turns over this block, with nothing between them. */
-    private static boolean isUnderMachine(World world, long pos) {
+    /** A spout catches only empty canisters. Other overhead machines work across an air gap. */
+    private static boolean isUnderMachine(World world, long pos, @Nullable ItemStack passing) {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
+        if (Spout.at(world, x, y + 1, z) != null) {
+            return passing == null || FluidContainers.empty(passing);
+        }
         KineticBlock over = KineticBlock.of(Blocks.type(world, x, y + 2, z));
         return over != null && over.overhead() && Blocks.isClear(Blocks.type(world, x, y + 1, z))
             && KineticNetworks.of(world).speed(x, y + 2, z) != 0;
@@ -631,7 +636,7 @@ public final class Belts {
     @Nullable
     public static Worktop worktop(@Nonnull World world, int x, int y, int z) {
         Ride ride = ride(world, x, y, z);
-        return ride == null || ride.path.slopes() || !isUnderMachine(world, BlockPos.pack(x, y, z)) ? null : new Bench(ride);
+        return ride == null || ride.path.slopes() || !isUnderMachine(world, BlockPos.pack(x, y, z), null) ? null : new Bench(ride);
     }
 
     /**

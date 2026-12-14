@@ -1,0 +1,132 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Item_Drain.name",
+    "Description": "kinetic.items.Kinetic_Item_Drain.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Item_Drain.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Item_Drain_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Item_Drain_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Tank",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Item_Drain",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticItemDrain": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Water": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingWater": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingWater.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Lava": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Lava.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingLava": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingLava.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.itemDrain",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_UseDrain"
+          }
+        ]
+      }
+    }
+  }
+}

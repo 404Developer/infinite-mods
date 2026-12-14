@@ -26,7 +26,9 @@ import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fan.Fan;
 import com.hytaleinfinite.kinetic.fan.Fans;
+import com.hytaleinfinite.kinetic.fluid.FillingStations;
 import com.hytaleinfinite.kinetic.fluid.FluidValves;
+import com.hytaleinfinite.kinetic.fluid.HosePulleys;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.logistics.Chute;
@@ -146,6 +148,8 @@ public final class KineticPlugin extends JavaPlugin {
         ThresholdSwitches.setup(this);
         KineticTanks.setup(this);
         FluidValves.setup(this);
+        FillingStations.setup(this);
+        HosePulleys.setup(this);
         MechanicalPumps.setup(this);
         Controls.setup(this);
         EnclosedDrives.setup();
@@ -250,6 +254,7 @@ public final class KineticPlugin extends JavaPlugin {
         WorldTicks.register(crushing::tick);
         Inspector.register(Crushers::inspect);
 
+        FillingStations.start(this);
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
         BlockTracker depots = new BlockTracker(depotType) {};
         getChunkStoreRegistry().registerSystem(depots);
@@ -269,6 +274,7 @@ public final class KineticPlugin extends JavaPlugin {
         ThresholdSwitches.start(this);
         KineticTanks.start(this);
         FluidValves.start(this);
+        HosePulleys.start(this);
         MechanicalPumps.start(this);
         Controls.start(this);
         ValveHandle.start(this);

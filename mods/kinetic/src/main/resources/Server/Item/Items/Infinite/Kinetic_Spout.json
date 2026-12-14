@@ -1,0 +1,123 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Spout.name",
+    "Description": "kinetic.items.Kinetic_Spout.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Spout.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Spout_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Spout_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Tank",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Spout",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticSpout": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Water": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingWater": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingWater.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Lava": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Lava.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingLava": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingLava.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,6 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,7 +14,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 /** Cached pipe paths contain coordinates only. Resolve every storage face again before moving fluid. */
-record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass) {
+record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
     static final int RANGE = 16;
 
     record Storage(Object identity, FluidPort port) {}
@@ -25,9 +24,23 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
         @Nullable Storage find(long pos, Direction face);
     }
 
-    private record Step(long pos, Step parent, int distance) {}
+    private record Step(long pos, Step parent, int distance, int allowed) {}
 
     private record Tap(long pos, Direction face, Step line) {
+        int allowed() {
+            return line == null ? FluidPipe.ALL : line.allowed;
+        }
+
+        boolean accepts(String fluid) {
+            return (allowed() & FluidPipe.kind(fluid)) != 0;
+        }
+
+        boolean supplies(FluidPort port, int bypass) {
+            int available = allowed() & ~bypass;
+            return port.canExtract() && port.amount() > 0
+                && (available == FluidPipe.ALL || (available & FluidPipe.kind(port.fluid())) != 0);
+        }
+
         void count(Long2IntOpenHashMap traffic, int moved) {
             for (Step step = line; step != null; step = step.parent) {
                 traffic.addTo(step.pos, moved);
@@ -35,19 +48,24 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
         }
     }
 
-    static PumpPath trace(long pos, Direction front, Long2IntMap pipes) {
-        var rear = new LongOpenHashSet();
-        var forward = new LongOpenHashSet();
-        var back = search(pos, front.opposite(), pipes, rear);
-        var ahead = search(pos, front, pipes, forward);
-        return new PumpPath(front, back, ahead, !Collections.disjoint(rear, forward));
+    static PumpPath trace(long pos, Direction front, Long2IntMap pipes, Long2IntMap filters) {
+        var rear = new Long2IntOpenHashMap();
+        var forward = new Long2IntOpenHashMap();
+        var back = search(pos, front.opposite(), pipes, filters, rear);
+        var ahead = search(pos, front, pipes, filters, forward);
+        // Joining the two ends through a water filter only short-circuits water.
+        int bypass = 0;
+        for (long pipe : rear.keySet()) {
+            bypass |= rear.get(pipe) & forward.get(pipe);
+        }
+        return new PumpPath(front, back, ahead, bypass);
     }
 
-    /** Breadth first so a loop cannot inflate a tank's share or hide its shorter route. */
-    private static List<Tap> search(long pump, Direction start, Long2IntMap pipes, LongOpenHashSet seen) {
+    /** Visit each joint once per liquid. A longer open path may admit what a short filtered path rejected. */
+    private static List<Tap> search(long pump, Direction start, Long2IntMap pipes, Long2IntMap filters, Long2IntMap seen) {
         List<Tap> taps = new ArrayList<>();
         var queue = new ArrayDeque<Step>();
-        queue.add(new Step(pump, null, 0));
+        queue.add(new Step(pump, null, 0, FluidPipe.ALL));
         while (!queue.isEmpty()) {
             Step here = queue.remove();
             int mask = here.distance == 0 ? FluidPipe.bit(start) : pipes.get(here.pos);
@@ -61,9 +79,13 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
                 }
                 if (!pipes.containsKey(next)) {
                     taps.add(new Tap(next, d.opposite(), here.distance == 0 ? null : here));
-                } else if (here.distance + 1 < RANGE && (pipes.get(next) & FluidPipe.bit(d.opposite())) != 0
-                        && seen.add(next)) {
-                    queue.add(new Step(next, here.distance == 0 ? null : here, here.distance + 1));
+                } else if (here.distance + 1 < RANGE && (pipes.get(next) & FluidPipe.bit(d.opposite())) != 0) {
+                    int previous = seen.get(next);
+                    int allowed = here.allowed & filters.getOrDefault(next, FluidPipe.ALL) & ~previous;
+                    if (allowed != 0) {
+                        seen.put(next, previous | allowed);
+                        queue.add(new Step(next, here.distance == 0 ? null : here, here.distance + 1, allowed));
+                    }
                 }
             }
         }
@@ -71,7 +93,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
     }
 
     void transfer(Ports ports, MechanicalPump pump, boolean reverse, int limit, Long2IntOpenHashMap traffic) {
-        if (bypass) {
+        if (bypass == FluidPipe.ALL) {
             pump.status = "Inlet and outlet joined";
             return;
         }
@@ -84,7 +106,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
         if (sources.size() == 1 && sinks.size() == 1) {
             End from = sources.getFirst(), to = sinks.getFirst();
             String fluid = from.port.fluid();
-            if (!from.base.equals(to.base)) {
+            if (to.tap.accepts(fluid) && !from.base.equals(to.base)) {
                 pump.moved = move(from, to, limit, traffic);
             }
             pump.fluid = fluid;
@@ -92,15 +114,22 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
             return;
         }
         // Rotate the first choice to share a single odd millibucket and competing supply types.
-        Collections.rotate(sources, pump.cursor);
-        Collections.rotate(sinks, pump.cursor++);
+        int first = pump.cursor++;
+        Collections.rotate(sources, first);
         var tried = new HashSet<String>();
         for (End source : sources) {
             String fluid = source.port.fluid();
             if (!tried.add(fluid)) {
                 continue;
             }
-            int moved = divide(sources, sinks, fluid, limit, traffic);
+            var eligible = new ArrayList<End>();
+            for (End sink : sinks) {
+                if (sink.tap.accepts(fluid)) {
+                    eligible.add(sink);
+                }
+            }
+            Collections.rotate(eligible, first);
+            int moved = divide(sources, eligible, fluid, limit, traffic);
             if (moved > 0) {
                 pump.moved = moved;
                 pump.fluid = fluid;
@@ -111,7 +140,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
         pump.status = "No compatible outlet with space";
     }
 
-    private static List<End> resolve(Ports ports, List<Tap> taps, boolean input) {
+    private List<End> resolve(Ports ports, List<Tap> taps, boolean input) {
         List<End> ends = new ArrayList<>();
         for (Tap tap : taps) {
             Storage storage = ports.find(tap.pos, tap.face);
@@ -119,7 +148,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, boolean bypass
                 continue;
             }
             FluidPort port = storage.port;
-            if (input ? port.canExtract() && port.amount() > 0 : port.canInsert()) {
+            if (input ? tap.supplies(port, bypass) : port.canInsert()) {
                 ends.add(new End(storage.identity, port, tap));
             }
         }

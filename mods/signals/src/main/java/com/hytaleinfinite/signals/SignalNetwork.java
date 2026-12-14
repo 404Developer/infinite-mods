@@ -68,7 +68,7 @@ public final class SignalNetwork {
     /** Exact strength on the wire or output itself at the last settled step. */
     public int strength(int x, int y, int z) {
         Part part = parts.get(BlockPos.pack(x, y, z));
-        return part == null ? 0 : part.level;
+        return part == null ? 0 : Math.max(part.level, part.across);
     }
 
     /** For profiling and checking that idle circuits do no work. */
@@ -82,7 +82,7 @@ public final class SignalNetwork {
 
     int wireLevel(long pos) {
         Part wire = parts.get(pos);
-        return wire == null || wire.source ? 0 : wire.level;
+        return wire == null || wire.source || wire.routed() ? 0 : wire.level;
     }
 
     void track(long pos, SignalTimer timer) {
@@ -245,7 +245,6 @@ public final class SignalNetwork {
 
     /** One wire lies flat on the face it was placed on. The mask follows its model's local axes. */
     private static final class Part {
-        private static final Direction[] LOCAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         final long pos;
         final boolean source;
         final Direction normal;
@@ -260,6 +259,11 @@ public final class SignalNetwork {
         int rise;
         int terminals;
         int level;
+        // A crossing's local east/west line never shares the north/south maximum.
+        int across;
+        boolean crossing;
+        boolean junction;
+        int closed;
         int incoming;
         int animatedLevel;
         int rear;
@@ -277,7 +281,7 @@ public final class SignalNetwork {
             normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
             eye = logic != null && logic.kind == Kind.OBSERVER ? new Observation(pos, normal) : null;
             for (int i = 0; i < sides.length; i++) {
-                Direction d = LOCAL[i];
+                Direction d = SignalPart.LOCAL[i];
                 sides[i] = Direction.of(Blocks.rotate(rotation, d.dx, d.dy, d.dz));
             }
         }
@@ -302,8 +306,40 @@ public final class SignalNetwork {
         Direction leftFace() { return sides[1]; }
         Direction rightFace() { return sides[3]; }
 
-        /** The latch sends a second, independent level from its back terminal. */
+        boolean routed() { return crossing || junction; }
+
+        boolean accepts(Direction side) {
+            if (!routed()) {
+                return true;
+            }
+            for (int i = 0; i < sides.length; i++) {
+                if (sides[i] == side) {
+                    return (closed & (1 << i)) == 0;
+                }
+            }
+            return false;
+        }
+
+        /** Only the conductor touched by this edge can change. */
+        void offer(Direction side, int strength, ArrayDeque<Part> queue) {
+            if (source || !accepts(side)) {
+                return;
+            }
+            if (crossing && side.axis() == leftFace().axis()) {
+                if (strength > across) {
+                    across = strength;
+                    queue.addLast(this);
+                }
+            } else if (strength > level) {
+                level = strength;
+                queue.addLast(this);
+            }
+        }
+
         int powerTo(Direction side) {
+            if (crossing && side.axis() == leftFace().axis()) {
+                return across;
+            }
             if (logic != null && logic.kind == Kind.LATCH && side == front().opposite()) {
                 return logic.rearOutput();
             }
@@ -311,6 +347,9 @@ public final class SignalNetwork {
         }
 
         boolean emits(Direction side) {
+            if (routed()) {
+                return accepts(side);
+            }
             if (output != null) {
                 return output.face() == null || output.face() == side;
             }
@@ -324,6 +363,9 @@ public final class SignalNetwork {
         }
 
         boolean connects(Direction side) {
+            if (routed()) {
+                return accepts(side);
+            }
             if (output != null || eye != null) {
                 return emits(side);
             }
@@ -343,6 +385,9 @@ public final class SignalNetwork {
 
         /** A line with one connection continues straight into the block at its other end. */
         boolean pointsAt(Direction face) {
+            if (routed()) {
+                return accepts(face);
+            }
             if (face == normal.opposite()) {
                 return true;
             }
@@ -356,6 +401,12 @@ public final class SignalNetwork {
         }
 
         String wireState() {
+            if (crossing) {
+                return level > 0 ? (across > 0 ? "Both" : "Along") : (across > 0 ? "Across" : Blocks.DEFAULT_STATE);
+            }
+            if (junction) {
+                return closed == 0 && level == 0 ? Blocks.DEFAULT_STATE : (level == 0 ? "Dark" : "Live") + (15 ^ closed);
+            }
             int drawn = mask | terminals;
             if (drawn == 0 && level == 0) {
                 return Blocks.DEFAULT_STATE;
@@ -408,7 +459,14 @@ public final class SignalNetwork {
                     }
                 }
                 Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z), null);
+                next.crossing = part.crossing;
+                next.junction = part.junction;
+                if (part.junction) {
+                    SignalPart saved = BlockEntities.get(SignalPart.type, world, x, y, z);
+                    next.closed = saved == null ? 0 : saved.closed;
+                }
                 if (old == null || old.logic != null || old.provider != null || old.source != next.source
+                        || old.crossing != next.crossing || old.junction != next.junction || old.closed != next.closed
                         || old.on != next.on || !Arrays.equals(old.sides, next.sides)
                         || !state.equals(old.source ? SwitchAppearance.connect(state, old.mask) : old.wireState())) {
                     parts.put(pos, next);
@@ -555,7 +613,7 @@ public final class SignalNetwork {
         // Aimed repeaters and comparators lock a repeater. Logic gates do not.
         boolean locks = adjacent.logic != null && adjacent.logic.repeaterOrComparator();
         boolean comparison = part.logic.kind == Kind.COMPARATOR && (!adjacent.source || adjacent.output != null);
-        return locks || comparison ? adjacent.level : 0;
+        return locks || comparison ? adjacent.powerTo(side.opposite()) : 0;
     }
 
     private int readFace(World world, long pos, Direction side) {
@@ -568,7 +626,7 @@ public final class SignalNetwork {
         for (Direction d : Direction.ALL) {
             Part wire = parts.get(BlockPos.offset(at, d));
             if (wire != null && !wire.source && terrain.conducts(world, at) && wire.pointsAt(d.opposite())) {
-                level = Math.max(level, wire.level);
+                level = Math.max(level, wire.powerTo(d.opposite()));
             }
         }
         return level;
@@ -596,6 +654,7 @@ public final class SignalNetwork {
                 continue; // No strong power through a support.
             }
             part.level = part.logic != null ? part.logic.output() : part.on ? SignalInputs.MAX : 0;
+            part.across = 0;
             if (!part.source || part.logic != null && part.logic.kind == Kind.DAYLIGHT) {
                 continue;
             }
@@ -622,14 +681,15 @@ public final class SignalNetwork {
         // Taking the maximum gives the same answer at a branch or loop from either end.
         while (!queue.isEmpty()) {
             Part from = queue.removeFirst();
-            int offered = from.source ? from.level : from.level - 1;
-            if (offered <= 0) {
+            if (!from.source && Math.max(from.level, from.across) <= 1) {
                 continue;
             }
-            for (Part wire : from.links) {
-                if (wire != null && !wire.source && offered > wire.level) {
-                    wire.level = offered;
-                    queue.addLast(wire);
+            for (int i = 0; i < from.links.length; i++) {
+                Part wire = from.links[i];
+                if (wire != null && !wire.source) {
+                    Direction side = from.sides[i];
+                    int offered = from.source ? from.level : from.powerTo(side) - 1;
+                    wire.offer(side.opposite(), offered, queue);
                 }
             }
         }
@@ -683,6 +743,13 @@ public final class SignalNetwork {
                 Blocks.setState(world, x, y, z, SwitchAppearance.connect(current, part.mask));
                 continue;
             }
+            if (part.routed()) {
+                String state = part.wireState();
+                if (!state.equals(current)) {
+                    Blocks.setState(world, x, y, z, state);
+                }
+                continue;
+            }
             part.incoming = inlets(part);
             String appearance = part.wireState();
             if (!appearance.equals(current) || part.animatedLevel != part.level) {
@@ -729,7 +796,7 @@ public final class SignalNetwork {
             } else if (other.source) {
                 offered = other.powerTo(side.opposite());
             } else {
-                offered = other.level - 1;
+                offered = other.powerTo(side.opposite()) - 1;
             }
             if (offered == wire.level) {
                 result |= 1 << i;
@@ -747,9 +814,8 @@ public final class SignalNetwork {
             }
             long adjacent = BlockPos.offset(pos, face);
             Part wire = parts.get(adjacent);
-            if (wire != null && !wire.source && wire.level < level) {
-                wire.level = level;
-                queue.addLast(wire);
+            if (wire != null) {
+                wire.offer(face.opposite(), level, queue);
             }
         }
     }
@@ -760,6 +826,10 @@ public final class SignalNetwork {
         part.terminals = 0;
         for (int i = 0; i < part.sides.length; i++) {
             Direction side = part.sides[i];
+            if (!part.accepts(side)) {
+                part.links[i] = null;
+                continue;
+            }
             long pos = BlockPos.offset(part.pos, side);
             Part other = parts.get(pos);
             Machine machine = machines.get(pos);
@@ -767,14 +837,16 @@ public final class SignalNetwork {
             if (other == null) {
                 Part down = parts.get(BlockPos.offset(pos, part.normal.opposite()));
                 Part up = parts.get(BlockPos.offset(pos, part.normal));
-                if (machine == null && down != null && down.eye == null && down.normal == side) {
+                if (machine == null && down != null && down.eye == null && down.normal == side
+                        && !part.routed() && !down.routed()) {
                     // Around the outside corner of the same support.
                     other = down;
-                } else if (!part.source && up != null && !up.source && up.normal == part.normal
+                } else if (!part.source && !part.routed() && up != null && !up.source && up.normal == part.normal
+                    && up.accepts(side.opposite())
                     && terrain.step(world, pos, BlockPos.offset(part.pos, part.normal)) != SignalTerrain.Cell.OPEN) {
                     other = up;
                     part.rise |= 1 << i;
-                } else if (!part.source && down != null && !down.source && down.normal == part.normal) {
+                } else if (!part.source && down != null && !down.source && !down.routed() && down.normal == part.normal) {
                     SignalTerrain.Cell tread = terrain.step(world, part.support(), pos);
                     visible |= tread == SignalTerrain.Cell.INSULATOR;
                     if (tread == SignalTerrain.Cell.CONDUCTOR) {
@@ -802,6 +874,14 @@ public final class SignalNetwork {
             part.logic.inspect(lines, part.measuredRear, part.left, part.right);
         } else if (part != null && part.output != null) {
             lines.add("Signal output: " + part.level + " / " + SignalInputs.MAX);
+        } else if (part != null && part.crossing) {
+            for (int i = 0; i < 2; i++) {
+                Direction side = part.sides[i];
+                lines.add(side.name() + " / " + side.opposite().name() + " · " + part.powerTo(side) + " / 15");
+            }
+        } else if (part != null && part.junction) {
+            lines.add("Junction · " + part.level + " / 15 · " + (4 - Integer.bitCount(part.closed)) + " open");
+            lines.add("Wrench an end to disconnect or reconnect it.");
         } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
         }

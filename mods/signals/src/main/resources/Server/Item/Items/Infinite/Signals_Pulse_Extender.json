@@ -1,0 +1,525 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Pulse_Extender.name",
+    "Description": "signals.items.Signals_Pulse_Extender.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Pulse_Extender.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Repeater",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Latch",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Ready.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 25
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Time1Armed": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Armed.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Live": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Live.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold1": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold2": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold3": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold4": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold5": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold6": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold7": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time1Hold8": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time1Hold8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing1"
+        },
+        "Time2Ready": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Ready.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Armed": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Armed.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Live": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Live.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold1": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold2": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold3": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold4": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold5": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold6": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold7": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time2Hold8": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time2Hold8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing2"
+        },
+        "Time3Ready": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Ready.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Armed": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Armed.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Live": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Live.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold1": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold2": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold3": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold4": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold5": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold6": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold7": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time3Hold8": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time3Hold8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing3"
+        },
+        "Time4Ready": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Ready.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Armed": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Armed.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Live": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Live.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold1": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold2": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold3": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold4": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold5": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold6": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold7": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        },
+        "Time4Hold8": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Extender_Time4Hold8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.timing4"
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.timing1",
+    "HitboxType": "Signals_Pulse_Extender",
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Signals/Pulse_Extender_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Pulse_Extender_Held.png"
+}

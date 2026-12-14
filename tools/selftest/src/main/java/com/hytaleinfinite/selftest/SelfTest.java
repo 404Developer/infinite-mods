@@ -253,6 +253,8 @@ final class SelfTest {
         last = Math.max(last, new ValveTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new CompactGateTests(this, world, OX, NY + 10, OZ).schedule());
         last = Math.max(last, new MemoryGateTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new TimingGateTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new WireRouteTests(this, world, OX + 24, PIPE_Y + 14, OZ + 23).schedule());
         last = Math.max(last, new ChainDriveTests(this, world, OX, NY + 10, OZ).schedule());
         last = Math.max(last, new FlywheelTests(this, world, OX, NY + 10, OZ).schedule());
         last = Math.max(last, new UpgradeTests(this, world, OX, NY + 24, OZ).schedule());
@@ -263,6 +265,11 @@ final class SelfTest {
         last = Math.max(last, new CompactGeneratorTests(this, world, OX, NY + 24, OZ).schedule());
         screens.buildTowers(OX + 20, PIPE_Y + 7, OZ + 2);
         last = Math.max(last, new FuelLineTests(this, world, OX + 9, PIPE_Y + 15, OZ + 7).schedule());
+        last = Math.max(last, new FillingTests(this, world, OX + 10, PIPE_Y + 14, OZ + 19).schedule());
+        last = Math.max(last, new HosePulleyTests(this, world, OX + 1, PIPE_Y + 15, OZ + 18).schedule(545));
+        last = Math.max(last, new IntakeTests(this, world, OX + 2, PIPE_Y + 9, OZ + 28).schedule());
+        last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
+        last = Math.max(last, new GeneratorModuleTests(this, world, OX + 1, PIPE_Y + 6, OZ + 16).schedule());
         screens.upgraded = new Vector3i(OX + 10, NY + 24, OZ + 10);
         screens.solarOpen = new Vector3i(OX + 4, MY - 6, OZ + 21);
         screens.solarShade = new Vector3i(OX + 10, MY - 6, OZ + 24);

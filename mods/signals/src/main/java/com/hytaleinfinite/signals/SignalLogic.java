@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import java.math.BigDecimal;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -20,14 +21,14 @@ public final class SignalLogic implements Component<ChunkStore> {
     enum Kind {
         TORCH, REPEATER, COMPARATOR, PLATE, AND, NAND, OR, NOR, XOR, XNOR, DAYLIGHT, OBSERVER,
         DIODE, NOT, PULSE_GATE, MULTIPLEXER, AND3, NAND3, OR3, NOR3,
-        LATCH, TOGGLE_GATE, DATA_LATCH, DATA_REGISTER
+        LATCH, TOGGLE_GATE, DATA_LATCH, DATA_REGISTER, TIMER, PULSE_EXTENDER
     }
     private static final Kind[] KINDS = Kind.values();
     public static final BuilderCodec<SignalLogic> CODEC = BuilderCodec.builder(SignalLogic.class, SignalLogic::new)
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (s, n) -> s.kind = KINDS[Math.clamp(n, 0, KINDS.length - 1)], s -> s.kind.ordinal())
         .documentation("The type of logic block or sensor.").add()
         .append(new KeyedCodec<>("Delay", Codec.INTEGER), (s, n) -> s.delay = Math.clamp(n, 1, 4), s -> s.delay)
-        .documentation("Repeater delay in tenths of a second.").add()
+        .documentation("Repeater delay in tenths of a second or timing plate setting from one to four.").add()
         .append(new KeyedCodec<>("Subtract", Codec.BOOLEAN), (s, v) -> s.subtract = v, s -> s.subtract)
         .documentation("Subtract the stronger side input.").add()
         .append(new KeyedCodec<>("Inverted", Codec.BOOLEAN), (s, v) -> s.inverted = v, s -> s.inverted)
@@ -35,7 +36,7 @@ public final class SignalLogic implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Locked", Codec.BOOLEAN), (s, v) -> s.locked = v, s -> s.locked)
         .documentation("Hold the current repeater output.").add()
         .append(new KeyedCodec<>("PulseInput", Codec.BOOLEAN), (s, v) -> s.pulseInput = v, s -> s.pulseInput)
-        .documentation("Whether an edge-triggered gate has seen its current high input.").add()
+        .documentation("Last sampled input for an edge-triggered gate or timing plate.").add()
         .append(new KeyedCodec<>("Muted", Codec.BOOLEAN), (s, v) -> s.muted = v, s -> s.muted)
         .documentation("Both latch outputs are silent during a conflict.").add()
         .append(new KeyedCodec<>("TargetMuted", Codec.BOOLEAN), (s, v) -> s.targetMuted = v, s -> s.targetMuted)
@@ -44,8 +45,8 @@ public final class SignalLogic implements Component<ChunkStore> {
         .documentation("Stored level, retained even while muted.").add()
         .append(new KeyedCodec<>("Target", Codec.INTEGER), (s, n) -> s.target = Math.clamp(n, 0, 15), s -> s.target)
         .documentation("Level at the next transition.").add()
-        .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, 0, 20), s -> s.remaining)
-        .documentation("Steps left before switching or checking the plate again.").add().build();
+        .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, 0, 81), s -> s.remaining)
+        .documentation("Steps to the next switch, timer pulse or plate check.").add().build();
 
     Kind kind = Kind.TORCH;
     private int delay = 1;
@@ -70,7 +71,7 @@ public final class SignalLogic implements Component<ChunkStore> {
     boolean gateRear() {
         return switch (kind) {
             case DIODE, NOT, PULSE_GATE, MULTIPLEXER, AND3, NAND3, OR3, NOR3,
-                TOGGLE_GATE, DATA_LATCH, DATA_REGISTER -> true;
+                TOGGLE_GATE, DATA_LATCH, DATA_REGISTER, TIMER, PULSE_EXTENDER -> true;
             default -> false;
         };
     }
@@ -91,7 +92,22 @@ public final class SignalLogic implements Component<ChunkStore> {
     public boolean subtract() { return subtract; }
     public boolean inverted() { return inverted; }
 
+    private boolean timed() { return kind == Kind.TIMER || kind == Kind.PULSE_EXTENDER; }
+
+    /** The four settings are half a second, one, two and four seconds at 20 steps per second. */
+    private int period() { return 10 << (delay - 1); }
+
+    private int segments(int steps) {
+        int total = period();
+        int left = Math.clamp(steps, 0, total);
+        return kind == Kind.TIMER ? (total - left) * 8 / total : Math.ceilDiv(left * 8, total);
+    }
+
     boolean travelling() {
+        if (timed()) {
+            // Only redraw between progress segments. Terminal changes already redraw the plate.
+            return remaining > 0 && segments(remaining) != segments(remaining + 1);
+        }
         return kind == Kind.REPEATER && remaining > 0;
     }
 
@@ -99,7 +115,7 @@ public final class SignalLogic implements Component<ChunkStore> {
         if (kind == Kind.DAYLIGHT) {
             inverted = !inverted;
             refreshSky = true; // Commit the new picture and output together on the next step.
-        } else if (kind == Kind.REPEATER) {
+        } else if (kind == Kind.REPEATER || timed()) {
             delay = delay % 4 + 1;
         } else if (kind == Kind.COMPARATOR) {
             subtract = !subtract;
@@ -108,6 +124,12 @@ public final class SignalLogic implements Component<ChunkStore> {
         }
         if (repeaterOrComparator()) {
             Blocks.setState(world, x, y, z, diodeState());
+        } else if (timed()) {
+            // Restart a running interval or hold, preserving any pulse already in flight.
+            if (!pulseInput && (kind == Kind.TIMER || output > 0)) {
+                remaining = period();
+            }
+            Blocks.setState(world, x, y, z, timingState());
         }
         BlockEntities.markChanged(world, x, y, z);
         LeverInteraction.sound(world, x, y, z, "Press");
@@ -138,6 +160,22 @@ public final class SignalLogic implements Component<ChunkStore> {
 
     /** All due outputs are committed before any control can read a wire or a neighbour. */
     boolean advance(boolean occupied) {
+        if (kind == Kind.TIMER) {
+            if (remaining == 0 && output == 0) {
+                return false;
+            }
+            // The next rise counts from this rise. Queue the second high step separately
+            // so a pause, setting change or save never stretches or clips the pulse.
+            if (remaining > 0 && --remaining == 0) {
+                remaining = period();
+                output = 15;
+                target = 15;
+            } else {
+                output = target;
+                target = 0;
+            }
+            return true;
+        }
         if (kind == Kind.PLATE) {
             if (remaining > 0 && --remaining > 0) {
                 return true;
@@ -171,6 +209,23 @@ public final class SignalLogic implements Component<ChunkStore> {
     boolean sample(int rear, int left, int right) {
         if (kind == Kind.PLATE || kind == Kind.DAYLIGHT || kind == Kind.OBSERVER) {
             return false;
+        }
+        if (timed()) {
+            boolean high = rear > 0;
+            boolean starting = kind == Kind.TIMER && !high && remaining == 0;
+            if (!starting && high == pulseInput) {
+                return false;
+            }
+            pulseInput = high;
+            if (kind == Kind.TIMER) {
+                remaining = high ? 0 : period();
+            } else {
+                // The gate takes one step on both edges. Add the full hold to the falling
+                // edge only. A new high cancels it, including on the last step of the hold.
+                target = high ? 15 : 0;
+                remaining = output == target ? 0 : high ? 1 : 1 + period();
+            }
+            return true;
         }
         int side = Math.max(left, right);
         if (kind == Kind.PULSE_GATE || kind == Kind.TOGGLE_GATE || kind == Kind.DATA_REGISTER) {
@@ -220,7 +275,7 @@ public final class SignalLogic implements Component<ChunkStore> {
             case NOR3 -> rear == 0 && side == 0 ? 15 : 0;
             case LATCH -> mute || side == 0 ? output : right > 0 ? 15 : 0;
             case DATA_LATCH -> side == 0 ? output : rear > 0 ? 15 : 0;
-            case PLATE, DAYLIGHT, OBSERVER, PULSE_GATE, TOGGLE_GATE, DATA_REGISTER -> 0;
+            case PLATE, DAYLIGHT, OBSERVER, PULSE_GATE, TOGGLE_GATE, DATA_REGISTER, TIMER, PULSE_EXTENDER -> 0;
         };
         if (remaining > 0) {
             // A short input still gets a full repeater pulse.
@@ -243,6 +298,25 @@ public final class SignalLogic implements Component<ChunkStore> {
         return changed;
     }
 
+    private String timingState() {
+        String phase;
+        if (kind == Kind.TIMER) {
+            if (pulseInput) {
+                phase = output > 0 ? "Last" : "Stopped";
+            } else if (output > 0) {
+                phase = "Pulse";
+            } else {
+                phase = "Dial" + (remaining == 0 ? 0 : segments(remaining));
+            }
+        } else if (pulseInput) {
+            phase = output > 0 ? "Live" : "Armed";
+        } else {
+            phase = output > 0 ? "Hold" + segments(remaining) : "Ready";
+        }
+        return delay == 1 && ("Dial0".equals(phase) || "Ready".equals(phase))
+            ? Blocks.DEFAULT_STATE : "Time" + delay + phase;
+    }
+
     private String diodeState() {
         if (kind == Kind.REPEATER) {
             // Four bands follow the pending edge. The front terminal follows only the committed output.
@@ -263,6 +337,9 @@ public final class SignalLogic implements Component<ChunkStore> {
         if (kind == Kind.OBSERVER) {
             return output == 0 ? Blocks.DEFAULT_STATE : SignalNetwork.ON;
         }
+        if (timed()) {
+            return timingState();
+        }
         if (gate()) {
             boolean back = kind == Kind.LATCH ? rearOutput() > 0 : rear > 0;
             int lights = (left > 0 ? 1 : 0) | (right > 0 ? 2 : 0) | (output() > 0 ? 4 : 0) | (back ? 8 : 0);
@@ -279,7 +356,19 @@ public final class SignalLogic implements Component<ChunkStore> {
         return SwitchAppearance.powered(current) == (output > 0) ? connected : SwitchAppearance.move(connected, output > 0);
     }
 
+    private static String seconds(int steps) {
+        return BigDecimal.valueOf(5L * steps, 2).stripTrailingZeros().toPlainString() + " s";
+    }
+
     void inspect(List<String> lines, int rear, int left, int right) {
+        if (kind == Kind.TIMER) {
+            lines.add("Interval " + seconds(period()) + " · Pulse 0.1 s");
+            lines.add(pulseInput ? "Stopped" : "Next pulse in " + seconds(remaining));
+        }
+        if (kind == Kind.PULSE_EXTENDER) {
+            lines.add("Hold " + seconds(period()));
+            lines.add(pulseInput ? "Input high" : output > 0 ? "Off in " + seconds(remaining) : "Ready");
+        }
         if (kind == Kind.DAYLIGHT) {
             lines.add((inverted ? "Inverted" : "Daylight") + (shaded ? " · covered" : " · open sky"));
         }

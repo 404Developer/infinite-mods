@@ -1,0 +1,143 @@
+package com.hytaleinfinite.kinetic.fluid;
+
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticPlugin;
+import java.util.List;
+import org.joml.Vector3d;
+
+/** Canister transfers, animation and sound are driven by the same world tick. */
+public final class FillingStations {
+    private static final ItemDisplays DISPLAYS = new ItemDisplays();
+
+    private FillingStations() {}
+
+    public static void setup(KineticPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        Spout.type = registry.registerComponent(Spout.class, Spout.ID, Spout.CODEC);
+        ItemDrain.type = registry.registerComponent(ItemDrain.class, ItemDrain.ID, ItemDrain.CODEC);
+        FluidLookup.registerComponent(Spout.type);
+        FluidLookup.registerComponent(ItemDrain.type);
+        ItemLookup.registerComponent(ItemDrain.type);
+        plugin.getCodecRegistry(Interaction.CODEC)
+            .register(ItemDrainInteraction.ID, ItemDrainInteraction.class, ItemDrainInteraction.CODEC);
+        Inspector.register(FillingStations::inspect);
+    }
+
+    public static void start(KineticPlugin plugin) {
+        BlockTracker spouts = new BlockTracker(Spout.type) {};
+        BlockTracker drains = new BlockTracker(ItemDrain.type) {};
+        var registry = plugin.getChunkStoreRegistry();
+        registry.registerSystem(spouts);
+        registry.registerSystem(drains);
+        registry.registerSystem(new ScatterOnBreak<>(ItemDrain.type, ItemDrain::contents) {});
+        WorldTicks.register(world -> {
+            for (long pos : spouts.positions(world)) {
+                fill(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            }
+            long[] positions = drains.positions(world);
+            DISPLAYS.keep(world, positions);
+            for (long pos : positions) {
+                drain(world, pos, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            }
+        });
+    }
+
+    private static void fill(World world, int x, int y, int z) {
+        Spout spout = Spout.at(world, x, y, z);
+        if (spout == null) {
+            return;
+        }
+        boolean active = spout.stroke.active();
+        spout.tick(ItemLookup.worktop(world, x, y - 1, z), world.getTps());
+        if (active || spout.stroke.active()) {
+            BlockEntities.markChanged(world, x, y, z);
+        }
+        Blocks.setState(world, x, y, z, spout.stroke.state(spout.tank));
+        if (!active && spout.stroke.active()) {
+            sound(world, x, y, z, "SFX_Kinetic_Spout");
+        }
+    }
+
+    private static void drain(World world, long pos, int x, int y, int z) {
+        ItemDrain drain = ItemDrain.at(world, x, y, z);
+        if (drain == null) {
+            DISPLAYS.show(world, pos);
+            return;
+        }
+        // A falling item can cross the grate in less than five ticks. Check every tick while free.
+        boolean pickedUp = drain.item() == null
+            && DroppedItems.collect(world, new Vector3d(x, y + .6, z),
+                new Vector3d(x + 1, y + 1.5, z + 1), drain.port(Direction.UP)) > 0;
+        boolean active = drain.stroke.active();
+        if (drain.tick(world, x, y, z) || active || pickedUp) {
+            BlockEntities.markChanged(world, x, y, z);
+        }
+        Blocks.setState(world, x, y, z, drain.stroke.state(drain.tank));
+        DISPLAYS.show(world, pos, drain.display(x, y, z));
+        if (!active && drain.stroke.active()) {
+            sound(world, x, y, z, "SFX_Kinetic_Item_Drain");
+        }
+    }
+
+    private static void sound(World world, int x, int y, int z, String id) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault(id, -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + .5, y + .5, z + .5, world.getEntityStore().getStore());
+        }
+    }
+
+    /** The canister currently visible on a drain. */
+    public static List<ItemStack> shown(World world, int x, int y, int z) {
+        return DISPLAYS.shown(world, x, y, z);
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        Spout spout = Spout.at(world, x, y, z);
+        if (spout != null) {
+            lines.add("Spout · " + contents(spout.tank));
+            if (spout.stroke.active()) {
+                lines.add("Filling canister");
+            } else if (spout.amount() < FluidContainers.VOLUME) {
+                lines.add("Needs " + (FluidContainers.VOLUME - spout.amount()) + " mB to fill a canister");
+            } else {
+                lines.add("Place an empty canister on the depot or belt directly below");
+            }
+        }
+        ItemDrain drain = ItemDrain.at(world, x, y, z);
+        if (drain != null) {
+            lines.add("Item Drain · " + contents(drain.tank));
+            if (drain.stroke.active()) {
+                lines.add("Emptying canister");
+            } else if (drain.item() == null) {
+                lines.add("Set a filled canister on the grate");
+            } else if (FluidContainers.empty(drain.item())) {
+                lines.add("Empty canister ready to collect");
+            } else if (drain.tank.insert(FluidContainers.fluid(drain.item()), FluidContainers.VOLUME, true) < FluidContainers.VOLUME) {
+                lines.add("Pump out the " + drain.tank.fluid() + " to make room");
+            }
+        }
+    }
+
+    private static String contents(FluidStore tank) {
+        return (tank.amount() > 0 ? tank.fluid() : "Empty") + " · " + tank.amount() + " / " + tank.capacity() + " mB";
+    }
+}

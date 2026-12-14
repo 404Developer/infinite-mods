@@ -1,0 +1,52 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Intake_Tip",
+      "PositionOffset": {
+        "X": -0.125,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Intake_Tip",
+      "PositionOffset": {
+        "X": 0.125,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Intake_Tip",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": -0.125
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Intake_Tip",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0.125
+      }
+    },
+    {
+      "SpawnerId": "Circuitry_Intake_End",
+      "PositionOffset": {
+        "X": 0,
+        "Y": -0.5,
+        "Z": 0
+      }
+    }
+  ],
+  "LifeSpan": 0.93,
+  "BoundingRadius": 1
+}

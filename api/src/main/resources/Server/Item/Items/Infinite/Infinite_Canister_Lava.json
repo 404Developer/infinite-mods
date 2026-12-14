@@ -1,0 +1,26 @@
+{
+  "TranslationProperties": {
+    "Name": "infinite.items.Infinite_Canister_Lava.name",
+    "Description": "infinite.items.Infinite_Canister_Lava.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Infinite_Canister_Lava.png",
+  "IconProperties": {
+    "Scale": 0.9,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Canister.blockymodel",
+  "Texture": "Items/Infinite/Canister_Lava.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 16
+}

@@ -2,6 +2,7 @@ package com.hytaleinfinite.circuitry.fluid;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -23,13 +24,22 @@ final class LavaIntake {
         seen.add(start);
     }
 
+    boolean startsAt(long pos) {
+        return !cells.isEmpty() && cells.getLong(0) == pos;
+    }
+
+    boolean searching() {
+        return seen != null;
+    }
+
     private static boolean source(World world, long pos) {
         int y = BlockPos.y(pos);
         if (y < 0) {
             return false;
         }
-        var fluid = Fluids.fluid(world, BlockPos.x(pos), y, BlockPos.z(pos));
-        return fluid != null && "Lava_Source".equals(fluid.getId());
+        int x = BlockPos.x(pos), z = BlockPos.z(pos);
+        var fluid = Fluids.fluid(world, x, y, z);
+        return fluid != null && "Lava_Source".equals(fluid.getId()) && Blocks.isClear(Blocks.type(world, x, y, z));
     }
 
     /** Breadth first, in a fixed face order. Large pools share the work across strokes. */

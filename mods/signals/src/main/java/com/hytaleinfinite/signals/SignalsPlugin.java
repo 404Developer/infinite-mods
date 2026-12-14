@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.Blocks;
@@ -24,6 +26,11 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SignalPart.type = getChunkStoreRegistry().registerComponent(SignalPart.class, SignalPart.ID, SignalPart.CODEC);
         SignalLogic.type = getChunkStoreRegistry().registerComponent(SignalLogic.class, SignalLogic.ID, SignalLogic.CODEC);
         SignalTimer.type = getChunkStoreRegistry().registerComponent(SignalTimer.class, SignalTimer.ID, SignalTimer.CODEC);
+        WrenchInteraction.register((world, buffer, player, pos) -> {
+            SignalPart part = SignalPart.of(Blocks.type(world, pos.x, pos.y, pos.z));
+            return part != null && part.junction && SignalPart.adjust(world, pos.x, pos.y, pos.z,
+                BlockHit.of(world, buffer, player, pos));
+        });
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
         SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->

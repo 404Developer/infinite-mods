@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -112,10 +113,14 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
                 && power.insert(100, false) == 0, "generator " + dx + " exports through the frame and rejects incoming power");
         }
         var items = ItemLookup.find(world, x + BIO, y + 1, z + ROW, Direction.UP);
+        var canisters = ItemLookup.find(world, x + LAVA, y + 1, z + ROW, Direction.UP);
         var fluid = FluidLookup.find(world, x + LAVA, y, z + ROW, Direction.WEST);
         test.expect(FluidLookup.find(world, x + BIO, y + 1, z + ROW, null) == null
-            && ItemLookup.find(world, x + LAVA, y + 1, z + ROW, null) == null,
-            "the crop and lava generators have distinct inputs");
+            && items != null && items.insert(new ItemStack(FluidContainers.LAVA, 1), true) == 0
+            && canisters != null && canisters.insert(new ItemStack(WHEAT, 1), true) == 0
+            && canisters.insert(new ItemStack(FluidContainers.WATER, 1), true) == 0
+            && canisters.insert(new ItemStack(FluidContainers.LAVA, 1), true) == 1
+            && at(LAVA).fuel().isEmpty(), "the upper ports keep crops and lava canisters separate");
         test.expect(items != null && !items.canExtract() && items.insert(new ItemStack("Ingredient_Stick", 1), false) == 0
             && items.insert(new ItemStack("Plant_Crop_Carrot_Item", 1), true) == 1
             && items.insert(new ItemStack("Plant_Seeds_Wheat", 1), true) == 1 && at(BIO).fuel().isEmpty()

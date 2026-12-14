@@ -8,6 +8,13 @@ ui.itemcategory.logistics = Logistics
 ui.itemcategory.materials = Materials
 ui.itemcategory.tools = Tools
 
+items.Infinite_Canister.name = Empty Canister
+items.Infinite_Canister.description = Holds 1,000 mB. Pass under a Spout to fill with water or lava.
+items.Infinite_Canister_Water.name = Water Canister
+items.Infinite_Canister_Water.description = Carries 1,000 mB of water. Use an Item Drain to empty it.
+items.Infinite_Canister_Lava.name = Lava Canister
+items.Infinite_Canister_Lava.description = Carries 1,000 mB of lava. Supply a Lava Generator or empty it on an Item Drain.
+
 items.Infinite_Probe.name = Infinite Probe
 items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.
 items.Infinite_Wrench.name = Infinite Wrench

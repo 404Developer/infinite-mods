@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.side.BlockSides;
@@ -581,6 +582,10 @@ final class ScreenTests {
         test.later(5, () -> {
             checkTop(player.seen(), false);
             test.expect("/ 250,000 E".equals(player.text("Capacity")), "the crop tower shows its reserve");
+            test.expect("128 E/t".equals(player.text("Rate")) && "1,024 E/t".equals(player.text("Transfer")),
+                "the two labels show generation and maximum combined export");
+            test.expect("Empty".equals(player.text("Upgrade1")) && "Empty".equals(player.text("Upgrade2")),
+                "the crop tower shows both unused upgrade sockets");
             player.click("Hotbar", 0, false);
         });
         test.later(13, () -> {
@@ -593,6 +598,7 @@ final class ScreenTests {
             test.expect(pockets.count(wheat) == 1 && bio.generating(), "taking the spare crop leaves the first burning");
             player.click(BlockScreen.CLOSE);
             pockets.clear();
+            pockets.hotbar.setItemStackForSlot((short) 0, new ItemStack(FluidContainers.LAVA, 1));
         });
         test.later(24, () -> player.open(FuelGeneratorPage.openLava(player.ref(), world, lavaTower)));
         test.later(29, () -> {
@@ -600,16 +606,25 @@ final class ScreenTests {
             test.expect("0 / 4,000 mB".equals(player.text("TankAmount")) && !player.seen().contains("#Tank1"),
                 "the lava meter opens empty");
             var inlet = FluidLookup.find(world, lavaTower.x, lavaTower.y, lavaTower.z, Direction.NORTH);
-            test.expect(inlet != null && inlet.insert("Lava", 2100, false) == 2100, "fill the tower while its page is open");
+            test.expect(inlet != null && inlet.insert("Lava", 1100, false) == 1100, "supply 1,100 mB by pipe with the page open");
+            player.click("Hotbar", 0, false);
         });
         test.later(37, () -> {
             checkTop(player.seen(), true);
             test.expect("2,000 / 4,000 mB".equals(player.text("TankAmount"))
                 && player.seen().contains("#Tank6") && !player.seen().contains("#Tank7")
                 && player.seen().contains("#Burn10"), "one burn leaves exactly half a tank on the live meter");
-            player.click(BlockScreen.CLOSE);
+            test.expect(pockets.count(FluidContainers.LAVA) == 0
+                && player.slots("CanisterOut").equals(List.of("1 " + FluidContainers.EMPTY)),
+                "the fuel slot delivered one canister and returned its shell");
+            player.click("CanisterOut", 0, false);
         });
-        test.later(41, then);
+        test.later(43, () -> {
+            test.expect(pockets.count(FluidContainers.EMPTY) == 1, "collect the returned empty canister");
+            player.click(BlockScreen.CLOSE);
+            pockets.clear();
+        });
+        test.later(46, then);
     }
 
     private void useSolar(PretendPlayer player, Runnable then) {

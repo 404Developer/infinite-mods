@@ -1,0 +1,284 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.fluid.FillingStations;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.ItemDrain;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
+import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.logistics.Depot;
+import com.hytaleinfinite.kinetic.logistics.Depots;
+import java.util.ArrayList;
+import java.util.List;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.fluid.FluidContainers.EMPTY;
+import static com.hytaleinfinite.api.fluid.FluidContainers.LAVA;
+import static com.hytaleinfinite.api.fluid.FluidContainers.WATER;
+import static com.hytaleinfinite.api.world.Direction.DOWN;
+import static com.hytaleinfinite.api.world.Direction.EAST;
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** Transfers through a depot, an isolated grate, an actual pump and two belts in series. */
+record FillingTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String DEPOT = "Kinetic_Depot";
+    private static final String SPOUT = "Kinetic_Spout";
+    private static final String DRAIN = "Kinetic_Item_Drain";
+
+    int schedule() {
+        test.step(450, this::clear);
+        test.step(452, this::build);
+        test.step(455, this::power);
+        test.step(460, this::supply);
+        test.step(476, this::waiting);
+        test.step(484, this::interrupt);
+        test.step(497, this::resume);
+        test.step(506, this::save);
+        test.step(535, this::filled);
+        test.step(546, this::shortByOne);
+        test.step(580, this::makeRoom);
+        test.step(620, this::full);
+        test.step(655, this::different);
+        test.step(692, this::done);
+        test.step(698, this::clear);
+        return 699;
+    }
+
+    private void clear() {
+        for (int dx = 0; dx <= 8; dx++) {
+            for (int dz = 0; dz <= 9; dz++) {
+                for (int dy = 0; dy <= 3; dy++) {
+                    Blocks.place(world, x + dx, y + dy, z + dz, "air", UP);
+                }
+            }
+        }
+    }
+
+    private void build() {
+        test.place(x, y + 1, z, DEPOT, UP);
+        test.place(x, y + 2, z, SPOUT, UP);
+        test.place(x + 2, y + 1, z, DRAIN, UP);
+        test.place(x + 2, y, z + 3, "Rock_Stone", UP);
+        test.place(x + 2, y + 1, z + 3, DRAIN, UP);
+        test.place(x + 4, y + 1, z + 2, DEPOT, UP);
+        test.place(x + 4, y + 2, z + 2, SPOUT, UP);
+
+        test.place(x + 2, y + 2, z + 7, DRAIN, UP);
+        test.place(x + 3, y + 2, z + 7, MechanicalPump.BLOCK, EAST);
+        test.place(x + 3, y + 3, z + 7, "Kinetic_Cogwheel", EAST);
+        test.place(x + 2, y + 3, z + 7, MOTOR, EAST);
+        test.place(x + 4, y + 2, z + 7, FluidPipe.BLOCK, UP);
+        test.place(x + 5, y + 1, z + 7, DEPOT, UP);
+        test.place(x + 5, y + 2, z + 7, SPOUT, UP);
+
+        belt(0, 3);
+        test.place(x + 7, y + 2, z + 1, SPOUT, UP);
+        test.place(x + 7, y + 2, z + 2, SPOUT, UP);
+        test.place(x + 7, y + 1, z + 4, DRAIN, UP);
+        belt(5, 8);
+        test.place(x + 7, y + 1, z + 9, DEPOT, UP);
+    }
+
+    private void belt(int start, int end) {
+        test.place(x + 6, y + 1, z + start, MOTOR, EAST);
+        test.place(x + 7, y + 1, z + start, "Kinetic_Shaft", EAST);
+        test.place(x + 7, y + 1, z + end, "Kinetic_Shaft", EAST);
+        var plan = BeltBuilder.plan(world, new Vector3i(x + 7, y + 1, z + start), new Vector3i(x + 7, y + 1, z + end));
+        if (test.expect(plan.path() != null, "build conveyor for canisters")) {
+            BeltBuilder.build(world, plan);
+        }
+    }
+
+    private void power() {
+        KineticSource.set(world, x + 6, y + 1, z, 128);
+        KineticSource.set(world, x + 6, y + 1, z + 5, 0);
+        KineticSource.set(world, x + 2, y + 3, z + 7, -128);
+    }
+
+    private FluidPort spout() { return FluidLookup.find(world, x, y + 2, z, UP); }
+    private FluidPort stacked() { return FluidLookup.find(world, x + 4, y + 2, z + 2, UP); }
+    private FluidPort drain() { return FluidLookup.find(world, x + 2, y + 1, z, DOWN); }
+    private ItemPort grate(Direction side) { return ItemLookup.find(world, x + 2, y + 1, z, side); }
+
+    private void put(int dx, int dy, int dz, String id) {
+        ItemPort port = ItemLookup.find(world, x + dx, y + dy, z + dz, UP);
+        test.expect(port != null && port.insert(new ItemStack(id, 1), false) == 1, "accept " + id + " at " + dx + "/" + dy + "/" + dz);
+    }
+
+    private static boolean one(ItemStack stack, String id) {
+        return !ItemStack.isEmpty(stack) && stack.getQuantity() == 1 && id.equals(stack.getItemId());
+    }
+
+    private void supply() {
+        test.expect(FluidLookup.find(world, x, y + 2, z, DOWN) == null
+            && FluidLookup.find(world, x + 2, y + 1, z, UP) == null, "the nozzle and grate faces stay clear of pipes");
+        test.expect(spout().capacity() == 1000 && spout().insert("Water", 1200, true) == 1000
+            && spout().amount() == 0 && spout().insert("Oil", 5, false) == 0
+            && spout().insert("Water", 999, false) == 999 && spout().insert("Lava", 1, false) == 0,
+            "a spout holds one measure of a single supported liquid");
+        test.expect(drain().capacity() == 1500 && !drain().canInsert() && drain().insert("Water", 100, false) == 0
+            && !grate(DOWN).canInsert() && !grate(UP).canExtract() && grate(UP).insert(new ItemStack(EMPTY, 1), false) == 0
+            && grate(UP).insert(new ItemStack(WATER, 1), true) == 1 && ItemDrain.at(world, x + 2, y + 1, z).item() == null,
+            "the grate accepts filled containers and fluid only leaves");
+        put(0, 1, 0, EMPTY);
+        put(2, 1, 0, WATER);
+        // Give the free-falling canister its own grate, independent of the capacity tests.
+        var drop = DroppedItems.spawn(world, new Vector3d(x + 2.5, y + 2.35, z + 3.5), new Vector3d(), new ItemStack(WATER, 1));
+        test.later(15, () -> {
+            ItemDrain tray = ItemDrain.at(world, x + 2, y + 1, z + 3);
+            var transform = drop == null || !drop.isValid() ? null
+                : world.getEntityStore().getStore().getComponent(drop, TransformComponent.getComponentType());
+            test.expect(drop != null && !drop.isValid() && tray != null && one(tray.item(), WATER),
+                "a dropped canister reaches the grate" + (transform == null ? "" : " at " + transform.getPosition()));
+        });
+        // Fill all the finished slots, leaving two empty canisters in the input slot.
+        ItemPort depot = ItemLookup.find(world, x + 4, y + 1, z + 2, UP);
+        var top = ItemLookup.worktop(world, x + 4, y + 1, z + 2);
+        int count = Depot.MADE_SLOTS + 2;
+        test.expect(depot.insert(new ItemStack(EMPTY, count), false) == count, "load a stack of canisters");
+        int max = new ItemStack(WATER, 1).getItem().getMaxStack();
+        for (int slot = 0; slot < Depot.MADE_SLOTS; slot++) {
+            test.expect(top.make(1, List.of(new ItemStack(WATER, max)), false), "prime a full depot");
+        }
+        stacked().insert("Lava", 1000, false);
+        put(2, 2, 7, LAVA);
+        put(5, 1, 7, EMPTY);
+        put(7, 1, 0, EMPTY);
+    }
+
+    private void waiting() {
+        test.expect("Water".equals(Blocks.state(world, x, y + 2, z)) && spout().amount() == 999
+            && FluidContainers.empty(Depots.at(world, x, y + 1, z).held()), "a partial measure waits on a depot");
+        test.expect("FillingWater".equals(Blocks.state(world, x + 2, y + 1, z))
+            && FillingStations.shown(world, x + 2, y + 1, z).stream().anyMatch(s -> one(s, WATER))
+            && grate(DOWN).extract(1, i -> true, false) == null, "a canister stays visible and reserved while draining");
+        test.expect(spout().insert("Water", 10, false) == 1, "top up only the missing millibucket");
+        var top = ItemLookup.worktop(world, x + 7, y + 1, z + 1);
+        test.expect(top != null && one(top.held(), EMPTY), "the belt waits under an empty spout");
+        FluidLookup.find(world, x + 7, y + 2, z + 1, EAST).insert("Water", 1000, false);
+    }
+
+    private void interrupt() {
+        List<ItemStack> taken = new ArrayList<>();
+        test.expect("FillingWater".equals(Blocks.state(world, x, y + 2, z)), "the spout starts filling");
+        Depots.use(world, x, y + 1, z, null, taken);
+        test.expect(taken.size() == 1 && one(taken.getFirst(), EMPTY), "a player can interrupt the stroke");
+    }
+
+    private void resume() {
+        ItemPort dropped = ItemLookup.find(world, x + 2, y + 1, z + 3, DOWN);
+        test.expect(FluidLookup.find(world, x + 2, y + 1, z + 3, DOWN).amount() == 1000
+            && one(dropped.extract(1, i -> true, false), EMPTY), "a dropped canister drains exactly once");
+        test.expect(spout().amount() == 1000 && Depots.at(world, x, y + 1, z).contents().isEmpty()
+            && "Water".equals(Blocks.state(world, x, y + 2, z)), "a withdrawn canister costs nothing and creates no output");
+        put(0, 1, 0, EMPTY);
+        test.expect(drain().amount() == 1000 && one(grate(DOWN).extract(1, i -> true, true), EMPTY)
+            && one(grate(EAST).extract(1, i -> true, false), EMPTY) && grate(DOWN).extract(1, i -> true, false) == null,
+            "two collectors can retrieve only one empty container");
+        put(2, 1, 0, WATER);
+    }
+
+    private void save() {
+        Spout nozzle = Spout.at(world, x, y + 2, z);
+        var data = Spout.CODEC.encode(nozzle, new ExtraInfo());
+        Spout loaded = Spout.CODEC.decode(data, new ExtraInfo());
+        test.expect(loaded.amount() == 1000 && Spout.CODEC.encode(loaded, new ExtraInfo()).equals(data)
+            && Spout.CODEC.encode(nozzle.clone(), new ExtraInfo()).equals(data), "the spout saves its in-flight stroke and liquid");
+        ItemDrain grate = ItemDrain.at(world, x + 2, y + 1, z);
+        var saved = ItemDrain.CODEC.encode(grate, new ExtraInfo());
+        ItemDrain restored = ItemDrain.CODEC.decode(saved, new ExtraInfo());
+        test.expect(one(restored.item(), WATER) && restored.fluidPort(DOWN).amount() == 1000
+            && ItemDrain.CODEC.encode(grate.clone(), new ExtraInfo()).equals(saved), "a blocked grate saves its contents");
+    }
+
+    private void filled() {
+        takeDepot(0, 0, WATER);
+        ItemStack waiting = Depots.at(world, x + 4, y + 1, z + 2).held();
+        test.expect(stacked().amount() == 1000 && waiting != null && waiting.getQuantity() == 2,
+            "a full depot never consumes liquid or canisters");
+        ItemPort depot = ItemLookup.find(world, x + 4, y + 1, z + 2, DOWN);
+        test.expect(depot.extract(64, i -> true, false) != null, "clear a finished slot");
+        test.expect(spout().amount() == 0 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y + 2, z)),
+            "exactly one measure leaves the spout");
+        put(0, 1, 0, EMPTY);
+        spout().insert("Lava", 1000, false);
+        test.expect(drain().amount() == 1000 && "Water".equals(Blocks.state(world, x + 2, y + 1, z))
+            && grate(UP).insert(new ItemStack(WATER, 1), false) == 0, "a full grate keeps its next canister");
+        drain().extract("Water", 499, false);
+    }
+
+    private void shortByOne() {
+        test.expect("FillingLava".equals(Blocks.state(world, x, y + 2, z)) && spout().extract("Lava", 1, false) == 1,
+            "a pipe can interrupt dispensing");
+    }
+
+    private void makeRoom() {
+        test.expect(stacked().amount() == 0 && one(Depots.at(world, x + 4, y + 1, z + 2).held(), EMPTY),
+            "one measure fills exactly one item in a stack after a finished slot opens");
+        stacked().insert("Lava", 1000, false);
+        test.expect(spout().amount() == 999 && FluidContainers.empty(Depots.at(world, x, y + 1, z).held())
+            && "Lava".equals(Blocks.state(world, x, y + 2, z)), "withdrawn fluid leaves the input intact");
+        test.expect(drain().amount() == 501 && one(ItemDrain.at(world, x + 2, y + 1, z).item(), WATER)
+            && drain().extract("Water", 1, false) == 1, "a canister stays full when the tank is one millibucket short");
+        spout().insert("Lava", 1, false);
+        takeDepot(5, 7, LAVA);
+        test.expect(FluidLookup.find(world, x + 2, y + 2, z + 7, EAST).amount() == 0
+            && FluidLookup.find(world, x + 5, y + 2, z + 7, EAST).amount() == 0,
+            "one pump transfers a full measure from a drain through a pipe to a spout");
+        ItemDrain blocked = ItemDrain.at(world, x + 7, y + 1, z + 4);
+        test.expect(one(blocked.item(), EMPTY) && blocked.fluidPort(DOWN).amount() == 1000 && Belts.places(world, x + 7, y + 1, z).isEmpty(),
+            "the dry second spout passes a full canister and the drain holds its empty when the next belt stops");
+        KineticSource.set(world, x + 6, y + 1, z + 5, 128);
+    }
+
+    private void full() {
+        List<ItemStack> taken = new ArrayList<>();
+        Depots.use(world, x + 4, y + 1, z + 2, null, taken);
+        test.expect(stacked().amount() == 0 && taken.stream().filter(i -> LAVA.equals(i.getItemId())).mapToInt(ItemStack::getQuantity).sum() == 2
+            && taken.stream().noneMatch(FluidContainers::empty), "two measures fill two canisters, one per cycle");
+        takeDepot(0, 0, LAVA);
+        takeDepot(7, 9, EMPTY);
+        test.expect(drain().amount() == 1500 && one(grate(DOWN).extract(1, i -> true, false), EMPTY)
+            && drain().extract("Water", 1000, false) == 1000, "exactly 1500 mB fit in the drain");
+        put(2, 1, 0, LAVA);
+    }
+
+    private void different() {
+        test.expect("Water".equals(drain().fluid()) && drain().amount() == 500 && one(ItemDrain.at(world, x + 2, y + 1, z).item(), LAVA)
+            && Inspector.inspect(world, x + 2, y + 1, z).stream().anyMatch(s -> s.contains("Pump out")),
+            "a different liquid waits for the last drop to leave");
+        drain().extract("Water", 500, false);
+    }
+
+    private void done() {
+        test.expect("Lava".equals(drain().fluid()) && drain().amount() == 1000 && one(grate(DOWN).extract(1, i -> true, false), EMPTY),
+            "draining resumes with the new liquid once the tank empties");
+        test.expect(ItemDrain.at(world, x + 7, y + 1, z + 4).item() == null && Belts.places(world, x + 7, y + 1, z + 5).isEmpty(),
+            "the outgoing belt delivered the only empty canister");
+        test.expect(one(ItemLookup.find(world, x + 2, y + 2, z + 7, DOWN).extract(1, i -> true, false), EMPTY),
+            "the pump left an empty canister at the source");
+    }
+
+    private void takeDepot(int dx, int dz, String expected) {
+        ItemPort port = ItemLookup.find(world, x + dx, y + 1, z + dz, DOWN);
+        test.expect(one(port.extract(64, i -> true, false), expected) && port.extract(64, i -> true, false) == null,
+            "depot at " + dx + "/" + dz + " yields exactly one " + expected);
+    }
+}

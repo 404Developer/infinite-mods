@@ -1,0 +1,95 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Hose_Pulley.name",
+    "Description": "kinetic.items.Kinetic_Hose_Pulley.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Hose_Pulley.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Hose_Pulley_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Hose_Pulley_Held.png",
+  "Scale": 0.8,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Hose_Pulley.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Hose_Pulley.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Hose_Pulley.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": false,
+    "HitboxType": "Kinetic_Hose_Pulley",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Back",
+          "Axis": "Z",
+          "Impact": 4,
+          "Sound": "SFX_Kinetic_Crank",
+          "SoundBySpeed": "Fixed",
+          "SoundEvery": 0.46875,
+          "SoundWhen": "Working"
+        },
+        "KineticHosePulley": {}
+      }
+    }
+  }
+}

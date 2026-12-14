@@ -1141,6 +1141,8 @@ def build_api():
     hand_tool("Wrench", wrench_parts())
     _made[0] = made
     outline.save(API, "", "Infinite_Outline_In_The_Way", "In_The_Way", RED, 3, size=1.02)
+    from canisters import build_canisters
+    build_canisters()
 
 
 # --- Kinetic -----------------------------------------------------------------------------------
@@ -4116,7 +4118,10 @@ def build_kinetic():
 def build_mechanical_fluids():
     # When this script runs as __main__, the helpers still draw their seeds from the imported module.
     from build import _made as shared_seed
+    from filling import build_filling
+    from filtered_pipe import build as filtered_pipes
     from fluid_valve import build_valve
+    from hose_pulley import build as hose_pulley
     from kinetic_pipes import build_kinetic_pipes
     from kinetic_tanks import tank
 
@@ -4126,6 +4131,9 @@ def build_mechanical_fluids():
         build_valve()
         tank()
         tank(creative=True)
+        filtered_pipes()
+        hose_pulley()
+        build_filling()
     finally:
         shared_seed[0] = seed
 
@@ -6507,8 +6515,10 @@ def build_circuitry():
     build_transport()
     from fluids import build_fluids
     from machine_reader import build_reader
+    from pump_intake import build_pump_intake
     fluid_seed = _made[0]
     build_fluids()
+    build_pump_intake()
     build_reader()
     _made[0] = fluid_seed
     from storage import build_storage
@@ -6824,8 +6834,12 @@ def build_signals():
     build_input_sensors()
     from compact_gates import build_compact_gates
     from memory_gates import build_memory_gates
+    from timing_gates import build_timing_gates
+    from signal_routes import build_routes
     build_compact_gates()
     build_memory_gates()
+    build_timing_gates()
+    build_routes()
     _made[0] = seed
 
 

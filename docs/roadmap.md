@@ -43,6 +43,10 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Mechanical Pump**, **Mechanical Fluid Pipes**, **Fluid Valve** and two stacking tank types.
 - [x] **Bio Generator** and **Lava Generator** towers, finite lava pumping and tank level colours.
 - [x] **Signal Latch**, **Signal Toggle Gate**, **Signal Data Latch** and **Signal Data Register**.
+- [x] **Filtered Fluid Pipe**, **Hose Pulley**, **Spout** and **Item Drain** move water and lava.
+- [x] **Canisters** carry liquid between depots, belts, drains and the Lava Generator.
+- [x] Both generator towers accept two upgrades. The powered pump lowers its intake to a pool.
+- [x] **Signal Crossing**, **Signal Junction**, **Signal Timer** and **Signal Pulse Extender**.
 
 ## Infinite API
 
@@ -61,6 +65,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Machine recipes that any mod or pack can add to
 - [x] Work tops, where machines work on things from above; items shown lying on a block
 - [x] Fluid ports, single-fluid storage and transfers for any mod's fluid ids
+- [x] A shared 1,000 mB canister for water and lava
 - [ ] Heat standard for burners, boilers and furnaces
 - [x] Shared signal inputs and outputs so machines from different mods can control each other
 - [x] Directional inputs with separate readings for the rear and each side
@@ -125,7 +130,10 @@ Mechanical power.
 - [x] Belt Tunnel and Sorting Tunnel with side filters and linked belts
 - [ ] Ejectors, robot arms, vaults
 - [x] Mechanical pipes and gear-driven pumps, shaft-operated valves, stacking and creative tanks
-- [ ] Covered and filtered pipes, open ends, spouts, drains, hose pulley and portable connections
+- [x] Filtered pipes with separate wrench controls for the filter and each joint
+- [x] Spouts and drains for filling and emptying canisters on a production line
+- [x] A shaft-driven hose pulley for drawing and placing fluid at the nozzle
+- [ ] Covered pipes, open ends, large area filling and portable connections
 - [ ] Addressed packages carried around a base, with a stock ledger
 
 **Moving builds**
@@ -146,6 +154,8 @@ Electric industry.
 - [x] Fuel generator
 - [x] Large generator
 - [x] Two-block generators running on lava and crops
+- [x] Two side sockets per tower for speed, efficiency and capacity
+- [x] Processed biomass fuels and automatic unloading of lava canisters with empty returns
 - [ ] Liquid fuel for the large generator
 - [x] Creative Power Source for testing
 - [x] Folding Solar Panel with a 3 by 3 footprint and two layers. Assemble a controller,
@@ -165,7 +175,7 @@ Electric industry.
 - [x] Item splitters with even, overflow and round robin distribution
 - [x] Energy-powered pipe boosters for item transfers
 - [x] Fluid pipes with extraction, tanks and pumps above renewable water and finite lava sources
-- [ ] Lower a pump intake across an air gap to reach a pool
+- [x] Lower a pump intake across an air gap to reach a pool
 - [x] Machine Reader with automatic selection and individual measurement modes
 - [ ] Windowed pipes that show moving items and framed pipes
 - [ ] Long-range transport by drone
@@ -237,11 +247,13 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Surface wires across floors, walls and ceilings and around outside corners
 - [ ] Multiple mounting faces in one space, inside corners and detachment when support is removed
 - [ ] Insulated wires in 16 colours, with independent channels in a bundled cable
-- [ ] Wire spools, posts, relays, junctions and cable crossings
+- [x] Independent wire crossings and junctions with individually switchable ends
+- [ ] Wire spools, posts and relays
 - [ ] A soldering bench and logic plates that turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
 - [x] Diode, NOT, pulse gate, multiplexer and three-input AND, NAND, OR and NOR
 - [x] Compact latches, pulse toggles and memory plates with a choice of continuous or timed sampling
+- [x] Timers and pulse extenders with four settings from half a second to four seconds
 - [ ] Gates that work on all 16 channels independently, with tests for isolation and timing
 
 **Machine connections**

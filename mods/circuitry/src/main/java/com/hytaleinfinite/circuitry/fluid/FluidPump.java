@@ -34,6 +34,9 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
     private final FluidStore tank = new FluidStore(16 * BUCKET);
     private long energy;
     boolean pumping;
+    /** The hose is a projection through air. It has no blocks or persistent state. */
+    int extension;
+    long nextSleeve;
     /** Rebuilt from loaded fluid cells after a reload. Only the collected liquid is permanent. */
     @Nullable LavaIntake intake;
     /** End of the current animation, in world ticks. */
@@ -62,7 +65,12 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
         return tank.capacity() - tank.amount() >= BUCKET;
     }
 
-    /** Whether the last scheduled stroke collected water. The motor animation can coast longer. */
+    /** Number of clear cells between the bottom of the pump and the tip of its intake. */
+    public int intakeLength() {
+        return extension;
+    }
+
+    /** Whether the last scheduled stroke collected a bucket. The motor animation can coast longer. */
     public boolean isPumping() {
         return pumping;
     }

@@ -1,0 +1,337 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Junction.name",
+    "Description": "signals.items.Signals_Junction.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Junction.png",
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Junction_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Junction_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "Pipe",
+    "HitboxType": "Signals_Junction",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#E91030",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalPart": {
+          "Junction": true
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Junction15.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Junction_Dark15.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "Dark0": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction0.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark1": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark2": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark3": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark4": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark5": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark6": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark7": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark8": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark9": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark10": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark11": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark12": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark13": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dark14": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Dark14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live1": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live2": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live3": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live4": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live5": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live6": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live7": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live8": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live9": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live10": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live11": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live12": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live13": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live14": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Live15": {
+          "CustomModel": "Blocks/Infinite/Signals/Junction15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Junction_Live15.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

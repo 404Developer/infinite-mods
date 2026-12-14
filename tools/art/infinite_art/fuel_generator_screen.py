@@ -11,8 +11,9 @@ import numpy as np
 from . import machine_screen as machine, pixel as px
 from .bank_screen import label
 from .pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL
-from .screen import clear, disc, ink, paste, relief, save, well
+from .screen import clear, disc, ink, paste, relief, save, symbol, well
 from .solar_screen import anchor, glass, lamp, plate
+from .upgrade_screen import ARROWS, BOLT, CELLS
 
 BIO = "Circuitry_Bio_Generator"
 LAVA = "Circuitry_Lava_Generator"
@@ -179,63 +180,88 @@ def lava_top(frame):
     return top
 
 
-# The left instrument shares the glass, digit display and control positions of the workshop.
+# The instruments stay clear of the six side switches and the player's drawer.
 FUEL = (45, 78)
-BURN_X = 89
-TANK_X, TANK_Y = 45, 102
-SHORT = 204
+CANISTER_X = (40, 120)
+CANISTER_Y = 72
+TANK_X, TANK_Y = 80, 102
+SOCKET_X = (11, 76)
+UPGRADE_Y = 185
+MODULES = (("Speed", ARROWS, DEEP_TEAL), ("Efficiency", BOLT, AMBER), ("Capacitor", CELLS, EMERALD))
 
 
-def burn_y(lava):
-    return 93 if lava else 99
+def burn_part(lava, lit):
+    if not lava:
+        return lamp(5, 9, EMERALD if lit else DEEP_TEAL)
+    ramp = AMBER if lit else DEEP_TEAL
+    part = px.fill(3, 7, ramp, 2 if lit else 1)
+    px.border(part, ramp, 0, 0, 2, 6, 4 if lit else 2, 3 if lit else 1, 0, 1 if lit else 0)
+    return part
+
+
+def burn_at(lava, i):
+    return (71 + 4 * i, 129) if lava else (89 + 6 * i, 99)
 
 
 def tank_row():
-    row = px.fill(31, 2, AMBER, 1)
+    row = px.fill(30, 2, AMBER, 1)
     px.rect(row, AMBER, 2, 2, 0, 26, 0)
     px.rect(row, AMBER, 3, 3, 0, 5, 1)
     px.put(row, AMBER, 4, 4, 0)
-    for x in (0, 28, 29, 30):
+    for x in (0, 27, 28, 29):
         px.rect(row, AMBER, 0, x, 0, x, 1)
     return row
 
 
 def instruments(img, lava):
     paste(img, glass(122, 68), 34, 55)
-    px.rect(img, DEEP_TEAL, 1, 82, 60, 82, 105 if lava else 117)
     if lava:
-        paste(img, plate(37, 40, PEARL, 3, 2), TANK_X - 3, 67)
-        paste(img, well(33, 37, FRAME, 0, (FRAME, 0), (FRAME, 3)), TANK_X - 1, 68)
+        # A full canister goes in on the left and the empty shell returns on the right.
+        for x in CANISTER_X:
+            paste(img, machine._slot_frame(), x - 3, CANISTER_Y - 3)
+        for x in (73, 113):
+            paste(img, symbol(("##.", ".##", ".##", "##."), AMBER, (4, 2, 1)), x, CANISTER_Y + 13)
+        paste(img, plate(36, 40, PEARL, 3, 2), TANK_X - 3, 67)
+        paste(img, well(32, 37, FRAME, 0, (FRAME, 0), (FRAME, 3)), TANK_X - 1, 68)
         for i in range(ROWS):
             y = TANK_Y - 3 * i
-            px.rect(img, DEEP_TEAL, 1, TANK_X, y, TANK_X + 30, y + 1)
+            px.rect(img, DEEP_TEAL, 1, TANK_X, y, TANK_X + 29, y + 1)
             if i % 3 == 2:
-                px.rect(img, FRAME, 4, TANK_X + 27, y, TANK_X + 30, y)
+                px.rect(img, FRAME, 4, TANK_X + 26, y, TANK_X + 29, y)
     else:
+        px.rect(img, DEEP_TEAL, 1, 82, 60, 82, 117)
         paste(img, machine._slot_frame(), FUEL[0] - 3, FUEL[1] - 3)
 
-    y = burn_y(lava)
-    paste(img, well(63, 14, FRAME, 0, (FRAME, 0), (DEEP_TEAL, 2)), BURN_X - 2, y - 2)
-    for i in range(STEPS):
-        paste(img, lamp(5, 9, DEEP_TEAL), BURN_X + 6 * i, y)
-    for x in (BURN_X, BURN_X + 29, BURN_X + 57):
-        px.rect(img, FRAME, 4, x, y + 10, x + 1, y + 10)
+
+def upgrades(img):
+    """Two metal sockets followed by the fitted generation and output limits."""
+    strip = plate(288, 18, cut=2)
+    paste(strip, well(284, 14, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 4), 1), 2, 2)
+    for x in (71, 136, 211):
+        paste(strip, plate(3, 14, cut=0), x - 6, 2)
+        for y in (4, 12):
+            px.rivet(strip, x - 6, y, FRAME)
+    for x in SOCKET_X:
+        paste(strip, well(14, 12, FRAME, 1, (FRAME, 0), (FRAME, 4), 1), x - 6, 3)
+        px.rect(strip, FRAME, 3, x - 2, 8, x + 3, 9)
+    paste(img, strip, 6, UPGRADE_Y)
 
 
 def front(lava):
-    base = machine.front(None, lambda img: instruments(img, lava), rise=machine.RISE)
-    if not lava:
-        return base
-    # The fluid inlet needs no inventory drawer.
-    img = base[:machine.RISE + SHORT].copy()
-    img[machine.RISE + machine.DRAWER[1]:] = 0
-    paste(img, plate(300, 13, cut=2), 0, len(img) - 13)
-    for x in (9, 274):
-        paste(img, plate(17, 9, AMBER, 2, 2), x, len(img) - 11)
-        paste(img, well(9, 5, FRAME, 1, (AMBER, 0), (AMBER, 4)), x + 4, len(img) - 9)
-    for x in (40, 210):
-        px.vent(img, FRAME, x, len(img) - 10, x + 49, len(img) - 4)
-    return img
+    img = machine.front(None, lambda body: instruments(body, lava))
+    # The Lava tank now shares its row with two item slots. Its burn gauge sits beside the status.
+    if lava:
+        paste(img, well(43, 11, FRAME, 0, (FRAME, 0), (DEEP_TEAL, 2)), 69, 127)
+        px.rect(img, DEEP_TEAL, 1, 134, 128, 134, 136)
+    else:
+        paste(img, well(63, 14, FRAME, 0, (FRAME, 0), (DEEP_TEAL, 2)), 87, 97)
+        for x in (89, 118, 146):
+            px.rect(img, FRAME, 4, x, 109, x + 1, 109)
+    for i in range(STEPS):
+        paste(img, burn_part(lava, False), *burn_at(lava, i))
+    upgrades(img)
+    body = clear(machine.SIZE[0], machine.SIZE[1] + machine.RISE)
+    return paste(body, img, 0, machine.RISE)
 
 
 def picture(name, texture, x, y, w, h):
@@ -246,37 +272,63 @@ def picture(name, texture, x, y, w, h):
     }}"""
 
 
+def upgrade_controls():
+    for i, x in enumerate(SOCKET_X, start=1):
+        # The two layouts share the same tiny cartridge pictures in the menu atlas.
+        for kind, glyph, _ in MODULES:
+            yield picture(f"{kind}{i}", f"{BIO}/{kind}", x + 2, UPGRADE_Y + 5, len(glyph[0]), len(glyph))
+        yield label(f"Upgrade{i}", x + 15, UPGRADE_Y + 3, 44, 12, 14, "#d6d8da")
+    for name, x, colour in (("Rate", 141, "#8aeea8"), ("Transfer", 216, "#ffc85b")):
+        yield label(name + "Label", x, UPGRADE_Y + 3, 26, 12, 13, "#d6d8da", text=WORDS + "generator." + name.lower())
+        yield label(name, x + 26, UPGRADE_Y + 3, 43, 12, 14, colour)
+
+
 def controls(name):
     lava = name == LAVA
     group = "lavaGenerator." if lava else "bioGenerator."
     yield f"$M.@Title {{ @Text = {WORDS}{group}title; }}"
     yield "$M.@Close #Close {}"
-    colour = "#ffc85b" if lava else "#8aeea8"
-    yield label("FuelLabel", 39, 58 if lava else 60, 43, 10 if lava else 12, 14, colour, text=WORDS + group + "fuel")
     if lava:
+        yield label("Volume", 37, 58, 36, 11, 13, "#ffdb8a")
+        yield label("FuelLabel", 74, 58, 42, 9, 14, "#ffc85b", text=WORDS + group + "fuel")
+        yield label("ReturnLabel", 117, 58, 36, 11, 14, "#d6d8da", text=WORDS + group + "return")
+        for suffix, x in zip(("In", "Out"), CANISTER_X):
+            yield f"$M.@MachineSlot #Canister{suffix} {{ @Left = {x*2}; @Top = {CANISTER_Y*2}; }}"
         for i in range(ROWS):
-            yield picture(f"Tank{i+1}", name + "/Tank", TANK_X, TANK_Y - 3*i, 31, 2)
+            yield picture(f"Tank{i+1}", name + "/Tank", TANK_X, TANK_Y - 3*i, 30, 2)
         yield label("TankAmount", 38, 107, 56, 11, 13, "#ffdb8a")
         yield label("Dose", 96, 107, 55, 11, 13, "#b7bcc2")
+        yield label("BurnLabel", 37, 127, 31, 11, 13, "#ffc85b", text=WORDS + "generator.burnLeft")
+        yield label("BurnTime", 112, 127, 22, 11, 15, "#ffdb8a")
+        yield label("Status", 136, 127, 126, 11, 13, "#a9c4c6")
     else:
+        yield label("FuelLabel", 39, 60, 43, 12, 14, "#8aeea8", text=WORDS + group + "fuel")
         yield f"$M.@MachineSlot #Fuel {{ @Left = {2*FUEL[0]}; @Top = {2*FUEL[1]}; }}"
-        yield "$M.@Pockets #Storage { @Top = 408; @Height = 236; }"
-        yield "$M.@Pockets #Hotbar { @Top = 652; @Height = 56; }"
-
-    yield label("BurnLabel", 87, 60, 63, 12, 14, colour, text=WORDS + "generator.burnLeft")
-    yield label("BurnTime", 87, 72, 63, 18 if lava else 24, 24, "#e6e8ea")
+        yield label("BurnLabel", 87, 60, 63, 12, 14, "#8aeea8", text=WORDS + "generator.burnLeft")
+        yield label("BurnTime", 87, 72, 63, 24, 24, "#e6e8ea")
+        yield "$M.@Status #Status {}"
     for i in range(STEPS):
-        yield picture(f"Burn{i+1}", name + "/Burn", BURN_X + 6*i, burn_y(lava), 5, 9)
-    for i in range(6):
-        yield f"$M.@Digit #Digit{i+1} {{ @Left = {machine.digit_x(i)*2}; }}"
-    yield "$M.@Comma #Comma {}"
+        yield picture(f"Burn{i+1}", name + "/Burn", *burn_at(lava, i), 3 if lava else 5, 7 if lava else 9)
+    # Keep the digit group entirely on the right, clear of the canister and fuel grids.
+    left = 165
+    digits = "\n      ".join(f"$M.@Digit #Digit{i+1} {{ @Left = {(machine.digit_x(i)-left)*2}; }}" for i in range(6))
+    yield f"""Group #Digits {{
+      LayoutMode: Full;
+      {anchor(left, 0, 95, 80)}
+      Visible: false;
+      {digits}
+      $M.@Comma #Comma {{ @Left = {422 - left*2}; }}
+    }}"""
+    yield label("Stored", 165, 59, 95, 21, 30, "#8aeea8", "End", hidden=True)
     yield "$M.@Capacity #Capacity {}"
     for field, y, colour in (("Made", 189, "#8aeea8"), ("Out", 214, "#ffb02e")):
         yield f"$M.@Rate {{ @Top = {y}; @Color = {colour}; @Text = {WORDS}generator.{field.lower()}; }}"
         yield f"$M.@RateValue #{field} {{ @Top = {y}; }}"
-    yield "$M.@Status #Status {}"
     for i, side in enumerate(("Top", "Bottom", "Left", "Right", "Front", "Back")):
         yield f"$M.@Side #{side}Side {{ @Name = {WORDS}sides.{side.lower()}; @Left = {68 + 78*i}; }}"
+    yield from upgrade_controls()
+    yield "$M.@Pockets #Storage { @Top = 408; @Height = 236; }"
+    yield "$M.@Pockets #Hotbar { @Top = 652; @Height = 56; }"
 
 
 def finish(img):
@@ -298,9 +350,12 @@ def save_all(pages):
         lava = name == LAVA
         body = finish(front(lava))
         save(body, folder / "Front@2x.png")
-        save(lamp(5, 9, AMBER if lava else EMERALD), folder / "Burn@2x.png")
+        save(burn_part(lava, True), folder / "Burn@2x.png")
         if lava:
             save(tank_row(), folder / "Tank@2x.png")
+        else:
+            for kind, glyph, ramp in MODULES:
+                save(symbol(glyph, ramp, (4, 3, 2)), folder / f"{kind}@2x.png")
         poses = []
         for i in range(FRAMES + 1):
             pose = "Top" + str(i or "Idle")

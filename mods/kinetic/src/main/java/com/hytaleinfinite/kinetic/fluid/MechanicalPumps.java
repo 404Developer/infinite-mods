@@ -47,6 +47,7 @@ public final class MechanicalPumps {
     private final LongOpenHashSet pumps = new LongOpenHashSet();
     private final LongOpenHashSet valves = new LongOpenHashSet();
     private final Long2IntOpenHashMap pipes = new Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap filters = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap valveAxes = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap traffic = new Long2IntOpenHashMap();
     private final Long2ObjectOpenHashMap<PumpPath> paths = new Long2ObjectOpenHashMap<>();
@@ -56,7 +57,9 @@ public final class MechanicalPumps {
     private int fraction;
     private int recheck;
 
-    private MechanicalPumps() {}
+    private MechanicalPumps() {
+        filters.defaultReturnValue(FluidPipe.ALL);
+    }
 
     private static MechanicalPumps of(World world) {
         return WORLDS.computeIfAbsent(world, ignored -> new MechanicalPumps());
@@ -81,10 +84,17 @@ public final class MechanicalPumps {
             if (hit == null) {
                 return false;
             }
-            long here = BlockPos.pack(pos.x, pos.y, pos.z);
-            Direction face = WrenchInteraction.nearestEnd(hit, d -> !pipe.open(d) || connects(world, here, d));
-            return face != null && toggle(world, pos.x, pos.y, pos.z, face);
+            return adjust(world, pos.x, pos.y, pos.z, pipe, hit);
         });
+    }
+
+    public static boolean adjust(World world, int x, int y, int z, FluidPipe pipe, BlockHit hit) {
+        if (pipe.selectsFilter(hit)) {
+            return cycleFilter(world, x, y, z);
+        }
+        long here = BlockPos.pack(x, y, z);
+        Direction face = WrenchInteraction.nearestEnd(hit, d -> !pipe.open(d) || connects(world, here, d));
+        return face != null && toggle(world, x, y, z, face);
     }
 
     public static void start(JavaPlugin plugin) {
@@ -111,6 +121,17 @@ public final class MechanicalPumps {
         pipe.toggle(face);
         BlockEntities.markChanged(world, x, y, z);
         of(world).refresh(BlockPos.pack(x, y, z));
+        return true;
+    }
+
+    /** A use advances the current server value even if two players use the joint in the same tick. */
+    public static boolean cycleFilter(World world, int x, int y, int z) {
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe == null || !pipe.cycle()) {
+            return false;
+        }
+        BlockEntities.markChanged(world, x, y, z);
+        of(world).edits.add(BlockPos.pack(x, y, z));
         return true;
     }
 
@@ -159,6 +180,7 @@ public final class MechanicalPumps {
             }
             if (line.pipes.containsKey(pos)) {
                 line.pipes.remove(pos);
+                line.filters.remove(pos);
                 line.valves.remove(pos);
                 line.valveAxes.remove(pos);
                 line.paths.clear();
@@ -243,10 +265,12 @@ public final class MechanicalPumps {
                     mask |= FluidPipe.bit(side);
                 }
             }
-            if (pipes.put(pos, mask) != mask) {
+            int allowed = pipe.filter().allowed;
+            int previous = allowed == FluidPipe.ALL ? filters.remove(pos) : filters.put(pos, allowed);
+            if (pipes.put(pos, mask) != mask || previous != allowed) {
                 paths.clear();
             }
-            Blocks.setState(world, x(pos), y(pos), z(pos), "Pipe" + mask);
+            Blocks.setState(world, x(pos), y(pos), z(pos), pipe.state(mask));
         }
     }
 
@@ -286,7 +310,7 @@ public final class MechanicalPumps {
         }
         PumpPath path = paths.get(pos);
         if (path == null || path.front() != front) {
-            path = PumpPath.trace(pos, front, pipes);
+            path = PumpPath.trace(pos, front, pipes, filters);
             paths.put(pos, path);
         }
         path.transfer((at, side) -> storage(world, at, side), pump, (speed < 0) != pump.flipped(), limit, traffic);
@@ -343,7 +367,14 @@ public final class MechanicalPumps {
             }
             String status = pump.moved == 0 ? pump.status : pump.fluid;
             lines.add(status + " · " + pump.moved * 20 + " / " + MechanicalPump.rate(speed) * 20 + " mB/s");
-        } else if (FluidPipe.at(world, x, y, z) != null) {
+            return;
+        }
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe != null) {
+            if (pipe.filter() != FluidPipe.Filter.PLAIN) {
+                lines.add("Fluid filter · " + pipe.filter().label);
+                lines.add("Wrench the center to change the filter or an end to toggle the connection.");
+            }
             MechanicalPumps network = of(world);
             long pos = BlockPos.pack(x, y, z);
             int connections = Integer.bitCount(network.pipes.get(pos));

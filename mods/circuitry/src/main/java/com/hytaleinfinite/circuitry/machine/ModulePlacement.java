@@ -79,7 +79,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
     @Nullable
     public static Direction support(World world, int x, int y, int z, String id, @Nullable Direction clicked) {
         boolean capacitor = Batteries.CAPACITOR.equals(id);
-        if (clicked != null && (processor(world, x, y, z, clicked) != null
+        if (clicked != null && (processor(world, x, y, z, clicked) != null || generator(world, x, y, z, clicked) != null
                 || capacitor && Batteries.socket(world, x, y, z, clicked))) {
             return clicked;
         }
@@ -91,11 +91,26 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         }
         for (Direction side : SIDES) {
-            if (processor(world, x, y, z, side) != null) {
+            if (processor(world, x, y, z, side) != null || generator(world, x, y, z, side) != null) {
                 return side;
             }
         }
         return null;
+    }
+
+    @Nullable
+    static CompactGenerator generator(World world, int x, int y, int z, Direction side) {
+        if (side.dy != 0) {
+            return null;
+        }
+        long pos = Blocks.base(world, x + side.dx, y, z + side.dz);
+        int bx = BlockPos.x(pos), by = BlockPos.y(pos), bz = BlockPos.z(pos);
+        CompactGenerator tower = CompactGenerators.at(world, bx, by, bz);
+        if (tower == null || !Assemblies.isReady(world, bx, by, bz)
+                || bx != x + side.dx || bz != z + side.dz || (y != by && y != by + 1)) {
+            return null;
+        }
+        return CompactGenerators.socketFace(world, bx, by, bz) == side.opposite() ? tower : null;
     }
 
     @Nullable

@@ -7,7 +7,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.tick.BlockTracker;
@@ -55,6 +54,21 @@ public final class MachineModule implements Component<ChunkStore> {
         };
     }
 
+    /** Read the saved mounting direction before a tower burns, even on the first tick after loading. */
+    @Nullable
+    static Kind mounted(World world, int x, int y, int z, Direction face) {
+        int mx = x + face.dx, mz = z + face.dz;
+        if (face.dy != 0 || BlockEntities.get(type, world, mx, y, mz) == null) {
+            return null;
+        }
+        var block = Blocks.withoutState(Blocks.type(world, mx, y, mz));
+        return block != null && outward(world, mx, y, mz) == face ? kind(block.getId()) : null;
+    }
+
+    private static Direction outward(World world, int x, int y, int z) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
+    }
+
     /** Stable ordering for excess modules. Breaking a support releases only its own attachment. */
     static void assign(World world, long[] positions) {
         Arrays.sort(positions);
@@ -71,7 +85,7 @@ public final class MachineModule implements Component<ChunkStore> {
             }
             module.fitted = null;
             module.bank = false;
-            Direction outward = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
+            Direction outward = outward(world, x, y, z);
             if (outward == Direction.UP) {
                 // Legacy upright blocks were placed next to a machine without a stored mounting face.
                 Direction side = ModulePlacement.support(world, x, y, z, block.getId(), null);
@@ -100,6 +114,12 @@ public final class MachineModule implements Component<ChunkStore> {
             if (machine != null && machine.fit(kind)) {
                 module.fitted = side;
                 working = machine.status() == PoweredMachine.Status.WORKING;
+            } else if (machine == null) {
+                CompactGenerator tower = ModulePlacement.generator(world, x, y, z, side);
+                if (tower != null) {
+                    module.fitted = side;
+                    working = tower.generating();
+                }
             }
             if (kind != Kind.CAPACITOR) {
                 Blocks.setState(world, x, y, z, working ? "On" : Blocks.DEFAULT_STATE);

@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockAnimations;
+import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -1070,6 +1071,10 @@ public final class KineticNetworks {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
+        if (BlockFrames.of(world).frame(x, y, z) >= 0) {
+            // A held mechanism owns its pose while connected, including after a chunk resend.
+            return;
+        }
         Direction front = part.front();
         String variant = part.variant();
         if (part.open()) {

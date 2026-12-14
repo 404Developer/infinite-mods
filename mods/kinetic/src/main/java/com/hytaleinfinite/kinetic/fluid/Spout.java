@@ -1,0 +1,91 @@
+package com.hytaleinfinite.kinetic.fluid;
+
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.item.Worktop;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
+
+/** A nozzle one block above a depot or a level belt. Only the bottom face is reserved. */
+public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort {
+    static final String ID = "KineticSpout";
+    static ComponentType<ChunkStore, Spout> type;
+    public static final BuilderCodec<Spout> CODEC = BuilderCodec.builder(Spout.class, Spout::new)
+        .append(new KeyedCodec<>("Tank", FluidStore.CODEC), (s, v) -> s.tank.set(v.fluid(), v.amount()), s -> s.tank)
+        .documentation("Liquid available for filling one canister.").add()
+        .append(new KeyedCodec<>("Stroke", FillingStroke.CODEC), (s, v) -> s.stroke = v, s -> s.stroke)
+        .documentation("Filling progress.").add().build();
+
+    final FluidStore tank = new FluidStore(VOLUME);
+    FillingStroke stroke = new FillingStroke();
+
+    @Nullable
+    public static Spout at(World world, int x, int y, int z) {
+        return BlockEntities.get(type, world, x, y, z);
+    }
+
+    @Override
+    @Nullable
+    public FluidPort fluidPort(@Nullable Direction side) {
+        return side == Direction.DOWN ? null : this;
+    }
+
+    @Override @Nonnull public String fluid() { return tank.fluid(); }
+    @Override public int amount() { return tank.amount(); }
+    @Override public int capacity() { return tank.capacity(); }
+
+    @Override
+    public int insert(@Nonnull String id, int amount, boolean simulate) {
+        return ("Water".equals(id) || "Lava".equals(id)) ? tank.insert(id, amount, simulate) : 0;
+    }
+
+    @Override
+    public int extract(@Nonnull String id, int amount, boolean simulate) {
+        return tank.extract(id, amount, simulate);
+    }
+
+    void tick(@Nullable Worktop top, int tps) {
+        boolean waiting = top != null && FluidContainers.empty(top.held());
+        ItemStack made = waiting && amount() == VOLUME && !stroke.returning()
+            ? FluidContainers.fill(top.held(), fluid()) : null;
+        boolean start = !stroke.active() && made != null && top.make(1, List.of(made), true);
+        if (waiting) {
+            // An empty canister waits even when the next bucket is still on its way.
+            top.claim(start);
+        }
+        boolean ready = made != null && (start || stroke.active());
+        if (!stroke.ready(ready ? fluid() : "")) {
+            return;
+        }
+        if (stroke.advance(tps)) {
+            // This block owns the full bucket until the worktop accepts the replacement.
+            if (made != null && top.make(1, List.of(made), false)) {
+                tank.extract(fluid(), VOLUME, false);
+            } else {
+                stroke.reset();
+            }
+        }
+    }
+
+    @Override
+    public Spout clone() {
+        Spout copy = new Spout();
+        copy.tank.set(fluid(), amount());
+        copy.stroke = stroke.copy();
+        return copy;
+    }
+}

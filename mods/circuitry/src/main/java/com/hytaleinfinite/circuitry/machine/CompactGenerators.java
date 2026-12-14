@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -19,6 +20,8 @@ import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.Locale;
 import java.util.Set;
 import javax.annotation.Nullable;
 
@@ -39,6 +42,7 @@ public final class CompactGenerators {
             var generator = at(world, x, y, z);
             if (generator != null && Assemblies.isReady(world, x, y, z)) {
                 generator.inspect(lines);
+                lines.add("Two module sockets on the " + socketFace(world, x, y, z).name().toLowerCase(Locale.ROOT) + " side");
             }
         });
         for (String id : Set.of(BIO, LAVA)) {
@@ -60,7 +64,12 @@ public final class CompactGenerators {
     public static void start(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(new BlockConfigSync<>(type) {});
-        registry.registerSystem(new KeepEnergy<>(type, Set.of(BIO, LAVA), CompactGenerator::setEnergy) {});
+        registry.registerSystem(new KeepEnergy<>(type, Set.of(BIO, LAVA), CompactGenerator::restoreEnergy) {
+            @Override
+            protected long restoreCapacity(CompactGenerator block, EnergyStorage storage) {
+                return block.portableCapacity();
+            }
+        });
         registry.registerSystem(new ScatterOnBreak<>(type, CompactGenerator::contents) {});
         BlockTracker tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
@@ -72,6 +81,11 @@ public final class CompactGenerators {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    /** Both mounting pads face local +X, one on the controller and one on the frame. */
+    public static Direction socketFace(World world, int x, int y, int z) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 1, 0, 0));
+    }
+
     private static void tick(World world, BlockTracker tracker) {
         double seconds = 1.0 / Math.max(1, world.getTps());
         for (long pos : tracker.positions(world)) {
@@ -81,11 +95,16 @@ public final class CompactGenerators {
                 continue;
             }
             String idle = Assemblies.idleState(world, x, y, z);
-            boolean disabled = idle == null || SignalInputs.level(world, x, y, z) > 0;
-            boolean changed = generator.tick(seconds, disabled);
             if (idle == null) {
+                generator.modules(null, null);
+                generator.tick(seconds, true);
                 continue;
             }
+            Direction face = socketFace(world, x, y, z);
+            generator.modules(MachineModule.mounted(world, x, y, z, face), MachineModule.mounted(world, x, y + 1, z, face));
+            boolean disabled = SignalInputs.level(world, x, y, z) > 0;
+            boolean changed = generator.unloadCanister();
+            changed |= generator.tick(seconds, disabled);
             if (!disabled && generator.available() > 0) {
                 long sent = EnergyLookup.pushToNeighbours(world, x, y, z, generator.available());
                 if (sent > 0) {
