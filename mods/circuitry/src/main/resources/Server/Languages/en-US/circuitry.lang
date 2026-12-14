@@ -169,6 +169,7 @@ customUI.lavaGenerator.fuel = Lava
 customUI.lavaGenerator.empty = Supply at least 100 mB of lava
 customUI.generator.made = Making
 customUI.generator.out = Out
+customUI.generator.burnLeft = Burn left
 customUI.generator.empty = Put fuel in to burn
 customUI.generator.burning = Burning: {seconds} s left
 customUI.generator.full = Full: it burns nothing until energy goes out

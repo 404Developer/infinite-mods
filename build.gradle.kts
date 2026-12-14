@@ -44,10 +44,22 @@ tasks.register("deploy") {
 // a bare %translation reference even when that full key exists in the language file.
 tasks.register("checkUiTranslations") {
     group = "infinite"
-    description = "Checks for underscores in bare translation references in every custom UI document."
+    description = "Checks bare UI translation keys for invalid underscores and missing English text."
     val layouts = releaseProjects.map { it.fileTree("src/main/resources/Common/UI/Custom") { include("**/*.ui") } }
-    inputs.files(layouts)
+    val languages = releaseProjects.map { it.fileTree("src/main/resources/Server/Languages/en-US") { include("*.lang") } }
+    inputs.files(layouts, languages)
     doLast {
+        // Only check definitions we ship. Other namespaces can belong to the game.
+        val dictionaries = languages.flatMap { it.files }
+        val namespaces = dictionaries.map { it.nameWithoutExtension }.toSet()
+        val translated = mutableSetOf<String>()
+        dictionaries.forEach { file ->
+            file.forEachLine { line ->
+                if (line.substringAfter('=', "").isNotBlank()) {
+                    translated += "${file.nameWithoutExtension}.${line.substringBefore('=').trim()}"
+                }
+            }
+        }
         val token = Regex("""//.*|"(?:\\.|[^"\\])*"|%([\w.]+)""")
         val problems = mutableListOf<String>()
         layouts.forEach { files ->
@@ -57,6 +69,8 @@ tasks.register("checkUiTranslations") {
                         val key = match.groupValues[1]
                         if ('_' in key) {
                             problems += "${file.relativeTo(rootDir)}:${index + 1}  Use a UI key without underscores for %$key"
+                        } else if (key.substringBefore('.') in namespaces && key !in translated) {
+                            problems += "${file.relativeTo(rootDir)}:${index + 1}  Missing English text for %$key"
                         }
                     }
                 }
