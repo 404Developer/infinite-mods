@@ -79,6 +79,8 @@ public final class Assemblies {
         int unfolding;
         /** Ticks left when the parts finish fitting together, or zero for a single animation. */
         int unfoldAt;
+        /** Finish the cosmetic return to the base after the ports have disconnected. */
+        long foldUntil;
     }
 
     /**
@@ -255,6 +257,12 @@ public final class Assemblies {
         }
         for (long pos : machines.keySet().toLongArray()) {
             Machine machine = machines.get(pos);
+            if (machine.foldUntil != 0 && tick >= machine.foldUntil) {
+                machine.foldUntil = 0;
+                if (Assembly.FOLD.equals(state(pos))) {
+                    setState(pos, Blocks.DEFAULT_STATE);
+                }
+            }
             if (machine.unfolding == 0) {
                 continue;
             }
@@ -297,11 +305,24 @@ public final class Assemblies {
                 break;
             }
         }
-        boolean shown = !Blocks.DEFAULT_STATE.equals(state(pos));
+        String current = state(pos);
+        boolean closing = Assembly.FOLD.equals(current);
+        boolean shown = !Blocks.DEFAULT_STATE.equals(current) && !closing;
         if (!whole) {
+            if (closing && machine.foldUntil != 0) {
+                return; // Another part changed while this machine was already folding.
+            }
+            boolean finished = machine.parts != null && machine.unfolding == 0 && shown;
             takeApart(machine);
-            setState(pos, Blocks.DEFAULT_STATE);
+            int duration = Math.round((assembly.unfoldTime() - assembly.fitTime()) * world.getTps());
+            if (finished && duration > 0 && setState(pos, Assembly.FOLD)) {
+                machine.foldUntil = tick + duration;
+            } else {
+                setState(pos, Blocks.DEFAULT_STATE);
+            }
         } else if (machine.parts != null || shown || certain) {
+            // A replacement part starts a fresh fit, even if the saved model was midway through Fold.
+            machine.foldUntil = 0;
             putTogether(pos, machine, assembly, rotation, shown);
         }
     }
@@ -389,6 +410,7 @@ public final class Assemblies {
         machine.parts = null;
         machine.unfolding = 0;
         machine.unfoldAt = 0;
+        machine.foldUntil = 0;
         long pos = 0;
         for (long part : were) {
             pos = builtIn.remove(part);

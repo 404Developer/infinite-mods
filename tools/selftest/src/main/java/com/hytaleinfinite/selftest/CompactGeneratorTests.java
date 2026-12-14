@@ -53,7 +53,10 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
         test.step(rebuilt + 55, this::resumed);
         int done = Math.max(rebuilt + 56, ready + 15 * world.getTps() + 8);
         test.step(done, this::spent);
-        return done + 1;
+        int fold = 2 * world.getTps();
+        test.step(done + fold - 2, () -> checkFold(Assembly.FOLD));
+        test.step(done + fold + 3, () -> checkFold(Blocks.DEFAULT_STATE));
+        return done + fold + 4;
     }
 
     private void clear() {
@@ -176,9 +179,21 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
             put(dx, 1, "air");
             test.later(12, () -> {
                 disconnected(dx);
+                test.expect(Assembly.FOLD.equals(Blocks.state(world, x + dx, y, z + ROW)),
+                    "generator " + dx + " folds when the frame is removed");
                 test.expect(at(dx).getAmount() == CAPACITY - 1_024 && at(dx).burning() == burn,
                     "removing the frame freezes the unfinished burn in generator " + dx);
                 put(dx, 1, FRAME);
+                test.later(4, () -> {
+                    disconnected(dx);
+                    test.expect(Assembly.FIT.equals(Blocks.state(world, x + dx, y, z + ROW)),
+                        "quick replacement restarts fitting on generator " + dx);
+                });
+                test.later(2 * world.getTps(), () -> {
+                    disconnected(dx);
+                    test.expect(Assembly.UNFOLD.equals(Blocks.state(world, x + dx, y, z + ROW)),
+                        "an old fold timer cannot interrupt the new unfolding motion on generator " + dx);
+                });
             });
         }
     }
@@ -249,6 +264,17 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(g.getAmount() == expected && g.burning() == 0 && !g.generating()
                 && Assembly.BUILT.equals(Blocks.state(world, x + dx, y, z + ROW)),
                 "generator " + dx + " stops after one charge with exactly " + expected + " E");
+            put(dx, 1, "air");
+        }
+    }
+
+    private void checkFold(String expected) {
+        for (int dx : new int[] {BIO, LAVA}) {
+            disconnected(dx);
+            test.expect(expected.equals(Blocks.state(world, x + dx, y, z + ROW)),
+                "generator " + dx + " shows " + expected + " at the end of the two-second return");
+            test.expect(at(dx).getAmount() == (dx == BIO ? 15L : 6L) * world.getTps() * 128,
+                "folding preserves the energy stored in generator " + dx);
         }
     }
 }

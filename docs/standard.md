@@ -1212,6 +1212,11 @@ For example, this controller stands at the front of a machine that is three bloc
 | `Particles` | The particle system that's seen where each of its parts was, as it starts to unfold. |
 | `Screen` | The screen it opens once it's built: the name that `BlockScreen.register("My_Engine", MyScreen::open)` gave one. |
 
+Give the controller an optional `Fold` state to play a return animation when a completed
+machine loses a part. The ports disconnect immediately. The animation lasts `UnfoldTime`
+minus `FitTime` seconds, then the controller shows its base. Replacing the missing part
+during the return starts the normal assembly sequence again.
+
 A part is any block with the `InfinitePart` component. Many machines can use the same parts, and
 Circuitry provides `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil`, `Circuitry_Piston`,
 `Circuitry_Chimney` and `Circuitry_Solar_Cell`.
