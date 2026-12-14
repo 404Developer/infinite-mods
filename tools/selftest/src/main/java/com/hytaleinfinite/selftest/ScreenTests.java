@@ -38,6 +38,8 @@ import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import com.hytaleinfinite.circuitry.ui.WorkshopPage;
 import com.hytaleinfinite.kinetic.ui.ControllerPage;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.ui.RoutingPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import com.hytaleinfinite.kinetic.ui.SequencerPage;
 import java.io.IOException;
@@ -105,6 +107,8 @@ final class ScreenTests {
     private Vector3i foundryPos;
     private Vector3i centrifugePos;
     private Vector3i filterPos;
+    private Vector3i funnelPos;
+    private Vector3i sorterPos;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -423,7 +427,8 @@ final class ScreenTests {
         test.later(77, () -> player.click(BlockScreen.CLOSE));
         test.later(79, () -> {
             test.expect(!player.hasPage(), "and close it with its button");
-            useFilter(player, () -> useControls(player, () -> useWorkshop(player, () -> useRefinery(player, () -> useGenerator(player, then)))));
+            useFilter(player, () -> useRouting(player, () -> useControls(player, () -> useWorkshop(player,
+                () -> useRefinery(player, () -> useGenerator(player, then))))));
         });
     }
 
@@ -466,6 +471,62 @@ final class ScreenTests {
         });
         steps.then(() -> {
             test.expect(Containers.stacks(filter.samples()).isEmpty() && pockets.count(STICK) == 11, "clear forgets only samples");
+            player.click(BlockScreen.CLOSE);
+            pockets.clear();
+        });
+        steps.then(then);
+    }
+
+    void routing(Vector3i funnel, Vector3i sorter, boolean active) {
+        funnelPos = funnel;
+        sorterPos = sorter;
+        checkTop(open("a filtered funnel", RoutingPage.open(nobody(),
+            BlockModule.getBlockEntity(world, funnel.x, funnel.y, funnel.z))), active);
+        checkTop(open("a sorting tunnel", RoutingPage.open(nobody(),
+            BlockModule.getBlockEntity(world, sorter.x, sorter.y, sorter.z))), active);
+    }
+
+    private void useRouting(PretendPlayer player, Runnable then) {
+        Pockets pockets = new Pockets(player);
+        pockets.clear();
+        pockets.hotbar.setItemStackForSlot((short) 1, new ItemStack(STICK, 11));
+        BeltGate funnel = BeltGate.at(world, funnelPos.x, funnelPos.y, funnelPos.z);
+        BeltGate sorter = BeltGate.at(world, sorterPos.x, sorterPos.y, sorterPos.z);
+        player.open(RoutingPage.open(player.ref(), BlockModule.getBlockEntity(world, funnelPos.x, funnelPos.y, funnelPos.z)));
+        Steps steps = new Steps();
+        steps.then(() -> {
+            player.click("Flow");
+            player.click("More");
+            player.click("Minus");
+            player.click("Limit");
+            player.click("Sample0", 0, false);
+        });
+        steps.then(() -> {
+            test.expect(funnel.flow() == BeltGate.Flow.COLLECT && !funnel.exact() && funnel.amount() == 11
+                && Containers.stacks(funnel.samples()).isEmpty(), "the funnel drawer edits the working direction, limit and sample");
+            player.click("Hotbar", 1, false);
+        });
+        steps.then(() -> {
+            test.expect(player.slots("Sample0").equals(List.of("1 " + STICK)) && pockets.count(STICK) == 11,
+                "the funnel remembers one example without taking it");
+            player.click(BlockScreen.CLOSE);
+        });
+        steps.then(() -> player.open(RoutingPage.open(player.ref(), BlockModule.getBlockEntity(world, sorterPos.x, sorterPos.y, sorterPos.z))));
+        steps.then(() -> {
+            player.click("Pick3");
+            player.click("Hotbar", 1, true);
+            player.click("Next");
+        });
+        steps.then(() -> {
+            test.expect(sorter.mode() == BeltGate.Mode.SYNC && player.slots("Sample3").equals(List.of("1 " + STICK))
+                && Containers.stacks(sorter.samples()).size() == 1 && pockets.count(STICK) == 11,
+                "a tunnel remembers a sample on the chosen side and changes mode");
+            player.click("Sample3", 0, false);
+            player.click("Previous");
+        });
+        steps.then(() -> {
+            test.expect(sorter.mode() == BeltGate.Mode.RANDOM && Containers.stacks(sorter.samples()).isEmpty()
+                && pockets.count(STICK) == 11, "clearing a side leaves all real items in the drawer");
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });

@@ -93,7 +93,9 @@ Mechanical power.
 - [x] Chutes, depots
 - [ ] Slanted chutes, and ones that sort
 - [x] Belts
-- [ ] Funnels, tunnels, ejectors, robot arms, vaults
+- [x] Funnel and Filtered Funnel with signal control
+- [x] Belt Tunnel and Sorting Tunnel with side filters and linked belts
+- [ ] Ejectors, robot arms, vaults
 - [ ] Pipes, pumps, tanks, spouts, drains, hose pulley
 - [ ] Addressed packages carried around a base, with a stock ledger
 

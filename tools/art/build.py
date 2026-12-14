@@ -4047,6 +4047,7 @@ def build_kinetic():
     build_press()
     build_plates()
     build_belt()
+    build_routing()
     build_fan()
     build_mixer()
     build_windmill()
@@ -7445,6 +7446,175 @@ def build_transport():
     item("Pipe_Booster", booster, look, [("Circuitry_Item_Pipe", 6), ("Circuitry_Piston", 1), ("Circuitry_Cable", 2)],
          states=states, attach=True, energy=True)
     filter_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Item_Filter")
+
+
+@painter
+def flow_mark(face, w, h, seed, state):
+    img = px.fill(w, h, GRAPHITE, 1)
+    px.border(img, BRASS, 0, 0, w - 1, h - 1, 4, 3, 1, 2)
+    if state == "Paused":
+        for x in (4, 8):
+            px.rect(img, RED, 3, x, 3, x + 1, 10)
+            px.rect(img, RED, 4, x, 3, x + 1, 3)
+    else:
+        for j, span in enumerate([2] * 5 + [5, 4, 3, 2, 1]):
+            row = 2 + j if state == "" else 11 - j
+            px.rect(img, BRASS, 4 if j in (0, 5) else 3, 7 - span, row, 6 + span, row)
+    return img
+
+
+@painter
+def shingle(face, w, h, seed):
+    img = px.fill(w, h, COPPER, 2)
+    px.border(img, COPPER, 0, 0, w - 1, h - 1, 0, 3, 0, 1)
+    px.rect(img, COPPER, 1, 1, 1, w - 2, 2)
+    px.rivet(img, 1, 2, BRASS)
+    px.rect(img, BRASS, 3, 0, h - 3, w - 1, h - 2)
+    px.rect(img, BRASS, 4, 0, h - 3, 1, h - 3)
+    return img
+
+
+def shutters(name, y, z):
+    leaf = {"front": shingle(), "back": shingle(), "*": plain(COPPER, tone=1)}
+    return Node(name, (0, y, z), children=[
+        Box("Shutter", (x, -7, 0), size=(4, 14, 1), paint=leaf) for x in (-6, -2, 2, 6)
+    ])
+
+
+def funnel_model(filtered, state=""):
+    _made[0] = 11300
+    body = metal(COBALT if filtered else RED)
+    parts = [
+        Box("Flange", (0, 16, 14.5), size=(18, 18, 3), paint=metal(STEEL)),
+        Box("Socket", (0, 16, 11), size=(14, 14, 4), paint=metal(BRASS)),
+        Box("Bell", (0, 15, 7), size=(20, 20, 4), paint=body),
+        Box("Throat", (0, 13, 4.5), size=(18, 18, 1), paint=metal(GRAPHITE, 1)),
+        Box("Axle", (0, 18, -6), size=(27, 3, 3), paint=metal(STEEL)),
+        shutters("Flap", 17, -6),
+    ]
+    for sign in (-1, 1):
+        parts.extend([
+            Box("Cheek", (11 * sign, 12, -1.5), size=(4, 16, 13), paint=body),
+            Box("Brace", (11 * sign, 3, -2), size=(5, 2, 14), paint=metal(BRASS)),
+            Box("Bearing", (14 * sign, 18, -6), size=(2, 5, 5), paint=metal(BRASS)),
+            Box("Pin", (15.5 * sign, 18, -6), size=(1, 3, 3), paint=metal(STEEL)),
+            Box("Edging", (11 * sign, 12, -8.5), size=(3, 13, 1), paint=metal(BRASS)),
+            Box("Lock", (13.5 * sign, 11, 0), size=(1, 6, 5), paint=metal(STEEL)),
+            Box("Rivet", (14.5 * sign, 11, 0), size=(1, 3, 3), paint=metal(BRASS)),
+        ])
+    parts += sh.slab("Brim", sh.rounded(28, 17), 20, 22, metal(BRASS), (0, -1.5))
+    parts += sh.slab("Cowling", sh.rounded(26, 16), 22, 26, body, (0, -1))
+    parts += sh.slab("Crown", sh.rounded(24, 16), 26, 27, body, (0, -1))
+    parts.append(Box("Arrow", (0, 27.5, -1), size=(14, 1, 14),
+                     paint={"top": flow_mark(state), "*": solid(BRASS, 1)}))
+    for sign in (-1, 1):
+        parts.append(Box("Rail", (9.5 * sign, 27.5, -1), size=(3, 1, 12), paint=metal(BRASS)))
+    if filtered:
+        parts.extend([
+            Box("SampleFrame", (0, 24, -10), size=(10, 5, 2), paint=metal(BRASS)),
+            Box("Sample", (0, 24, -11.5), size=(6, 3, 1), paint=metal(TEAL, 2)),
+        ])
+    return Model(parts)
+
+
+def tunnel_model(sorter):
+    _made[0] = 12300
+    body = metal(COBALT if sorter else RED)
+    parts = []
+    for i in range(4):
+        parts.append(Node("Port", rot=quat("y", 90 * i), children=[
+            Box("Foot", (13, 1.5, -13), size=(6, 3, 6), paint=metal(STEEL)),
+            Box("Post", (13, 11, -13), size=(5, 16, 5), paint=body),
+            Box("Boot", (13, 4, -13), size=(6, 2, 6), paint=metal(BRASS)),
+            Box("Cap", (13, 17, -13), size=(6, 4, 6), paint=metal(BRASS)),
+            Box("Rod", (0, 17, -14), size=(20, 2, 2), paint=metal(STEEL)),
+            shutters(f"Leaf{i}", 16, -14),
+            Box("Panel", (0, 22, -15), size=(16, 4, 1), paint=metal(BRASS)),
+            Box("Inlay", (0, 22, -15.5), size=(10, 2, 1), paint=metal(TEAL if sorter else STEEL)),
+        ]))
+    parts += sh.slab("Skirt", sh.rounded(32, 32), 19, 20, metal(BRASS))
+    parts += sh.slab("Canopy", sh.rounded(30, 30), 20, 25, body)
+    parts += sh.slab("Lip", sh.rounded(28, 28), 25, 27, metal(BRASS))
+    parts += sh.slab("Dome", sh.rounded(26, 26), 27, 29, body)
+    for x in (-9, 9):
+        for z in (-9, 9):
+            parts.append(Box("Stud", (x, 29.5, z), size=(3, 1, 3), paint=metal(STEEL)))
+    if sorter:
+        parts += sh.slab("Bezel", sh.rounded(14, 14, (4, 2, 1, 1)), 29, 31, metal(BRASS))
+        parts += sh.slab("Glass", sh.rounded(10, 10), 31, 32, metal(TEAL))
+        for i in range(4):
+            parts.append(Node("Arm", rot=quat("y", 90 * i), children=[
+                Box("Spoke", (0, 30, 9.5), size=(4, 2, 5), paint=metal(BRASS)),
+            ]))
+    else:
+        parts += sh.slab("Hatch", sh.rounded(14, 14), 29, 30, metal(STEEL))
+        parts.append(Box("Handle", (0, 31, 0), size=(10, 2, 4), paint=metal(BRASS)))
+    return Model(parts)
+
+
+def build_routing():
+    from infinite_art import routing_screen
+
+    made = _made[0]
+    routing_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")
+    out = KINETIC / "Common/Blocks/Infinite/Kinetic"
+    items = KINETIC / "Server/Item/Items/Infinite"
+    for kind, name in enumerate(("Funnel", "Filtered_Funnel", "Belt_Tunnel", "Sorting_Tunnel")):
+        item = "Kinetic_" + name
+        advanced, tunnel = kind % 2 == 1, kind >= 2
+        model = tunnel_model(advanced) if tunnel else funnel_model(advanced)
+        pivots = [f"Leaf{i}" for i in range(4)] if tunnel else ["Flap"]
+        sweep = -19 if tunnel else -35
+        poses = [{n: quat("x", a) for n in pivots} for a in range(sweep, 0)]
+        if not tunnel:
+            poses += [{"Flap": quat("x", a)} for a in range(1, 36)]
+        bounds = [((-16, 0, -16), (16, 32, 16))] if tunnel else [((-14, 2, -10), (14, 28, 9)), ((-9, 7, 9), (9, 25, 16))]
+        block(KINETIC, "Kinetic", name, item, model, bounds, px.KINETIC, None if tunnel else tilt("y", 180), poses)
+        data = json.loads((items / "Kinetic_Chute.json").read_text(encoding="utf-8"))
+        data["TranslationProperties"] = {key: f"kinetic.items.{item}.{key.lower()}" for key in ("Name", "Description")}
+        data["Icon"] = f"Icons/ItemsGenerated/{item}.png"
+        cost = 2 if tunnel else 1
+        inputs = [("Bar_Copper" if advanced else "Bar_Iron", cost), ("Fibre", cost)]
+        if advanced:
+            inputs += [("Bar_Gold", 1), ("Crystal_Cyan", 1)]
+        data["Recipe"]["Input"] = [{"ItemId": "Ingredient_" + k, "Quantity": qty} for k, qty in inputs]
+        data["Recipe"]["OutputQuantity"] = 2
+        b = data["BlockType"]
+        base = "Blocks/Infinite/Kinetic/" + name
+
+        def texture(suffix):
+            return [{"Texture": base + suffix + ".png", "Weight": 1}]
+
+        b.update(CustomModel=base + ".blockymodel", CustomModelTexture=texture(""), HitboxType=item,
+                 BlockEntity={"Components": {"KineticBeltGate": {"Kind": kind}}},
+                 ParticleColor="#123D8F" if advanced else "#B21E1E")
+        if not tunnel:
+            b["VariantRotation"] = "DoublePipe"
+        if advanced or not tunnel:
+            b["InteractionHint"] = "kinetic.interactionHints." + ("routing" if advanced else "reverseFunnel")
+            action = {"Type": "OpenCustomUI", "Page": {"Id": "Kinetic_Routing"}} if advanced else {"Type": "Kinetic_Funnel_Flow"}
+            b["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
+        states = {}
+        if not tunnel:
+            for variant in ("Feed", "Paused"):
+                variant_model = funnel_model(advanced, variant)
+                variant_model.pack()
+                assert variant_model.to_json() == model.to_json()
+                save_png(variant_model.texture, out / f"{name}_{variant}.png")
+                states[variant] = {"CustomModelTexture": texture("_" + variant)}
+        for motion in (["Receiving"] if tunnel else ["Receiving", "Sending"]):
+            angle = sweep if motion == "Receiving" else -sweep
+            keys = [{"time": t, "delta": dict(zip("xyzw", quat("x", a))), "interpolationType": "linear"}
+                    for t, a in ((0, 0), (2, angle), (4, .82 * angle), (7, 0), (8, .09 * angle), (9, 0))]
+            write_json(out / f"{name}_{motion}.blockyanim", {
+                "formatVersion": 1, "duration": 9, "holdLastKeyframe": False,
+                "nodeAnimations": {n: anim._track(orientation=keys) for n in pivots}})
+            states[motion] = {"CustomModelAnimation": base + "_" + motion + ".blockyanim", "Looping": False}
+            if motion == "Sending":
+                states[motion].update(states["Feed"])
+        b["State"] = {"Definitions": states}
+        write_json(items / f"{item}.json", data)
+    _made[0] = made
 
 
 if __name__ == "__main__":

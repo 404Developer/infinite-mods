@@ -1,0 +1,127 @@
+package com.hytaleinfinite.kinetic.belt;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import javax.annotation.Nullable;
+
+/** Settings live on the attachment. A stack waiting at a gate still belongs to the belt. */
+public final class BeltGate implements Component<ChunkStore> {
+    public enum Kind { FUNNEL, FILTERED, TUNNEL, SORTER }
+    public enum Flow { AUTO, FEED, COLLECT }
+    public enum Mode { SPLIT, FORCED_SPLIT, ROUND_ROBIN, FORCED_ROUND_ROBIN, NEAREST, RANDOM, SYNC }
+    public static final List<Direction> SIDES = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
+    static ComponentType<ChunkStore, BeltGate> type;
+    public static final BuilderCodec<BeltGate> CODEC = BuilderCodec.builder(BeltGate.class, BeltGate::new)
+        .documentation("Hand-offs between inventories, moving belts and side branches.")
+        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (g, v) -> g.kind = Kind.values()[Math.clamp(v, 0, 3)], g -> g.kind.ordinal())
+        .documentation("Basic or filtered funnel, basic or sorting tunnel.").add()
+        .append(new KeyedCodec<>("Flow", Codec.INTEGER), (g, v) -> g.flow = Flow.values()[Math.clamp(v, 0, 2)], g -> g.flow.ordinal())
+        .documentation("Automatic, feed the belt, or collect from it.").add()
+        .append(new KeyedCodec<>("Mode", Codec.INTEGER), (g, v) -> g.mode = Mode.values()[Math.clamp(v, 0, Mode.values().length - 1)], g -> g.mode.ordinal())
+        .documentation("How a sorting tunnel chooses exits.").add()
+        .append(new KeyedCodec<>("Cursor", Codec.INTEGER), (g, v) -> g.cursor = Math.max(0, v), g -> g.cursor)
+        .documentation("Next exit for alternating loads and uneven shares.").add()
+        .append(new KeyedCodec<>("Amount", Codec.INTEGER), BeltGate::amount, g -> g.amount)
+        .documentation("Requested batch size.").add()
+        .append(new KeyedCodec<>("Exact", Codec.BOOLEAN), (g, v) -> g.exact = v, g -> g.exact)
+        .documentation("Wait for an entire batch.").add()
+        .append(new KeyedCodec<>("Samples", SimpleItemContainer.CODEC), (g, c) -> Containers.copy(c, g.samples), g -> g.samples)
+        .documentation("Examples only. Clockwise from north on a sorting tunnel.").add()
+        .build();
+
+    private Kind kind = Kind.FUNNEL;
+    private Flow flow = Flow.AUTO;
+    private Mode mode = Mode.SPLIT;
+    private int amount = 64;
+    private boolean exact;
+    private final SimpleItemContainer samples = new SimpleItemContainer((short) 4);
+    int cursor;
+    long ready;
+    long movingUntil;
+    /** A release belongs to the actual waiting load, even if a player takes it before the next tick. */
+    @Nullable BeltThing released;
+    boolean feeding;
+    boolean powered;
+    Direction travel;
+
+    public static BeltGate at(World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public Kind kind() { return kind; }
+    public boolean funnel() { return kind == Kind.FUNNEL || kind == Kind.FILTERED; }
+    public boolean feeding() { return feeding; }
+    public boolean powered() { return powered; }
+    public boolean moving(World world) { return world.getTick() < movingUntil; }
+    public Flow flow() { return flow; }
+    public Mode mode() { return mode; }
+    public int amount() { return kind == Kind.FUNNEL ? 1 : amount; }
+    public void amount(int value) { amount = Math.clamp(value, 1, 64); }
+    public boolean exact() { return kind == Kind.FILTERED && exact; }
+    public void toggleExact() { exact = !exact; }
+    public SimpleItemContainer samples() { return samples; }
+    public Direction travel() { return travel; }
+
+    public void cycleFlow() {
+        flow = switch (flow) {
+            case AUTO -> feeding ? Flow.COLLECT : Flow.FEED;
+            case FEED -> Flow.COLLECT;
+            case COLLECT -> Flow.FEED;
+        };
+        ready = 0;
+    }
+
+    public void automatic() { flow = Flow.AUTO; }
+
+    public void mode(Mode next) {
+        mode = next;
+        cursor = 0;
+        released = null;
+        ready = 0;
+    }
+
+    public void sample(int slot, @Nullable ItemStack item) {
+        if (slot < 0 || slot >= (kind == Kind.SORTER ? 4 : 1)) {
+            return;
+        }
+        if (ItemStack.isEmpty(item)) {
+            samples.removeItemStackFromSlot((short) slot);
+        } else {
+            samples.setItemStackForSlot((short) slot, item.withQuantity(1), false);
+        }
+    }
+
+    boolean filtered(Direction face) {
+        return !ItemStack.isEmpty(samples.getItemStack((short) SIDES.indexOf(face)));
+    }
+
+    boolean accepts(Direction face, ItemStack stack) {
+        int slot = kind == Kind.SORTER ? SIDES.indexOf(face) : 0;
+        ItemStack example = samples.getItemStack((short) slot);
+        return ItemStack.isEmpty(example) || example.getItemId().equals(stack.getItemId());
+    }
+
+    @Override
+    public BeltGate clone() {
+        BeltGate copy = new BeltGate();
+        copy.kind = kind;
+        copy.flow = flow;
+        copy.mode = mode;
+        copy.amount = amount;
+        copy.exact = exact;
+        copy.cursor = cursor;
+        Containers.copy(samples, copy.samples);
+        return copy;
+    }
+}

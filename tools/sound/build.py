@@ -842,6 +842,18 @@ def route_sound() -> None:
     make_once("Route", detent, -3, seed=95, parent="SFX_Attn_Quiet")
 
 
+def flap_sound() -> None:
+    """A hinge brushing open followed by the soft knock of a copper lip seating."""
+    def flap(rng):
+        t = seconds(round(.14 * RATE))
+        brush = band(rng.normal(size=t.shape), 350, 1550) * np.exp(-35 * t)
+        stop = low(rng.normal(size=t.shape), 1350) * np.exp(-90 * t)
+        ring = np.sin(t * 2 * np.pi * rng.uniform(540, 600)) * np.exp(-57 * t)
+        return .44 * once(.32, [(.005, brush, .46), (.158, stop + .095 * ring, 1)])
+
+    make("Flap", flap, 2, "SFX_Attn_Quiet", -4, seed=97, pitch=.6, max_instance=4)
+
+
 def workshop_loop(rng: np.random.Generator, grinder: bool, length: float) -> np.ndarray:
     """Eight shoes brushing the bed, or a servo sweep with two short welds per pass."""
     t = seconds(round(RATE * length))
@@ -1013,6 +1025,7 @@ def main() -> None:
     make_once("Unfold_Large", large_unfolding, -1, seed=42, parent="SFX_Attn_Moderate")
     workshop_sounds()
     refinery_sounds()
+    flap_sound()
     route_sound()
     signal_sounds()
     button_sounds()

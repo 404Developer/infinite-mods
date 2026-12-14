@@ -1,0 +1,354 @@
+// tools/art/infinite_art/routing_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 744);
+    Background: "Kinetic_Routing/Kinetic_Sorting_Tunnel.png";
+
+    Group #TopIdle {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/TopIdle.png";
+      Visible: false;
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/Top16.png";
+      Visible: false;
+    }
+
+    Label {
+      Anchor: (Left: 144, Top: 48, Width: 312, Height: 32);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.gate.tunnel;
+    }
+
+    ItemGrid #Sample0 {
+      Anchor: (Left: 86, Top: 130, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Group #Lit0 {
+      Anchor: (Left: 62, Top: 162, Width: 18, Height: 18);
+      Background: "Kinetic_Controls/Light.png";
+      Visible: false;
+    }
+
+    Button #Pick0 {
+      Anchor: (Left: 60, Top: 194, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Pick0Text {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    ItemGrid #Sample1 {
+      Anchor: (Left: 210, Top: 130, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Group #Lit1 {
+      Anchor: (Left: 186, Top: 162, Width: 18, Height: 18);
+      Background: "Kinetic_Controls/Light.png";
+      Visible: false;
+    }
+
+    Button #Pick1 {
+      Anchor: (Left: 184, Top: 194, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Pick1Text {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    ItemGrid #Sample2 {
+      Anchor: (Left: 334, Top: 130, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Group #Lit2 {
+      Anchor: (Left: 310, Top: 162, Width: 18, Height: 18);
+      Background: "Kinetic_Controls/Light.png";
+      Visible: false;
+    }
+
+    Button #Pick2 {
+      Anchor: (Left: 308, Top: 194, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Pick2Text {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    ItemGrid #Sample3 {
+      Anchor: (Left: 458, Top: 130, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Group #Lit3 {
+      Anchor: (Left: 434, Top: 162, Width: 18, Height: 18);
+      Background: "Kinetic_Controls/Light.png";
+      Visible: false;
+    }
+
+    Button #Pick3 {
+      Anchor: (Left: 432, Top: 194, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Pick3Text {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Previous {
+      Anchor: (Left: 100, Top: 264, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+
+    Button #Mode {
+      Anchor: (Left: 154, Top: 262, Width: 292, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Routing/Key.png"),
+        Hovered: (Background: "Kinetic_Routing/KeyHovered.png"),
+        Pressed: (Background: "Kinetic_Routing/KeyPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModeText {
+      Anchor: (Left: 0, Top: -2, Width: 292, Height: 42);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Next {
+      Anchor: (Left: 458, Top: 264, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+
+    Label #Hint {
+      Anchor: (Left: 52, Top: 340, Width: 496, Height: 38);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    ItemGrid #Storage {
+      Anchor: (Left: 32, Top: 408, Width: 536, Height: 236);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    ItemGrid #Hotbar {
+      Anchor: (Left: 32, Top: 652, Width: 536, Height: 56);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    Button #Close {
+      Anchor: (Left: 540, Top: 50, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

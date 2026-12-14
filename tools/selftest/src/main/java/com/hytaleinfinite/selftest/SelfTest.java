@@ -225,6 +225,7 @@ final class SelfTest {
         last = Math.max(last, signals.schedule(350));
         last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
         last = Math.max(last, new TransportTests(this, world, screens, OX + 3, DY - 23, OZ + 4).schedule(75));
+        last = Math.max(last, new RoutingTests(this, world, screens, OX + 3, SY - 21, OZ + 5).schedule(118));
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
         int stackDone = workshop.grindStack(visit);

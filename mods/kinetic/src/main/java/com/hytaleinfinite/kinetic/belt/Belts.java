@@ -202,7 +202,14 @@ public final class Belts {
             if (most > 0) {
                 changed |= move(world, path, belt.way, thing, most);
             }
-            if (there && thing.waits == 0 && leave(world, path, belt.way, speed, ending, thing)) {
+            if (ItemStack.isEmpty(thing.items)) {
+                belt.things.remove(thing);
+                continue;
+            }
+            // A gate on the last block may have stopped this load short of the transfer point.
+            double remaining = belt.way > 0 ? path.length() - thing.at : thing.at;
+            if (there && remaining <= ending.margin + 1e-8 && thing.waits == 0
+                && leave(world, path, belt.way, speed, ending, thing)) {
                 changed = true;
                 if (ItemStack.isEmpty(thing.items)) {
                     belt.things.remove(thing);
@@ -229,11 +236,25 @@ public final class Belts {
         int block = (int) (way > 0 ? Math.ceil(thing.at - 0.5) : Math.floor(thing.at - 0.5));
         double middle = block + 0.5;
         thing.aside -= thing.aside * Math.min(1, far * 2);
-        if ((to - middle) * way >= 0 && block >= 0 && block < path.length() && block != thing.done
-            && !path.slopes() && isUnderMachine(world, path.block(block))) {
-            thing.at = middle;
-            thing.waits = WAIT;
-            return true;
+        if ((to - middle) * way >= 0 && block >= 0 && block < path.length() && block != thing.done && !path.slopes()) {
+            long pos = path.block(block);
+            BeltGate gate = BeltGate.at(world, BlockPos.x(pos), BlockPos.y(pos) + 1, BlockPos.z(pos));
+            if (gate != null) {
+                boolean arrived = thing.at != middle;
+                ItemStack before = thing.items;
+                thing.at = middle;
+                if (!BeltRouting.stop(world, pos, path, way, gate, thing)) {
+                    thing.done = block;
+                    thing.at = to;
+                    return true;
+                }
+                return arrived || before != thing.items;
+            }
+            if (isUnderMachine(world, pos)) {
+                thing.at = middle;
+                thing.waits = WAIT;
+                return true;
+            }
         }
         thing.at = to;
         if (thing.block() != thing.done) {

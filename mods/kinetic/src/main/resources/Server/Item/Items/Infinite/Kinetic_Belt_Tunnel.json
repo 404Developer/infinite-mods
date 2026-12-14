@@ -1,0 +1,81 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Belt_Tunnel.name",
+    "Description": "kinetic.items.Kinetic_Belt_Tunnel.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Belt_Tunnel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Belt_Tunnel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Belt_Tunnel.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Belt_Tunnel",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBeltGate": {
+          "Kind": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Belt_Tunnel_Receiving.blockyanim",
+          "Looping": false
+        }
+      }
+    }
+  }
+}

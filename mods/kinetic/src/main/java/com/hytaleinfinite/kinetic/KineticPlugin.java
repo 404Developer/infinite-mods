@@ -19,6 +19,7 @@ import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.BeltInteraction;
 import com.hytaleinfinite.kinetic.belt.BeltRiders;
+import com.hytaleinfinite.kinetic.belt.BeltRouting;
 import com.hytaleinfinite.kinetic.belt.BeltUseInteraction;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.fan.Fan;
@@ -103,6 +104,7 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        BeltRouting.setup(this);
         sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);
         Sequencer.register(sequencerType);
         SignalInputs.register("Kinetic_Clutch", ShiftInteraction::signal);
@@ -240,6 +242,7 @@ public final class KineticPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new Belts.Breaking(beltType));
         getEntityStoreRegistry().registerSystem(new BeltBuilder.ShaftPlacing());
         Belts running = new Belts(beltType, belts);
+        BeltRouting.start(this);
         WorldTicks.register(running::tick);
         WorldTicks.register(BeltBuilder::tick);
         WorldTicks.register(BeltRiders::tick);

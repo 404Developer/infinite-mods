@@ -136,6 +136,21 @@ customUI.motorSpeed.counterclockwise = Counterclockwise, looking at its shaft
 customUI.motorSpeed.clockwise = Clockwise, looking at its shaft
 customUI.motorSpeed.reverse = Reverse
 
+items.Kinetic_Funnel.name = Funnel
+items.Kinetic_Funnel.description = Attach to a container over a level belt or depot. Feeds one item at a time or collects passing loads. Press F to reverse. A signal pauses it.
+items.Kinetic_Filtered_Funnel.name = Filtered Funnel
+items.Kinetic_Filtered_Funnel.description = Attach to a container over a belt or depot. Press F to choose an item, batch size and direction. A signal pauses it.
+items.Kinetic_Belt_Tunnel.name = Belt Tunnel
+items.Kinetic_Belt_Tunnel.description = Place above a level belt. Sends one item to each side branch at belt height, keeping at least one moving forward.
+items.Kinetic_Sorting_Tunnel.name = Sorting Tunnel
+items.Kinetic_Sorting_Tunnel.description = Place above a level belt. Press F to set filters and choose how to share items. Side by side tunnels on parallel belts work together.
+interactionHints.reverseFunnel = Reverse funnel
+interactionHints.routing = Set up routing
+gate.funnel = Filtered Funnel
+gate.tunnel = Sorting Tunnel
+gate.feed = Feeding from the container
+gate.collect = Collecting into the container
+
 deathCause.saw = You were caught in a mechanical saw!
 deathCause.drill = You were caught in a drill!
 deathCause.crushing = You were crushed between two wheels!

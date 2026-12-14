@@ -1,0 +1,236 @@
+package com.hytaleinfinite.kinetic.belt;
+
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.ui.RoutingPage;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import org.joml.Vector3d;
+
+/** A funnel faces its supply or destination. Belt traffic meets the lip exactly once at the centre. */
+public final class BeltRouting {
+    private BeltRouting() {}
+
+    public static void setup(JavaPlugin plugin) {
+        BeltGate.type = plugin.getChunkStoreRegistry().registerComponent(BeltGate.class, "KineticBeltGate", BeltGate.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register(GateInteraction.ID, GateInteraction.class, GateInteraction.CODEC);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, RoutingPage.class, RoutingPage.ID, RoutingPage::open);
+        WrenchInteraction.register(GateInteraction::reverse);
+        SignalInputs.register("Kinetic_Funnel");
+        SignalInputs.register("Kinetic_Filtered_Funnel");
+        Inspector.register(BeltRouting::inspect);
+    }
+
+    public static void start(JavaPlugin plugin) {
+        BlockTracker tracker = new BlockTracker(BeltGate.type) {};
+        plugin.getChunkStoreRegistry().registerSystem(tracker);
+        plugin.getEntityStoreRegistry().registerSystem(new GatePlacement());
+        WorldTicks.register(world -> tick(world, tracker));
+    }
+
+    static Direction socket(World world, int x, int y, int z) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+    }
+
+    static Direction travel(Belts.Ride ride) {
+        if (ride == null || ride.path().slopes()) {
+            return null;
+        }
+        int way = ride.way();
+        return way == 0 ? null : way > 0 ? ride.path().ahead() : ride.path().ahead().opposite();
+    }
+
+    static int ticks(World world, int steps) {
+        return Math.max(1, (world.getTps() * steps + 19) / 20);
+    }
+
+    private static void tick(World world, BlockTracker tracker) {
+        long[] positions = tracker.positions(world);
+        Arrays.sort(positions);
+        for (long pos : positions) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            BeltGate gate = BeltGate.at(world, x, y, z);
+            if (gate == null) {
+                continue;
+            }
+            Belts.Ride ride = Belts.ride(world, x, y - 1, z);
+            gate.travel = travel(ride);
+            if (gate.funnel()) {
+                Direction target = socket(world, x, y, z);
+                gate.powered = SignalInputs.level(world, x, y, z) > 0;
+                gate.feeding = switch (gate.flow()) {
+                    case FEED -> true;
+                    case COLLECT -> false;
+                    case AUTO -> target == Direction.UP || gate.travel == target.opposite();
+                };
+                if (gate.powered) {
+                    gate.ready = 0;
+                } else if (world.getTick() >= gate.ready) {
+                    funnel(world, x, y, z, gate, target, ride);
+                }
+            }
+            String state = gate.powered ? "Paused" : gate.feeding ? "Feed" : Blocks.DEFAULT_STATE;
+            if (gate.moving(world) && !gate.powered) {
+                state = gate.feeding ? "Sending" : "Receiving";
+            }
+            Blocks.setState(world, x, y, z, state);
+        }
+    }
+
+    static void pulse(World world, int x, int y, int z, BeltGate gate) {
+        if (!gate.moving(world)) {
+            int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Flap", -1);
+            if (sound >= 0) {
+                SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + .5, y + .25, z + .5,
+                    world.getEntityStore().getStore());
+            }
+        }
+        gate.movingUntil = world.getTick() + ticks(world, 6);
+    }
+
+    private static ItemPort inventory(World world, int x, int y, int z, Direction target) {
+        int bx = x + target.dx, by = y + target.dy, bz = z + target.dz;
+        if (Belts.at(world, bx, by, bz) != null) {
+            return null;
+        }
+        return ItemLookup.find(world, bx, by, bz, target.opposite());
+    }
+
+    private static void funnel(World world, int x, int y, int z, BeltGate gate, Direction target, Belts.Ride ride) {
+        if (ride != null && (gate.travel == null || !gate.feeding || target == Direction.DOWN)) {
+            return;
+        }
+        ItemPort backing = inventory(world, x, y, z, target);
+        if (backing == null) {
+            return;
+        }
+        ItemPort surface = target == Direction.DOWN ? null
+            : ItemLookup.find(world, x, y - 1, z, Direction.UP);
+        boolean open = surface == null && ride == null;
+        boolean moved;
+        if (gate.feeding) {
+            if (!backing.canExtract()) {
+                return;
+            }
+            if (open && !DroppedItems.within(world, new Vector3d(x, y - .15, z), new Vector3d(x + 1, y + 1, z + 1)).isEmpty()) {
+                return;
+            }
+            moved = transfer(gate, backing, surface, world, x, y, z);
+        } else if (surface != null && surface.canExtract()) {
+            moved = transfer(gate, surface, backing, world, x, y, z);
+        } else {
+            moved = DroppedItems.collect(world, new Vector3d(x, y - .05, z), new Vector3d(x + 1, y + 1, z + 1),
+                new Mouth(backing, gate)) > 0;
+        }
+        if (moved) {
+            pulse(world, x, y, z, gate);
+            gate.ready = world.getTick() + ticks(world, 8);
+        }
+    }
+
+    /** Probe both ends before removal. Never take an exact batch unless the entire load fits. */
+    private static boolean transfer(BeltGate gate, ItemPort source, ItemPort destination, World world, int x, int y, int z) {
+        int limit = gate.amount();
+        ItemStack offered = source.extract(limit, s -> gate.accepts(null, s) && (!gate.exact() || s.getQuantity() >= limit), true);
+        if (ItemStack.isEmpty(offered) || gate.exact() && offered.getQuantity() < limit) {
+            return false;
+        }
+        int fits = destination == null ? offered.getQuantity() : destination.insert(offered, true);
+        if (fits <= 0 || gate.exact() && fits < limit) {
+            return false;
+        }
+        ItemStack taken = source.extract(Math.min(fits, offered.getQuantity()), s -> s.isStackableWith(offered)
+            && (!gate.exact() || s.getQuantity() >= limit), false);
+        if (ItemStack.isEmpty(taken)) {
+            return false;
+        }
+        int sent = destination == null ? 0 : destination.insert(taken, false);
+        if (sent < taken.getQuantity()) {
+            ItemStack rest = taken.withQuantity(taken.getQuantity() - sent);
+            int returned = destination == null ? 0 : source.insert(rest, false);
+            if (returned < rest.getQuantity()) {
+                DroppedItems.drop(world, x + .5, y + .25, z + .5, rest.withQuantity(rest.getQuantity() - returned));
+            }
+        }
+        return sent > 0 || destination == null;
+    }
+
+    private record Mouth(ItemPort backing, BeltGate gate) implements ItemPort {
+        @Override public int insert(@Nonnull ItemStack item, boolean simulate) {
+            return gate.accepts(null, item) ? backing.insert(item, simulate) : 0;
+        }
+        @Override public ItemStack extract(int max, @Nonnull Predicate<ItemStack> allowed, boolean simulate) { return null; }
+        @Override public boolean canExtract() { return false; }
+    }
+
+    /** True holds the load at this centre. A miss at a side funnel simply travels onward. */
+    static boolean stop(World world, long pos, BeltPath path, int way, BeltGate gate, BeltThing thing) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos) + 1, z = BlockPos.z(pos);
+        Direction travel = way > 0 ? path.ahead() : path.ahead().opposite();
+        if (!gate.funnel()) {
+            return Tunnels.route(world, x, y, z, gate, thing, travel);
+        }
+        Direction socket = socket(world, x, y, z);
+        if (gate.feeding || socket == travel.opposite()) {
+            return false;
+        }
+        boolean blocking = socket == travel;
+        if (gate.powered || !gate.accepts(null, thing.items)) {
+            return blocking;
+        }
+        ItemPort receiver = inventory(world, x, y, z, socket);
+        if (receiver == null || !receiver.canInsert()) {
+            return blocking;
+        }
+        int size = thing.items.getQuantity();
+        int requested = gate.exact() ? gate.amount() : size;
+        if (requested > size) {
+            return blocking;
+        }
+        ItemStack load = thing.items.withQuantity(requested);
+        if (gate.exact() && receiver.insert(load, true) < requested) {
+            return blocking;
+        }
+        int moved = receiver.insert(load, false);
+        if (moved > 0) {
+            thing.items = moved == size ? ItemStack.EMPTY : thing.items.withQuantity(size - moved);
+            pulse(world, x, y, z, gate);
+        }
+        return blocking && moved < size;
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        BeltGate gate = BeltGate.at(world, x, y, z);
+        if (gate == null) {
+            return;
+        }
+        if (gate.funnel()) {
+            lines.add((gate.feeding ? "From " : "Into ") + socket(world, x, y, z) + (gate.powered ? " · Paused" : ""));
+        } else {
+            lines.add(gate.travel == null ? "Needs a running level belt below" : "Belt moves " + gate.travel);
+            if (gate.kind() == BeltGate.Kind.SORTER) {
+                lines.add("Routing " + gate.mode());
+            }
+        }
+    }
+}

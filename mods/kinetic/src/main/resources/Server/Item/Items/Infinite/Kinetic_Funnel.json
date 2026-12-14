@@ -1,0 +1,119 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Funnel.name",
+    "Description": "kinetic.items.Kinetic_Funnel.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Funnel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Funnel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Funnel.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Funnel",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBeltGate": {
+          "Kind": 0
+        }
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "InteractionHint": "kinetic.interactionHints.reverseFunnel",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_Funnel_Flow"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Feed": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Funnel_Feed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Funnel_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Funnel_Receiving.blockyanim",
+          "Looping": false
+        },
+        "Sending": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Funnel_Sending.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Funnel_Feed.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -83,6 +83,22 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   over a belt presses what goes past under it. Place a shaft on a belt to run it round another
   shaft there, which turns with it; a wrench takes the shaft back out. Break any block of a belt
   and the whole belt comes down, leaving its shafts.
+- **Funnel** (Kinetic). Put a chest one block above belt height just behind a running level
+  belt. Attach the funnel to the chest directly over the first belt block. The arrow points
+  out of the chest and one item at a time feeds onto the belt. Attach one to a chest beside
+  the belt to collect passing loads. Press F or use a wrench to reverse it. A signal pauses
+  either kind of funnel. They also work above depots.
+- **Filtered Funnel** (Kinetic). Press F and click an inventory item to set a sample without
+  spending it. Click the sample to clear it. Set a batch size for feeding, then choose **Up to**
+  or **Exactly**. An exact batch waits until it fits. A side collector lets unmatched items pass.
+- **Belt Tunnel** (Kinetic). Set one on top of a level belt. Put branch belts or chests beside
+  the belt at belt height. The tunnel takes one item per side from each passing stack and keeps
+  at least one going straight. Single items go straight through.
+- **Sorting Tunnel** (Kinetic). Use the same layout. Press F, choose a direction, then click an
+  inventory item to filter that face. The incoming face controls entry. Matching outlets have
+  priority over empty filters. Choose an even split, turns, the nearest exit or a random exit.
+  The two wait modes hold items for equal shares or a blocked turn. Put sorting tunnels side
+  by side across parallel belts to share exits or synchronise the release of their loads.
 - **Fan** (Kinetic). Connect a shaft to its back and it blows air out of its front, up to twenty
   blocks at full speed, or draws air in when turned the other way. Its air blows dropped items,
   players and creatures along, and stops at the first solid block in its way. Put water, lava,
