@@ -1028,6 +1028,46 @@ def refinery_sounds() -> None:
             })
 
 
+def production_sounds() -> None:
+    """Geared grippers, a spring-loaded tray and steady pumps with different rhythms."""
+    def hand(rng, tray=False):
+        count = int(RATE * (.93 if tray else .72))
+        out = np.zeros(count)
+        t = seconds(count)
+        glide = band(pink(count, rng), 380, 2450)
+        strokes = ((.02, 155), (.20, 240), (.35, 290), (.49, 360), (.63, 118)) if tray else (
+            (.025, 110), (.27, 193), (.305, 405), (.49, 164))
+        for at, pitch in strokes:
+            add(out, at, thud(rng, pitch), .65)
+            out += at_rms(glide, -23) * np.exp(-np.abs(t - at) * 28)
+        tooth = 420 if tray else 232
+        out += .034 * np.sin(2 * np.pi * tooth * t * (1.26 - .48 * t)) * np.sin(np.pi * t / t[-1]) ** 4
+        return peak(faded(out, .01, .05), -5)
+
+    def distillation(rng):
+        drive = round_hum(rng, ((95, 0), (190, -8), (380, -14)))
+        steam = round_noise(rng, 360, 2400) * (.66 + .25 * round_sway(rng, 1))
+        out = at_rms(drive, -2) + at_rms(steam, -10)
+        for i in range(int(ROUND * 7)):
+            when = (i + rng.uniform(.05, .92)) / 7
+            t = seconds(int(.085 * RATE))
+            pop = np.sin(2 * np.pi * rng.uniform(215, 450) * t * (1 + t * 3.2))
+            round_add(out, when, pop * np.sin(np.pi * t / t[-1]) ** 2, .36)
+        return at_rms(round_low(out, 2800), -22)
+
+    def cold(rng):
+        t = seconds(int(ROUND * RATE))
+        air = round_noise(rng, 140, 1200) * (.76 + .15 * np.sin(2 * np.pi * 6 * t))
+        fan = round_hum(rng, ((89, 0), (178, -4), (267, -15)))
+        frost = round_noise(rng, 1800, 4100) * (.35 + .22 * round_sway(rng, 3))
+        return at_rms(round_low(at_rms(air, -4) + at_rms(fan, 0) + at_rms(frost, -17), 4300), -23)
+
+    make("Deployer", hand, 3, "SFX_Attn_Quiet", -3, seed=127, pitch=.3, max_instance=4)
+    make("Crafter", lambda rng: hand(rng, True), 3, "SFX_Attn_Quiet", -3, seed=129, pitch=.2, max_instance=4)
+    make_round("Refinery", distillation, -2, seed=145)
+    make_round("Industrial_Chiller", cold, -2, seed=146)
+
+
 def filling_sounds() -> None:
     """A nozzle closes over the rising pitch of a fill. A draining canister gulps more slowly."""
     def pour(rng, drain):
@@ -1112,6 +1152,7 @@ def main() -> None:
     workshop_sounds()
     refinery_sounds()
     pump_sound()
+    production_sounds()
     filling_sounds()
     flap_sound()
     route_sound()

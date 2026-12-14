@@ -1,0 +1,147 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Encased_Fluid_Pipe.name",
+    "Description": "kinetic.items.Kinetic_Encased_Fluid_Pipe.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Encased_Fluid_Pipe.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Encased_Fluid_Pipe_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Encased_Fluid_Pipe_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Case.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case0.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Encased_Fluid_Pipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFluidPipe": {
+          "Encased": true
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pipe0": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case0.png", "Weight": 1}]},
+        "Pipe1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case1.png", "Weight": 1}]},
+        "Pipe2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case2.png", "Weight": 1}]},
+        "Pipe3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case3.png", "Weight": 1}]},
+        "Pipe4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case4.png", "Weight": 1}]},
+        "Pipe5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case5.png", "Weight": 1}]},
+        "Pipe6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case6.png", "Weight": 1}]},
+        "Pipe7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case7.png", "Weight": 1}]},
+        "Pipe8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case8.png", "Weight": 1}]},
+        "Pipe9": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case9.png", "Weight": 1}]},
+        "Pipe10": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case10.png", "Weight": 1}]},
+        "Pipe11": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case11.png", "Weight": 1}]},
+        "Pipe12": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case12.png", "Weight": 1}]},
+        "Pipe13": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case13.png", "Weight": 1}]},
+        "Pipe14": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case14.png", "Weight": 1}]},
+        "Pipe15": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case15.png", "Weight": 1}]},
+        "Pipe16": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case16.png", "Weight": 1}]},
+        "Pipe17": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case17.png", "Weight": 1}]},
+        "Pipe18": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case18.png", "Weight": 1}]},
+        "Pipe19": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case19.png", "Weight": 1}]},
+        "Pipe20": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case20.png", "Weight": 1}]},
+        "Pipe21": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case21.png", "Weight": 1}]},
+        "Pipe22": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case22.png", "Weight": 1}]},
+        "Pipe23": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case23.png", "Weight": 1}]},
+        "Pipe24": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case24.png", "Weight": 1}]},
+        "Pipe25": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case25.png", "Weight": 1}]},
+        "Pipe26": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case26.png", "Weight": 1}]},
+        "Pipe27": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case27.png", "Weight": 1}]},
+        "Pipe28": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case28.png", "Weight": 1}]},
+        "Pipe29": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case29.png", "Weight": 1}]},
+        "Pipe30": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case30.png", "Weight": 1}]},
+        "Pipe31": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case31.png", "Weight": 1}]},
+        "Pipe32": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case32.png", "Weight": 1}]},
+        "Pipe33": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case33.png", "Weight": 1}]},
+        "Pipe34": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case34.png", "Weight": 1}]},
+        "Pipe35": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case35.png", "Weight": 1}]},
+        "Pipe36": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case36.png", "Weight": 1}]},
+        "Pipe37": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case37.png", "Weight": 1}]},
+        "Pipe38": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case38.png", "Weight": 1}]},
+        "Pipe39": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case39.png", "Weight": 1}]},
+        "Pipe40": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case40.png", "Weight": 1}]},
+        "Pipe41": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case41.png", "Weight": 1}]},
+        "Pipe42": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case42.png", "Weight": 1}]},
+        "Pipe43": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case43.png", "Weight": 1}]},
+        "Pipe44": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case44.png", "Weight": 1}]},
+        "Pipe45": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case45.png", "Weight": 1}]},
+        "Pipe46": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case46.png", "Weight": 1}]},
+        "Pipe47": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case47.png", "Weight": 1}]},
+        "Pipe48": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case48.png", "Weight": 1}]},
+        "Pipe49": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case49.png", "Weight": 1}]},
+        "Pipe50": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case50.png", "Weight": 1}]},
+        "Pipe51": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case51.png", "Weight": 1}]},
+        "Pipe52": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case52.png", "Weight": 1}]},
+        "Pipe53": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case53.png", "Weight": 1}]},
+        "Pipe54": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case54.png", "Weight": 1}]},
+        "Pipe55": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case55.png", "Weight": 1}]},
+        "Pipe56": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case56.png", "Weight": 1}]},
+        "Pipe57": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case57.png", "Weight": 1}]},
+        "Pipe58": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case58.png", "Weight": 1}]},
+        "Pipe59": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case59.png", "Weight": 1}]},
+        "Pipe60": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case60.png", "Weight": 1}]},
+        "Pipe61": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case61.png", "Weight": 1}]},
+        "Pipe62": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case62.png", "Weight": 1}]},
+        "Pipe63": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Case63.png", "Weight": 1}]}
+      }
+    }
+  }
+}

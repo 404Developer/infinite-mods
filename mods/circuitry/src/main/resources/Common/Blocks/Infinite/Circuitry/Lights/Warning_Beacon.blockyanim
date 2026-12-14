@@ -1,0 +1,567 @@
+{
+  "formatVersion": 1,
+  "duration": 72,
+  "holdLastKeyframe": false,
+  "nodeAnimations": {
+    "Dim_0": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Dim_1": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Dim_2": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Dim_3": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Dim_4": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Dim_5": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Dim_6": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 11,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": true
+        },
+        {
+          "time": 20,
+          "delta": true
+        },
+        {
+          "time": 21,
+          "delta": false
+        },
+        {
+          "time": 32,
+          "delta": false
+        },
+        {
+          "time": 33,
+          "delta": true
+        },
+        {
+          "time": 71,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_0": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_1": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_2": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_3": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_4": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_5": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Lens_6": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        },
+        {
+          "time": 11,
+          "delta": true
+        },
+        {
+          "time": 12,
+          "delta": false
+        },
+        {
+          "time": 20,
+          "delta": false
+        },
+        {
+          "time": 21,
+          "delta": true
+        },
+        {
+          "time": 32,
+          "delta": true
+        },
+        {
+          "time": 33,
+          "delta": false
+        },
+        {
+          "time": 71,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    }
+  }
+}

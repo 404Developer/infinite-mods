@@ -1,0 +1,126 @@
+{
+  "Model": "Items/Infinite/Circuitry/Status_Beacon_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Status_Beacon_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Status_Beacon.name",
+    "Description": "circuitry.items.Circuitry_Status_Beacon.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Status_Beacon.png",
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Scale": 0.58,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Industrial_Light",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Silicon",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Green",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "Pipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "HitboxType": "Circuitry_Status_Beacon",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryLight": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Circuitry/Lights/Status_Beacon.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Lights/Status_Beacon.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "Red": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lights/Status_Beacon_Red.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lights/Status_Beacon_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#E12"
+          }
+        },
+        "Amber": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lights/Status_Beacon_Amber.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lights/Status_Beacon_Amber.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#FB2"
+          }
+        },
+        "Green": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lights/Status_Beacon_Green.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lights/Status_Beacon_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#2D7"
+          }
+        }
+      }
+    }
+  }
+}

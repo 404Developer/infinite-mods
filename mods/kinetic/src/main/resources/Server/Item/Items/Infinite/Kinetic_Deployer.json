@@ -1,0 +1,119 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Deployer.name",
+    "Description": "kinetic.items.Kinetic_Deployer.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Deployer.png",
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Deployer_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Deployer_Held.png",
+  "Scale": 0.727273,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Assembly/Deployer.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Assembly/Deployer.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Deployer_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "HitboxType": "Kinetic_Deployer",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Face_Cog",
+          "Axis": "Y",
+          "Teeth": 8,
+          "Impact": 4,
+          "Overhead": true,
+          "Stroke": 1.6,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        },
+        "KineticDeployer": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Deployer_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.deployer",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_UseDeployer"
+          }
+        ],
+        "RequireNewClick": true
+      }
+    }
+  }
+}

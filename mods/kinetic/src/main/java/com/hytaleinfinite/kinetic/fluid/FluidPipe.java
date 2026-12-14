@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
@@ -17,11 +18,18 @@ import javax.annotation.Nullable;
 public final class FluidPipe implements Component<ChunkStore> {
     public static final String BLOCK = "Kinetic_Fluid_Pipe";
     public static final String FILTERED = "Kinetic_Filtered_Fluid_Pipe";
+    public static final String GLASS = "Kinetic_Glass_Fluid_Pipe";
+    public static final String ENCASED = "Kinetic_Encased_Fluid_Pipe";
     // Track unknown fluids too. Unrestricted routes must keep carrying other mods' fluids.
-    static final int ALL = 1 | 2 | 4;
+    private static final int OTHER = 1 << 8;
+    static final int ALL = (OTHER << 1) - 1;
 
     public enum Filter {
-        PLAIN("", ALL), ANY("Any", ALL), WATER("Water", 1), LAVA("Lava", 2);
+        PLAIN("", ALL), ANY("Any", ALL), WATER("Water", 1), LAVA("Lava", 2),
+        CRUDE("CrudeOil", 4), HEAVY("HeavyOil", 8), NAPHTHA("Naphtha", 16),
+        DIESEL("Diesel", 32), BIOFUEL("Biofuel", 64), STEAM("Steam", 128);
+
+        private static final Filter[] ENTRIES = values();
 
         public final String label;
         final int allowed;
@@ -32,21 +40,18 @@ public final class FluidPipe implements Component<ChunkStore> {
         }
 
         static Filter read(String label) {
-            return switch (label) {
-                case "Water" -> WATER;
-                case "Lava" -> LAVA;
-                case "Any" -> ANY;
-                default -> PLAIN;
-            };
+            for (Filter candidate : ENTRIES) {
+                if (candidate.label.equals(label)) {
+                    return candidate;
+                }
+            }
+            return PLAIN;
         }
     }
 
     static int kind(String fluid) {
-        return switch (fluid) {
-            case "Water" -> Filter.WATER.allowed;
-            case "Lava" -> Filter.LAVA.allowed;
-            default -> 4;
-        };
+        Filter filter = Filter.read(fluid);
+        return filter == Filter.PLAIN || filter == Filter.ANY ? OTHER : filter.allowed;
     }
 
     static final String ID = "KineticFluidPipe";
@@ -55,23 +60,40 @@ public final class FluidPipe implements Component<ChunkStore> {
         .documentation("Carries pressure from a mechanical pump.")
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (p, v) -> p.closed = v & 63, p -> p.closed)
         .documentation("Faces isolated with the wrench.").add()
+        .append(new KeyedCodec<>("Glass", Codec.BOOLEAN), (p, v) -> p.glass = v, p -> p.glass)
+        .documentation("A sight glass runs along local Y.").add()
+        .append(new KeyedCodec<>("Encased", Codec.BOOLEAN), (p, v) -> p.encased = v, p -> p.encased)
+        .documentation("The wrench selects the clicked face of a full casing.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (p, v) -> p.filter = Filter.read(v), p -> p.filter.label)
-        .documentation("Any, Water or Lava for a filtered joint. Omit on a plain pipe.").add().build();
+        .documentation("Selected liquid or Any for a filter. Omit on a plain pipe.").add().build();
 
     private int closed;
+    private boolean glass;
+    private boolean encased;
+    // The world saves rotation on the block itself.
+    private Direction front = Direction.UP;
     private Filter filter = Filter.PLAIN;
 
     @Nullable
     public static FluidPipe at(World world, int x, int y, int z) {
-        return BlockEntities.get(type, world, x, y, z);
+        FluidPipe pipe = BlockEntities.get(type, world, x, y, z);
+        if (pipe != null && pipe.glass) {
+            pipe.front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
+        }
+        return pipe;
     }
+
+    public boolean glass() { return glass; }
+    public boolean encased() { return encased; }
+    Direction front() { return front; }
+    boolean socket(Direction side) { return !glass || side.axis() == front.axis(); }
 
     static int bit(Direction side) {
         return 1 << side.ordinal();
     }
 
     public boolean open(Direction side) {
-        return (closed & bit(side)) == 0;
+        return socket(side) && (closed & bit(side)) == 0;
     }
 
     void toggle(Direction side) {
@@ -101,11 +123,23 @@ public final class FluidPipe implements Component<ChunkStore> {
             case ANY -> Filter.WATER;
             case WATER -> Filter.LAVA;
             case LAVA -> Filter.ANY;
+            case CRUDE -> Filter.HEAVY;
+            case HEAVY -> Filter.NAPHTHA;
+            case NAPHTHA -> Filter.DIESEL;
+            case DIESEL -> Filter.BIOFUEL;
+            case BIOFUEL -> Filter.STEAM;
+            case STEAM -> Filter.CRUDE;
         };
         return filter != Filter.PLAIN;
     }
 
     String state(int mask) {
+        if (glass) {
+            if (open(front)) {
+                return open(front.opposite()) ? Blocks.DEFAULT_STATE : "BackClosed";
+            }
+            return open(front.opposite()) ? "FrontClosed" : "BothClosed";
+        }
         return (filter == Filter.PLAIN ? "Pipe" : filter.label) + mask;
     }
 
@@ -113,6 +147,9 @@ public final class FluidPipe implements Component<ChunkStore> {
     public FluidPipe clone() {
         FluidPipe copy = new FluidPipe();
         copy.closed = closed;
+        copy.glass = glass;
+        copy.encased = encased;
+        copy.front = front;
         copy.filter = filter;
         return copy;
     }

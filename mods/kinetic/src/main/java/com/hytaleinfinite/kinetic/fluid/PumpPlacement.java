@@ -30,8 +30,11 @@ public final class PumpPlacement extends EntityEventSystem<EntityStore, PlaceBlo
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || event.getItemInHand() == null
-                || !MechanicalPump.BLOCK.equals(event.getItemInHand().getBlockKey())) {
+        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || event.getItemInHand() == null) {
+            return;
+        }
+        String id = event.getItemInHand().getBlockKey();
+        if (!MechanicalPump.BLOCK.equals(id) && !FluidPipe.GLASS.equals(id)) {
             return;
         }
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());

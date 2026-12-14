@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Fluid_Pipe",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Fluid_Attachment",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Fluid_Attachment",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

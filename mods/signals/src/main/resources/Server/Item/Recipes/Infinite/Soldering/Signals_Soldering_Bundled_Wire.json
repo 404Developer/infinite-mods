@@ -1,0 +1,41 @@
+{
+  "Input": [
+    {
+      "ItemId": "Signals_Insulated_Red",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Signals_Insulated_Yellow",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Signals_Insulated_Lime",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Signals_Insulated_Light_Blue",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Bundled_Wire",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Bundled_Wire",
+      "Quantity": 6
+    }
+  ],
+  "OutputQuantity": 6,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Cables"
+      ]
+    }
+  ]
+}

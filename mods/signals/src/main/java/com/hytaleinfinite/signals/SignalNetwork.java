@@ -68,7 +68,19 @@ public final class SignalNetwork {
     /** Exact strength on the wire or output itself at the last settled step. */
     public int strength(int x, int y, int z) {
         Part part = parts.get(BlockPos.pack(x, y, z));
+        if (part != null && part.bitwise()) {
+            return part.logic.channels() == 0 ? 0 : SignalInputs.MAX;
+        }
         return part == null ? 0 : Math.max(part.level, part.across);
+    }
+
+    /** One isolated channel of a cable or selector, from 1 (white) to 16 (black). */
+    public int channelLevel(int x, int y, int z, int channel) {
+        Part part = parts.get(BlockPos.pack(x, y, z));
+        if (part != null && part.bitwise()) {
+            return channel >= 1 && channel <= 16 && (part.logic.channels() & 1 << (channel - 1)) != 0 ? SignalInputs.MAX : 0;
+        }
+        return part == null || part.cable == null ? 0 : part.cable.read(channel, part.level);
     }
 
     /** For profiling and checking that idle circuits do no work. */
@@ -82,7 +94,7 @@ public final class SignalNetwork {
 
     int wireLevel(long pos) {
         Part wire = parts.get(pos);
-        return wire == null || wire.source || wire.routed() ? 0 : wire.level;
+        return wire == null || wire.source || wire.routed() || wire.cable != null ? 0 : wire.level;
     }
 
     void track(long pos, SignalTimer timer) {
@@ -264,6 +276,7 @@ public final class SignalNetwork {
         boolean crossing;
         boolean junction;
         int closed;
+        SignalCable cable;
         int incoming;
         int animatedLevel;
         int rear;
@@ -306,9 +319,36 @@ public final class SignalNetwork {
         Direction leftFace() { return sides[1]; }
         Direction rightFace() { return sides[3]; }
 
-        boolean routed() { return crossing || junction; }
+        boolean selector() { return cable != null && cable.selector(); }
+        boolean bundle() { return cable != null && cable.kind == SignalCable.Kind.BUNDLE; }
+        boolean bitwise() { return logic != null && logic.kind == Kind.BUNDLED_GATE; }
+        boolean routed() { return crossing || junction || selector(); }
+
+        /** A selector reads a bundle at its back. Only a tap has an ordinary front terminal. */
+        boolean compatible(Part other, Direction side) {
+            if (bitwise()) {
+                return other.bundle() && connects(side) && normal == other.normal;
+            }
+            if (other.bitwise()) {
+                return other.compatible(this, side.opposite());
+            }
+            if (selector()) {
+                return side == front().opposite() ? other.bundle()
+                    : side == front() && cable.kind == SignalCable.Kind.TAP && other.cable == null;
+            }
+            if (other.selector()) {
+                return other.compatible(this, side.opposite());
+            }
+            if (bundle() || other.bundle()) {
+                return cable != null && other.cable != null;
+            }
+            return cable == null || other.cable == null || cable.channel == other.cable.channel;
+        }
 
         boolean accepts(Direction side) {
+            if (selector()) {
+                return side == front().opposite() || side == front() && cable.kind == SignalCable.Kind.TAP;
+            }
             if (!routed()) {
                 return true;
             }
@@ -322,9 +362,13 @@ public final class SignalNetwork {
 
         /** Only the conductor touched by this edge can change. */
         void offer(Direction side, int strength, ArrayDeque<Part> queue) {
-            if (source || !accepts(side)) {
+            if (source || !accepts(side) || selector() || bundle()) {
                 return;
             }
+            raise(side, strength, queue);
+        }
+
+        private void raise(Direction side, int strength, ArrayDeque<Part> queue) {
             if (crossing && side.axis() == leftFace().axis()) {
                 if (strength > across) {
                     across = strength;
@@ -333,6 +377,43 @@ public final class SignalNetwork {
             } else if (strength > level) {
                 level = strength;
                 queue.addLast(this);
+            }
+        }
+
+        /** Ordinary wire loses a level per step. The insulated conductors preserve their input. */
+        int offerTo(Direction side, Part next) {
+            int strength = powerTo(side);
+            return source || selector() || next.cable != null ? strength : strength - 1;
+        }
+
+        void changedChannels(int raised, ArrayDeque<Part> queue) {
+            level = Math.max(level, raised);
+            if (bundle() && !cable.queued) {
+                cable.queued = true;
+                queue.addLast(this);
+            }
+        }
+
+        int inputChannels(int index) {
+            Part input = links[index];
+            return input == null ? 0 : input.cable.mask();
+        }
+
+        /** Propagate each changed colour across compatible links. A bundle's maximum only lights
+         * its jacket and must never be used as a channel value or an ordinary output. */
+        void send(Part next, Direction side, ArrayDeque<Part> queue) {
+            if (next.cable != null && next.cable.multi()) {
+                if (cable != null && !selector()) {
+                    int raised = next.cable.receive(cable, level);
+                    if (raised > 0) {
+                        next.changedChannels(raised, queue);
+                    }
+                }
+            } else if (bundle()) {
+                // Either an insulated lead or a tap takes just its own colour.
+                next.raise(side.opposite(), cable.read(next.cable.channel, 0), queue);
+            } else {
+                next.offer(side.opposite(), offerTo(side, next), queue);
             }
         }
 
@@ -347,6 +428,12 @@ public final class SignalNetwork {
         }
 
         boolean emits(Direction side) {
+            if (bitwise()) {
+                return false;
+            }
+            if (bundle() || selector()) {
+                return cable.kind == SignalCable.Kind.TAP && side == front();
+            }
             if (routed()) {
                 return accepts(side);
             }
@@ -385,6 +472,9 @@ public final class SignalNetwork {
 
         /** A line with one connection continues straight into the block at its other end. */
         boolean pointsAt(Direction face) {
+            if (bundle() || selector()) {
+                return emits(face);
+            }
             if (routed()) {
                 return accepts(face);
             }
@@ -401,6 +491,9 @@ public final class SignalNetwork {
         }
 
         String wireState() {
+            if (cable != null) {
+                return cable.state(mask | terminals, rise, level);
+            }
             if (crossing) {
                 return level > 0 ? (across > 0 ? "Both" : "Along") : (across > 0 ? "Across" : Blocks.DEFAULT_STATE);
             }
@@ -461,12 +554,16 @@ public final class SignalNetwork {
                 Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z), null);
                 next.crossing = part.crossing;
                 next.junction = part.junction;
+                if (part.cable()) {
+                    next.cable = new SignalCable(part, part.selector() ? BlockEntities.get(SignalPart.type, world, x, y, z) : null);
+                }
                 if (part.junction) {
                     SignalPart saved = BlockEntities.get(SignalPart.type, world, x, y, z);
                     next.closed = saved == null ? 0 : saved.closed;
                 }
                 if (old == null || old.logic != null || old.provider != null || old.source != next.source
                         || old.crossing != next.crossing || old.junction != next.junction || old.closed != next.closed
+                        || !SignalCable.same(old.cable, next.cable)
                         || old.on != next.on || !Arrays.equals(old.sides, next.sides)
                         || !state.equals(old.source ? SwitchAppearance.connect(state, old.mask) : old.wireState())) {
                     parts.put(pos, next);
@@ -554,8 +651,8 @@ public final class SignalNetwork {
             if (logic.advance(plate && pressed.contains(part.pos))) {
                 int x = BlockPos.x(part.pos), y = BlockPos.y(part.pos), z = BlockPos.z(part.pos);
                 BlockEntities.markChanged(world, x, y, z);
-                // A latch can go from back to muted without a change on its front.
-                if (part.level != logic.output() || logic.kind == Kind.LATCH) {
+                // Latch and bundle outputs can change without a change in scalar strength.
+                if (part.level != logic.output() || logic.kind == Kind.LATCH || part.bitwise()) {
                     changed = true;
                     if (plate) {
                         LeverInteraction.sound(world, x, y, z, logic.output() == 0 ? "Release" : "Press");
@@ -655,7 +752,10 @@ public final class SignalNetwork {
             }
             part.level = part.logic != null ? part.logic.output() : part.on ? SignalInputs.MAX : 0;
             part.across = 0;
-            if (!part.source || part.logic != null && part.logic.kind == Kind.DAYLIGHT) {
+            if (part.cable != null) {
+                part.cable.clear();
+            }
+            if (!part.source || part.bitwise() || part.logic != null && part.logic.kind == Kind.DAYLIGHT) {
                 continue;
             }
             drive(world, mounts, part.drivenBlock(), part.level);
@@ -667,7 +767,13 @@ public final class SignalNetwork {
             if (part.output == null) {
                 connect(world, part, mounts);
             }
-            if (part.source && (part.level > 0 || part.logic != null && part.logic.rearOutput() > 0)) {
+            if (part.bitwise()) {
+                Part front = part.links[2];
+                if (front != null && part.logic.channels() != 0) {
+                    front.cable.drive(part.logic.channels());
+                    front.changedChannels(SignalInputs.MAX, queue);
+                }
+            } else if (part.source && (part.level > 0 || part.logic != null && part.logic.rearOutput() > 0)) {
                 if (part.logic == null && part.output == null) {
                     queue.addLast(part); // Includes surface connections round an outside corner.
                 }
@@ -677,19 +783,16 @@ public final class SignalNetwork {
         for (var entry : poweredMounts.long2IntEntrySet()) {
             energize(entry.getLongKey(), entry.getIntValue(), null, queue);
         }
-        // All sources enter together. The first wire receives the full level, each further wire loses one.
-        // Taking the maximum gives the same answer at a branch or loop from either end.
+        // Each conductor only rises toward its strongest source, even around a lossless loop.
         while (!queue.isEmpty()) {
             Part from = queue.removeFirst();
-            if (!from.source && Math.max(from.level, from.across) <= 1) {
-                continue;
+            if (from.bundle()) {
+                from.cable.queued = false;
             }
             for (int i = 0; i < from.links.length; i++) {
                 Part wire = from.links[i];
                 if (wire != null && !wire.source) {
-                    Direction side = from.sides[i];
-                    int offered = from.source ? from.level : from.powerTo(side) - 1;
-                    wire.offer(side.opposite(), offered, queue);
+                    from.send(wire, from.sides[i], queue);
                 }
             }
         }
@@ -714,7 +817,10 @@ public final class SignalNetwork {
         }
         // Freeze all logic inputs together. Sampling through a block also marks its wire terminal.
         for (Part part : controls.values()) {
-            if (part.logic.gate()) {
+            if (part.bitwise()) {
+                part.left = part.inputChannels(1);
+                part.right = part.inputChannels(3);
+            } else if (part.logic.gate()) {
                 if (part.logic.gateSides()) {
                     part.left = readFace(world, part.pos, part.leftFace());
                     part.right = readFace(world, part.pos, part.rightFace());
@@ -743,7 +849,7 @@ public final class SignalNetwork {
                 Blocks.setState(world, x, y, z, SwitchAppearance.connect(current, part.mask));
                 continue;
             }
-            if (part.routed()) {
+            if (part.routed() || part.cable != null) {
                 String state = part.wireState();
                 if (!state.equals(current)) {
                     Blocks.setState(world, x, y, z, state);
@@ -793,10 +899,8 @@ public final class SignalNetwork {
             int offered;
             if (other == null) {
                 offered = poweredMounts.get(BlockPos.offset(wire.pos, side));
-            } else if (other.source) {
-                offered = other.powerTo(side.opposite());
             } else {
-                offered = other.powerTo(side.opposite()) - 1;
+                offered = other.offerTo(side.opposite(), wire);
             }
             if (offered == wire.level) {
                 result |= 1 << i;
@@ -856,6 +960,14 @@ public final class SignalNetwork {
             } else if (!other.connects(side.opposite()) || other.normal != part.normal && !other.source) {
                 other = null; // An occupied corner cannot also route a wire around the edge.
             }
+            if (other != null && !part.compatible(other, side)) {
+                other = null;
+                part.rise &= ~(1 << i);
+                visible = false;
+            }
+            if (part.bundle()) {
+                visible = false; // A plain machine or powered solid has no bundled terminal.
+            }
             part.links[i] = other;
             // A switch only grows a lead where an actual cable meets its base.
             if (part.source ? other != null && !other.source : other != null || visible) {
@@ -874,6 +986,8 @@ public final class SignalNetwork {
             part.logic.inspect(lines, part.measuredRear, part.left, part.right);
         } else if (part != null && part.output != null) {
             lines.add("Signal output: " + part.level + " / " + SignalInputs.MAX);
+        } else if (part != null && part.cable != null) {
+            part.cable.inspect(lines, part.level);
         } else if (part != null && part.crossing) {
             for (int i = 0; i < 2; i++) {
                 Direction side = part.sides[i];

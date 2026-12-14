@@ -64,7 +64,7 @@ final class FillingStroke {
 
     String state(FluidStore tank) {
         if (active()) {
-            return "Lava".equals(fluid) ? "FillingLava" : "FillingWater";
+            return "Filling" + fluid;
         }
         return tank.amount() > 0 ? tank.fluid() : Blocks.DEFAULT_STATE;
     }

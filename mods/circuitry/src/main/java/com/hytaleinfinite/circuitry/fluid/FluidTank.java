@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
@@ -63,11 +64,12 @@ public final class FluidTank implements Component<ChunkStore>, FluidPorts {
             return Blocks.DEFAULT_STATE;
         }
         int level = amount == CAPACITY ? 8 : Math.min(7, Math.ceilDiv(amount * 8, CAPACITY));
-        return ("Lava".equals(store.fluid()) ? "Lava" : "Fill") + level;
+        String id = store.fluid();
+        return (FluidContainers.supported(id) && !id.equals("Water") ? id : "Fill") + level;
     }
 
     static String describe(FluidPort contents) {
-        String fluid = contents.amount() > 0 ? contents.fluid() : "Empty";
+        String fluid = contents.amount() > 0 ? FluidContainers.name(contents.fluid()) : "Empty";
         return fluid + " · " + Format.number(contents.amount()) + " / " + Format.number(CAPACITY) + " mB";
     }
 

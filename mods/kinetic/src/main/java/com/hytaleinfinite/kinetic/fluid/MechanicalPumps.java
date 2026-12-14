@@ -50,6 +50,8 @@ public final class MechanicalPumps {
     private final Long2IntOpenHashMap filters = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap valveAxes = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap traffic = new Long2IntOpenHashMap();
+    private final Long2ObjectOpenHashMap<PipeWindow> windows = new Long2ObjectOpenHashMap<>();
+    private final LongOpenHashSet activeWindows = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<PumpPath> paths = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private long[] order = new long[0];
@@ -92,8 +94,12 @@ public final class MechanicalPumps {
         if (pipe.selectsFilter(hit)) {
             return cycleFilter(world, x, y, z);
         }
+        if (pipe.encased()) {
+            return toggle(world, x, y, z, hit.face());
+        }
         long here = BlockPos.pack(x, y, z);
-        Direction face = WrenchInteraction.nearestEnd(hit, d -> !pipe.open(d) || connects(world, here, d));
+        Direction face = WrenchInteraction.nearestEnd(hit, d -> pipe.socket(d)
+            && (pipe.glass() || !pipe.open(d) || connects(world, here, d)));
         return face != null && toggle(world, x, y, z, face);
     }
 
@@ -115,7 +121,7 @@ public final class MechanicalPumps {
 
     public static boolean toggle(World world, int x, int y, int z, Direction face) {
         FluidPipe pipe = FluidPipe.at(world, x, y, z);
-        if (pipe == null) {
+        if (pipe == null || !pipe.socket(face)) {
             return false;
         }
         pipe.toggle(face);
@@ -181,6 +187,8 @@ public final class MechanicalPumps {
             if (line.pipes.containsKey(pos)) {
                 line.pipes.remove(pos);
                 line.filters.remove(pos);
+                line.windows.remove(pos);
+                line.activeWindows.remove(pos);
                 line.valves.remove(pos);
                 line.valveAxes.remove(pos);
                 line.paths.clear();
@@ -270,7 +278,12 @@ public final class MechanicalPumps {
             if (pipes.put(pos, mask) != mask || previous != allowed) {
                 paths.clear();
             }
-            Blocks.setState(world, x(pos), y(pos), z(pos), pipe.state(mask));
+            if (pipe.glass()) {
+                windows.computeIfAbsent(pos, ignored -> new PipeWindow()).align(pipe, mask);
+                activeWindows.add(pos);
+            } else {
+                Blocks.setState(world, x(pos), y(pos), z(pos), pipe.state(mask));
+            }
         }
     }
 
@@ -289,6 +302,22 @@ public final class MechanicalPumps {
             for (long pos : order) {
                 transfer(world, pos);
             }
+            var updates = activeWindows.iterator();
+            while (updates.hasNext()) {
+                long at = updates.nextLong();
+                if (!windows.get(at).draw(world, at)) {
+                    updates.remove();
+                }
+            }
+        }
+    }
+
+    private void passed(long pos, String fluid, Direction direction, int amount) {
+        traffic.addTo(pos, amount);
+        PipeWindow window = windows.get(pos);
+        if (window != null) {
+            window.sample(fluid, direction, amount);
+            activeWindows.add(pos);
         }
     }
 
@@ -313,7 +342,7 @@ public final class MechanicalPumps {
             path = PumpPath.trace(pos, front, pipes, filters);
             paths.put(pos, path);
         }
-        path.transfer((at, side) -> storage(world, at, side), pump, (speed < 0) != pump.flipped(), limit, traffic);
+        path.transfer((at, side) -> storage(world, at, side), pump, (speed < 0) != pump.flipped(), limit, this::passed);
     }
 
     /** Tank sections can share one reservoir even when each is a separate placed block. */
@@ -377,6 +406,13 @@ public final class MechanicalPumps {
             }
             MechanicalPumps network = of(world);
             long pos = BlockPos.pack(x, y, z);
+            PipeWindow window = network.windows.get(pos);
+            if (window != null) {
+                lines.add(window.description());
+            }
+            if (pipe.glass() || pipe.encased()) {
+                lines.add("Use the wrench to close or reopen a port.");
+            }
             int connections = Integer.bitCount(network.pipes.get(pos));
             lines.add("Pipe connections " + connections + " · " + network.traffic.get(pos) * 20 + " mB/s");
         }

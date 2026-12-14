@@ -46,6 +46,8 @@ import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.DeployerInteraction;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.DepotInteraction;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -227,7 +229,10 @@ final class PressTests {
                 }
             }
         }
-        test.expect(recipes.size() == 4 && missing.isEmpty(), "a press has its 4 recipes, and the game has all they take and make (" + recipes.size() + ") " + missing);
+        long plates = recipes.stream().filter(r -> r.getId().startsWith("Kinetic_Pressing_Plate_")).count();
+        long assembly = recipes.stream().filter(r -> r.getId().startsWith("Kinetic_Assembly_")).count();
+        test.expect(plates == 4 && assembly == 4 && missing.isEmpty(),
+            "the four plate recipes and four assembly steps have all their items " + missing);
 
         List<CraftingRecipe> tinkering = CraftingPlugin.getBenchRecipes(BenchType.Crafting, "Workbench", "Workbench_Tinkering");
         for (String made : new String[] {"Chute", "Dynamo", "Large_Cogwheel"}) {
@@ -478,7 +483,7 @@ final class PressTests {
 
     // --- by hand ------------------------------------------------------------------------------
 
-    /** Has a player use a depot at x, y, z, near where they stand, and a millstone; then goes on. */
+    /** Have the same player try a depot, a millstone and a Deployer in sequence. */
     void use(PretendPlayer player, int x, int y, int z, Runnable then) {
         Ref<EntityStore> entity = player.ref().getReference();
         Store<EntityStore> store = entity.getStore();
@@ -523,6 +528,22 @@ final class PressTests {
             test.expect(use(player, new Vector3i(x, y, z), MillstoneInteraction::use) && carried(hand, storage, WHEAT) == 5, "and out again, with an empty hand");
             hand.clear();
             storage.clear();
+            place(x, y, z, Deployer.BLOCK);
+        });
+        test.later(34, () -> {
+            var at = new Vector3i(x, y, z);
+            hand.setItemStackForSlot((short) 0, new ItemStack(IRON, 5));
+            test.expect(use(player, at, DeployerInteraction::use) && hand.isEmpty()
+                && Deployer.at(world, x, y, z).hand().getQuantity() == 5, "F loads a stack into the Deployer once");
+            hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Shaft", 1));
+            test.expect(!use(player, at, DeployerInteraction::use) && carried(hand, storage, "Kinetic_Shaft") == 1,
+                "another ingredient cannot replace the loaded stack");
+            hand.clear();
+            test.expect(use(player, at, DeployerInteraction::use) && carried(hand, storage, IRON) == 5
+                && Deployer.at(world, x, y, z).hand() == null, "empty-hand F returns exactly the loaded stack");
+            hand.clear();
+            storage.clear();
+            test.expect(!use(player, at, DeployerInteraction::use), "a second empty-hand use cannot duplicate it");
             place(x, y, z, "air");
             then.run();
         });

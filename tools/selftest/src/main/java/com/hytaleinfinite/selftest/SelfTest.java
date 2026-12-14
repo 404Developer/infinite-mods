@@ -63,7 +63,7 @@ final class SelfTest {
     private static final int MY = DY + 32;
     private static final int NY = MY + 12;
     private static final int PIPE_Y = NY + 36;
-    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY, PIPE_Y};
+    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY, PIPE_Y, 16, 48};
 
     private final World world;
     private final HytaleLogger logger;
@@ -270,6 +270,22 @@ final class SelfTest {
         last = Math.max(last, new IntakeTests(this, world, OX + 2, PIPE_Y + 9, OZ + 28).schedule());
         last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
         last = Math.max(last, new GeneratorModuleTests(this, world, OX + 1, PIPE_Y + 6, OZ + 16).schedule());
+        // Keep the underground crafting rigs out of the inlet shafts and daylight tests above.
+        last = Math.max(last, new BundledWireTests(this, world, OX + 1, 2, OZ + 1).schedule());
+        last = Math.max(last, new SolderingTests(this, world, OX + 30, 9, OZ + 30).schedule());
+        last = Math.max(last, new MechanicalCrafterTests(this, world, OX + 2, 12, OZ + 2).schedule());
+        last = Math.max(last, new DeployerTests(this, world, OX + 2, 22, OZ + 2).schedule());
+        last = Math.max(last, new SeparationTests(this, world, OX + 2, 34, OZ + 3).schedule());
+        last = Math.max(last, new IndustrialAssemblyTests(this, world, OX + 3, 34, OZ + 21).schedule());
+        last = Math.max(last, new LiquidFuelTests(this, world, OX + 2, 39, OZ + 2).schedule());
+        last = Math.max(last, new FluidProcessorTests(this, world, OX + 1, 45, OZ + 1).schedule());
+        last = Math.max(last, new ItemVaultTests(this, world, OX + 2, 51, OZ + 2).schedule());
+        last = Math.max(last, new CasedPipeTests(this, world, OX + 2, 58, OZ + 2).schedule());
+        last = Math.max(last, new IndustrialLightTests(this, world, OX + 3, 58, OZ + 20).schedule());
+        screens.towerDeck = new Vector3i(OX + 12, 48, OZ + 5);
+        screens.industrialChiller = new Vector3i(OX + 4, 45, OZ + 10);
+        screens.fedGenerator = new Vector3i(OX + 6, 39, OZ + 8);
+        step(3 * world.getTps() + 100, screens::processing);
         screens.upgraded = new Vector3i(OX + 10, NY + 24, OZ + 10);
         screens.solarOpen = new Vector3i(OX + 4, MY - 6, OZ + 21);
         screens.solarShade = new Vector3i(OX + 10, MY - 6, OZ + 24);

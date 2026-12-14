@@ -1,0 +1,101 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Glass_Fluid_Pipe.name",
+    "Description": "kinetic.items.Kinetic_Glass_Fluid_Pipe.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Glass_Fluid_Pipe.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Glass_Fluid_Pipe_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Glass_Fluid_Pipe_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Glass.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/Glass.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "DoublePipe",
+    "HitboxType": "Kinetic_Glass_Fluid_Pipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFluidPipe": {
+          "Glass": true
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "BackClosed": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/BackClosed.png", "Weight": 1}]},
+        "FrontClosed": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/FrontClosed.png", "Weight": 1}]},
+        "BothClosed": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/BothClosed.png", "Weight": 1}]},
+        "WaterForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/WaterForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "LavaForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/LavaForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "CrudeOilForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/CrudeOilForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "HeavyOilForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/HeavyOilForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "NaphthaForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/NaphthaForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "DieselForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/DieselForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "BiofuelForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/BiofuelForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "SteamForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/SteamForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "OtherForward": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/OtherForward.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Forward.blockyanim", "Looping": true},
+        "WaterReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/WaterReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "LavaReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/LavaReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "CrudeOilReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/CrudeOilReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "HeavyOilReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/HeavyOilReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "NaphthaReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/NaphthaReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "DieselReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/DieselReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "BiofuelReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/BiofuelReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "SteamReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/SteamReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true},
+        "OtherReverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cased/Flow.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Cased/OtherReverse.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Cased/Reverse.blockyanim", "Looping": true}
+      }
+    }
+  }
+}

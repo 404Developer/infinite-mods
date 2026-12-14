@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -24,6 +25,9 @@ import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import com.hytaleinfinite.circuitry.fluid.FluidTransport;
 import com.hytaleinfinite.circuitry.fluid.Pumps;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
+import com.hytaleinfinite.circuitry.machine.FluidProcessors;
+import com.hytaleinfinite.circuitry.machine.IndustrialLights;
+import com.hytaleinfinite.circuitry.ui.ProcessingPage;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.MachineModule;
@@ -70,6 +74,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         SolarPanels.setup(this);
         CreativePower.setup(this);
         CompactGenerators.setup(this);
+        FluidProcessors.setup(this);
+        IndustrialLights.setup(this);
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -83,7 +89,10 @@ public final class CircuitryPlugin extends JavaPlugin {
         EnergyLookup.registerComponent(generatorType);
         EnergyLookup.registerComponent(machineType);
         ItemLookup.registerComponent(generatorType);
+        FluidLookup.registerComponent(generatorType);
+        SignalInputs.register(LARGE_GENERATOR);
         ItemLookup.registerComponent(machineType);
+        FluidLookup.registerComponent(machineType);
         MachineReadings.setup();
         MachineModule.setup(this);
         Inspector.register(Batteries::inspect);
@@ -92,6 +101,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, BatteryPage.class, BatteryPage.ID, BatteryPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, GeneratorPage.class, GeneratorPage.ID, GeneratorPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
+        BlockScreen.register(ProcessingPage.REFINERY, ProcessingPage::refinery);
+        BlockScreen.register(ProcessingPage.CHILLER, ProcessingPage::chiller);
         BlockScreen.register(SolarPage.ID, SolarPage::open);
         BlockScreen.register(LargeBatteryPage.ID, LargeBatteryPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
@@ -114,6 +125,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         SolarPanels.start(this);
         CreativePower.start(this);
         CompactGenerators.start(this);
+        FluidProcessors.start(this);
+        IndustrialLights.start(this);
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType,
@@ -129,7 +142,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         WorldTicks.register(batteries::tick);
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(generatorType) {});
-        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, Set.of(GENERATOR, LARGE_GENERATOR), Generator::setEnergy) {});
+        getChunkStoreRegistry().registerSystem(new KeepEnergy<>(generatorType, Set.of(GENERATOR, LARGE_GENERATOR), Generator::restoreEnergy) {});
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(generatorType, Generator::contents) {});
         BlockTracker generatorTracker = new BlockTracker(generatorType) {};
         getChunkStoreRegistry().registerSystem(generatorTracker);

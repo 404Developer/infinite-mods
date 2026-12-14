@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Traced_Plate",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Crystal_Board",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Crystal_Board",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

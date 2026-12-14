@@ -44,7 +44,8 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         }
         BlockType type = BlockType.getAssetMap().getAsset(key);
         SignalLogic logic = Blocks.template(type, SignalLogic.type);
-        if (logic != null && logic.directional()) {
+        SignalPart part = SignalPart.of(type);
+        if (logic != null && logic.directional() || part != null && part.selector()) {
             HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
             if (head != null) {
                 var look = head.getDirection();
@@ -56,7 +57,7 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
             event.setRotation(RotationTuple.NONE);
             return;
         }
-        if (logic == null && SignalPart.of(type) == null) {
+        if (logic == null && part == null) {
             return;
         }
         World world = store.getExternalData().getWorld();

@@ -1,0 +1,488 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Item_Vault.name",
+    "Description": "kinetic.items.Kinetic_Item_Vault.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Item_Vault.png",
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Item_Vault_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Item_Vault_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Item_Vault",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticItemVault": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Across": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Loaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Loaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Full": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Full.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Full.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Head": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Head.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossHead": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Head.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeadLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_HeadLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossHeadLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_HeadLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeadFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_HeadFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossHeadFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_HeadFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tail": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Tail.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossTail": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Tail.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "TailLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_TailLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossTailLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_TailLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "TailFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_TailFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossTailFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_TailFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Middle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Middle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossMiddle": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Middle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MiddleLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_MiddleLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossMiddleLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_MiddleLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "MiddleFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_MiddleFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossMiddleFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_MiddleFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Wide": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Wide.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWide": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Wide.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideHead": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideHead.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideHead": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideHead.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideHeadLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideHeadLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideHeadLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideHeadLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideHeadFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideHeadFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideHeadFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideHeadFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideTail": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideTail.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideTail": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideTail.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideTailLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideTailLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideTailLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideTailLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideTailFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideTailFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideTailFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideTailFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideMiddle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideMiddle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideMiddle": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideMiddle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideMiddleLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideMiddleLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideMiddleLoaded": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideMiddleLoaded.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WideMiddleFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideMiddleFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "AcrossWideMiddleFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Vault/Item_Vault_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Vault/Item_Vault_WideMiddleFull.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

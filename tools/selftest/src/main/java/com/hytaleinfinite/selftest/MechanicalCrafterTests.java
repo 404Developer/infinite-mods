@@ -1,0 +1,344 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter.Arrow;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
+import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.hytaleinfinite.api.world.Direction.EAST;
+import static com.hytaleinfinite.api.world.Direction.SOUTH;
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** Independent walls, each with just one motor behind the bottom left face. */
+final class MechanicalCrafterTests {
+    private static final String DEPOT = "Kinetic_Depot";
+    private static final String SHAFT = "Kinetic_Shaft";
+    private static final String STICK = "Ingredient_Stick";
+    private static final String IRON = "Ingredient_Bar_Iron";
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String CHEST = "Furniture_Crude_Chest_Small";
+
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private final Rig single = new Rig(1, 3, SOUTH, "I");
+    private final Rig cog = new Rig(5, 3, SOUTH, "B", "s");
+    private final Rig row = new Rig(8, 3, SOUTH, "III");
+    private final Rig sparse = new Rig(14, 3, SOUTH, "I.I", ".I.");
+    private final Rig flywheel = new Rig(20, 3, SOUTH, "BBB", "BsB", "BBB");
+    private final Rig wheel = new Rig(2, 10, SOUTH, ".KKK.", ".BsB.", "K...K", ".BsB.", ".KKK.");
+    private final Rig wide = new Rig(11, 10, SOUTH, "..B..", ".B.B.", "B.s.B", ".B.B.", "..B..");
+    private final Rig sideways = new Rig(20, 12, EAST, "ae");
+    private final Rig pumps = new Rig(2, 17, SOUTH, "pap");
+    private final Rig interruption = new Rig(8, 17, SOUTH, "i", "p");
+    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption);
+    private double paused;
+
+    MechanicalCrafterTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    int schedule() {
+        test.step(335, this::clear);
+        test.step(340, this::build);
+        test.step(345, this::wire);
+        test.step(351, this::supply);
+        test.step(360, this::moving);
+        test.step(365, this::fix);
+        test.step(372, () -> paused = single.root().progress());
+        test.step(385, this::resume);
+        test.step(417, this::first);
+        test.step(438, this::second);
+        test.step(470, this::large);
+        test.step(492, this::retry);
+        test.step(549, this::last);
+        test.step(571, this::clear);
+        return 572;
+    }
+
+    private void clear() {
+        for (Rig rig : rigs) {
+            rig.clear();
+        }
+    }
+
+    private void build() {
+        List<String> wrong = new ArrayList<>();
+        for (var recipe : MechanicalRecipes.patterns()) {
+            if (Item.getAssetMap().getAsset(recipe.output()) == null || MechanicalRecipes.find(String.join("/", recipe.rows())) != recipe) {
+                wrong.add(recipe.output());
+            }
+            for (String line : recipe.rows()) {
+                for (char symbol : line.toCharArray()) {
+                    if (symbol == '.' || symbol == 'W') {
+                        continue;
+                    }
+                    String id = MechanicalRecipes.ingredient(symbol);
+                    if (id == null || Item.getAssetMap().getAsset(id) == null) {
+                        wrong.add(String.valueOf(symbol));
+                    }
+                }
+            }
+        }
+        test.expect(wrong.isEmpty() && MechanicalRecipes.patterns().size() >= 65, "all crafting wall recipes use loaded items " + wrong);
+        test.expect(MechanicalRecipes.find("sRb") != null && MechanicalRecipes.find("sRR") == null,
+            "mirrored layouts work and a different ingredient cannot substitute");
+        for (Rig rig : rigs) {
+            rig.build();
+        }
+    }
+
+    private void wire() {
+        for (Rig rig : rigs) {
+            rig.route();
+            rig.speed(128);
+        }
+        row.point(1, 0, Arrow.LEFT);
+        row.point(0, 0, Arrow.RIGHT);
+        test.expect(row.face(0, 0).arrow() == Arrow.RIGHT && row.face(1, 0).arrow() == Arrow.LEFT,
+            "the wrench rotates two neighbours into a loop");
+        test.expect(sideways.face(0, 0).arrow().direction(EAST) == Direction.NORTH,
+            "a right arrow on an east-facing wall points north");
+    }
+
+    private void supply() {
+        ItemPort inlet = single.port(0, 0);
+        ItemStack offer = new ItemStack(IRON, 8);
+        test.expect(inlet.insert(offer, true) == 1 && single.root().item() == null
+            && inlet.insert(offer, false) == 1 && inlet.insert(offer, false) == 0 && offer.getQuantity() == 8
+            && inlet.extract(1, i -> true, false) == null, "one ingredient per face, reserved from other feeders");
+        row.put(0, 0, 'I');
+        row.put(1, 0, 'I');
+        for (Rig rig : List.of(cog, sparse, flywheel, wheel, wide, sideways, pumps, interruption)) {
+            rig.fill(rig == wheel);
+        }
+        test.expect(wheel.port(0, 0).insert(offer, false) == 0, "a covered square refuses even a valid ingredient");
+        test.expect(wheel.destination().insert(new ItemStack(STICK, 1), false) == 1, "block the large wall's destination");
+        wide.signal(0, 15);
+    }
+
+    private void moving() {
+        test.expect(Math.abs(KineticNetworks.of(world).speed(wheel.bx(4), wheel.by(0), wheel.bz(4))) == 128,
+            "a drive behind one corner reaches the far side of a five by five wall");
+        test.expect(cog.root().progress() > 0 && MechanicalCrafters.shown(world, cog.bx(0), cog.by(0), cog.bz(0))
+            .stream().anyMatch(i -> one(i, "Ingredient_Bar_Bronze", 1)), "moving ingredients remain visible on a powered wall");
+        test.expect(row.face(0, 0).status().contains("loop") && one(row.face(1, 0).item(), IRON, 1),
+            "a loop is reported without taking ingredients");
+        test.expect(sparse.root().progress() == 0 && wide.root().progress() > 0,
+            "a signal can skip empty spaces for one job while a wall without a pulse waits");
+        sparse.signal(0, 15);
+        single.speed(0);
+        test.expect(one(interruption.take(0, 0), "Kinetic_Plate_Iron", 1) && interruption.take(0, 0) == null,
+            "two players cannot withdraw the same moving ingredient");
+    }
+
+    private void fix() {
+        row.route();
+        row.put(2, 0, 'C');
+        MechanicalCrafter root = wheel.root();
+        var encoded = MechanicalCrafter.CODEC.encode(root, new ExtraInfo());
+        var decoded = MechanicalCrafter.CODEC.decode(encoded, new ExtraInfo());
+        test.expect(root.progress() > 0 && decoded.progress() == root.progress() && decoded.arrow() == root.arrow()
+            && MechanicalCrafter.CODEC.encode(root.clone(), new ExtraInfo()).equals(encoded),
+            "an active wall saves its route, ingredient and progress");
+        test.expect(MechanicalCrafter.CODEC.decode(MechanicalCrafter.CODEC.encode(wheel.face(0, 0), new ExtraInfo()),
+            new ExtraInfo()).covered(), "blank covers survive reloads");
+    }
+
+    private void resume() {
+        test.expect(paused > 0 && paused == single.root().progress() && one(single.root().item(), IRON, 1),
+            "a stopped motor holds partial progress and its ingredient");
+        single.speed(-128);
+        test.expect(row.root().status().contains("No matching") && one(row.take(2, 0), "Ingredient_Bar_Copper", 1),
+            "an incorrect layout leaves the misplaced item available for correction");
+        row.put(2, 0, 'I');
+        test.expect(interruption.root().progress() == 0 && one(interruption.root().item(), "Kinetic_Fluid_Pipe", 1),
+            "a withdrawal restores the other items on the wall");
+        interruption.put(0, 0, 'i');
+    }
+
+    private void first() {
+        ItemPort outlet = single.port(0, 0);
+        test.expect(single.root().finished() && one(outlet.extract(2, i -> true, true), SHAFT, 2)
+            && one(outlet.extract(1, i -> true, false), SHAFT, 1) && one(single.root().item(), SHAFT, 3),
+            "a backwards drive produces four shafts and a partial collection leaves three");
+        single.receiver(DEPOT);
+        cog.collect("Kinetic_Cogwheel", 1);
+        sideways.collect("Kinetic_Rotation_Speed_Controller", 1);
+        pumps.collect("Kinetic_Mechanical_Pump", 2);
+        flywheel.collect("Kinetic_Flywheel", 1);
+    }
+
+    private void second() {
+        single.collect(SHAFT, 3);
+        sparse.collect("Kinetic_Basin", 1);
+        sparse.fill(false);
+        sparse.signal(15, 15);
+        row.collect(DEPOT, 1);
+        interruption.collect("Kinetic_Fluid_Valve", 1);
+    }
+
+    private void large() {
+        test.expect(wheel.root().finished() && one(wheel.root().item(), "Kinetic_Crushing_Wheel", 2)
+            && Inspector.inspect(world, wheel.bx(2), wheel.by(4), wheel.bz(2)).stream().anyMatch(s -> s.contains("Output")),
+            "a blocked destination retains exactly two crushing wheels at the outlet");
+        test.expect(one(wheel.destination().extract(64, i -> true, false), STICK, 1), "clear the blocked outlet");
+        wide.collect("Kinetic_Flywheel", 1);
+        test.expect(sparse.root().progress() == 0 && one(sparse.face(0, 0).item(), IRON, 1),
+            "a held signal does not skip spaces a second time");
+        sparse.coverBlanks();
+    }
+
+    private void retry() {
+        wheel.collect("Kinetic_Crushing_Wheel", 2);
+        test.expect(sparse.root().progress() > 0, "persistent covers let a sparse wall run without another pulse");
+    }
+
+    private void last() {
+        sparse.collect("Kinetic_Basin", 1);
+        test.expect(wheel.destination().extract(64, i -> true, false) == null && wheel.root().item() == null,
+            "a cleared output cannot deliver a second copy");
+    }
+
+    private static boolean one(ItemStack stack, String id, int count) {
+        return !ItemStack.isEmpty(stack) && stack.getItemId().equals(id) && stack.getQuantity() == count;
+    }
+
+    private final class Rig {
+        final int dx, dz, width, height, end;
+        final Direction front;
+        final String[] rows;
+
+        Rig(int dx, int dz, Direction front, String... rows) {
+            this.dx = dx;
+            this.dz = dz;
+            this.front = front;
+            this.rows = rows;
+            height = rows.length;
+            width = rows[0].length();
+            end = width / 2;
+        }
+
+        int bx(int col) { return x + dx + col * front.dz; }
+        int by(int row) { return y + 1 + height - row; }
+        int bz(int col) { return z + dz - col * front.dx; }
+        MechanicalCrafter face(int col, int row) { return MechanicalCrafter.at(world, bx(col), by(row), bz(col)); }
+        MechanicalCrafter root() { return face(end, height - 1); }
+        ItemPort port(int col, int row) { return ItemLookup.find(world, bx(col), by(row), bz(col), UP); }
+        ItemPort destination() { return ItemLookup.find(world, bx(end), y + 1, bz(end), UP); }
+        ItemStack take(int col, int row) { return MechanicalCrafters.take(world, bx(col), by(row), bz(col)); }
+
+        void clear() {
+            for (int col = 0; col < width; col++) {
+                for (int row = 0; row < height; row++) {
+                    Blocks.place(world, bx(col), by(row), bz(col), "air", UP);
+                }
+            }
+            Blocks.place(world, bx(0) - front.dx, y + 2, bz(0) - front.dz, "air", UP);
+            Blocks.place(world, bx(end), y + 1, bz(end), "air", UP);
+        }
+
+        void build() {
+            RotationTuple rotation = RotationTuple.NONE;
+            for (RotationTuple r : RotationTuple.VALUES) {
+                if (Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP && Direction.of(Blocks.rotate(r, 0, 0, 1)) == front) {
+                    rotation = r;
+                    break;
+                }
+            }
+            for (int col = 0; col < width; col++) {
+                for (int row = 0; row < height; row++) {
+                    if (!Blocks.place(world, bx(col), by(row), bz(col), MechanicalCrafters.BLOCK, rotation)) {
+                        test.fail("Could not place crafter at " + bx(col) + "/" + by(row) + "/" + bz(col));
+                    }
+                }
+            }
+            test.place(bx(0) - front.dx, y + 2, bz(0) - front.dz, MOTOR, front);
+            if (this != single) {
+                receiver(this == cog ? CHEST : DEPOT);
+            }
+        }
+
+        void receiver(String id) { test.place(bx(end), y + 1, bz(end), id, UP); }
+
+        void route() {
+            for (int col = 0; col < width; col++) {
+                point(col, height - 1, col < end ? Arrow.RIGHT : col > end ? Arrow.LEFT : Arrow.DOWN);
+            }
+        }
+
+        void point(int col, int row, Arrow to) {
+            for (int turn = 0; turn < 4 && face(col, row).arrow() != to; turn++) {
+                MechanicalCrafters.turn(world, bx(col), by(row), bz(col));
+            }
+        }
+
+        void speed(float rpm) {
+            test.expect(KineticSource.set(world, bx(0) - front.dx, y + 2, bz(0) - front.dz, rpm), "set crafting drive " + dx + "/" + dz);
+        }
+
+        void put(int col, int row, char symbol) {
+            String id = MechanicalRecipes.ingredient(symbol);
+            if (port(col, row).insert(new ItemStack(id, 1), false) != 1) {
+                test.fail("Face " + bx(col) + "/" + by(row) + "/" + bz(col) + " refused " + id);
+            }
+        }
+
+        void fill(boolean cover) {
+            for (int row = 0; row < height; row++) {
+                for (int col = 0; col < width; col++) {
+                    char symbol = rows[row].charAt(col);
+                    if (symbol != '.') {
+                        put(col, row, symbol);
+                    }
+                }
+            }
+            if (cover) {
+                coverBlanks();
+            }
+        }
+
+        void coverBlanks() {
+            for (int row = 0; row < height; row++) {
+                for (int col = 0; col < width; col++) {
+                    if (rows[row].charAt(col) == '.' && !MechanicalCrafters.cover(world, bx(col), by(row), bz(col))) {
+                        test.fail("Cover refused at " + bx(col) + "/" + by(row) + "/" + bz(col));
+                    }
+                }
+            }
+        }
+
+        void signal(int before, int level) {
+            var receiver = SignalInputs.receiver(Blocks.type(world, bx(0), by(0), bz(0)));
+            if (test.expect(receiver != null, "a pulse can reach a crafting face")) {
+                receiver.changed(world, bx(0), by(0), bz(0), before, level);
+            }
+        }
+
+        void collect(String id, int count) {
+            ItemPort port = destination();
+            ItemStack result = port == null ? null : port.extract(64, i -> true, false);
+            test.expect(one(result, id, count) && port.extract(64, i -> true, false) == null,
+                "wall " + dx + "/" + dz + " delivers " + count + " " + id + " once, got " + result + " · " + root().status());
+        }
+    }
+}

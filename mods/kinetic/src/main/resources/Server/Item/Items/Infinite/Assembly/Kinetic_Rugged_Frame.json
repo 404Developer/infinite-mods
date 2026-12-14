@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Rugged_Frame.name",
+    "Description": "kinetic.items.Kinetic_Rugged_Frame.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Rugged_Frame.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Assembly/Rugged_Frame.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Assembly/Rugged_Frame.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

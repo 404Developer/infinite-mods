@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Signals_Latch",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Signals_Multiplexer",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Data_Latch",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Data_Latch",
+      "Quantity": 3
+    }
+  ],
+  "OutputQuantity": 3,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Logic"
+      ]
+    }
+  ]
+}

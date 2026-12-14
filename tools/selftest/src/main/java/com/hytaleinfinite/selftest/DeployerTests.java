@@ -1,0 +1,321 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.belt.Belt;
+import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.logistics.Depots;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.DOWN;
+import static com.hytaleinfinite.api.world.Direction.EAST;
+import static com.hytaleinfinite.api.world.Direction.UP;
+import static com.hytaleinfinite.api.world.Direction.WEST;
+
+/** Three chest-to-chest assembly lines, a delayed supply and six independent depot stations. */
+record DeployerTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String CHEST = "Furniture_Crude_Chest_Small";
+    private static final String CHUTE = "Kinetic_Chute";
+    private static final String SHAFT = "Kinetic_Shaft";
+    private static final String COG = "Kinetic_Cogwheel";
+    private static final String PLATE = "Kinetic_Plate_Iron";
+    private static final String IRON = "Ingredient_Bar_Iron";
+    private static final String LINEN = "Ingredient_Bolt_Linen";
+    private static final String STICK = "Ingredient_Stick";
+    private static final String STONE = "Rock_Stone";
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(225, this::build);
+        test.step(231, this::load);
+        test.step(295, this::waiting);
+        test.step(330, this::intermediate);
+        test.step(419, this::stations);
+        test.step(480, () -> {
+            checkLines(2);
+            feed(1, false);
+        });
+        test.step(645, () -> checkLines(3));
+        test.step(650, this::clear);
+        test.step(657, this::sweep);
+        return 658;
+    }
+
+    private void clear() {
+        for (int i = 1; i <= 22; i++) {
+            for (int j = 1; j <= 14; j++) {
+                for (int h = 0; h <= 5; h++) {
+                    Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                }
+            }
+        }
+    }
+
+    private void sweep() {
+        DroppedItems.collect(world, new Vector3d(x + 1, y, z + 1), new Vector3d(x + 23, y + 6, z + 15), new ItemPort() {
+            public int insert(ItemStack stack, boolean simulate) { return stack.getQuantity(); }
+            public ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate) { return null; }
+        });
+    }
+
+    private void place(int i, int h, int j, String id) {
+        test.place(x + i, y + h, z + j, id, UP);
+    }
+
+    private void station(int i, int j, String machine) {
+        place(i, 3, j, machine);
+        if (!machine.equals(Deployer.BLOCK)) {
+            test.place(x + i + 1, y + 3, z + j, MOTOR, WEST);
+        } else if (i < 17) {
+            // Leave the top free for a supply chute on the assembly lines.
+            place(i + 1, 3, j, COG);
+            test.place(x + i + 1, y + 4, z + j, MOTOR, DOWN);
+        } else {
+            test.place(x + i, y + 4, z + j, MOTOR, DOWN);
+        }
+    }
+
+    private void supply(int i, int j) {
+        place(i, 4, j, CHUTE);
+        place(i, 5, j, CHEST);
+    }
+
+    private void line(int i, boolean twice) {
+        test.place(x + i - 1, y + 1, z + 2, MOTOR, EAST);
+        test.place(x + i, y + 1, z + 2, SHAFT, EAST);
+        test.place(x + i, y + 1, z + 12, SHAFT, EAST);
+        var plan = BeltBuilder.plan(world, new Vector3i(x + i, y + 1, z + 2), new Vector3i(x + i, y + 1, z + 12));
+        if (test.expect(plan.path() != null, "plan the assembly belt at " + i)) {
+            BeltBuilder.build(world, plan);
+        }
+        place(i, 2, 2, CHUTE);
+        place(i, 3, 2, CHEST);
+        place(i, 1, 13, CHEST);
+        for (int j = 4; j <= (twice ? 10 : 8); j += 2) {
+            boolean pressing = twice ? j == 6 || j == 10 : j == 8;
+            station(i, j, pressing ? "Kinetic_Press" : Deployer.BLOCK);
+            if (!pressing) {
+                supply(i, j);
+            }
+        }
+    }
+
+    private void build() {
+        sweep();
+        KineticBlock drive = KineticBlock.of(BlockType.getAssetMap().getAsset(Deployer.BLOCK));
+        test.expect(drive != null && drive.overhead() && drive.front(RotationTuple.NONE) == UP && drive.stroke() == 1.6f,
+            "the overhead Deployer has a top shaft and a timed stroke");
+        var recipes = MachineRecipes.of(Deployer.BLOCK);
+        test.expect(recipes.size() >= 13 && recipes.stream().allMatch(r -> r.getInput().length == 2
+            && Item.getAssetMap().getAsset(r.getInput()[0].getItemId()) != null
+            && Item.getAssetMap().getAsset(r.getInput()[1].getItemId()) != null
+            && Item.getAssetMap().getAsset(r.getOutputs()[0].getItemId()) != null), "Deployer recipes have real inputs and products");
+        for (int i : new int[]{2, 7, 12}) {
+            place(i, 0, 13, STONE);
+            line(i, i == 12);
+        }
+        for (int j : new int[]{2, 6, 10, 14}) {
+            place(17, 1, j, "Kinetic_Depot");
+            station(17, j, Deployer.BLOCK);
+        }
+        for (int j : new int[]{2, 6}) {
+            place(21, 1, j, "Kinetic_Depot");
+            station(21, j, Deployer.BLOCK);
+        }
+        place(16, 3, 2, "Signals_Constant");
+        place(17, 2, 14, STONE);
+    }
+
+    private ItemPort port(int i, int h, int j) {
+        return ItemLookup.find(world, x + i, y + h, z + j, UP);
+    }
+
+    private void put(int i, int h, int j, String id, int count) {
+        ItemPort target = port(i, h, j);
+        test.expect(target != null && target.insert(new ItemStack(id, count), false) == count,
+            "load " + count + " " + id + " at " + i + "/" + h + "/" + j);
+    }
+
+    private Deployer arm(int i, int j) {
+        return Deployer.at(world, x + i, y + 3, z + j);
+    }
+
+    private void feed(int count, boolean delay) {
+        put(2, 3, 2, "Kinetic_Plate_Bronze", count);
+        if (!delay) {
+            put(2, 5, 4, COG, count);
+        }
+        put(2, 5, 6, SHAFT, count);
+        put(7, 3, 2, "Kinetic_Plate_Copper", count);
+        put(7, 5, 4, "Kinetic_Plate_Gold", count);
+        if (!delay) {
+            put(7, 5, 6, "Ingredient_Crystal_Cyan", count);
+        }
+        put(12, 3, 2, PLATE, count);
+        put(12, 5, 4, IRON, count);
+        put(12, 5, 8, IRON, count);
+    }
+
+    private void load() {
+        for (int i : new int[]{2, 7, 12}) {
+            KineticSource.set(world, x + i - 1, y + 1, z + 2, 128);
+            for (int j = 4; j <= (i == 12 ? 10 : 8); j += 2) {
+                int height = arm(i, j) != null ? 4 : 3;
+                KineticSource.set(world, x + i + 1, y + height, z + j, j == 6 ? -256 : 256);
+            }
+        }
+        feed(2, true);
+        for (int j : new int[]{2, 6, 10, 14}) {
+            KineticSource.set(world, x + 17, y + 4, z + j, -128);
+        }
+        put(17, 1, 2, SHAFT, 3);
+        var first = port(17, 3, 2);
+        var second = ItemLookup.find(world, x + 17, y + 3, z + 2, WEST);
+        var bronze = new ItemStack("Ingredient_Bar_Bronze", 3);
+        test.expect(first.insert(bronze, true) == 3 && arm(17, 2).hand() == null
+            && second.insert(new ItemStack(STICK, 1), false) == 0
+            && ItemLookup.find(world, x + 17, y + 3, z + 2, DOWN) == null, "simulate loading and leave the working face free");
+        test.expect(first.insert(bronze, false) == 3 && second.insert(new ItemStack(IRON, 1), false) == 0
+            && second.extract(3, any -> true, false) == null, "another user cannot overwrite or drain a working hand");
+        var hatchet = new ItemStack("Tool_Hatchet_Iron", 1).withMaxDurability(2).withDurability(2);
+        test.expect(port(17, 3, 6).insert(hatchet, false) == 1, "fit a hatchet with two uses remaining");
+        put(17, 1, 6, "Wood_Oak_Trunk", 3);
+        put(17, 3, 10, PLATE, 1);
+        put(17, 1, 10, COG, 1);
+        put(17, 3, 14, PLATE, 1);
+        put(17, 1, 14, "Kinetic_Fluid_Pipe", 1);
+
+        put(21, 3, 2, COG, 1);
+        put(21, 1, 2, "Kinetic_Plate_Bronze", 1);
+        KineticSource.set(world, x + 21, y + 4, z + 2, 32);
+        test.when(this::falling, 25, this::changeWork);
+
+        put(21, 3, 6, LINEN, 1);
+        put(21, 1, 6, "Kinetic_Sail_Frame", 2);
+        test.expect(ItemLookup.worktop(world, x + 21, y + 1, z + 6).make(1,
+            List.of(new ItemStack(STICK, 1), new ItemStack(IRON, 1), new ItemStack(PLATE, 1), new ItemStack(COG, 1)), false),
+            "fill the four product slots");
+        KineticSource.set(world, x + 21, y + 4, z + 6, 128);
+    }
+
+    private boolean falling() {
+        float phase = KineticNetworks.of(world).stroke(x + 21, y + 3, z + 2);
+        return phase >= 0 && phase < .5f;
+    }
+
+    private void changeWork() {
+        test.expect(falling(), "catch the hand reaching down");
+        List<ItemStack> taken = new ArrayList<>();
+        Depots.use(world, x + 21, y + 1, z + 2, new ItemStack("Kinetic_Fluid_Pipe", 1), taken);
+        test.expect(taken.size() == 1 && taken.getFirst().getItemId().equals("Kinetic_Plate_Bronze"),
+            "a player swaps in another compatible workpiece partway through a stroke");
+        test.when(() -> !falling(), 90, () -> {
+            test.expect(count(21, 2, "Kinetic_Fluid_Pipe") == 1 && arm(21, 2).hand() != null,
+                "a changed workpiece needs its own full stroke");
+            KineticSource.set(world, x + 21, y + 4, z + 2, 256);
+        });
+    }
+
+    private int count(int i, int j, String id) {
+        return Depots.at(world, x + i, y + 1, z + j).contents().stream()
+            .filter(s -> id.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum();
+    }
+
+    private void waiting() {
+        var top = ItemLookup.worktop(world, x + 2, y + 1, z + 4);
+        test.expect(top != null && top.held() != null && top.held().getItemId().equals("Kinetic_Plate_Bronze")
+            && Inspector.inspect(world, x + 2, y + 3, z + 4).stream().anyMatch(s -> s.contains("step 1 of 3")),
+            "the empty hand holds a matching belt load and names the next assembly step");
+        put(2, 5, 4, COG, 2);
+        var paused = arm(17, 2);
+        test.expect(SignalInputs.level(world, x + 17, y + 3, z + 2) > 0 && count(17, 2, SHAFT) == 3
+            && paused.hand().getQuantity() == 3 && Inspector.inspect(world, x + 17, y + 3, z + 2).contains("Paused by signal"),
+            "signal pauses a reversing shaft without consuming work");
+        test.expect(SignalReadings.read(world, x + 17, y + 3, z + 2, SignalReadings.Kind.ITEMS).amount() == 3
+            && Deployers.shown(world, x + 17, y + 3, z + 2).stream().anyMatch(s -> s != null && s.getItemId().equals("Ingredient_Bar_Bronze")),
+            "the reader and the visible hand agree");
+        var saved = Deployer.CODEC.encode(paused, new ExtraInfo());
+        var copy = Deployer.CODEC.decode(saved, new ExtraInfo());
+        test.expect(copy.hand().equals(paused.hand()) && paused.clone().hand().equals(copy.hand()),
+            "the supply survives a save and a clone");
+        Blocks.place(world, x + 16, y + 3, z + 2, "air", UP);
+        test.expect(count(17, 10, COG) == 1 && arm(17, 10).hand().getQuantity() == 1, "wait for the second plate");
+        put(17, 3, 10, PLATE, 1);
+        test.expect(count(17, 14, "Kinetic_Fluid_Pipe") == 1 && arm(17, 14).hand() != null, "no stroke through a solid block");
+        Blocks.place(world, x + 17, y + 2, z + 14, "air", UP);
+        test.expect(count(21, 6, "Kinetic_Sail_Frame") == 1 && arm(21, 6).hand() != null, "no losses when all product slots are full");
+        port(21, 1, 6).extract(1, s -> STICK.equals(s.getItemId()), false);
+    }
+
+    private void intermediate() {
+        var top = ItemLookup.worktop(world, x + 7, y + 1, z + 6);
+        test.expect(top != null && top.held() != null && "Kinetic_Traced_Plate".equals(top.held().getItemId())
+            && Inspector.inspect(world, x + 7, y + 3, z + 6).stream().anyMatch(s -> s.contains("step 2 of 3")),
+            "the second station waits with a visible intermediate and reports its progress");
+        Belt belt = Belts.at(world, x + 7, y + 1, z + 2);
+        var saved = Belt.CODEC.encode(belt, new ExtraInfo());
+        var restored = Belt.CODEC.decode(saved, new ExtraInfo());
+        boolean traced = saved.asDocument().getArray("Things").stream()
+            .map(t -> ItemStack.CODEC.decode(t.asDocument().get("Items"), new ExtraInfo()))
+            .anyMatch(stack -> "Kinetic_Traced_Plate".equals(stack.getItemId()));
+        test.expect(traced && Belt.CODEC.encode(restored, new ExtraInfo()).equals(saved),
+            "the full conveyor round trip preserves the in-progress assembly");
+        put(7, 5, 6, "Ingredient_Crystal_Cyan", 2);
+    }
+
+    private void stations() {
+        test.expect(count(17, 2, COG) == 3 && arm(17, 2).hand() == null, "three bars make exactly three gears after release");
+        test.expect(count(17, 6, "Kinetic_Stripped_Hardwood") == 2 && count(17, 6, "Wood_Oak_Trunk") == 1,
+            "one hatchet works twice then stops");
+        var tools = port(17, 3, 6);
+        var used = tools.extract(1, ItemStack::isBroken, true);
+        test.expect(used != null && tools.extract(1, ItemStack::isBroken, false) != null
+            && arm(17, 6).hand() == null, "automation removes only worn out tools");
+        test.expect(count(17, 10, "Kinetic_Chain_Drive") == 1 && arm(17, 10).hand() == null, "consume two plates together");
+        test.expect(count(17, 14, "Kinetic_Fluid_Valve") == 1 && count(21, 6, "Kinetic_Sail") == 1,
+            "the blocked hand and full depot both resume");
+        test.expect(count(21, 2, "Kinetic_Mechanical_Pump") == 1 && count(21, 2, "Kinetic_Toothed_Disc") == 0,
+            "after a fresh stroke the replacement receives the gear");
+    }
+
+    private void checkLines(int quantity) {
+        check(2, "Kinetic_Precision_Drive", quantity);
+        check(7, "Kinetic_Control_Circuit", quantity);
+        check(12, "Kinetic_Rugged_Frame", quantity);
+    }
+
+    private void check(int i, String product, int quantity) {
+        var chest = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + i, y + 1, z + 13);
+        List<ItemStack> result = Containers.stacks(chest.getItemContainer());
+        test.expect(result.size() == 1 && product.equals(result.getFirst().getItemId())
+            && result.getFirst().getQuantity() == quantity && arm(i, 4).hand() == null
+            && arm(i, i == 12 ? 8 : 6).hand() == null,
+            "only " + quantity + " finished " + product + " arrive at the output chest " + result);
+    }
+}

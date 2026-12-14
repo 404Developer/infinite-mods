@@ -99,7 +99,7 @@ final class WirePulse {
                           @Nonnull CommandBuffer<ChunkStore> buffer, @Nonnull PlayerRef player,
                           @Nonnull List<ToClientPacket> packets) {
             SignalPart part = chunk.getComponent(index, SignalPart.type);
-            if (part == null || part.source() || part.routed()) {
+            if (part == null || part.source() || part.routed() || part.cable()) {
                 return;
             }
             var pos = BlockEntities.position(chunk.getReferenceTo(index), buffer);

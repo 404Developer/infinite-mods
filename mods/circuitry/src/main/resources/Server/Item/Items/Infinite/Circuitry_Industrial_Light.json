@@ -1,0 +1,94 @@
+{
+  "Model": "Items/Infinite/Circuitry/Industrial_Light_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Industrial_Light_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Industrial_Light.name",
+    "Description": "circuitry.items.Circuitry_Industrial_Light.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Industrial_Light.png",
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Scale": 0.58,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Crystal_White",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Plastic",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 6,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "Pipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "HitboxType": "Circuitry_Industrial_Light",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryLight": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Circuitry/Lights/Industrial_Light.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Lights/Industrial_Light.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "White": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Lights/Industrial_Light_White.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Lights/Industrial_Light_White.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#FFF"
+          }
+        }
+      }
+    }
+  }
+}

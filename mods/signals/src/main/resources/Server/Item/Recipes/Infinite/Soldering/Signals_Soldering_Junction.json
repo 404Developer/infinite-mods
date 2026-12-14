@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Signals_Wire",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Junction",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Junction",
+      "Quantity": 3
+    }
+  ],
+  "OutputQuantity": 3,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Cables"
+      ]
+    }
+  ]
+}

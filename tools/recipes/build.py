@@ -351,6 +351,8 @@ def grinding() -> dict[str, dict]:
 def assembling() -> dict[str, dict]:
     """The four inputs may go in any order. Repeated materials can share a slot."""
     iron, copper, crystal = "Ingredient_Bar_Iron", "Ingredient_Bar_Copper", "Ingredient_Crystal_Cyan"
+    silicon, plastic = "Circuitry_Silicon", "Circuitry_Plastic"
+    sheet, electrum = "Circuitry_Carbon_Sheet", "Circuitry_Ingot_Electrum"
     jobs = {
         "Heating_Coil": (2, 1.2, [(iron, 1), (copper, 3)]),
         "Piston": (2, 1.2, [(iron, 2), (copper, 1), ("Ingredient_Bar_Cobalt", 1)]),
@@ -358,6 +360,18 @@ def assembling() -> dict[str, dict]:
         "Chimney": (1, 1.2, [(iron, 2), ("Rock_Stone_Brick", 2)]),
         "Cable": (12, 1.2, [(copper, 2), ("Ingredient_Fibre", 2)]),
         "Battery": (1, 2.4, [("Circuitry_Machine_Frame", 1), (copper, 1), (crystal, 1), ("Circuitry_Heating_Coil", 1)]),
+        "Advanced_Cable": (12, 1.6, [("Circuitry_Cable", 4), (plastic, 1), (electrum, 1)]),
+        "Ultimate_Cable": (12, 2.4, [("Circuitry_Advanced_Cable", 4), (sheet, 1), (silicon, 1)]),
+        "Solar_Cell": (3, 2.4, [(silicon, 2), (crystal, 1), (copper, 1)]),
+        "Battery_Cell": (2, 2.4, [(sheet, 1), (electrum, 1), (crystal, 1)]),
+        "Speed_Module": (1, 3.2, [(silicon, 1), (sheet, 1), ("Circuitry_Piston", 1)]),
+        "Efficiency_Module": (1, 3.2, [(silicon, 1), (plastic, 1), ("Circuitry_Heating_Coil", 1)]),
+        "Capacitor": (1, 4, [("Circuitry_Battery_Cell", 1), (silicon, 1), (electrum, 1)]),
+        "Pipe_Booster": (2, 2.4, [("Circuitry_Item_Pipe", 2), (silicon, 1), (electrum, 1)]),
+        "Item_Filter": (2, 1.6, [("Circuitry_Item_Pipe", 2), (plastic, 1), ("Ingredient_Fibre", 1)]),
+        "Item_Splitter": (2, 1.6, [("Circuitry_Item_Pipe", 3), (sheet, 1), (plastic, 1)]),
+        "Machine_Reader": (2, 2.4, [(silicon, 1), (plastic, 1), (crystal, 1)]),
+        "Fluid_Attachment": (2, 2.4, [("Circuitry_Fluid_Pipe", 2), (plastic, 1), (copper, 1)]),
     }
     out = {}
     for name, (count, seconds, inputs) in jobs.items():
@@ -388,6 +402,23 @@ def refining() -> dict[str, dict]:
         "Pulverizing/Circuitry_Pulverizing_Charcoal": recipe(PULVERIZER, "Ingredient_Charcoal", 1, [(powder, 1)], 2.5),
         "Separating/Circuitry_Separating_Carbon": recipe(spin, powder, 1, [("Circuitry_Carbon_Fibre", 1)], 1.25),
     }
+    # Centrifuge liquid output is held by the machine. Recover the container alongside the solids.
+    for label, source, count, solid, amount, seconds in (
+        ("Shale", "Rock_Shale", 1, "Soil_Gravel", 1, 2.5),
+        ("Broken_Shale", "Rock_Shale_Cobble", 1, "Soil_Gravel", 1, 2.5),
+        ("Corn", "Plant_Crop_Corn_Item", 3, "Ingredient_Fibre", 1, 3),
+        ("Hay", "Ingredient_Hay", 1, "Ingredient_Fibre", 3, 4),
+        ("Dough", "Ingredient_Dough", 1, "Ingredient_Fibre", 2, 4),
+        ("Tar", "Infinite_Canister_CrudeOil", 1, "Circuitry_Carbon_Dust", 1, 4),
+        ("Resin", "Infinite_Canister_Naphtha", 1, "Circuitry_Plastic", 1, 4),
+        ("Solids", "Infinite_Canister_HeavyOil", 1, "Circuitry_Carbon_Dust", 2, 5),
+        ("Polymer", "Infinite_Canister_Biofuel", 1, "Circuitry_Plastic", 1, 4),
+        ("Condensate", "Infinite_Canister_Steam", 1, "Ingredient_Salt", 1, 3),
+    ):
+        made = [(solid, amount)]
+        if source.startswith("Infinite_Canister_"):
+            made.append(("Infinite_Canister", 1))
+        out[f"Separating/Circuitry_Separation_{label}"] = recipe(spin, source, count, made, seconds)
     for metal, second in SECONDARY.items():
         crystal = f"Circuitry_Crystal_{metal}"
         out[f"Separating/Circuitry_Separating_{metal}"] = recipe(
@@ -427,5 +458,7 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 
 
 if __name__ == "__main__":
-    write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting())
+    from deploying import deploying
+
+    write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting() | deploying(recipe))
     write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting())

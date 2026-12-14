@@ -13,6 +13,22 @@ public final class FluidContainers {
 
     private FluidContainers() {}
 
+    @Nonnull
+    public static String name(@Nonnull String id) {
+        return switch (id) {
+            case "CrudeOil" -> "Crude Oil";
+            case "HeavyOil" -> "Heavy Oil";
+            default -> id;
+        };
+    }
+
+    public static boolean supported(@Nonnull String fluid) {
+        return switch (fluid) {
+            case "Water", "Lava", "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam" -> true;
+            default -> false;
+        };
+    }
+
     public static boolean empty(@Nullable ItemStack stack) {
         return !ItemStack.isEmpty(stack) && EMPTY.equals(stack.getItemId());
     }
@@ -23,24 +39,18 @@ public final class FluidContainers {
         if (ItemStack.isEmpty(stack)) {
             return "";
         }
-        return switch (stack.getItemId()) {
-            case WATER -> "Water";
-            case LAVA -> "Lava";
-            default -> "";
-        };
+        String key = stack.getItemId();
+        if (!key.startsWith(EMPTY + "_")) {
+            return "";
+        }
+        String id = key.substring(EMPTY.length() + 1);
+        return supported(id) ? id : "";
     }
 
     /** Preview the result for one empty canister. Reserve room before consuming either input. */
     @Nullable
     public static ItemStack fill(@Nullable ItemStack stack, @Nonnull String fluid) {
-        if (!empty(stack)) {
-            return null;
-        }
-        return switch (fluid) {
-            case "Water" -> new ItemStack(WATER, 1);
-            case "Lava" -> new ItemStack(LAVA, 1);
-            default -> null;
-        };
+        return empty(stack) && supported(fluid) ? new ItemStack(EMPTY + "_" + fluid, 1) : null;
     }
 
     @Nullable

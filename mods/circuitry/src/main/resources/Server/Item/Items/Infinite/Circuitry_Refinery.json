@@ -1,0 +1,197 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Refinery.name",
+    "Description": "circuitry.items.Circuitry_Refinery.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Refinery.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Refinery_Chamber",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Heating_Coil",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "FluidPort",
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFluidProcessor": {
+          "Chiller": false
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              " F",
+              "FF",
+              "*F"
+            ],
+            [
+              " F",
+              "FF",
+              "FF"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Refinery"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Processing/Refinery_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Processing/Refinery_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Processing/Refinery_Fold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.unbuilt"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Processing/Refinery_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#941"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Refinery",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Refinery_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Refinery_Held.png",
+  "Scale": 0.338624
+}

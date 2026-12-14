@@ -80,6 +80,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
     public static Direction support(World world, int x, int y, int z, String id, @Nullable Direction clicked) {
         boolean capacitor = Batteries.CAPACITOR.equals(id);
         if (clicked != null && (processor(world, x, y, z, clicked) != null || generator(world, x, y, z, clicked) != null
+                || largeGenerator(world, x, y, z, clicked) != null || chiller(world, x, y, z, clicked) != null
                 || capacitor && Batteries.socket(world, x, y, z, clicked))) {
             return clicked;
         }
@@ -91,9 +92,44 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         }
         for (Direction side : SIDES) {
-            if (processor(world, x, y, z, side) != null || generator(world, x, y, z, side) != null) {
+            if (processor(world, x, y, z, side) != null || generator(world, x, y, z, side) != null
+                    || largeGenerator(world, x, y, z, side) != null || chiller(world, x, y, z, side) != null) {
                 return side;
             }
+        }
+        return null;
+    }
+
+    @Nullable
+    static FluidProcessor chiller(World world, int x, int y, int z, Direction side) {
+        if (side.dy != 0) {
+            return null;
+        }
+        long pos = Blocks.base(world, x + side.dx, y, z + side.dz);
+        int bx = BlockPos.x(pos), by = BlockPos.y(pos), bz = BlockPos.z(pos);
+        var processor = FluidProcessors.direct(world, bx, by, bz);
+        if (processor == null || !processor.chiller() || y != by || !Assemblies.isReady(world, bx, by, bz)) {
+            return null;
+        }
+        Direction face = FluidProcessors.socket(world, bx, by, bz);
+        return side == face.opposite() && x == bx + 2 * face.dx && z == bz + 2 * face.dz ? processor : null;
+    }
+
+    @Nullable
+    static Generator largeGenerator(World world, int x, int y, int z, Direction side) {
+        if (side.dy != 0) {
+            return null;
+        }
+        long base = Blocks.base(world, x + side.dx, y, z + side.dz);
+        int bx = BlockPos.x(base), by = BlockPos.y(base), bz = BlockPos.z(base);
+        Generator generator = Generators.at(world, bx, by, bz);
+        if (generator == null || !generator.large() || y != by || !Assemblies.isReady(world, bx, by, bz)) {
+            return null;
+        }
+        Direction front = Generators.front(world, bx, by, bz);
+        if (side == front.opposite() && x == bx + front.dx && z == bz + front.dz
+                || side == front && x == bx - front.dx * 3 && z == bz - front.dz * 3) {
+            return generator;
         }
         return null;
     }

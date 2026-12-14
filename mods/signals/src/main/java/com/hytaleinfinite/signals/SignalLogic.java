@@ -21,9 +21,10 @@ public final class SignalLogic implements Component<ChunkStore> {
     enum Kind {
         TORCH, REPEATER, COMPARATOR, PLATE, AND, NAND, OR, NOR, XOR, XNOR, DAYLIGHT, OBSERVER,
         DIODE, NOT, PULSE_GATE, MULTIPLEXER, AND3, NAND3, OR3, NOR3,
-        LATCH, TOGGLE_GATE, DATA_LATCH, DATA_REGISTER, TIMER, PULSE_EXTENDER
+        LATCH, TOGGLE_GATE, DATA_LATCH, DATA_REGISTER, TIMER, PULSE_EXTENDER, BUNDLED_GATE
     }
     private static final Kind[] KINDS = Kind.values();
+    private static final String[] OPERATIONS = { "AND", "OR", "XOR", "NAND", "NOR", "XNOR" };
     public static final BuilderCodec<SignalLogic> CODEC = BuilderCodec.builder(SignalLogic.class, SignalLogic::new)
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (s, n) -> s.kind = KINDS[Math.clamp(n, 0, KINDS.length - 1)], s -> s.kind.ordinal())
         .documentation("The type of logic block or sensor.").add()
@@ -45,6 +46,12 @@ public final class SignalLogic implements Component<ChunkStore> {
         .documentation("Stored level, retained even while muted.").add()
         .append(new KeyedCodec<>("Target", Codec.INTEGER), (s, n) -> s.target = Math.clamp(n, 0, 15), s -> s.target)
         .documentation("Level at the next transition.").add()
+        .append(new KeyedCodec<>("Operation", Codec.INTEGER), (s, n) -> s.operation = Math.clamp(n, 1, OPERATIONS.length), s -> s.operation)
+        .documentation("Selected bundled logic function, from one to six.").add()
+        .append(new KeyedCodec<>("Channels", Codec.INTEGER), (s, n) -> s.channels = n & 0xffff, s -> s.channels)
+        .documentation("Sixteen independent digital outputs, white first.").add()
+        .append(new KeyedCodec<>("NextChannels", Codec.INTEGER), (s, n) -> s.nextChannels = n & 0xffff, s -> s.nextChannels)
+        .documentation("Bundled outputs scheduled for the next signal step.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, 0, 81), s -> s.remaining)
         .documentation("Steps to the next switch, timer pulse or plate check.").add().build();
 
@@ -61,6 +68,10 @@ public final class SignalLogic implements Component<ChunkStore> {
     private int output;
     private int target;
     private int remaining;
+    private int operation = 1;
+    private int channels;
+    private int nextChannels;
+    private boolean refreshMode;
 
     @Nullable
     public static SignalLogic at(World world, int x, int y, int z) {
@@ -78,13 +89,15 @@ public final class SignalLogic implements Component<ChunkStore> {
     boolean gateSides() {
         return switch (kind) {
             case AND, NAND, OR, NOR, XOR, XNOR, MULTIPLEXER, AND3, NAND3, OR3, NOR3,
-                LATCH, DATA_LATCH, DATA_REGISTER -> true;
+                LATCH, DATA_LATCH, DATA_REGISTER, BUNDLED_GATE -> true;
             default -> false;
         };
     }
     boolean gate() { return gateRear() || gateSides(); }
     boolean directional() { return repeaterOrComparator() || gate(); }
     public int output() { return muted ? 0 : output; }
+    public int channels() { return channels; }
+    public int operation() { return operation; }
     public int rearOutput() { return kind == Kind.LATCH && !muted && output == 0 ? 15 : 0; }
     public int remaining() { return remaining; }
     public int delay() { return delay; }
@@ -119,6 +132,9 @@ public final class SignalLogic implements Component<ChunkStore> {
             delay = delay % 4 + 1;
         } else if (kind == Kind.COMPARATOR) {
             subtract = !subtract;
+        } else if (kind == Kind.BUNDLED_GATE) {
+            operation = operation % OPERATIONS.length + 1;
+            refreshMode = true;
         } else {
             return false;
         }
@@ -195,6 +211,10 @@ public final class SignalLogic implements Component<ChunkStore> {
             return false;
         }
         if (--remaining == 0) {
+            if (kind == Kind.BUNDLED_GATE) {
+                channels = nextChannels;
+                return true;
+            }
             output = target;
             muted = targetMuted;
             if ((kind == Kind.OBSERVER || kind == Kind.PULSE_GATE) && output > 0) {
@@ -209,6 +229,23 @@ public final class SignalLogic implements Component<ChunkStore> {
     boolean sample(int rear, int left, int right) {
         if (kind == Kind.PLATE || kind == Kind.DAYLIGHT || kind == Kind.OBSERVER) {
             return false;
+        }
+        if (kind == Kind.BUNDLED_GATE) {
+            // Inputs here are active-channel masks. Complement only the sixteen physical lines.
+            int value = switch (operation) {
+                case 1, 4 -> left & right;
+                case 2, 5 -> left | right;
+                default -> left ^ right;
+            };
+            int wanted = operation <= 3 ? value : value ^ 0xffff;
+            boolean refresh = refreshMode;
+            refreshMode = false;
+            if (wanted == channels) {
+                return refresh;
+            }
+            nextChannels = wanted;
+            remaining = 1;
+            return true;
         }
         if (timed()) {
             boolean high = rear > 0;
@@ -275,7 +312,7 @@ public final class SignalLogic implements Component<ChunkStore> {
             case NOR3 -> rear == 0 && side == 0 ? 15 : 0;
             case LATCH -> mute || side == 0 ? output : right > 0 ? 15 : 0;
             case DATA_LATCH -> side == 0 ? output : rear > 0 ? 15 : 0;
-            case PLATE, DAYLIGHT, OBSERVER, PULSE_GATE, TOGGLE_GATE, DATA_REGISTER, TIMER, PULSE_EXTENDER -> 0;
+            case PLATE, DAYLIGHT, OBSERVER, PULSE_GATE, TOGGLE_GATE, DATA_REGISTER, TIMER, PULSE_EXTENDER, BUNDLED_GATE -> 0;
         };
         if (remaining > 0) {
             // A short input still gets a full repeater pulse.
@@ -341,6 +378,10 @@ public final class SignalLogic implements Component<ChunkStore> {
             return timingState();
         }
         if (gate()) {
+            if (kind == Kind.BUNDLED_GATE) {
+                int bits = (left != 0 ? 1 : 0) | (right != 0 ? 2 : 0) | (channels != 0 ? 4 : 0);
+                return operation == 1 && bits == 0 ? Blocks.DEFAULT_STATE : "Mode" + operation + "_" + bits;
+            }
             boolean back = kind == Kind.LATCH ? rearOutput() > 0 : rear > 0;
             int lights = (left > 0 ? 1 : 0) | (right > 0 ? 2 : 0) | (output() > 0 ? 4 : 0) | (back ? 8 : 0);
             return lights == 0 ? Blocks.DEFAULT_STATE : "Gate" + lights;
@@ -361,6 +402,13 @@ public final class SignalLogic implements Component<ChunkStore> {
     }
 
     void inspect(List<String> lines, int rear, int left, int right) {
+        if (kind == Kind.BUNDLED_GATE) {
+            lines.add(OPERATIONS[operation - 1] + " · F to change · 1 step");
+            lines.add("Left · " + SignalCable.active(left));
+            lines.add("Right · " + SignalCable.active(right));
+            lines.add("Front · " + SignalCable.active(channels));
+            return;
+        }
         if (kind == Kind.TIMER) {
             lines.add("Interval " + seconds(period()) + " · Pulse 0.1 s");
             lines.add(pulseInput ? "Stopped" : "Next pulse in " + seconds(remaining));
@@ -425,6 +473,10 @@ public final class SignalLogic implements Component<ChunkStore> {
         copy.output = output;
         copy.target = target;
         copy.remaining = remaining;
+        copy.operation = operation;
+        copy.channels = channels;
+        copy.nextChannels = nextChannels;
+        copy.refreshMode = refreshMode;
         return copy;
     }
 }

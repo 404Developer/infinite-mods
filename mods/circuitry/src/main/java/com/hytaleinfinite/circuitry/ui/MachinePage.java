@@ -94,11 +94,13 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         }
         showTop(view, frame);
         view.text("#Status", switch (machine.status()) {
-            case IDLE -> words(texts + (machine.washOnly() ? "wetInput" : "empty"));
+            case IDLE -> machine.outlet().isEmpty() ? words(texts + (machine.washOnly() ? "wetInput" : "empty"))
+                : words("centrifuge.outlet").replace("{fluid}", machine.outlet());
             case TOO_FEW -> words(texts + "tooFew").replace("{count}", Integer.toString(machine.worksOn()));
             case FULL -> words("machine.full");
             case NO_ENERGY -> words("machine.noEnergy");
             case NO_WATER -> words(texts + "noWater");
+            case DRAIN_OUTPUT -> words("centrifuge.drain").replace("{fluid}", machine.outlet());
             case PAUSED -> words("machine.paused");
             case WORKING -> words(texts + (machine.washing() ? "washing" : "working"))
                 .replace("{seconds}", Integer.toString((int) Math.ceil(machine.secondsLeft())));

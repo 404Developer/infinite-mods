@@ -1,0 +1,447 @@
+// tools/art/infinite_art/processing_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 792);
+    Background: "Circuitry_Refinery/Front.png";
+    $M.@TallTop #TopIdle { Background: "Circuitry_Refinery/TopIdle.png"; }
+    $M.@TallTop #Top1 { Background: "Circuitry_Refinery/Top1.png"; }
+    $M.@TallTop #Top2 { Background: "Circuitry_Refinery/Top2.png"; }
+    $M.@TallTop #Top3 { Background: "Circuitry_Refinery/Top3.png"; }
+    $M.@TallTop #Top4 { Background: "Circuitry_Refinery/Top4.png"; }
+    $M.@TallTop #Top5 { Background: "Circuitry_Refinery/Top5.png"; }
+    $M.@TallTop #Top6 { Background: "Circuitry_Refinery/Top6.png"; }
+    $M.@TallTop #Top7 { Background: "Circuitry_Refinery/Top7.png"; }
+    $M.@TallTop #Top8 { Background: "Circuitry_Refinery/Top8.png"; }
+    $M.@TallTop #Top9 { Background: "Circuitry_Refinery/Top9.png"; }
+    $M.@TallTop #Top10 { Background: "Circuitry_Refinery/Top10.png"; }
+    $M.@TallTop #Top11 { Background: "Circuitry_Refinery/Top11.png"; }
+    $M.@TallTop #Top12 { Background: "Circuitry_Refinery/Top12.png"; }
+    $M.@TallTop #Top13 { Background: "Circuitry_Refinery/Top13.png"; }
+    $M.@TallTop #Top14 { Background: "Circuitry_Refinery/Top14.png"; }
+    $M.@TallTop #Top15 { Background: "Circuitry_Refinery/Top15.png"; }
+    $M.@TallTop #Top16 { Background: "Circuitry_Refinery/Top16.png"; }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
+      $M.@Title { @Text = %circuitry.customUI.refinery.title; }
+      $M.@Close #Close {}
+      Button #Recipe {
+        Anchor: (Left: 76, Top: 116, Width: 228, Height: 28);
+        Style: (
+          Default: (Background: "Circuitry_Refinery/Recipe.png"),
+          Hovered: (Background: "Circuitry_Refinery/RecipeHovered.png"),
+          Pressed: (Background: "Circuitry_Refinery/RecipePressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #RecipeText {
+          Anchor: (Left: 6, Top: 2, Width: 190, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      $M.@MachineSlot #Input { @Left = 80; @Top = 152; }
+      $M.@MachineSlot #Output { @Left = 240; @Top = 152; }
+      Label #Percent {
+        Anchor: (Left: 148, Top: 150, Width: 82, Height: 24);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Progress1 {
+        Anchor: (Left: 154, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress2 {
+        Anchor: (Left: 160, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress3 {
+        Anchor: (Left: 166, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress4 {
+        Anchor: (Left: 172, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress5 {
+        Anchor: (Left: 178, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress6 {
+        Anchor: (Left: 184, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress7 {
+        Anchor: (Left: 190, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress8 {
+        Anchor: (Left: 196, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress9 {
+        Anchor: (Left: 202, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress10 {
+        Anchor: (Left: 208, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress11 {
+        Anchor: (Left: 214, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Group #Progress12 {
+        Anchor: (Left: 220, Top: 178, Width: 4, Height: 12);
+        Background: "Circuitry_Refinery/Progress.png";
+        Visible: false;
+      }
+      Label #WorkCost {
+        Anchor: (Left: 148, Top: 194, Width: 82, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Status {
+        Anchor: (Left: 76, Top: 218, Width: 228, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #a9d8d8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Dose {
+        Anchor: (Left: 76, Top: 254, Width: 82, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Batch {
+        Anchor: (Left: 178, Top: 254, Width: 346, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Digits {
+        LayoutMode: Full;
+        Anchor: (Left: 330, Top: 0, Width: 190, Height: 160);
+        Visible: false;
+        $M.@Digit #Digit1 { @Left = 10; }
+        $M.@Digit #Digit2 { @Left = 38; }
+        $M.@Digit #Digit3 { @Left = 66; }
+        $M.@Digit #Digit4 { @Left = 102; }
+        $M.@Digit #Digit5 { @Left = 130; }
+        $M.@Digit #Digit6 { @Left = 158; }
+        $M.@Comma #Comma { @Left = 92; }
+      }
+      Label #Stored {
+        Anchor: (Left: 330, Top: 118, Width: 190, Height: 42);
+        Style: (FontSize: 30, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+        Visible: false;
+      }
+      $M.@Capacity #Capacity {}
+      $M.@Rate { @Top = 189; @Color = #8aeea8; @Text = %circuitry.customUI.machine.in; }
+      $M.@RateValue #In { @Top = 189; }
+      $M.@Rate { @Top = 214; @Color = #ffb02e; @Text = %circuitry.customUI.machine.used; }
+      $M.@RateValue #Used { @Top = 214; }
+      $M.@Side #TopSide { @Name = %circuitry.customUI.sides.top; @Left = 68; }
+      $M.@Side #BottomSide { @Name = %circuitry.customUI.sides.bottom; @Left = 146; }
+      $M.@Side #LeftSide { @Name = %circuitry.customUI.sides.left; @Left = 224; }
+      $M.@Side #RightSide { @Name = %circuitry.customUI.sides.right; @Left = 302; }
+      $M.@Side #FrontSide { @Name = %circuitry.customUI.sides.front; @Left = 380; }
+      $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 458; }
+      Group #Feed1 {
+        Anchor: (Left: 22, Top: 398, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed2 {
+        Anchor: (Left: 22, Top: 396, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed3 {
+        Anchor: (Left: 22, Top: 394, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed4 {
+        Anchor: (Left: 22, Top: 392, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed5 {
+        Anchor: (Left: 22, Top: 390, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed6 {
+        Anchor: (Left: 22, Top: 388, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed7 {
+        Anchor: (Left: 22, Top: 386, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed8 {
+        Anchor: (Left: 22, Top: 384, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed9 {
+        Anchor: (Left: 22, Top: 382, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed10 {
+        Anchor: (Left: 22, Top: 380, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed11 {
+        Anchor: (Left: 22, Top: 378, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Group #Feed12 {
+        Anchor: (Left: 22, Top: 376, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Feed.png";
+        Visible: false;
+      }
+      Label #FeedName {
+        Anchor: (Left: 42, Top: 372, Width: 108, Height: 16);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #FeedAmount {
+        Anchor: (Left: 42, Top: 388, Width: 108, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Base1 {
+        Anchor: (Left: 166, Top: 398, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base2 {
+        Anchor: (Left: 166, Top: 396, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base3 {
+        Anchor: (Left: 166, Top: 394, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base4 {
+        Anchor: (Left: 166, Top: 392, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base5 {
+        Anchor: (Left: 166, Top: 390, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base6 {
+        Anchor: (Left: 166, Top: 388, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base7 {
+        Anchor: (Left: 166, Top: 386, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base8 {
+        Anchor: (Left: 166, Top: 384, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base9 {
+        Anchor: (Left: 166, Top: 382, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base10 {
+        Anchor: (Left: 166, Top: 380, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base11 {
+        Anchor: (Left: 166, Top: 378, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Group #Base12 {
+        Anchor: (Left: 166, Top: 376, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Base.png";
+        Visible: false;
+      }
+      Label #BaseName {
+        Anchor: (Left: 186, Top: 372, Width: 108, Height: 16);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #BaseAmount {
+        Anchor: (Left: 186, Top: 388, Width: 108, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Middle1 {
+        Anchor: (Left: 310, Top: 398, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle2 {
+        Anchor: (Left: 310, Top: 396, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle3 {
+        Anchor: (Left: 310, Top: 394, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle4 {
+        Anchor: (Left: 310, Top: 392, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle5 {
+        Anchor: (Left: 310, Top: 390, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle6 {
+        Anchor: (Left: 310, Top: 388, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle7 {
+        Anchor: (Left: 310, Top: 386, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle8 {
+        Anchor: (Left: 310, Top: 384, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle9 {
+        Anchor: (Left: 310, Top: 382, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle10 {
+        Anchor: (Left: 310, Top: 380, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle11 {
+        Anchor: (Left: 310, Top: 378, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Group #Middle12 {
+        Anchor: (Left: 310, Top: 376, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Middle.png";
+        Visible: false;
+      }
+      Label #MiddleName {
+        Anchor: (Left: 330, Top: 372, Width: 108, Height: 16);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #MiddleAmount {
+        Anchor: (Left: 330, Top: 388, Width: 108, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Upper1 {
+        Anchor: (Left: 454, Top: 398, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper2 {
+        Anchor: (Left: 454, Top: 396, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper3 {
+        Anchor: (Left: 454, Top: 394, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper4 {
+        Anchor: (Left: 454, Top: 392, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper5 {
+        Anchor: (Left: 454, Top: 390, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper6 {
+        Anchor: (Left: 454, Top: 388, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper7 {
+        Anchor: (Left: 454, Top: 386, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper8 {
+        Anchor: (Left: 454, Top: 384, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper9 {
+        Anchor: (Left: 454, Top: 382, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper10 {
+        Anchor: (Left: 454, Top: 380, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper11 {
+        Anchor: (Left: 454, Top: 378, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Group #Upper12 {
+        Anchor: (Left: 454, Top: 376, Width: 18, Height: 2);
+        Background: "Circuitry_Refinery/Upper.png";
+        Visible: false;
+      }
+      Label #UpperName {
+        Anchor: (Left: 474, Top: 372, Width: 108, Height: 16);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ca9cff, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #UpperAmount {
+        Anchor: (Left: 474, Top: 388, Width: 108, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@Pockets #Storage { @Top = 408; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 652; @Height = 56; }
+    }
+  }
+}

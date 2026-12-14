@@ -5,6 +5,8 @@ import math
 import numpy as np
 
 import build as art
+from industrial_fluids import LIQUIDS
+from tank_windows import mark
 from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import AMBER, COBALT, DEEP_TEAL, EMERALD, FRAME, PEARL, TEAL
@@ -156,7 +158,7 @@ def side_box(name, side, span, width, low, high, paint, bright=False):
 
 
 @art.painter
-def window(face, w, h, seed, level, liquid):
+def window(face, w, h, seed, level, liquid, fluid):
     """Two texels per division. Reflections stay fixed on the glass as the surface rises."""
     if w == 1:
         return px.fill(w, h, FRAME, 0)
@@ -181,10 +183,11 @@ def window(face, w, h, seed, level, liquid):
     for x, y in ((11, 2), (10, 3), (9, 4), (8, 5), (13, 4), (12, 5), (6, 12), (5, 13)):
         if y != top:
             px.put(img, liquid if y > top else COBALT, 3 if y > top else 4, x, y)
+    mark(img, fluid)
     return img
 
 
-def tank(level, liquid=TEAL):
+def tank(level, liquid=TEAL, fluid=""):
     art._made[0] = 11100
     parts = [
         *art.machine_deck("Foot", 32, 0, 3),
@@ -197,7 +200,7 @@ def tank(level, liquid=TEAL):
         *sh.slab("Cap", sh.disc(14), 30, 31, art.metal(FRAME)),
         Box("Valve", (0, 31.5, 0), size=(10, 1, 10), paint={"top": drop(), "*": art.solid(FRAME, 1)}),
     ]
-    glass = {**dict.fromkeys(art.SIDES, window(level, liquid)), "*": art.solid(FRAME, 0)}
+    glass = {**dict.fromkeys(art.SIDES, window(level, liquid, fluid)), "*": art.solid(FRAME, 0)}
     for side in "NESW":
         parts += [side_box("Liner_", side, (14, 15), 20, 5, 25, art.shell(DEEP_TEAL, 2)),
                   side_box("Pane_", side, (15, 16), 18, 6, 24, glass)]
@@ -323,7 +326,7 @@ def machine(name, base, variants, boxes, ingredients):
             write_json(OUT / f"{label}.blockyanim", animation)
             states[state].update(CustomModelAnimation=f"{FOLDER}/{label}.blockyanim", Looping=True,
                                  AmbientSoundEventId="SFX_Circuitry_Fluid_Pump")
-        art.write_report(label, variant, RAMPS, poses)
+        art.write_report(label, variant, RAMPS + px.KINETIC if name == "Tank" else RAMPS, poses)
         save_png(variant.texture, OUT / f"{label}.png")
     item(name, base, look, states, ingredients)
 
@@ -331,6 +334,8 @@ def machine(name, base, variants, boxes, ingredients):
 def build_tank():
     fills = {f"Fill{i}": tank(i) for i in range(1, 9)}
     fills.update({f"Lava{i}": tank(i, AMBER) for i in range(1, 9)})
+    for fluid, (colour, _) in LIQUIDS.items():
+        fills.update({f"{fluid}{i}": tank(i, colour, fluid) for i in range(1, 9)})
     machine("Tank", tank(0), fills,
             [((-16, 0, -16), (16, 29, 16)), ((-9, 29, -9), (9, 32, 9))],
             [(COPPER, 6), (PIPE, 2), (CRYSTAL, 1)])

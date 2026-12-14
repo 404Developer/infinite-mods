@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Control_Circuit.name",
+    "Description": "kinetic.items.Kinetic_Control_Circuit.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Control_Circuit.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Assembly/Control_Circuit.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Assembly/Control_Circuit.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

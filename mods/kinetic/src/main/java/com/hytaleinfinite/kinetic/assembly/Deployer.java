@@ -1,0 +1,118 @@
+package com.hytaleinfinite.kinetic.assembly;
+
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ItemPorts;
+import com.hytaleinfinite.api.item.Worktop;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/** A single supply stack, separate from the work on the belt or depot below. */
+public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPort {
+    public static final String BLOCK = "Kinetic_Deployer";
+    static final String ID = "KineticDeployer";
+    static ComponentType<ChunkStore, Deployer> type;
+    public static final BuilderCodec<Deployer> CODEC = BuilderCodec.builder(Deployer.class, Deployer::new)
+        .append(new KeyedCodec<>("Hand", ItemStack.CODEC), (d, s) -> d.hand = ItemStack.isEmpty(s) ? null : s, d -> d.hand)
+        .documentation("The ingredients or tool held by the arm.").add().build();
+
+    @Nullable private ItemStack hand;
+    // Nothing has been taken until contact. An interrupted stroke can restart safely after a reload.
+    @Nullable SequencedAssembly.Application pending;
+
+    @Nullable
+    public static Deployer at(World world, int x, int y, int z) {
+        return BlockEntities.get(type, world, x, y, z);
+    }
+
+    @Nullable
+    public ItemStack hand() {
+        return hand;
+    }
+
+    List<ItemStack> contents() {
+        return hand == null ? List.of() : List.of(hand);
+    }
+
+    @Nullable
+    ItemStack take() {
+        ItemStack taken = hand;
+        hand = null;
+        pending = null;
+        return taken;
+    }
+
+    @Override
+    @Nullable
+    public ItemPort port(@Nullable Direction side) {
+        return side == Direction.DOWN ? null : this;
+    }
+
+    /** Top up from chutes and funnels without overwriting a different material or a worn tool. */
+    @Override
+    public int insert(@Nonnull ItemStack stack, boolean simulate) {
+        if (!SequencedAssembly.accepts(stack) || hand != null && !hand.isStackableWith(stack)) {
+            return 0;
+        }
+        int held = hand == null ? 0 : hand.getQuantity();
+        int capacity = SequencedAssembly.hatchet(stack.getItemId()) ? 1 : stack.getItem().getMaxStack();
+        int add = Math.clamp(capacity - held, 0, stack.getQuantity());
+        if (!simulate && add > 0) {
+            hand = stack.withQuantity(held + add);
+        }
+        return add;
+    }
+
+    /** A neighbouring extractor can clear a worn-out tool without ever stealing the working supply. */
+    @Override
+    public boolean canExtract() {
+        return hand != null && SequencedAssembly.hatchet(hand.getItemId()) && hand.isBroken();
+    }
+
+    @Override
+    @Nullable
+    public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+        if (max < 1 || !canExtract() || !filter.test(hand)) {
+            return null;
+        }
+        return simulate ? hand : take();
+    }
+
+    /** Recheck both stacks and output space on the world thread at contact, including after a player edit. */
+    boolean apply(Worktop top, SequencedAssembly.Application expected, boolean simulate) {
+        if (!expected.ready(hand) || !expected.equals(SequencedAssembly.find(top.held(), hand))) {
+            return false;
+        }
+        if (!top.make(1, List.of(new ItemStack(expected.result(), 1)), simulate)) {
+            return false;
+        }
+        if (!simulate) {
+            if (expected.cost() == 0) {
+                if (hand.getMaxDurability() > 0) {
+                    hand = hand.withDurability(Math.max(0, hand.getDurability() - 1));
+                }
+            } else {
+                int left = hand.getQuantity() - expected.cost();
+                hand = left == 0 ? null : hand.withQuantity(left);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public Deployer clone() {
+        Deployer copy = new Deployer();
+        copy.hand = hand;
+        return copy;
+    }
+}

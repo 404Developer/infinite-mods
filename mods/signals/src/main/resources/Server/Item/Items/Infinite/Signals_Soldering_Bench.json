@@ -1,0 +1,122 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Soldering_Bench.name",
+    "Description": "signals.items.Signals_Soldering_Bench.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Soldering_Bench.png",
+  "PlayerAnimationsId": "Block",
+  "MaxStack": 1,
+  "Tags": {
+    "Type": [
+      "Bench"
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Soldering_Bench_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Soldering_Bench_Held.png",
+  "IconProperties": {
+    "Scale": 0.57,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Signals_Diode",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "Bench": {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        {
+          "Id": "Signals_Cables",
+          "Icon": "Icons/CraftingCategories/Infinite/Signals_Cables.png",
+          "Name": "signals.bench.cables"
+        },
+        {
+          "Id": "Signals_Logic",
+          "Icon": "Icons/CraftingCategories/Infinite/Signals_Logic.png",
+          "Name": "signals.bench.logic"
+        },
+        {
+          "Id": "Signals_Controls",
+          "Icon": "Icons/CraftingCategories/Infinite/Signals_Controls.png",
+          "Name": "signals.bench.controls"
+        }
+      ],
+      "LocalOpenSoundEventId": "SFX_Signals_Press",
+      "LocalCloseSoundEventId": "SFX_Signals_Release",
+      "CompletedSoundEventId": "SFX_Signals_On"
+    },
+    "BlockEntity": {
+      "Components": {
+        "BenchBlock": {}
+      }
+    },
+    "HitboxType": "Signals_Soldering_Bench",
+    "CustomModel": "Blocks/Infinite/Signals/Soldering_Bench.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Soldering_Bench.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "CraftCompleted": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Soldering_Bench.blockyanim",
+          "Looping": true
+        },
+        "CraftCompletedInstant": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Soldering_Bench.blockyanim"
+        }
+      }
+    }
+  }
+}

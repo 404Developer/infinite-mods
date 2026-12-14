@@ -41,6 +41,7 @@ import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeBatteryPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
+import com.hytaleinfinite.circuitry.ui.ProcessingPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
 import com.hytaleinfinite.circuitry.ui.SolarPage;
 import com.hytaleinfinite.circuitry.ui.WorkshopPage;
@@ -121,6 +122,9 @@ final class ScreenTests {
     PulsePageTests pulsePages;
     PowerTests power;
     Vector3i upgraded;
+    Vector3i towerDeck;
+    Vector3i industrialChiller;
+    Vector3i fedGenerator;
     Vector3i largeBattery;
     private Vector3i bioTower;
     private Vector3i lavaTower;
@@ -624,7 +628,53 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        test.later(46, then);
+        test.later(46, () -> useProcessing(player, then));
+    }
+
+    void processing() {
+        var tower = open("a running refinery from a chamber", ProcessingPage.refinery(nobody(), world, towerDeck));
+        checkTop(tower, true);
+        test.expect(tower.contains("#Feed1") && tower.contains("#Progress1"), "the refinery shows fluid and a live progress bar");
+        var cold = open("a running industrial chiller", ProcessingPage.chiller(nobody(), world, industrialChiller));
+        checkTop(cold, true);
+        test.expect(cold.contains("#Speed") && !cold.contains("#Efficiency"), "a chiller shows its fitted upgrade");
+        test.expect(ProcessingPage.refinery(nobody(), world, industrialChiller) == null
+            && ProcessingPage.chiller(nobody(), world, towerDeck) == null, "each processor only accepts its own menu");
+    }
+
+    private void useProcessing(PretendPlayer player, Runnable then) {
+        player.open(ProcessingPage.refinery(player.ref(), world, towerDeck));
+        test.later(6, () -> {
+            checkTop(player.seen(), false);
+            test.expect(player.text("BaseAmount").startsWith("500 / ") && player.text("MiddleAmount").startsWith("250 / ")
+                && player.text("UpperAmount").startsWith("0 / "), "tower menu reflects both refitting and the diesel withdrawn from the top");
+            player.click("Recipe");
+        });
+        test.later(13, () -> {
+            test.expect("Crude Oil".equals(player.text("RecipeText")) && "1,000 mB".equals(player.text("Dose"))
+                && player.text("Batch").contains("250 mB Diesel"), "the tower previews a three-output oil batch");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(16, () -> player.open(ProcessingPage.chiller(player.ref(), world, industrialChiller)));
+        test.later(22, () -> {
+            checkTop(player.seen(), false);
+            test.expect(player.seen().contains("#Speed") && "Speed".equals(player.text("Upgrade"))
+                && player.slots("Output").equals(List.of("2 Circuitry_Plastic")), "the chiller shows its fitted drive and plastic");
+            player.click("Recipe");
+        });
+        test.later(29, () -> {
+            test.expect("Water".equals(player.text("RecipeText")) && "1,000 mB".equals(player.text("Dose")),
+                "changing a chiller recipe updates its required liquid");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(32, () -> player.open(LargeGeneratorPage.open(player.ref(), world, fedGenerator)));
+        test.later(38, () -> {
+            test.expect("Crude Oil".equals(player.text("Liquid")) && player.text("TankAmount").endsWith(" / 4,000 mB")
+                && player.text("Dose").contains("100 mB") && player.seen().contains("#Tank1"),
+                "the large generator shows the piped fuel, quantity and burn size");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(41, then);
     }
 
     private void useSolar(PretendPlayer player, Runnable then) {

@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Advanced_Cable",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Sheet",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Silicon",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Ultimate_Cable",
+    "Quantity": 12
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Ultimate_Cable",
+      "Quantity": 12
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

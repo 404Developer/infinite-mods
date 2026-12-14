@@ -58,10 +58,10 @@ final class TankVolume implements FluidPort {
         changes.draw.add(cell.position);
     }
 
-    void wrench() {
+    void wrench(boolean alternate) {
         for (KineticTank cell : cells) {
             if (cell.creative) {
-                cell.selection = (cell.selection + 1) % 3;
+                cell.select(alternate);
             } else {
                 cell.covered = !cell.covered;
             }
@@ -143,7 +143,7 @@ final class TankVolume implements FluidPort {
             return "";
         }
         KineticTank bottom = cells.getFirst();
-        return bottom.creative ? bottom.selection == 0 ? "Water" : "Lava" : fluid;
+        return bottom.creative ? bottom.mode() : fluid;
     }
 
     @Override

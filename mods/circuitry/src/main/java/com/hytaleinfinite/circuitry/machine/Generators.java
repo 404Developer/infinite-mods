@@ -5,10 +5,12 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -35,6 +37,11 @@ public final class Generators {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    /** The two sockets are at floor height, centred on the controller and the opposite wall. */
+    static Direction front(World world, int x, int y, int z) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+    }
+
     public void tick(@Nonnull World world) {
         double seconds = 1.0 / Math.max(1, world.getTps());
         for (long pos : generators.positions(world)) {
@@ -43,11 +50,23 @@ public final class Generators {
             int z = BlockPos.z(pos);
             Generator generator = at(world, x, y, z);
             String idle = Assemblies.idleState(world, x, y, z);
-            if (generator == null || idle == null) {
+            if (generator == null) {
                 continue;
             }
-            boolean changed = generator.burn(seconds);
-            long given = EnergyLookup.pushToNeighbours(world, x, y, z, Math.min(generator.getAmount(), generator.maxTransfer()));
+            if (idle == null) {
+                if (generator.large()) {
+                    generator.modules(null, null);
+                    generator.burn(seconds, true);
+                }
+                continue;
+            }
+            if (generator.large()) {
+                Direction face = front(world, x, y, z);
+                generator.modules(MachineModule.mounted(world, x, y, z, face),
+                    MachineModule.mounted(world, x - face.dx * 2, y, z - face.dz * 2, face.opposite()));
+            }
+            boolean changed = generator.burn(seconds, generator.large() && SignalInputs.level(world, x, y, z) > 0);
+            long given = generator.available() > 0 ? EnergyLookup.pushToNeighbours(world, x, y, z, generator.available()) : 0;
             if (given > 0) {
                 generator.extract(given, false);
                 changed = true;

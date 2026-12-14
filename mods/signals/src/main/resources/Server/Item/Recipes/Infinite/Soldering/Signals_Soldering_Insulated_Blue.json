@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Signals_Wire",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Blue",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Insulated_Blue",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Insulated_Blue",
+      "Quantity": 6
+    }
+  ],
+  "OutputQuantity": 6,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Cables"
+      ]
+    }
+  ]
+}

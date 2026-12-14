@@ -115,6 +115,126 @@
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
           "CustomModelAnimationSpeed": 1,
           "Looping": false
+        },
+        "CrudeOil": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_CrudeOil.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingCrudeOil": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingCrudeOil.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "HeavyOil": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_HeavyOil.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingHeavyOil": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingHeavyOil.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Naphtha": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Naphtha.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingNaphtha": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingNaphtha.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Diesel": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Diesel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingDiesel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingDiesel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Biofuel": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Biofuel.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingBiofuel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingBiofuel.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Steam": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Steam.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingSteam": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_FillingSteam.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Item_Drain_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
         }
       }
     },

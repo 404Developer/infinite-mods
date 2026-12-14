@@ -292,7 +292,7 @@ def item(name, lava, full):
         {"ItemId": "Circuitry_Heating_Coil" if lava else "Circuitry_Piston", "Quantity": 2},
         {"ItemId": "Ingredient_Bar_Iron" if lava else "Ingredient_Bar_Copper", "Quantity": 2},
     ]
-    data["Tags"]["Infinite"] = ["Energy", "FluidPort"] if lava else ["Energy"]
+    data["Tags"]["Infinite"] = ["Energy", "FluidPort", "ItemPort"] if lava else ["Energy", "ItemPort"]
     block = data["BlockType"]
     block.update(appearance(name + "_Base"))
     block["BlockEntity"]["Components"] = {

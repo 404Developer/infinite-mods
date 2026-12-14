@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Infinite_Canister_Biofuel",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Plastic",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Centrifuge"
+    }
+  ],
+  "TimeSeconds": 4
+}

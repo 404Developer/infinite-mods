@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Toothed_Disc.name",
+    "Description": "kinetic.items.Kinetic_Toothed_Disc.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Toothed_Disc.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Assembly/Toothed_Disc.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Assembly/Toothed_Disc.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
 import javax.annotation.Nullable;
 
 /** One section saves only its share of the liquid, even if part of a tank is unloaded. */
@@ -21,12 +22,16 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     static final String ID = "KineticTank";
     static ComponentType<ChunkStore, KineticTank> type;
     public static final int CAPACITY = 8_000;
+    // Keep the first three saved positions and the original wrench sequence.
+    private static final List<String> MODES = List.of("Water", "Lava", "Drain",
+        "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam");
+    private static final int BASIC = 3;
     public static final BuilderCodec<KineticTank> CODEC = BuilderCodec.builder(KineticTank.class, KineticTank::new)
         .documentation("One section of a mechanical or creative fluid tank.")
         .append(new KeyedCodec<>("Creative", Codec.BOOLEAN), (t, v) -> t.creative = v, t -> t.creative)
         .documentation("Provides endless fluid or drains a line.").add()
-        .append(new KeyedCodec<>("Selection", Codec.INTEGER), (t, v) -> t.selection = Math.clamp(v, 0, 2), t -> t.selection)
-        .documentation("Creative mode, from water to lava to drain.").add()
+        .append(new KeyedCodec<>("Selection", Codec.INTEGER), (t, v) -> t.selection = Math.clamp(v, 0, MODES.size() - 1), t -> t.selection)
+        .documentation("Creative fluid or drain selection.").add()
         .append(new KeyedCodec<>("Covered", Codec.BOOLEAN), (t, v) -> t.covered = v, t -> t.covered)
         .documentation("Whether the shutters cover the windows.").add()
         .append(new KeyedCodec<>("Contents", FluidStore.CODEC), (t, v) -> t.share.set(v.fluid(), v.amount()), t -> t.share)
@@ -60,13 +65,22 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         return share.amount();
     }
 
+    String mode() {
+        return MODES.get(selection);
+    }
+
+    void select(boolean alternate) {
+        if (alternate) {
+            selection = selection < BASIC ? BASIC : 0;
+        } else {
+            selection = selection < BASIC ? (selection + 1) % BASIC
+                : selection + 1 < MODES.size() ? selection + 1 : BASIC;
+        }
+    }
+
     String state() {
         if (creative) {
-            return switch (selection) {
-                case 1 -> "Lava";
-                case 2 -> "Drain";
-                default -> Blocks.DEFAULT_STATE;
-            };
+            return selection == 0 ? Blocks.DEFAULT_STATE : mode();
         }
         if (covered) {
             return "Covered";
@@ -74,7 +88,8 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         if (level == 0 || volume == null) {
             return Blocks.DEFAULT_STATE;
         }
-        return ("Lava".equals(volume.fluid()) ? "Lava" : "Fill") + level;
+        String id = volume.fluid();
+        return (MODES.contains(id) && !id.equals("Water") && !id.equals("Drain") ? id : "Fill") + level;
     }
 
     @Override

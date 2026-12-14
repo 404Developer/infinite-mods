@@ -1,6 +1,8 @@
 """Generate mechanical tanks and their four-sided liquid indicators."""
 
 import build as b
+from industrial_fluids import ACCENTS, LIQUIDS
+from tank_windows import mark
 from infinite_art import pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
@@ -11,7 +13,7 @@ BLOCKS = "Blocks/Infinite/Kinetic"
 
 
 @b.painter
-def pane(face, w, h, seed, level, lava, closed, drain):
+def pane(face, w, h, seed, level, lava, closed, drain, fluid):
     """Eight bucket marks beside a coloured sight glass, with highlight and meniscus."""
     img = px.fill(w, h, GRAPHITE, 0)
     px.inset(img, STEEL, 0, 0, w - 1, h - 1, 0, 2)
@@ -24,14 +26,15 @@ def pane(face, w, h, seed, level, lava, closed, drain):
         return img
 
     surface = h - 1 - 2 * level
+    colour, sheen = LIQUIDS.get(fluid, (RED, BRASS) if lava else (TEAL, TEAL))
     for y in range(1, h - 1):
         wet = y >= surface
-        base = (RED if lava else TEAL) if wet else COBALT
+        base = colour if wet else COBALT
         px.rect(img, base, 1 if wet else 0, 2, y, w - 3, y)
         px.rect(img, base, 2 if wet else 1, 4, y, 6, y)
         px.rect(img, base, 0 if wet else 1, 14, y, 15, y)
         if y == surface:
-            px.rect(img, BRASS if lava else TEAL, 3, 2, y, w - 3, y)
+            px.rect(img, sheen, 3, 2, y, w - 3, y)
             px.rect(img, IVORY, 3, 4, y, 6, y)
         elif wet and lava:
             px.rect(img, COPPER, 2 if y % 4 else 3, 7 + y % 3, y, 10 + y % 4, y)
@@ -39,7 +42,8 @@ def pane(face, w, h, seed, level, lava, closed, drain):
             px.rect(img, IVORY, 1 if not wet else 3, 2, y, 4 if y % 8 == 1 else 2, y)
     for x, y in ((8, 5), (9, 4), (10, 3), (11, 2), (12, 3), (14, 13), (15, 12), (16, 11)):
         if not drain:
-            px.put(img, STEEL if y < surface else BRASS if lava else TEAL, 2 if y < surface else 3, x, y)
+            px.put(img, STEEL if y < surface else sheen, 2 if y < surface else 3, x, y)
+    mark(img, fluid)
     if drain:
         for top in (4, 9):
             for x in range(6, 14):
@@ -49,20 +53,21 @@ def pane(face, w, h, seed, level, lava, closed, drain):
 
 
 @b.painter
-def cap(face, w, h, seed, lava, drain):
+def cap(face, w, h, seed, lava, drain, fluid):
     img = px.fill(w, h, GRAPHITE, 1)
     px.inset(img, STEEL, 0, 0, w - 1, h - 1)
     if drain:
         px.vent(img, STEEL, 2, 2, w - 3, h - 3, pitch=2)
     else:
+        colour, sheen = LIQUIDS.get(fluid, (RED, BRASS) if lava else (TEAL, TEAL))
         for y, half in enumerate((1, 1, 2, 3, 3, 3, 2), 2):
-            px.rect(img, RED if lava else TEAL, 2 if y < 7 else 1, 6 - half, y, 5 + half, y)
-            px.put(img, BRASS if lava else TEAL, 3, 6 - half, y)
+            px.rect(img, colour, 2 if y < 7 else 1, 6 - half, y, 5 + half, y)
+            px.put(img, sheen, 3, 6 - half, y)
         px.put(img, IVORY, 3, 4, 5)
     return img
 
 
-def model(creative, level=0, lava=False, closed=False, drain=False):
+def model(creative, level=0, lava=False, closed=False, drain=False, fluid=""):
     b._made[0] = 29000
     enamel = RED if creative else COBALT
     parts = []
@@ -72,9 +77,9 @@ def model(creative, level=0, lava=False, closed=False, drain=False):
     ):
         parts += sh.slab(name, sh.rounded(width, width, (4, 2, 1, 1)), low, high, b.metal(colour))
     parts += sh.slab("Collar", sh.square_ring(18, 12, steps=(4, 3, 2, 1)), 31, 32, b.metal(BRASS))
-    parts.append(Box("Inlet", (0, 31.5, 0), size=(12, 1, 12), paint={"top": cap(lava, drain), "*": b.plain(STEEL)}))
+    parts.append(Box("Inlet", (0, 31.5, 0), size=(12, 1, 12), paint={"top": cap(lava, drain, fluid), "*": b.plain(STEEL)}))
     parts.append(Box("Drum", (0, 16, 0), size=(24, 18, 24), paint=b.metal(GRAPHITE)))
-    glass = pane(level, lava, closed, drain)
+    glass = pane(level, lava, closed, drain, fluid)
     for i in range(4):
         parts.append(Node("Frame", rot=quat("y", i * 90), children=[
             Box("Window", (0, 16, 13), size=(20, 18, 2), paint={"front": glass, "*": b.plain(STEEL)}),
@@ -104,7 +109,7 @@ def tank(creative=False):
     def variant(state, **look):
         changed = model(creative, **look)
         changed.pack()
-        b.write_report(key + "_" + state, changed, px.KINETIC)
+        b.write_report(key + "_" + state, changed, px.KINETIC + ACCENTS)
         assert body.to_json() == changed.to_json()
         tex = texture(state)
         save_png(changed.texture, COMMON / tex[0]["Texture"])
@@ -113,11 +118,15 @@ def tank(creative=False):
     if creative:
         variant("Lava", level=8, lava=True)
         variant("Drain", drain=True)
+        for fluid in LIQUIDS:
+            variant(fluid, level=8, fluid=fluid)
     else:
         variant("Covered", closed=True)
         for level in range(1, 9):
             variant(f"Fill{level}", level=level)
             variant(f"Lava{level}", level=level, lava=True)
+            for fluid in LIQUIDS:
+                variant(f"{fluid}{level}", level=level, fluid=fluid)
 
     item = {
         "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},

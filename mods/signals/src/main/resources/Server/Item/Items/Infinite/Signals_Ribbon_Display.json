@@ -1,0 +1,158 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Ribbon_Display.name",
+    "Description": "signals.items.Signals_Ribbon_Display.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Ribbon_Display.png",
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Ribbon_Display_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Ribbon_Display_Held.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Bundled_Wire",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Lamp",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalPart": {
+          "Ribbon": true
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_0.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Ribbon_Display",
+    "State": {
+      "Definitions": {
+        "Bank1_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_1.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_2.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_3.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_4.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_5.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_6.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_7.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_8.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_9.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_10.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_11.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_12.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_13.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_14.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank1_15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank1_15.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_0.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_1.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_2.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_3.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_4.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_5.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_6.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_7.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_8.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_9.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_10.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_11.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_12.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_13.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_14.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank2_15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank2_15.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_0.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_1.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_2.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_3.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_4.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_5.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_6.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_7.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_8.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_9.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_10.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_11.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_12.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_13.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_14.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank3_15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank3_15.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_0.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_1.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_2.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_3.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_4.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_5.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_6.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_7.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_8.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_9.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_10.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_11.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_12.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_13.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_14.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"},
+        "Bank4_15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Ribbon_Display.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Ribbon_Display_Bank4_15.png", "Weight": 1}], "HitboxType": "Signals_Ribbon_Display"}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.bank",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    }
+  }
+}

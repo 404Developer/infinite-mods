@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Fluid_Tank",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Leather_Light",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Spout",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Spout",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

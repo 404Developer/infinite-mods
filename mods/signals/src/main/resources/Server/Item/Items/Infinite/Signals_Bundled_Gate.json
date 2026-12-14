@@ -1,0 +1,142 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Bundled_Gate.name",
+    "Description": "signals.items.Signals_Bundled_Gate.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Bundled_Gate.png",
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Bundled_Gate_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Bundled_Gate_Held.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Bundled_Wire",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_AND",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 26
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_0.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Bundled_Gate",
+    "State": {
+      "Definitions": {
+        "Mode1_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_1.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode1_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_2.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode1_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_3.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode1_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_4.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode1_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_5.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode1_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_6.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode1_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode1_7.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_0.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_1.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_2.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_3.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_4.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_5.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_6.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode2_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode2_7.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_0.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_1.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_2.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_3.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_4.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_5.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_6.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode3_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode3_7.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_0.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_1.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_2.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_3.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_4.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_5.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_6.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode4_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode4_7.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_0.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_1.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_2.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_3.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_4.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_5.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_6.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode5_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode5_7.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_0.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_1.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_2.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_3.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_4.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_5.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_6.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"},
+        "Mode6_7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Bundled_Gate.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Gate_Mode6_7.png", "Weight": 1}], "HitboxType": "Signals_Bundled_Gate"}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.operation",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    }
+  }
+}

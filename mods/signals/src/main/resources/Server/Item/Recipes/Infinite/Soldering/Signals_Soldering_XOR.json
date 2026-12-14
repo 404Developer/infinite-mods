@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Signals_Wire",
+      "Quantity": 8
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_XOR",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_XOR",
+      "Quantity": 3
+    }
+  ],
+  "OutputQuantity": 3,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Logic"
+      ]
+    }
+  ]
+}

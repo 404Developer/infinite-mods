@@ -1,0 +1,41 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Signals_Torch",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Comparator",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Comparator",
+      "Quantity": 3
+    }
+  ],
+  "OutputQuantity": 3,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Controls"
+      ]
+    }
+  ]
+}

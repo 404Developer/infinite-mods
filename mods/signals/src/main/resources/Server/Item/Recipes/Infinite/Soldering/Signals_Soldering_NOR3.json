@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Signals_NOR",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Signals_Wire",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_NOR3",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_NOR3",
+      "Quantity": 3
+    }
+  ],
+  "OutputQuantity": 3,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Logic"
+      ]
+    }
+  ]
+}

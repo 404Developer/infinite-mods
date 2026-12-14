@@ -21,7 +21,7 @@ public final class LeverInteraction extends BlockInteraction {
     public static final String ID = "Signals_Switch";
     public static final BuilderCodec<LeverInteraction> CODEC = BuilderCodec
         .builder(LeverInteraction.class, LeverInteraction::new, SimpleBlockInteraction.CODEC)
-        .documentation("Toggles a lever or presses a signal button.")
+        .documentation("Operates a switch or changes the setting of a signal plate.")
         .build();
 
     @Override
@@ -36,6 +36,9 @@ public final class LeverInteraction extends BlockInteraction {
             return logic.configure(world, x, y, z);
         }
         SignalPart part = SignalPart.of(Blocks.type(world, x, y, z));
+        if (part != null && part.selector()) {
+            return SignalPart.select(world, x, y, z);
+        }
         if (part == null || !part.source()) {
             return false;
         }

@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Red",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Wire",
+    "Quantity": 12
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Wire",
+      "Quantity": 12
+    }
+  ],
+  "OutputQuantity": 12,
+  "TimeSeconds": 1.0,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Signals_Soldering",
+      "Categories": [
+        "Signals_Cables"
+      ]
+    }
+  ]
+}

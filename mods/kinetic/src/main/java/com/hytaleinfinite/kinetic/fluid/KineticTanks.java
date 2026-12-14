@@ -5,11 +5,15 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -54,7 +58,22 @@ public final class KineticTanks extends BlockTracker {
             KineticTank.class, KineticTank.ID, KineticTank.CODEC);
         FluidLookup.registerComponent(KineticTank.type);
         Inspector.register(KineticTanks::inspect);
-        WrenchInteraction.register((world, buffer, player, pos) -> wrench(world, pos.x, pos.y, pos.z));
+        WrenchInteraction.register((world, buffer, player, pos) -> {
+            var tank = KineticTank.at(world, pos.x, pos.y, pos.z);
+            if (tank == null) {
+                return false;
+            }
+            var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+            var states = movement == null ? null : movement.getMovementStates();
+            if (!wrench(world, pos.x, pos.y, pos.z, states != null && states.crouching)) {
+                return false;
+            }
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (tank.creative && ref != null) {
+                ref.sendMessage(Message.raw("Creative Fluid Tank · " + FluidContainers.name(tank.mode())));
+            }
+            return true;
+        });
     }
 
     public static void start(JavaPlugin plugin) {
@@ -64,11 +83,15 @@ public final class KineticTanks extends BlockTracker {
     }
 
     public static boolean wrench(World world, int x, int y, int z) {
+        return wrench(world, x, y, z, false);
+    }
+
+    public static boolean wrench(World world, int x, int y, int z, boolean alternate) {
         KineticTank tank = KineticTank.at(world, x, y, z);
         if (tank == null || tank.volume == null || tank.volume.capacity() == 0) {
             return false;
         }
-        tank.volume.wrench();
+        tank.volume.wrench(alternate);
         return true;
     }
 
@@ -79,10 +102,10 @@ public final class KineticTanks extends BlockTracker {
         }
         TankVolume volume = tank.volume;
         if (tank.creative) {
-            lines.add(volume.canExtract() ? "Unlimited " + volume.fluid() : "Drain · accepts any fluid");
-            lines.add("Use the Infinite Wrench to select water, lava or drain.");
+            lines.add(volume.canExtract() ? "Unlimited " + FluidContainers.name(volume.fluid()) : "Drain · accepts any fluid");
+            lines.add("Use the Infinite Wrench to cycle fluids. Crouch to switch groups.");
         } else {
-            String id = volume.amount() == 0 ? "Empty" : volume.fluid();
+            String id = volume.amount() == 0 ? "Empty" : FluidContainers.name(volume.fluid());
             lines.add(id + " · " + Format.number(volume.amount()) + " / " + Format.number(volume.capacity()) + " mB");
             lines.add(volume.width + " × " + volume.width + " · " + volume.height() + " high");
             lines.add("Use the Infinite Wrench to " + (tank.covered ? "reveal" : "cover") + " the windows.");

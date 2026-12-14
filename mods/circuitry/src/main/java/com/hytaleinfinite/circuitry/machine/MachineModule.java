@@ -110,15 +110,25 @@ public final class MachineModule implements Component<ChunkStore> {
                 continue;
             }
             PoweredMachine machine = ModulePlacement.processor(world, x, y, z, side);
+            FluidProcessor chiller = machine == null ? ModulePlacement.chiller(world, x, y, z, side) : null;
             boolean working = false;
             if (machine != null && machine.fit(kind)) {
                 module.fitted = side;
                 working = machine.status() == PoweredMachine.Status.WORKING;
+            } else if (chiller != null) {
+                module.fitted = side;
+                working = chiller.working();
             } else if (machine == null) {
                 CompactGenerator tower = ModulePlacement.generator(world, x, y, z, side);
                 if (tower != null) {
                     module.fitted = side;
                     working = tower.generating();
+                } else {
+                    Generator large = ModulePlacement.largeGenerator(world, x, y, z, side);
+                    if (large != null) {
+                        module.fitted = side;
+                        working = large.generatedLastTick();
+                    }
                 }
             }
             if (kind != Kind.CAPACITOR) {

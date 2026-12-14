@@ -47,6 +47,14 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Canisters** carry liquid between depots, belts, drains and the Lava Generator.
 - [x] Both generator towers accept two upgrades. The powered pump lowers its intake to a pool.
 - [x] **Signal Crossing**, **Signal Junction**, **Signal Timer** and **Signal Pulse Extender**.
+- [x] **Deployer**, **Mechanical Crafter** and **Item Vault** automate assembly and storage.
+- [x] **Glass Fluid Pipe**, **Encased Fluid Pipe** and **Industrial Fluid Filter** route six new fluids.
+- [x] **Refinery**, two optional **Refinery Chambers** and **Industrial Chiller** process oil and other liquids.
+- [x] The **Centrifuge** produces liquids, the **Large Generator** burns liquid fuels and
+  the **Assembler** uses plastic, silicon and carbon sheets.
+- [x] **Insulated Wire**, **Bundled Wire**, **Channel Tap**, **Ribbon Display** and **Bundled Logic Gate**
+  carry and read independent signals. The **Soldering Bench** makes cables and logic components in batches.
+- [x] **Industrial Light**, **Warning Beacon** and **Status Beacon** respond to signals.
 
 ## Infinite API
 
@@ -118,7 +126,9 @@ Mechanical power.
 - [ ] Saw filters, alternate cuts and stone cutting
 - [x] Stationary Harvester with a shared drive for a row of crops
 - [ ] Plough
-- [ ] Deployer (uses items like a player) and a mechanical crafting grid
+- [x] Deployer applies parts on depots and belts, including three assembly sequences with the press
+- [x] Mechanical Crafter with directional routing, blank covers and 65 layouts for 59 products
+- [ ] Deployer interaction with tools and the surrounding world
 
 **Logistics and fluids**
 - [x] Chutes, depots
@@ -128,12 +138,14 @@ Mechanical power.
 - [x] Belts
 - [x] Funnel and Filtered Funnel with signal control
 - [x] Belt Tunnel and Sorting Tunnel with side filters and linked belts
-- [ ] Ejectors, robot arms, vaults
+- [x] Item Vault with 20 slots per block and storage through any connected section
+- [ ] Ejectors and robot arms
 - [x] Mechanical pipes and gear-driven pumps, shaft-operated valves, stacking and creative tanks
 - [x] Filtered pipes with separate wrench controls for the filter and each joint
 - [x] Spouts and drains for filling and emptying canisters on a production line
 - [x] A shaft-driven hose pulley for drawing and placing fluid at the nozzle
-- [ ] Covered pipes, open ends, large area filling and portable connections
+- [x] Encased pipe junctions, glass sections showing direction and a filter for six industrial liquids
+- [ ] Open ends, large area filling and portable connections
 - [ ] Addressed packages carried around a base, with a stock ledger
 
 **Moving builds**
@@ -156,7 +168,7 @@ Electric industry.
 - [x] Two-block generators running on lava and crops
 - [x] Two side sockets per tower for speed, efficiency and capacity
 - [x] Processed biomass fuels and automatic unloading of lava canisters with empty returns
-- [ ] Liquid fuel for the large generator
+- [x] Five liquid fuels and two upgrade positions for the Large Generator
 - [x] Creative Power Source for testing
 - [x] Folding Solar Panel with a 3 by 3 footprint and two layers. Assemble a controller,
   four frames, two pistons and nine cells. The wings follow daylight and shade.
@@ -188,7 +200,12 @@ Electric industry.
 - [x] Grind ore, separate concentrate and cast two matching crystals into three bars
 - [x] Steel, electrum and carbon fibre for more efficient assembly
 - [x] Fluid attachment and tanks for washing concentrates
-- [ ] Separating liquids and handling source fluids beyond water and lava
+- [x] Separate shale, crops and filled canisters into liquid and solid products
+- [x] Refine crude oil in a two-layer tower and add up to two extra chambers for separate fractions
+- [x] Industrial Chiller with one upgrade position and faster cooling in cold areas
+- [x] Six new canisters for crude oil, heavy oil, naphtha, diesel, biofuel and steam
+- [x] Plastic, silicon and carbon sheets for cables, power components, modules and pipe accessories
+- [x] Signal-controlled work lights, double-flashing warning beacons and three-colour status indicators
 - [ ] Atomic forge and further alloys
 - [x] Up to four side modules per processor for speed, efficiency and capacity
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
@@ -246,15 +263,17 @@ step. This takes priority over reproducing quirks that depend on location or upd
 
 - [x] Surface wires across floors, walls and ceilings and around outside corners
 - [ ] Multiple mounting faces in one space, inside corners and detachment when support is removed
-- [ ] Insulated wires in 16 colours, with independent channels in a bundled cable
+- [x] Insulated wires in 16 colours, with independent channels in a bundled cable
+- [x] Select a channel for ordinary wiring or read four channels at once on a display
 - [x] Independent wire crossings and junctions with individually switchable ends
 - [ ] Wire spools, posts and relays
-- [ ] A soldering bench and logic plates that turn on every face
+- [x] Soldering Bench with bulk recipes for cabling, logic and controls
+- [ ] Logic plates that turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
 - [x] Diode, NOT, pulse gate, multiplexer and three-input AND, NAND, OR and NOR
 - [x] Compact latches, pulse toggles and memory plates with a choice of continuous or timed sampling
 - [x] Timers and pulse extenders with four settings from half a second to four seconds
-- [ ] Gates that work on all 16 channels independently, with tests for isolation and timing
+- [x] Six gate modes that work on all 16 channels independently, with tests for isolation and timing
 
 **Machine connections**
 

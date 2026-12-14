@@ -1,0 +1,171 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mechanical_Crafter.name",
+    "Description": "kinetic.items.Kinetic_Mechanical_Crafter.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mechanical_Crafter.png",
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mechanical_Crafter_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mechanical_Crafter_Held.png",
+  "Scale": 0.941175,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 3,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "HitboxType": "Kinetic_Mechanical_Crafter",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Back_Cog",
+          "Axis": "Z",
+          "Teeth": 8,
+          "Impact": 2
+        },
+        "KineticMechanicalCrafter": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "ActiveDown": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_ActiveDown.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Work.blockyanim"
+        },
+        "Right": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Right.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ActiveRight": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_ActiveRight.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Work.blockyanim"
+        },
+        "Up": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Up.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ActiveUp": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_ActiveUp.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Work.blockyanim"
+        },
+        "Left": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Left.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ActiveLeft": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_ActiveLeft.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Assembly/Mechanical_Crafter_Work.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.crafter",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_UseCrafter"
+          }
+        ]
+      }
+    },
+    "VariantRotation": "NESW"
+  }
+}

@@ -1,0 +1,249 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Bundled_Wire.name",
+    "Description": "signals.items.Signals_Bundled_Wire.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Bundled_Wire.png",
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Bundled_Wire_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Bundled_Wire_Held.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Insulated_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Insulated_Yellow",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Insulated_Lime",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Insulated_Light_Blue",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 4
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "Pipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalPart": {
+          "Bundled": true
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Channels/Lane0.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Wire_0",
+    "State": {
+      "Definitions": {
+        "Dark1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},
+        "Dark1Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane1Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_1Up1"},
+        "Dark2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_2"},
+        "Dark2Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane2Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_2Up2"},
+        "Dark3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_3"},
+        "Dark3Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_3Up1"},
+        "Dark3Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_3Up2"},
+        "Dark3Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_3Up3"},
+        "Dark4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_4"},
+        "Dark4Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane4Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_4Up4"},
+        "Dark5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_5"},
+        "Dark5Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_5Up1"},
+        "Dark5Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_5Up4"},
+        "Dark5Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_5Up5"},
+        "Dark6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_6"},
+        "Dark6Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_6Up2"},
+        "Dark6Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_6Up4"},
+        "Dark6Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_6Up6"},
+        "Dark7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7"},
+        "Dark7Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up1"},
+        "Dark7Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up2"},
+        "Dark7Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up3"},
+        "Dark7Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up4"},
+        "Dark7Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up5"},
+        "Dark7Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up6"},
+        "Dark7Up7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up7"},
+        "Dark8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_8"},
+        "Dark8Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane8Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_8Up8"},
+        "Dark9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_9"},
+        "Dark9Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_9Up1"},
+        "Dark9Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_9Up8"},
+        "Dark9Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_9Up9"},
+        "Dark10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_10"},
+        "Dark10Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_10Up2"},
+        "Dark10Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_10Up8"},
+        "Dark10Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_10Up10"},
+        "Dark11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11"},
+        "Dark11Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up1"},
+        "Dark11Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up2"},
+        "Dark11Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up3"},
+        "Dark11Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up8"},
+        "Dark11Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up9"},
+        "Dark11Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up10"},
+        "Dark11Up11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up11"},
+        "Dark12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_12"},
+        "Dark12Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_12Up4"},
+        "Dark12Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_12Up8"},
+        "Dark12Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_12Up12"},
+        "Dark13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13"},
+        "Dark13Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up1"},
+        "Dark13Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up4"},
+        "Dark13Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up5"},
+        "Dark13Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up8"},
+        "Dark13Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up9"},
+        "Dark13Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up12"},
+        "Dark13Up13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up13"},
+        "Dark14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14"},
+        "Dark14Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up2"},
+        "Dark14Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up4"},
+        "Dark14Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up6"},
+        "Dark14Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up8"},
+        "Dark14Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up10"},
+        "Dark14Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up12"},
+        "Dark14Up14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up14"},
+        "Dark15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15"},
+        "Dark15Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up1"},
+        "Dark15Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up2"},
+        "Dark15Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up3"},
+        "Dark15Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up4"},
+        "Dark15Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up5"},
+        "Dark15Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up6"},
+        "Dark15Up7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up7"},
+        "Dark15Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up8"},
+        "Dark15Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up9"},
+        "Dark15Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up10"},
+        "Dark15Up11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up11"},
+        "Dark15Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up12"},
+        "Dark15Up13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up13"},
+        "Dark15Up14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up14"},
+        "Dark15Up15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up15"},
+        "Live0": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane0.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_0"},
+        "Live1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},
+        "Live1Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane1Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_1Up1"},
+        "Live2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_2"},
+        "Live2Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane2Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_2Up2"},
+        "Live3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_3"},
+        "Live3Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_3Up1"},
+        "Live3Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_3Up2"},
+        "Live3Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane3Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_3Up3"},
+        "Live4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_4"},
+        "Live4Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane4Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_4Up4"},
+        "Live5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_5"},
+        "Live5Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_5Up1"},
+        "Live5Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_5Up4"},
+        "Live5Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane5Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_5Up5"},
+        "Live6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_6"},
+        "Live6Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_6Up2"},
+        "Live6Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_6Up4"},
+        "Live6Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane6Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_6Up6"},
+        "Live7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7"},
+        "Live7Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up1"},
+        "Live7Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up2"},
+        "Live7Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up3"},
+        "Live7Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up4"},
+        "Live7Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up5"},
+        "Live7Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up6"},
+        "Live7Up7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane7Up7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_7Up7"},
+        "Live8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_8"},
+        "Live8Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane8Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_8Up8"},
+        "Live9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_9"},
+        "Live9Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_9Up1"},
+        "Live9Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_9Up8"},
+        "Live9Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane9Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_9Up9"},
+        "Live10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_10"},
+        "Live10Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_10Up2"},
+        "Live10Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_10Up8"},
+        "Live10Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane10Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_10Up10"},
+        "Live11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11"},
+        "Live11Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up1"},
+        "Live11Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up2"},
+        "Live11Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up3"},
+        "Live11Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up8"},
+        "Live11Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up9"},
+        "Live11Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up10"},
+        "Live11Up11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane11Up11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_11Up11"},
+        "Live12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_12"},
+        "Live12Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_12Up4"},
+        "Live12Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_12Up8"},
+        "Live12Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane12Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_12Up12"},
+        "Live13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13"},
+        "Live13Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up1"},
+        "Live13Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up4"},
+        "Live13Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up5"},
+        "Live13Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up8"},
+        "Live13Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up9"},
+        "Live13Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up12"},
+        "Live13Up13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane13Up13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_13Up13"},
+        "Live14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14"},
+        "Live14Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up2"},
+        "Live14Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up4"},
+        "Live14Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up6"},
+        "Live14Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up8"},
+        "Live14Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up10"},
+        "Live14Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up12"},
+        "Live14Up14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane14Up14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_14Up14"},
+        "Live15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15"},
+        "Live15Up1": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up1"},
+        "Live15Up2": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up2.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up2"},
+        "Live15Up3": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up3.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up3"},
+        "Live15Up4": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up4.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up4"},
+        "Live15Up5": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up5.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up5"},
+        "Live15Up6": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up6.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up6"},
+        "Live15Up7": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up7.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up7"},
+        "Live15Up8": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up8.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up8"},
+        "Live15Up9": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up9.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up9"},
+        "Live15Up10": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up10.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up10"},
+        "Live15Up11": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up11.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up11"},
+        "Live15Up12": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up12.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up12"},
+        "Live15Up13": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up13.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up13"},
+        "Live15Up14": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up14.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up14"},
+        "Live15Up15": {"CustomModel": "Blocks/Infinite/Signals/Channels/Lane15Up15.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Channels/Bundled_Wire_Live.png", "Weight": 1}], "HitboxType": "Signals_Wire_15Up15"}
+      }
+    }
+  }
+}

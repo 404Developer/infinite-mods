@@ -30,6 +30,9 @@ import com.hytaleinfinite.kinetic.fluid.FillingStations;
 import com.hytaleinfinite.kinetic.fluid.FluidValves;
 import com.hytaleinfinite.kinetic.fluid.HosePulleys;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
+import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
@@ -148,6 +151,9 @@ public final class KineticPlugin extends JavaPlugin {
         ThresholdSwitches.setup(this);
         KineticTanks.setup(this);
         FluidValves.setup(this);
+        Deployers.setup(this);
+        MechanicalCrafters.setup(this);
+        ItemVaults.setup(this);
         FillingStations.setup(this);
         HosePulleys.setup(this);
         MechanicalPumps.setup(this);
@@ -254,6 +260,9 @@ public final class KineticPlugin extends JavaPlugin {
         WorldTicks.register(crushing::tick);
         Inspector.register(Crushers::inspect);
 
+        Deployers.start(this);
+        MechanicalCrafters.start(this);
+        ItemVaults.start(this);
         FillingStations.start(this);
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
         BlockTracker depots = new BlockTracker(depotType) {};

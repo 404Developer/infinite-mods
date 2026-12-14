@@ -50,7 +50,7 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
 
     @Override
     public int insert(@Nonnull String id, int amount, boolean simulate) {
-        return ("Water".equals(id) || "Lava".equals(id)) ? tank.insert(id, amount, simulate) : 0;
+        return FluidContainers.supported(id) ? tank.insert(id, amount, simulate) : 0;
     }
 
     @Override

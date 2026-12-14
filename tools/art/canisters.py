@@ -7,7 +7,9 @@ from infinite_art import pixel as px, shapes as sh
 from infinite_art.model import Box, Model, save_png, write_json
 from infinite_art.pixel import AMBER, COBALT, FRAME, PEARL, RED, STEEL, TEAL
 
-RAMPS = (AMBER, COBALT, FRAME, PEARL, RED, STEEL, TEAL)
+from industrial_fluids import LIQUIDS
+
+RAMPS = px.KINETIC + px.CIRCUITRY
 
 
 @b.painter
@@ -34,14 +36,17 @@ def window(face, w, h, seed, fill):
     img[(edge == 1) & (y > 1), :3] = STEEL(1)
     if fill:
         water = fill == "Water"
-        rim, liquid = (COBALT, TEAL) if water else (RED, AMBER)
+        rim, liquid = LIQUIDS.get(fill, (COBALT, TEAL) if water else (RED, AMBER))
         surface = 3 + ((x // 3) % 2)
         wet = (edge > 0) & (y >= surface)
         img[wet, :3] = rim(3)
         img[wet & (edge == 1), :3] = rim(1)
         img[wet & (y == surface), :3] = liquid(3 if water else 4)
         img[wet & (y == surface + 1), :3] = liquid(1 if water else 2)
-        if water:
+        if fill in LIQUIDS:
+            img[wet & (edge >= 2) & ((x * 2 + y) % 7 < 3), :3] = rim(2)
+            px.rect(img, liquid, 3, 6, 7, 7, 7)
+        elif water:
             px.put(img, TEAL, 2, 5, 8)
             px.put(img, TEAL, 3, 7, 6)
         else:
@@ -69,7 +74,7 @@ def canister(fill):
     b._made[0] = 3080
     steel = {**b.metal(STEEL), "*": chrome()}
     graphite = b.metal(FRAME, 1)
-    accent = {"": STEEL, "Water": COBALT, "Lava": AMBER}[fill]
+    accent = LIQUIDS[fill][0] if fill in LIQUIDS else {"": STEEL, "Water": COBALT, "Lava": AMBER}[fill]
     body = sh.rounded(16, 8, (1,))
     band = sh.rounded(18, 10, (2, 1))
     parts = [
@@ -101,7 +106,7 @@ def build_canisters():
     seed = b._made[0]
     try:
         mesh = None
-        for fill in ("", "Water", "Lava"):
+        for fill in ("", "Water", "Lava", *LIQUIDS):
             part = "Canister" + ("_" + fill if fill else "")
             key = "Infinite_" + part
             model = canister(fill)

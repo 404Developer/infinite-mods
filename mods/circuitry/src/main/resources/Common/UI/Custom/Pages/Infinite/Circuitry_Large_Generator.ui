@@ -156,7 +156,212 @@ $C.@PageOverlay {
         @Top = 214;
       }
 
-      $M.@Status #Status {}
+      // Begin processing_screen.py
+      Label #Dose {
+        Anchor: (Left: 74, Top: 254, Width: 146, Height: 22);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Status {
+        Anchor: (Left: 222, Top: 254, Width: 302, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #a9d8d8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group {
+        Anchor: (Left: 12, Top: 370, Width: 576, Height: 36);
+        Background: "Circuitry_Large_Generator/FuelRail.png";
+      }
+      Group #Tank1 {
+        Anchor: (Left: 22, Top: 398, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank2 {
+        Anchor: (Left: 22, Top: 396, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank3 {
+        Anchor: (Left: 22, Top: 394, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank4 {
+        Anchor: (Left: 22, Top: 392, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank5 {
+        Anchor: (Left: 22, Top: 390, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank6 {
+        Anchor: (Left: 22, Top: 388, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank7 {
+        Anchor: (Left: 22, Top: 386, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank8 {
+        Anchor: (Left: 22, Top: 384, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank9 {
+        Anchor: (Left: 22, Top: 382, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank10 {
+        Anchor: (Left: 22, Top: 380, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank11 {
+        Anchor: (Left: 22, Top: 378, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Group #Tank12 {
+        Anchor: (Left: 22, Top: 376, Width: 18, Height: 2);
+        Background: "Circuitry_Large_Generator/Tank.png";
+        Visible: false;
+      }
+      Label #Liquid {
+        Anchor: (Left: 42, Top: 372, Width: 120, Height: 16);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #TankAmount {
+        Anchor: (Left: 42, Top: 388, Width: 120, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #RateLabel {
+        Anchor: (Left: 174, Top: 372, Width: 46, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.generator.rate;
+      }
+      Label #Rate {
+        Anchor: (Left: 222, Top: 372, Width: 82, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #TransferLabel {
+        Anchor: (Left: 174, Top: 388, Width: 46, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.generator.transfer;
+      }
+      Label #Transfer {
+        Anchor: (Left: 222, Top: 388, Width: 82, Height: 16);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Speed1 {
+        Anchor: (Left: 324, Top: 380, Width: 20, Height: 16);
+        Background: "Circuitry_Bio_Generator/Speed.png";
+        Visible: false;
+      }
+      Group #Efficiency1 {
+        Anchor: (Left: 324, Top: 380, Width: 18, Height: 16);
+        Background: "Circuitry_Bio_Generator/Efficiency.png";
+        Visible: false;
+      }
+      Group #Capacitor1 {
+        Anchor: (Left: 324, Top: 380, Width: 20, Height: 16);
+        Background: "Circuitry_Bio_Generator/Capacitor.png";
+        Visible: false;
+      }
+      Label #Upgrade1 {
+        Anchor: (Left: 350, Top: 376, Width: 94, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Speed2 {
+        Anchor: (Left: 462, Top: 380, Width: 20, Height: 16);
+        Background: "Circuitry_Bio_Generator/Speed.png";
+        Visible: false;
+      }
+      Group #Efficiency2 {
+        Anchor: (Left: 462, Top: 380, Width: 18, Height: 16);
+        Background: "Circuitry_Bio_Generator/Efficiency.png";
+        Visible: false;
+      }
+      Group #Capacitor2 {
+        Anchor: (Left: 462, Top: 380, Width: 20, Height: 16);
+        Background: "Circuitry_Bio_Generator/Capacitor.png";
+        Visible: false;
+      }
+      Label #Upgrade2 {
+        Anchor: (Left: 488, Top: 376, Width: 94, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Burn1 {
+        Anchor: (Left: 88, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn2 {
+        Anchor: (Left: 104, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn3 {
+        Anchor: (Left: 120, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn4 {
+        Anchor: (Left: 136, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn5 {
+        Anchor: (Left: 152, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn6 {
+        Anchor: (Left: 168, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn7 {
+        Anchor: (Left: 184, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn8 {
+        Anchor: (Left: 200, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn9 {
+        Anchor: (Left: 216, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn10 {
+        Anchor: (Left: 232, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn11 {
+        Anchor: (Left: 248, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn12 {
+        Anchor: (Left: 264, Top: 186, Width: 12, Height: 4);
+        Background: "Circuitry_Large_Generator/Burn.png";
+        Visible: false;
+      }
+      // End processing_screen.py
 
       $M.@Side #TopSide {
         @Name = %circuitry.customUI.sides.top;

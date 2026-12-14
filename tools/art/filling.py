@@ -7,6 +7,7 @@ from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 from kinetic_pipes import socket
+from industrial_fluids import LIQUIDS, ACCENTS
 
 COMMON = b.KINETIC / "Common"
 ITEMS = b.KINETIC / "Server/Item"
@@ -18,8 +19,7 @@ def glass(face, w, h, seed, fluid):
     """A graduated window with reflected light above the liquid and a bright meniscus."""
     img = px.fill(w, h, GRAPHITE, 0)
     px.inset(img, STEEL, 0, 0, w - 1, h - 1, 0, 3)
-    liquid = RED if fluid == "Lava" else TEAL
-    shine = BRASS if fluid == "Lava" else TEAL
+    liquid, shine = colours_for(fluid)
     surface = 2 if fluid else h
     for y in range(1, h - 1):
         wet = y >= surface
@@ -178,30 +178,35 @@ def drain(fluid):
     return parts
 
 
+def colours_for(fluid):
+    return LIQUIDS.get(fluid, (RED, BRASS) if fluid == "Lava" else (TEAL, TEAL))
+
+
 @b.painter
-def liquid(face, w, h, seed, lava, offset):
+def liquid(face, w, h, seed, fluid, offset):
     """Eight rows of travelling highlights, continuous across the segments of each jet."""
     x, y = px.grid(w, h)
     row = (y + offset) % 8
-    ramp = RED if lava else TEAL
+    ramp, shine = colours_for(fluid)
     t = np.where(x == 0, 2, np.where(x == w - 1, 0, 1))
     img = px.image(ramp, np.where((row + x) % 4 == 1, t + 1, t))
-    if lava:
+    if fluid == "Lava":
         img[(row - x) % 4 <= 1, :3] = COPPER(3)
-    img[(row + x) % 8 < 2, :3] = BRASS(4) if lava else TEAL(3)
-    img[(row == 5) & (x == 0), :3] = BRASS(4) if lava else IVORY(3)
+    img[(row + x) % 8 < 2, :3] = shine(4 if fluid == "Lava" else 3)
+    img[(row == 5) & (x == 0), :3] = BRASS(4) if fluid == "Lava" else IVORY(3)
     return img
 
 
 @b.painter
-def eddy(face, w, h, seed, lava):
+def eddy(face, w, h, seed, fluid):
     """Stepped arcs of light turn around the opening beneath the grate."""
     x, y = px.grid(w, h)
     dx, dy = x + .5 - w / 2, y + .5 - h / 2
     radius = np.hypot(dx, dy)
     line = np.mod(radius - np.arctan2(dy, dx) * (3 / np.pi), 3)
-    img = px.image(RED if lava else TEAL, np.where(line > 1, 1, 2))
-    img[line < .6, :3] = BRASS(4) if lava else TEAL(3)
+    ramp, shine = colours_for(fluid)
+    img = px.image(ramp, np.where(line > 1, 1, 2))
+    img[line < .6, :3] = shine(4 if fluid == "Lava" else 3)
     img[radius < 2, :3] = GRAPHITE(0)
     img[radius > w / 2, 3] = 0
     return img
@@ -232,6 +237,9 @@ def sight_glasses(parts, fluid, draining, tracks):
 def splash(parts, fluid, tracks):
     """Two staggered rings of droplets kick up from the canister at the handoff."""
     colours = ((COPPER, 3), (BRASS, 4), (RED, 3)) if fluid == "Lava" else ((TEAL, 2), (TEAL, 3), (TEAL, 1))
+    if fluid in LIQUIDS:
+        base, shine = colours_for(fluid)
+        colours = ((base, 2), (shine, 3), (base, 1))
     glints = [b.solid(ramp, tone) for ramp, tone in colours]
     for i in range(20):
         angle = i * np.pi / 10
@@ -251,7 +259,6 @@ def splash(parts, fluid, tracks):
 
 def flow(parts, fluid, draining):
     """A 60-frame stroke with a handoff at frame 45. No changes to the server's fluid state."""
-    lava = fluid == "Lava"
     cycle = {"formatVersion": 1, "duration": 60, "holdLastKeyframe": True, "nodeAnimations": {}}
     tracks = cycle["nodeAnimations"]
     sight_glasses(parts, fluid, draining, tracks)
@@ -263,7 +270,7 @@ def flow(parts, fluid, draining):
         # A staggered leading and trailing edge lets gravity carry the last of the liquid down.
         for i in range(segments):
             tag = name + str(i)
-            paint = liquid(lava, i * length)
+            paint = liquid(fluid, i * length)
             parts.append(Box(tag, (x, top - (i + .5) * length, z), size=(width, length, depth),
                              paint=paint, hidden=True, slides=8, shading="fullbright"))
             track = anim.sliding({tag: (40, 8)}, {})["nodeAnimations"][tag]
@@ -276,7 +283,7 @@ def flow(parts, fluid, draining):
         jet("Left", -5, -2, 29, 2, 2, 2, 5, 16)
         jet("Right", 5, -2, 29, 2, 2, 2, 5, 18)
         parts.append(Box("Eddy", (0, 18.75, 0), size=(14, 1, 14), hidden=True,
-                         paint={"top": eddy(lava), "*": b.solid(RED if lava else TEAL, 1)}))
+                         paint={"top": eddy(fluid), "*": b.solid(colours_for(fluid)[0], 1)}))
         turns = anim.turns({"Eddy": ("y", 1)})["nodeAnimations"]["Eddy"]
         turns["shapeVisible"] = seen(14, 49)
         tracks["Eddy"] = turns
@@ -285,7 +292,7 @@ def flow(parts, fluid, draining):
         jet("Pour", 0, 0, 12, 3, 3, 2, 5, 14)
         lift = [(0, 0), (5, .5), (10, 2.5), (13, 3), (45, 3), (49, 2.5), (54, .5), (59, 0)]
         tracks["Nozzle"] = anim._track(position=[anim._offset(t, (0, dy, 0)) for t, dy in lift])
-        parts.append(Box("Drop", (0, 10.75, 0), size=(2, 2, 2), paint=liquid(lava, 0), hidden=True))
+        parts.append(Box("Drop", (0, 10.75, 0), size=(2, 2, 2), paint=liquid(fluid, 0), hidden=True))
         fall = [anim._offset(44 + i, (0, -7 * (i / 8) ** 2, 0)) for i in range(9)]
         tracks["Drop"] = anim._track(visible=seen(44, 52), position=fall)
         splash(parts, fluid, tracks)
@@ -324,17 +331,17 @@ def station(name, make):
 
     body = Model(make(""))
     body.pack()
-    b.write_report(key, body, px.KINETIC)
+    b.write_report(key, body, px.KINETIC + ACCENTS)
     b.write_small_json(COMMON / f"{base}.blockymodel", body.to_json())
     save_png(body.texture, COMMON / texture("")[0]["Texture"])
     write_json(ITEMS / f"Block/Hitboxes/Infinite/{key}.json", hitboxes(draining))
     working = f"{base}_Filling.blockymodel"
     motion = f"{base}_Filling.blockyanim"
     mesh = animation = None
-    for fluid in ("Water", "Lava"):
+    for fluid in ("Water", "Lava", *LIQUIDS):
         idle = Model(make(fluid))
         idle.pack()
-        b.write_report(key + "_" + fluid, idle, px.KINETIC)
+        b.write_report(key + "_" + fluid, idle, px.KINETIC + ACCENTS)
         assert body.to_json() == idle.to_json()
         save_png(idle.texture, COMMON / texture(fluid)[0]["Texture"])
         states[fluid] = {"CustomModelTexture": texture(fluid)}
@@ -344,7 +351,7 @@ def station(name, make):
         stroke = flow(parts, fluid, draining)
         active = Model(parts)
         active.pack()
-        b.write_report(key + "_" + state, active, px.KINETIC)
+        b.write_report(key + "_" + state, active, px.KINETIC + ACCENTS)
         assert len(list(active._walk())) <= 143
         if mesh is None:
             mesh, animation = active.to_json(), stroke

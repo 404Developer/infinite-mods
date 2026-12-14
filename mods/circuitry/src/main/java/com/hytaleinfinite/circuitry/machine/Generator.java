@@ -13,6 +13,10 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyRate;
 import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -24,11 +28,13 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * "CircuitryGenerator": burns what furnaces burn, and for as long, to make energy. It holds what's
- * not taken from it, and stops burning while it's full, so that no fuel is wasted.
+ * The small generator burns furnace fuel. The large generator also has a liquid inlet and
+ * two module sockets. The current charge stays in the burner until it is spent.
  */
-public final class Generator implements Component<ChunkStore>, EnergyStorage, ItemPorts, BlockConfigSync.Configurable<Generator> {
+public final class Generator implements Component<ChunkStore>, EnergyStorage, ItemPorts, FluidPorts, BlockConfigSync.Configurable<Generator> {
     public static final String ID = "CircuitryGenerator";
+    public static final int LIQUID_CAPACITY = 4_000;
+    public static final int LIQUID_BATCH = 100;
 
     public static final BuilderCodec<Generator> CODEC = BuilderCodec.builder(Generator.class, Generator::new)
         .documentation("Burns fuel to make energy.")
@@ -47,6 +53,12 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         .append(new KeyedCodec<>("FuelSlots", Codec.INTEGER), (g, v) -> g.fuelSlots = v, g -> g.fuelSlots)
         .documentation("How many slots for fuel it has, up to 4.")
         .add()
+        .append(new KeyedCodec<>("LiquidFuel", Codec.BOOLEAN), (g, v) -> g.large = v, g -> g.large)
+        .documentation("Accept liquid fuel in the large generator.").add()
+        .append(new KeyedCodec<>("Tank", FluidStore.CODEC), (g, v) -> g.tank.set(v.fluid(), v.amount()), g -> g.tank)
+        .documentation("Liquid waiting to burn.").add()
+        .append(new KeyedCodec<>("BurningFluid", Codec.STRING), (g, v) -> g.burningFluid = v, g -> g.burningFluid)
+        .documentation("Liquid already in the burner, or empty for solid fuel.").add()
         .append(new KeyedCodec<>("Energy", Codec.LONG), (g, v) -> g.energy = v, g -> g.energy)
         .documentation("Energy stored now.")
         .add()
@@ -80,6 +92,27 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     private final SimpleItemContainer fuel = new SimpleItemContainer((short) MAX_FUEL_SLOTS);
     private double burning;
     private double burnTime;
+    private boolean large;
+    private boolean paused;
+    private String burningFluid = "";
+    private int speedModules;
+    private int efficiencyModules;
+    private int capacitors;
+    private long sent;
+    private final FluidStore tank = new FluidStore(LIQUID_CAPACITY);
+    private final FluidPort liquid = new FluidPort() {
+        @Override @Nonnull public String fluid() { return tank.fluid(); }
+        @Override public int amount() { return tank.amount(); }
+        @Override public int capacity() { return large ? LIQUID_CAPACITY : 0; }
+        @Override public boolean canInsert() { return large; }
+        @Override public boolean canExtract() { return large; }
+        @Override public int insert(@Nonnull String fluid, int amount, boolean simulate) {
+            return large && liquidSeconds(fluid) > 0 ? tank.insert(fluid, amount, simulate) : 0;
+        }
+        @Override public int extract(@Nonnull String fluid, int amount, boolean simulate) {
+            return large ? tank.extract(fluid, amount, simulate) : 0;
+        }
+    };
 
     /** Ticks since it loaded, the last of them that it burned on, and how much it made and gave on each. */
     private long ticks;
@@ -100,6 +133,8 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         Containers.copy(other.fuel, fuel);
         burning = other.burning;
         burnTime = other.burnTime;
+        tank.set(other.tank.fluid(), other.tank.amount());
+        burningFluid = other.burningFluid;
     }
 
     @Override
@@ -109,7 +144,28 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         energyPerTick = template.energyPerTick;
         burnSpeed = template.burnSpeed;
         fuelSlots = template.fuelSlots;
-        energy = Math.min(energy, capacity);
+        large = template.large;
+        restoreEnergy(energy);
+    }
+
+    @Nonnull public FluidPort liquid() { return liquid; }
+    public boolean paused() { return paused; }
+    public boolean large() { return large; }
+    @Nonnull public String burningFluid() { return burningFluid; }
+
+    @Override @Nullable
+    public FluidPort fluidPort(@Nullable Direction side) {
+        return large ? liquid : null;
+    }
+
+    /** Seconds generated by a 100 mB charge at normal speed. */
+    public static int liquidSeconds(@Nonnull String fluid) {
+        return switch (fluid) {
+            case "CrudeOil" -> 1;
+            case "HeavyOil", "Naphtha", "Biofuel" -> 2;
+            case "Diesel" -> 4;
+            default -> 0;
+        };
     }
 
     /** How long one of these burns, in seconds: 0 if it doesn't. */
@@ -127,16 +183,31 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     }
 
     /** Burns for a tick of so many seconds, if it has room for what that makes. Returns whether it did. */
-    boolean burn(double seconds) {
+    boolean burn(double seconds, boolean disabled) {
         ticks++;
-        if (isFull() || burning <= 0 && !light()) {
+        sent = 0;
+        paused = disabled;
+        if (paused) {
+            burned = Long.MIN_VALUE / 2;
             return false;
         }
-        burning -= seconds * burnSpeed;
+        long rate = generationRate();
+        if (isFull() || rate <= 0 || burning <= 0 && !light()) {
+            return false;
+        }
+        long room = fittedCapacity() - energy;
+        long amount = Math.min(rate, room);
+        double spent = seconds * (burningFluid.isEmpty() ? burnSpeed : 1) / burnFactor();
+        if (large) {
+            // A partly filled buffer or a partial final tick only spends the work it can produce.
+            amount = Math.min(amount, Math.round(rate * Math.min(1, burning / spent)));
+            spent *= Math.min(1, room / (double) rate);
+        }
+        burning -= spent;
         if (burning < NO_TIME) {
             burning = 0;
+            burningFluid = "";
         }
-        long amount = Math.min(energyPerTick, capacity - energy);
         energy += amount;
         made.add(ticks, amount);
         burned = ticks;
@@ -145,9 +216,18 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     /** Sets light to the next of its fuel. Returns false if there's none. */
     private boolean light() {
+        String fluid = tank.fluid();
+        int duration = liquidSeconds(fluid);
+        if (large && duration > 0 && tank.amount() >= LIQUID_BATCH) {
+            tank.extract(fluid, LIQUID_BATCH, false);
+            burningFluid = fluid;
+            burning = burnTime = duration;
+            return true;
+        }
         for (short slot = 0; slot < MAX_FUEL_SLOTS; slot++) {
             double time = burnTime(fuel.getItemStack(slot));
             if (time > 0 && fuel.removeItemStackFromSlot(slot, 1).succeeded()) {
+                burningFluid = "";
                 burning = time;
                 burnTime = time;
                 return true;
@@ -168,7 +248,7 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     }
 
     public boolean isFull() {
-        return energy >= capacity;
+        return energy >= fittedCapacity();
     }
 
     /** A full generator can still have fuel in the burner and light in the model. */
@@ -183,17 +263,18 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     /** How much longer what it's burning lasts, in seconds: 0 if it isn't burning anything. */
     public double burning() {
-        return burning / Math.max(0.01, burnSpeed);
+        return burning * burnFactor() / (burningFluid.isEmpty() ? Math.max(0.01, burnSpeed) : 1);
     }
 
     /** How much longer it can burn with all the fuel it has, in seconds. */
     public double fuelLeft() {
-        double left = burning;
+        double left = 0;
         for (short slot = 0; slot < MAX_FUEL_SLOTS; slot++) {
             ItemStack stack = fuel.getItemStack(slot);
             left += ItemStack.isEmpty(stack) ? 0 : burnTime(stack) * stack.getQuantity();
         }
-        return left / Math.max(0.01, burnSpeed);
+        double charges = large ? (tank.amount() / LIQUID_BATCH) * liquidSeconds(tank.fluid()) : 0;
+        return burning() + (charges + left / Math.max(0.01, burnSpeed)) * burnFactor();
     }
 
     /** How much of what it's burning there's left, from 0 to 1. */
@@ -211,13 +292,47 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         return out.perTick(ticks);
     }
 
-    long maxTransfer() {
-        return maxTransfer;
+    void modules(@Nullable MachineModule.Kind front, @Nullable MachineModule.Kind rear) {
+        speedModules = efficiencyModules = capacitors = 0;
+        fit(front);
+        fit(rear);
+    }
+
+    private void fit(@Nullable MachineModule.Kind kind) {
+        switch (kind) {
+            case SPEED -> speedModules++;
+            case EFFICIENCY -> efficiencyModules++;
+            case CAPACITOR -> capacitors++;
+            case null -> {}
+        }
+    }
+
+    public int speedModules() { return speedModules; }
+    public int efficiencyModules() { return efficiencyModules; }
+    public int capacitors() { return capacitors; }
+    public float speedFactor() { return 1 + speedModules * .5f; }
+    public long generationRate() { return energyPerTick * (2 + speedModules) / 2; }
+    public long outputLimit() { return maxTransfer + capacitors * MachineModule.EXTRA_INPUT; }
+    public long fittedCapacity() { return capacity + capacitors * MachineModule.EXTRA_CAPACITY; }
+
+    /** Faster burners spend a charge earlier. Efficiency modules offset the speed penalty. */
+    public double burnFactor() {
+        int balance = efficiencyModules - speedModules;
+        return (5 + Math.max(0, balance)) / ((5 + Math.max(0, -balance)) * (double) speedFactor());
+    }
+
+    long available() {
+        return paused ? 0 : Math.min(energy, Math.max(0, outputLimit() - sent));
     }
 
     /** Sets how much energy it holds, none of which counts as having been made. */
     public void setEnergy(long amount) {
-        energy = Math.max(0, Math.min(amount, capacity));
+        energy = Math.clamp(amount, 0L, fittedCapacity());
+    }
+
+    /** A carried generator can hold its old charge until the two sockets are available again. */
+    public void restoreEnergy(long amount) {
+        energy = Math.clamp(amount, 0L, capacity + (large ? 2 * MachineModule.EXTRA_CAPACITY : 0));
     }
 
     @Override
@@ -227,9 +342,12 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     @Override
     public long extract(long amount, boolean simulate) {
-        long given = Math.max(0, Math.min(amount, Math.min(maxTransfer, energy)));
+        long given = Math.max(0, Math.min(amount, available()));
         if (!simulate) {
             energy -= given;
+            if (large) {
+                sent += given;
+            }
             out.add(ticks, given);
         }
         return given;
@@ -242,7 +360,7 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     @Override
     public long getCapacity() {
-        return capacity;
+        return Math.max(energy, fittedCapacity());
     }
 
     @Override
@@ -265,12 +383,25 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
 
     /** What the probe says of it. */
     void inspect(@Nonnull List<String> lines) {
-        if (isFull()) {
+        if (paused) {
+            lines.add("Paused by a signal");
+        } else if (isFull()) {
             lines.add("Full, so it burns nothing");
         } else if (burning > 0) {
-            lines.add("Making: " + Format.number(energyPerTick) + " E per tick, for " + (int) Math.ceil(burning()) + " s more");
+            lines.add("Making: " + Format.number(generationRate()) + " E per tick, for " + (int) Math.ceil(burning()) + " s more");
+            if (!burningFluid.isEmpty()) {
+                lines.add("Burning " + FluidContainers.name(burningFluid));
+            }
         } else {
-            lines.add("Nothing to burn");
+            lines.add(large ? "Needs solid fuel or " + LIQUID_BATCH + " mB of liquid fuel" : "Nothing to burn");
+        }
+        if (large) {
+            lines.add((tank.amount() == 0 ? "Empty tank" : FluidContainers.name(tank.fluid())) + " · " + Format.number(tank.amount())
+                + " / " + Format.number(tank.capacity()) + " mB");
+            lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + capacitors + " capacitors");
+            if (energy > fittedCapacity()) {
+                lines.add("Waiting for stored energy to fall below " + Format.number(fittedCapacity()) + " E");
+            }
         }
         for (ItemStack stack : contents()) {
             lines.add("Fuel: " + Format.items(stack));
@@ -278,7 +409,7 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     }
 
     @Override
-    public Component<ChunkStore> clone() {
+    public Generator clone() {
         return new Generator(this);
     }
 }

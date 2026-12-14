@@ -3952,6 +3952,8 @@ def build_controls() -> None:
 
 
 def build_kinetic():
+    from assembly import build_assembly
+    from vault import build_vault
     print("Kinetic")
     ramps = px.KINETIC
     ROTOR_POSES = spin_poses({anim.ROTOR: ("y", 1)})
@@ -4113,12 +4115,15 @@ def build_kinetic():
     flywheel()
     build_chain_drives()
     build_mechanical_fluids()
+    build_assembly()
+    build_vault()
 
 
 def build_mechanical_fluids():
     # When this script runs as __main__, the helpers still draw their seeds from the imported module.
     from build import _made as shared_seed
     from filling import build_filling
+    from cased_pipes import build_pipes
     from filtered_pipe import build as filtered_pipes
     from fluid_valve import build_valve
     from hose_pulley import build as hose_pulley
@@ -4134,6 +4139,7 @@ def build_mechanical_fluids():
         filtered_pipes()
         hose_pulley()
         build_filling()
+        build_pipes()
     finally:
         shared_seed[0] = seed
 
@@ -6536,10 +6542,16 @@ def build_circuitry():
 
 def build_generator_towers():
     from fluid_generators import build_fluid_generators
+    from oil_processing import build_oil_processing
+    from industrial_lights import build_industrial_lights
+    from infinite_art import processing_screen
     from infinite_art import fuel_generator_screen
 
     build_fluid_generators()
     fuel_generator_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+    build_oil_processing()
+    build_industrial_lights()
+    processing_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6836,10 +6848,14 @@ def build_signals():
     from memory_gates import build_memory_gates
     from timing_gates import build_timing_gates
     from signal_routes import build_routes
+    from signal_channels import build_channels
+    from soldering import build_soldering
     build_compact_gates()
     build_memory_gates()
     build_timing_gates()
     build_routes()
+    build_channels()
+    build_soldering()
     _made[0] = seed
 
 

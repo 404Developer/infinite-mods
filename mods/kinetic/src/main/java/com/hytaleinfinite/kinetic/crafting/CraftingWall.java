@@ -1,0 +1,312 @@
+package com.hytaleinfinite.kinetic.crafting;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/**
+ * A face has exactly one outgoing arrow. Starting at each outlet and walking upstream gives
+ * disjoint recipes even when several walls touch. A face never reached belongs to a loop.
+ */
+final class CraftingWall {
+    private static final int MAX_SIDE = 9;
+    private static final double FRONT = .51;
+    private static final double FINISH = 2;
+    private static final String LOOP = "Arrow loop · turn one arrow towards an output";
+
+    private CraftingWall() {}
+
+    private static final class Face {
+        final long pos;
+        final MechanicalCrafter block;
+        final Direction front;
+        final Direction arrow;
+        final long destination;
+        final int column;
+        final int row;
+        @Nullable Face next;
+        @Nullable Face first;
+        @Nullable Face sibling;
+        int depth = -1;
+        boolean edge;
+        boolean dirty;
+        double motion;
+        int span;
+
+        Face(long pos, MechanicalCrafter block, Direction front) {
+            this.pos = pos;
+            this.block = block;
+            this.front = front;
+            this.arrow = block.arrow().direction(front);
+            this.destination = BlockPos.offset(pos, arrow);
+            this.column = x() * front.dz - z() * front.dx;
+            this.row = -y();
+        }
+
+        int x() { return BlockPos.x(pos); }
+        int y() { return BlockPos.y(pos); }
+        int z() { return BlockPos.z(pos); }
+
+        void link(World world, Long2ObjectOpenHashMap<Face> faces) {
+            Face to = faces.get(destination);
+            if (to != null && to.front == front) {
+                next = to;
+                sibling = to.first;
+                to.first = this;
+            }
+            // Never start a smaller recipe just because one end of the wall has unloaded.
+            int along = front.dx == 0 ? x() : z();
+            if ((along & 31) == 0 || (along & 31) == 31) {
+                int step = (along & 31) == 0 ? -1 : 1;
+                edge = Blocks.sectionRef(world, x() + step * Math.abs(front.dz), y(), z() + step * Math.abs(front.dx)) == null;
+            }
+        }
+
+        void idle(String reason) {
+            dirty |= block.order != 0 || block.progress != 0;
+            block.cancel();
+            block.status = reason;
+        }
+
+        void show(World world, ItemDisplays displays) {
+            if (dirty) {
+                BlockEntities.markChanged(world, x(), y(), z());
+            }
+            MechanicalCrafters.paint(world, x(), y(), z(), block.state());
+            ItemStack item = block.item();
+            if (item == null && !block.covered()) {
+                displays.show(world, pos);
+                return;
+            }
+            Vector3d at = new Vector3d(x() + .5 + front.dx * FRONT, y() + .34, z() + .5 + front.dz * FRONT);
+            float yaw = (float) Math.atan2(-front.dx, -front.dz);
+            if (item == null) {
+                displays.show(world, pos, new ItemDisplays.Shown(new ItemStack("Kinetic_Plate_Iron", 1),
+                    at.add(0, .15, 0), yaw, (float) (Math.PI / 2), .65f));
+                return;
+            }
+            float scale = .85f;
+            if (motion > 0) {
+                // Once items meet, keep their original positions in a miniature of the recipe.
+                Face here = this;
+                double left = motion;
+                while (here.next != null && left >= 1) {
+                    here = here.next;
+                    left--;
+                }
+                double mix = here.next == null ? 0 : left * left * (3 - 2 * left);
+                double right = here.column - column + here.arrow.dx * mix * front.dz - here.arrow.dz * mix * front.dx;
+                double up = row - here.row + here.arrow.dy * mix;
+                double spread = Math.clamp(1 - (motion - depth) / FINISH, 0, 1);
+                double factor = 1 - spread * .7 / Math.max(1, span);
+                at.add(front.dz * right * factor, up * factor + .08, -front.dx * right * factor);
+                scale = span <= 2 ? .65f : span <= 3 ? .5f : .35f;
+            }
+            displays.show(world, pos, new ItemDisplays.Shown(item, at, yaw, scale));
+        }
+    }
+
+    static void run(World world, KineticNetworks networks, long[] positions, ItemDisplays displays) {
+        Long2ObjectOpenHashMap<Face> faces = new Long2ObjectOpenHashMap<>(positions.length);
+        for (long pos : positions) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            MechanicalCrafter block = MechanicalCrafter.at(world, x, y, z);
+            if (block != null) {
+                faces.put(pos, new Face(pos, block, MechanicalCrafters.front(world, x, y, z)));
+            } else {
+                displays.show(world, pos);
+            }
+        }
+        for (long pos : positions) {
+            Face face = faces.get(pos);
+            if (face != null) {
+                face.link(world, faces);
+            }
+        }
+        List<Face> group = new ArrayList<>();
+        for (long pos : positions) {
+            Face end = faces.get(pos);
+            if (end == null || end.next != null) {
+                continue;
+            }
+            group.clear();
+            group.add(end);
+            end.depth = 0;
+            for (int i = 0; i < group.size(); i++) {
+                Face parent = group.get(i);
+                for (Face child = parent.first; child != null; child = child.sibling) {
+                    child.depth = parent.depth + 1;
+                    group.add(child);
+                }
+            }
+            tick(world, networks, end, group);
+        }
+        for (Face face : faces.values()) {
+            if (face.depth < 0) {
+                face.idle(LOOP);
+            }
+            face.show(world, displays);
+        }
+    }
+
+    private static void stop(List<Face> group, String reason) {
+        for (Face face : group) {
+            face.idle(reason);
+        }
+    }
+
+    private static void tick(World world, KineticNetworks networks, Face end, List<Face> group) {
+        if (group.size() > MAX_SIDE * MAX_SIDE) {
+            stop(group, "Grid too large · up to 9 × 9");
+            return;
+        }
+        int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE, bottom = Integer.MIN_VALUE;
+        int filled = 0;
+        int blanks = 0;
+        boolean pulse = false;
+        boolean output = false;
+        for (Face face : group) {
+            MechanicalCrafter block = face.block;
+            if (face.edge) {
+                // Pause with the ingredients in their original blocks until the neighbour is back.
+                for (Face member : group) {
+                    member.block.status = "Waiting for the rest of the wall to load";
+                    member.block.busy = false;
+                    member.block.pulse = false;
+                }
+                return;
+            }
+            pulse |= block.pulse;
+            block.pulse = false;
+            if (block.finished()) {
+                output = true;
+            } else if (block.item() != null) {
+                filled++;
+                left = Math.min(left, face.column);
+                right = Math.max(right, face.column);
+                top = Math.min(top, face.row);
+                bottom = Math.max(bottom, face.row);
+            } else if (!block.covered()) {
+                blanks++;
+            }
+        }
+        if (output) {
+            boolean ready = end.block.finished();
+            if (ready) {
+                export(world, end);
+            }
+            stop(group, !ready ? "Collect the finished item before loading again"
+                : end.block.finished() ? "Output waiting · collect it or clear the destination" : "Delivered");
+            return;
+        }
+        if (filled == 0 || blanks > 0 && !pulse && end.block.order == 0) {
+            stop(group, "Loaded " + filled + " · open " + blanks + " · a pulse skips open spaces");
+            return;
+        }
+        int width = right - left + 1, height = bottom - top + 1;
+        if (width > MAX_SIDE || height > MAX_SIDE) {
+            stop(group, "Grid too large · up to 9 × 9");
+            return;
+        }
+        char[] grid = new char[(width + 1) * height - 1];
+        Arrays.fill(grid, '.');
+        for (int i = width; i < grid.length; i += width + 1) {
+            grid[i] = '/';
+        }
+        long key = 1;
+        float speed = Float.MAX_VALUE;
+        for (Face face : group) {
+            MechanicalCrafter block = face.block;
+            char token = MechanicalRecipes.symbol(block.item());
+            if (token != '.') {
+                grid[(face.row - top) * (width + 1) + face.column - left] = token;
+            }
+            key = 31 * key + face.pos;
+            key = 31 * key + token * 8L + block.arrow().ordinal() + (block.covered() ? 4 : 0);
+            speed = Math.min(speed, Math.abs(networks.speed(face.x(), face.y(), face.z())));
+        }
+        if (key == 0) {
+            key = 1;
+        }
+        MechanicalRecipes.Pattern result = MechanicalRecipes.find(new String(grid));
+        if (result == null) {
+            stop(group, "No matching recipe · check the layout and arrows");
+            return;
+        }
+        if (end.block.order != key) {
+            if (blanks > 0 && !pulse) {
+                stop(group, "Layout changed · send a new pulse");
+                return;
+            }
+            end.block.order = key;
+            end.block.progress = 0;
+            end.dirty = true;
+        }
+        int depth = group.getLast().depth;
+        double before = end.block.progress;
+        double progress = before;
+        if (speed > 0) {
+            // One move costs 1000 units at twenty updates per second. Finishing takes two moves.
+            progress += Math.clamp(speed, 4, 250) / (50.0 * Math.max(1, world.getTps()));
+            end.block.progress = progress;
+            end.dirty = true;
+            if (before <= depth && progress > depth) {
+                MechanicalCrafters.sound(world, end.pos, "SFX_Kinetic_Crafter");
+            } else if (progress < depth && (int) before < (int) progress) {
+                MechanicalCrafters.sound(world, end.pos, "SFX_Kinetic_Engage");
+            }
+        }
+        if (progress >= depth + FINISH) {
+            // The entire pattern was rechecked on this tick. Publish the result only after the
+            // ingredients are gone. No external ports are called during this exchange.
+            ItemStack made = new ItemStack(result.output(), result.count());
+            for (Face face : group) {
+                face.block.take();
+                face.block.status = "Craft complete";
+                face.dirty = true;
+            }
+            end.block.produce(made);
+            return;
+        }
+        String status = speed == 0 ? "Waiting for rotation at the back"
+            : "Crafting · " + Math.min(99, (int) (100 * progress / (depth + FINISH))) + "%";
+        for (Face face : group) {
+            MechanicalCrafter block = face.block;
+            if (face != end && block.order != 0) {
+                block.cancel();
+                face.dirty = true;
+            }
+            block.busy = speed > 0;
+            block.status = status;
+            face.span = Math.max(width, height);
+            face.motion = Math.max(0, progress - (depth - face.depth));
+        }
+    }
+
+    /** The output face is a buffer. A full destination or a partial transfer never discards the rest. */
+    private static void export(World world, Face end) {
+        long pos = end.destination;
+        var port = ItemLookup.find(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), end.arrow.opposite());
+        ItemStack stack = end.block.item();
+        if (port != null && port.canInsert() && stack != null) {
+            int count = port.insert(stack, false);
+            if (count > 0) {
+                end.block.sent(count);
+                end.dirty = true;
+            }
+        }
+    }
+}

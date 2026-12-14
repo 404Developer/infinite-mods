@@ -4,6 +4,7 @@ import json
 
 import build as b
 import kinetic_pipes as pipe
+from industrial_fluids import GLYPHS, LIQUIDS, ACCENTS
 from infinite_art import pixel as px, shapes as sh
 from infinite_art.model import Box, Model, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
@@ -40,6 +41,16 @@ def window(face, w, h, seed, mode):
                     px.put(img, IVORY, 3 if y < 5 else 1, x, y)
                 elif (x + y) % 4 == 1:
                     px.put(img, STEEL, 1, x, y)
+    elif mode in LIQUIDS:
+        # Contrasting markings distinguish oil grades even on a dimly lit pipe.
+        colour = LIQUIDS[mode][0]
+        px.rect(img, colour, 2, 1, 1, 8, 8)
+        px.rect(img, colour, 3, 1, 1, 8, 2)
+        px.rect(img, colour, 0, 1, 8, 8, 8)
+        for y, bits in enumerate(GLYPHS[mode], 2):
+            for x in range(5):
+                if bits & (16 >> x):
+                    px.put(img, IVORY if mode in ("CrudeOil", "HeavyOil") else GRAPHITE, 3 if mode in ("CrudeOil", "HeavyOil") else 0, x + 2, y)
     elif mode == "Water":
         for y, radius in enumerate((1, 1, 2, 3, 4, 4, 3, 2), 1):
             px.rect(img, TEAL, 2 if y < 7 else 1, 5 - radius, y, 4 + radius, y)
@@ -66,7 +77,7 @@ def models(mode):
     plates, branches = [], []
     bezel = b.metal(BRASS, 2)
     lens = {"top": window(mode), "*": b.metal_side(COBALT, 2, 1, 1)}
-    sleeve = b.metal(MODES[mode], 2, 1, 2)
+    sleeve = b.metal(LIQUIDS[mode][0] if mode in LIQUIDS else MODES[mode], 2, 1, 2)
     end = {"top": pipe.socket(), "*": b.solid(GRAPHITE, 1)}
     neck = {**b.metal(COPPER), "*": pipe.tube_wall()}
     for bit, face in enumerate(pipe.FACES):
@@ -109,37 +120,42 @@ def bounds(mask):
 
 
 def build():
+    make_filter(ITEM, MODES, "Any")
+    make_filter("Kinetic_Industrial_Filter", LIQUIDS, "CrudeOil")
+
+
+def make_filter(name, modes, initial):
     item = json.loads((ITEMS / "Kinetic_Fluid_Pipe.json").read_text(encoding="utf-8"))
-    item["TranslationProperties"] = {k: f"kinetic.items.{ITEM}.{k.lower()}" for k in ("Name", "Description")}
-    item["Icon"] = f"Icons/ItemsGenerated/{ITEM}.png"
-    recipe = ("Kinetic_Fluid_Pipe", "Kinetic_Plate_Bronze", "Ingredient_Crystal_Cyan")
+    item["TranslationProperties"] = {k: f"kinetic.items.{name}.{k.lower()}" for k in ("Name", "Description")}
+    item["Icon"] = f"Icons/ItemsGenerated/{name}.png"
+    recipe = ("Kinetic_Fluid_Pipe", "Kinetic_Plate_Bronze", "Ingredient_Crystal_Cyan" if name == ITEM else "Ingredient_Crystal_Yellow")
     item["Recipe"].update(Input=[{"ItemId": key, "Quantity": 1} for key in recipe], OutputQuantity=1)
     block = item["BlockType"]
-    block.update(BlockEntity={"Components": {"KineticFluidPipe": {"Filter": "Any"}}})
+    block.update(BlockEntity={"Components": {"KineticFluidPipe": {"Filter": initial}}})
     states = {}
-    for mode in MODES:
+    for mode in modes:
         texture = f"{FOLDER}/{mode}.png"
         for mask, model in enumerate(models(mode)):
             if mask == 0:
                 save_png(model.texture, pipe.COMMON / texture)
             if mask in (0, 48, 63):
-                b.write_report(f"{ITEM}_{mode}{mask}", model, px.KINETIC)
+                b.write_report(f"{name}_{mode}{mask}", model, px.KINETIC + ACCENTS)
             mesh = f"{FOLDER}/Joint{mask}.blockymodel"
             key = f"{ITEM}_{mask}"
             if mode == "Any":
                 assert model.seams() == ([], []), mask
                 b.write_small_json(pipe.COMMON / mesh, model.to_json())
                 write_json(pipe.HITBOXES / f"{key}.json", bounds(mask))
-                if mask == 48:
-                    item.update(b.held_item(b.KINETIC, ITEM, model, miniature=True))
-                    save_png(b.render_icon(model, yaw=-34, pitch=27), pipe.COMMON / item["Icon"])
             else:
                 assert model.to_json() == json.loads((pipe.COMMON / mesh).read_text(encoding="utf-8")), (mode, mask)
+            if mode == initial and mask == 48:
+                item.update(b.held_item(b.KINETIC, name, model, miniature=True))
+                save_png(b.render_icon(model, yaw=-34, pitch=27), pipe.COMMON / item["Icon"])
             states[mode + str(mask)] = {"CustomModel": mesh, "HitboxType": key,
                                         "CustomModelTexture": [{"Texture": texture, "Weight": 1}]}
-    block.update(states["Any0"], State={"Definitions": {}})
-    write_json(ITEMS / f"{ITEM}.json", item)
-    b.edit_item_of_many_states(b.KINETIC, ITEM, lambda block: block["State"].update(Definitions=states))
+    block.update(states[initial + "0"], State={"Definitions": {}})
+    write_json(ITEMS / f"{name}.json", item)
+    b.edit_item_of_many_states(b.KINETIC, name, lambda block: block["State"].update(Definitions=states))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,10 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import java.util.ArrayList;
@@ -31,7 +35,7 @@ import javax.annotation.Nullable;
  * "CircuitryMachine": a machine that waits for the ingredients of a recipe, energy to run it
  * and room for all its products together.
  */
-public final class PoweredMachine implements Component<ChunkStore>, EnergyStorage, ItemPorts, BlockConfigSync.Configurable<PoweredMachine> {
+public final class PoweredMachine implements Component<ChunkStore>, EnergyStorage, ItemPorts, FluidPorts, BlockConfigSync.Configurable<PoweredMachine> {
     public static final String ID = "CircuitryMachine";
     public static final String CENTRIFUGE = "Circuitry_Centrifuge";
     public static final String WASHING = "Circuitry_Washing";
@@ -83,6 +87,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .append(new KeyedCodec<>("ProgressRecipe", Codec.STRING), (m, v) -> m.progressRecipe = v, m -> m.progressRecipe)
         .documentation("Which recipe the saved work belongs to.")
         .add()
+        .append(new KeyedCodec<>("Separated", FluidStore.CODEC),
+            (m, v) -> m.separated.set(v.fluid(), v.amount()), m -> m.separated)
+        .documentation("Uncollected centrifuge products. Only an outlet can drain this tank.").add()
         .append(new KeyedCodec<>("WashOnly", Codec.BOOLEAN), (m, v) -> m.washOnly = v, PoweredMachine::washOnly)
         .documentation("Hold concentrates for water instead of starting a dry batch.")
         .add()
@@ -100,6 +107,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         NO_ENERGY,
         /** A water recipe is waiting on a full bucket in its attachment. */
         NO_WATER,
+        DRAIN_OUTPUT,
         PAUSED,
         WORKING
     }
@@ -134,6 +142,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private float progress;
     private String progressRecipe = "";
     private boolean washOnly;
+    private final FluidStore separated = new FluidStore(16_000);
     private boolean washing;
 
     /** What it's making, once it has made sure there's room for it. */
@@ -167,6 +176,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         progress = other.progress;
         progressRecipe = other.progressRecipe;
         washOnly = other.washOnly;
+        separated.set(other.separated.fluid(), other.separated.amount());
     }
 
     @Override
@@ -245,6 +255,35 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     public boolean isCentrifuge() {
         return CENTRIFUGE.equals(recipes);
     }
+
+    @Override @Nullable
+    public FluidPort fluidPort(@Nullable Direction side) {
+        return isCentrifuge() ? separated.output() : null;
+    }
+
+    public String outlet() {
+        return separated.amount() == 0 ? "" : FluidContainers.name(separated.fluid()) + " " + Format.number(separated.amount()) + " mB";
+    }
+
+    /** The item recipe accounts for solids and the original empty container. */
+    private record Separation(String fluid, int amount) {
+        boolean fits(FluidStore port) {
+            return port.insert(fluid, amount, true) == amount;
+        }
+    }
+
+    private static final java.util.Map<String, Separation> SEPARATIONS = java.util.Map.ofEntries(
+        java.util.Map.entry("Circuitry_Separation_Shale", new Separation("CrudeOil", 250)),
+        java.util.Map.entry("Circuitry_Separation_Broken_Shale", new Separation("CrudeOil", 250)),
+        java.util.Map.entry("Circuitry_Separation_Corn", new Separation("Biofuel", 250)),
+        java.util.Map.entry("Circuitry_Separation_Hay", new Separation("Biofuel", 750)),
+        java.util.Map.entry("Circuitry_Separation_Dough", new Separation("Biofuel", 1000)),
+        java.util.Map.entry("Circuitry_Separation_Tar", new Separation("HeavyOil", 750)),
+        java.util.Map.entry("Circuitry_Separation_Resin", new Separation("Diesel", 500)),
+        java.util.Map.entry("Circuitry_Separation_Solids", new Separation("Naphtha", 500)),
+        java.util.Map.entry("Circuitry_Separation_Polymer", new Separation("Water", 500)),
+        java.util.Map.entry("Circuitry_Separation_Condensate", new Separation("Water", 1000))
+    );
 
     public boolean washOnly() {
         return isCentrifuge() && washOnly;
@@ -355,6 +394,12 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             worked = Long.MIN_VALUE / 2;
             return;
         }
+        Separation liquid = isCentrifuge() ? SEPARATIONS.get(recipe.getId()) : null;
+        if (liquid != null && !liquid.fits(separated)) {
+            status = Status.DRAIN_OUTPUT;
+            worked = Long.MIN_VALUE / 2;
+            return;
+        }
         long cost = workCost();
         if (energy < cost) {
             status = Status.NO_ENERGY;
@@ -388,6 +433,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             }
         }
         put(recipe);
+        if (liquid != null) {
+            separated.insert(liquid.fluid(), liquid.amount(), false);
+        }
         pack();
         // The next one first makes sure of room again.
         making = null;
@@ -570,8 +618,12 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case PAUSED -> "Paused by a signal";
             case NO_ENERGY -> "Needs energy, to work on: " + items;
             case NO_WATER -> "Needs an attachment with 1,000 mB of water";
+            case DRAIN_OUTPUT -> "Drain " + outlet() + " before processing another batch";
             case WORKING -> "Working on: " + items + ", " + Math.round(100 * progressShare()) + "% through the next " + worksOn();
         });
+        if (isCentrifuge()) {
+            lines.add(separated.amount() == 0 ? "Fluid output empty" : "Fluid output · " + outlet());
+        }
         if (speedModules + efficiencyModules + capacitors > 0) {
             lines.add("Speed ×" + Format.number(speedFactor()) + " · " + Format.number(workCost()) + " E per tick");
             lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + capacitors + " capacitors");

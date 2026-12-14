@@ -24,7 +24,12 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
         @Nullable Storage find(long pos, Direction face);
     }
 
-    private record Step(long pos, Step parent, int distance, int allowed) {}
+    @FunctionalInterface
+    interface Flow {
+        void passed(long pos, String fluid, Direction direction, int amount);
+    }
+
+    private record Step(long pos, Step parent, int distance, int allowed, Direction fromPump) {}
 
     private record Tap(long pos, Direction face, Step line) {
         int allowed() {
@@ -41,9 +46,9 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
                 && (available == FluidPipe.ALL || (available & FluidPipe.kind(port.fluid())) != 0);
         }
 
-        void count(Long2IntOpenHashMap traffic, int moved) {
+        void count(Flow traffic, String fluid, int moved, boolean inlet) {
             for (Step step = line; step != null; step = step.parent) {
-                traffic.addTo(step.pos, moved);
+                traffic.passed(step.pos, fluid, inlet ? step.fromPump.opposite() : step.fromPump, moved);
             }
         }
     }
@@ -65,7 +70,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
     private static List<Tap> search(long pump, Direction start, Long2IntMap pipes, Long2IntMap filters, Long2IntMap seen) {
         List<Tap> taps = new ArrayList<>();
         var queue = new ArrayDeque<Step>();
-        queue.add(new Step(pump, null, 0, FluidPipe.ALL));
+        queue.add(new Step(pump, null, 0, FluidPipe.ALL, start));
         while (!queue.isEmpty()) {
             Step here = queue.remove();
             int mask = here.distance == 0 ? FluidPipe.bit(start) : pipes.get(here.pos);
@@ -84,7 +89,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
                     int allowed = here.allowed & filters.getOrDefault(next, FluidPipe.ALL) & ~previous;
                     if (allowed != 0) {
                         seen.put(next, previous | allowed);
-                        queue.add(new Step(next, here.distance == 0 ? null : here, here.distance + 1, allowed));
+                        queue.add(new Step(next, here.distance == 0 ? null : here, here.distance + 1, allowed, d));
                     }
                 }
             }
@@ -92,7 +97,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
         return taps;
     }
 
-    void transfer(Ports ports, MechanicalPump pump, boolean reverse, int limit, Long2IntOpenHashMap traffic) {
+    void transfer(Ports ports, MechanicalPump pump, boolean reverse, int limit, Flow traffic) {
         if (bypass == FluidPipe.ALL) {
             pump.status = "Inlet and outlet joined";
             return;
@@ -107,7 +112,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
             End from = sources.getFirst(), to = sinks.getFirst();
             String fluid = from.port.fluid();
             if (to.tap.accepts(fluid) && !from.base.equals(to.base)) {
-                pump.moved = move(from, to, limit, traffic);
+                pump.moved = move(from, to, fluid, limit, traffic);
             }
             pump.fluid = fluid;
             pump.status = pump.moved > 0 ? "Pumping" : "No compatible outlet with space";
@@ -159,16 +164,16 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
     private record End(Object base, FluidPort port, Tap tap) {}
     private record Share(End end, int amount) {}
 
-    private static int move(End from, End to, int amount, Long2IntOpenHashMap traffic) {
+    private static int move(End from, End to, String fluid, int amount, Flow traffic) {
         int n = FluidLookup.move(from.port, to.port, amount);
         if (n > 0) {
-            from.tap.count(traffic, n);
-            to.tap.count(traffic, n);
+            from.tap.count(traffic, fluid, n, true);
+            to.tap.count(traffic, fluid, n, false);
         }
         return n;
     }
 
-    private static int divide(List<End> sources, List<End> sinks, String fluid, int limit, Long2IntOpenHashMap traffic) {
+    private static int divide(List<End> sources, List<End> sinks, String fluid, int limit, Flow traffic) {
         var seen = new HashSet<Object>();
         List<Share> in = new ArrayList<>();
         List<Share> out = new ArrayList<>();
@@ -206,7 +211,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
             Share source = in.get(i), sink = out.get(j);
             int take = Math.min(source.amount, sink.amount);
             if (take > 0) {
-                moved += move(source.end, sink.end, take, traffic);
+                moved += move(source.end, sink.end, fluid, take, traffic);
             }
             if (source.amount == take) {
                 i++;

@@ -31,6 +31,14 @@ public final class SignalPart implements Component<ChunkStore> {
         .documentation("Two isolated conductors running through opposite pairs of ports.").add()
         .append(new KeyedCodec<>("Junction", Codec.BOOLEAN), (s, v) -> s.junction = v, s -> s.junction)
         .documentation("One conductor with four independently switchable ports.").add()
+        .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 0, 16), s -> s.channel)
+        .documentation("Wire colour or tap selection from 1 to 16. A display remembers its bank from 1 to 4.").add()
+        .append(new KeyedCodec<>("Bundled", Codec.BOOLEAN), (s, v) -> s.bundled = v, s -> s.bundled)
+        .documentation("A cable carrying all sixteen colours independently.").add()
+        .append(new KeyedCodec<>("Tap", Codec.BOOLEAN), (s, v) -> s.tap = v, s -> s.tap)
+        .documentation("Reads one bundled channel at the back and outputs it at the front.").add()
+        .append(new KeyedCodec<>("Ribbon", Codec.BOOLEAN), (s, v) -> s.ribbon = v, s -> s.ribbon)
+        .documentation("Read-only indicator for four consecutive channels.").add()
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (s, v) -> s.closed = v & 15, s -> s.closed)
         .documentation("Disconnected junction ends, in local north, east, south, west order.")
         .add().build();
@@ -41,10 +49,32 @@ public final class SignalPart implements Component<ChunkStore> {
     boolean button;
     boolean crossing;
     boolean junction;
+    int channel;
+    boolean bundled;
+    boolean tap;
+    boolean ribbon;
     int closed;
 
     boolean routed() {
         return crossing || junction;
+    }
+
+    boolean selector() { return tap || ribbon; }
+
+    boolean cable() { return channel > 0 || bundled || selector(); }
+
+    /** Save only the choice. Levels are always solved from the current world. */
+    static boolean select(World world, int x, int y, int z) {
+        SignalPart part = BlockEntities.get(type, world, x, y, z);
+        if (part == null || !part.selector()) {
+            return false;
+        }
+        int count = part.tap ? 16 : 4;
+        part.channel = Math.clamp(part.channel, 1, count) % count + 1;
+        BlockEntities.markChanged(world, x, y, z);
+        SignalNetwork.of(world).changed(BlockPos.pack(x, y, z));
+        LeverInteraction.sound(world, x, y, z, "Press");
+        return true;
     }
 
     /** The flat plate can be on any face. Ignore the depth of the click when choosing a port. */
@@ -84,6 +114,10 @@ public final class SignalPart implements Component<ChunkStore> {
         copy.button = button;
         copy.crossing = crossing;
         copy.junction = junction;
+        copy.channel = channel;
+        copy.bundled = bundled;
+        copy.tap = tap;
+        copy.ribbon = ribbon;
         copy.closed = closed;
         return copy;
     }
