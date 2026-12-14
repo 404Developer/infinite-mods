@@ -1,0 +1,122 @@
+// tools/art/infinite_art/fuel_generator_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 792);
+    Background: "Circuitry_Bio_Generator/Front.png";
+    $M.@TallTop #TopIdle { Background: "Circuitry_Bio_Generator/TopIdle.png"; }
+    $M.@TallTop #Top1 { Background: "Circuitry_Bio_Generator/Top1.png"; }
+    $M.@TallTop #Top2 { Background: "Circuitry_Bio_Generator/Top2.png"; }
+    $M.@TallTop #Top3 { Background: "Circuitry_Bio_Generator/Top3.png"; }
+    $M.@TallTop #Top4 { Background: "Circuitry_Bio_Generator/Top4.png"; }
+    $M.@TallTop #Top5 { Background: "Circuitry_Bio_Generator/Top5.png"; }
+    $M.@TallTop #Top6 { Background: "Circuitry_Bio_Generator/Top6.png"; }
+    $M.@TallTop #Top7 { Background: "Circuitry_Bio_Generator/Top7.png"; }
+    $M.@TallTop #Top8 { Background: "Circuitry_Bio_Generator/Top8.png"; }
+    $M.@TallTop #Top9 { Background: "Circuitry_Bio_Generator/Top9.png"; }
+    $M.@TallTop #Top10 { Background: "Circuitry_Bio_Generator/Top10.png"; }
+    $M.@TallTop #Top11 { Background: "Circuitry_Bio_Generator/Top11.png"; }
+    $M.@TallTop #Top12 { Background: "Circuitry_Bio_Generator/Top12.png"; }
+    $M.@TallTop #Top13 { Background: "Circuitry_Bio_Generator/Top13.png"; }
+    $M.@TallTop #Top14 { Background: "Circuitry_Bio_Generator/Top14.png"; }
+    $M.@TallTop #Top15 { Background: "Circuitry_Bio_Generator/Top15.png"; }
+    $M.@TallTop #Top16 { Background: "Circuitry_Bio_Generator/Top16.png"; }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
+      $M.@Title { @Text = %circuitry.customUI.bioGenerator.title; }
+      $M.@Close #Close {}
+      Label #FuelLabel {
+        Anchor: (Left: 78, Top: 120, Width: 86, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.bioGenerator.fuel;
+      }
+      $M.@MachineSlot #Fuel { @Left = 90; @Top = 156; }
+      $M.@Pockets #Storage { @Top = 408; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 652; @Height = 56; }
+      Label #BurnLabel {
+        Anchor: (Left: 174, Top: 120, Width: 126, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.generator.burnLeft;
+      }
+      Label #BurnTime {
+        Anchor: (Left: 174, Top: 144, Width: 126, Height: 48);
+        Style: (FontSize: 24, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Burn1 {
+        Anchor: (Left: 178, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn2 {
+        Anchor: (Left: 190, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn3 {
+        Anchor: (Left: 202, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn4 {
+        Anchor: (Left: 214, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn5 {
+        Anchor: (Left: 226, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn6 {
+        Anchor: (Left: 238, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn7 {
+        Anchor: (Left: 250, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn8 {
+        Anchor: (Left: 262, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn9 {
+        Anchor: (Left: 274, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      Group #Burn10 {
+        Anchor: (Left: 286, Top: 198, Width: 10, Height: 18);
+        Background: "Circuitry_Bio_Generator/Burn.png";
+        Visible: false;
+      }
+      $M.@Digit #Digit1 { @Left = 340; }
+      $M.@Digit #Digit2 { @Left = 368; }
+      $M.@Digit #Digit3 { @Left = 396; }
+      $M.@Digit #Digit4 { @Left = 432; }
+      $M.@Digit #Digit5 { @Left = 460; }
+      $M.@Digit #Digit6 { @Left = 488; }
+      $M.@Comma #Comma {}
+      $M.@Capacity #Capacity {}
+      $M.@Rate { @Top = 189; @Color = #8aeea8; @Text = %circuitry.customUI.generator.made; }
+      $M.@RateValue #Made { @Top = 189; }
+      $M.@Rate { @Top = 214; @Color = #ffb02e; @Text = %circuitry.customUI.generator.out; }
+      $M.@RateValue #Out { @Top = 214; }
+      $M.@Status #Status {}
+      $M.@Side #TopSide { @Name = %circuitry.customUI.sides.top; @Left = 68; }
+      $M.@Side #BottomSide { @Name = %circuitry.customUI.sides.bottom; @Left = 146; }
+      $M.@Side #LeftSide { @Name = %circuitry.customUI.sides.left; @Left = 224; }
+      $M.@Side #RightSide { @Name = %circuitry.customUI.sides.right; @Left = 302; }
+      $M.@Side #FrontSide { @Name = %circuitry.customUI.sides.front; @Left = 380; }
+      $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 458; }
+    }
+  }
+}

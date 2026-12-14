@@ -1,0 +1,148 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Fluid_Valve.name",
+    "Description": "kinetic.items.Kinetic_Fluid_Valve.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Fluid_Valve.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_0.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "DoublePipe",
+    "HitboxType": "Kinetic_Fluid_Valve",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Shaft"
+        },
+        "KineticFluidValve": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_0.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Shut7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseShut7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Passing7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReversePassing7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Open": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_8.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseOpen": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_8.blockymodel", "HitboxType": "Kinetic_Fluid_Valve", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "Across": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across0.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcross": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across0.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across1.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across2.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across3.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across4.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across5.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across6.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossShut7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}]},
+        "ReverseAcrossShut7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Shut.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossPassing7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossPassing7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across7.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"},
+        "AcrossOpen": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across8.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}]},
+        "ReverseAcrossOpen": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Valve_Across8.blockymodel", "HitboxType": "Kinetic_Fluid_Valve_Across", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Valve_Open.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"}
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Fluid_Valve_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Fluid_Valve_Held.png",
+  "Scale": 0.999999
+}

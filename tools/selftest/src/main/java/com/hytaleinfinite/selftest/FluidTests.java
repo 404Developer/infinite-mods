@@ -177,7 +177,7 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
     private void pull() {
         test.expect(water(upper(), 0) && "Lava".equals(tank().fluid()) && tank().amount() == 1_000,
             "stacked tanks drain downwards without a pipe");
-        state(3, "Fill1");
+        state(3, "Lava1");
         test.expect("circuitry.fluidRouting.pull".equals(use(1, WEST)), "mark the pipe end beside the pump for extraction");
     }
 

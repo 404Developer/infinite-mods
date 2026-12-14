@@ -63,7 +63,7 @@ public final class FluidTank implements Component<ChunkStore>, FluidPorts {
             return Blocks.DEFAULT_STATE;
         }
         int level = amount == CAPACITY ? 8 : Math.min(7, Math.ceilDiv(amount * 8, CAPACITY));
-        return "Fill" + level;
+        return ("Lava".equals(store.fluid()) ? "Lava" : "Fill") + level;
     }
 
     static String describe(FluidPort contents) {

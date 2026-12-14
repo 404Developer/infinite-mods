@@ -40,6 +40,9 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Chain Drive**, **Adjustable Chain Drive** and **Flywheel** carry rotation between shafts.
 - [x] **Speed Modules**, **Efficiency Modules** and **Capacitors** mount on six processors.
 - [x] Eight more logic plates and a red pulse that follows the signal down live wire.
+- [x] **Mechanical Pump**, **Mechanical Fluid Pipes**, **Fluid Valve** and two stacking tank types.
+- [x] **Bio Generator** and **Lava Generator** towers, finite lava pumping and tank level colours.
+- [x] **Signal Latch**, **Signal Toggle Gate**, **Signal Data Latch** and **Signal Data Register**.
 
 ## Infinite API
 
@@ -121,7 +124,8 @@ Mechanical power.
 - [x] Funnel and Filtered Funnel with signal control
 - [x] Belt Tunnel and Sorting Tunnel with side filters and linked belts
 - [ ] Ejectors, robot arms, vaults
-- [ ] Pipes, pumps, tanks, spouts, drains, hose pulley
+- [x] Mechanical pipes and gear-driven pumps, shaft-operated valves, stacking and creative tanks
+- [ ] Covered and filtered pipes, open ends, spouts, drains, hose pulley and portable connections
 - [ ] Addressed packages carried around a base, with a stock ledger
 
 **Moving builds**
@@ -141,7 +145,8 @@ Electric industry.
 **Generators**
 - [x] Fuel generator
 - [x] Large generator
-- [ ] Liquid fuel for the large generator; lava and bio generators
+- [x] Two-block generators running on lava and crops
+- [ ] Liquid fuel for the large generator
 - [x] Creative Power Source for testing
 - [x] Folding Solar Panel with a 3 by 3 footprint and two layers. Assemble a controller,
   four frames, two pistons and nine cells. The wings follow daylight and shade.
@@ -159,7 +164,8 @@ Electric industry.
 - [x] Item filters with twelve samples and optional data and durability matching
 - [x] Item splitters with even, overflow and round robin distribution
 - [x] Energy-powered pipe boosters for item transfers
-- [x] Fluid pipes with extraction, tanks and pumps above water sources
+- [x] Fluid pipes with extraction, tanks and pumps above renewable water and finite lava sources
+- [ ] Lower a pump intake across an air gap to reach a pool
 - [x] Machine Reader with automatic selection and individual measurement modes
 - [ ] Windowed pipes that show moving items and framed pipes
 - [ ] Long-range transport by drone
@@ -172,7 +178,7 @@ Electric industry.
 - [x] Grind ore, separate concentrate and cast two matching crystals into three bars
 - [x] Steel, electrum and carbon fibre for more efficient assembly
 - [x] Fluid attachment and tanks for washing concentrates
-- [ ] Separating liquids and handling other source fluids
+- [ ] Separating liquids and handling source fluids beyond water and lava
 - [ ] Atomic forge and further alloys
 - [x] Up to four side modules per processor for speed, efficiency and capacity
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
@@ -235,7 +241,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [ ] A soldering bench and logic plates that turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
 - [x] Diode, NOT, pulse gate, multiplexer and three-input AND, NAND, OR and NOR
-- [ ] Compact latches
+- [x] Compact latches, pulse toggles and memory plates with a choice of continuous or timed sampling
 - [ ] Gates that work on all 16 channels independently, with tests for isolation and timing
 
 **Machine connections**

@@ -156,8 +156,8 @@ def side_box(name, side, span, width, low, high, paint, bright=False):
 
 
 @art.painter
-def window(face, w, h, seed, level):
-    """Two texels of water per division. Reflections stay fixed on the glass as the surface rises."""
+def window(face, w, h, seed, level, liquid):
+    """Two texels per division. Reflections stay fixed on the glass as the surface rises."""
     if w == 1:
         return px.fill(w, h, FRAME, 0)
     img = px.fill(w, h, COBALT, 0)
@@ -166,25 +166,25 @@ def window(face, w, h, seed, level):
     px.rect(img, COBALT, 2, w - 4, 2, w - 4, h - 4)
     top = h - 1 - 2 * level
     if level:
-        px.rect(img, TEAL, 0, 1, top, w - 2, h - 2)
-        px.rect(img, TEAL, 1, 3, top, w - 4, h - 3)
-        px.rect(img, TEAL, 2, 4, top, 5, h - 4)
-        px.rect(img, TEAL, 2, 2, top + 1, w - 3, top + 1)
-        px.rect(img, TEAL, 3, 1, top, w - 2, top)
+        px.rect(img, liquid, 0, 1, top, w - 2, h - 2)
+        px.rect(img, liquid, 1, 3, top, w - 4, h - 3)
+        px.rect(img, liquid, 2, 4, top, 5, h - 4)
+        px.rect(img, liquid, 2, 2, top + 1, w - 3, top + 1)
+        px.rect(img, liquid, 3, 1, top, w - 2, top)
         px.rect(img, PEARL, 4, 3, top, 6, top)
         for x, y in ((9, 13), (10, 11), (7, 6), (12, 4), (7, 15)):
             if y > top + 1:
-                px.put(img, TEAL, 2, x, y)
+                px.put(img, liquid, 2, x, y)
     for i in range(8):
         y = 1 + i * 2
         px.rect(img, PEARL, 3, 1, y, 3 if i % 4 == 0 else 2, y)
     for x, y in ((11, 2), (10, 3), (9, 4), (8, 5), (13, 4), (12, 5), (6, 12), (5, 13)):
         if y != top:
-            px.put(img, TEAL if y > top else COBALT, 3 if y > top else 4, x, y)
+            px.put(img, liquid if y > top else COBALT, 3 if y > top else 4, x, y)
     return img
 
 
-def tank(level):
+def tank(level, liquid=TEAL):
     art._made[0] = 11100
     parts = [
         *art.machine_deck("Foot", 32, 0, 3),
@@ -197,7 +197,7 @@ def tank(level):
         *sh.slab("Cap", sh.disc(14), 30, 31, art.metal(FRAME)),
         Box("Valve", (0, 31.5, 0), size=(10, 1, 10), paint={"top": drop(), "*": art.solid(FRAME, 1)}),
     ]
-    glass = {**dict.fromkeys(art.SIDES, window(level)), "*": art.solid(FRAME, 0)}
+    glass = {**dict.fromkeys(art.SIDES, window(level, liquid)), "*": art.solid(FRAME, 0)}
     for side in "NESW":
         parts += [side_box("Liner_", side, (14, 15), 20, 5, 25, art.shell(DEEP_TEAL, 2)),
                   side_box("Pane_", side, (15, 16), 18, 6, 24, glass)]
@@ -328,11 +328,17 @@ def machine(name, base, variants, boxes, ingredients):
     item(name, base, look, states, ingredients)
 
 
-def build_fluids():
-    build_pipes()
-    machine("Tank", tank(0), {f"Fill{i}": tank(i) for i in range(1, 9)},
+def build_tank():
+    fills = {f"Fill{i}": tank(i) for i in range(1, 9)}
+    fills.update({f"Lava{i}": tank(i, AMBER) for i in range(1, 9)})
+    machine("Tank", tank(0), fills,
             [((-16, 0, -16), (16, 29, 16)), ((-9, 29, -9), (9, 32, 9))],
             [(COPPER, 6), (PIPE, 2), (CRYSTAL, 1)])
+
+
+def build_fluids():
+    build_pipes()
+    build_tank()
     machine("Pump", pump(False), {"Running": pump(True)},
             [((-10, 0, -10), (10, 6, 10)), ((-15, 6, -15), (15, 28, 15)),
              ((-16, 10, -6), (16, 22, 6)), ((-6, 10, -16), (6, 22, 16)), ((-12, 28, -12), (12, 32, 12))],

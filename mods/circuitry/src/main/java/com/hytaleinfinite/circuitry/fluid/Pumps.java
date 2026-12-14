@@ -16,9 +16,10 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
+import java.util.Arrays;
 import java.util.List;
 
-/** A renewable water source feeds the pump above it. No terrain or fluid blocks are changed. */
+/** Water is renewable. Each bucket of lava consumes one connected source. */
 public final class Pumps {
     private static final String PUMP = "Circuitry_Fluid_Pump";
     private static final int STROKES_PER_SECOND = 4;
@@ -41,9 +42,36 @@ public final class Pumps {
         WorldTicks.register(world -> tick(world, pumps));
     }
 
-    private static boolean sourceBelow(World world, int x, int y, int z) {
+    private static String sourceBelow(World world, int x, int y, int z) {
         Fluid below = y > 0 ? Fluids.fluid(world, x, y - 1, z) : null;
-        return Fluids.isWater(below) && Fluids.isSource(below);
+        if (!Fluids.isSource(below)) {
+            return "";
+        }
+        return Fluids.isWater(below) ? "Water" : "Lava_Source".equals(below.getId()) ? "Lava" : "";
+    }
+
+    private static boolean pump(World world, long pos, FluidPump pump, String fluid, int strokes) {
+        boolean collected = false;
+        for (int i = 0; i < strokes && pump.canCollect(fluid); i++) {
+            if ("Lava".equals(fluid)) {
+                if (pump.intake == null) {
+                    pump.intake = new LavaIntake(BlockPos.offset(pos, 0, -1, 0));
+                }
+                if (!pump.intake.ready(world)) {
+                    break;
+                }
+                if (!pump.intake.drain(world)) {
+                    pump.intake = null;
+                    break;
+                }
+                if (pump.intake.empty()) {
+                    pump.intake = null;
+                }
+            }
+            pump.collect(fluid);
+            collected = true;
+        }
+        return collected;
     }
 
     private static void tick(World world, BlockTracker pumps) {
@@ -55,15 +83,21 @@ public final class Pumps {
         if (strokes == 0) {
             return;
         }
-        for (long pos : pumps.positions(world)) {
+        long[] positions = pumps.positions(world);
+        // When pumps share a finite pool, the same intake gets first pick every time.
+        Arrays.sort(positions);
+        for (long pos : positions) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             FluidPump pump = FluidPump.at(world, x, y, z);
             if (pump == null) {
                 continue;
             }
-            boolean enabled = SignalInputs.level(world, x, y, z) == 0
-                && pump.getAmount() >= FluidPump.COST && sourceBelow(world, x, y, z);
-            pump.pumping = enabled && pump.collect(strokes);
+            String fluid = sourceBelow(world, x, y, z);
+            boolean enabled = SignalInputs.level(world, x, y, z) == 0 && pump.getAmount() >= FluidPump.COST && !fluid.isEmpty();
+            if (!"Lava".equals(fluid)) {
+                pump.intake = null;
+            }
+            pump.pumping = enabled && pump(world, pos, pump, fluid, strokes);
             if (!enabled) {
                 pump.runningUntil = 0;
             } else if (pump.pumping) {
@@ -80,18 +114,23 @@ public final class Pumps {
         if (pump == null) {
             return;
         }
-        FluidPort water = pump.fluidPort(null);
-        lines.add("Water " + Format.number(water.amount()) + " / " + Format.number(water.capacity()) + " mB");
+        FluidPort tank = pump.fluidPort(null);
+        String source = sourceBelow(world, x, y, z);
+        String contents = tank.amount() == 0 ? "Empty" : tank.fluid();
+        lines.add(contents + " " + Format.number(tank.amount()) + " / " + Format.number(tank.capacity()) + " mB");
         if (SignalInputs.level(world, x, y, z) > 0) {
             lines.add("Paused by a signal");
         } else if (!pump.hasRoom()) {
             lines.add("Needs room for a bucket. Set a fluid pipe to extract.");
-        } else if (!sourceBelow(world, x, y, z)) {
-            lines.add("Place directly above a water source");
+        } else if (source.isEmpty()) {
+            lines.add("Place directly above a water or lava source");
+        } else if (tank.amount() > 0 && !source.equals(tank.fluid())) {
+            lines.add("Drain the remaining " + tank.fluid() + " before pumping " + source);
         } else if (pump.getAmount() < FluidPump.COST) {
             lines.add("Needs " + FluidPump.COST + " E per bucket");
         } else {
-            lines.add("Pumping up to " + STROKES_PER_SECOND + " buckets per second");
+            lines.add(("Lava".equals(source) ? "Draining lava" : "Pumping water") + " up to "
+                + STROKES_PER_SECOND + " buckets per second");
         }
     }
 }

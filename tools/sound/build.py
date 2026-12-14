@@ -542,6 +542,43 @@ def fire(rng: np.random.Generator) -> np.ndarray:
     return at_rms(round_low(out, 1800), -20)
 
 
+def digester(rng: np.random.Generator) -> np.ndarray:
+    """The stirrer passes once per second. Clusters of bubbles rise through the slurry."""
+    t = seconds(int(ROUND * RATE))
+    motor = round_hum(rng, ((57, 0), (114, -6), (171, -10), (342, -22)))
+    wash = round_noise(rng, 110, 490) * (0.65 + 0.28 * np.cos(2 * np.pi * t) + 0.07 * round_sway(rng, 3))
+    bubbles = np.zeros_like(t)
+    s = seconds(int(0.11 * RATE))
+    for at in np.arange(0, ROUND, 0.5):
+        for _ in range(rng.integers(2, 5)):
+            pitch = rng.uniform(160, 440) * (s + 2.2 * s ** 2)
+            pop = np.sin(2 * np.pi * pitch) * np.minimum(s / 0.003, 1) * np.exp(-s / 0.017)
+            round_add(bubbles, at + rng.uniform(0, 0.32), pop, rng.uniform(0.45, 1))
+    mix = at_rms(motor, -4) + at_rms(wash, 0) + at_rms(bubbles, -9)
+    return at_rms(round_low(mix, 1400), -21)
+
+
+def exchanger(rng: np.random.Generator) -> np.ndarray:
+    """Two alternating piston seats against the low roar of a hot pressure vessel."""
+    rumble = round_noise(rng, 53, 218) * (0.84 + 0.16 * round_sway(rng, 1.3))
+    valve = round_noise(rng, 330, 1220)
+    pistons = np.zeros_like(valve)
+    s = seconds(int(0.32 * RATE))
+    for k in range(int(2 * ROUND)):
+        pitch = 83 if k % 2 else 103
+        ring = np.sin(2 * np.pi * pitch * (s + 0.014 * (1 - np.exp(-s / 0.022))))
+        impact = ring * np.exp(-s / 0.052) * np.minimum(s / 0.005, 1)
+        puff = band(pink(len(s), rng), 190, 800) * np.minimum(s / 0.04, 1) * np.exp(-s / 0.074)
+        round_add(pistons, k / 2, at_rms(impact, 0) + at_rms(puff, -6), rng.uniform(0.8, 1))
+    mix = at_rms(rumble, 0) + at_rms(valve, -13) + at_rms(pistons, -4)
+    return at_rms(round_low(mix, 1650), -20)
+
+
+def tower_sounds():
+    make_round("Bio_Generator", digester, -2, seed=77)
+    make_round("Lava_Generator", exchanger, -2, seed=78)
+
+
 def oven(rng: np.random.Generator) -> np.ndarray:
     """A powered furnace: the soft, low hum of its coils, with the air over them shimmering."""
     hum_ = round_hum(rng, ((60, 0), (120, -3), (180, -12), (240, -14), (360, -22)))
@@ -1042,6 +1079,7 @@ def main() -> None:
     transmission_sounds()
     print("Circuitry sounds")
     make_round("Generator", fire, -2, seed=31)
+    tower_sounds()
     make_round("Furnace", oven, -3, seed=32)
     make_round("Pulverizer", crusher, -2, seed=34)
     # It's three blocks across, and its sound comes from the front of it.

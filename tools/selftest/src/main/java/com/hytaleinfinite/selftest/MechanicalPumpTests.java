@@ -1,0 +1,219 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.fluid.PumpPlacement;
+
+import static com.hytaleinfinite.api.world.Direction.EAST;
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** A loop with two outlets, a direct vertical lift and a long run from a creative supply. */
+final class MechanicalPumpTests {
+    private static final String TANK = "Kinetic_Fluid_Tank";
+    private static final String STORE = "Circuitry_Fluid_Tank";
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String COG = "Kinetic_Cogwheel";
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private int before;
+    private int shut;
+
+    MechanicalPumpTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    int schedule() {
+        return schedule(230);
+    }
+
+    int schedule(int start) {
+        test.step(0, this::clear);
+        test.step(start, this::build);
+        test.step(start + 5, this::fill);
+        test.step(start + 20, this::split);
+        test.step(start + 32, this::isolate);
+        test.step(start + 37, () -> before = source().amount());
+        test.step(start + 47, this::restart);
+        test.step(start + 57, this::wrench);
+        test.step(start + 67, this::bridge);
+        test.step(start + 75, this::reopen);
+        test.step(start + 85, this::cut);
+        test.step(start + 92, this::reconnect);
+        test.step(start + 102, this::finish);
+        return start + 103;
+    }
+
+    private void clear() {
+        for (int i = 0; i <= 20; i++) {
+            for (int j = 0; j <= 7; j++) {
+                for (int h = 1; h <= 3; h++) {
+                    Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                }
+            }
+        }
+    }
+
+    private FluidPort port(int i, int h, int j) {
+        return FluidLookup.find(world, x + i, y + h, z + j, UP);
+    }
+
+    private FluidPort source() { return port(1, 1, 2); }
+    private FluidPort straight() { return port(7, 1, 2); }
+    private FluidPort corner() { return port(6, 1, 4); }
+
+    private void pipe(int i, int j) {
+        test.place(x + i, y + 1, z + j, FluidPipe.BLOCK, UP);
+    }
+
+    private void drive(int i, int j, int side) {
+        test.place(x + i, y + 1, z + j, MechanicalPump.BLOCK, EAST);
+        test.place(x + i, y + 1, z + j + side, COG, EAST);
+        test.place(x + i - 1, y + 1, z + j + side, MOTOR, EAST);
+    }
+
+    private void motor(float rpm) {
+        test.expect(KineticSource.set(world, x + 3, y + 1, z + 1, rpm), "set pump drive to " + rpm);
+    }
+
+    private void build() {
+        test.expect(MechanicalPump.rate(0) == 0 && MechanicalPump.rate(1) == 1
+            && MechanicalPump.rate(33) == 16 && MechanicalPump.rate(-256) == 128, "pump rate follows absolute RPM");
+        drive(4, 2, -1);
+        test.place(x + 1, y + 1, z + 2, TANK, UP);
+        pipe(2, 2);
+        pipe(3, 2);
+        pipe(5, 2);
+        pipe(5, 3);
+        pipe(6, 2);
+        pipe(6, 3);
+        test.place(x + 7, y + 1, z + 2, STORE, UP);
+        test.place(x + 6, y + 1, z + 4, TANK, UP);
+
+        test.place(x + 11, y + 1, z + 1, STORE, UP);
+        test.place(x + 11, y + 2, z + 1, MechanicalPump.BLOCK, UP);
+        test.place(x + 11, y + 3, z + 1, TANK, UP);
+        test.place(x + 12, y + 2, z + 1, COG, UP);
+        test.place(x + 12, y + 1, z + 1, MOTOR, UP);
+        test.place(x + 15, y + 2, z + 1, MechanicalPump.BLOCK, UP);
+        test.place(x + 15, y + 1, z + 1, MOTOR, UP);
+
+        drive(2, 6, 1);
+        test.place(x + 1, y + 1, z + 6, "Kinetic_Creative_Fluid_Tank", UP);
+        for (int i = 3; i <= 18; i++) {
+            pipe(i, 6);
+        }
+        test.place(x + 19, y + 1, z + 6, STORE, UP);
+    }
+
+    private void fill() {
+        test.expect(PumpPlacement.align(world, x + 4, y + 1, z + 2, UP).axis() == EAST.axis(),
+            "pump placement follows a matching pair of pipe sockets");
+        test.expectSpeed(x + 15, y + 2, z + 1, 0, "a motor cannot drive a pump through its lower fluid socket");
+        test.expect(source().insert("Water", 4000, false) == 4000, "prime split line");
+        test.expect(port(11, 1, 1).insert("Water", 1000, false) == 1000
+            && port(11, 3, 1).insert("Lava", 100, false) == 100, "prime lift with incompatible contents");
+        motor(-32);
+        KineticSource.set(world, x + 12, y + 1, z + 1, -16);
+        KineticSource.set(world, x + 1, y + 1, z + 7, -32);
+    }
+
+    private void conserve() {
+        test.expect(source().amount() + straight().amount() + corner().amount() == 4000,
+            "all four buckets accounted for through the split");
+    }
+
+    private void split() {
+        test.expectSpeed(x + 4, y + 1, z + 2, 32, "a side cog powers the pump");
+        int a = straight().amount();
+        test.expect(a > 0 && a == corner().amount() && a % 8 == 0, "two equal shares despite duplicate pipe paths");
+        conserve();
+        test.expect("Pipe56".equals(Blocks.state(world, x + 6, y + 1, z + 2)), "tee has west, east and south arms");
+        test.expect(Inspector.inspect(world, x + 4, y + 1, z + 2).stream().anyMatch(s -> s.contains("320 / 320 mB/s")),
+            "pump probe shows the shared budget");
+        test.expect(Inspector.inspect(world, x + 3, y + 1, z + 2).stream().anyMatch(s -> s.contains("320 mB/s")),
+            "inlet pipe sees the full flow");
+        test.expect(port(11, 1, 1).amount() == 1000 && port(11, 3, 1).amount() == 100,
+            "incompatible fluid causes no loss");
+        port(11, 3, 1).extract("Lava", 100, false);
+        test.expect(port(19, 1, 6).amount() == 0, "a tank 17 blocks away has no pressure");
+        Blocks.place(world, x + 18, y + 1, z + 6, "air", UP);
+        test.place(x + 18, y + 1, z + 6, STORE, UP);
+        test.expect(MechanicalPumps.toggle(world, x + 6, y + 1, z + 2, EAST), "close one branch");
+        shut = a;
+    }
+
+    private void isolate() {
+        test.expect(straight().amount() == shut && corner().amount() > shut, "the other branch takes the spare flow");
+        test.expect("Pipe24".equals(Blocks.state(world, x + 6, y + 1, z + 2)), "closed arm retracts");
+        FluidPipe pipe = FluidPipe.at(world, x + 6, y + 1, z + 2);
+        var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe, new ExtraInfo()), new ExtraInfo());
+        test.expect(!saved.open(EAST), "a closed branch survives saving");
+        test.expect(port(11, 3, 1).amount() > 0 && port(11, 3, 1).amount() + port(11, 1, 1).amount() == 1000,
+            "lift moves water directly between two types of tank");
+        test.expect(port(18, 1, 6).amount() > 0 && port(1, 1, 6).amount() == 8000,
+            "creative supply reaches a tank 16 blocks away");
+        motor(0);
+    }
+
+    private void restart() {
+        test.expect(source().amount() == before, "stopped pump holds its contents");
+        motor(16);
+    }
+
+    private void wrench() {
+        test.expect(source().amount() > before && straight().amount() == shut, "negative rotation reverses flow");
+        test.expect("Reverse".equals(Blocks.state(world, x + 4, y + 1, z + 2)), "the pump arrow follows reverse rotation");
+        conserve();
+        before = source().amount();
+        test.expect(MechanicalPumps.reverse(world, x + 4, y + 1, z + 2), "wrench reverses the pump");
+    }
+
+    private void bridge() {
+        test.expect(source().amount() < before, "wrench changes outlet under continuous drive");
+        test.expect("ReverseFlipped".equals(Blocks.state(world, x + 4, y + 1, z + 2)),
+            "the wrench flips the arrow without changing the direction of the cog");
+        var pump = MechanicalPump.at(world, x + 4, y + 1, z + 2);
+        var saved = MechanicalPump.CODEC.decode(MechanicalPump.CODEC.encode(pump, new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.flipped() && pump.clone().flipped(), "pump wrench setting survives saving and cloning");
+        before = source().amount();
+        pipe(3, 3);
+        pipe(4, 3);
+    }
+
+    private void reopen() {
+        test.expect(source().amount() == before, "short circuit between pump ends cannot recirculate fluid");
+        Blocks.place(world, x + 4, y + 1, z + 3, "air", UP);
+        MechanicalPumps.toggle(world, x + 6, y + 1, z + 2, EAST);
+    }
+
+    private void cut() {
+        test.expect(source().amount() < before && straight().amount() > shut, "both branches resume after isolating the bypass");
+        conserve();
+        before = source().amount();
+        Blocks.place(world, x + 3, y + 1, z + 2, "air", UP);
+    }
+
+    private void reconnect() {
+        test.expect(source().amount() == before, "broken line retains all fluid");
+        pipe(3, 2);
+    }
+
+    private void finish() {
+        test.expect(source().amount() < before, "repaired line restarts without a second wrench action");
+        conserve();
+        clear();
+    }
+}

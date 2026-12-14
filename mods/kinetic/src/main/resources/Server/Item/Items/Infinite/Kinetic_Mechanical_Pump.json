@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mechanical_Pump.name",
+    "Description": "kinetic.items.Kinetic_Mechanical_Pump.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mechanical_Pump.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Mechanical_Pump_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mechanical_Pump_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Mechanical_Pump.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Mechanical_Pump.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "DoublePipe",
+    "HitboxType": "Kinetic_Mechanical_Pump",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Cog",
+          "Teeth": 8,
+          "Impact": 4,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        },
+        "KineticMechanicalPump": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {"CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Mechanical_Pump_Back.png", "Weight": 1}]},
+        "Flipped": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Fluids/Mechanical_Pump_Back.png", "Weight": 1}]},
+        "ReverseFlipped": {"CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"}
+      }
+    }
+  }
+}

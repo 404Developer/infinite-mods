@@ -15,23 +15,27 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
-/** Energy goes in on any face. Pipes can draw the collected water even when pumping is paused. */
+/** Energy goes in on any face. Pipes can draw the collected fluid even while pumping is paused. */
 public final class FluidPump implements Component<ChunkStore>, EnergyStorage, FluidPorts {
     static final String ID = "CircuitryFluidPump";
     static final int COST = 512;
     private static final int BUCKET = 1_000;
     static ComponentType<ChunkStore, FluidPump> type;
     public static final BuilderCodec<FluidPump> CODEC = BuilderCodec.builder(FluidPump.class, FluidPump::new)
-        .documentation("Collects water from the source immediately below.")
+        .documentation("Collects renewable water or drains connected lava sources.")
         .append(new KeyedCodec<>("Energy", Codec.LONG), FluidPump::setEnergy, FluidPump::getAmount)
         .documentation("Stored energy.").add()
-        .append(new KeyedCodec<>("Water", Codec.INTEGER), (p, n) -> p.tank.set("Water", n), p -> p.tank.amount())
+        .append(new KeyedCodec<>("Water", Codec.INTEGER), (p, n) -> p.restore("Water", n), p -> p.amountOf("Water"))
         .documentation("Collected water in millibuckets.").add()
+        .append(new KeyedCodec<>("Lava", Codec.INTEGER), (p, n) -> p.restore("Lava", n), p -> p.amountOf("Lava"))
+        .documentation("Collected lava in millibuckets.").add()
         .build();
 
     private final FluidStore tank = new FluidStore(16 * BUCKET);
     private long energy;
     boolean pumping;
+    /** Rebuilt from loaded fluid cells after a reload. Only the collected liquid is permanent. */
+    @Nullable LavaIntake intake;
     /** End of the current animation, in world ticks. */
     long runningUntil;
 
@@ -44,6 +48,16 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
         energy = Math.clamp(value, 0L, getCapacity());
     }
 
+    private void restore(String fluid, int amount) {
+        if (amount > 0) {
+            tank.set(fluid, amount);
+        }
+    }
+
+    private int amountOf(String fluid) {
+        return tank.fluid().equals(fluid) ? tank.amount() : 0;
+    }
+
     boolean hasRoom() {
         return tank.capacity() - tank.amount() >= BUCKET;
     }
@@ -53,15 +67,14 @@ public final class FluidPump implements Component<ChunkStore>, EnergyStorage, Fl
         return pumping;
     }
 
-    /** A stroke always collects a whole bucket and spends energy exactly once. */
-    boolean collect(int strokes) {
-        int count = Math.min(strokes, Math.min((int) (energy / COST), (tank.capacity() - tank.amount()) / BUCKET));
-        if (count <= 0) {
-            return false;
-        }
-        tank.insert("Water", count * BUCKET, false);
-        energy -= (long) count * COST;
-        return true;
+    boolean canCollect(String fluid) {
+        return energy >= COST && tank.insert(fluid, BUCKET, true) == BUCKET;
+    }
+
+    /** Called on the world thread after reserving room and claiming a source. */
+    void collect(String fluid) {
+        tank.insert(fluid, BUCKET, false);
+        energy -= COST;
     }
 
     @Override

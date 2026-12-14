@@ -1,0 +1,194 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Bio_Generator.name",
+    "Description": "circuitry.items.Circuitry_Bio_Generator.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Bio_Generator.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Fuel_Generator",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Tank",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Bio_Generator_Base.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryCompactGenerator": {
+          "Lava": false,
+          "Capacity": 250000,
+          "MaxTransfer": 1024,
+          "EnergyPerTick": 128
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "*"
+            ],
+            [
+              "F"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Bio_Generator"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Export",
+            "North": "Export",
+            "South": "Export",
+            "West": "Export",
+            "East": "Export"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Bio_Generator_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Bio_Generator_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Bio_Generator.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Bio_Generator_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Bio_Generator.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Bio_Generator_Fold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.unbuilt"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Bio_Generator.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Burning": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Bio_Generator_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Bio_Generator_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#153"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Bio_Generator",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Bio_Generator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Bio_Generator_Held.png",
+  "Scale": 0.507937
+}

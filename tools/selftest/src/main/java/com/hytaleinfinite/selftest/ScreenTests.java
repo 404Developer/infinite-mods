@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
@@ -26,6 +27,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.energy.SolarPanels;
+import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
@@ -33,6 +35,7 @@ import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.circuitry.transport.ItemFilter;
 import com.hytaleinfinite.circuitry.ui.FilterPage;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
+import com.hytaleinfinite.circuitry.ui.FuelGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeBatteryPage;
@@ -118,6 +121,8 @@ final class ScreenTests {
     PowerTests power;
     Vector3i upgraded;
     Vector3i largeBattery;
+    private Vector3i bioTower;
+    private Vector3i lavaTower;
     Vector3i solarOpen;
     Vector3i solarShade;
 
@@ -544,9 +549,67 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, () -> useLargeBattery(player, () -> useUpgrades(player, then))));
+        Runnable checkTowers = () -> useTowers(player, then);
+        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, () -> useLargeBattery(player, () -> useUpgrades(player, checkTowers))));
         Runnable checkPulses = () -> pulsePages.use(this, player, checkPower);
         steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, checkPulses)));
+    }
+
+    void buildTowers(int x, int y, int z) {
+        bioTower = new Vector3i(x, y, z);
+        lavaTower = new Vector3i(x + 4, y, z);
+        for (var pos : List.of(bioTower, lavaTower)) {
+            test.step(0, () -> {
+                Blocks.place(world, pos.x, pos.y + 1, pos.z, "air", Direction.UP);
+                Blocks.place(world, pos.x, pos.y, pos.z, "air", Direction.UP);
+            });
+            test.step(25, () -> {
+                String id = pos.equals(bioTower) ? CompactGenerators.BIO : CompactGenerators.LAVA;
+                test.place(pos.x, pos.y, pos.z, id, Direction.UP);
+                test.place(pos.x, pos.y + 1, pos.z, "Circuitry_Machine_Frame", Direction.UP);
+            });
+        }
+    }
+
+    private void useTowers(PretendPlayer player, Runnable then) {
+        String wheat = "Plant_Crop_Wheat_Item";
+        Pockets pockets = new Pockets(player);
+        pockets.clear();
+        pockets.hotbar.setItemStackForSlot((short) 0, new ItemStack(wheat, 2));
+        var bio = CompactGenerators.at(world, bioTower.x, bioTower.y, bioTower.z);
+        player.open(FuelGeneratorPage.openBio(player.ref(), world, bioTower));
+        test.later(5, () -> {
+            checkTop(player.seen(), false);
+            test.expect("/ 250,000 E".equals(player.text("Capacity")), "the crop tower shows its reserve");
+            player.click("Hotbar", 0, false);
+        });
+        test.later(13, () -> {
+            checkTop(player.seen(), true);
+            test.expect(bio.generating() && player.slots("Fuel").equals(List.of("1 " + wheat)) && pockets.count(wheat) == 0,
+                "one crop burns and one waits in the visible fuel slot");
+            player.click("Fuel", 0, false);
+        });
+        test.later(20, () -> {
+            test.expect(pockets.count(wheat) == 1 && bio.generating(), "taking the spare crop leaves the first burning");
+            player.click(BlockScreen.CLOSE);
+            pockets.clear();
+        });
+        test.later(24, () -> player.open(FuelGeneratorPage.openLava(player.ref(), world, lavaTower)));
+        test.later(29, () -> {
+            checkTop(player.seen(), false);
+            test.expect("0 / 4,000 mB".equals(player.text("TankAmount")) && !player.seen().contains("#Tank1"),
+                "the lava meter opens empty");
+            var inlet = FluidLookup.find(world, lavaTower.x, lavaTower.y, lavaTower.z, Direction.NORTH);
+            test.expect(inlet != null && inlet.insert("Lava", 2100, false) == 2100, "fill the tower while its page is open");
+        });
+        test.later(37, () -> {
+            checkTop(player.seen(), true);
+            test.expect("2,000 / 4,000 mB".equals(player.text("TankAmount"))
+                && player.seen().contains("#Tank6") && !player.seen().contains("#Tank7")
+                && player.seen().contains("#Burn10"), "one burn leaves exactly half a tank on the live meter");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(41, then);
     }
 
     private void useSolar(PretendPlayer player, Runnable then) {

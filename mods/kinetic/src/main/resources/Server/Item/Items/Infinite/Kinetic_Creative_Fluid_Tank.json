@@ -1,0 +1,78 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Creative_Fluid_Tank.name",
+    "Description": "kinetic.items.Kinetic_Creative_Fluid_Tank.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Creative_Fluid_Tank.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Creative_Fluid_Tank_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Creative_Fluid_Tank_Held.png",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Creative_Fluid_Tank",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticTank": {
+          "Creative": true
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Lava": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Lava.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Drain": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Drain.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

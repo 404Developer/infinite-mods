@@ -1,0 +1,206 @@
+package com.hytaleinfinite.kinetic.fluid;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrays;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nonnull;
+
+import static com.hytaleinfinite.api.world.BlockPos.x;
+import static com.hytaleinfinite.api.world.BlockPos.y;
+import static com.hytaleinfinite.api.world.BlockPos.z;
+
+/** Rebuild square tanks after edits or chunk changes. Leave idle tanks alone. */
+public final class KineticTanks extends BlockTracker {
+    private static final int WIDTH = 3;
+    private static final int HEIGHT = 32;
+
+    static final class Changes {
+        final LongOpenHashSet draw = new LongOpenHashSet();
+        boolean rebuild;
+        boolean incompatible;
+    }
+
+    private final Map<World, Changes> changes = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private KineticTanks() {
+        super(KineticTank.type);
+    }
+
+    public static void setup(JavaPlugin plugin) {
+        KineticTank.type = plugin.getChunkStoreRegistry().registerComponent(
+            KineticTank.class, KineticTank.ID, KineticTank.CODEC);
+        FluidLookup.registerComponent(KineticTank.type);
+        Inspector.register(KineticTanks::inspect);
+        WrenchInteraction.register((world, buffer, player, pos) -> wrench(world, pos.x, pos.y, pos.z));
+    }
+
+    public static void start(JavaPlugin plugin) {
+        KineticTanks tanks = new KineticTanks();
+        plugin.getChunkStoreRegistry().registerSystem(tanks);
+        WorldTicks.register(tanks::tick);
+    }
+
+    public static boolean wrench(World world, int x, int y, int z) {
+        KineticTank tank = KineticTank.at(world, x, y, z);
+        if (tank == null || tank.volume == null || tank.volume.capacity() == 0) {
+            return false;
+        }
+        tank.volume.wrench();
+        return true;
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        KineticTank tank = KineticTank.at(world, x, y, z);
+        if (tank == null || tank.volume == null) {
+            return;
+        }
+        TankVolume volume = tank.volume;
+        if (tank.creative) {
+            lines.add(volume.canExtract() ? "Unlimited " + volume.fluid() : "Drain · accepts any fluid");
+            lines.add("Use the Infinite Wrench to select water, lava or drain.");
+        } else {
+            String id = volume.amount() == 0 ? "Empty" : volume.fluid();
+            lines.add(id + " · " + Format.number(volume.amount()) + " / " + Format.number(volume.capacity()) + " mB");
+            lines.add(volume.width + " × " + volume.width + " · " + volume.height() + " high");
+            lines.add("Use the Infinite Wrench to " + (tank.covered ? "reveal" : "cover") + " the windows.");
+        }
+    }
+
+    @Override
+    public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
+            @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+        super.onEntityAdded(ref, reason, store, buffer);
+        var pos = BlockEntities.position(ref, buffer);
+        KineticTank tank = buffer.getComponent(ref, KineticTank.type);
+        if (pos == null || tank == null) {
+            return;
+        }
+        tank.position = BlockPos.pack(pos.x, pos.y, pos.z);
+        tank.info = buffer.getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
+        Changes edits = changes.computeIfAbsent(buffer.getExternalData().getWorld(), ignored -> new Changes());
+        edits.rebuild = true;
+        // Neighbouring pipes may look for a port before the first tick.
+        TankVolume.join(new ArrayList<>(List.of(tank)), 1, edits);
+    }
+
+    @Override
+    public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+            @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+        super.onEntityRemove(ref, reason, store, buffer);
+        KineticTank tank = buffer.getComponent(ref, KineticTank.type);
+        if (tank != null && tank.volume != null) {
+            tank.volume.detach(tank, reason == RemoveReason.REMOVE, buffer);
+            tank.info = null;
+            Changes edits = changes.get(buffer.getExternalData().getWorld());
+            edits.rebuild = true;
+            edits.draw.remove(tank.position);
+        }
+    }
+
+    private void tick(World world) {
+        Changes edits = changes.get(world);
+        if (edits == null) {
+            return;
+        }
+        if (edits.rebuild) {
+            edits.rebuild = false;
+            edits.incompatible = false;
+            connect(world, edits);
+        }
+        if (!edits.draw.isEmpty()) {
+            long[] draw = edits.draw.toLongArray();
+            edits.draw.clear();
+            for (long pos : draw) {
+                KineticTank tank = KineticTank.at(world, x(pos), y(pos), z(pos));
+                if (tank != null) {
+                    Blocks.setState(world, x(pos), y(pos), z(pos), tank.state());
+                }
+            }
+        }
+    }
+
+    // A stable origin and width selection make loading order irrelevant to the final shape.
+    private void connect(World world, Changes edits) {
+        long[] positions = positions(world);
+        LongArrays.quickSort(positions, (a, b) -> {
+            int dy = Integer.compare(y(a), y(b));
+            int dx = Integer.compare(x(a), x(b));
+            return dy != 0 ? dy : dx != 0 ? dx : Integer.compare(z(a), z(b));
+        });
+        var free = new Long2ObjectOpenHashMap<KineticTank>();
+        for (long pos : positions) {
+            KineticTank tank = KineticTank.at(world, x(pos), y(pos), z(pos));
+            if (tank != null) {
+                free.put(pos, tank);
+            }
+        }
+        for (long pos : positions) {
+            KineticTank bottom = free.get(pos);
+            if (bottom == null) {
+                continue;
+            }
+            int width = 1;
+            int size = 0;
+            for (int w = 1; w <= WIDTH; w++) {
+                int height = height(free, bottom, w, edits);
+                if (height == 0) {
+                    break;
+                }
+                if (w * w * height >= size) {
+                    width = w;
+                    size = w * w * height;
+                }
+            }
+            List<KineticTank> tank = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                tank.add(free.remove(BlockPos.offset(pos, i % width, i / (width * width), i / width % width)));
+            }
+            TankVolume.join(tank, width, edits);
+        }
+    }
+
+    private static int height(Long2ObjectOpenHashMap<KineticTank> free, KineticTank bottom, int width, Changes edits) {
+        String id = "";
+        for (int h = 0; h < HEIGHT; h++) {
+            for (int dx = 0; dx < width; dx++) {
+                for (int dz = 0; dz < width; dz++) {
+                    KineticTank tank = free.get(BlockPos.offset(bottom.position, dx, h, dz));
+                    if (tank == null || tank.creative != bottom.creative) {
+                        return h;
+                    }
+                    if (tank.share.amount() > 0) {
+                        if (!id.isEmpty() && !id.equals(tank.share.fluid())) {
+                            edits.incompatible = true;
+                            return h;
+                        }
+                        id = tank.share.fluid();
+                    }
+                }
+            }
+        }
+        return HEIGHT;
+    }
+}

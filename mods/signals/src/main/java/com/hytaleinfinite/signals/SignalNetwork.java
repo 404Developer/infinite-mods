@@ -302,6 +302,14 @@ public final class SignalNetwork {
         Direction leftFace() { return sides[1]; }
         Direction rightFace() { return sides[3]; }
 
+        /** The latch sends a second, independent level from its back terminal. */
+        int powerTo(Direction side) {
+            if (logic != null && logic.kind == Kind.LATCH && side == front().opposite()) {
+                return logic.rearOutput();
+            }
+            return emits(side) ? level : 0;
+        }
+
         boolean emits(Direction side) {
             if (output != null) {
                 return output.face() == null || output.face() == side;
@@ -320,7 +328,7 @@ public final class SignalNetwork {
                 return emits(side);
             }
             if (logic != null && logic.gate()) {
-                return side == front() || logic.gateRear() && side == front().opposite()
+                return side == front() || (logic.gateRear() || logic.kind == Kind.LATCH) && side == front().opposite()
                     || logic.gateSides() && (side == leftFace() || side == rightFace());
             }
             return logic == null || logic.kind != Kind.REPEATER || side.axis() == front().axis();
@@ -488,7 +496,8 @@ public final class SignalNetwork {
             if (logic.advance(plate && pressed.contains(part.pos))) {
                 int x = BlockPos.x(part.pos), y = BlockPos.y(part.pos), z = BlockPos.z(part.pos);
                 BlockEntities.markChanged(world, x, y, z);
-                if (part.level != logic.output()) {
+                // A latch can go from back to muted without a change on its front.
+                if (part.level != logic.output() || logic.kind == Kind.LATCH) {
                     changed = true;
                     if (plate) {
                         LeverInteraction.sound(world, x, y, z, logic.output() == 0 ? "Release" : "Press");
@@ -553,7 +562,7 @@ public final class SignalNetwork {
         long at = BlockPos.offset(pos, side);
         Part adjacent = parts.get(at);
         if (adjacent != null) {
-            return adjacent.emits(side.opposite()) ? adjacent.level : 0;
+            return adjacent.powerTo(side.opposite());
         }
         int level = poweredMounts.get(at);
         for (Direction d : Direction.ALL) {
@@ -563,6 +572,15 @@ public final class SignalNetwork {
             }
         }
         return level;
+    }
+
+    private void drive(World world, LongOpenHashSet mounts, long driven, int level) {
+        if (!parts.containsKey(driven) && terrain.conducts(world, driven)) {
+            mounts.add(driven);
+            if (level > poweredMounts.get(driven)) {
+                poweredMounts.put(driven, level);
+            }
+        }
     }
 
     private void settle(World world, LongOpenHashSet fresh) {
@@ -581,19 +599,16 @@ public final class SignalNetwork {
             if (!part.source || part.logic != null && part.logic.kind == Kind.DAYLIGHT) {
                 continue;
             }
-            long driven = part.drivenBlock();
-            if (!parts.containsKey(driven) && terrain.conducts(world, driven)) {
-                mounts.add(driven);
-                if (part.level > poweredMounts.get(driven)) {
-                    poweredMounts.put(driven, part.level);
-                }
+            drive(world, mounts, part.drivenBlock(), part.level);
+            if (part.logic != null && part.logic.kind == Kind.LATCH) {
+                drive(world, mounts, BlockPos.offset(part.pos, part.front().opposite()), part.logic.rearOutput());
             }
         }
         for (Part part : parts.values()) {
             if (part.output == null) {
                 connect(world, part, mounts);
             }
-            if (part.source && part.level > 0) {
+            if (part.source && (part.level > 0 || part.logic != null && part.logic.rearOutput() > 0)) {
                 if (part.logic == null && part.output == null) {
                     queue.addLast(part); // Includes surface connections round an outside corner.
                 }
@@ -712,7 +727,7 @@ public final class SignalNetwork {
             if (other == null) {
                 offered = poweredMounts.get(BlockPos.offset(wire.pos, side));
             } else if (other.source) {
-                offered = other.emits(side.opposite()) ? other.level : 0;
+                offered = other.powerTo(side.opposite());
             } else {
                 offered = other.level - 1;
             }
@@ -723,10 +738,11 @@ public final class SignalNetwork {
         return result;
     }
 
-    /** A directional output only drives its front. A powered solid block supplies all six neighbours. */
-    private void energize(long pos, int level, Part source, ArrayDeque<Part> queue) {
+    /** Each terminal drives its own face. A powered solid block supplies all six neighbours. */
+    private void energize(long pos, int blockLevel, Part source, ArrayDeque<Part> queue) {
         for (Direction face : Direction.ALL) {
-            if (source != null && !source.emits(face)) {
+            int level = source == null ? blockLevel : source.powerTo(face);
+            if (level == 0) {
                 continue;
             }
             long adjacent = BlockPos.offset(pos, face);

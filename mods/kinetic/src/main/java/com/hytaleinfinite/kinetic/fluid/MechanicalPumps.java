@@ -1,0 +1,353 @@
+package com.hytaleinfinite.kinetic.fluid;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.RefSystem;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.GearAxles;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockAnimations;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.x;
+import static com.hytaleinfinite.api.world.BlockPos.y;
+import static com.hytaleinfinite.api.world.BlockPos.z;
+
+/** The world thread owns the loaded pipe graph, its transfer clock and the last flow readings. */
+public final class MechanicalPumps {
+    private static final Map<World, MechanicalPumps> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private final LongOpenHashSet pumps = new LongOpenHashSet();
+    private final LongOpenHashSet valves = new LongOpenHashSet();
+    private final Long2IntOpenHashMap pipes = new Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap valveAxes = new Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap traffic = new Long2IntOpenHashMap();
+    private final Long2ObjectOpenHashMap<PumpPath> paths = new Long2ObjectOpenHashMap<>();
+    private final LongOpenHashSet edits = new LongOpenHashSet();
+    private long[] order = new long[0];
+    private boolean reorder;
+    private int fraction;
+    private int recheck;
+
+    private MechanicalPumps() {}
+
+    private static MechanicalPumps of(World world) {
+        return WORLDS.computeIfAbsent(world, ignored -> new MechanicalPumps());
+    }
+
+    public static void setup(JavaPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        MechanicalPump.type = registry.registerComponent(MechanicalPump.class, MechanicalPump.ID, MechanicalPump.CODEC);
+        FluidPipe.type = registry.registerComponent(FluidPipe.class, FluidPipe.ID, FluidPipe.CODEC);
+        // Only the eight teeth transmit rotation. Neither socket has an axle variant.
+        GearAxles.register(MechanicalPump.BLOCK);
+        Inspector.register(MechanicalPumps::inspect);
+        WrenchInteraction.register((world, buffer, player, pos) -> {
+            if (reverse(world, pos.x, pos.y, pos.z)) {
+                return true;
+            }
+            FluidPipe pipe = FluidPipe.at(world, pos.x, pos.y, pos.z);
+            if (pipe == null) {
+                return false;
+            }
+            BlockHit hit = BlockHit.of(world, buffer, player, pos);
+            if (hit == null) {
+                return false;
+            }
+            long here = BlockPos.pack(pos.x, pos.y, pos.z);
+            Direction face = WrenchInteraction.nearestEnd(hit, d -> !pipe.open(d) || connects(world, here, d));
+            return face != null && toggle(world, pos.x, pos.y, pos.z, face);
+        });
+    }
+
+    public static void start(JavaPlugin plugin) {
+        plugin.getEntityStoreRegistry().registerSystem(new PumpPlacement());
+        plugin.getChunkStoreRegistry().registerSystem(new Changes());
+        WorldTicks.register(world -> of(world).tick(world));
+    }
+
+    public static boolean reverse(World world, int x, int y, int z) {
+        MechanicalPump pump = MechanicalPump.at(world, x, y, z);
+        if (pump == null) {
+            return false;
+        }
+        pump.flip();
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    public static boolean toggle(World world, int x, int y, int z, Direction face) {
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe == null) {
+            return false;
+        }
+        pipe.toggle(face);
+        BlockEntities.markChanged(world, x, y, z);
+        of(world).refresh(BlockPos.pack(x, y, z));
+        return true;
+    }
+
+    /** React to storage placement as well as pipe changes. Never read another block from inside the ECS event. */
+    private static final class Changes extends RefSystem<ChunkStore> {
+        @Override
+        public Query<ChunkStore> getQuery() {
+            return BlockModule.BlockStateInfo.getComponentType();
+        }
+
+        @Override
+        public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
+                @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+            var at = BlockEntities.position(ref, buffer);
+            if (at == null) {
+                return;
+            }
+            MechanicalPumps line = of(buffer.getExternalData().getWorld());
+            long pos = BlockPos.pack(at.x, at.y, at.z);
+            if (buffer.getComponent(ref, MechanicalPump.type) != null) {
+                line.pumps.add(pos);
+                line.reorder = true;
+            } else if (buffer.getComponent(ref, FluidPipe.type) != null) {
+                line.pipes.put(pos, 0);
+                line.paths.clear();
+            } else if (buffer.getComponent(ref, FluidValve.type) != null) {
+                line.valves.add(pos);
+                line.pipes.put(pos, 0);
+                line.paths.clear();
+            }
+            line.refresh(pos);
+        }
+
+        @Override
+        public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+                @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+            var at = BlockEntities.position(ref, buffer);
+            if (at == null) {
+                return;
+            }
+            MechanicalPumps line = of(buffer.getExternalData().getWorld());
+            long pos = BlockPos.pack(at.x, at.y, at.z);
+            if (line.pumps.remove(pos)) {
+                line.reorder = true;
+                line.paths.remove(pos);
+            }
+            if (line.pipes.containsKey(pos)) {
+                line.pipes.remove(pos);
+                line.valves.remove(pos);
+                line.valveAxes.remove(pos);
+                line.paths.clear();
+            }
+            line.refresh(pos);
+        }
+    }
+
+    private void refresh(long pos) {
+        if (pipes.isEmpty()) {
+            return;
+        }
+        if (pipes.containsKey(pos)) {
+            edits.add(pos);
+        }
+        for (Direction face : Direction.ALL) {
+            long beside = BlockPos.offset(pos, face);
+            if (pipes.containsKey(beside)) {
+                edits.add(beside);
+            }
+        }
+    }
+
+    @Nullable
+    private static Direction front(World world, int x, int y, int z) {
+        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        return block == null ? null : block.front(Blocks.rotation(world, x, y, z));
+    }
+
+    static boolean connects(World world, long pos, Direction d) {
+        long beside = BlockPos.offset(pos, d);
+        int x = x(beside), y = y(beside), z = z(beside);
+        var block = Blocks.type(world, x, y, z);
+        if (block == null || Blocks.isClear(block)) {
+            return false;
+        }
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe != null) {
+            return pipe.open(d.opposite());
+        }
+        if (MechanicalPump.at(world, x, y, z) != null) {
+            Direction face = front(world, x, y, z);
+            return face != null && face.axis() == d.axis();
+        }
+        Direction valve = FluidValves.axis(world, x, y, z);
+        if (valve != null) {
+            return valve.axis() == d.axis();
+        }
+        return FluidLookup.find(world, x, y, z, d.opposite()) != null;
+    }
+
+    private void updateJoints(World world, int rate) {
+        for (long pos : valves) {
+            Direction axis = FluidValves.axis(world, x(pos), y(pos), z(pos));
+            int ends = axis == null ? 0 : FluidPipe.bit(axis) | FluidPipe.bit(axis.opposite());
+            if (valveAxes.put(pos, ends) != ends) {
+                refresh(pos);
+            }
+            int mask = FluidValves.open(world, x(pos), y(pos), z(pos)) ? ends : 0;
+            if (pipes.put(pos, mask) != mask) {
+                paths.clear();
+            }
+        }
+        // A machine can finish assembly or expose a new port without replacing the adjacent block.
+        if (++recheck >= rate) {
+            recheck = 0;
+            edits.addAll(pipes.keySet());
+        }
+        if (edits.isEmpty()) {
+            return;
+        }
+        long[] pending = edits.toLongArray();
+        edits.clear();
+        for (long pos : pending) {
+            FluidPipe pipe = FluidPipe.at(world, x(pos), y(pos), z(pos));
+            if (pipe == null || !pipes.containsKey(pos)) {
+                continue;
+            }
+            int mask = 0;
+            for (Direction side : Direction.ALL) {
+                if (pipe.open(side) && connects(world, pos, side)) {
+                    mask |= FluidPipe.bit(side);
+                }
+            }
+            if (pipes.put(pos, mask) != mask) {
+                paths.clear();
+            }
+            Blocks.setState(world, x(pos), y(pos), z(pos), "Pipe" + mask);
+        }
+    }
+
+    private void tick(World world) {
+        int rate = Math.max(1, world.getTps());
+        updateJoints(world, rate);
+        if (reorder) {
+            order = pumps.toLongArray();
+            Arrays.sort(order);
+            reorder = false;
+        }
+        fraction += 20;
+        while (fraction >= rate) {
+            fraction -= rate;
+            traffic.clear();
+            for (long pos : order) {
+                transfer(world, pos);
+            }
+        }
+    }
+
+    private void transfer(World world, long pos) {
+        int x = x(pos), y = y(pos), z = z(pos);
+        MechanicalPump pump = MechanicalPump.at(world, x, y, z);
+        Direction front = front(world, x, y, z);
+        if (pump == null || front == null) {
+            return;
+        }
+        var node = KineticNetworks.of(world).node(x, y, z);
+        float speed = node == null ? 0 : node.speed();
+        show(world, x, y, z, front, node, pump.flipped());
+        pump.moved = 0;
+        int limit = MechanicalPump.rate(speed);
+        if (limit == 0) {
+            pump.status = "Stopped";
+            return;
+        }
+        PumpPath path = paths.get(pos);
+        if (path == null || path.front() != front) {
+            path = PumpPath.trace(pos, front, pipes);
+            paths.put(pos, path);
+        }
+        path.transfer((at, side) -> storage(world, at, side), pump, (speed < 0) != pump.flipped(), limit, traffic);
+    }
+
+    /** Tank sections can share one reservoir even when each is a separate placed block. */
+    @Nullable
+    private static PumpPath.Storage storage(World world, long at, Direction side) {
+        int x = x(at), y = y(at), z = z(at);
+        var port = FluidLookup.find(world, x, y, z, side);
+        if (port == null) {
+            return null;
+        }
+        KineticTank tank = KineticTank.at(world, x, y, z);
+        Object identity = tank != null && tank.volume != null ? tank.volume : Blocks.base(world, x, y, z);
+        return new PumpPath.Storage(identity, port);
+    }
+
+    /** After switching the arrow, resume at the same tooth phase as the driving gear. */
+    private static void show(World world, int x, int y, int z, Direction front,
+                             @Nullable KineticNetworks.Node node, boolean flipped) {
+        String old = Blocks.state(world, x, y, z);
+        boolean reversed = node == null || node.speed() == 0
+            ? old.startsWith(KineticAnimation.REVERSE_STATE) : node.speed() < 0;
+        String state = (reversed ? KineticAnimation.REVERSE_STATE : "") + (flipped ? "Flipped" : "");
+        if (state.isEmpty()) {
+            state = Blocks.DEFAULT_STATE;
+        }
+        if (old.equals(state) || !Blocks.setState(world, x, y, z, state) || node == null) {
+            return;
+        }
+        BlockAnimationModule module = BlockAnimationModule.get();
+        if (module == null) {
+            return;
+        }
+        float frame = KineticAnimation.frame(node, front, 0, reversed, false, KineticAnimation.seconds());
+        float rate = Math.abs(node.speed()) / KineticAnimation.ANIMATION_RPM;
+        if (module.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, rate, frame)
+                && BlockAnimations.afterChange(world, x, y, z)) {
+            module.setBlockAnimationPhase(world.getChunkStore(), x, y, z, frame);
+            BlockAnimations.afterChange(world, x, y, z);
+        }
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        MechanicalPump pump = MechanicalPump.at(world, x, y, z);
+        if (pump != null) {
+            Direction front = front(world, x, y, z);
+            float speed = KineticNetworks.of(world).speed(x, y, z);
+            if (front != null) {
+                boolean reversed = speed == 0 ? Blocks.state(world, x, y, z).startsWith(KineticAnimation.REVERSE_STATE) : speed < 0;
+                Direction out = reversed != pump.flipped() ? front.opposite() : front;
+                lines.add("Intake " + out.opposite() + " · outlet " + out + " · reach " + PumpPath.RANGE + " blocks each way");
+            }
+            String status = pump.moved == 0 ? pump.status : pump.fluid;
+            lines.add(status + " · " + pump.moved * 20 + " / " + MechanicalPump.rate(speed) * 20 + " mB/s");
+        } else if (FluidPipe.at(world, x, y, z) != null) {
+            MechanicalPumps network = of(world);
+            long pos = BlockPos.pack(x, y, z);
+            int connections = Integer.bitCount(network.pipes.get(pos));
+            lines.add("Pipe connections " + connections + " · " + network.traffic.get(pos) * 20 + " mB/s");
+        }
+    }
+}

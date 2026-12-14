@@ -1,0 +1,219 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Fluid_Tank.name",
+    "Description": "kinetic.items.Kinetic_Fluid_Tank.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Fluid_Tank.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Fluid_Tank_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Fluid_Tank_Held.png",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluid_Tank.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Fluid_Tank",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticTank": {
+          "Creative": false
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Covered": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Covered.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Fill8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava8.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 6
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

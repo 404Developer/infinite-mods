@@ -538,6 +538,14 @@ to the output. A positive level counts as on. After one step a true result gives
 and a false result gives 0. Swapping the active input in a single step keeps XOR high.
 The side lights show the sampled inputs. The arrow shows the committed output.
 
+Memory plates use that same sampling step and store their state in the block. The
+two-sided latch lights the front for a right input and the back for a left input.
+Both inputs together suppress both outputs and preserve the stored choice. If both
+release together the previous choice returns. A toggle changes on a rising rear edge.
+The data latch copies the rear level as a bit while either side is high. The register
+copies that bit only on a rising edge of the combined sides. A held input stays held
+across a save and reload.
+
 Players and creatures activate a pressure plate immediately. While active it samples contact
 every twenty steps. A plate powers its neighbouring receivers directly. Only its supporting
 block can conduct that signal to receivers on the far side.
@@ -750,11 +758,22 @@ volume accepted. A simulation must leave the port unchanged. The port must honou
 that volume or any smaller amount until its state changes. This lets a pipe check
 space at the destination before taking anything from the source.
 
-Each extracting pipe end moves up to 500 mB every three simulation steps (0.15 s).
+Each extracting Circuitry pipe end moves up to 500 mB every three simulation steps (0.15 s).
 The first destination rotates between attempts. The pipe skips full destinations
 and other faces of the source. An idle network waits longer between attempts.
-Tanks feed compatible ports directly below them. A 256,000 mB tank shows its first
+Circuitry tanks feed compatible ports directly below them. A 256,000 mB tank shows its first
 fill mark as soon as it holds fluid and its last mark only when full.
+
+The electric pump collects 1,000 mB per stroke for 512 E. Water stays in place. A lava
+stroke removes one loaded source after checking the intake path, stored fluid type,
+energy and remaining space. Both the pump and the Lava Generator use the fluid id
+`Lava`. The generator accepts up to 4,000 mB and uses 100 mB per six-second burn.
+
+Kinetic pipes transfer through the same ports. Each driven pump reaches 16 blocks in
+either direction. The available volume per simulation step is half the absolute RPM,
+rounded down, with a minimum of 1 mB while turning. Branches share this allowance.
+Closing a valve cuts the route when the handle reaches its stop. All faces of a
+mechanical tank share one port. Each block adds 8,000 mB and saves its own share.
 
 ## Items
 

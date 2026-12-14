@@ -87,7 +87,15 @@
         "Fill5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill5.png", "Weight": 1}]},
         "Fill6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill6.png", "Weight": 1}]},
         "Fill7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill7.png", "Weight": 1}]},
-        "Fill8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill8.png", "Weight": 1}]}
+        "Fill8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill8.png", "Weight": 1}]},
+        "Lava1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava1.png", "Weight": 1}]},
+        "Lava2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava2.png", "Weight": 1}]},
+        "Lava3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava3.png", "Weight": 1}]},
+        "Lava4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava4.png", "Weight": 1}]},
+        "Lava5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava5.png", "Weight": 1}]},
+        "Lava6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava6.png", "Weight": 1}]},
+        "Lava7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava7.png", "Weight": 1}]},
+        "Lava8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava8.png", "Weight": 1}]}
       }
     }
   }

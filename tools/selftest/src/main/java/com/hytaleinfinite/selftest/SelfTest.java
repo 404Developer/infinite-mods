@@ -62,7 +62,8 @@ final class SelfTest {
     private static final int DY = FY + 32;
     private static final int MY = DY + 32;
     private static final int NY = MY + 12;
-    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY};
+    private static final int PIPE_Y = NY + 36;
+    private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY, PIPE_Y};
 
     private final World world;
     private final HytaleLogger logger;
@@ -251,9 +252,17 @@ final class SelfTest {
         last = Math.max(last, new EnclosedTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new ValveTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new CompactGateTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new MemoryGateTests(this, world, OX, NY + 10, OZ).schedule());
         last = Math.max(last, new ChainDriveTests(this, world, OX, NY + 10, OZ).schedule());
         last = Math.max(last, new FlywheelTests(this, world, OX, NY + 10, OZ).schedule());
         last = Math.max(last, new UpgradeTests(this, world, OX, NY + 24, OZ).schedule());
+        last = Math.max(last, new KineticTankTests(this, world, OX + 1, PIPE_Y, OZ + 1).schedule(60));
+        last = Math.max(last, new FluidValveTests(this, world, OX + 26, NY + 23, OZ + 18).schedule());
+        last = Math.max(last, new LavaPumpTests(this, world, OX + 10, PIPE_Y, OZ + 2).schedule(45));
+        last = Math.max(last, new MechanicalPumpTests(this, world, OX + 1, PIPE_Y + 10, OZ + 2).schedule());
+        last = Math.max(last, new CompactGeneratorTests(this, world, OX, NY + 24, OZ).schedule());
+        screens.buildTowers(OX + 20, PIPE_Y + 7, OZ + 2);
+        last = Math.max(last, new FuelLineTests(this, world, OX + 9, PIPE_Y + 15, OZ + 7).schedule());
         screens.upgraded = new Vector3i(OX + 10, NY + 24, OZ + 10);
         screens.solarOpen = new Vector3i(OX + 4, MY - 6, OZ + 21);
         screens.solarShade = new Vector3i(OX + 10, MY - 6, OZ + 24);

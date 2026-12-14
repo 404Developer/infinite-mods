@@ -1,0 +1,141 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Fluid_Pipe.name",
+    "Description": "kinetic.items.Kinetic_Fluid_Pipe.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Fluid_Pipe.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Fluid_Pipe_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Fluid_Pipe_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe0.blockymodel",
+    "HitboxType": "Kinetic_Fluid_Pipe_0",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Pipe.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFluidPipe": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pipe0": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe0.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_0"},
+        "Pipe1": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe1.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_1"},
+        "Pipe2": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe2.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_2"},
+        "Pipe3": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe3.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_3"},
+        "Pipe4": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe4.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_4"},
+        "Pipe5": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe5.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_5"},
+        "Pipe6": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe6.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_6"},
+        "Pipe7": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe7.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_7"},
+        "Pipe8": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe8.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_8"},
+        "Pipe9": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe9.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_9"},
+        "Pipe10": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe10.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_10"},
+        "Pipe11": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe11.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_11"},
+        "Pipe12": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe12.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_12"},
+        "Pipe13": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe13.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_13"},
+        "Pipe14": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe14.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_14"},
+        "Pipe15": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe15.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_15"},
+        "Pipe16": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe16.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_16"},
+        "Pipe17": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe17.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_17"},
+        "Pipe18": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe18.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_18"},
+        "Pipe19": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe19.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_19"},
+        "Pipe20": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe20.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_20"},
+        "Pipe21": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe21.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_21"},
+        "Pipe22": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe22.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_22"},
+        "Pipe23": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe23.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_23"},
+        "Pipe24": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe24.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_24"},
+        "Pipe25": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe25.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_25"},
+        "Pipe26": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe26.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_26"},
+        "Pipe27": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe27.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_27"},
+        "Pipe28": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe28.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_28"},
+        "Pipe29": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe29.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_29"},
+        "Pipe30": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe30.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_30"},
+        "Pipe31": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe31.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_31"},
+        "Pipe32": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe32.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_32"},
+        "Pipe33": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe33.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_33"},
+        "Pipe34": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe34.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_34"},
+        "Pipe35": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe35.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_35"},
+        "Pipe36": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe36.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_36"},
+        "Pipe37": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe37.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_37"},
+        "Pipe38": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe38.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_38"},
+        "Pipe39": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe39.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_39"},
+        "Pipe40": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe40.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_40"},
+        "Pipe41": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe41.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_41"},
+        "Pipe42": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe42.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_42"},
+        "Pipe43": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe43.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_43"},
+        "Pipe44": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe44.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_44"},
+        "Pipe45": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe45.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_45"},
+        "Pipe46": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe46.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_46"},
+        "Pipe47": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe47.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_47"},
+        "Pipe48": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe48.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_48"},
+        "Pipe49": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe49.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_49"},
+        "Pipe50": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe50.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_50"},
+        "Pipe51": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe51.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_51"},
+        "Pipe52": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe52.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_52"},
+        "Pipe53": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe53.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_53"},
+        "Pipe54": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe54.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_54"},
+        "Pipe55": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe55.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_55"},
+        "Pipe56": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe56.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_56"},
+        "Pipe57": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe57.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_57"},
+        "Pipe58": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe58.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_58"},
+        "Pipe59": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe59.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_59"},
+        "Pipe60": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe60.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_60"},
+        "Pipe61": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe61.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_61"},
+        "Pipe62": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe62.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_62"},
+        "Pipe63": {"CustomModel": "Blocks/Infinite/Kinetic/Fluids/Pipe63.blockymodel", "HitboxType": "Kinetic_Fluid_Pipe_63"}
+      }
+    }
+  }
+}

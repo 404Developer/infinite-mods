@@ -18,6 +18,37 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Mechanical Pump** and **Mechanical Fluid Pipe** (Kinetic). Place a pipe on each
+  side of the pump in a straight line between two tanks. Mesh a small Cogwheel with the
+  pump's brass ring and drive the cog with a motor. The pump's sockets carry liquid.
+  Follow the arrows or use the Probe to check the outlet. Reverse the motor or use the
+  Infinite Wrench on the pump to reverse flow. At 64 RPM it moves up to 640 mB per second.
+  The pump reaches up to 16 blocks each way. Wrench a pipe joint to disconnect or reconnect it.
+- **Fluid Valve** (Kinetic). Fit the valve between two pipes and drive its steel shaft.
+  At +16 RPM it opens in one second. Reverse to close it. Stopping the shaft holds the
+  pointer in place. Flow changes when the pointer reaches the far end. Use the wrench
+  to turn the pipe openings a quarter turn around the shaft.
+- **Mechanical Fluid Tank** and **Creative Fluid Tank** (Kinetic). Pump water from a red
+  creative tank into two stacked blue ones. Each blue tank adds 8,000 mB. Build square
+  layers up to 3 by 3 and stack them up to 32 high. The Probe shows the combined volume.
+  Wrench a blue tank to cover or uncover the windows. Wrench the red one to cycle from
+  endless water to endless lava, then a drain for any liquid and back to water.
+- **Bio Generator** and **Lava Generator** (Circuitry). Place a Machine Frame on top of
+  the controller. Open the finished tower with **F**. Put wheat into the Bio Generator
+  for 15 seconds of power per item. Pipe lava into the Lava Generator for six seconds
+  per 100 mB. Each tower makes 128 E per tick and holds 250,000 E. Connect a battery
+  beside either block. A full reserve or a signal at the base pauses fuel use.
+- **Signal Latch** (Signals). Place it on the floor with a lamp at either end. Look
+  along the gold arrow. Power the right side to light the front lamp or the left to
+  light the back one. Both sides together mute both lamps. Release both on the same
+  step to restore the last choice.
+- **Signal Toggle Gate** (Signals). A new pulse from the back switches the lamp in
+  front on or off. Holding the input high counts once.
+- **Signal Data Latch** and **Signal Data Register** (Signals). With a lever behind
+  the plate and a lamp in front, turn on either side. The latch follows the rear lever
+  until both sides turn off. The register only samples when a side first turns on.
+  Release both sides before taking another sample.
+
 - **Signal Source** and **Signal Display** (Signals). Build a straight line with a source,
   three pieces of wire and a display. The first wire has strength 15, so the display reads
   13. Remove the source to see 0. The source powers all six sides. The display shows the
@@ -277,13 +308,15 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   share all they hold. Cables carry energy from generators to batteries and machines: lay them side
   by side and they join up. They hold a little energy too, and glow green while there's any in them.
   Arrows on a cable's end show which way energy goes there: blue into the machine, amber out of it.
-- **Fluid Pump** (Circuitry). Place directly above a still water source. Connect power to
-  collect up to four buckets per second at 512 E each. The water source stays in place.
-  A signal pauses pumping. The pump holds up to 16 buckets.
+- **Fluid Pump** (Circuitry). Place directly above a water or lava source. Connect power to
+  collect up to four buckets per second at 512 E each. Water stays renewable. **Lava
+  sources are consumed**, starting at the far edge of the connected pool. A signal pauses
+  pumping. The pump holds 16 buckets. Empty it before switching liquids.
 - **Fluid Pipe** and **Fluid Tank** (Circuitry). Join the pump to a tank with pipes.
-  Right-click the pipe end touching the pump with the **Infinite Wrench** to draw water.
+  Right-click the pipe end touching the pump with the **Infinite Wrench** to draw liquid.
   The tank holds 256 buckets of one fluid and feeds the block below it. Use the Probe to
-  read the amount. Each bucket is 1,000 mB. An amber band marks the extracting end.
+  read the amount. Each bucket is 1,000 mB. A tank shows water in teal and lava in amber.
+  An amber band on a pipe marks the extracting end.
 - **Fluid Attachment** (Circuitry). Place it against the side of a Centrifuge base.
   Run another pipe from the tank to the attachment and right-click the tank end with the wrench.
   Open the Centrifuge and choose **Wash only**. One copper concentrate and one bucket of

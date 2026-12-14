@@ -23,6 +23,7 @@ import com.hytaleinfinite.circuitry.energy.SolarPanels;
 import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import com.hytaleinfinite.circuitry.fluid.FluidTransport;
 import com.hytaleinfinite.circuitry.fluid.Pumps;
+import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.MachineModule;
@@ -32,6 +33,7 @@ import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import com.hytaleinfinite.circuitry.monitor.MachineReaders;
 import com.hytaleinfinite.circuitry.transport.Transport;
 import com.hytaleinfinite.circuitry.ui.BatteryPage;
+import com.hytaleinfinite.circuitry.ui.FuelGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeBatteryPage;
@@ -67,6 +69,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         MachineReaders.setup(this);
         SolarPanels.setup(this);
         CreativePower.setup(this);
+        CompactGenerators.setup(this);
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -92,6 +95,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         BlockScreen.register(SolarPage.ID, SolarPage::open);
         BlockScreen.register(LargeBatteryPage.ID, LargeBatteryPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
+        BlockScreen.register(FuelGeneratorPage.BIO, FuelGeneratorPage::openBio);
+        BlockScreen.register(FuelGeneratorPage.LAVA, FuelGeneratorPage::openLava);
         BlockScreen.register(FurnacePage.ID, FurnacePage::open);
         BlockScreen.register(WorkshopPage.GRINDER, WorkshopPage::grinder);
         BlockScreen.register(WorkshopPage.ASSEMBLER, WorkshopPage::assembler);
@@ -108,6 +113,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         MachineReaders.start(this);
         SolarPanels.start(this);
         CreativePower.start(this);
+        CompactGenerators.start(this);
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType,

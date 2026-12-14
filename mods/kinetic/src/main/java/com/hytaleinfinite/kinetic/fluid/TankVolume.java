@@ -1,0 +1,185 @@
+package com.hytaleinfinite.kinetic.fluid;
+
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import java.util.List;
+import javax.annotation.Nonnull;
+
+/** One shared port for every face, so a pipe returning to the same tank cannot loop fluid. */
+final class TankVolume implements FluidPort {
+    private final KineticTanks.Changes changes;
+    private final List<KineticTank> cells;
+    final int width;
+    private String fluid = "";
+    private int total;
+    private boolean active = true;
+
+    static void join(List<KineticTank> cells, int width, KineticTanks.Changes changes) {
+        TankVolume previous = cells.getFirst().volume;
+        if (previous != null && previous.active && previous.width == width && previous.cells.equals(cells)) {
+            return;
+        }
+        new TankVolume(cells, width, changes);
+    }
+
+    private TankVolume(List<KineticTank> cells, int width, KineticTanks.Changes changes) {
+        this.cells = cells;
+        this.width = width;
+        this.changes = changes;
+        KineticTank bottom = cells.getFirst();
+        for (KineticTank cell : cells) {
+            if (cell.volume != null) {
+                cell.volume.active = false;
+            }
+            cell.volume = this;
+            changes.draw.add(cell.position);
+            if (cell.share.amount() > 0) {
+                fluid = cell.share.fluid();
+                total += cell.share.amount();
+            }
+            if (cell.covered != bottom.covered || cell.selection != bottom.selection) {
+                cell.covered = bottom.covered;
+                cell.selection = bottom.selection;
+                changed(cell);
+            }
+        }
+        if (!bottom.creative) {
+            balance(0, cells.size());
+        }
+    }
+
+    int height() {
+        return cells.size() / (width * width);
+    }
+
+    private void changed(KineticTank cell) {
+        cell.info.markNeedsSaving();
+        changes.draw.add(cell.position);
+    }
+
+    void wrench() {
+        for (KineticTank cell : cells) {
+            if (cell.creative) {
+                cell.selection = (cell.selection + 1) % 3;
+            } else {
+                cell.covered = !cell.covered;
+            }
+            changed(cell);
+        }
+    }
+
+    /** Keep as much as still fits on breaking a block. Unloading must leave its saved share intact. */
+    void detach(KineticTank removed, boolean broken, CommandBuffer<ChunkStore> buffer) {
+        active = false;
+        cells.remove(removed);
+        removed.volume = null;
+        if (broken && removed.share.amount() > 0) {
+            for (KineticTank cell : cells) {
+                String id = removed.share.fluid();
+                int moved = cell.share.insert(id, removed.share.amount(), false);
+                if (moved > 0) {
+                    removed.share.extract(id, moved, false);
+                    cell.info.markNeedsSaving(buffer);
+                    changes.draw.add(cell.position);
+                }
+                if (removed.share.amount() == 0) {
+                    break;
+                }
+            }
+        }
+    }
+
+    // Cells are ordered by height. Only the layers touched by the transfer need saving.
+    private void balance(int first, int end) {
+        int area = width * width;
+        int capacity = area * KineticTank.CAPACITY;
+        for (int i = first; i < end; i += area) {
+            int layer = Math.clamp(total - i * KineticTank.CAPACITY, 0, capacity);
+            // A single drop reaches every window. Only an entirely full layer shows eight marks.
+            int level = layer == capacity ? 8 : Math.min(7, Math.ceilDiv(layer * 8, capacity));
+            for (int j = 0; j < area; j++) {
+                KineticTank cell = cells.get(i + j);
+                int part = layer / area + (j < layer % area ? 1 : 0);
+                if (cell.share.amount() != part) {
+                    cell.share.set(fluid, part);
+                    cell.info.markNeedsSaving();
+                }
+                if (cell.level != level) {
+                    cell.level = level;
+                    changes.draw.add(cell.position);
+                }
+            }
+        }
+    }
+
+    private void adjust(String id, int delta) {
+        int area = width * width;
+        int layer = area * KineticTank.CAPACITY;
+        int before = total;
+        total += delta;
+        fluid = total == 0 ? "" : id;
+        balance(Math.min(before, total) / layer * area, Math.ceilDiv(Math.max(before, total), layer) * area);
+        if (total == 0 && changes.incompatible) {
+            // Emptying one of two incompatible tanks may allow them to join.
+            changes.rebuild = true;
+        }
+    }
+
+    @Override
+    public boolean canInsert() {
+        return active && (!cells.getFirst().creative || cells.getFirst().selection == 2);
+    }
+
+    @Override
+    public boolean canExtract() {
+        return active && (!cells.getFirst().creative || cells.getFirst().selection != 2);
+    }
+
+    @Override
+    @Nonnull
+    public String fluid() {
+        if (!canExtract()) {
+            return "";
+        }
+        KineticTank bottom = cells.getFirst();
+        return bottom.creative ? bottom.selection == 0 ? "Water" : "Lava" : fluid;
+    }
+
+    @Override
+    public int amount() {
+        return canExtract() ? cells.getFirst().creative ? capacity() : total : 0;
+    }
+
+    @Override
+    public int capacity() {
+        return active ? cells.size() * KineticTank.CAPACITY : 0;
+    }
+
+    @Override
+    public int insert(@Nonnull String id, int amount, boolean simulate) {
+        if (!canInsert() || amount <= 0 || id.isBlank() || total > 0 && !id.equals(fluid)) {
+            return 0;
+        }
+        if (cells.getFirst().creative) {
+            return amount;
+        }
+        int accepted = Math.min(amount, capacity() - total);
+        if (!simulate && accepted > 0) {
+            adjust(id, accepted);
+        }
+        return accepted;
+    }
+
+    @Override
+    public int extract(@Nonnull String id, int amount, boolean simulate) {
+        if (!canExtract() || amount <= 0 || !id.equals(fluid())) {
+            return 0;
+        }
+        int offered = Math.min(amount, amount());
+        if (!simulate && offered > 0 && !cells.getFirst().creative) {
+            adjust(id, -offered);
+        }
+        return offered;
+    }
+}
