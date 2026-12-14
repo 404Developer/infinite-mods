@@ -484,6 +484,24 @@ maximum across its six neighbours. Its Probe reading shows this value. A change 
 second input that leaves the maximum unchanged produces no new edge.
 
 All inputs are available on the world thread before callbacks run, in packed block position order.
+
+At a step boundary the signal clock commits due outputs together, samples plate contact and
+settles wire levels. Controls read these levels to schedule a later output. A feedback path
+through a control always takes time. Placement order cannot give a control an extra step.
+Timers, the held output of a locked repeater and the selected settings live on the block.
+
+The torch reads its mounting block and supplies its other faces after two steps. Repeaters
+read the rear and supply 15 in front after two, four, six or eight steps. An incoming pulse
+shorter than the delay is extended to that delay. A powered repeater or comparator aimed
+into either side holds the current output. Unlocking samples the current rear input again.
+Comparators use the larger side input. They pass the rear level when it meets or exceeds
+that value, or subtract it and clamp at zero. Both modes take two steps. The first wire
+receives the actual output level. A comparator reads a chest directly behind it or through
+one conducting cube. An empty chest gives zero. Other chests give one plus fourteen times
+the average fraction filled across slots, rounded down. Unopened loot stays sealed.
+
+Players and creatures activate a pressure plate immediately. While active it samples contact
+every twenty steps. A plate powers its mounting block and all neighbouring receivers.
 A receiver gets its initial level on loading as well as later changes. A pulse receiver should
 save whether it was already high, as the Sequenced Gearshift does. A high input on both sides
 of a reload then counts once. Changes made by callbacks take effect on a subsequent step.

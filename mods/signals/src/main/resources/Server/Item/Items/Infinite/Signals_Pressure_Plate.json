@@ -1,0 +1,710 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Pressure_Plate.name",
+    "Description": "signals.items.Signals_Pressure_Plate.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Pressure_Plate.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 3
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Off_1": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_1": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_2": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_2": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_3": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_3": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_4": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_4": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_5": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_5": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_6": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_6": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_7": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_7": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_8": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_8": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_9": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_9": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_10": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_10": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_11": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_11": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_12": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_12": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_13": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_13": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_14": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_14": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Off_15": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_Off.blockyanim",
+          "Looping": false
+        },
+        "Low_15": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_Off_15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_Off.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_1": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_1": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_2": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_2": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_3": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_3": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_4": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_4": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_5": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_5": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_6": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_6": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_7": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_7": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_8": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_8": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_9": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_9": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_10": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_10": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_11": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_11": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_12": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_12": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_13": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_13": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_14": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_14": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On_15": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Pressure_Plate_On.blockyanim",
+          "Looping": false
+        },
+        "High_15": {
+          "CustomModel": "Blocks/Infinite/Signals/Pressure_Plate_On_15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pressure_Plate_On.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Signals_Pressure_Plate"
+  },
+  "Model": "Items/Infinite/Signals/Pressure_Plate_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Pressure_Plate_Held.png"
+}

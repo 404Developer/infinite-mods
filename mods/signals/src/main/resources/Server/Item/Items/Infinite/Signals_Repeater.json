@@ -1,0 +1,245 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Repeater.name",
+    "Description": "signals.items.Signals_Repeater.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Repeater.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Torch",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Repeater_Delay1Off.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 1
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Delay1On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay1On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay1"
+        },
+        "Delay2Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay2Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay2"
+        },
+        "Delay2On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay2On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay2"
+        },
+        "Delay3Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay3Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay3"
+        },
+        "Delay3On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay3On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay3"
+        },
+        "Delay4Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay4Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay4"
+        },
+        "Delay4On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Delay4On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay4"
+        },
+        "Locked1Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked1Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay1"
+        },
+        "Locked1On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked1On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay1"
+        },
+        "Locked2Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked2Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay2"
+        },
+        "Locked2On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked2On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay2"
+        },
+        "Locked3Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked3Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay3"
+        },
+        "Locked3On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked3On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay3"
+        },
+        "Locked4Off": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked4Off.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay4"
+        },
+        "Locked4On": {
+          "CustomModel": "Blocks/Infinite/Signals/Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Repeater_Locked4On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.delay4"
+        }
+      }
+    },
+    "HitboxType": "Signals_Repeater",
+    "VariantRotation": "NESW",
+    "InteractionHint": "signals.interactionHints.delay1",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Signals/Repeater_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Repeater_Held.png"
+}

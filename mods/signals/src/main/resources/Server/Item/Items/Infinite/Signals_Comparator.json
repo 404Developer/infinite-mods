@@ -1,0 +1,409 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Comparator.name",
+    "Description": "signals.items.Signals_Comparator.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Comparator.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Torch",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Comparator_Compare0.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Compare1": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare2": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare3": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare4": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare5": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare6": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare7": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare8": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare9": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare9.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare10": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare10.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare11": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare11.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare12": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare12.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare13": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare13.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare14": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare14.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Compare15": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Compare15.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.compare"
+        },
+        "Subtract0": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract0.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract1": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract1.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract2": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract2.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract3": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract3.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract4": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract4.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract5": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract5.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract6": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract6.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract7": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract7.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract8": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract8.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract9": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract9.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract10": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract10.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract11": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract11.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract12": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract12.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract13": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract13.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract14": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract14.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        },
+        "Subtract15": {
+          "CustomModel": "Blocks/Infinite/Signals/Comparator.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Comparator_Subtract15.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "signals.interactionHints.subtract"
+        }
+      }
+    },
+    "HitboxType": "Signals_Comparator",
+    "VariantRotation": "NESW",
+    "InteractionHint": "signals.interactionHints.compare",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Signals/Comparator_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Comparator_Held.png"
+}

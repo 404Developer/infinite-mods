@@ -226,10 +226,13 @@ final class SelfTest {
         last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
         last = Math.max(last, new TransportTests(this, world, screens, OX + 3, DY - 23, OZ + 4).schedule(75));
         last = Math.max(last, new RoutingTests(this, world, screens, OX + 3, SY - 21, OZ + 5).schedule(118));
+        LogicTests logic = new LogicTests(this, world, OX + 3, OY - 16, OZ + 4);
+        // Finish the world-wide idle check before the stair circuit begins switching at tick 215.
+        last = Math.max(last, logic.schedule(118));
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
         int stackDone = workshop.grindStack(visit);
-        step(visit, () -> screens.use(() -> step(Math.max(tick, stackDone), () -> {
+        step(visit, () -> screens.use(logic, () -> step(Math.max(tick, stackDone), () -> {
             signals.leavePulse();
             finish();
         })));

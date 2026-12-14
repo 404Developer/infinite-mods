@@ -182,8 +182,9 @@ final class SignalTests {
             Item item = Item.getAssetMap().getAsset(id);
             BlockType rest = BlockType.getAssetMap().getAsset(id);
             test.expect(item != null && ("Items/Infinite/Signals/" + name + "_Held.blockymodel").equals(item.getModel())
+                && ("Items/Infinite/Signals/" + name + "_Held.png").equals(item.getTexture())
                 && id.equals(new ItemStack(id, 1).getBlockKey()) && rest != null && rest.getCustomModelAnimation() == null,
-                name + " has a still hand model and places the matching switch");
+                name + " pairs its still item model with its own texture in hand and on belts");
         }
         test.expect("Low_2".equals(Blocks.state(world, x, y, z + 9))
             && Blocks.type(world, x, y, z + 9).getCustomModelAnimation() == null,

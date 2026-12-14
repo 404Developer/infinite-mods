@@ -18,6 +18,19 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Signal Torch** (Signals). Put a torch on top of a stone block and a lever on the side
+  of that same block. The torch starts lit. Turn the lever on to switch the torch off.
+- **Signal Repeater** (Signals). Face down the line when placing it. The arrow points to
+  the output. A signal from behind comes out at full strength. Press F to cycle through
+  delays of 0.1, 0.2, 0.3 and 0.4 seconds. Each red mark is one tenth. A powered repeater
+  or comparator aimed into the side locks the current output until the side turns off.
+- **Signal Comparator** (Signals). Place one with the arrow pointing away from a chest.
+  Put wire and a lamp in front. The lamp lights when the chest contains anything. The red
+  bar shows the level from 0 to 15. The rear can also read a signal. In compare mode (=)
+  the rear level passes through if it equals or exceeds both sides. Press F for subtract
+  mode (−), which takes the stronger side away from the rear signal.
+- **Signal Pressure Plate** (Signals). Place one beside a lamp. Step on it to light the lamp.
+  It checks once a second for players and creatures. Loose items leave it up.
 - **Signal Button** and **Signal Lamp** (Signals). Put a button on a solid stone block.
   Place the first wire behind the stone and run the line to a lamp. Press Use. The button sends
   strength 15 for one second. It pops back up with a second click. Pressing it again while

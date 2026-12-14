@@ -357,13 +357,16 @@ final class ScreenTests {
     // --- in use -------------------------------------------------------------------------------
 
     /** Has a player use a battery's screen; then goes on. */
-    void use(Runnable then) {
+    void use(LogicTests logic, Runnable then) {
         PretendPlayer player = new PretendPlayer();
         player.join();
         test.when(player::hasJoined, 300, () -> {
             if (test.expect(player.hasJoined(), "a player joins")) {
                 player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
-                test.later(30, () -> use(player, then));
+                test.later(30, () -> logic.walk(player, () -> {
+                    player.stand(x + 0.5, y + 1, z + 1.5);
+                    test.later(3, () -> use(player, then));
+                }));
             } else {
                 then.run();
             }

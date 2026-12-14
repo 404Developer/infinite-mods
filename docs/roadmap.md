@@ -22,6 +22,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Mechanical Saw** fells trees and cuts trunks into stripped timber and planks.
 - [x] **Harvester** picks ripe crops and replants along a stationary row.
 - [x] **Signal Button** sends one timed pulse. **Signal Lamp** lights up from any side.
+- [x] **Signal Torch**, **Signal Repeater**, **Signal Comparator** and **Signal Pressure Plate**
+  add inversion, timed switching, chest readings and floor controls.
 
 ## Infinite API
 
@@ -167,7 +169,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
   Compare every tick of a line built in reverse order and a second line turned through 90 degrees.
 - [x] Time button pulses and lamp delays in whole steps. Test the clock across changes in server speed.
 - [x] Save button and lamp timers. Test a held button across a server restart.
-- [ ] Evaluate logic components from the same state, then apply their outputs together.
+- [x] Evaluate logic components from the same state, then apply their outputs together.
 - [ ] Specify what happens when inputs conflict, two movers compete or a clock feeds itself.
   Give feedback a defined delay and flag unstable loops without hanging the world.
 - [ ] Save pending events, latch state and clock phase. Pause incomplete circuits at unloaded
@@ -181,9 +183,10 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Wire climbs one block at a time. Adding or removing a solid cover changes the connection.
 - [x] Strong power through the block holding a switch and weak power from a wire into a block
 - [ ] Directional updates and consistent update order for every component
-- [ ] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
-  and subtract modes, including container fullness
-- [ ] Pressure plates, tripwires, daylight sensors, observers, targets and other sensors
+- [x] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
+  and subtract modes, including chest fullness
+- [x] Pressure plates for players and creatures
+- [ ] Weighted plates, tripwires, daylight sensors, observers, targets and other sensors
 - [ ] Bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
 - [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
 - [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses

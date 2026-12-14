@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.signals.SignalLogic.Kind;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectAVLTreeMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -23,10 +24,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * One clock per world. Every step samples all switch positions together, settles every wire,
- * then publishes all input levels before delivering any edges. No hash or placement order
- * participates in the result. Between changes check only timers and ordinary blocks that
- * support a switch, carry a step or separate a wire from a receiver.
+ * One clock per world. Switches and due outputs settle the wires together. Every control
+ * reads the same settled levels and schedules any response for a later step. Machine inputs
+ * are published together before delivering edges. Idle networks keep their settled levels.
  */
 public final class SignalNetwork {
     static final String ON = "On";
@@ -35,7 +35,9 @@ public final class SignalNetwork {
 
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private final SignalTerrain terrain = new SignalTerrain();
-    private final LongOpenHashSet poweredMounts = new LongOpenHashSet();
+    private final Long2IntOpenHashMap poweredMounts = new Long2IntOpenHashMap();
+    private final Long2ObjectAVLTreeMap<Part> controls = new Long2ObjectAVLTreeMap<>();
+    private final LongOpenHashSet pressed = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Part> parts = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Receiver> machines = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectAVLTreeMap<SignalTimer> timers = new Long2ObjectAVLTreeMap<>();
@@ -118,6 +120,8 @@ public final class SignalNetwork {
             boolean terrainChanged = terrain.changed(world);
             if (!edits.isEmpty() || terrainChanged) {
                 sample(world, terrainChanged);
+            } else if (!controls.isEmpty()) {
+                stepControls(world, false, null);
             }
             // A source returning on this very step takes priority over a pending shutoff.
             for (int i = 0; i < dueLamps.size(); i++) {
@@ -167,15 +171,20 @@ public final class SignalNetwork {
         final Direction[] sides = new Direction[4];
         final Part[] links = new Part[4];
         final boolean on;
+        final SignalLogic logic;
         int mask;
         int rise;
         int terminals;
         int level;
+        int rear;
+        int side;
+        boolean through;
 
-        Part(long pos, boolean source, boolean on, RotationTuple rotation) {
+        Part(long pos, boolean source, boolean on, RotationTuple rotation, SignalLogic logic) {
             this.pos = pos;
             this.source = source;
             this.on = on;
+            this.logic = logic;
             normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
             for (int i = 0; i < sides.length; i++) {
                 Direction d = LOCAL[i];
@@ -185,6 +194,27 @@ public final class SignalNetwork {
 
         long support() {
             return BlockPos.offset(pos, normal.opposite());
+        }
+
+        Direction front() { return sides[2]; }
+
+        boolean emits(Direction side) {
+            if (logic == null || logic.kind == Kind.PLATE) {
+                return true;
+            }
+            return logic.kind == Kind.TORCH ? side != normal.opposite() : side == front();
+        }
+
+        boolean connects(Direction side) {
+            return logic == null || !logic.directional() || logic.kind == Kind.COMPARATOR
+                || side.axis() == front().axis();
+        }
+
+        long drivenBlock() {
+            if (logic == null || logic.kind == Kind.PLATE) {
+                return support();
+            }
+            return BlockPos.offset(pos, logic.kind == Kind.TORCH ? Direction.UP : front());
         }
 
         /** A line with one connection continues straight into the block at its other end. */
@@ -223,7 +253,15 @@ public final class SignalNetwork {
             BlockType type = Blocks.type(world, x, y, z);
             SignalPart part = SignalPart.of(type);
             Part old = parts.get(pos);
-            if (part != null) {
+            SignalLogic logic = Blocks.template(type, SignalLogic.type) == null ? null : SignalLogic.at(world, x, y, z);
+            if (logic != null) {
+                Part next = new Part(pos, true, false, Blocks.rotation(world, x, y, z), logic);
+                if (old == null || old.logic != logic || !Arrays.equals(old.sides, next.sides)) {
+                    controls.put(pos, next);
+                    parts.put(pos, next);
+                    dirty = true;
+                }
+            } else if (part != null) {
                 String state = Blocks.state(world, x, y, z);
                 boolean on = part.source() && SwitchAppearance.powered(state);
                 if (on && part.button) {
@@ -237,8 +275,8 @@ public final class SignalNetwork {
                         track(pos, button);
                     }
                 }
-                Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z));
-                if (old == null || old.source != next.source || old.on != next.on || !Arrays.equals(old.sides, next.sides)
+                Part next = new Part(pos, part.source(), on, Blocks.rotation(world, x, y, z), null);
+                if (old == null || old.logic != null || old.source != next.source || old.on != next.on || !Arrays.equals(old.sides, next.sides)
                         || !state.equals(old.source ? SwitchAppearance.connect(state, old.mask) : old.wireState())) {
                     parts.put(pos, next);
                     dirty = true;
@@ -246,6 +284,9 @@ public final class SignalNetwork {
             } else if (old != null) {
                 parts.remove(pos);
                 dirty = true;
+            }
+            if (logic == null && old != null && old.logic != null) {
+                controls.remove(pos);
             }
             Receiver receiver = SignalInputs.receiver(type);
             if (receiver == null) {
@@ -257,9 +298,101 @@ public final class SignalNetwork {
                 dirty = true;
             }
         }
+        stepControls(world, dirty, fresh);
+    }
+
+    private void stepControls(World world, boolean dirty, LongOpenHashSet fresh) {
+        dirty |= advanceControls(world);
         if (dirty) {
-            settle(world, fresh);
+            settle(world, fresh == null ? new LongOpenHashSet() : fresh);
         }
+        for (Part control : controls.values()) {
+            readControl(world, control, dirty);
+        }
+    }
+
+    private boolean advanceControls(World world) {
+        boolean sampledFeet = false;
+        boolean changed = false;
+        for (Part part : controls.values()) {
+            SignalLogic logic = part.logic;
+            boolean plate = logic.kind == Kind.PLATE;
+            if (plate && !sampledFeet && logic.remaining() <= 1) {
+                PlateContacts.sample(world, pressed);
+                sampledFeet = true;
+            }
+            if (logic.advance(plate && pressed.contains(part.pos))) {
+                int x = BlockPos.x(part.pos), y = BlockPos.y(part.pos), z = BlockPos.z(part.pos);
+                BlockEntities.markChanged(world, x, y, z);
+                if (part.level != logic.output()) {
+                    changed = true;
+                    if (plate) {
+                        LeverInteraction.sound(world, x, y, z, logic.output() == 0 ? "Release" : "Press");
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    private void readControl(World world, Part part, boolean dirty) {
+        long pos = part.pos;
+        SignalLogic logic = part.logic;
+        int rear = part.rear;
+        // Inventory contents can change without a wiring edit.
+        if (logic.kind == Kind.COMPARATOR) {
+            Direction back = part.front().opposite();
+            long behind = BlockPos.offset(pos, back);
+            int level = SignalLogic.container(world, behind);
+            if (level < 0 && rear < 15 && part.through) {
+                level = SignalLogic.container(world, BlockPos.offset(behind, back));
+            }
+            if (level >= 0) {
+                rear = level;
+            }
+        }
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        boolean scheduled = logic.sample(rear, part.side);
+        if (scheduled) {
+            BlockEntities.markChanged(world, x, y, z);
+        }
+        if (dirty || scheduled) {
+            String current = Blocks.state(world, x, y, z);
+            String state = logic.appearance(current, part.mask);
+            if (!current.equals(state)) {
+                Blocks.setState(world, x, y, z, state);
+            }
+        }
+    }
+
+    private int sideInput(Part part, Direction side) {
+        Part adjacent = parts.get(BlockPos.offset(part.pos, side));
+        if (adjacent == null || !adjacent.emits(side.opposite())) {
+            return 0;
+        }
+        if (part.logic.kind == Kind.REPEATER && (adjacent.logic == null || !adjacent.logic.directional())) {
+            return 0;
+        }
+        return adjacent.level;
+    }
+
+    private int readFace(World world, long pos, Direction side) {
+        long at = BlockPos.offset(pos, side);
+        Part adjacent = parts.get(at);
+        if (adjacent != null) {
+            return adjacent.emits(side.opposite()) ? adjacent.level : 0;
+        }
+        if (!terrain.conducts(world, at)) {
+            return 0;
+        }
+        int level = poweredMounts.get(at);
+        for (Direction d : Direction.ALL) {
+            Part wire = parts.get(BlockPos.offset(at, d));
+            if (wire != null && !wire.source && wire.pointsAt(d.opposite())) {
+                level = Math.max(level, wire.level);
+            }
+        }
+        return level;
     }
 
     private void settle(World world, LongOpenHashSet fresh) {
@@ -270,23 +403,26 @@ public final class SignalNetwork {
         Long2IntOpenHashMap next = new Long2IntOpenHashMap();
         ArrayDeque<Part> queue = new ArrayDeque<>();
         for (Part part : parts.values()) {
-            part.level = part.on ? SignalInputs.MAX : 0;
-            if (part.source && terrain.conducts(world, part.support())) {
-                mounts.add(part.support());
-                if (part.on) {
-                    poweredMounts.add(part.support());
+            part.level = part.logic != null ? part.logic.output() : part.on ? SignalInputs.MAX : 0;
+            if (part.source && terrain.conducts(world, part.drivenBlock())) {
+                long driven = part.drivenBlock();
+                mounts.add(driven);
+                if (part.level > poweredMounts.get(driven)) {
+                    poweredMounts.put(driven, part.level);
                 }
             }
         }
         for (Part part : parts.values()) {
             connect(world, part, mounts);
-            if (part.on) {
-                queue.addLast(part); // Includes surface connections round an outside corner.
-                energize(part.pos, queue, next);
+            if (part.source && part.level > 0) {
+                if (part.logic == null) {
+                    queue.addLast(part); // Includes surface connections round an outside corner.
+                }
+                energize(part.pos, part.level, part, queue, next);
             }
         }
-        for (long support : poweredMounts) {
-            energize(support, queue, next);
+        for (var entry : poweredMounts.long2IntEntrySet()) {
+            energize(entry.getLongKey(), entry.getIntValue(), null, queue, next);
         }
         // All sources enter together. The first wire receives 15, each further wire loses one.
         // Taking the maximum gives the same answer at a branch or loop from either end.
@@ -309,7 +445,21 @@ public final class SignalNetwork {
         for (long receiver : machines.keySet()) {
             throughBlock(world, receiver, next);
         }
+        // Freeze all logic inputs together. Sampling through a block also marks its wire terminal.
+        for (Part part : controls.values()) {
+            if (part.logic.directional()) {
+                Direction back = part.front().opposite();
+                part.rear = readFace(world, part.pos, back);
+                part.side = Math.max(sideInput(part, part.sides[1]), sideInput(part, part.sides[3]));
+                part.through = part.logic.kind == Kind.COMPARATOR && terrain.conducts(world, BlockPos.offset(part.pos, back));
+            } else if (part.logic.kind == Kind.TORCH) {
+                part.rear = readFace(world, part.pos, part.normal.opposite());
+            }
+        }
         for (Part part : parts.values()) {
+            if (part.logic != null) {
+                continue;
+            }
             long pos = part.pos;
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             String appearance = part.source
@@ -341,17 +491,20 @@ public final class SignalNetwork {
         }
     }
 
-    /** A switch and the single solid block it is attached to supply all six neighbours. */
-    private void energize(long pos, ArrayDeque<Part> queue, Long2IntOpenHashMap next) {
+    /** A directional output only drives its front. A powered solid block supplies all six neighbours. */
+    private void energize(long pos, int level, Part source, ArrayDeque<Part> queue, Long2IntOpenHashMap next) {
         for (Direction face : Direction.ALL) {
+            if (source != null && !source.emits(face)) {
+                continue;
+            }
             long adjacent = BlockPos.offset(pos, face);
             Part wire = parts.get(adjacent);
-            if (wire != null && !wire.source && wire.level < SignalInputs.MAX) {
-                wire.level = SignalInputs.MAX;
+            if (wire != null && !wire.source && wire.level < level) {
+                wire.level = level;
                 queue.addLast(wire);
             }
-            if (machines.containsKey(adjacent)) {
-                next.put(adjacent, SignalInputs.MAX);
+            if (machines.containsKey(adjacent) && level > next.get(adjacent)) {
+                next.put(adjacent, level);
             }
         }
     }
@@ -398,7 +551,7 @@ public final class SignalNetwork {
                         other = down;
                     }
                 }
-            } else if (other.normal != part.normal && !other.source) {
+            } else if (!other.connects(side.opposite()) || other.normal != part.normal && !other.source) {
                 other = null; // An occupied corner cannot also route a wire around the edge.
             }
             part.links[i] = other;
@@ -411,11 +564,14 @@ public final class SignalNetwork {
 
     static void inspect(World world, int x, int y, int z, List<String> lines) {
         Part part = of(world).parts.get(BlockPos.pack(x, y, z));
-        if (part != null) {
+        if (part != null && part.logic != null) {
+            part.logic.inspect(lines);
+        } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
         }
-        if (of(world).poweredMounts.contains(BlockPos.pack(x, y, z))) {
-            lines.add("Strong signal: " + SignalInputs.MAX + " / " + SignalInputs.MAX);
+        int strong = of(world).poweredMounts.get(BlockPos.pack(x, y, z));
+        if (strong > 0) {
+            lines.add("Strong signal: " + strong + " / " + SignalInputs.MAX);
         }
         SignalTimer timer = of(world).timers.get(BlockPos.pack(x, y, z));
         if (timer != null) {

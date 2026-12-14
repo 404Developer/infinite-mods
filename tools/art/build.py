@@ -6687,9 +6687,15 @@ def build_switch(name: str):
             else:
                 default = look
                 save_png(render_icon(variant, yaw=-52 if lever else -32, pitch=34), icons / f"{item}.png")
-                # Tilt the small part towards the player in hand. Share the placed texture and UVs.
-                variant.nodes = [Node("Display", (0, 8, 0), rot=quat("x", 26), children=variant.nodes)]
-                write_small_json(SIGNALS / f"Common/Items/Infinite/Signals/{name}_Held.blockymodel", variant.to_json())
+                # A dropped or carried switch needs its own texture alongside the item model.
+                # Pack the switch without the placed cable ends, then tilt the finished part.
+                held = signal_lever(False) if lever else signal_button(False)
+                held.pack()
+                write_report(name + "_Held", held, px.SIGNALS)
+                held.nodes = [Node("Display", (0, 8, 0), rot=quat("x", 26), children=held.nodes)]
+                path = SIGNALS / f"Common/Items/Infinite/Signals/{name}_Held"
+                write_small_json(path.with_suffix(".blockymodel"), held.to_json())
+                save_png(held.texture, path.with_suffix(".png"))
 
     def change(block):
         block.update(default)
@@ -6712,6 +6718,7 @@ def build_signals():
             save_png(render_icon(lamp), SIGNALS / "Common/Icons/ItemsGenerated/Signals_Lamp.png")
     build_switch("Lever")
     build_switch("Button")
+    build_logic()
     build_signal_wires()
     _made[0] = seed
 
@@ -7615,6 +7622,191 @@ def build_routing():
         b["State"] = {"Definitions": states}
         write_json(items / f"{item}.json", data)
     _made[0] = made
+
+
+# --- Signals controls ---------------------------------------------------------------------------
+
+def signal_torch(lit):
+    """A white ceramic collar with a dark visor when the inverter is off."""
+    dark, white = px.CARBON, px.CERAMIC
+    parts = sh.slab("Mount", sh.rounded(12, 12), 0, 2, solid(dark, 2))
+    parts += sh.slab("Collar", sh.rounded(10, 10, (1,)), 2, 3, solid(white, 3))
+    parts += [
+        Box("Stem", (0, 7, 0), size=(5, 8, 5), paint=shell(dark, 3)),
+        Box("Sleeve", (0, 8.5, 0), size=(6, 3, 6), paint=shell(white, 3)),
+        Box("Lens", (0, 14, 0), size=(6, 6, 6), paint=solid(px.SCARLET, 4 if lit else 1), shading="fullbright"),
+        Box("Rim", (0, 17.5, 0), size=(7, 1, 7), paint=solid(dark, 2)),
+        Box("Tip", (0, 18.5, 0), size=(5, 1, 5), paint=solid(px.SCARLET, 4 if lit else 1), shading="fullbright"),
+    ]
+    return Model(parts)
+
+
+@spatial
+def pressure_pad(face, w, h, where, seed):
+    x, _, z = where.transpose(2, 0, 1)
+    if face != "top":
+        return px.fill(w, h, px.CERAMIC, 1)
+    img = px.fill(w, h, px.CERAMIC, 3)
+    img[(abs(x) > 11) | (abs(z) > 11), :3] = px.CERAMIC(4)
+    img[(abs(x) < 7) & (abs(z) < 7), :3] = px.CERAMIC(2)
+    img[(abs(x) < 6) & (abs(z) < 6), :3] = px.CERAMIC(3)
+    img[(abs(z) < 3) & (abs(x) < 4) & (np.floor(z) % 2 == 0), :3] = px.CARBON(4)
+    return img
+
+
+def signal_plate(down):
+    parts = sh.slab("Base", sh.rounded(28, 28), 0, 2, solid(px.CARBON, 2))
+    cap = sh.slab("Pad", sh.rounded(24, 24), 0, 2, pressure_pad())
+    for side in (-1, 1):
+        cap.append(Box("Status", (0, 1, side * 12.5), size=(12, 2, 1),
+                       paint=solid(px.CABLE_RED, 4 if down else 1), shading="fullbright"))
+    parts.append(Node("Plunger", (0, 2 - (KEY_TRAVEL if down else 0), 0), children=cap))
+    return Model(parts)
+
+
+@spatial
+def signal_surface(face, w, h, where, seed, comparator, subtract, locked):
+    x, _, z = where.transpose(2, 0, 1)
+    if face != "top":
+        return px.fill(w, h, px.CERAMIC, 1)
+    img = px.fill(w, h, px.CERAMIC, 3)
+    img[(abs(x) > 10) | (abs(z) > 12), :3] = px.CERAMIC(4)
+    img[(abs(x) > 8) & (abs(z) < 2), :3] = px.CARBON(4)
+    img[(abs(x) < 9) & (z > -10) & (z < -4), :3] = px.CARBON(1)
+    # A graphite chevron points to the output. The mode mark stays visible without power.
+    v = z - 10 + abs(x)
+    img[(abs(x) < 6) & (v > -2) & (v <= 0), :3] = px.CARBON(1)
+    if comparator:
+        img[(abs(x) < 4) & ((abs(z) < 1) if subtract else ((abs(z) >= 1) & (abs(z) < 3))), :3] = px.CARBON(1)
+    elif locked:
+        img[(abs(x) <= 3) & (z > -1) & (z < 3), :3] = px.CARBON(1)
+        img[(abs(x) < 2) & (z >= -3) & (z <= 0), :3] = px.CARBON(1)
+        img[(abs(x) < 1) & (z >= -2) & (z < -1), :3] = px.CERAMIC(3)
+    else:
+        img[(abs(x) < 1) & (abs(z) < 3), :3] = px.CARBON(3)
+    return img
+
+
+def signal_diode(comparator, level, delay=1, subtract=False, locked=False):
+    parts = sh.slab("Base", sh.rounded(24, 28), 0, 2, solid(px.CARBON, 2))
+    parts += sh.slab("Panel", sh.rounded(22, 26), 2, 3, signal_surface(comparator, subtract, locked))
+    for sign in (-1, 1):
+        parts.extend([
+            Box("Port", (sign * 14, 1, 0), size=(4, 2, 6), paint=solid(px.CARBON, 2)),
+            Box("PortLight", (sign * 14, 2.5, 0), size=(4, 1, 2), paint=solid(px.HONEY, 7) if locked else
+                solid(px.SCARLET, 3 if subtract else 1), shading="fullbright"),
+            Box("Terminal", (0, 1, 15 * sign), size=(6, 2, 2), paint=cable_skin(5 if level and sign == 1 else 2),
+                shading="fullbright"),
+        ])
+    for i in range(15 if comparator else 4):
+        lit = i < (level if comparator else delay)
+        parts.append(Box("Segment", (i - 7 if comparator else 4 * i - 6, 3.5, -7),
+                         size=(1 if comparator else 3, 1, 3), shading="fullbright",
+                         paint=solid(px.CABLE_RED, 4) if lit else solid(px.CARBON, 3)))
+    parts.append(Box("Light", (0, 3.5, 11.5), size=(6, 1, 1), paint=solid(px.SCARLET, 4 if level else 1),
+                     shading="fullbright"))
+    return Model(parts)
+
+
+def logic_item(name, kind, model, bounds, rest, states, ingredients, hint=None, rotation=None):
+    """The hand and belt get an independent still model with a dedicated texture."""
+    item = "Signals_" + name
+    files = SIGNALS / "Server/Item/Items/Infinite"
+    base = "Items/Infinite/Signals/" + name + "_Held"
+    model.pack()
+    write_report(item, model, px.SIGNALS)
+    save_png(render_icon(model, yaw=-30, pitch=40), SIGNALS / f"Common/Icons/ItemsGenerated/{item}.png")
+    if kind != 0:
+        model.nodes = [Node("Display", (0, 9, 0), rot=quat("x", 26), children=model.nodes)]
+    write_small_json(SIGNALS / f"Common/{base}.blockymodel", model.to_json())
+    save_png(model.texture, SIGNALS / f"Common/{base}.png")
+    write_json(SIGNALS / f"Server/Item/Block/Hitboxes/Infinite/{item}.json", hitbox_json(bounds))
+    data = json.loads((files / "Signals_Lamp.json").read_text(encoding="utf-8"))
+    data["TranslationProperties"] = {key: f"signals.items.{item}.{key.lower()}" for key in ("Name", "Description")}
+    data.update(Icon=f"Icons/ItemsGenerated/{item}.png", Model=base + ".blockymodel", Texture=base + ".png")
+    data["Recipe"]["Input"] = [{"ItemId": k, "Quantity": qty} for k, qty in ingredients]
+    data["Recipe"]["OutputQuantity"] = 1
+    block_type = data["BlockType"]
+    block_type.update(rest, HitboxType=item, BlockEntity={"Components": {"InfiniteSignalLogic": {"Kind": kind}}},
+                      State={"Definitions": states})
+    if rotation:
+        block_type["VariantRotation"] = rotation
+    if hint:
+        block_type.update(InteractionHint="signals.interactionHints." + hint,
+                          Interactions={"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Signals_Switch"}]}})
+    write_json(files / f"{item}.json", data)
+
+
+def build_logic():
+    seed = _made[0]
+    base = "Blocks/Infinite/Signals/"
+    out = SIGNALS / "Common" / base
+    copper = ("Ingredient_Bar_Copper", 1)
+    red = ("Ingredient_Crystal_Red", 1)
+    iron = ("Ingredient_Bar_Iron", 1)
+    torch = ("Signals_Torch", 1)
+
+    def look(model, texture):
+        return {"CustomModel": base + model + ".blockymodel",
+                "CustomModelTexture": [{"Texture": base + texture + ".png", "Weight": 1}]}
+
+    for plate, name in ((False, "Torch"), (True, "Pressure_Plate")):
+        states = {}
+        width = 28 if plate else 12
+        factory = signal_plate if plate else signal_torch
+        for on in (False, True):
+            action = "On" if on else "Off"
+            pose = name + "_" + action
+            arms = cable_ends(width, width, cable_skin(5 if on else 2))
+            whole = Model(factory(on).nodes + [box for arm in arms for box in arm])
+            whole.pack()
+            motion, poses = switch_motion(False, on) if plate else (None, [])
+            write_report(pose, whole, px.SIGNALS, poses)
+            save_png(whole.texture, out / f"{pose}.png")
+            if motion:
+                write_json(out / f"{pose}.blockyanim", motion)
+            for mask in range(16):
+                suffix = f"_{mask}" if mask else ""
+                filename = pose + suffix
+                variant = wire_variant(whole, arms, [], mask, 0)
+                write_small_json(out / f"{filename}.blockymodel", variant.to_json())
+                state = look(filename, pose)
+                if on and not plate:
+                    state["Light"] = {"Color": "#A12"}
+                if plate:
+                    states[action + suffix] = dict(state, CustomModelAnimation=base + pose + ".blockyanim", Looping=False)
+                if mask or on:
+                    states[("High" if on else "Low") + suffix] = state
+                else:
+                    rest = state
+        bounds = [((-14, 0, -14), (14, 4, 14))] if plate else [((-6, 0, -6), (6, 3, 6)), ((-4, 3, -4), (4, 19, 4))]
+        logic_item(name, 3 if plate else 0, factory(False), bounds, rest, states,
+                   [iron, red] if plate else [("Ingredient_Stick", 1), red], rotation=None if plate else "Pipe")
+
+    for comparator, name in ((False, "Repeater"), (True, "Comparator")):
+        states = {}
+        model = signal_diode(comparator, 0)
+        model.pack()
+        write_small_json(out / f"{name}.blockymodel", model.to_json())
+        options = [(f"{'Subtract' if sub else 'Compare'}{level}", signal_diode(True, level, subtract=sub),
+                    "subtract" if sub else "compare") for sub in (False, True) for level in range(16)] if comparator else [
+            (f"{'Locked' if lock else 'Delay'}{delay}{'On' if level else 'Off'}",
+             signal_diode(False, level, delay=delay, locked=lock), f"delay{delay}")
+            for lock in (False, True) for delay in range(1, 5) for level in (0, 15)]
+        for i, (state, variant, hint) in enumerate(options):
+            variant.pack()
+            assert model.to_json() == variant.to_json()
+            texture = name + "_" + state
+            save_png(variant.texture, out / f"{texture}.png")
+            info = look(name, texture)
+            if i:
+                states[state] = dict(info, InteractionHint="signals.interactionHints." + hint)
+            else:
+                rest = info
+        ingredients = [iron, copper, ("Signals_Torch", 2), red] if comparator else [copper, torch, red]
+        logic_item(name, 2 if comparator else 1, signal_diode(comparator, 0), [((-12, 0, -14), (12, 4, 14))],
+                   rest, states, ingredients, options[0][2], "NESW")
+    _made[0] = seed
 
 
 if __name__ == "__main__":

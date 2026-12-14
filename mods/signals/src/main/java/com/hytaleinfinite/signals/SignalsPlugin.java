@@ -16,6 +16,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     @Override
     protected void setup() {
         SignalPart.type = getChunkStoreRegistry().registerComponent(SignalPart.class, SignalPart.ID, SignalPart.CODEC);
+        SignalLogic.type = getChunkStoreRegistry().registerComponent(SignalLogic.class, SignalLogic.ID, SignalLogic.CODEC);
         SignalTimer.type = getChunkStoreRegistry().registerComponent(SignalTimer.class, SignalTimer.ID, SignalTimer.CODEC);
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
         getCodecRegistry(Interaction.CODEC).register(LeverInteraction.ID, LeverInteraction.class, LeverInteraction.CODEC);

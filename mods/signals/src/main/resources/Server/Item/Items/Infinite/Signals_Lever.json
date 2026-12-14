@@ -8,7 +8,7 @@
   ],
   "Icon": "Icons/ItemsGenerated/Signals_Lever.png",
   "Model": "Items/Infinite/Signals/Lever_Held.blockymodel",
-  "Texture": "Blocks/Infinite/Signals/Lever.png",
+  "Texture": "Items/Infinite/Signals/Lever_Held.png",
   "Scale": 1.35,
   "IconProperties": {
     "Scale": 0.6,

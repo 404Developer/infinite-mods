@@ -150,7 +150,18 @@ final class BeltTests {
         test.step(from + 51, () -> test.when(() -> inChest(line, y, z0 + 6, WHEAT) == 4 && inChest(line, y, z0 + 6, STICK) == 1, 200, this::checkIntoChest));
         test.step(from + 52, () -> test.when(() -> inChest(slope, y + 3, z0 + 4, STICK) == 1, 200, this::checkUpTheSlope));
         test.step(from + 53, () -> test.when(() -> inChest(pressed, y, z0 + 5, IRON_PLATE) == 3, 400, this::checkPressed));
-        return from + 60;
+        test.step(from + 132, () -> insert(line, "Signals_Lever", 1));
+        test.step(from + 144, () -> insert(line, "Signals_Button", 1));
+        test.step(from + 148, () -> {
+            List<String> displays = shown(line);
+            for (String id : List.of("Signals_Lever", "Signals_Button")) {
+                test.expect(displays.stream().anyMatch(item -> item.startsWith(id + " ")),
+                    "the moving belt displays the original " + id + " item");
+            }
+        });
+        test.step(from + 228, () -> test.expect(inChest(line, y, z0 + 6, "Signals_Lever") == 1
+            && inChest(line, y, z0 + 6, "Signals_Button") == 1, "both displayed switches reach the chest once"));
+        return from + 229;
     }
 
     /** Takes away everything the last run left, the world being kept; and lays a floor. */
