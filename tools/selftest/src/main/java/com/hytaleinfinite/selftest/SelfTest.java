@@ -244,6 +244,8 @@ final class SelfTest {
         last = Math.max(last, screens.sensors.schedule(27));
         new WiredControlTests(this, world, OX, MY - 6, OZ).schedule();
         last = Math.max(last, new SolarTests(this, world, OX, MY - 6, OZ).schedule());
+        screens.solarOpen = new Vector3i(OX + 4, MY - 6, OZ + 21);
+        screens.solarShade = new Vector3i(OX + 10, MY - 6, OZ + 24);
         screens.power = new PowerTests(this, world, OX + 14, MY - 6, OZ + 18);
         screens.power.schedule();
         screens.pulsePages = new PulsePageTests(this, world, OX + 15, MY - 6, OZ + 29);

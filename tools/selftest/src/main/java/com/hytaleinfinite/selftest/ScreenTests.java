@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
+import com.hytaleinfinite.circuitry.energy.SolarPanels;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
@@ -36,6 +37,7 @@ import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
+import com.hytaleinfinite.circuitry.ui.SolarPage;
 import com.hytaleinfinite.circuitry.ui.WorkshopPage;
 import com.hytaleinfinite.kinetic.ui.ControllerPage;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
@@ -113,6 +115,8 @@ final class ScreenTests {
     SensorSettingsTests sensors;
     PulsePageTests pulsePages;
     PowerTests power;
+    Vector3i solarOpen;
+    Vector3i solarShade;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -537,9 +541,33 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        Runnable checkPower = () -> power.use(this, player, then);
+        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, then));
         Runnable checkPulses = () -> pulsePages.use(this, player, checkPower);
         steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, checkPulses)));
+    }
+
+    private void useSolar(PretendPlayer player, Runnable then) {
+        var openPanel = SolarPanels.at(world, solarOpen.x, solarOpen.y, solarOpen.z);
+        Set<String> roof = open("an exposed solar array", SolarPage.open(nobody(), world, solarOpen));
+        checkTop(roof, openPanel.generating());
+        Set<String> parked = open("a covered solar array", SolarPage.open(nobody(), world, solarShade));
+        checkTop(parked, false);
+        test.expect(parked.contains("#Cell1") && !parked.contains("#Cell2"),
+            "a partially charged parked array lights one segment");
+        player.open(SolarPage.open(player.ref(), world, solarShade));
+        test.later(5, () -> {
+            test.expect("4,096".equals(player.text("Stored")) && "/ 250,000 E".equals(player.text("Capacity"))
+                && "0 / 64 E/t".equals(player.text("Made")), "the solar screen shows reserve, capacity and actual generation");
+            // Demand through one of the open sockets while the screen stays open.
+            test.place(solarShade.x + 1, solarShade.y, solarShade.z, "Circuitry_Battery", Direction.UP);
+        });
+        test.later(21, () -> {
+            test.expect("0".equals(player.text("Stored")) && !player.seen().contains("#Cell1"),
+                "the solar screen refreshes when its reserve drains under cover");
+            test.place(solarShade.x + 1, solarShade.y, solarShade.z, "air", Direction.UP);
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(24, then);
     }
 
     void fullBattery(BatteryPage page) {

@@ -374,6 +374,10 @@ public final class Assemblies {
     /** Leaves a machine's parts as blocks of their own again. */
     private void takeApart(Machine machine) {
         long[] were = forget(machine);
+        // A neighbour checked earlier in this pass may have been waiting for these parts.
+        if (were.length > 0) {
+            changed = true;
+        }
         for (long part : were) {
             show(part);
         }

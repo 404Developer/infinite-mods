@@ -34,6 +34,7 @@ import com.hytaleinfinite.circuitry.ui.FurnacePage;
 import com.hytaleinfinite.circuitry.ui.GeneratorPage;
 import com.hytaleinfinite.circuitry.ui.LargeGeneratorPage;
 import com.hytaleinfinite.circuitry.ui.PulverizerPage;
+import com.hytaleinfinite.circuitry.ui.SolarPage;
 import com.hytaleinfinite.circuitry.ui.WorkshopPage;
 import java.util.Set;
 import javax.annotation.Nonnull;
@@ -83,6 +84,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, BatteryPage.class, BatteryPage.ID, BatteryPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, GeneratorPage.class, GeneratorPage.ID, GeneratorPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
+        BlockScreen.register(SolarPage.ID, SolarPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
         BlockScreen.register(FurnacePage.ID, FurnacePage::open);
         BlockScreen.register(WorkshopPage.GRINDER, WorkshopPage::grinder);

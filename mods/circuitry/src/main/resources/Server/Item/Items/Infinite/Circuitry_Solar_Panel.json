@@ -77,19 +77,101 @@
     },
     "BlockEntity": {
       "Components": {
-        "CircuitrySolar": {}
+        "CircuitrySolar": {},
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame",
+            "P": "Circuitry_Piston",
+            "S": "Circuitry_Solar_Cell"
+          },
+          "Layers": [
+            [
+              "FPF",
+              " * ",
+              "FPF"
+            ],
+            [
+              "SSS",
+              "SSS",
+              "SSS"
+            ]
+          ],
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Screen": "Circuitry_Solar_Panel"
+        }
       }
     },
     "State": {
       "Definitions": {
-        "On": {
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Circuitry/Power/Solar_Panel_On.png",
+              "Texture": "Blocks/Infinite/Circuitry/Solar_Array_Unfold.png",
               "Weight": 1
             }
-          ]
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Solar_Array_Unfold.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array_Built.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Solar_Array.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Opening": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Solar_Array.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Solar_Array_Opening.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Solar_Array_On.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Closing": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Solar_Array.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Solar_Array_Closing.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
         }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
       }
     }
   },

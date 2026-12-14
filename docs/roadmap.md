@@ -136,9 +136,9 @@ Electric industry.
 - [x] Large generator
 - [ ] Liquid fuel for the large generator; lava and bio generators
 - [x] Creative Power Source for testing
-- [x] Single-block Solar Panel with daylight and shade detection
-- [ ] Large solar array with a 3 by 3 footprint, a controller and 15 cores across two layers.
-  Fold the panels when light drops and unfold them in daylight.
+- [x] Folding Solar Panel with a 3 by 3 footprint and two layers. Assemble a controller,
+  four frames, two pistons and nine cells. The wings follow daylight and shade.
+  The screen shows movement, generation, stored energy and output.
 - [ ] Steam turbine
 - [ ] Reactor: a multiblock with fuel rods, heat and cooling
 

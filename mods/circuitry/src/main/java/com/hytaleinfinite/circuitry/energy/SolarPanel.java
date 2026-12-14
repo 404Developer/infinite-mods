@@ -5,14 +5,19 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 
 /** An output-only reserve. The panel can give out stored energy after sunset. */
-public final class SolarPanel implements Component<ChunkStore>, EnergyStorage {
+public final class SolarPanel implements Component<ChunkStore>, EnergyStorage, EnergyLookup.ControllerPorts {
     static final String ID = "CircuitrySolar";
-    static final long MAX_TRANSFER = 64;
+    public static final long MAX_TRANSFER = 512;
+    public static final long POWER = 64;
     public static final BuilderCodec<SolarPanel> CODEC = BuilderCodec.builder(SolarPanel.class, SolarPanel::new)
         .documentation("Makes energy in daylight under an open sky.")
         .append(new KeyedCodec<>("Energy", Codec.LONG), SolarPanel::setEnergy, SolarPanel::getAmount)
@@ -24,6 +29,7 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage {
     private boolean day;
     boolean covered;
     long nextSkyCheck;
+    long movingUntil;
 
     public void setEnergy(long value) {
         energy = Math.clamp(value, 0L, getCapacity());
@@ -36,12 +42,12 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage {
     }
 
     public static long production(boolean daylight, boolean covered, long room) {
-        return daylight && !covered ? Math.clamp(room, 0L, 8L) : 0;
+        return daylight && !covered ? Math.clamp(room, 0L, POWER) : 0;
     }
 
-    void collect(boolean daylight) {
+    void collect(boolean daylight, boolean deployed) {
         day = daylight;
-        produced = production(day, covered, getCapacity() - energy);
+        produced = production(day && deployed, covered, getCapacity() - energy);
         energy += produced;
     }
 
@@ -49,23 +55,55 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage {
         delivered = extract(amount, false);
     }
 
+    void stop() {
+        produced = delivered = movingUntil = nextSkyCheck = 0;
+    }
+
+    public boolean day() { return day; }
+    public boolean covered() { return covered; }
+    public long produced() { return produced; }
+    public long delivered() { return delivered; }
     public boolean generating() { return produced > 0; }
 
-    void inspect(List<String> lines) {
+    /** Fraction of the hinge travel, including when a screen opens halfway through a stroke. */
+    public double extension(World world, String state) {
+        if (!SolarPanels.OPENING.equals(state) && !SolarPanels.CLOSING.equals(state)) {
+            return SolarPanels.OPEN.equals(state) ? 1 : 0;
+        }
+        double left = (movingUntil - world.getTick()) / (double) SolarPanels.travelTicks(world);
+        // The hinges finish at frame 108 of 120. The last frames finish lifting the deck.
+        double t = Math.clamp((SolarPanels.OPENING.equals(state) ? 1 - left : left) / 0.9, 0.0, 1.0);
+        return t * t * (3 - 2 * t);
+    }
+
+    void inspect(List<String> lines, String state) {
+        if (SolarPanels.OPENING.equals(state)) {
+            lines.add("Opening solar wings");
+        } else if (SolarPanels.CLOSING.equals(state)) {
+            lines.add("Folding solar wings");
+        }
         if (covered) {
             lines.add("Sunlight blocked above the panel");
         } else if (!day) {
             lines.add("Waiting for daylight");
-        } else if (produced == 0) {
+        } else if (energy == getCapacity()) {
             lines.add("Energy reserve full");
-        } else {
+        } else if (produced > 0) {
             lines.add("Generating " + produced + " E per tick");
         }
         if (delivered > 0) {
             lines.add("Sending " + delivered + " E per tick");
         } else if (energy > 0) {
-            lines.add("No demand. Connect a cable or a machine that needs energy.");
+            lines.add("No demand. Connect to the centre block from below or through a side gap.");
         }
+    }
+
+    @Override
+    public boolean hasPort(World world, int x, int y, int z, Direction face) {
+        if (face.dy != 0) {
+            return face == Direction.DOWN;
+        }
+        return face.axis() == Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 1, 0, 0)).axis();
     }
 
     @Override
@@ -80,7 +118,7 @@ public final class SolarPanel implements Component<ChunkStore>, EnergyStorage {
     @Override public long insert(long amount, boolean simulate) { return 0; }
     @Override public boolean canInsert() { return false; }
     @Override public long getAmount() { return energy; }
-    @Override public long getCapacity() { return 8_000; }
+    @Override public long getCapacity() { return 250_000; }
 
     @Override
     public SolarPanel clone() {

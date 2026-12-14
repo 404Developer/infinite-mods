@@ -201,9 +201,13 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   is drawn down and crushed too. Wheels turned the same way or not at all hold what falls in, and crush it once
   they turn toward each other. Stack a pair, or lay it flat, and it crushes sideways; turn it the
   other way and it crushes upward, taking in only what comes from below.
-- **Solar Panel** (Circuitry). Place one under open sky beside a battery. Daylight adds
-  8 E per tick. A roof or another panel above it blocks generation. The panel can keep
-  delivering stored energy after dark. Check generation and storage with the Probe.
+- **Solar Panel** (Circuitry). Place the controller in the middle of a clear 3 by 3 area.
+  Hold each part in turn and press **F** on the controller once per block to fit
+  4 Machine Frames, 2 Pistons and 9 Solar Cells. Connect a cable or battery below the controller
+  or through either side gap. The wings open in daylight and fold at night or when
+  a solid block covers the centre. The panel makes 64 E per tick and stores 250,000 E.
+  It can send up to 512 E per tick from storage even when folded. Press **F** on the
+  finished machine to check sunlight, charge and delivery.
 - **Creative Power Source** (Circuitry). Connect a cable or put a machine against it.
   Power is available while everyone in the world is in Creative. Right-click an output
   with the Infinite Wrench to close or reopen it.

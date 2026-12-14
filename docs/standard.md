@@ -591,6 +591,11 @@ EnergyLookup.registerProvider((world, x, y, z, side) -> myStorageAt(world, x, y,
   faces, or `null`. Changes made through it are saved with the block's chunk.
 - `EnergyLookup.pushToNeighbours(world, x, y, z, amount)` offers energy to the six neighbours,
   split evenly between those that accept, and returns how much they took.
+- For a multiblock with fixed sockets on its controller, implement `EnergyLookup.ControllerPorts`
+  on the storage component. Use `EnergyLookup.pushFromController(world, x, y, z, amount, component)`
+  to send through those same sockets. Cable connections also use `hasPort` on the block template,
+  so determine the sockets from the block layout and rotation. A lookup with a null side can
+  still read the whole machine from any assembled part.
 
 Generators push what they make and machines accept it. Batteries do both, each side as players set
 it.

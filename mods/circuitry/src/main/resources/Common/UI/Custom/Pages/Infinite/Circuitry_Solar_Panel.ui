@@ -1,0 +1,391 @@
+// tools/art/infinite_art/solar_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 504);
+    Background: "Circuitry_Solar_Panel/Front.png";
+
+    Group #TopIdle {
+      LayoutMode: Full;
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Visible: false;
+
+      Group #Fold1 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/TopIdle.png";
+        Visible: false;
+      }
+      Group #Fold2 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold2.png";
+        Visible: false;
+      }
+      Group #Fold3 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold3.png";
+        Visible: false;
+      }
+      Group #Fold4 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold4.png";
+        Visible: false;
+      }
+      Group #Fold5 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold5.png";
+        Visible: false;
+      }
+      Group #Fold6 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold6.png";
+        Visible: false;
+      }
+      Group #Fold7 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold7.png";
+        Visible: false;
+      }
+      Group #Fold8 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold8.png";
+        Visible: false;
+      }
+      Group #Fold9 {
+        Anchor: (Left: 0, Top: 0, Width: 512, Height: 148);
+        Background: "Circuitry_Solar_Panel/Fold9.png";
+        Visible: false;
+      }
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 148);
+      Background: "Circuitry_Solar_Panel/Top16.png";
+      Visible: false;
+    }
+
+    Group #Moon {
+      Anchor: (Left: 234, Top: 0, Width: 130, Height: 50);
+      Background: "Circuitry_Solar_Panel/Moon.png";
+      Visible: false;
+    }
+
+    Group #Cloud {
+      Anchor: (Left: 258, Top: 0, Width: 82, Height: 50);
+      Background: "Circuitry_Solar_Panel/Cloud.png";
+      Visible: false;
+    }
+
+    Group #Sun {
+      Anchor: (Left: 274, Top: 0, Width: 50, Height: 50);
+      Background: "Circuitry_Solar_Panel/Sun.png";
+      Visible: false;
+    }
+
+    Label #Title {
+      Anchor: (Left: 204, Top: 154, Width: 192, Height: 30);
+      Style: (FontName: "Secondary", RenderUppercase: true, FontSize: 16, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: %circuitry.customUI.solar.title;
+    }
+
+    Label #StoredLabel {
+      Anchor: (Left: 124, Top: 230, Width: 72, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: %circuitry.customUI.solar.stored;
+    }
+
+    Label #Stored {
+      Anchor: (Left: 198, Top: 226, Width: 126, Height: 42);
+      Style: (FontSize: 31, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Label #Capacity {
+      Anchor: (Left: 330, Top: 230, Width: 98, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #b7bcc2, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Label #Percent {
+      Anchor: (Left: 436, Top: 232, Width: 78, Height: 32);
+      Style: (FontSize: 20, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Group #Cell1 {
+      Anchor: (Left: 82, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell2 {
+      Anchor: (Left: 104, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell3 {
+      Anchor: (Left: 126, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell4 {
+      Anchor: (Left: 148, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell5 {
+      Anchor: (Left: 170, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell6 {
+      Anchor: (Left: 192, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell7 {
+      Anchor: (Left: 214, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell8 {
+      Anchor: (Left: 236, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell9 {
+      Anchor: (Left: 258, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell10 {
+      Anchor: (Left: 280, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell11 {
+      Anchor: (Left: 302, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell12 {
+      Anchor: (Left: 324, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell13 {
+      Anchor: (Left: 346, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell14 {
+      Anchor: (Left: 368, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell15 {
+      Anchor: (Left: 390, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell16 {
+      Anchor: (Left: 412, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell17 {
+      Anchor: (Left: 434, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell18 {
+      Anchor: (Left: 456, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell19 {
+      Anchor: (Left: 478, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Group #Cell20 {
+      Anchor: (Left: 500, Top: 278, Width: 18, Height: 20);
+      Background: "Circuitry_Solar_Panel/Cell.png";
+      Visible: false;
+    }
+
+    Label #MadeLabel {
+      Anchor: (Left: 140, Top: 330, Width: 144, Height: 24);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffc85b, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: %circuitry.customUI.solar.made;
+    }
+
+    Label #Made {
+      Anchor: (Left: 140, Top: 354, Width: 144, Height: 32);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Label #OutLabel {
+      Anchor: (Left: 376, Top: 330, Width: 144, Height: 24);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: %circuitry.customUI.solar.out;
+    }
+
+    Label #Out {
+      Anchor: (Left: 376, Top: 354, Width: 144, Height: 32);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Group #Producing {
+      Anchor: (Left: 80, Top: 334, Width: 50, Height: 50);
+      Background: "Circuitry_Solar_Panel/Sun.png";
+      Visible: false;
+    }
+
+    Group #Sending {
+      Anchor: (Left: 320, Top: 344, Width: 42, Height: 30);
+      Background: "Circuitry_Solar_Panel/Output.png";
+      Visible: false;
+    }
+
+    Label #Phase {
+      Anchor: (Left: 84, Top: 410, Width: 118, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Label #Status {
+      Anchor: (Left: 214, Top: 408, Width: 300, Height: 28);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffdb8a, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Label #Load {
+      Anchor: (Left: 80, Top: 438, Width: 440, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12);
+      Text: "";
+    }
+
+    Button #Close {
+      Anchor: (Left: 550, Top: 154, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Circuitry_Battery/Close.png"),
+        Hovered: (Background: "Circuitry_Battery/CloseHovered.png"),
+        Pressed: (Background: "Circuitry_Battery/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

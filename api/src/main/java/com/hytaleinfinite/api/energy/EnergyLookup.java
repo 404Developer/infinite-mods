@@ -32,6 +32,21 @@ public final class EnergyLookup {
 
     private EnergyLookup() {}
 
+    /**
+     * Optional fixed sockets on a multiblock controller. A part can still open the screen and
+     * report the whole store. Only the controller can exchange power through these faces.
+     * Called on the component template as well, so use only the block's layout and rotation.
+     */
+    public interface ControllerPorts {
+        boolean hasPort(World world, int x, int y, int z, Direction face);
+    }
+
+    private static boolean accessible(Component<ChunkStore> component, World world,
+                                      int x, int y, int z, long base, @Nullable Direction side) {
+        return side == null || !(component instanceof ControllerPorts sockets)
+            || base == BlockPos.pack(x, y, z) && sockets.hasPort(world, x, y, z, side);
+    }
+
     /** Blocks with this component are storage: the component must implement {@link EnergyStorage}. */
     public static void registerComponent(@Nonnull ComponentType<ChunkStore, ? extends Component<ChunkStore>> type) {
         COMPONENTS.add(type);
@@ -83,7 +98,7 @@ public final class EnergyLookup {
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof EnergyStorage storage) {
-                return new Saved(storage, world, bx, by, bz);
+                return accessible(component, world, x, y, z, base, side) ? new Saved(storage, world, bx, by, bz) : null;
             }
         }
         for (EnergyProvider provider : PROVIDERS) {
@@ -112,8 +127,9 @@ public final class EnergyLookup {
             return false;
         }
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> component : COMPONENTS) {
-            if (Blocks.template(type, component) != null) {
-                return true;
+            var template = Blocks.template(type, component);
+            if (template != null) {
+                return accessible(template, world, x, y, z, base, side);
             }
         }
         for (EnergyProvider provider : PROVIDERS) {
@@ -132,13 +148,22 @@ public final class EnergyLookup {
      * as each other; and cables nothing, as they take what their network needs themselves.
      */
     public static long pushToNeighbours(@Nonnull World world, int x, int y, int z, long amount) {
+        return pushFromController(world, x, y, z, amount, null);
+    }
+
+    /** Limit delivery to the controller's physical sockets, or use the whole machine if unspecified. */
+    public static long pushFromController(@Nonnull World world, int x, int y, int z, long amount,
+                                          @Nullable ControllerPorts ports) {
         if (amount <= 0) {
             return 0;
         }
-        long[] spaces = Blocks.spaces(world, x, y, z);
+        long[] spaces = ports == null ? Blocks.spaces(world, x, y, z) : new long[]{BlockPos.pack(x, y, z)};
         LongOpenHashSet done = new LongOpenHashSet(spaces); // Its own spaces, and the blocks offered some.
         List<EnergyStorage> targets = new ArrayList<>(Direction.ALL.length);
         for (Direction d : Direction.ALL) {
+            if (ports != null && !ports.hasPort(world, x, y, z, d)) {
+                continue;
+            }
             SideMode mode = BlockSides.energy(world, x, y, z, d);
             if (mode != null && !mode.out()) {
                 continue;

@@ -196,7 +196,7 @@ final class AssemblyTests {
 
     private void checkUnbuilt() {
         Set<String> noOutline = new HashSet<>();
-        for (String part : List.of(FRAME, COIL, PISTON, CHIMNEY)) {
+        for (String part : List.of(FRAME, COIL, PISTON, CHIMNEY, "Circuitry_Solar_Cell")) {
             AssemblyPart found = AssemblyPart.of(BlockType.getAssetMap().getAsset(part));
             if (found == null || ParticleSystem.getAssetMap().getAsset(found.outline()) == null) {
                 noOutline.add(part);
@@ -204,12 +204,16 @@ final class AssemblyTests {
         }
         test.expect(noOutline.isEmpty(), "every part has an outline that shows where it goes " + noOutline);
         test.expect(ParticleSystem.getAssetMap().getAsset("Infinite_Outline_In_The_Way") != null, "so does whatever's in the way of one");
-        for (String machine : List.of(FURNACE, GENERATOR)) {
+        for (String machine : List.of(FURNACE, GENERATOR, "Circuitry_Solar_Panel")) {
             Assembly assembly = Assembly.of(BlockType.getAssetMap().getAsset(machine));
             test.expect(assembly != null && SoundEvent.getAssetMap().getAsset(assembly.sound()) != null, machine + " makes a sound as it unfolds");
             test.expect(assembly != null && (assembly.particles().isEmpty() || ParticleSystem.getAssetMap().getAsset(assembly.particles()) != null), "and what's seen then is there");
             test.expect(dropsItself(machine, Blocks.DEFAULT_STATE) && dropsItself(machine, Assembly.UNFOLD) && dropsItself(machine, Assembly.BUILT), "and drops itself alone, built or not");
         }
+        for (String cue : List.of("SFX_Circuitry_Solar_Open", "SFX_Circuitry_Solar_Close")) {
+            test.expect(SoundEvent.getAssetMap().getAsset(cue) != null, "solar motion has a sound " + cue);
+        }
+        test.expect(dropsItself("Circuitry_Solar_Cell", Assembly.BUILT), "a built solar cell drops as a loose cell");
         test.expect(dropsItself(COIL, Blocks.DEFAULT_STATE) && dropsItself(COIL, Assembly.BUILT) && dropsItself(FRAME, Assembly.BUILT), "as a part does");
 
         List<Assemblies.Missing> missing = missing(PLAIN, 0, 0);

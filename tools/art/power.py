@@ -4,7 +4,7 @@ import json
 import math
 
 import build as b
-from infinite_art import anim, pixel as px, shapes as sh
+from infinite_art import anim, outline, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL, VIOLET
 
@@ -285,15 +285,79 @@ def build_generator(name, factory, component, bounds, ingredients):
     write_json(ITEMS / f"Circuitry_{name}.json", data)
 
 
+def solar_cell():
+    """One racked tile, the same height as the array in its raised position."""
+    parts = body([
+        ("Base", 28, 0, 2, FRAME), ("Rail", 24, 2, 4, DEEP_TEAL),
+        ("Backing", 29, 21, 23, FRAME), ("Trim", 31, 23, 25, PEARL),
+    ])
+    for x, z in b.CORNERS:
+        parts.extend([
+            Box("Pillar", (10 * x, 13, 10 * z), size=(3, 10, 3), paint=b.metal(PEARL)),
+            Box("Clip", (10 * x, 6, 10 * z), size=(5, 4, 5), paint=b.metal(FRAME)),
+            Box("Pin", (10 * x, 19.5, 10 * z), size=(4, 3, 4), paint=b.amber_cap()),
+        ])
+    parts.append(Box("Cell", (0, 25.5, 0), size=(31, 1, 31),
+                     paint={"top": wafers(True), "*": b.plain(FRAME)}))
+    return Model(parts)
+
+
+def build_solar_cell():
+    name = "Solar_Cell"
+    key = "Circuitry_" + name
+    model = asset(name, solar_cell)
+    save_block(name, model)
+    data = json.loads((ITEMS / "Circuitry_Machine_Frame.json").read_text(encoding="utf-8"))
+    data["TranslationProperties"] = {k: f"circuitry.items.{key}.{k.lower()}" for k in ("Name", "Description")}
+    data.update(Icon=f"Icons/ItemsGenerated/{key}.png", **b.held_item(b.CIRCUITRY, key, model))
+    save_png(b.render_icon(model, yaw=-36, pitch=43), b.CIRCUITRY / "Common" / data["Icon"])
+    data["Recipe"].update(OutputQuantity=3, Input=[
+        {"ItemId": "Ingredient_Crystal_Cyan", "Quantity": 3},
+        {"ItemId": "Ingredient_Bar_Copper", "Quantity": 2},
+        {"ItemId": "Circuitry_Ingot_Electrum", "Quantity": 1},
+    ])
+    block = data["BlockType"]
+    block.update(CustomModel=BASE + name + ".blockymodel", CustomModelTexture=texture(name))
+    effect = "Circuitry_Outline_Solar_Cell"
+    block["BlockEntity"]["Components"]["InfinitePart"]["Outline"] = effect
+    write_json(ITEMS / f"{key}.json", data)
+    outline.save(b.CIRCUITRY, "/Circuitry", effect, name, EMERALD, 3)
+
+
+def build_solar_panel():
+    from solar_array import build_array
+
+    build_solar_cell()
+    resting = asset(SOLAR, panel, False)
+    save_block(SOLAR, resting)
+    lit = asset(SOLAR + "_Held", panel, True)
+    ingredients = [("Circuitry_Fuel_Generator", 1), ("Circuitry_Battery", 1),
+                   ("Ingredient_Crystal_Cyan", 5), ("Circuitry_Ingot_Electrum", 2)]
+    data = item(SOLAR, lit, FULL, ingredients)
+    block = data["BlockType"]
+    block.update(VariantRotation="NESW", InteractionHint="circuitry.interactionHints.unbuilt",
+                 Interactions={"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Infinite_Assembly"}]}})
+    block["BlockEntity"]["Components"] = {
+        "CircuitrySolar": {},
+        "InfiniteAssembly": {
+            "Key": {"F": "Circuitry_Machine_Frame", "P": "Circuitry_Piston", "S": "Circuitry_Solar_Cell"},
+            "Layers": [["FPF", " * ", "FPF"], ["SSS", "SSS", "SSS"]],
+            "UnfoldTime": 3.0,
+            "Sound": "SFX_Circuitry_Unfold_Large",
+            "Screen": "Circuitry_Solar_Panel",
+        },
+    }
+    states = build_array()
+    for definition in states.values():
+        definition["InteractionHint"] = "circuitry.interactionHints.machine"
+    block["State"] = {"Definitions": states}
+    write_json(ITEMS / f"Circuitry_{SOLAR}.json", data)
+
+
 def build_power():
     build_battery()
     build_generator(CREATIVE, source, "CircuitryCreativePower", FULL, [])
-    bounds = [((-13, 0, -13), (13, 6, 13)), ((-10, 6, -10), (10, 20, 10)),
-              ((-16, 20, -16), (16, 26, 16)), ((-16, 12, -6), (16, 20, 6)),
-              ((-6, 12, -16), (6, 20, 16))]
-    ingredients = [("Circuitry_Fuel_Generator", 1), ("Circuitry_Battery", 1),
-                   ("Ingredient_Crystal_Cyan", 5), ("Circuitry_Ingot_Electrum", 2)]
-    build_generator(SOLAR, panel, "CircuitrySolar", bounds, ingredients)
+    build_solar_panel()
 
 
 if __name__ == "__main__":
