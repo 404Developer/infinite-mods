@@ -1,0 +1,144 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_High_Capacity_Battery.name",
+    "Description": "circuitry.items.Circuitry_High_Capacity_Battery.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_High_Capacity_Battery.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Battery",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_High_Capacity_Battery",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryBattery": {
+          "Capacity": 1000000,
+          "MaxTransfer": 10000
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_0.blockyanim",
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Charge_1": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_1.blockyanim"
+        },
+        "Charge_2": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_2.blockyanim"
+        },
+        "Charge_3": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_3.blockyanim"
+        },
+        "Charge_4": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_4.blockyanim"
+        },
+        "Charge_5": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_5.blockyanim"
+        },
+        "Charge_6": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_6.blockyanim"
+        },
+        "Charge_7": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_7.blockyanim"
+        },
+        "Charge_8": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/High_Capacity_Battery_Charge_8.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.battery",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Battery"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/High_Capacity_Battery_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/High_Capacity_Battery_Held.png"
+}

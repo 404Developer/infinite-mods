@@ -158,6 +158,11 @@ public final class EnergyNetworks {
             return holders.size() * eachHolds;
         }
 
+        /** Limit on one insertion into this kind of cable, shared by the loads it feeds. */
+        long maxTransfer() {
+            return maxTransfer;
+        }
+
         /** What the blocks that share their energy by it hold between them, as of the last tick. */
         public long shared() {
             return shared;

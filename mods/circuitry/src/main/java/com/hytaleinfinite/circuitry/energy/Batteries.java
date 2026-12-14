@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
  * to {@code Charge_8} each light that many rows; its default state lights none.
  */
 public final class Batteries {
+    public static final String HIGH_CAPACITY = "Circuitry_High_Capacity_Battery";
     /** Rows of cells on each side of a battery. */
     public static final int CELLS = 8;
     /** What a battery's states are called, before the rows they light. */

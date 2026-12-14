@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -23,10 +24,23 @@ public final class SignalInputs {
         void changed(World world, int x, int y, int z, int previous, int level);
     }
 
+    /** A control reads its own ports on the next sample. Its model points along local +Z. */
+    public record Directional(boolean includeSides) implements Receiver {
+        public boolean accepts(Direction front, Direction face) {
+            return face == front.opposite() || includeSides && face.dy == 0 && face.axis() != front.axis();
+        }
+
+        @Override
+        public void changed(World world, int x, int y, int z, int previous, int level) {}
+    }
+
     /** The wiring mod owns propagation and stores the settled inputs. */
     public interface Driver {
         void tick(World world);
         int input(World world, long pos);
+
+        /** Older drivers have no separate face readings. */
+        default int input(World world, long pos, Direction face) { return 0; }
     }
 
     private static final Map<String, Receiver> RECEIVERS = new HashMap<>();
@@ -46,6 +60,11 @@ public final class SignalInputs {
         register(block, (world, x, y, z, before, after) -> {});
     }
 
+    /** Accept the rear input and optionally both horizontal sides. The front is reserved for output. */
+    public static void registerDirectional(String block, boolean includeSides) {
+        register(block, new Directional(includeSides));
+    }
+
     public static void install(Driver wiring) {
         if (driver != null) {
             throw new IllegalStateException("A signal driver is already installed");
@@ -58,9 +77,14 @@ public final class SignalInputs {
         return driver != null;
     }
 
-    /** Strength at a machine, zero without wiring. Call from the world's thread. */
+    /** Strongest accepted input at a machine, zero without wiring. Call from the world's thread. */
     public static int level(World world, int x, int y, int z) {
         return driver == null ? 0 : driver.input(world, BlockPos.pack(x, y, z));
+    }
+
+    /** Last settled input from the neighbour in this world direction. Unused faces read zero. */
+    public static int level(World world, int x, int y, int z, Direction face) {
+        return driver == null ? 0 : driver.input(world, BlockPos.pack(x, y, z), face);
     }
 
     @Nullable

@@ -1,0 +1,263 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Analog_Lever.name",
+    "Description": "kinetic.items.Kinetic_Analog_Lever.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Analog_Lever.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Analog_Lever",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticControl": {}
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Release.blockyanim",
+    "Looping": false,
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Level_1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_9.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_10.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_11.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_12.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_13.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_14.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        },
+        "Level_15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Level_15.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Engage.blockyanim",
+          "Looping": false
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.control",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "KineticControlSettings"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Analog_Lever_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Analog_Lever_Held.png"
+}

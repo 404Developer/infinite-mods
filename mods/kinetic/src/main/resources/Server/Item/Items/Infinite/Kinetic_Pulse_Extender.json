@@ -1,0 +1,105 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Pulse_Extender.name",
+    "Description": "kinetic.items.Kinetic_Pulse_Extender.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Pulse_Extender.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Controls/Pulse_Extender.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Controls/Pulse_Extender.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Pulse_Extender",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticControl": {}
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Pulse_Extender.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Pulse_Extender_On.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.control",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "KineticControlSettings"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Pulse_Extender_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Pulse_Extender_Held.png"
+}

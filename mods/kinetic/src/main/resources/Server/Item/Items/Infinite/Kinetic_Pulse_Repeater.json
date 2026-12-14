@@ -1,0 +1,105 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Pulse_Repeater.name",
+    "Description": "kinetic.items.Kinetic_Pulse_Repeater.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Pulse_Repeater.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Controls/Pulse_Repeater.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Controls/Pulse_Repeater.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Pulse_Repeater",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticControl": {}
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Pulse_Repeater.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Pulse_Repeater_On.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.control",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "KineticControlSettings"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Pulse_Repeater_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Pulse_Repeater_Held.png"
+}

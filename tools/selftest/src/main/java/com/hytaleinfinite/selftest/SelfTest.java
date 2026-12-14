@@ -242,6 +242,11 @@ final class SelfTest {
         last = Math.max(last, new MonitorTests(this, world, OX + 1, MY - 16, OZ + 1).schedule(60));
         screens.sensors = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
         last = Math.max(last, screens.sensors.schedule(27));
+        new WiredControlTests(this, world, OX, MY - 6, OZ).schedule();
+        last = Math.max(last, new SolarTests(this, world, OX, MY - 6, OZ).schedule());
+        screens.power = new PowerTests(this, world, OX + 14, MY - 6, OZ + 18);
+        screens.power.schedule();
+        screens.pulsePages = new PulsePageTests(this, world, OX + 15, MY - 6, OZ + 29);
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
         int stackDone = workshop.grindStack(visit);

@@ -1,0 +1,357 @@
+// tools/art/infinite_art/pulse_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 564, Height: 408);
+    Background: "Kinetic_Pulse_Control/Panel.png";
+
+    Group #TopIdle {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/TopIdle.png";
+      Visible: false;
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
+      Background: "Kinetic_Pulse_Control/Top16.png";
+      Visible: false;
+    }
+
+    Label #Title {
+      Anchor: (Left: 136, Top: 70, Width: 292, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Hint {
+      Anchor: (Left: 54, Top: 130, Width: 456, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Setting {
+      Anchor: (Left: 192, Top: 168, Width: 180, Height: 58);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Less {
+      Anchor: (Left: 74, Top: 178, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #LessText {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Minus {
+      Anchor: (Left: 130, Top: 178, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Button #Plus {
+      Anchor: (Left: 392, Top: 178, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
+    Button #More {
+      Anchor: (Left: 448, Top: 178, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #MoreText {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Short {
+      Anchor: (Left: 64, Top: 244, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ShortText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Medium {
+      Anchor: (Left: 176, Top: 244, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #MediumText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Long {
+      Anchor: (Left: 288, Top: 244, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #LongText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Reset {
+      Anchor: (Left: 394, Top: 242, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.pulse.reset;
+    }
+    }
+
+    Label #Output {
+      Anchor: (Left: 54, Top: 330, Width: 132, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #Level1 {
+      Anchor: (Left: 194, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level2 {
+      Anchor: (Left: 214, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level3 {
+      Anchor: (Left: 234, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level4 {
+      Anchor: (Left: 254, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level5 {
+      Anchor: (Left: 274, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level6 {
+      Anchor: (Left: 294, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level7 {
+      Anchor: (Left: 314, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level8 {
+      Anchor: (Left: 334, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level9 {
+      Anchor: (Left: 354, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level10 {
+      Anchor: (Left: 374, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level11 {
+      Anchor: (Left: 394, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level12 {
+      Anchor: (Left: 414, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level13 {
+      Anchor: (Left: 434, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level14 {
+      Anchor: (Left: 454, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Group #Level15 {
+      Anchor: (Left: 474, Top: 344, Width: 16, Height: 16);
+      Background: "Kinetic_Pulse_Control/Cell.png";
+      Visible: false;
+    }
+
+    Button #Close {
+      Anchor: (Left: 500, Top: 72, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

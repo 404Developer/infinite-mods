@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
 
 public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driver {
@@ -46,5 +47,10 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
     @Override
     public int input(World world, long pos) {
         return SignalNetwork.of(world).input(pos);
+    }
+
+    @Override
+    public int input(World world, long pos, Direction face) {
+        return SignalNetwork.of(world).input(pos, face);
     }
 }

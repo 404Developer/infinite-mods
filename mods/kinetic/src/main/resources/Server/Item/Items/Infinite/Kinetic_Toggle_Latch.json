@@ -1,0 +1,99 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Toggle_Latch.name",
+    "Description": "kinetic.items.Kinetic_Toggle_Latch.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Toggle_Latch.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Controls/Toggle_Latch.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Controls/Toggle_Latch.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Toggle_Latch",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticControl": {}
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Toggle_Latch_Release.blockyanim",
+    "Looping": false,
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Controls/Toggle_Latch_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Controls/Toggle_Latch_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Toggle_Latch_Engage.blockyanim",
+          "Looping": false
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Toggle_Latch_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Toggle_Latch_Held.png"
+}

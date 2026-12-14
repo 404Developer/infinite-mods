@@ -1,0 +1,293 @@
+$C = "../../Common.ui";
+
+// The front of a battery is one picture, and everything here is put where that has a place for it:
+// tools/art/infinite_art/battery_screen.py, which draws it, says where those are.
+
+// A row of the battery's cells, lit.
+@Cell = Group {
+  @Top = 0;
+
+  Anchor: (Left: 86, Top: @Top, Width: 44, Height: 30);
+  Background: "Circuitry_Battery/Cell.png";
+  Visible: false;
+};
+
+// A digit of the display: those of its parts show that are lit.
+@Digit = Group {
+  @Left = 0;
+
+  LayoutMode: Full;
+  Anchor: (Left: @Left, Top: 112, Width: 22, Height: 38);
+
+  Group #A {
+    Background: "Circuitry_Battery/SegmentA.png";
+    Visible: false;
+  }
+
+  Group #B {
+    Background: "Circuitry_Battery/SegmentB.png";
+    Visible: false;
+  }
+
+  Group #C {
+    Background: "Circuitry_Battery/SegmentC.png";
+    Visible: false;
+  }
+
+  Group #D {
+    Background: "Circuitry_Battery/SegmentD.png";
+    Visible: false;
+  }
+
+  Group #E {
+    Background: "Circuitry_Battery/SegmentE.png";
+    Visible: false;
+  }
+
+  Group #F {
+    Background: "Circuitry_Battery/SegmentF.png";
+    Visible: false;
+  }
+
+  Group #G {
+    Background: "Circuitry_Battery/SegmentG.png";
+    Visible: false;
+  }
+};
+
+// What a side does: one of the four of these on its button shows.
+@Mode = Group {
+  @Icon = "";
+  @Color = #8e9298;
+  @Text = "";
+
+  LayoutMode: Full;
+  Anchor: (Top: 24, Height: 42);
+  Visible: false;
+
+  Group {
+    Anchor: (Top: 0, Width: 24, Height: 24);
+    Background: @Icon;
+  }
+
+  Label {
+    Anchor: (Top: 25, Height: 16);
+    Style: (FontSize: 14, RenderBold: true, TextColor: @Color, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Text;
+  }
+};
+
+@Side = Button {
+  @Name = "";
+  @Left = 0;
+  @Top = 0;
+
+  Anchor: (Left: @Left, Top: @Top, Width: 88, Height: 84);
+  Style: (
+    Default: (Background: "Circuitry_Battery/Side.png"),
+    Hovered: (Background: "Circuitry_Battery/SideHovered.png"),
+    Pressed: (Background: "Circuitry_Battery/SidePressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+
+  Label {
+    Anchor: (Top: 3, Height: 18);
+    Style: (FontSize: 13, RenderBold: true, TextColor: #262b31, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Name;
+  }
+
+  @Mode #Import {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Import.png");
+    @Color = #3cb4c4;
+    @Text = %circuitry.customUI.sides.import;
+  }
+
+  @Mode #Export {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Export.png");
+    @Color = #ffb02e;
+    @Text = %circuitry.customUI.sides.export;
+  }
+
+  @Mode #Both {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Both.png");
+    @Color = #8aeea8;
+    @Text = %circuitry.customUI.sides.both;
+  }
+
+  @Mode #Off {
+    @Icon = PatchStyle(TexturePath: "Circuitry_Battery/Off.png");
+    @Color = #b7bcc2;
+    @Text = %circuitry.customUI.sides.off;
+  }
+
+  // The name of what's joined there.
+  Label #Joined {
+    Anchor: (Top: 64, Height: 13, Left: 8, Right: 8);
+    Style: (FontSize: 11, TextColor: #96a9be, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 8);
+    Text: "";
+  }
+};
+
+// Energy going in, or out.
+@Rate = Label {
+  @Top = 0;
+  @Color = #d3dee3;
+  @Text = "";
+
+  Anchor: (Left: 362, Top: @Top, Width: 40, Height: 24);
+  Style: (FontSize: 14, RenderBold: true, TextColor: @Color, VerticalAlignment: Center);
+  Text: @Text;
+};
+
+@RateValue = Label {
+  @Top = 0;
+
+  Anchor: (Left: 402, Top: @Top, Width: 124, Height: 24);
+  Style: (FontSize: 14, TextColor: #d3dee3, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+  Text: "";
+};
+
+@Hint = Label {
+  @Top = 0;
+  @Text = "";
+
+  Anchor: (Left: 360, Top: @Top, Width: 172, Height: 76);
+  Style: (FontSize: 13, TextColor: #a9c4c6, VerticalAlignment: Center, Wrap: true);
+  Text: @Text;
+};
+
+@Comma = Group {
+  @Left = 0;
+
+  Anchor: (Left: @Left, Top: 144, Width: 4, Height: 8);
+  Background: "Circuitry_Battery/Comma.png";
+  Visible: false;
+};
+
+@Panel = Group {
+  @Title = "";
+
+  LayoutMode: Full;
+  Anchor: (Width: 600, Height: 504);
+  Background: "Circuitry_Battery/Front.png";
+
+  Label {
+    Anchor: (Left: 180, Top: 33, Width: 240, Height: 30);
+    Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Title;
+  }
+
+  @Cell #Cell8 {
+    @Top = 120;
+  }
+
+  @Cell #Cell7 {
+    @Top = 160;
+  }
+
+  @Cell #Cell6 {
+    @Top = 200;
+  }
+
+  @Cell #Cell5 {
+    @Top = 240;
+  }
+
+  @Cell #Cell4 {
+    @Top = 280;
+  }
+
+  @Cell #Cell3 {
+    @Top = 320;
+  }
+
+  @Cell #Cell2 {
+    @Top = 360;
+  }
+
+  @Cell #Cell1 {
+    @Top = 400;
+  }
+
+  Label #Capacity {
+    Anchor: (Left: 174, Top: 150, Width: 170, Height: 20);
+    Style: (FontSize: 14, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center);
+    Text: "";
+  }
+
+  @Rate {
+    @Top = 112;
+    @Color = #3cb4c4;
+    @Text = %circuitry.customUI.battery.in;
+  }
+
+  @RateValue #In {
+    @Top = 112;
+  }
+
+  @Rate {
+    @Top = 140;
+    @Color = #ffb02e;
+    @Text = %circuitry.customUI.battery.out;
+  }
+
+  @RateValue #Out {
+    @Top = 140;
+  }
+
+  @Side #TopSide {
+    @Name = %circuitry.customUI.sides.top;
+    @Left = 256;
+    @Top = 186;
+  }
+
+  @Side #LeftSide {
+    @Name = %circuitry.customUI.sides.left;
+    @Left = 162;
+    @Top = 276;
+  }
+
+  @Side #FrontSide {
+    @Name = %circuitry.customUI.sides.front;
+    @Left = 256;
+    @Top = 276;
+  }
+
+  @Side #RightSide {
+    @Name = %circuitry.customUI.sides.right;
+    @Left = 350;
+    @Top = 276;
+  }
+
+  @Side #BackSide {
+    @Name = %circuitry.customUI.sides.back;
+    @Left = 444;
+    @Top = 276;
+  }
+
+  @Side #BottomSide {
+    @Name = %circuitry.customUI.sides.bottom;
+    @Left = 256;
+    @Top = 366;
+  }
+
+  @Hint {
+    @Top = 190;
+    @Text = %circuitry.customUI.battery.howTo;
+  }
+
+  @Hint {
+    @Top = 370;
+    @Text = %circuitry.customUI.battery.meaning;
+  }
+
+  Button #Close {
+    Anchor: (Left: 550, Top: 34, Width: 30, Height: 30);
+    Style: (
+      Default: (Background: "Circuitry_Battery/Close.png"),
+      Hovered: (Background: "Circuitry_Battery/CloseHovered.png"),
+      Pressed: (Background: "Circuitry_Battery/ClosePressed.png"),
+      Sounds: $C.@ButtonsCancel
+    );
+  }
+};

@@ -51,6 +51,7 @@ public final class Energy {
         }
         float rate = networks.rate(network);
         lines.add(rate > 0 ? "Carrying: " + Format.number(rate) + " E per tick" : "Carrying: nothing");
+        lines.add("Cable limit: " + Format.number(network.maxTransfer()) + " E per transfer");
     }
 
     private static String count(int number, String what) {

@@ -691,7 +691,9 @@ final class CableTests {
         test.expect(charge(0, TWO_HIGH) == 1_000 && charge(3, TWO_HIGH) == 0,
             "but not over two kinds of cable: they'd pass it back and forth (" + charge(0, TWO_HIGH) + " and " + charge(3, TWO_HIGH) + ")");
         List<String> lines = Inspector.inspect(world, ox + LINKED + 2, oy, oz + SHARED);
-        test.expect(lines.size() == 4 && lines.get(2).equals("Shared: 5,000 / 200,000 E"), "the probe tells what they share " + lines);
+        test.expect(lines.size() == 5 && lines.get(2).equals("Shared: 5,000 / 200,000 E")
+                && lines.getLast().equals("Cable limit: 25,000 E per transfer"),
+            "the probe tells what they share and the cable limit " + lines);
         lines = Inspector.inspect(world, ox + LINKED, oy, oz + SHARED);
         test.expect(lines.contains("In and out: east"), "and which sides do " + lines);
 
@@ -857,7 +859,8 @@ final class CableTests {
         expectSigns(3, 0, DYNAMO, 0, "there's none between cables");
         expectSigns(3, 1, DYNAMO, takes(Direction.UP), "and one that it goes into the battery");
         List<String> lines = Inspector.inspect(world, ox + 2, oy, oz + DYNAMO);
-        test.expect(lines.equals(List.of("Energy: 0 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: 8 E per tick")),
+        test.expect(lines.equals(List.of("Energy: 0 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: 8 E per tick",
+                "Cable limit: 25,000 E per transfer")),
             "the probe tells what a cable's network holds and carries " + lines);
     }
 
@@ -881,7 +884,8 @@ final class CableTests {
         expectState(2, 0, DYNAMO, "LiveFlow_WE", "and stay lit");
         expectState(3, 1, DYNAMO, "LiveFlow_DU", "all the way to the battery");
         List<String> lines = Inspector.inspect(world, ox + 2, oy, oz + DYNAMO);
-        test.expect(lines.equals(List.of("Energy: 320 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: nothing")), "and the probe says so " + lines);
+        test.expect(lines.equals(List.of("Energy: 320 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: nothing",
+                "Cable limit: 25,000 E per transfer")), "and the probe says so " + lines);
         test.place(ox, oy, oz + DYNAMO, "air", Direction.UP);
     }
 
@@ -902,7 +906,8 @@ final class CableTests {
         expectState(1, 0, LINE, "Sides_WE", "and others, long since still");
         expectSigns(2, 0, DYNAMO, gives(Direction.WEST), "but keep their signs");
         List<String> lines = Inspector.inspect(world, ox + 3, oy + 1, oz + DYNAMO);
-        test.expect(lines.equals(List.of("Energy: 0 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: nothing")), "and the probe says so " + lines);
+        test.expect(lines.equals(List.of("Energy: 0 / 600 E", "Network: 3 cables, joining 2 machines", "Carrying: nothing",
+                "Cable limit: 25,000 E per transfer")), "and the probe says so " + lines);
         place(3, 2, DYNAMO, "air");
         place(2, 0, DYNAMO, "air");
         BlockFrames.of(world).hold(ox + FAR, oy, oz, 10);

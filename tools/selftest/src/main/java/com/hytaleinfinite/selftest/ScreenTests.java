@@ -111,6 +111,8 @@ final class ScreenTests {
     private Vector3i sorterPos;
     SmartChuteTests smartChutes;
     SensorSettingsTests sensors;
+    PulsePageTests pulsePages;
+    PowerTests power;
 
     ScreenTests(SelfTest test, AssemblyTests assemblies, PressTests presses, BeltTests belts, FanTests fans, DrillTests drills, CrushingTests crushers, World world, int x, int y, int z) {
         this.test = test;
@@ -535,7 +537,16 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, then)));
+        Runnable checkPower = () -> power.use(this, player, then);
+        Runnable checkPulses = () -> pulsePages.use(this, player, checkPower);
+        steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, checkPulses)));
+    }
+
+    void fullBattery(BatteryPage page) {
+        Set<String> shown = open("a high capacity battery", page);
+        String charge = display(shown, 7);
+        test.expect("1,000,000".equals(charge) && shown.contains("#Cell8"),
+            "a full high capacity battery shows seven digits, two commas and the top row (" + charge + ")");
     }
 
     void checkFeed(String name, BlockScreen screen, boolean running) {

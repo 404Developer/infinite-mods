@@ -1,0 +1,46 @@
+$C = "../../Common.ui";
+$B = "Circuitry_Battery_Panel.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  $B.@Panel {
+    @Title = %circuitry.customUI.battery.highCapacity;
+
+    $B.@Digit #Digit1 {
+      @Left = 170;
+    }
+
+    $B.@Digit #Digit2 {
+      @Left = 200;
+    }
+
+    $B.@Digit #Digit3 {
+      @Left = 224;
+    }
+
+    $B.@Digit #Digit4 {
+      @Left = 248;
+    }
+
+    $B.@Digit #Digit5 {
+      @Left = 278;
+    }
+
+    $B.@Digit #Digit6 {
+      @Left = 302;
+    }
+
+    $B.@Digit #Digit7 {
+      @Left = 326;
+    }
+
+    $B.@Comma #Comma {
+      @Left = 272;
+    }
+
+    $B.@Comma #Comma2 {
+      @Left = 194;
+    }
+  }
+}

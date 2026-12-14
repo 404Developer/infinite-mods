@@ -465,6 +465,14 @@ For continuous control, call `SignalInputs.register("Example_Loader")` instead a
 `SignalInputs.level(world, x, y, z)` from the machine's world tick. A nonzero level can pause
 work while preserving the current job. The wiring supplies no energy or rotation.
 
+For a horizontal control with an output on local +Z, register its input with
+`SignalInputs.registerDirectional("Example_Timer", false)`. Use `true` for a control
+that also accepts left and right inputs. Read a particular neighbour with
+`SignalInputs.level(world, x, y, z, face)`, where `face` points from the control to that
+neighbour in world coordinates. The front is reserved for output. Unconnected or unused
+ports read zero. Ordinary `level` returns the strongest accepted input. Source callbacks
+read the previous settled step, including when one input replaces another at equal strength.
+
 Register a block entity as a source with `SignalOutputs.register`. The wiring driver samples
 each source once per signal step in packed position order. Return the output face in world
 coordinates, including when the level is zero. A null face broadcasts to all six neighbours.

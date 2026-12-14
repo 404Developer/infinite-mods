@@ -22,6 +22,7 @@ import com.hytaleinfinite.kinetic.belt.BeltRiders;
 import com.hytaleinfinite.kinetic.belt.BeltRouting;
 import com.hytaleinfinite.kinetic.belt.BeltUseInteraction;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fan.Fan;
 import com.hytaleinfinite.kinetic.fan.Fans;
 import com.hytaleinfinite.kinetic.logistics.Chute;
@@ -69,6 +70,7 @@ import com.hytaleinfinite.kinetic.power.Windmills;
 import com.hytaleinfinite.kinetic.ui.ControllerPage;
 import com.hytaleinfinite.kinetic.ui.FeedPage;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
+import com.hytaleinfinite.kinetic.ui.PulsePage;
 import com.hytaleinfinite.kinetic.ui.SequencerPage;
 import javax.annotation.Nonnull;
 
@@ -135,6 +137,8 @@ public final class KineticPlugin extends JavaPlugin {
         SignalInputs.register("Kinetic_Smart_Chute", Chutes::signal);
         SupplyCrate.setup(this);
         ThresholdSwitches.setup(this);
+        Controls.setup(this);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulsePage.class, PulsePage.ID, PulsePage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FeedPage.class, FeedPage.ID, FeedPage::open);
         beltType = getChunkStoreRegistry().registerComponent(Belt.class, Belt.ID, Belt.CODEC);
         ItemLookup.registerProvider(Belts::port);
@@ -251,6 +255,7 @@ public final class KineticPlugin extends JavaPlugin {
         Belts running = new Belts(beltType, belts);
         BeltRouting.start(this);
         ThresholdSwitches.start(this);
+        Controls.start(this);
         WorldTicks.register(running::tick);
         WorldTicks.register(BeltBuilder::tick);
         WorldTicks.register(BeltRiders::tick);

@@ -1,0 +1,391 @@
+{
+  "formatVersion": 1,
+  "duration": 60,
+  "holdLastKeyframe": true,
+  "nodeAnimations": {
+    "Row_S_0": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_1": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_2": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_3": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_4": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_5": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_6": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_S_7": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_0": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_1": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_2": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_3": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_4": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_5": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_6": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_E_7": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_0": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_1": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_2": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_3": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_4": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_5": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_6": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_N_7": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_0": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_1": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_2": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_3": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_4": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": true
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_5": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_6": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    },
+    "Row_W_7": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
+    }
+  }
+}

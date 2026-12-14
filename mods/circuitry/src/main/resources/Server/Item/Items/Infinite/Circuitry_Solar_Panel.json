@@ -1,0 +1,98 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Solar_Panel.name",
+    "Description": "circuitry.items.Circuitry_Solar_Panel.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Solar_Panel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Fuel_Generator",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Battery",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Solar_Panel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Solar_Panel.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Solar_Panel",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitrySolar": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Solar_Panel_On.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Solar_Panel_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Solar_Panel_Held.png"
+}

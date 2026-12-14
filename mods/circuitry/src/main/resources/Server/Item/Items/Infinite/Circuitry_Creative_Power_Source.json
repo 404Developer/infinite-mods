@@ -1,0 +1,70 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Creative_Power_Source.name",
+    "Description": "circuitry.items.Circuitry_Creative_Power_Source.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Creative_Power_Source.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Creative_Power_Source.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Creative_Power_Source.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Creative_Power_Source",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryCreativePower": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Creative_Power_Source_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Creative_Power_Source_On.blockyanim",
+          "Looping": true
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Creative_Power_Source_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Creative_Power_Source_Held.png"
+}

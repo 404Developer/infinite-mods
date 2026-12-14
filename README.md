@@ -22,6 +22,15 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   three pieces of wire and a display. The first wire has strength 15, so the display reads
   13. Remove the source to see 0. The source powers all six sides. The display shows the
   strongest signal reaching it and draws no power from machines.
+- **Analog Lever** (Kinetic). Put a Signal Display beside it. Press **F** and set the
+  strength from 0 to 15. The lever sends that level on all sides.
+- **Pulse Repeater**, **Pulse Extender** and **Timer** (Kinetic). Put a lamp at the
+  arrow and a lever at the back. Press **F** to set the time. The repeater waits before
+  flashing the lamp once. The extender keeps it lit after you switch the lever off.
+  The timer flashes regularly until you power the back. Turn the lever off to restart it.
+- **Powered Latch** and **Toggle Latch** (Kinetic). Put a button behind each and a lamp at
+  its arrow. The first latch remembers the press until either side gets a signal. A side
+  input wins if both arrive together. The second switches the lamp on or off with each press.
 - **Threshold Switch** (Kinetic). Place it against a chest and put a lamp against the
   opposite face. The lamp comes on at 75% full and stays on until the chest drains to 25%.
   Press **F** to set the two limits, invert the result or select a measurement. The bars show
@@ -192,6 +201,18 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   is drawn down and crushed too. Wheels turned the same way or not at all hold what falls in, and crush it once
   they turn toward each other. Stack a pair, or lay it flat, and it crushes sideways; turn it the
   other way and it crushes upward, taking in only what comes from below.
+- **Solar Panel** (Circuitry). Place one under open sky beside a battery. Daylight adds
+  8 E per tick. A roof or another panel above it blocks generation. The panel can keep
+  delivering stored energy after dark. Check generation and storage with the Probe.
+- **Creative Power Source** (Circuitry). Connect a cable or put a machine against it.
+  Power is available while everyone in the world is in Creative. Right-click an output
+  with the Infinite Wrench to close or reopen it.
+- **High Capacity Battery** (Circuitry). Holds 1,000,000 E and transfers up to 10,000 E
+  at a time. Press **F** to configure the six faces as on a standard battery.
+- **Advanced Cable** and **Ultimate Cable** (Circuitry). Cyan stripes mark the 100,000 E
+  cable and amber stripes the 400,000 E cable. The Probe shows the limit per transfer.
+  A basic link in a straight line limits the route to 25,000 E. A slower generator
+  or a single battery can limit the transfer well below any of those figures.
 - **Battery** and **Cable** (Circuitry). A battery stores energy from any generator, and keeps it
   when it's broken. Its screen shows what it holds and how fast it fills, and sets each of its sides
   to import energy, export it, do both or do neither. Batteries linked through sides that do both

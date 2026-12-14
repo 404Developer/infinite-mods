@@ -30,6 +30,10 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Smart Chute** filters batches and **Creative Supply Crate** feeds test builds.
 - [x] **Signal Source** and **Signal Display** supply and show exact signal levels.
 - [x] **Threshold Switch** and **Machine Reader** send storage and machine readings to wiring.
+- [x] **Analog Lever**, **Pulse Repeater**, **Pulse Extender**, **Timer**, **Powered Latch**
+  and **Toggle Latch** control signal strength, timing and memory.
+- [x] **Creative Power Source**, **Solar Panel**, **High Capacity Battery**, **Advanced Cable**
+  and **Ultimate Cable** generate, store and distribute energy.
 
 ## Infinite API
 
@@ -50,6 +54,7 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] Fluid ports, single-fluid storage and transfers for any mod's fluid ids
 - [ ] Heat standard for burners, boilers and furnaces
 - [x] Shared signal inputs and outputs so machines from different mods can control each other
+- [x] Directional inputs with separate readings for the rear and each side
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
 - [x] Screens for blocks, each drawn as the front of its block, with slots for items
@@ -84,6 +89,8 @@ Mechanical power.
 - [x] Speed gauge
 - [x] Stress gauge
 - [x] Threshold switch with separate high and low limits and optional inverted output
+- [x] Adjustable analog lever, delayed pulses, extended pulses and periodic timing
+- [x] Set and reset memory and a latch that toggles on each pulse
 
 **Processing**
 - [x] Millstone
@@ -128,14 +135,15 @@ Electric industry.
 - [x] Fuel generator
 - [x] Large generator
 - [ ] Liquid fuel for the large generator; lava and bio generators
+- [x] Creative Power Source for testing
+- [x] Solar Panel with daylight and shade detection
 - [ ] Large solar array
 - [ ] Steam turbine
 - [ ] Reactor: a multiblock with fuel rods, heat and cooling
 
 **Storage and transport**
-- [x] Battery
-- [x] Cables
-- [ ] Faster cables, in tiers
+- [x] Battery and High Capacity Battery
+- [x] Basic, Advanced and Ultimate cables with transfer limits shown on the Probe
 - [x] Item pipes that connect chests, machines and other inventories
 - [x] Item filters with twelve samples and optional data and durability matching
 - [x] Item splitters with even, overflow and round robin distribution
