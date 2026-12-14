@@ -25,6 +25,7 @@ import com.hytaleinfinite.circuitry.fluid.FluidTransport;
 import com.hytaleinfinite.circuitry.fluid.Pumps;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
+import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.machine.MachineReadings;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
@@ -81,6 +82,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         ItemLookup.registerComponent(generatorType);
         ItemLookup.registerComponent(machineType);
         MachineReadings.setup();
+        MachineModule.setup(this);
         Inspector.register(Batteries::inspect);
         Inspector.register(Generators::inspect);
         Inspector.register(PoweredMachines::inspect);
@@ -131,11 +133,16 @@ public final class CircuitryPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(machineType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType,
             Set.of(FURNACE, PULVERIZER, WorkshopPage.GRINDER, WorkshopPage.ASSEMBLER,
-                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE), PoweredMachine::setEnergy) {});
+                WorkshopPage.FOUNDRY, WorkshopPage.CENTRIFUGE), PoweredMachine::restoreEnergy) {
+            @Override
+            protected long restoreCapacity(PoweredMachine block, EnergyStorage storage) {
+                return block.portableCapacity();
+            }
+        });
         getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(machineType, PoweredMachine::contents) {});
         BlockTracker machineTracker = new BlockTracker(machineType) {};
         getChunkStoreRegistry().registerSystem(machineTracker);
-        PoweredMachines machines = new PoweredMachines(machineType, machineTracker);
+        PoweredMachines machines = new PoweredMachines(machineType, machineTracker, MachineModule.track(this));
         WorldTicks.register(machines::tick);
     }
 }

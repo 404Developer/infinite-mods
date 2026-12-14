@@ -22,10 +22,12 @@ public final class PoweredMachines {
     private static ComponentType<ChunkStore, PoweredMachine> type;
 
     private final BlockTracker machines;
+    private final BlockTracker modules;
 
-    public PoweredMachines(@Nonnull ComponentType<ChunkStore, PoweredMachine> componentType, @Nonnull BlockTracker machines) {
+    public PoweredMachines(@Nonnull ComponentType<ChunkStore, PoweredMachine> componentType, @Nonnull BlockTracker machines, @Nonnull BlockTracker modules) {
         type = componentType;
         this.machines = machines;
+        this.modules = modules;
     }
 
     /** The machine at a block, or null if there's none. */
@@ -36,7 +38,15 @@ public final class PoweredMachines {
 
     public void tick(@Nonnull World world) {
         float seconds = 1f / Math.max(1, world.getTps());
-        for (long pos : machines.positions(world)) {
+        long[] controllers = machines.positions(world);
+        for (long pos : controllers) {
+            PoweredMachine machine = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (machine != null) {
+                machine.clearModules();
+            }
+        }
+        MachineModule.assign(world, modules.positions(world));
+        for (long pos : controllers) {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);

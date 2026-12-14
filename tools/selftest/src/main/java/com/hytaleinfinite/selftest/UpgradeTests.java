@@ -1,0 +1,304 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.machine.PoweredMachine;
+import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+
+/** Compare real jobs, plug and unplug modules, then take apart and rebuild an upgraded assembler. */
+record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String MILL = "Circuitry_Pulverizer";
+    private static final String SPEED = "Circuitry_Speed_Module";
+    private static final String EFFICIENCY = "Circuitry_Efficiency_Module";
+    private static final String CAPACITOR = "Circuitry_Capacitor";
+    private static final String PISTON = "Circuitry_Piston";
+    private static final int PLAIN = 2, FAST = 5, LEAN = 8, BUFFER = 12;
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(4, this::build);
+        test.step(20, this::shared);
+        test.step(24, this::startAssembly);
+        test.step(32, this::charge);
+        test.step(40, this::startJobs);
+        test.step(50, this::oneCapacitor);
+        test.step(56, this::working);
+        test.step(70, this::unplugged);
+        test.step(90, this::normalCost);
+        test.step(130, this::finished);
+        test.step(145, this::secondBatch);
+        test.step(160, this::drained);
+        test.step(175, this::removeSpeed);
+        test.step(185, this::assembled);
+        test.step(205, this::fifthModule);
+        test.step(212, this::shortByOne);
+        test.step(225, this::makeCoils);
+        test.step(235, () -> test.expect(ground(mill(LEAN), 2) && ground(mill(PLAIN), 2),
+            "changing speed twice consumes the second ore once and makes exactly the second batch"));
+        test.step(300, this::takeApart);
+        return 500;
+    }
+
+    private void put(int dx, int dy, int dz, String id) {
+        test.place(x + dx, y + dy, z + dz, id, Direction.UP);
+    }
+
+    private PoweredMachine mill(int dx) {
+        return PoweredMachines.at(world, x + dx, y, z + 3);
+    }
+
+    private PoweredMachine bench() {
+        return PoweredMachines.at(world, x + 10, y, z + 10);
+    }
+
+    private static int modules(PoweredMachine m) {
+        return m.speedModules() + m.efficiencyModules() + m.capacitors();
+    }
+
+    private void clear() {
+        for (int dx = 1; dx <= 13; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = 2; dz <= 11; dz++) {
+                    Blocks.place(world, x + dx, y + dy, z + dz, "air", Direction.UP);
+                }
+            }
+        }
+    }
+
+    private void build() {
+        for (int dx : new int[] {PLAIN, FAST, LEAN, BUFFER}) {
+            put(dx, 0, 3, MILL);
+        }
+        // No horizontal contact with the control machine.
+        put(PLAIN, 1, 3, SPEED);
+        put(PLAIN, -1, 3, EFFICIENCY);
+        put(PLAIN - 1, 0, 2, CAPACITOR);
+        put(FAST - 1, 0, 3, SPEED);
+        put(LEAN + 1, 0, 3, EFFICIENCY);
+        put(BUFFER - 1, 0, 3, CAPACITOR);
+        put(BUFFER + 1, 0, 3, CAPACITOR);
+        put(BUFFER, 0, 2, SPEED);
+        put(BUFFER, 0, 4, EFFICIENCY);
+
+        put(2, 0, 9, MILL);
+        put(4, 0, 9, MILL);
+        put(3, 0, 9, SPEED);
+
+        // A module on the controller, one on each frame and one beside the missing piston.
+        test.expect(Blocks.place(world, x + 10, y, z + 10, "Circuitry_Assembler", RotationTuple.NONE),
+            "place the assembler with its two frames to the west");
+        put(9, 0, 10, "Circuitry_Machine_Frame");
+        put(9, 1, 10, "Circuitry_Machine_Frame");
+        put(11, 0, 10, SPEED);
+        put(8, 1, 10, EFFICIENCY);
+        put(9, 0, 11, CAPACITOR);
+        put(10, 1, 9, CAPACITOR);
+    }
+
+    private void shared() {
+        int left = PoweredMachines.at(world, x + 2, y, z + 9).speedModules();
+        int right = PoweredMachines.at(world, x + 4, y, z + 9).speedModules();
+        test.expect(left + right == 1, "a speed module between pulverizers serves exactly one");
+        put(left == 1 ? 2 : 4, 0, 9, "air");
+        int survivor = left == 1 ? 4 : 2;
+        test.later(20, () -> test.expect(PoweredMachines.at(world, x + survivor, y, z + 9).speedModules() == 1,
+            "removing the owner frees its module for the other pulverizer"));
+    }
+
+    private void startAssembly() {
+        test.expect(!Assemblies.isReady(world, x + 10, y, z + 10) && modules(bench()) == 0
+            && bench().getCapacity() == 50_000, "a packed assembler cannot use nearby upgrades");
+        put(10, 1, 10, PISTON);
+    }
+
+    private void charge() {
+        var m = mill(BUFFER);
+        test.expect(m.speedModules() == 1 && m.efficiencyModules() == 1 && m.capacitors() == 2
+            && m.getCapacity() == 4_025_000, "all four horizontal faces work and both capacitors add storage");
+        m.setEnergy(22_000);
+        var port = EnergyLookup.find(world, x + BUFFER, y, z + 3, Direction.UP);
+        test.expect(port != null && port.insert(10_000, true) == 4_256 && m.getAmount() == 22_000
+            && port.insert(10_000, false) == 4_256 && m.getAmount() == 26_256,
+            "each capacitor adds 2,000 E of input and simulated charging leaves the reserve untouched");
+        put(BUFFER - 1, 0, 3, "air");
+        put(BUFFER, 0, 2, "air");
+        put(BUFFER, 0, 4, "air");
+    }
+
+    private void oneCapacitor() {
+        var m = mill(BUFFER);
+        test.expect(modules(m) == 1 && m.capacitors() == 1 && m.getCapacity() == 2_025_000
+            && m.insert(10_000, true) == 2_256 && m.getAmount() == 26_256,
+            "one remaining capacitor keeps its own storage and input bonus");
+        put(BUFFER + 1, 0, 3, "air");
+    }
+
+    @SuppressWarnings("deprecation")
+    private void unplugged() {
+        var m = mill(BUFFER);
+        test.expect(modules(m) == 0 && m.insert(1, true) == 0 && m.insert(1, false) == 0 && m.getAmount() == 26_256,
+            "unplugging the last capacitor protects surplus charge and blocks new input");
+        var saved = PoweredMachine.CODEC.decode(PoweredMachine.CODEC.encode(m));
+        if (test.expect(saved != null, "a pulverizer with surplus charge loads from its saved data")) {
+            saved.copySettingsFrom(m);
+            test.expect(saved.getAmount() == 26_256 && saved.insert(1, false) == 0,
+                "reloading machine settings preserves charge above the bare capacity");
+        }
+        feed(BUFFER);
+    }
+
+    private void drained() {
+        var m = mill(BUFFER);
+        test.expect(ground(m, 1) && m.getAmount() == 23_856 && m.getCapacity() == 25_000 && m.insert(10_000, true) == 256,
+            "the next job spends the surplus and charging resumes at the original limit");
+    }
+
+    private void feed(int dx) {
+        var port = ItemLookup.find(world, x + dx, y, z + 3, Direction.NORTH);
+        test.expect(port != null && port.insert(new ItemStack("Ore_Copper", 1), false) == 1,
+            "feed one copper ore to pulverizer " + dx);
+    }
+
+    private void startJobs() {
+        var plain = mill(PLAIN);
+        var fast = mill(FAST);
+        var lean = mill(LEAN);
+        test.expect(modules(plain) == 0 && plain.speedFactor() == 1 && plain.workCost() == 32 && plain.getCapacity() == 25_000,
+            "modules above, below and diagonally adjacent do not affect a pulverizer");
+        test.expect(fast.speedModules() == 1 && fast.speedFactor() == 1.5f && fast.workCost() == 57,
+            "a speed module increases the work rate and still costs energy");
+        test.expect(lean.efficiencyModules() == 1 && lean.workCost() == 26 && lean.speedFactor() == 1,
+            "an efficiency module reduces the cost of a working tick");
+        for (int dx : new int[] {PLAIN, FAST, LEAN}) {
+            mill(dx).setEnergy(25_000);
+            feed(dx);
+        }
+        test.when(() -> !mill(FAST).output().isEmpty(), 80, () ->
+            test.expect(ground(mill(FAST), 1) && mill(PLAIN).output().isEmpty(), "the faster machine delivers its dust first"));
+    }
+
+    private void working() {
+        var plain = mill(PLAIN);
+        var fast = mill(FAST);
+        var lean = mill(LEAN);
+        long ticks = (25_000 - plain.getAmount()) / 32;
+        test.expect(ticks > 0 && fast.progressShare() > plain.progressShare()
+            && fast.getAmount() == 25_000 - ticks * fast.workCost(), "faster progress pays the indicated energy each tick");
+        test.expect(lean.progressShare() > 0 && lean.getAmount() > plain.getAmount()
+            && lean.getAmount() == 25_000 - ticks * lean.workCost(), "efficiency saves actual energy during the same job");
+        put(LEAN + 1, 0, 3, "air");
+    }
+
+    private void normalCost() {
+        var lean = mill(LEAN);
+        long before = lean.getAmount();
+        test.expect(lean.efficiencyModules() == 0 && lean.workCost() == 32 && lean.progressShare() > 0,
+            "removing efficiency mid-job restores the base cost while the batch runs");
+        long control = mill(PLAIN).getAmount();
+        test.later(6, () -> test.expect(before > mill(LEAN).getAmount()
+            && before - mill(LEAN).getAmount() == control - mill(PLAIN).getAmount(),
+            "the two unmodified drives now spend the same energy"));
+    }
+
+    private static boolean ground(PoweredMachine m, int ores) {
+        return m.input().isEmpty() && count(m, "Circuitry_Dust_Copper") == ores && count(m, "Circuitry_Dust_Small_Copper") == 3 * ores;
+    }
+
+    private static int count(PoweredMachine m, String id) {
+        return m.contents().stream().filter(s -> id.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum();
+    }
+
+    private void finished() {
+        test.expect(ground(mill(PLAIN), 1) && ground(mill(FAST), 1) && ground(mill(LEAN), 1),
+            "each upgrade path consumes one ore and delivers exactly the same dust");
+        test.expect(mill(PLAIN).getAmount() == 22_600 && mill(LEAN).getAmount() > mill(PLAIN).getAmount(),
+            "unplugging efficiency keeps the savings earned before removal");
+    }
+
+    private void secondBatch() {
+        feed(PLAIN);
+        feed(LEAN);
+        test.later(10, () -> {
+            test.expect(mill(LEAN).progressShare() > 0 && mill(LEAN).progressShare() == mill(PLAIN).progressShare(),
+                "the second batches start together at normal speed");
+            put(LEAN + 1, 0, 3, SPEED);
+        });
+    }
+
+    private void removeSpeed() {
+        var m = mill(LEAN);
+        test.expect(m.speedModules() == 1 && m.progressShare() > mill(PLAIN).progressShare(),
+            "adding speed to a running machine puts the same batch ahead");
+        put(LEAN + 1, 0, 3, "air");
+        test.later(20, () -> {
+            var normal = mill(LEAN);
+            test.expect(normal.speedModules() == 0 && normal.speedFactor() == 1 && normal.workCost() == 32
+                && (ground(normal, 2) || normal.progressShare() > mill(PLAIN).progressShare()),
+                "removing speed restores the normal rate without losing the work already paid for");
+        });
+    }
+
+    private void shortByOne() {
+        long cost = mill(FAST).workCost();
+        mill(FAST).setEnergy(cost - 1);
+        feed(FAST);
+        test.later(8, () -> {
+            var m = mill(FAST);
+            test.expect(m.status() == PoweredMachine.Status.NO_ENERGY && m.progressShare() == 0 && m.getAmount() == cost - 1,
+                "the faster pulverizer waits when it lacks even one unit of energy");
+            test.expect(m.insert(1, false) == 1, "top up to the cost of one upgraded tick");
+        });
+        test.later(16, () -> {
+            var m = mill(FAST);
+            test.expect(m.status() == PoweredMachine.Status.NO_ENERGY && m.getAmount() == 0
+                && m.progressShare() > 0 && count(m, "Ore_Copper") == 1,
+                "one paid tick advances the upgraded batch and leaves its ore in place");
+        });
+    }
+
+    private void assembled() {
+        var m = bench();
+        test.expect(Assemblies.isReady(world, x + 10, y, z + 10) && m.speedModules() == 1 && m.efficiencyModules() == 1
+            && m.capacitors() == 2, "controller, upper frame, lower frame and piston each contribute a module");
+        var top = EnergyLookup.find(world, x + 9, y + 1, z + 10, Direction.UP);
+        test.expect(top != null && top.getCapacity() == 4_050_000 && top.insert(10_000, true) == 5_024,
+            "the upper frame exposes the upgraded capacity and input limit");
+        put(9, 0, 9, SPEED);
+    }
+
+    private void fifthModule() {
+        test.expect(modules(bench()) == 4, "the entire assembler shares a four-module limit");
+        put(11, 0, 10, "air");
+    }
+
+    private void makeCoils() {
+        var m = bench();
+        test.expect(m.speedModules() == 1 && m.efficiencyModules() == 1 && m.capacitors() == 2,
+            "the frame-mounted speed module replaces the one removed from the controller");
+        m.setEnergy(50_000);
+        var port = ItemLookup.find(world, x + 10, y + 1, z + 10, Direction.UP);
+        test.expect(port != null && port.insert(new ItemStack("Ingredient_Bar_Copper", 3), false) == 3
+            && port.insert(new ItemStack("Ingredient_Bar_Iron", 1), false) == 1, "load an upgraded assembler through its piston");
+    }
+
+    private void takeApart() {
+        long energy = bench().getAmount();
+        test.expect(energy < 50_000 && bench().input().isEmpty() && count(bench(), "Circuitry_Heating_Coil") == 2,
+            "the upgraded assembler completes one batch of coils");
+        put(10, 1, 10, "air");
+        test.later(20, () -> {
+            test.expect(!Assemblies.isReady(world, x + 10, y, z + 10) && modules(bench()) == 0 && bench().getAmount() == energy,
+                "breaking the piston releases all upgrades and keeps unspent energy");
+            put(10, 1, 10, PISTON);
+        });
+        test.later(190, () -> test.expect(Assemblies.isReady(world, x + 10, y, z + 10)
+            && modules(bench()) == 4 && bench().getCapacity() == 4_050_000 && bench().getAmount() == energy
+            && count(bench(), "Circuitry_Heating_Coil") == 2, "rebuilding restores upgrades without duplicating coils or energy"));
+    }
+}

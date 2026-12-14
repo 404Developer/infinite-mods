@@ -38,7 +38,7 @@ public final class KineticSystem extends RefSystem<ChunkStore> {
             // replaced an identical block within this tick (a builder's paste, or a section waking)
             // and so finds its network just as it was. What its place showed is kept, so the
             // network carries on from the angle it stood at.
-            networks.markFresh(pos.x, pos.y, pos.z);
+            networks.markFresh(pos.x, pos.y, pos.z, commandBuffer.getComponent(ref, KineticChain.type) != null);
         }
     }
 

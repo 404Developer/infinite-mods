@@ -1,0 +1,107 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Pulse_Gate.name",
+    "Description": "signals.items.Signals_Pulse_Gate.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Pulse_Gate.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Diode",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Repeater",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Pulse_Gate_Gate0.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 14
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Gate4": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Gate_Gate4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate8": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Gate_Gate8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate12": {
+          "CustomModel": "Blocks/Infinite/Signals/Inline_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Pulse_Gate_Gate12.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Signals_Pulse_Gate",
+    "VariantRotation": "NESW"
+  },
+  "Model": "Items/Infinite/Signals/Pulse_Gate_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Pulse_Gate_Held.png"
+}

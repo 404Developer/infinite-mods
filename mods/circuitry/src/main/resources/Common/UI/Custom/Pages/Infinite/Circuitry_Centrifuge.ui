@@ -153,31 +153,46 @@ $C.@PageOverlay {
         Background: "Circuitry_Centrifuge/Pass16.png";
       }
 
-      $M.@Digit #Digit1 {
-        @Left = 340;
+      Group #Digits {
+        LayoutMode: Full;
+        Anchor: (Left: 332, Top: 0, Width: 186, Height: 160);
+        Visible: false;
+
+        $M.@Digit #Digit1 {
+          @Left = 8;
+        }
+
+        $M.@Digit #Digit2 {
+          @Left = 36;
+        }
+
+        $M.@Digit #Digit3 {
+          @Left = 64;
+        }
+
+        $M.@Digit #Digit4 {
+          @Left = 100;
+        }
+
+        $M.@Digit #Digit5 {
+          @Left = 128;
+        }
+
+        $M.@Digit #Digit6 {
+          @Left = 156;
+        }
+
+        $M.@Comma #Comma {
+          @Left = 90;
+        }
       }
 
-      $M.@Digit #Digit2 {
-        @Left = 368;
+      Label #Stored {
+        Anchor: (Left: 332, Top: 118, Width: 186, Height: 40);
+        Style: (FontSize: 30, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 13);
+        Text: "";
+        Visible: false;
       }
-
-      $M.@Digit #Digit3 {
-        @Left = 396;
-      }
-
-      $M.@Digit #Digit4 {
-        @Left = 432;
-      }
-
-      $M.@Digit #Digit5 {
-        @Left = 460;
-      }
-
-      $M.@Digit #Digit6 {
-        @Left = 488;
-      }
-
-      $M.@Comma #Comma {}
 
       $M.@Capacity #Capacity {}
 
@@ -253,6 +268,69 @@ $C.@PageOverlay {
         @Name = %circuitry.customUI.sides.back;
         @Left = 458;
       }
+
+      // Begin upgrade_screen.py
+      Group #Upgrades {
+        LayoutMode: Full;
+        Anchor: (Left: 12, Top: 370, Width: 576, Height: 36);
+        Background: "Circuitry_Upgrades/Strip.png";
+        Visible: false;
+
+        Label #SpeedModulesLabel {
+          Anchor: (Left: 32, Top: 8, Width: 50, Height: 20);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: %circuitry.customUI.upgrades.speed;
+        }
+
+        Label #SpeedModules {
+          Anchor: (Left: 86, Top: 8, Width: 22, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: "";
+        }
+
+        Label #SpeedFactor {
+          Anchor: (Left: 112, Top: 8, Width: 44, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: "";
+        }
+
+        Label #EfficiencyModulesLabel {
+          Anchor: (Left: 188, Top: 8, Width: 70, Height: 20);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: %circuitry.customUI.upgrades.efficiency;
+        }
+
+        Label #EfficiencyModules {
+          Anchor: (Left: 262, Top: 8, Width: 22, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: "";
+        }
+
+        Label #WorkCost {
+          Anchor: (Left: 288, Top: 8, Width: 58, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: "";
+        }
+
+        Label #CapacitorsLabel {
+          Anchor: (Left: 378, Top: 8, Width: 74, Height: 20);
+          Style: (FontSize: 13, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: %circuitry.customUI.upgrades.capacitors;
+        }
+
+        Label #Capacitors {
+          Anchor: (Left: 456, Top: 8, Width: 22, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: "";
+        }
+
+        Label #ModuleCapacity {
+          Anchor: (Left: 482, Top: 8, Width: 86, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+          Text: "";
+        }
+      }
+      // End upgrade_screen.py
 
       $M.@Pockets #Storage {
         @Top = 408;

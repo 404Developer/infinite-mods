@@ -16,6 +16,7 @@ public final class Kinetics {
 
     /** From the plugin's setup: before block assets load, so blocks can name the component. */
     public static void setup(JavaPlugin plugin) {
+        KineticChain.type = plugin.getChunkStoreRegistry().registerComponent(KineticChain.class, KineticChain.ID, KineticChain.CODEC);
         KineticBlock.setComponentType(
             plugin.getChunkStoreRegistry().registerComponent(KineticBlock.class, KineticBlock.ID, KineticBlock.CODEC)
         );
@@ -43,6 +44,15 @@ public final class Kinetics {
         float speed = node.speed();
         var type = Blocks.type(world, x, y, z);
         KineticBlock block = KineticBlock.of(type);
+        if (block != null && block.shape().isChain()) {
+            var drive = KineticChain.read(world, x, y, z, block.shape(), Blocks.rotation(world, x, y, z));
+            if (drive.axis() >= 0) {
+                lines.add("Chain axis: " + "XYZ".charAt(drive.axis()));
+            }
+            if (block.shape() == KineticShape.ADJUSTABLE_CHAIN) {
+                lines.add("Chain to shaft ratio: " + drive.teeth() + " / 16");
+            }
+        }
         if (block != null && block.shape().switchable()) {
             boolean shifted = KineticNetworks.isShifted(type);
             if (block.shape() == KineticShape.CLUTCH) {

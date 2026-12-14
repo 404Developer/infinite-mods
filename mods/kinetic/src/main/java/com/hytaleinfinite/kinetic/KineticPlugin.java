@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.kinetic.KineticChain;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
@@ -114,6 +115,7 @@ public final class KineticPlugin extends JavaPlugin {
         BeltRouting.setup(this);
         sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);
         Sequencer.register(sequencerType);
+        SignalInputs.register("Kinetic_Adjustable_Chain_Drive", KineticChain::signal);
         SignalInputs.register("Kinetic_Clutch", ShiftInteraction::signal);
         SignalInputs.register("Kinetic_Gearshift", ShiftInteraction::signal);
         SignalInputs.register("Kinetic_Sequenced_Gearshift", Sequencer::signal);

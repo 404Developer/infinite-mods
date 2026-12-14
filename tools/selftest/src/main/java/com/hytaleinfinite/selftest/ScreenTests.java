@@ -116,6 +116,7 @@ final class ScreenTests {
     SensorSettingsTests sensors;
     PulsePageTests pulsePages;
     PowerTests power;
+    Vector3i upgraded;
     Vector3i largeBattery;
     Vector3i solarOpen;
     Vector3i solarShade;
@@ -543,7 +544,7 @@ final class ScreenTests {
             player.click(BlockScreen.CLOSE);
             pockets.clear();
         });
-        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, () -> useLargeBattery(player, then)));
+        Runnable checkPower = () -> power.use(this, player, () -> useSolar(player, () -> useLargeBattery(player, () -> useUpgrades(player, then))));
         Runnable checkPulses = () -> pulsePages.use(this, player, checkPower);
         steps.then(() -> smartChutes.use(this, player, () -> sensors.use(this, player, checkPulses)));
     }
@@ -631,6 +632,41 @@ final class ScreenTests {
                 });
             });
         });
+    }
+
+    private void useUpgrades(PretendPlayer player, Runnable then) {
+        var pos = upgraded;
+        var machine = PoweredMachines.at(world, pos.x, pos.y, pos.z);
+        machine.setEnergy(3_400_000);
+        player.open(WorkshopPage.assembler(player.ref(), world, pos));
+        test.later(6, () -> {
+            test.expect(player.seen().contains("#Upgrades") && "1".equals(player.text("SpeedModules"))
+                && "1".equals(player.text("EfficiencyModules")) && "2".equals(player.text("Capacitors")),
+                "the assembler shows each fitted upgrade on the live page");
+            test.expect("1.5×".equals(player.text("SpeedFactor")) && "192 E/t".equals(player.text("WorkCost"))
+                && "4,050,000 E".equals(player.text("ModuleCapacity")), "the page shows boosted rate, cost and capacity");
+            test.expect(player.seen().contains("#Stored") && !player.seen().contains("#Digits")
+                && "3,400,000".equals(player.text("Stored")), "an expanded reserve fits the full text meter");
+            test.place(pos.x - 1, pos.y, pos.z - 1, "air", Direction.UP);
+            test.place(pos.x, pos.y + 1, pos.z - 1, "air", Direction.UP);
+        });
+        test.later(15, () -> {
+            test.expect("0".equals(player.text("SpeedModules")) && "1×".equals(player.text("SpeedFactor"))
+                && "106 E/t".equals(player.text("WorkCost")) && "2,050,000 E".equals(player.text("ModuleCapacity")),
+                "removing modules updates the open screen and keeps efficiency");
+            test.expect("3,400,000".equals(player.text("Stored")) && "/ 2,050,000 E".equals(player.text("Capacity")),
+                "the screen shows the actual surplus separately from the smaller capacity");
+            machine.setEnergy(50_000);
+            test.place(pos.x - 2, pos.y + 1, pos.z, "air", Direction.UP);
+            test.place(pos.x - 1, pos.y, pos.z + 1, "air", Direction.UP);
+        });
+        test.later(24, () -> {
+            test.expect(!player.seen().contains("#Upgrades") && !player.seen().contains("#Stored")
+                && player.seen().contains("#Digits") && "50,000".equals(display(player.seen(), 6)),
+                "the last module restores the compact energy display");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(27, then);
     }
 
     void fullBattery(BatteryPage page) {

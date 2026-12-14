@@ -2,10 +2,14 @@ package com.hytaleinfinite.circuitry.ui;
 
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
@@ -17,6 +21,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
     /** Which of the mod's texts are this machine's own. */
     private final String texts;
     private final boolean oneStrokePerBatch;
+    private final DecimalFormat multiplier = new DecimalFormat("0.###×", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
     MachinePage(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i block, @Nonnull String layout,
                 @Nonnull String texts, boolean oneStrokePerBatch) {
@@ -47,10 +52,38 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         showRate(view, "#Used", block().usedPerTick());
     }
 
+    /** A capacitor can take the stored charge past the six digits on the original display. */
+    private void showEnergy(View view, PoweredMachine machine) {
+        long amount = machine.getAmount();
+        boolean fits = amount < 1_000_000;
+        view.visible("#Digits", fits);
+        view.visible("#Stored", !fits);
+        if (fits) {
+            super.showLive(view);
+        } else {
+            view.text("#Stored", Format.number(amount));
+        }
+        String capacity = Format.number(machine.fittedCapacity()) + " E";
+        view.text("#Capacity", "/ " + capacity);
+
+        int speed = machine.speedModules(), efficiency = machine.efficiencyModules(), capacitors = machine.capacitors();
+        boolean fitted = speed > 0 || efficiency > 0 || capacitors > 0;
+        view.visible("#Upgrades", fitted);
+        if (fitted) {
+            view.text("#SpeedModules", Integer.toString(speed));
+            view.text("#EfficiencyModules", Integer.toString(efficiency));
+            view.text("#Capacitors", Integer.toString(capacitors));
+            view.text("#SpeedFactor", multiplier.format(machine.speedFactor()));
+            // The cost of a working tick includes speed upgrades even while the machine is idle.
+            view.text("#WorkCost", Format.number(machine.workCost()) + " E/t");
+            view.text("#ModuleCapacity", capacity);
+        }
+    }
+
     @Override
     protected void showLive(@Nonnull View view) {
-        super.showLive(view);
         PoweredMachine machine = block();
+        showEnergy(view, machine);
         // A completed job clears progress on its last working tick. Finish the stroke before parking.
         int frame = 0;
         if (machine.status() == PoweredMachine.Status.WORKING) {

@@ -197,6 +197,11 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             Direction front = null;
             switch (block.shape()) {
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
+                case CHAIN, ADJUSTABLE_CHAIN -> {
+                    if (!crouching) {
+                        front = chainAxis(world, at, look);
+                    }
+                }
                 case CLUTCH, GEARSHIFT, SEQUENCER -> {
                     if (!crouching) {
                         front = shaftAxis(world, at, look);
@@ -268,6 +273,31 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     private static Direction beside(World world, Vector3i at, int dy, KineticShape shape) {
         KineticBlock block = KineticBlock.of(Blocks.type(world, at.x, at.y + dy, at.z));
         return block == null || block.shape() != shape ? null : frontOf(world, block, at.x, at.y + dy, at.z);
+    }
+
+    /** Follow an attached shaft first. Placing beside a chain drive copies its shaft axis. */
+    @Nullable
+    private static Direction chainAxis(World world, Vector3i at, @Nullable Vector3d look) {
+        Direction axis = shaftAxis(world, at, null);
+        if (axis != null) {
+            return axis;
+        }
+        for (Direction d : Direction.ALL) {
+            int x = at.x + d.dx, y = at.y + d.dy, z = at.z + d.dz;
+            KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+            if (other == null || !other.shape().isChain()) {
+                continue;
+            }
+            Direction front = frontOf(world, other, x, y, z);
+            if (front != null && front.axis() != d.axis()) {
+                if (axis != null && axis.axis() != front.axis()) {
+                    axis = null;
+                    break;
+                }
+                axis = positive(front.axis());
+            }
+        }
+        return axis != null || look == null ? axis : positive(nearest(look.x, look.y, look.z).axis());
     }
 
     /** Align a transmission with either or both neighbours on one line. At a crossing, aim it. */

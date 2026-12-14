@@ -44,6 +44,15 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   **AND** needs both levers on. **OR** needs at least one. **XOR** needs exactly one.
   A gold ring reverses the rule. **NAND** lights unless both are on, **NOR** needs both
   off and **XNOR** lights when the levers match. Use the Probe to check both inputs.
+- **Three-Input Gates** (Signals). Add a third lever at the back. **AND** needs all three
+  on and **OR** needs any one. **NAND** and **NOR** reverse those results.
+- **Signal Diode**, **Signal NOT Gate** and **Signal Pulse Gate** (Signals). Put the lever at
+  the back and a lamp at the arrow. The diode restores strength 15 in one direction.
+  NOT lights the lamp while the lever is off. The pulse gate flashes once for a tenth of
+  a second when you turn the lever on.
+- **Signal Multiplexer** (Signals). Look along the arrow. Put one lever on each side.
+  A third lever at the back selects the right side when off and the left side when on.
+  The amber mark shows which input controls the lamp.
 - **Signal Torch** (Signals). Put a torch on top of a stone block and a lever on the side
   of that same block. The torch starts lit. Turn the lever on to switch the torch off.
 - **Signal Repeater** (Signals). Face down the line when placing it. The arrows and side
@@ -76,8 +85,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   goes dark a fifth of a second after the last signal ends. For a steady light, use a lever.
 - **Signal Lever** and **Signal Wire** (Signals). Look for the red wire reel in your hotbar.
   Each placement lays one flat piece of wire. Run the line from a lever to a machine and
-  use the lever to switch it on and off. The red cable brightens along the live path. The first wire
-  has strength 15 and each extra piece loses one. Use the Probe to read the exact strength.
+  use the lever to switch it on and off. Live wire pulses gently every two seconds.
+  Only its brightness changes. The first wire has strength 15 and each extra piece
+  loses one. Use the Probe to read the exact strength.
   Wire runs along floors, walls and ceilings and wraps around outside corners.
   - To climb a staircase, lay one wire on top of each step. The wire runs up the side
     automatically. Leave the space above the lower wire clear. Full stone steps carry a
@@ -99,6 +109,14 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
 - **Valve Handle** (Kinetic). Fit it to a free shaft. Press **F** for a 45° turn.
   Right-click with the wrench to set the direction and angle from 1° to 180°.
   Crouch and press **F** to reverse a single turn. The handle supplies up to 256 SU.
+- **Chain Drive** and **Adjustable Chain Drive** (Kinetic). Put the adjustable drive on a
+  motor at 16 RPM. Place a regular drive beside it with its shaft parallel to the motor.
+  Both shafts turn at 16 RPM. Set an Analog Lever against the adjustable drive to 15.
+  The regular drive turns at 32 RPM. Drive the regular shaft instead to get 8 RPM
+  at the adjustable shaft. Keep the drives in a straight row.
+- **Flywheel** (Kinetic). Leave a clear three by three area around the centre of the wheel.
+  Drive either end of the axle and connect a shaft to the other. The rim follows
+  the shaft and stops when the drive stops.
 - **Encased Shaft**, **Encased Cogwheel** and **Encased Large Cogwheel** (Kinetic).
   The shaft connects at both ends. Gear ends start capped. Right-click an end with the
   wrench before connecting a shaft. The teeth still mesh when the ends are closed.
@@ -232,6 +250,13 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   connect a source to the top and a load at the amber end. Press **F** to set the six
   sides or cap the output at up to 25,000 E per tick. The graph shows 30 seconds of net
   flow. Green means charging and amber means discharging.
+- **Speed Module**, **Efficiency Module** and **Capacitor** (Circuitry). Fit up to four in
+  total against the sides of a Powered Furnace, Pulverizer, Grinder, Assembler, Foundry
+  or Centrifuge. Finish assembling the machine first. Press **F** on the machine to see
+  the upgrades. Each Speed Module adds half the base processing rate. An Efficiency
+  Module offsets one speed upgrade's extra energy cost per job or saves energy on its
+  own. Each Capacitor adds 2,000,000 E of storage and 2,000 E of input per tick.
+  A shared module serves one machine. Large Battery sockets have priority.
 - **Capacitor** (Circuitry). Fit up to four against the front and four against the back
   of the completed Large Battery. Each adds 2,000,000 E to its 20,000,000 E capacity
   and 2,000 E per tick to its 25,000 E input limit. A capacitor between two batteries

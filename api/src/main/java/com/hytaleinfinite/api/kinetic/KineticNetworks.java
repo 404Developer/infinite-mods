@@ -85,6 +85,8 @@ public final class KineticNetworks {
     private final Long2ObjectOpenHashMap<Node> nodes = new Long2ObjectOpenHashMap<>();
     /** Blocks whose next solve must send them everything, as new blocks show nothing yet. */
     private final LongOpenHashSet fresh = new LongOpenHashSet();
+    /** Resolve newly placed chain housings together before walking any of their networks. */
+    private final LongOpenHashSet newChains = new LongOpenHashSet();
     /** Each gauge's needle: the reading it shows now, on its way to the one solved. */
     private final Long2IntOpenHashMap shown = new Long2IntOpenHashMap();
     /** When each gauge was last sent its angle, on {@link System#nanoTime}. */
@@ -299,8 +301,11 @@ public final class KineticNetworks {
      * Marks a block whose block entity was just made, so its network is solved next tick and it is
      * sent its direction, speed and angle, though they may not have changed.
      */
-    void markFresh(int x, int y, int z) {
+    void markFresh(int x, int y, int z, boolean chain) {
         long pos = BlockPos.pack(x, y, z);
+        if (chain) {
+            newChains.add(pos);
+        }
         fresh.add(pos);
         dirty.add(pos);
         parked.remove(pos);
@@ -934,6 +939,14 @@ public final class KineticNetworks {
     void tick() {
         moveStrikers();
         moveDippers();
+        if (!newChains.isEmpty()) {
+            long[] added = newChains.toLongArray();
+            newChains.clear();
+            java.util.Arrays.sort(added);
+            for (long pos : added) {
+                KineticChain.align(world, pos);
+            }
+        }
         if (!dirty.isEmpty()) {
             long[] pending = dirty.toLongArray();
             dirty.clear();
@@ -1083,7 +1096,7 @@ public final class KineticNetworks {
             ? new KineticAnimation.Pose(level, stroke, null, 0)
             : new KineticAnimation.Pose(level, stroke, dipper.where, dipper.turns(node.speed(), seconds));
         boolean sent = full
-            ? KineticAnimation.apply(world, x, y, z, front, node, pose, variant)
+            ? KineticAnimation.apply(world, x, y, z, front, node, pose, variant, part.chain() != null)
             : KineticAnimation.refresh(world, x, y, z, front, node, pose);
         if (sent && BlockAnimations.afterChange(world, x, y, z)) {
             // The game had started its count of the section's changes again, and setting it past
@@ -1173,9 +1186,11 @@ public final class KineticNetworks {
      * @param rotation how it's placed
      * @param shifted whether its clutch is open or its gearshift is reversing
      * @param axles which ends of a gear can transmit rotation along its axis
+     * @param chain the axis and current ratio of the two side sprockets, or null for other blocks
      */
     private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed,
-                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles) {
+                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles,
+                        @Nullable KineticChain.Drive chain) {
         boolean open() {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
         }
@@ -1185,6 +1200,9 @@ public final class KineticNetworks {
         }
 
         String variant() {
+            if (chain != null) {
+                return chain.variant();
+            }
             if (shape() != KineticShape.SEQUENCER) {
                 return shifted ? "Shifted" : axles.variant();
             }
@@ -1246,7 +1264,8 @@ public final class KineticNetworks {
         }
         KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
         GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
-        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles);
+        KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
+        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles, chain);
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */
@@ -1687,6 +1706,15 @@ public final class KineticNetworks {
                     if (connectsThrough(part, face) && connectsThrough(other, face.opposite())) {
                         link = faceFactor(part, face) / faceFactor(other, face.opposite());
                         if (part.output(face) || other.output(face.opposite())) {
+                            outlet(pos, next, 0, link);
+                            continue;
+                        }
+                    } else if (part.chain() != null && other.chain() != null && part.axis() == other.axis()
+                        && face.axis() != part.axis() && part.chain().axis() == face.axis() && other.chain().axis() == face.axis()) {
+                        // The same moving chain passes both sprockets. Through shafts remain 1:1.
+                        link = (float) part.chain().teeth() / other.chain().teeth();
+                        if (part.shape() == KineticShape.ADJUSTABLE_CHAIN || other.shape() == KineticShape.ADJUSTABLE_CHAIN) {
+                            // As the ratio changes, keep each shaft at the angle it had already reached.
                             outlet(pos, next, 0, link);
                             continue;
                         }

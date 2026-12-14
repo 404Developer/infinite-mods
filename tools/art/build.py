@@ -4102,10 +4102,14 @@ def build_kinetic():
     from encased import build as encased
     from large_wheel import main as large_wheel
     from valve import build_valve
+    from flywheel import main as flywheel
+    from chain_drive import build_chain_drives
     for part in ("Shaft", "Cogwheel", "Large_Cogwheel"):
         encased(part)
     large_wheel()
     build_valve()
+    flywheel()
+    build_chain_drives()
 
 
 # --- Circuitry ---------------------------------------------------------------------------------
@@ -6490,9 +6494,15 @@ def build_circuitry():
     build_reader()
     _made[0] = fluid_seed
     from storage import build_storage
-    from infinite_art import bank_screen
+    from machine_modules import build_machine_modules
+    from infinite_art import bank_screen, upgrade_screen
     build_storage()
-    bank_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+    build_machine_modules()
+    pages = CIRCUITRY / "Common/UI/Custom/Pages/Infinite"
+    bank_screen.save_all(pages)
+    upgrade_screen.save_all(pages)
+    for machine in upgrade_screen.MACHINES:
+        upgrade_screen.update_layout(pages / f"Circuitry_{machine}.ui")
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6785,6 +6795,8 @@ def build_signals():
     build_indicators()
     from input_sensors import build_input_sensors
     build_input_sensors()
+    from compact_gates import build_compact_gates
+    build_compact_gates()
     _made[0] = seed
 
 
@@ -6822,6 +6834,35 @@ def wire_variant(whole, arms, climbs, mask, rise, centres=()):
     return model
 
 
+def wire_pulse_sheet(texture, band):
+    """A UV frame changes only the conductor. End caps, bends and borders stay in place."""
+    steps = px.CABLE_PULSE[0].top
+    if band == 0:
+        return np.pad(texture, ((steps * texture.shape[0], 0), (0, 0), (0, 0)))
+    shades = px.CABLE_PULSE[band - 1]
+    red = np.all(texture[:, :, :3] == shades(0), axis=2)
+    assert red.any() and shades.top == steps
+    pages = np.repeat(texture[None, ...], steps + 1, axis=0)
+    for step in range(1, steps + 1):
+        pages[step, red, :3] = shades(step)
+    # Identical steps on either side of the resting UVs keep both UV directions in bounds.
+    return np.concatenate([*pages[:0:-1], *pages])
+
+
+def wire_pulse(model, stride):
+    """Two seconds, starting at normal brightness. UV keys step like the belt textures."""
+    frames = 120
+    keys = []
+    for t in range(frames):
+        step = round(px.CABLE_PULSE[0].top * (1 - math.cos(math.tau * t / frames)) / 2)
+        by = step * stride
+        if not keys or keys[-1]["delta"]["y"] != by:
+            keys.append({"time": t, "delta": {"x": 0, "y": by}})
+    assert keys[-1]["delta"] == keys[0]["delta"]
+    return {"formatVersion": 1, "duration": frames, "holdLastKeyframe": False,
+            "nodeAnimations": {box.name: anim._track(slide=keys) for box in model.nodes}}
+
+
 def build_signal_wires():
     folder = "Blocks/Infinite/Signals"
     out = SIGNALS / "Common" / folder
@@ -6841,29 +6882,40 @@ def build_signal_wires():
         dx, dy, dz = (size / 2 for size in box.extent)
         return (x - dx, y - dy, z - dz), (x + dx, min(y + dy, 32), z + dz)
 
-    def look(name, texture):
-        return {"CustomModel": f"{folder}/Wire_{name}.blockymodel",
-                "CustomModelTexture": [{"Texture": f"{folder}/Wire_{texture}.png", "Weight": 1}],
-                "HitboxType": f"Signals_Wire_{name}"}
+    def look(name, texture, live=False):
+        appearance = {"CustomModel": f"{folder}/Wire_{name}.blockymodel",
+                      "CustomModelTexture": [{"Texture": f"{folder}/Wire_{texture}.png", "Weight": 1}],
+                      "HitboxType": f"Signals_Wire_{name}"}
+        if live:
+            appearance.update(CustomModelAnimation=f"{folder}/Wire_Pulse_{name}.blockyanim", Looping=True)
+        return appearance
 
     for raised in (False, True):
         prefix = "Step_" if raised else ""
         models = signal_wires(bands["Dark"], raised)
-        for band, tone in bands.items():
+        for index, (band, tone) in enumerate(bands.items()):
             variants = models if band == "Dark" else signal_wires(tone, raised)
             assert all(model.to_json() == variants[key].to_json() for key, model in models.items())
             wire = variants[15, 15 if raised else 0]
             write_report(f"Wire_{prefix}{band}", wire, px.SIGNALS)
-            save_png(wire.texture, out / f"Wire_{prefix}{band}.png")
+            sheet = wire_pulse_sheet(wire.texture, index)
+            assert not px.off_palette(sheet, px.SIGNALS)
+            save_png(sheet, out / f"Wire_{prefix}{band}.png")
 
         for (mask, rise), model in models.items():
             name = f"{mask}Up{rise}" if rise else str(mask)
-            write_small_json(out / f"Wire_{name}.blockymodel", model.to_json())
+            stride = model.texture.shape[0]
+            data = model.to_json()
+            for node in data["nodes"]:
+                for face in node["shape"]["textureLayout"].values():
+                    face["offset"]["y"] += stride * px.CABLE_PULSE[0].top
+            write_small_json(out / f"Wire_{name}.blockymodel", data)
+            write_small_json(out / f"Wire_Pulse_{name}.blockyanim", wire_pulse(model, stride))
             boxes = [bounds(box) for box in model.nodes]
             write_json(hitboxes / f"Signals_Wire_{name}.json", hitbox_json(boxes))
             for index, band in enumerate(bands):
                 if mask or band != "Dark":
-                    states[raised, index, mask, rise] = (band + name, look(name, prefix + band))
+                    states[raised, index, mask, rise] = (band + name, look(name, prefix + band, index > 0))
 
     def line(b):
         b.update(look("0", "Dark"))

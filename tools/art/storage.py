@@ -58,7 +58,8 @@ def part(name, model, count, ingredients):
         block["BlockEntity"]["Components"]["InfinitePart"]["Outline"] = effect
         outline.save(b.CIRCUITRY, "/Circuitry", effect, name, EMERALD, 3)
     else:
-        del block["BlockEntity"], block["State"]
+        block["BlockEntity"] = {"Components": {"CircuitryModule": {}}}
+        del block["State"]
     write_json(power.ITEMS / f"{key}.json", data)
 
 

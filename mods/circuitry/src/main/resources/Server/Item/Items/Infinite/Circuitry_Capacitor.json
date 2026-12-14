@@ -65,6 +65,11 @@
       "Breaking": {
         "GatherType": "Benches"
       }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryModule": {}
+      }
     }
   },
   "Model": "Items/Infinite/Circuitry/Capacitor_Held.blockymodel",

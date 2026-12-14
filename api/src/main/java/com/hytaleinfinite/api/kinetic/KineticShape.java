@@ -8,6 +8,10 @@ package com.hytaleinfinite.api.kinetic;
 public enum KineticShape {
     /** Connects at both ends of its axis, like a shaft. */
     SHAFT,
+    /** A through shaft with two side sockets joining a straight run of parallel shafts. */
+    CHAIN,
+    /** A chain drive whose sprocket ratio follows a control signal. */
+    ADJUSTABLE_CHAIN,
     /** A shaft whose two ends disconnect when switched. */
     CLUTCH,
     /** A shaft whose ends turn in opposite directions when switched. */
@@ -56,6 +60,10 @@ public enum KineticShape {
      * a belt does ({@link KineticBlock#links()}).
      */
     NONE;
+
+    public boolean isChain() {
+        return this == CHAIN || this == ADJUSTABLE_CHAIN;
+    }
 
     /** Whether {@link KineticNetworks#setShifted} can change how the ends turn together. */
     public boolean switchable() {

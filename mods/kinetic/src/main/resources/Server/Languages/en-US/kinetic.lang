@@ -2,6 +2,12 @@
 
 items.Kinetic_Shaft.name = Shaft
 items.Kinetic_Shaft.description = Carries rotation in a straight line.
+items.Kinetic_Chain_Drive.name = Chain Drive
+items.Kinetic_Chain_Drive.description = Set drives side by side with parallel shafts to share rotation down a straight row.
+items.Kinetic_Adjustable_Chain_Drive.name = Adjustable Chain Drive
+items.Kinetic_Adjustable_Chain_Drive.description = A signal changes the ratio between this shaft and the chain. At 15, driving this shaft doubles the speed at a regular drive. Driving the regular one halves it here.
+items.Kinetic_Flywheel.name = Flywheel
+items.Kinetic_Flywheel.description = Leave a clear 3 by 3 area across the axle. Connect either end to a shaft. The rim turns without adding power.
 items.Kinetic_Encased_Shaft.name = Encased Shaft
 items.Kinetic_Encased_Shaft.description = Carries rotation straight through the casing. Both ends are always connected.
 items.Kinetic_Encased_Cogwheel.name = Encased Cogwheel

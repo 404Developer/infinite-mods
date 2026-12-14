@@ -1,0 +1,118 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Chain_Drive.name",
+    "Description": "kinetic.items.Kinetic_Chain_Drive.description"
+  },
+  "Categories": [
+    "Infinite.Transmission"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Chain_Drive.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Chain_Drive.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Chain_Drive.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Chain_Drive_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "VariantRotation": "DoublePipe",
+    "HitboxType": "Kinetic_Chain_Drive",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123d8f",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Chain",
+          "Sound": "SFX_Kinetic_Gearshift",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        },
+        "InfiniteChain": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chain_Drive.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chain_Drive.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Chain_Drive_Spin_Reverse.blockyanim"
+        },
+        "Across": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chain_Drive_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chain_Drive.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Chain_Drive_Spin.blockyanim"
+        },
+        "ReverseAcross": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chain_Drive_Across.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chain_Drive.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Chain_Drive_Spin_Reverse.blockyanim"
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Kinetic/Chain_Drive_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Chain_Drive_Held.png",
+  "Scale": 1.0
+}

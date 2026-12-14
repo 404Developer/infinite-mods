@@ -1,0 +1,215 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_AND3.name",
+    "Description": "signals.items.Signals_AND3.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_AND3.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_AND",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 1
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "OutputQuantity": 1
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/AND3_Gate0.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalLogic": {
+          "Kind": 16
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Gate1": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate2": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate3": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate4": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate5": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate6": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate7": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate8": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate9": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate10": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate11": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate12": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate13": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate14": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Gate15": {
+          "CustomModel": "Blocks/Infinite/Signals/Three_Input_Gate.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/AND3_Gate15.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "HitboxType": "Signals_AND3",
+    "VariantRotation": "NESW"
+  },
+  "Model": "Items/Infinite/Signals/AND3_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/AND3_Held.png"
+}

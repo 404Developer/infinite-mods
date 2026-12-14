@@ -37,6 +37,9 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Large Battery**, **Battery Cells** and removable **Capacitors** store up to 36,000,000 E.
 - [x] **Large Water Wheel**, **Valve Handle** and three **encased drives** provide and route rotation.
 - [x] **Daylight Sensor** and **Observer** read the sky and changes to neighbouring blocks.
+- [x] **Chain Drive**, **Adjustable Chain Drive** and **Flywheel** carry rotation between shafts.
+- [x] **Speed Modules**, **Efficiency Modules** and **Capacitors** upgrade six processors.
+- [x] Eight more logic plates and a subtle red pulse on live wire.
 
 ## Infinite API
 
@@ -88,7 +91,8 @@ Mechanical power.
 - [x] Clutch and gearshift
 - [x] Sequenced gearshift and speed controller
 - [x] Belts between shafts
-- [ ] Chain drives
+- [x] Chain drives with parallel shafts and a signal-controlled ratio
+- [x] Flywheel with a through shaft and a spinning rim
 - [x] Speed gauge
 - [x] Stress gauge
 - [x] Threshold switch with separate high and low limits and optional inverted output
@@ -170,7 +174,8 @@ Electric industry.
 - [x] Fluid attachment and tanks for washing concentrates
 - [ ] Separating liquids and handling other source fluids
 - [ ] Atomic forge and further alloys
-- [ ] Add-ons placed beside a machine: speed, efficiency, capacity, yield
+- [x] Up to four side modules per processor for speed, efficiency and capacity
+- [ ] Add-ons for extra yield
 - [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser
 - [ ] Deep drill on resource nodes, a mining laser, a particle accelerator, a pump that drains
   lakes, mob spawner control
@@ -227,7 +232,8 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [ ] Wire spools, posts, relays, junctions and cable crossings
 - [ ] A soldering bench and logic plates that turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
-- [ ] Diodes, NOT, three-input variants, pulse gates, latches and multiplexers
+- [x] Diode, NOT, pulse gate, multiplexer and three-input AND, NAND, OR and NOR
+- [ ] Compact latches
 - [ ] Gates that work on all 16 channels independently, with tests for isolation and timing
 
 **Machine connections**

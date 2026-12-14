@@ -125,6 +125,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private long energyPerTick = 32;
     private long capacity = 10_000;
     private long maxTransfer = 256;
+    private int speedModules;
+    private int efficiencyModules;
+    private int capacitors;
     private long energy;
     private final SimpleItemContainer input = new SimpleItemContainer((short) INPUTS);
     private final SimpleItemContainer output = new SimpleItemContainer((short) OUTPUTS);
@@ -156,6 +159,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         this();
         copySettingsFrom(other);
         energy = other.energy;
+        speedModules = other.speedModules;
+        efficiencyModules = other.efficiencyModules;
+        capacitors = other.capacitors;
         Containers.copy(other.input, input);
         Containers.copy(other.output, output);
         progress = other.progress;
@@ -175,7 +181,51 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         energyPerTick = template.energyPerTick;
         capacity = template.capacity;
         maxTransfer = template.maxTransfer;
-        energy = Math.min(energy, capacity);
+        energy = Math.min(energy, portableCapacity());
+    }
+
+    // Derived from the installed modules before work begins. Never persist a neighbour's bonus.
+    void clearModules() {
+        speedModules = efficiencyModules = capacitors = 0;
+    }
+
+    boolean fit(MachineModule.Kind kind) {
+        if (speedModules + efficiencyModules + capacitors >= MachineModule.LIMIT) {
+            return false;
+        }
+        switch (kind) {
+            case SPEED -> speedModules++;
+            case EFFICIENCY -> efficiencyModules++;
+            case CAPACITOR -> capacitors++;
+        }
+        return true;
+    }
+
+    public int speedModules() { return speedModules; }
+    public int efficiencyModules() { return efficiencyModules; }
+    public int capacitors() { return capacitors; }
+
+    /** Work is measured in ordinary, unboosted seconds, so fitting a module never jumps progress. */
+    public float speedFactor() {
+        return 1 + speedModules * .5f;
+    }
+
+    /** Net speed modules add a fifth to the cost per job. Net efficiency divides it instead. */
+    public long workCost() {
+        if (speedModules == 0 && efficiencyModules == 0) {
+            return energyPerTick;
+        }
+        int balance = speedModules - efficiencyModules;
+        long cost = energyPerTick * (2 + speedModules) * (5 + Math.max(0, balance));
+        return Math.max(1L, cost / (2 * (5 + Math.max(0, -balance))));
+    }
+
+    public long fittedCapacity() {
+        return capacity + capacitors * MachineModule.EXTRA_CAPACITY;
+    }
+
+    public long portableCapacity() {
+        return capacity + MachineModule.LIMIT * MachineModule.EXTRA_CAPACITY;
     }
 
     /** Whether there's something it makes of this, however many of it that takes. */
@@ -305,12 +355,14 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             worked = Long.MIN_VALUE / 2;
             return;
         }
-        if (energy < energyPerTick) {
+        long cost = workCost();
+        if (energy < cost) {
             status = Status.NO_ENERGY;
             return;
         }
         // Verify space again before spending the bucket and the last tick of energy.
-        boolean finishing = progress + seconds >= time(recipe) - NO_TIME;
+        float advance = seconds * speedFactor();
+        boolean finishing = progress + advance >= time(recipe) - NO_TIME;
         if (finishing && !hasRoomFor(recipe)) {
             status = Status.FULL;
             return;
@@ -323,10 +375,10 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         longJob = longCycle > 0 && time(recipe) >= longCycle - NO_TIME;
         // The two-speed machines coast for three quarters of a second.
         litTicks = longCycle > 0 ? Math.round(.75f / seconds) : LIT_TICKS;
-        energy -= energyPerTick;
-        used.add(ticks, energyPerTick);
+        energy -= cost;
+        used.add(ticks, cost);
         worked = ticks;
-        progress += seconds;
+        progress += advance;
         if (!finishing) {
             return;
         }
@@ -416,7 +468,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     /** How much longer that takes it, in seconds. */
     public float secondsLeft() {
-        return making == null ? 0 : Math.max(0, time(making) - progress);
+        return making == null ? 0 : Math.max(0, time(making) - progress) / speedFactor();
     }
 
     /** How many of what's put in it's worked on at a time; 0 if it has nothing to work on. */
@@ -453,12 +505,18 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     /** Sets how much energy it holds, none of which counts as having gone in. */
     public void setEnergy(long amount) {
-        energy = Math.max(0, Math.min(amount, capacity));
+        energy = Math.max(0, Math.min(amount, fittedCapacity()));
+    }
+
+    /** Keep a broken machine's full reserve while the player rebuilds its module rack. */
+    public void restoreEnergy(long amount) {
+        energy = Math.max(0, Math.min(amount, portableCapacity()));
     }
 
     @Override
     public long insert(long amount, boolean simulate) {
-        long accepted = Math.max(0, Math.min(amount, Math.min(maxTransfer, capacity - energy)));
+        long limit = maxTransfer + capacitors * MachineModule.EXTRA_INPUT;
+        long accepted = Math.max(0, Math.min(amount, Math.min(limit, fittedCapacity() - energy)));
         if (!simulate) {
             energy += accepted;
             in.add(ticks, accepted);
@@ -478,7 +536,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     @Override
     public long getCapacity() {
-        return capacity;
+        return Math.max(energy, fittedCapacity());
     }
 
     @Override
@@ -514,6 +572,13 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case NO_WATER -> "Needs an attachment with 1,000 mB of water";
             case WORKING -> "Working on: " + items + ", " + Math.round(100 * progressShare()) + "% through the next " + worksOn();
         });
+        if (speedModules + efficiencyModules + capacitors > 0) {
+            lines.add("Speed ×" + Format.number(speedFactor()) + " · " + Format.number(workCost()) + " E per tick");
+            lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + capacitors + " capacitors");
+        }
+        if (energy > fittedCapacity()) {
+            lines.add("Charging paused until below " + Format.number(fittedCapacity()) + " E");
+        }
         for (ItemStack made : Containers.stacks(output)) {
             lines.add("Made: " + Format.items(made));
         }

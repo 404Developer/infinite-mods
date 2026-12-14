@@ -311,7 +311,8 @@ public final class SignalNetwork {
                 return emits(side);
             }
             if (logic != null && logic.gate()) {
-                return side == front() || side == leftFace() || side == rightFace();
+                return side == front() || logic.gateRear() && side == front().opposite()
+                    || logic.gateSides() && (side == leftFace() || side == rightFace());
             }
             return logic == null || logic.kind != Kind.REPEATER || side.axis() == front().axis();
         }
@@ -512,8 +513,8 @@ public final class SignalNetwork {
                     rear = measured.level();
                 }
             }
-            part.measuredRear = rear;
         }
+        part.measuredRear = rear;
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         boolean scheduled = logic.sample(rear, part.left, part.right);
         if (scheduled) {
@@ -521,7 +522,7 @@ public final class SignalNetwork {
         }
         if (dirty || scheduled || logic.travelling()) {
             String current = Blocks.state(world, x, y, z);
-            String state = logic.appearance(current, part.mask, part.left, part.right);
+            String state = logic.appearance(current, part.mask, rear, part.left, part.right);
             if (!current.equals(state)) {
                 Blocks.setState(world, x, y, z, state);
             }
@@ -533,10 +534,10 @@ public final class SignalNetwork {
         if (adjacent == null || !adjacent.emits(side.opposite())) {
             return 0;
         }
-        // Only an aimed diode locks a repeater. Comparators also accept wire and shared outputs.
-        boolean diode = adjacent.logic != null && adjacent.logic.diode();
+        // Aimed repeaters and comparators lock a repeater. Logic gates do not.
+        boolean locks = adjacent.logic != null && adjacent.logic.repeaterOrComparator();
         boolean comparison = part.logic.kind == Kind.COMPARATOR && (!adjacent.source || adjacent.output != null);
-        return diode || comparison ? adjacent.level : 0;
+        return locks || comparison ? adjacent.level : 0;
     }
 
     private int readFace(World world, long pos, Direction side) {
@@ -630,9 +631,14 @@ public final class SignalNetwork {
         // Freeze all logic inputs together. Sampling through a block also marks its wire terminal.
         for (Part part : controls.values()) {
             if (part.logic.gate()) {
-                part.left = readFace(world, part.pos, part.leftFace());
-                part.right = readFace(world, part.pos, part.rightFace());
-            } else if (part.logic.diode()) {
+                if (part.logic.gateSides()) {
+                    part.left = readFace(world, part.pos, part.leftFace());
+                    part.right = readFace(world, part.pos, part.rightFace());
+                }
+                if (part.logic.gateRear()) {
+                    part.rear = readFace(world, part.pos, part.front().opposite());
+                }
+            } else if (part.logic.repeaterOrComparator()) {
                 Direction back = part.front().opposite();
                 part.rear = readFace(world, part.pos, back);
                 part.left = sideInput(part, part.leftFace());

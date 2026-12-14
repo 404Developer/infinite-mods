@@ -250,6 +250,11 @@ final class SelfTest {
         last = Math.max(last, new LargeWheelTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new EnclosedTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new ValveTests(this, world, OX, NY, OZ).schedule());
+        last = Math.max(last, new CompactGateTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new ChainDriveTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new FlywheelTests(this, world, OX, NY + 10, OZ).schedule());
+        last = Math.max(last, new UpgradeTests(this, world, OX, NY + 24, OZ).schedule());
+        screens.upgraded = new Vector3i(OX + 10, NY + 24, OZ + 10);
         screens.solarOpen = new Vector3i(OX + 4, MY - 6, OZ + 21);
         screens.solarShade = new Vector3i(OX + 10, MY - 6, OZ + 24);
         screens.power = new PowerTests(this, world, OX + 14, MY - 6, OZ + 18);

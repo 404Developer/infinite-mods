@@ -87,15 +87,21 @@ public final class Batteries {
             int sy = y + offset.y;
             int sz = z + offset.z;
             var type = Blocks.type(world, sx, sy, sz);
-            if (type != null && CAPACITOR.equals(type.getId()) && owns(world, sx, sy, sz, BlockPos.pack(x, y, z))) {
+            if (type != null && CAPACITOR.equals(type.getId()) && socketOwner(world, sx, sy, sz) == BlockPos.pack(x, y, z)) {
                 mask |= 1 << i;
             }
         }
         return mask;
     }
 
+    /** A socket on a completed bank takes priority over a nearby processor. */
+    public static boolean hasSocket(World world, int x, int y, int z) {
+        return socketOwner(world, x, y, z) != Long.MAX_VALUE;
+    }
+
     /** If two banks face the same capacitor, a stable position order gives it to just one. */
-    private static boolean owns(World world, int x, int y, int z, long owner) {
+    private static long socketOwner(World world, int x, int y, int z) {
+        long owner = Long.MAX_VALUE;
         for (Direction d : Direction.ALL) {
             if (d.dy != 0) {
                 continue;
@@ -110,10 +116,10 @@ public final class Batteries {
             Battery other = at(world, bx, by, bz);
             if (other != null && other.large() && Assemblies.isReady(world, bx, by, bz)
                     && Direction.of(Blocks.rotate(Blocks.rotation(world, bx, by, bz), 0, 0, 1)).axis() == d.axis()) {
-                return false;
+                owner = pos;
             }
         }
-        return true;
+        return owner;
     }
 
     public void tick(@Nonnull World world) {
