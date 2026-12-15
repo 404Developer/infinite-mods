@@ -70,7 +70,7 @@ final class SelfTest {
     // Each floor in the third yard has two clear rings at the chunk edges and room for
     // travel above and below the machines. Keep both floors of every section awake.
     private static final int LAB = OX + 128;
-    private static final int[] LAB_HEIGHTS = {40, 72, 104, 136, 168, 200, 232, 264, 296};
+    private static final int[] LAB_HEIGHTS = {18, 40, 72, 104, 136, 168, 200, 232, 264, 296};
 
     private final World world;
     private final HytaleLogger logger;
@@ -332,6 +332,8 @@ final class SelfTest {
     private int scheduleLab(int start) {
         scheduleOrigin = start;
         int last = 0;
+        EquipmentMeterTests.run(this);
+        last = Math.max(last, new MovingLampTests(this, world, LAB + 2, 2, OZ + 2).schedule());
         screens.motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
         last = Math.max(last, screens.motion.schedule());
         last = Math.max(last, new PistonTests(this, world, LAB + 2, 50, OZ + 2).schedule());
@@ -356,6 +358,8 @@ final class SelfTest {
         last = Math.max(last, new FanProcessTests(this, world, LAB + 2, 242, OZ + 2).schedule());
         last = Math.max(last, new SlopedChuteTests(this, world, LAB + 2, 258, OZ + 2).schedule());
         last = Math.max(last, new FittingTests(this, world, LAB + 2, 274, OZ + 2).schedule());
+        last = Math.max(last, new PistonTravelTests(this, world, LAB + 2, 290, OZ + 2).schedule());
+        last = Math.max(last, new CoreQualityScreenTests(this, world, LAB + 2, 306, OZ + 2).schedule());
         scheduleOrigin = 0;
         return start + last;
     }

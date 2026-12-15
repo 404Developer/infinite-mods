@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Line_Zap"
+    }
+  ],
+  "LifeSpan": 0.3,
+  "CullDistance": 60,
+  "BoundingRadius": 1
+}

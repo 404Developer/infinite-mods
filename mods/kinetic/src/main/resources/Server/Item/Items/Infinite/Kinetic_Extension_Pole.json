@@ -40,7 +40,19 @@
         "GatherType": "Benches"
       }
     },
-    "VariantRotation": "DoublePipe"
+    "VariantRotation": "DoublePipe",
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticLinearPart": {}
+      }
+    }
   },
   "Categories": [
     "Infinite.Machines"

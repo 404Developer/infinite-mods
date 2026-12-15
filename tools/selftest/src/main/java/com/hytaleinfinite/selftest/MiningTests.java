@@ -1,10 +1,13 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.beam.BeamComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -15,11 +18,14 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
+import com.hytaleinfinite.circuitry.mining.MiningBeam;
 import com.hytaleinfinite.circuitry.mining.MiningMachine;
 import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
 import com.hytaleinfinite.circuitry.mining.MiningMachines;
 import com.hytaleinfinite.circuitry.mining.Prospector;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
@@ -57,7 +63,8 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
         test.step(restart + 3 * tps + 18, this::refit);
         int end = restart + 4 * tps + 32;
         test.step(end, this::finish);
-        return end + 1;
+        int shapes = new AssemblyShapeTests(test, world, x, y, z).schedule();
+        return Math.max(shapes, beams(t, end));
     }
 
     private void clear() {
@@ -202,6 +209,9 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void running() {
+        test.expect(AssemblyShapeTests.deck(world, x + 4, y + 1, z + 5, SOUTH)
+            && MiningBeam.inspect(world, x + 4, y + 1, z + 5) == null,
+            "the running drill keeps its low deck and emits no laser");
         for (int dx : new int[]{4, 11}) {
             var m = at(dx, 5);
             var saved = restore(m);
@@ -323,5 +333,156 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(count(at(4, 16), DUST + "Iron") == 1 && count(at(11, 5), DUST + "Copper") == 2
             && count(at(11, 5), DUST + "Gold") == 1 && at(11, 5).getAmount() == 0,
             "only fully funded laser shots yield dust after the deposit swap");
+    }
+
+    /** Observe the original production run first. Only disturb the lenses after accounting for all the dust. */
+    private int beams(int powered, int end) {
+        var straight = new Lens(11, 5, SOUTH);
+        var turned = new Lens(4, 16, EAST);
+        var quarry = new Lens(19, 5, SOUTH);
+        test.step(powered + 7, () -> {
+            straight.lit(11, 1, 10, false);
+            var before = straight.trace();
+            test.later(9, () -> {
+                straight.lit(11, 1, 10, false);
+                var after = straight.trace();
+                test.expect(before != null && after != null && after.source().z > before.source().z,
+                    "the light advances with the extending lens");
+            });
+            turned.dark("a chest blocks the ray");
+            quarry.dark("the border is open");
+        });
+        for (int tick = powered + 25; tick < powered + 80; tick++) {
+            test.step(tick, quarry::followQuarry);
+        }
+        test.step(powered + 43, () -> {
+            straight.dark("the last 128 E have been spent");
+            turned.dark("the tray filled");
+            test.when(() -> turned.trace() != null, 15, () -> turned.lit(10, 1, 16, false));
+        });
+        test.step(powered + 80, () -> {
+            test.expect(quarry.visits == 3, "one continuous ray visits gold, lower cobalt and gold again");
+            quarry.dark("the quarry ran out of energy");
+            turned.dark("the east lens ran out of energy");
+        });
+
+        test.step(end + 1, () -> {
+            var tray = ItemLookup.find(world, x + 3, y + 1, z + 16, DOWN);
+            test.expect(tray != null && tray.extract(1, stack -> true, false) != null, "empty the east lens before removal");
+            charge(4, 16, 1024);
+            charge(11, 5, 1024);
+            charge(19, 5, 1024);
+        });
+        test.step(end + 6, () -> {
+            turned.lit(10, 1, 16, false);
+            straight.lit(11, 1, 10, false);
+            quarry.lit(20, 0, 7, true);
+            put(4, 1, 16, "air");
+            put(12, 1, 5, "Signals_Constant");
+            put(18, 1, 7, "air");
+            put(20, 0, 7, "air");
+        });
+        test.step(end + 12, () -> {
+            turned.dark("the controller was removed");
+            test.expect(at(19, 5).status() == Status.NO_NODE && at(19, 5).getAmount() > 0,
+                "an empty quarry leaves its covered iron alone");
+            quarry.dark("the last exposed deposits were removed");
+            test.expect(at(11, 5).status() == Status.PAUSED && at(11, 5).getAmount() > 0, "signal pauses a funded shot");
+            straight.dark("a signal paused extraction");
+            put(12, 1, 5, "air");
+            charge(11, 5, 1024);
+        });
+        test.step(end + 18, () -> {
+            straight.lit(11, 1, 10, false);
+            put(11, 1, 7, "Rock_Stone");
+        });
+        test.step(end + 22, () -> {
+            test.expect(at(11, 5).status() == Status.BLOCKED, "a new obstruction interrupts an active shot");
+            straight.dark("stone crossed the beam");
+            put(11, 1, 7, "air");
+            charge(11, 5, 1024);
+        });
+        test.step(end + 34, () -> {
+            straight.lit(11, 1, 10, false);
+            put(11, 1, 8, NODE + "Copper");
+        });
+        test.step(end + 38, () -> {
+            straight.lit(11, 1, 8, false);
+            put(11, 1, 8, "air");
+            charge(11, 5, 1024);
+        });
+        test.step(end + 42, () -> {
+            straight.lit(11, 1, 10, false);
+            put(11, 1, 4, "air");
+        });
+        test.step(end + 48, () -> straight.dark("the rear core was removed"));
+        return end + 49;
+    }
+
+    private final class Lens {
+        private final int dx, dz;
+        private final Direction front;
+        private Ref<EntityStore> entity;
+        private int visits;
+        private long previous;
+
+        Lens(int dx, int dz, Direction front) {
+            this.dx = dx;
+            this.dz = dz;
+            this.front = front;
+        }
+
+        private MiningBeam.Trace trace() {
+            return MiningBeam.inspect(world, x + dx, y + 1, z + dz);
+        }
+
+        private void followQuarry() {
+            var ray = trace();
+            if (ray == null) {
+                if (at(dx, dz).working()) {
+                    test.fail("a working quarry lost its beam");
+                }
+            } else if (ray.deposit() != previous) {
+                previous = ray.deposit();
+                boolean lower = ++visits == 2;
+                lit(lower ? 20 : 18, lower ? 0 : 1, 7, true);
+            }
+        }
+
+        private void lit(int tx, int ty, int tz, boolean area) {
+            var ray = trace();
+            long deposit = BlockPos.pack(x + tx, y + ty, z + tz);
+            if (!test.expect(ray != null && ray.quarry() == area && ray.deposit() == deposit,
+                    "beam from " + dx + ", " + dz + " reaches " + BlockPos.toString(deposit))) {
+                return;
+            }
+            var ref = world.getEntityStore().getRefFromNetworkId(ray.networkId());
+            test.expect(ref != null && ref.isValid() && (entity == null || entity.equals(ref))
+                && ref.getStore().getComponent(ref, BeamComponent.getComponentType()) != null
+                && ref.getStore().getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) != null,
+                "the same transient network beam follows the working lens at " + dx + ", " + dz);
+            entity = ref;
+
+            var source = ray.source();
+            var origin = new Vector3d(x + dx + .5, y + 1 + 22.0 / 32, z + dz + .5);
+            var shift = new Vector3d(source).sub(origin);
+            double travel = shift.x * front.dx + shift.z * front.dz;
+            test.expect(Math.abs(shift.y) < 1e-6 && Math.abs(shift.x * front.dz - shift.z * front.dx) < 1e-6
+                && travel >= 6.15 / 32 - 1e-6 && travel <= 15.0 / 32 + 1e-6, "ray starts on the moving lens axis");
+
+            // Each fixture enters the near vertical face, including the descending shot into the quarry.
+            var center = new Vector3d(x + tx + .5, y + ty + (area ? .5 : 22.0 / 32), z + tz + .5);
+            var normal = new Vector3d(center).sub(ray.target());
+            double depth = normal.x * front.dx + normal.z * front.dz;
+            double radius = is(tx, ty, tz, ORE) ? .5 : 15.0 / 32;
+            test.expect(Math.abs(depth - radius) < 1e-5 && normal.cross(new Vector3d(center).sub(source)).length() < 1e-5,
+                "beam lands on the exposed ore face along the ray from the aperture");
+        }
+
+        private void dark(String reason) {
+            test.expect(trace() == null && (entity == null || !entity.isValid()),
+                "no live beam remains at " + dx + ", " + dz + " after " + reason);
+            entity = null;
+        }
     }
 }

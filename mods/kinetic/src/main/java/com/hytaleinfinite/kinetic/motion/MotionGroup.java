@@ -133,8 +133,8 @@ public final class MotionGroup {
         return true;
     }
 
-    /** Check the wings before removing the head. A blocked hoist should stand still without flickering. */
-    static boolean canRetract(World world, long[] payload, Direction way, long tip, LongSet claimed) {
+    /** Check the wings before moving the rack. Only the retreating head can vacate an occupied destination. */
+    static boolean canMove(World world, long[] payload, Direction way, long tip, LongSet claimed) {
         LongOpenHashSet sources = new LongOpenHashSet(payload);
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);

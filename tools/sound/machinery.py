@@ -80,10 +80,16 @@ def electronic(rng, name):
         return b.once(1.22, [(0, spinning, .49), (.035 if launch else .92, hit(134), .88),
                              (.073 if launch else .965, hit(287), .43)])
     if name in ("Drill", "Forestry"):
-        drill = name == "Drill"
-        return b.once(.64, [(0, b.slide(rng, .38, (140, 385) if drill else (98, 205)), .32),
-                            (.03, rub(rng, .34, 400, 3400 if drill else 1750, 35 if drill else 24), .7),
-                            (.32, hit(151 if drill else 108), .73)])
+        # Each accepted stroke starts exactly one motor pass, even when aimed at air.
+        # Match two spindle turns or four cam cycles. Block contact has its own sound.
+        duration, cycles, teeth, high = (.25, 2, 23, 3400) if name == "Drill" else (.60, 4, 15, 1750)
+        t = b.seconds(round(b.RATE * duration))
+        axle = 2 * np.pi * t * cycles / duration
+        mesh = teeth * axle + .15 * np.sin(axle)
+        motor = .55 * np.sin(mesh) + .24 * np.sin(2 * mesh) + .09 * np.sin(4 * mesh)
+        brush = b.at_rms(b.band(b.pink(len(t), rng), 335, high), -10)
+        load = 1 + .15 * np.cos(axle) + .08 * np.sin(4 * axle)
+        return b.at_rms((motor + brush) * load, -17)
     if name in ("Transfer", "Transmission_Link"):
         a, b2 = (493, 739) if name == "Transfer" else (660, 987)
         return b.once(.64, [(0, hit(296), .68), (.02, chime(rng, a, .068), .33),
@@ -124,6 +130,16 @@ def cue(samples, reduction):
     return b.faded(samples * 10 ** (-reduction / 20), .003, .025)
 
 
+def tool_pass(name, seed):
+    # Keep pitch fixed to avoid overlap or gaps during held input.
+    samples = electronic(np.random.default_rng(seed * 100), name)
+    path = b.circuitry_sound(name, b.faded(samples, .005, .009))
+    b.circuitry_event(name, {
+        "Layers": [{"Files": [path], "Volume": 0}],
+        "Volume": -4, "MaxInstance": 4, "Parent": "SFX_Attn_Quiet",
+    })
+
+
 def build_machinery_sounds():
     parent = "SFX_Attn_Quiet"
     def shutter(rng):
@@ -143,9 +159,10 @@ def build_machinery_sounds():
             paths.append(path)
         b.write_event("SFX_Signals_" + name, paths, parent, -5, pitch=.1, max_instance=5, wobble_db=.5,
                       folder=b.SIGNALS / "Server/Audio/SoundEvents/Infinite/Signals")
-    for seed, name in enumerate(("Drill", "Forestry", "Transfer", "Drone_Launch", "Drone_Land", "Transmission_Link"), 320):
-        trim = 5 if name in ("Drill", "Forestry") else 2
-        b.make_once(name, lambda r: cue(electronic(r, name), trim), -4, seed, parent)
+    tool_pass("Drill", 320)
+    tool_pass("Forestry", 321)
+    for seed, name in enumerate(("Transfer", "Drone_Launch", "Drone_Land", "Transmission_Link"), 322):
+        b.make_once(name, lambda r: cue(electronic(r, name), 2), -4, seed, parent)
     for seed, name in enumerate(("Deep_Drill", "Mining_Laser", "Charge_Station"), 330):
         b.make_round(name, lambda r: ambient(r, name), -3, seed)
     file = b.SOUNDS + "/Veil_Flame.ogg"

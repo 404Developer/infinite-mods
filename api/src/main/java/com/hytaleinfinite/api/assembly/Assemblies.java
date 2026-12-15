@@ -309,11 +309,27 @@ public final class Assemblies {
         boolean certain = true;
         int sum = 0;
         int graded = 0;
+        String current = state(pos);
+        boolean closing = Assembly.FOLD.equals(current);
+        boolean shown = showsAssembly(current);
         RotationTuple rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        for (Blueprint.Spot spot : assembly.blueprint().spots()) {
+        List<Blueprint.Spot> spots = assembly.blueprint().spots();
+        // A replacement or turn between checks can change the ordered correspondence to the plan.
+        if (machine.parts != null && (!shown || machine.parts.length != spots.size())) {
+            takeApart(machine);
+        }
+        for (int i = 0; i < spots.size(); i++) {
+            Blueprint.Spot spot = spots.get(i);
             long at = spot.at(pos, rotation);
+            if (machine.parts != null && machine.parts[i] != at) {
+                takeApart(machine);
+            }
             BlockType there = type(at);
             if (there == null) {
+                if (builtIn.getOrDefault(at, pos) != pos) {
+                    whole = false;
+                    break;
+                }
                 certain = false; // Not loaded.
                 continue;
             }
@@ -332,9 +348,6 @@ public final class Assemblies {
         }
         // Never infer a bonus from just the loaded half of a machine across a chunk boundary.
         machine.quality = whole && certain && graded > 0 ? (float) sum / graded : 0;
-        String current = state(pos);
-        boolean closing = Assembly.FOLD.equals(current);
-        boolean shown = !Blocks.DEFAULT_STATE.equals(current) && !closing;
         if (!whole) {
             if (closing && machine.foldUntil != 0) {
                 return; // Another part changed while this machine was already folding.
@@ -350,15 +363,29 @@ public final class Assemblies {
         } else if (machine.parts != null || shown || certain) {
             // A replacement part starts a fresh fit, even if the saved model was midway through Fold.
             machine.foldUntil = 0;
-            putTogether(pos, machine, assembly, rotation, shown);
+            putTogether(pos, machine, assembly, rotation, shown, AssemblyPart.builtState(Blocks.withoutState(type).getId()));
         }
+    }
+
+    private static boolean showsAssembly(String state) {
+        return !Blocks.DEFAULT_STATE.equals(state) && !Assembly.FOLD.equals(state);
     }
 
     /** Filler cells and parts claimed by another controller cannot satisfy this spot. */
     private int gradeAt(BlockType there, long at, String part, long machine) {
         int grade = AssemblyPart.grade(part, Blocks.withoutState(there).getId());
-        return grade >= 0 && builtIn.getOrDefault(at, machine) == machine
-            && Blocks.origin(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) == at ? grade : -1;
+        if (grade < 0 || Blocks.origin(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) != at) {
+            return -1;
+        }
+        if (builtIn.containsKey(at)) {
+            return builtIn.get(at) == machine ? grade : -1;
+        }
+        // The owner can unload before a part on the other side of a chunk boundary. Let it
+        // reclaim its saved parts before a newly placed neighbour can take them.
+        if (there.isState() && AssemblyPart.isBuiltState(state(at)) && !showsAssembly(state(machine)) && mayBeBuiltIn(at)) {
+            return -1;
+        }
+        return grade;
     }
 
     /**
@@ -373,7 +400,8 @@ public final class Assemblies {
     }
 
     /** @param shown whether its block already shows it built, as it does if its chunk has just loaded */
-    private void putTogether(long pos, Machine machine, Assembly assembly, RotationTuple rotation, boolean shown) {
+    private void putTogether(long pos, Machine machine, Assembly assembly, RotationTuple rotation,
+                             boolean shown, @Nullable AssemblyPart.BuiltState selector) {
         if (machine.parts == null) {
             machine.parts = assembly.blueprint().spots().stream().mapToLong(spot -> spot.at(pos, rotation)).toArray();
             for (long part : machine.parts) {
@@ -389,7 +417,20 @@ public final class Assemblies {
             }
             refresh(pos);
         }
-        for (long part : machine.parts) {
+        // Check every loaded part, including older saves with plain Built and parts that just woke.
+        List<Blueprint.Spot> spots = assembly.blueprint().spots();
+        for (int i = 0; i < machine.parts.length; i++) {
+            long part = machine.parts[i];
+            if (selector != null) {
+                if (type(part) == null) {
+                    continue;
+                }
+                RotationTuple placed = Blocks.rotation(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part));
+                String variant = selector.select(spots.get(i), rotation, placed);
+                if (AssemblyPart.isBuiltState(variant) && setState(part, variant)) {
+                    continue;
+                }
+            }
             setState(part, Assembly.BUILT);
         }
     }
@@ -451,7 +492,7 @@ public final class Assemblies {
 
     /** Shows a part that's hidden as if it's built into a machine, when none has it. */
     private void checkPart(long pos) {
-        if (!builtIn.containsKey(pos) && Assembly.BUILT.equals(state(pos)) && !mayBeBuiltIn(pos)) {
+        if (!builtIn.containsKey(pos) && AssemblyPart.isBuiltState(state(pos)) && !mayBeBuiltIn(pos)) {
             show(pos);
         }
     }
@@ -467,7 +508,7 @@ public final class Assemblies {
                         return true;
                     }
                     Assembly assembly = Assembly.of(type);
-                    if (assembly == null || Blocks.DEFAULT_STATE.equals(state(pos))) {
+                    if (assembly == null || !showsAssembly(state(pos))) {
                         continue;
                     }
                     RotationTuple rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));

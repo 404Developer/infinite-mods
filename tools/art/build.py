@@ -6593,7 +6593,10 @@ def build_generator_towers():
     from core_parts import build_core_parts
     from equipment import build_equipment
     from mining import build_mining
+    from mining_beam import build_mining_beam
     from transmission import build_transmission
+    from line_effects import build_line_effects
+    from part_shapes import build_part_shapes
     from infinite_art import mining_screen, charger_screen, drone_screen
 
     build_fluid_generators()
@@ -6608,7 +6611,10 @@ def build_generator_towers():
     build_core_parts()
     build_equipment()
     build_mining()
+    build_mining_beam()
     build_transmission()
+    build_line_effects()
+    build_part_shapes()
     for screen in (processing_screen, steam_screen, field_screen, mining_screen, charger_screen, drone_screen):
         screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
@@ -7368,7 +7374,7 @@ def refinery_materials():
 
 
 @painter
-def socket_face(face, w, h, seed):
+def pipe_socket_face(face, w, h, seed):
     """Recessed graphite socket and a small square of teal glass."""
     img = px.fill(w, h, FRAME, 2)
     px.border(img, FRAME, 0, 0, w - 1, h - 1, 4, 3, 0, 1)
@@ -7394,7 +7400,7 @@ def item_pipes():
                      tube("Rim_", (11, 12), 5, solid(FRAME, 1)),
                      tube("Cuff_", (12, 15), 5, shell(PEARL, 3)),
                      tube("Joint_", (15, 16), 5, solid(FRAME, 2)), band])
-    whole = Model([Box("Hub", (0, 16, 0), size=(10, 10, 10), paint=socket_face()),
+    whole = Model([Box("Hub", (0, 16, 0), size=(10, 10, 10), paint=pipe_socket_face()),
                    *(n for arm in arms for n in arm)])
     whole.pack()
     return [wire_variant(whole, arms, [], mask, 0) for mask in range(64)]
@@ -7465,7 +7471,7 @@ def splitter_model(mode="Strict", outputs=0):
         output = bool(outputs & (1 << i))
         for name, a, b, k, paint in (("Seat", 11, 12, 7, metal(FRAME)),
                                      ("Light", 12, 14, 7, shell(AMBER if output else DEEP_TEAL, 2)),
-                                     ("Plug", 14, 16, 6, socket_face())):
+                                     ("Plug", 14, 16, 6, pipe_socket_face())):
             parts.append(cable_box(name + letter, axis, sign, (a, b), ((-k, k), (-k, k)), paint, "io"))
         # Lights remain visible above connected pipes.
         for j, k in enumerate((3, 2, 1)):

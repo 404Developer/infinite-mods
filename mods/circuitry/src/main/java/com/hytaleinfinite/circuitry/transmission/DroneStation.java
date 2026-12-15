@@ -26,7 +26,11 @@ import javax.annotation.Nullable;
 public final class DroneStation implements BlockConfigSync.Configurable<DroneStation>, EnergyStorage, ItemPorts {
     public static final String ID = "CircuitryDroneStation";
     public static final short SLOTS = 3;
-    public static final BuilderCodec<DroneStation> CODEC = BuilderCodec.builder(DroneStation.class, DroneStation::new)
+    public static final float STOW_SECONDS = 1.6f;
+    static final float STOW_FRAMES = 96f;
+    static final float DOOR_FRAMES = 30f;
+
+    public static final BuilderCodec<DroneStation> CODEC = BuilderCodec.builder(DroneStation.class, () -> new DroneStation(-1))
         .documentation("A paired landing pad with separate dispatch and collection bays.")
         .append(new KeyedCodec<>("BaseCost", Codec.LONG), (s, v) -> s.baseCost = Math.clamp(v, 0, s.getCapacity()), s -> s.baseCost)
         .documentation("Fixed launch cost, normally 1,024 E.").add()
@@ -34,7 +38,7 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
             (s, v) -> s.distanceCost = Math.clamp(v, 0, s.getCapacity()), s -> s.distanceCost)
         .documentation("Cost per whole square root of route length. The fare is capped at one full charge.").add()
         .append(new KeyedCodec<>("CruiseSpeed", Codec.INTEGER), (s, v) -> s.speed = Math.clamp(v, 1, 64), s -> s.speed)
-        .documentation("Blocks per second in transit, plus one second each to launch and land.").add()
+        .documentation("Blocks per second in transit, plus 1.5 seconds each to launch and land.").add()
         .append(new KeyedCodec<>("Destination", Codec.LONG_ARRAY), (s, v) -> s.links.restore(v), s -> s.links.save())
         .documentation("Remote station and connection identity in this world.").add()
         .append(new KeyedCodec<>("Distance", Codec.INTEGER), (s, v) -> s.distance = Math.clamp(v, 0, Transmission.RANGE), DroneStation::distance)
@@ -51,14 +55,24 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
         .documentation("Delivered cargo awaiting collection.").add()
         .append(new KeyedCodec<>("Manifest", SimpleItemContainer.CODEC), (s, v) -> Containers.copy(v, s.manifest), s -> s.manifest)
         .documentation("Cargo held for a flight that has already been paid for.").add()
-        .append(new KeyedCodec<>("Flight", Codec.DOUBLE), (s, v) -> s.flown = Math.clamp(v, 0, 1), s -> s.flown)
+        .append(new KeyedCodec<>("Stow", Codec.DOUBLE), (s, v) -> s.stow = Math.clamp(v, 0, 1), s -> s.stow)
+        .documentation("Hangar travel from parked on deck (0) to stored with the doors closed (1).").add()
+        .append(new KeyedCodec<>("Flight", Codec.DOUBLE),
+            (s, v) -> s.flown = Double.isFinite(v) ? Math.clamp(v, 0, 1) : 0, s -> s.flown)
         .documentation("Fraction of this trip flown during active ticks.").add()
         .append(new KeyedCodec<>("Yield", Codec.BOOLEAN), (s, v) -> s.yieldNext = v, s -> s.yieldNext)
         .documentation("Offer the next flight to the other station first.").add()
+        .afterDecode(s -> {
+            // Old paired saves can already be mid-flight at either end. Never replay the parked craft.
+            if (s.stow < 0 || !Double.isFinite(s.stow)) {
+                s.stow = s.linked() ? 1 : 0;
+            }
+            s.status = s.standby();
+        })
         .build();
 
     public enum Status {
-        IDLE, UNLINKED, UNLOADED, NO_ENERGY, FULL, PAUSED, FLYING, RECEIVING, FILTERED, ADDRESS
+        IDLE, UNLINKED, UNLOADED, NO_ENERGY, FULL, PAUSED, FLYING, RECEIVING, FILTERED, ADDRESS, STOWING, RETRIEVING
     }
 
     final Links links = new Links(1);
@@ -75,14 +89,21 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
     private long ticks;
     private long received;
     private int distance;
+    private double stow;
     private double flown;
     boolean yieldNext;
     Status status = Status.UNLINKED;
     private float arriving;
+    private float incomingDuration;
     private int incomingCount;
     private ItemStack sample = ItemStack.EMPTY;
 
     public DroneStation() {
+        this(0);
+    }
+
+    private DroneStation(double stow) {
+        this.stow = stow;
         for (short slot = 0; slot < SLOTS; slot++) {
             input.setSlotFilter(FilterActionType.ADD, slot, (action, container, index, stack) -> takes(stack));
         }
@@ -119,8 +140,29 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
     public boolean linked() { return links.count() > 0; }
     public int distance() { return linked() ? distance : 0; }
     public long cost() { return Math.min(getCapacity(), baseCost + distanceCost * (long) Math.sqrt(distance())); }
-    public float duration() { return linked() ? Math.max(3f, 2f + distance() / (float) speed) : 0; }
+
+    /** Seconds on the paid flight clock. Both hatches use the sender's cruise speed. */
+    public float duration() {
+        if (incomingDuration > 0) {
+            return incomingDuration;
+        }
+        return linked() ? Math.max(4f, 3f + distance() / (float) speed) : 0;
+    }
+
     public float progress() { return carrying() ? (float) flown : arriving; }
+    public float stowProgress() { return (float) stow; }
+    public boolean stowed() { return stow == 1; }
+
+    /** The hatch follows the same clock as the aircraft. The receiver runs this track in reverse. */
+    public float doorOpen() {
+        if (!stowed()) {
+            float frame = STOW_FRAMES * stowProgress();
+            return Math.clamp(Math.min((frame - 14) / 20, (94 - frame) / 25), 0f, 1f);
+        }
+        float seconds = (carrying() ? progress() : 1 - progress()) * duration();
+        return Math.clamp(Math.min(seconds, 1.30f - seconds) / .35f, 0f, 1f);
+    }
+
     public long inputRate() { return Math.round(incoming.perTick(ticks)); }
     public Status status() { return status; }
     public String statusKey() { return "circuitry.customUI.droneStatus." + status.name().toLowerCase(Locale.ROOT); }
@@ -198,22 +240,56 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
     @Override
     public long getCapacity() { return 32_768; }
 
+    /** Until both ends are present, a saved partner remains paired and the route stays on hold. */
+    private Status standby() {
+        if (linked()) {
+            return Status.UNLOADED;
+        }
+        return stow > 0 ? Status.RETRIEVING : Status.UNLINKED;
+    }
+
     void beginTick(long here) {
         ticks++;
         received = 0;
-        arriving = 0;
-        incomingCount = 0;
-        sample = ItemStack.EMPTY;
-        route(here);
+        clearInbound();
+        distance = linked() ? Transmission.distance(here, links.position(0)) : 0;
+        status = standby();
     }
 
     void route(long here) {
-        distance = linked() ? Transmission.distance(here, links.position(0)) : 0;
-        status = linked() ? Status.UNLOADED : Status.UNLINKED;
+        distance = Transmission.distance(here, links.position(0));
+        status = stowed() ? Status.IDLE : Status.STOWING;
+    }
+
+    /** A link change during motion reverses this same track from its current frame. */
+    boolean moveBay(int tps) {
+        boolean storing = linked();
+        if (storing ? stowed() : stow == 0) {
+            return false;
+        }
+        double step = 1.0 / (Math.max(1, tps) * STOW_SECONDS);
+        stow += storing ? step : -step;
+        if (stow >= 1 - 1e-9) {
+            stow = 1;
+        } else if (stow <= 1e-9) {
+            stow = 0;
+        }
+        if (!storing) {
+            status = standby();
+        }
+        return true;
+    }
+
+    private void clearInbound() {
+        arriving = 0;
+        incomingDuration = 0;
+        incomingCount = 0;
+        sample = ItemStack.EMPTY;
     }
 
     void inbound(DroneStation sender) {
         arriving = sender.progress();
+        incomingDuration = sender.duration();
         sample = sender.cargo();
         incomingCount = sender.cargoCount();
     }
@@ -259,8 +335,9 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
         if (carrying() && input.isEmpty()) {
             unload(input);
         }
+        clearInbound();
         distance = 0;
-        status = Status.UNLINKED;
+        status = standby();
     }
 
     private void unload(SimpleItemContainer tray) {
@@ -280,9 +357,10 @@ public final class DroneStation implements BlockConfigSync.Configurable<DroneSta
     @Nonnull
     @Override
     public DroneStation clone() {
-        DroneStation copy = new DroneStation();
+        DroneStation copy = new DroneStation(stow);
         copy.copySettingsFrom(this);
         copy.links.restore(links.save());
+        copy.status = copy.standby();
         copy.address = address;
         copy.filter = filter;
         copy.energy = energy;

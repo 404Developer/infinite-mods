@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
-import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -15,7 +14,6 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
-import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -23,7 +21,6 @@ import com.hytaleinfinite.api.world.Direction;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.stream.LongStream;
 import javax.annotation.Nonnull;
@@ -37,12 +34,10 @@ import org.joml.Vector3i;
  *
  * @param <T> what the block holds its energy in
  */
-abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
+abstract class EnergyScreen<T extends EnergyStorage> extends CorePage {
     /** The parts of a digit on the display that are lit for each number: all seven are A to G. */
     private static final List<String> LIT = List.of("ABCDEF", "BC", "ABDEG", "ABCDG", "BCFG", "ACDFG", "ACDEFG", "ABC", "ABCDEFG", "ABCDFG");
     private static final String PARTS = "ABCDEFG";
-    /** Where its texts are, in circuitry.lang. */
-    private static final String TEXTS = "circuitry.customUI.";
 
     /** Finds what a block holds its energy in; null if there's no such block. */
     @FunctionalInterface
@@ -91,12 +86,6 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
     @Override
     protected final boolean isThere() {
         return block() != null && Assemblies.isReady(world, x, y, z);
-    }
-
-    /** One of the mod's texts, in the player's language. */
-    @Nonnull
-    protected final String words(@Nonnull String key) {
-        return Objects.requireNonNullElse(I18nModule.get().getMessage(playerRef.getLanguage(), TEXTS + key), key);
     }
 
     // --- the block's sides --------------------------------------------------------------------
@@ -168,6 +157,7 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
 
     @Override
     protected void show(@Nonnull View view) {
+        super.show(view);
         view.text("#Capacity", "/ " + Format.number(block().getCapacity()) + " E");
         sides.forEach((button, side) -> {
             SideMode mode = BlockSides.energy(world, x, y, z, side);
@@ -224,13 +214,6 @@ abstract class EnergyScreen<T extends EnergyStorage> extends BlockScreen {
     protected static void showOne(@Nonnull View view, @Nonnull String pictures, int count, int shown) {
         for (int picture = 1; picture <= count; picture++) {
             view.visible(pictures + picture, picture == shown);
-        }
-    }
-
-    /** Lights the first so many of a row of parts, whose names are all this and a number from 1. */
-    protected static void showLit(@Nonnull View view, @Nonnull String parts, int count, int lit) {
-        for (int part = 1; part <= count; part++) {
-            view.visible(parts + part, part <= lit);
         }
     }
 }

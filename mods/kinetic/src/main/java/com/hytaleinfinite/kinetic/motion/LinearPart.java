@@ -70,7 +70,8 @@ public final class LinearPart implements Component<ChunkStore> {
     /** Deferred until the owner is loaded, even when only half a long arm is in view. */
     static void removeOrphan(World world, long pos) {
         LinearPart part = at(world, pos);
-        if (part == null || part.index > 0 && !loaded(world, part.owner)) {
+        // The back of the rack is a player's own stock, even while its model is hidden.
+        if (part == null || POLE.equals(id(world, pos)) || part.index > 0 && !loaded(world, part.owner)) {
             return;
         }
         String name = id(world, part.owner);

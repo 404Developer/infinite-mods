@@ -105,13 +105,74 @@ $C = "../../Common.ui";
   Text: "";
 };
 
-// The machine's name.
-@Title = Label {
+// A verified frame assembly lights one lamp per whole grade in the left vent bay.
+@GradeLamp = Group {
+  @Left = 0;
+
+  Anchor: (Left: @Left, Top: 22, Width: 16, Height: 4);
+  Background: "Circuitry_Machine/GradeLamp.png";
+  Visible: false;
+};
+
+@CoreMeter = Group {
+  @Top = 0;
+
+  LayoutMode: Full;
+  Anchor: (Left: 12, Top: @Top, Width: 156, Height: 32);
+  Background: "Circuitry_Machine/Grade.png";
+  Visible: false;
+
+  Label #CoreQuality {
+    Anchor: (Left: 4, Top: 2, Width: 148, Height: 20);
+    Style: (FontSize: 14, RenderBold: true, TextColor: #dcffde, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+    Text: "";
+  }
+
+  @GradeLamp #Grade1 { @Left = 10; }
+  @GradeLamp #Grade2 { @Left = 30; }
+  @GradeLamp #Grade3 { @Left = 50; }
+  @GradeLamp #Grade4 { @Left = 70; }
+  @GradeLamp #Grade5 { @Left = 90; }
+  @GradeLamp #Grade6 { @Left = 110; }
+  @GradeLamp #Grade7 { @Left = 130; }
+};
+
+@GradeDetail = Label {
+  Anchor: (Left: 10, Top: 2, Width: 82, Height: 28);
+  Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb8a, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11);
+  Text: "";
+};
+
+// The name stays between the two vents. Only an expandable machine or a selected
+// refinery chamber needs the right-hand instrument.
+@Title = Group {
   @Text = "";
 
-  Anchor: (Left: 180, Top: 45, Width: 240, Height: 30);
-  Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center);
-  Text: @Text;
+  LayoutMode: Full;
+  Anchor: (Left: 0, Top: 44, Width: 540, Height: 32);
+  @CoreMeter #CoreGauge {}
+
+  Label {
+    Anchor: (Left: 180, Top: 1, Width: 240, Height: 30);
+    Style: (FontSize: 15, FontName: "Secondary", RenderBold: true, RenderUppercase: true, TextColor: #e6e8ea, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Text: @Text;
+  }
+
+  Group #SlotGauge {
+    LayoutMode: Full;
+    Anchor: (Left: 432, Top: 0, Width: 102, Height: 32);
+    Background: "Circuitry_Machine/GradeDetail.png";
+    Visible: false;
+    @GradeDetail #CoreSlots {}
+  }
+
+  Group #DeckGauge {
+    LayoutMode: Full;
+    Anchor: (Left: 432, Top: 0, Width: 102, Height: 32);
+    Background: "Circuitry_Machine/GradeDetail.png";
+    Visible: false;
+    @GradeDetail #DeckQuality {}
+  }
 };
 
 // What a side does: one of the four of these on its button shows.

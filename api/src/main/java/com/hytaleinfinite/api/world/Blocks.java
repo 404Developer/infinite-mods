@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.assembly.AssemblyPart;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.Objects;
 import javax.annotation.Nonnull;
@@ -124,14 +125,15 @@ public final class Blocks {
     @Nonnull
     public static Box[] boxes(@Nonnull World world, int x, int y, int z) {
         BlockType type = type(world, x, y, z);
-        if (type == null || isClear(type)) {
+        if (type == null || type.getMaterial() == BlockMaterial.Empty || type.getId().equals(BlockType.EMPTY_KEY)) {
             return new Box[0];
         }
         BlockBoundingBoxes boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         if (boxes == null) {
             return new Box[] {new Box(Box.UNIT)};
         }
-        long base = base(world, x, y, z);
+        // Collision follows the individual part, even if its ports resolve to a shared controller.
+        long base = origin(world, x, y, z);
         int bx = BlockPos.x(base);
         int by = BlockPos.y(base);
         int bz = BlockPos.z(base);
@@ -144,9 +146,16 @@ public final class Blocks {
         return here;
     }
 
-    /** Whether a block leaves its space clear, as air does, with or without fluid in it. False for null. */
+    /** A walk-through part still belongs to its machine until the player takes the machine apart. */
+    public static boolean reservedPart(@Nullable BlockType type) {
+        return type != null && type.getMaterial() == BlockMaterial.Empty && !type.getId().equals(BlockType.EMPTY_KEY)
+            && AssemblyPart.of(type) != null;
+    }
+
+    /** Whether the space is available for placement or block motion, with or without fluid. False for null. */
     public static boolean isClear(@Nullable BlockType type) {
-        return type != null && (type.getMaterial() == BlockMaterial.Empty || type.getId().equals(BlockType.EMPTY_KEY));
+        return type != null && (type.getId().equals(BlockType.EMPTY_KEY)
+            || type.getMaterial() == BlockMaterial.Empty && !reservedPart(type));
     }
 
     /** The block's model-space vector turned the way the block is placed. */

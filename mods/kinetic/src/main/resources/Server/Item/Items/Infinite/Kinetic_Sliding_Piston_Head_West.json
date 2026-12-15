@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Piston_Head.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Piston_Head.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Piston_Head_West.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Piston_Head_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

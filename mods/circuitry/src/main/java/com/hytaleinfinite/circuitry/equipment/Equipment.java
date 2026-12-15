@@ -111,9 +111,29 @@ public enum Equipment {
         long percent = next * 100 / kind.capacity;
         String suffix = next == 0 ? "" : percent <= 33 ? "_Low" : percent <= 66 ? "_Half" : "_Full";
         var result = model(stack, kind.id + suffix).withMetadata(ItemEnergy.KEY, next);
-        var title = Message.join(result.getItem().getTranslationMessage(), Message.raw(" · "), readout(result));
+        var details = Message.join(readout(result), Message.raw("\n"), result.getItem().getDescriptionTranslationMessage());
         return result.withMetadata(ItemDisplayMetadata.KEYED_CODEC,
-            new ItemDisplayMetadata(title, result.getItem().getDescriptionTranslationMessage()));
+            new ItemDisplayMetadata(result.getItem().getTranslationMessage(), details));
+    }
+
+    /** Add a meter to new tools and relocate the old title meter when a saved item reaches a player. */
+    public static void updateMeters(ItemContainer items) {
+        for (short slot = 0; slot < items.getCapacity(); slot++) {
+            var stack = items.getItemStack(slot);
+            var kind = of(stack);
+            if (kind == null || !kind.portable()) {
+                continue;
+            }
+            var display = stack.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+            if (display != null) {
+                var name = display.getName();
+                if (name == null || name.getChildren() == null || name.getChildren().stream()
+                        .noneMatch(part -> "circuitry.equipment.readout".equals(part.getMessageId()))) {
+                    continue;
+                }
+            }
+            replace(items, slot, stack, charged(stack, energy(stack)));
+        }
     }
 
     /** A compare-and-replace guard for both hands and unattended inventory transfers. */

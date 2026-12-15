@@ -103,6 +103,186 @@
               "Weight": 1
             }
           ]
+        },
+        "SlopeSouth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSlopeSouth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SlopeWest": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSlopeWest": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SlopeNorth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSlopeNorth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SlopeEast": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSlopeEast": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSlopeEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSlope.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SteepSouth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSteepSouth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SteepWest": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSteepWest": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SteepNorth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSteepNorth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "SteepEast": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedSteepEast": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartSteepEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartSteep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "Blocked": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartBlocked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SmartBlocked.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "PausedBlocked": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SmartBlocked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/PausedSmartBlocked.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute_Inclined"
         }
       }
     }

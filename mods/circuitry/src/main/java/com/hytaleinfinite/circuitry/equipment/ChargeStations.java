@@ -97,7 +97,8 @@ public final class ChargeStations {
     }
 
     private static void tick(World world, long[] stations) {
-        boolean pulse = world.getTick() % Math.max(1, world.getTps() / 2) == 0;
+        int period = Math.max(1, world.getTps() / 2);
+        boolean pulse = world.getTick() % period == 0;
         if (stations.length == 0 && !pulse) {
             return;
         }
@@ -107,6 +108,9 @@ public final class ChargeStations {
             var ref = live(world, player);
             if (ref == null) {
                 continue;
+            }
+            if (pulse && (world.getTick() / period + player.getUuid().hashCode()) % 4 == 0) {
+                Equipment.updateMeters(InventoryComponent.getCombined(store, ref, InventoryComponent.EVERYTHING));
             }
             if (stations.length > 0) {
                 var body = store.getComponent(ref, TransformComponent.getComponentType());

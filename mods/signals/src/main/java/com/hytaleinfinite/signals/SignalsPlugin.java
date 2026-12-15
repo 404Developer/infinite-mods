@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
@@ -32,6 +33,10 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
                 BlockHit.of(world, buffer, player, pos));
         });
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
+        // These three have no user settings or stock. A new position samples its own neighbours.
+        BlockMotion.registerRebuildable("Signals_Lamp");
+        BlockMotion.registerRebuildable("Signals_Constant");
+        BlockMotion.registerRebuildable(DISPLAY);
         Tubes.setup(this);
         Sensors.setup(this);
         Pistons.setup(this);

@@ -1,0 +1,15 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Mining_Flare",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Circuitry_Mining_Fleck",
+      "FixedRotation": true
+    }
+  ],
+  "LifeSpan": 0.3,
+  "CullDistance": 130,
+  "BoundingRadius": 1
+}

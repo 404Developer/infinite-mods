@@ -26,9 +26,11 @@ public final class TransmissionPole implements BlockConfigSync.Configurable<Tran
     private long energy;
     private long received;
     private long given;
-    private int lit;
+    private boolean portActivity;
+    private boolean distributing;
+    boolean linked;
+    boolean transferring;
     boolean paused;
-    boolean distributing;
     int connected;
     int stations;
     long networkEnergy;
@@ -37,34 +39,82 @@ public final class TransmissionPole implements BlockConfigSync.Configurable<Tran
 
     public boolean terminal() { return terminal; }
     public int links() { return links.count(); }
-    public int connected() { return connected; }
     public int networkSize() { return stations; }
-    public boolean working() { return lit > 0 && !paused; }
+    public long networkEnergy() { return networkEnergy; }
+    public long delivered() { return delivered; }
+    public boolean paused() { return paused; }
+
+    /** At least one reciprocal span is visible, even if a signal has interrupted it. */
+    public boolean linked() { return linked; }
+
+    /** Number of loaded neighbours that can currently exchange power with this socket. */
+    public int connected() { return connected; }
+
+    /** Actual port traffic, delivery or redistribution anywhere on the line this tick. */
+    public boolean working() { return transferring; }
+
+    /** A final delivery lights the line for its tick, even if it emptied every socket. */
+    public boolean energized() { return working() || networkEnergy > 0; }
+
+    public String status() {
+        if (paused) {
+            return "Paused";
+        }
+        if (working()) {
+            return "Transferring";
+        }
+        if (energized()) {
+            return "Energized";
+        }
+        if (linked) {
+            return "Linked";
+        }
+        return links() == 0 ? "Unlinked" : "Waiting for peer";
+    }
+
+    String appearance(String idle) {
+        if (paused) {
+            return "Paused";
+        }
+        if (energized()) {
+            if (connected == 0) {
+                return "ChargedSolo";
+            }
+            return working() ? "Working" : "Charged";
+        }
+        return linked ? "Linked" : idle;
+    }
 
     void beginTick(boolean pause) {
         paused = pause;
-        if (received > 0 || given > 0) {
-            lit = 15;
-        } else if (lit > 0) {
-            lit--;
+        linked = false;
+        transferring = false;
+        if (pause) {
+            portActivity = false;
         }
         received = given = delivered = networkEnergy = networkCapacity = 0;
         stations = connected = 0;
+    }
+
+    void beginDistribution() {
+        // A different line may have fed this one since the tick began. Sample its port
+        // traffic with its energy, independently of the per-tick throughput limits.
+        distributing = true;
+        transferring = portActivity;
+        portActivity = false;
     }
 
     void setEnergy(long amount) {
         energy = Math.clamp(amount, 0, getCapacity());
     }
 
-    void share(long amount, int size, long total, long capacity, long sent) {
-        if (amount != energy || sent > 0) {
-            lit = 15;
-        }
+    void finishDistribution(long amount, int size, long total, long capacity, long sent) {
         energy = amount;
         stations = size;
         networkEnergy = total;
         networkCapacity = capacity;
         delivered = sent;
+        distributing = false;
     }
 
     @Override
@@ -74,9 +124,10 @@ public final class TransmissionPole implements BlockConfigSync.Configurable<Tran
             return 0;
         }
         long take = Math.max(0, Math.min(amount, Math.min(getCapacity() - energy, getCapacity() - received)));
-        if (!simulate) {
+        if (!simulate && take > 0) {
             energy += take;
             received += take;
+            portActivity = true;
         }
         return take;
     }
@@ -87,9 +138,10 @@ public final class TransmissionPole implements BlockConfigSync.Configurable<Tran
             return 0;
         }
         long give = Math.min(amount, Math.min(energy, getCapacity() - given));
-        if (!simulate) {
+        if (!simulate && give > 0) {
             energy -= give;
             given += give;
+            portActivity = true;
         }
         return give;
     }

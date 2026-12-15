@@ -41,10 +41,16 @@ public final class EquipmentWork {
 
     private EquipmentWork() {}
 
+    /** Bad aim data is not a request to run the motor in open air. */
+    static boolean validRay(Vector3d eye, Vector3d aim) {
+        double length = aim.lengthSquared();
+        return eye.isFinite() && Double.isFinite(length) && length >= 1e-8;
+    }
+
     /** Traverse the server's eye ray, stopping on a missing section, fluid or the first non-air cell. */
     @Nullable
     public static Vector3i target(World world, Vector3d eye, Vector3d aim) {
-        if (!world.isInThread() || !eye.isFinite() || !aim.isFinite() || aim.lengthSquared() < 1e-8) {
+        if (!world.isInThread() || !validRay(eye, aim)) {
             return null;
         }
         Vector3d ray = new Vector3d(aim).normalize();
@@ -112,7 +118,7 @@ public final class EquipmentWork {
 
         /** Keep the player attached to every block's native damage, protection and drop events. */
         boolean harvest(World world, Ref<EntityStore> player, ComponentAccessor<EntityStore> entities, ItemStack held) {
-            if (!plain(world, pos, type)) {
+            if (!plain(world, pos, type) || playerAbove(world)) {
                 return false;
             }
             var section = Blocks.sectionRef(world, x(), y(), z());
@@ -122,6 +128,20 @@ public final class EquipmentWork {
             BlockHarvestUtils.performBlockDamage(player, player, new Vector3i(x(), y(), z()), held, tool, null,
                 false, 100f, 0, false, section, entities, world.getChunkStore().getStore());
             return Blocks.type(world, x(), y(), z()) == BlockType.EMPTY;
+        }
+
+        /** A player may have stepped or teleported here since the spatial index was last refreshed. */
+        private boolean playerAbove(World world) {
+            var store = world.getEntityStore().getStore();
+            var min = new Vector3d(x(), y(), z());
+            var max = new Vector3d(x() + 1, y() + 2, z() + 1);
+            for (var player : world.getPlayerRefs()) {
+                var ref = player.getReference();
+                if (ref != null && ref.isValid() && ref.getStore() == store && Creatures.isIn(store, ref, min, max)) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 

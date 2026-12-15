@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Piston_Rod.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Piston_Rod.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Piston_Rod_Down.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Piston_Rod_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

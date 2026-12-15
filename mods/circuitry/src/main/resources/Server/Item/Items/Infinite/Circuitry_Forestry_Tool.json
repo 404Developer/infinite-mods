@@ -55,8 +55,11 @@
   "PlayerAnimationsId": "Circuitry_Forestry_Tool",
   "Interactions": {
     "Primary": {
-      "RequireNewClick": true,
-      "ClickQueuingTimeout": 0.6,
+      "RequireNewClick": false,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.6
+      },
       "Interactions": [
         {
           "Type": "CircuitryEquipment",

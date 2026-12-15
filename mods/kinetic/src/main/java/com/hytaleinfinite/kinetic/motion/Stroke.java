@@ -18,16 +18,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         if (PULLEY.equals(name)) {
             return drive.limit;
         }
-        Direction back = facing(world, base).opposite();
-        int count = 0;
-        while (count < drive.limit) {
-            long pos = offset(base, back, count + 1);
-            if (!POLE.equals(id(world, pos)) || facing(world, pos).axis() != back.axis()) {
-                break;
-            }
-            count++;
-        }
-        return count;
+        return Math.min(drive.limit, drive.length + poles(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)));
     }
 
     private void tick(LongSet claimed) {
@@ -41,6 +32,10 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         if (!intact()) {
             return;
         }
+        if (!PULLEY.equals(name)) {
+            PistonRack.tick(this, paused, speed, claimed);
+            return;
+        }
         if (paused || speed == 0) {
             drive.status = paused ? "Signal brake" : "Stopped";
             return;
@@ -50,25 +45,22 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             drive.status = "Home";
             return;
         }
-        if (outward) {
-            int range = range(world, base, name, drive);
-            if (drive.length >= range) {
-                drive.status = range == 0 ? "Fit poles behind the piston" : "Travel limit";
-                return;
-            }
+        if (outward && drive.length >= drive.limit) {
+            drive.status = "Travel limit";
+            return;
         }
         int step = drive.advance(speed, world.getTps());
         changed(world, base);
         if (step == 0) {
             return;
         }
-        boolean moved = step > 0 ? extend(claimed) : retract(claimed);
+        boolean moved = step > 0 ? extend(claimed, false) : retract(claimed, false);
         if (moved) {
             drive.length += step;
             if (drive.length == 0) {
                 drive.release = false;
             }
-            drive.status = PULLEY.equals(name) ? step > 0 ? "Lowering" : "Hoisting" : step > 0 ? "Extending" : "Retracting";
+            drive.status = step > 0 ? "Lowering" : "Hoisting";
             sound(world, offset(base, face, drive.length));
         }
     }
@@ -85,6 +77,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
                     return stop("Waiting for the full line to load");
                 }
                 // Only owned generated parts are cleared by the orphan pass. Never replace a player's block.
+                PistonRack.refund(world, base, drive);
                 drive.length = 0;
                 drive.travel = 0;
                 drive.tripped = true;
@@ -102,7 +95,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         return false;
     }
 
-    private boolean extend(LongSet claimed) {
+    boolean extend(LongSet claimed, boolean preview) {
         int n = drive.length;
         long next = offset(base, face, n + 1);
         if (!loaded(world, next) || claimed.contains(next) || MotionGroup.swept(world, next) || BlockMotion.occupied(world, next)
@@ -122,6 +115,9 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             }
         } else if (!BlockMotion.clear(world, next)) {
             return stop("Path obstructed");
+        }
+        if (preview) {
+            return payload == null || MotionGroup.canMove(world, payload, face, next, claimed) || stop("Load blocked");
         }
         if (payload != null && !MotionGroup.move(world, payload, face, claimed)) {
             return stop("Load blocked");
@@ -148,7 +144,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         return true;
     }
 
-    private boolean retract(LongSet claimed) {
+    boolean retract(LongSet claimed, boolean preview) {
         int n = drive.length;
         long tip = offset(base, face, n);
         long front = BlockPos.offset(tip, face);
@@ -164,12 +160,18 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long[] payload = null;
         if (pickup && inBounds(world, front) && !empty(world, front)) {
             payload = MotionGroup.discover(world, front, tip);
-            if (payload.length == 0 || !MotionGroup.canRetract(world, payload, face.opposite(), tip, claimed)) {
+            if (payload.length == 0 || !MotionGroup.canMove(world, payload, face.opposite(), tip, claimed)) {
                 return stop("Load fixed, too large or obstructed");
             }
         }
         String head = section(name, true), stem = section(name, false);
-        if (claimed.contains(tip) || !LinearPart.write(world, base, face, n, head, null)) {
+        if (claimed.contains(tip)) {
+            return stop("Head obstructed");
+        }
+        if (preview) {
+            return true;
+        }
+        if (!LinearPart.write(world, base, face, n, head, null)) {
             return stop("Head obstructed");
         }
         boolean fitted = n == 1 || LinearPart.write(world, base, face, n - 1, stem, head);

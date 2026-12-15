@@ -4,11 +4,7 @@
       "Files": [
         "Sounds/Infinite/Circuitry/Forestry.ogg"
       ],
-      "Volume": 0,
-      "RandomSettings": {
-        "MinPitch": -0.3,
-        "MaxPitch": 0.3
-      }
+      "Volume": 0
     }
   ],
   "Volume": -4,

@@ -9,7 +9,7 @@ import storage
 from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import AMBER, COPPER, DEEP_TEAL, EMERALD, FRAME, PEARL, TEAL, VIOLET
-from oil_processing import check_motion, corner_bar, rounded, snapshot
+from oil_processing import carry, check_motion, corner_bar, rounded, snapshot
 from steam_devices import FIT, RISE, REST, identify
 
 
@@ -24,7 +24,9 @@ TOOL, STATION = "Link_Tool", "Drone_Station"
 LAYERS = {POLE: [["F*F"]], STATION: [["FFF", "FFF", "F*F"], ["   ", "  F", "FF "]]}
 SPANS = (1, 2, 4, 8, 16, 32, 64)
 FACES = ("Down", "Up", "North", "South", "West", "East")
-CORNERS = (10, 7, 5, 4, 3, 2, 2, 1, 1, 1)
+CORNERS = (9, 5, 3, 1)
+JAW_TRAVEL = 17
+STORED, HOVER = (0, -25.6, 0), (0, 4.6, 0)
 ROTOR_CENTRES = [(16 * x, 10, 14 * z) for x, z in b.CORNERS]
 SEED = 49700
 
@@ -64,7 +66,10 @@ def hitbox(name, bounds):
 
 def publish(name, data, model, yaw=-36, pitch=27, miniature=False):
     key = "Circuitry_" + name
-    data.update(b.held_item(ROOT, key, model, miniature=miniature, center_height=miniature))
+    if name == STATION:
+        data.update(carry(name, model))
+    else:
+        data.update(b.held_item(ROOT, key, model, miniature=miniature, center_height=miniature))
     save_png(b.render_icon(model, yaw=yaw, pitch=pitch, margin=.04), COMMON / data["Icon"])
     write_json(ITEMS / (key + ".json"), data)
 
@@ -257,7 +262,7 @@ def flight():
 
 @b.spatial
 def landing(face, w, h, where, seed, ramp):
-    """Circular alignment marks continue across the steps of a single steel landing deck."""
+    """Register all four shutter leaves with the fixed marks on the rim."""
     x, z = where[..., 0], where[..., 2] + 32
     a, c = np.abs(x), np.abs(z)
     r = np.sqrt(a * a + c * c)
@@ -288,6 +293,27 @@ def landing(face, w, h, where, seed, ramp):
         pin = (abs(large - max(u, v)) < 1) & (abs(small - min(u, v)) < 1)
         img[pin, :3] = FRAME(0)
         img[pin & (z % 2 < 1), :3] = PEARL(1)
+    # Rubber gaskets and brass alignment pins on the sliding edges.
+    lip = ((a < 1) | (abs(a - 14) < 1) | (a > 27)) & (a < 28) & (c < 27)
+    img[lip | ((a < 28) & (c > 26) & (c < 27)), :3] = FRAME(0)
+    img[lip & (c > 20) & (c < 23), :3] = AMBER(3)
+    return img
+
+
+@b.spatial
+def cradle(face, w, h, where, seed):
+    """Rubber recess, stepped skid guides and contact pads at the bottom of the lift."""
+    x, z = abs(where[..., 0]), abs(where[..., 2] + 32)
+    img = px.image(FRAME, 1 + px.tiles(x, z, seed, tw=3, th=4, p=.18))
+    well = (x < 28) & (z < 27)
+    img[well, :3] = FRAME(0)
+    img[well & ((x > 24) | (z > 23)), :3] = DEEP_TEAL(1)
+    img[well & (x > 23) & (z % 7 < 2), :3] = TEAL(2)
+    img[well & (z > 22) & (x % 7 < 3), :3] = AMBER(2)
+    img[(x > 5) & (x < 13) & (z < 15), :3] = FRAME(2)
+    img[(x > 6) & (x < 12) & (z < 13), :3] = DEEP_TEAL(0)
+    img[(x > 7) & (x < 11) & (z > 6) & (z < 10), :3] = COPPER(3)
+    img[(x < 4) & (z < 10) & (z % 3 < 1), :3] = FRAME(1)
     return img
 
 
@@ -308,17 +334,25 @@ def service(face, w, h, seed):
     return img
 
 
+def surround(tag, width, steps, slot, low, high, paint):
+    """Pierce the casting through to the bay, widening the track between the wall and roof."""
+    mask = sh.rounded(width, width, steps)
+    mid = width // 2
+    x, z = slot
+    mask[mid - x:mid + x, mid - z:mid + z] = False
+    return sh.slab(tag, mask, low, high, paint, centre=(0, -32), bottom=tag != "Wall")
+
+
 def platform():
-    """A continuous rounded pedestal with service panels on all four sides."""
-    dark, white = b.metal(FRAME, 1), b.enamel()
+    """The lower casting stays assembled from the last frame of fitting to the end of folding."""
+    dark = b.metal(FRAME, 1)
     parts = [
-        *rounded("Skirt", 0, -32, 94, 94, 0, 5, dark, (9, 6, 4, 3, 2, 1)),
-        *rounded("Wall", 0, -32, 88, 88, 5, 25, white, (7, 4, 2, 1)),
+        *rounded("Skirt", 0, -32, 94, 94, 0, 5, {**dark, "top": cradle()}, CORNERS),
+        *surround("Wall", 88, (7, 4, 2), (28, 27), 5, 25, b.enamel()),
     ]
     for x, z in b.CORNERS:
         parts.append(Box("Buffer", (40.25 * x, 15, -32 + 40.25 * z), rot=quat("y", x * z * 45),
-                         size=(12, 19.8, 6),
-                         paint={**dark, "*": corner_bar()}))
+                         size=(12, 19.8, 6), paint={**dark, "*": corner_bar()}))
     for side, angle in b.SIDE_TAGS:
         center = (0, 15, -32) + b.tilt("y", angle) @ np.array((0, 0, 45))
         parts.append(Box("Socket" + side, tuple(center), rot=quat("y", angle),
@@ -326,29 +360,53 @@ def platform():
     return Node("Platform", children=parts)
 
 
+@b.painter
+def ribbon(face, w, h, seed, linked):
+    """Paired light bars with inward chevrons, separated by a black keeper."""
+    x, y = px.grid(w, h)
+    dist = abs(x - (w - 1) / 2)
+    img = px.image(EMERALD if linked else DEEP_TEAL, np.where(y == 0, 4, 2) if linked else (y == 0))
+    img[(dist < 1) | (dist > 29) | ((dist - abs(y - 1.5)) % 12 == 10), :3] = FRAME(0)
+    return img
+
+
 def station(state="Built"):
-    active = state in ("Working", "Receiving")
-    color = {"Receiving": EMERALD, "Working": TEAL, "Built": DEEP_TEAL}.get(state, AMBER)
-    beacon = color if state != "Built" else TEAL
+    # Consume one painter seed per lamp in both states, keeping all surrounding paint fixed.
+    def lamp(tag, pos, size, ramp):
+        if ramp:
+            return light(tag, pos, size, ramp)
+        return Box(tag, pos, size=size, paint=b.metal_side(DEEP_TEAL, 0, 1, 0))
+
+    base = platform()
+    linked = state not in ("Built", "Retrieving")
+    parked = state in ("Built", "Stowing", "Retrieving")
+    signal = EMERALD if linked else None
+    beacon = {"Working": TEAL, "Paused": AMBER, "Full": AMBER}.get(state, signal)
     dark, white, trim = b.metal(FRAME, 1), b.enamel(), b.metal(DEEP_TEAL)
+    surface = {**dark, "top": landing(beacon or DEEP_TEAL)}
     deck = [
-        *rounded("Seal", 0, -32, 91, 91, 25, 28, trim, (7, 4, 2)),
-        *rounded("Platen", 0, -32, 94, 94, 28, 32, {**dark, "top": landing(color)}, CORNERS),
+        *surround("Seal", 92, (7, 3), (43, 28), 25, 30, trim),
+        *surround("Platen", 94, CORNERS, (28, 27), 30, 32, surface),
     ]
+    for side, sign in enumerate((-1, 1)):
+        for leaf, x in (("Inner", 7), ("Outer", 21)):
+            deck.append(Box(leaf + str(side), (sign * x, 31.5, -32), size=(14, 1, 54), paint=surface))
     for sx, sz in b.CORNERS:
-        deck.append(Box("Lock", (sx * 39, 29.5, -32 + sz * 39), size=(8, 6, 8),
-                        paint=b.amber_cap()))
+        deck.append(Box("Lock", (sx * 39, 29.5, -32 + sz * 39), size=(8, 6, 8), paint=b.amber_cap()))
+    for side, angle in b.SIDE_TAGS:
+        center = (0, 27.5, -32) + b.tilt("y", angle) @ np.array((0, 0, 46.5))
+        deck.append(Box("Link" + side, tuple(center), rot=quat("y", angle), size=(60, 4, 1),
+                        paint=ribbon(linked), shading="fullbright" if linked else "standard"))
     top = [Node("Deck", children=deck)]
-    for i, (x, z) in enumerate(((-34, 4), (36, -32))):
-        # Telescopic approach masts leave the entire propeller circle clear.
+    for i, (x, z) in enumerate(((-34, 4), (36, -42))):
+        # The dark spindle carries the cap even when the warning light is blinking.
         top.extend([
             Box("Plinth", (x, 34, z), size=(13, 4, 13), paint=trim),
-            Box("Jacket", (x, 40, z), size=(10, 8, 10), paint=white),
-            Box("Rail", (x, 43, z), size=(7, 16, 7), paint=dark),
-            Box(f"Lantern{i}", (x, 52, z), size=(11, 4, 11), paint=trim),
-            Box(f"Stem{i}", (x, 57, z), size=(4, 7, 4), paint=dark),
-            light(f"Beacon{i}", (x, 57, z), (7, 6, 7), beacon),
-            Box(f"Bonnet{i}", (x, 61, z), size=(9, 2, 9), paint=white),
+            Box("Jacket", (x, 40, z), size=(9, 8, 9), paint=white),
+            Box("Rail", (x, 50.5, z), size=(6, 22, 6), paint=dark),
+            Box(f"Lantern{i}", (x, 51, z), size=(12, 4, 12), paint=trim),
+            lamp(f"Beacon{i}", (x, 57, z), (10, 8, 10), beacon),
+            Box(f"Bonnet{i}", (x, 62, z), size=(12, 2, 12), paint=white),
         ])
     top.append(Node("Navigator", children=[
         Box("Counter", (0, 33.5, 6), size=(23, 3, 14), paint=trim),
@@ -356,28 +414,23 @@ def station(state="Built"):
         Box("Radar", (0, 39, 11), rot=quat("x", -23), size=(16, 9, 2),
             paint={**dark, "front": monitor(beacon)}, shading="fullbright"),
         Box("Brow", (0, 42, 4.5), size=(22, 2, 11), paint=dark),
-        light("Panel", (0, 43.5, 5), (14, 1, 5), beacon),
+        lamp("Panel", (0, 43.5, 5), (16, 1, 6), signal),
     ]))
-    for side, x in enumerate((-1, 1)):
+    for side, sign in enumerate((-1, 1)):
+        reach = 0 if parked else JAW_TRAVEL
         top += [
-            Box(f"Clamp{side}", (x * 15, 33, -32), size=(6, 4, 12), paint=b.amber_cap()),
-            light(f"Guide{side}", (x * 15, 35.5, -32), (4, 1, 8), beacon),
-            light(f"Strip{side}", (x * 25, 30, 14.75), (17, 3, 1), beacon),
+            Box(f"Clamp{side}", (sign * (20 + reach), 33, -32), size=(17, 2, 5), paint=b.amber_cap()),
+            lamp(f"Guide{side}", (sign * (15 + reach), 34.5, -32), (5, 1, 4), beacon),
         ]
-    if active:
-        ring = []
-        for i, (sx, sz) in enumerate(b.CORNERS):
-            angle = 45 * sx * sz
-            ring += [
-                Box("Shoe", (sx * 17, 0, sz * 17), rot=quat("y", angle),
-                    size=(11, 1, 4), paint=trim),
-                light(f"Chaser{i}", (sx * 17, 1, sz * 17), (6, 1, 2), beacon),
-            ]
-            ring[-1].rot = quat("y", angle)
-        top.append(Node("Approach", (0, 32.5, -32), children=ring))
-    else:
+    if parked:
         top.append(drone(True))
-    return identify(Model([platform(), *top]))
+    elif state in ("Working", "Receiving"):
+        for i, (sx, sz) in enumerate(b.CORNERS):
+            for j, distance in enumerate((29, 34, 39)):
+                top.append(light(f"Approach{i}_{j}", (sx * 19, 32.5, -32 + sz * distance),
+                                 (7, 1, 3), beacon))
+    return identify(Model([base, *top]))
+
 
 @b.painter
 def coils(face, w, h, seed):
@@ -614,6 +667,39 @@ def reverse(motion):
     return down
 
 
+def hatch(moves, start, end, close=None):
+    """Drop the leaves on two separate tracks before nesting them under the fixed rim."""
+    for side, sign in enumerate((-1, 1)):
+        for leaf, y, travel in (("Inner", -3.5, 28.4), ("Outer", -2.25, 14.4)):
+            down = (0, y, 0)
+            half = (sign * travel / 2, y, 0)
+            tucked = (sign * travel, y, 0)
+            unlock = start + round((end - start) / 4)
+            middle = (unlock + end) // 2
+            steps = [(start, unlock, REST, down),
+                     (unlock, middle, down, half, "in"), (middle, end, half, tucked)]
+            if close:
+                a, b = close
+                lock = b - round((b - a) / 4)
+                middle = (a + lock) // 2
+                steps += [(a, middle, tucked, half, "in"), (middle, lock, half, down), (lock, b, down, REST)]
+            moves[leaf + str(side)] = steps
+
+
+def spool(motion, start):
+    """Spin opposite pairs together, easing through run-up, lift and the final freewheel."""
+    angles = [(0, 0), (4, 16), (8, 64), (12, 144)]
+    angles += [(12 + 3 * i, 144 + 72 * i) for i in range(1, 22)]
+    angles += [(79, 1736), (83, 1784), (87, 1800)]
+    for i, (x, _, z) in enumerate(ROTOR_CENTRES):
+        sign = 1 if x * z > 0 else -1
+        keys = [(start + t, quat("y", sign * a)) for t, a in angles]
+        if start:
+            keys.insert(0, (0, quat("y", 0)))
+        b.turn_joint(motion, f"Rotor{i}", keys)
+    return motion
+
+
 def deployment(name, full):
     """Stage a lifting mechanism, a short test stroke and a lamp check before parking."""
     moves, visible = {}, {}
@@ -654,52 +740,61 @@ def deployment(name, full):
                                          (86, 246), (92, 310), (100, 350), (111, 360))])
         return motion
 
-    moves["Deck"] = [(2, 23, (0, -6.8, 0), REST)]
-    reveal(full.find("Navigator"), 23)
-    moves["Navigator"] = [(23, 50, (0, -11.8, 0), REST)]
+    moves["Deck"] = [(2, 22, (0, -4.78, 0), REST)]
+    for part in full.nodes[0].children:
+        if part.name.startswith(("Buffer", "Socket")):
+            moves[part.name] = moves["Deck"]
+    reveal(full.find("Navigator"), 22)
+    moves["Navigator"] = [(22, 50, (0, -11.8, 0), REST)]
     for p in full.nodes:
-        if p.name.startswith(("Buffer", "Socket")):
-            moves[p.name] = [(2, 18, (0, -4.73, 0), REST)]
-        if p.name.startswith("Strip"):
-            moves[p.name] = moves["Deck"]
-        if p.name.startswith(("Jacket", "Rail", "Plinth", "Lantern", "Beacon", "Bonnet", "Stem")):
+        if p.name.startswith(("Jacket", "Rail", "Plinth", "Lantern", "Beacon", "Bonnet")):
             reveal(p, 22)
-            if p.name.startswith(("Rail", "Lantern", "Beacon", "Bonnet", "Stem")):
-                moves[p.name] = [(22, 43, (0, -30.15, 0), (0, -5.7, 0)), (44, 65, (0, -5.7, 0), REST)]
+            if p.name.startswith(("Rail", "Lantern", "Beacon", "Bonnet")):
+                moves[p.name] = [(22, 43, (0, -31.15, 0), (0, -5.7, 0)), (44, 65, (0, -5.7, 0), REST)]
             else:
                 moves[p.name] = [(22, 43, (0, -12.62, 0), REST)]
-    for i in range(2):
+    for i, sign in enumerate((-1, 1)):
+        offset = sign * JAW_TRAVEL
         for tag in (f"Guide{i}", f"Clamp{i}"):
-            reach = (3.1 if i else -3.1, 0, 0)
-            moves[tag] = [(20, 38, (reach[0], -4.25, 0), reach), (92, 110, reach, REST)]
-            reveal(full.find(tag), 20)
-        visible[f"Beacon{i}"] += [(71, False), (76, True), (85, False), (89, True)]
-    reveal(full.find("Drone"), 32)
-    moves["Drone"] = [(32, 63, (0, -19.9, 0), REST),
-                      (69, 82, REST, (0, 4, 0)), (83, 98, (0, 4, 0), REST, "in")]
-    motion = anim.unfolding(moves, visible, RISE)
-    for i, (x, _, z) in enumerate(ROTOR_CENTRES):
-        spin = 1 if x * z > 0 else -1
-        b.turn_joint(motion, f"Rotor{i}", [(t, quat("y", spin * a)) for t, a in
-                                          ((0, 0), (54, 0), (59, 12), (64, 48), (68, 110),
-                                           (72, 186), (76, 268), (80, 350), (84, 432),
-                                           (88, 514), (92, 596), (98, 666), (104, 704), (114, 720))])
-    return motion
+            moves[tag] = [(22, 37, (offset, -3.25, 0), (offset, 0, 0)), (96, 114, (offset, 0, 0), REST)]
+            reveal(full.find(tag), 22)
+    reveal(full.find("Drone"), 22)
+    hatch(moves, 23, 43, (69, 90))
+    moves["Drone"] = [(43, 55, STORED, (0, -10, 0), "in"),
+                      (55, 68, (0, -10, 0), HOVER), (69, 89, HOVER, (0, 3.9, 0)),
+                      (90, 98, (0, 3.9, 0), (0, 1.5, 0), "in"), (98, 107, (0, 1.5, 0), REST)]
+    return spool(anim.unfolding(moves, visible, RISE), 29)
+
+
+def bay_motion(state):
+    """The server positions the hangar at a specific frame, including pauses and reversal."""
+    if state == "Full":
+        blink = [(0, True), (9, False), (15, True), (24, False), (67, True)]
+        return anim.machine({p: blink for p in ("Beacon0", "Beacon1", "Guide0", "Guide1")}, frames=72)
+    moves = {}
+    if state in ("Working", "Receiving"):
+        hatch(moves, 0, 30)
+        # Lead the eye away from the opening at take-off and towards it on approach.
+        lights = {}
+        for j in range(3):
+            threshold = (j if state == "Working" else 2 - j) * 10
+            for i in range(4):
+                lights[f"Approach{i}_{j}"] = [(0, True)] if not threshold else [(0, False), (threshold, True)]
+        return anim.unfolding(moves, lights, 31)
+    # A newly linked pair stores its parked aircraft. On unlink play the same keys backwards.
+    for i, sign in enumerate((-1, 1)):
+        for tag in (f"Clamp{i}", f"Guide{i}"):
+            moves[tag] = [(0, 12, REST, (sign * JAW_TRAVEL, 0, 0))]
+    hatch(moves, 14, 34, (69, 94))
+    moves["Drone"] = [(7, 14, REST, (0, 2, 0), "in"), (14, 23, (0, 2, 0), HOVER),
+                      (24, 37, HOVER, (0, 4, 0)), (37, 50, (0, 4, 0), (0, -10, 0), "in"),
+                      (50, 66, (0, -10, 0), STORED)]
+    return spool(anim.unfolding(moves, {}, 97), 0)
+
 
 def operation(name, state):
-    """Opposite runway sweeps for departure and arrival. A double flash indicates a hold."""
     if name == STATION:
-        if state == "Full":
-            blink = [(0, True), (9, False), (15, True), (24, False), (67, True)]
-            return anim.machine({p: blink for p in ("Beacon0", "Beacon1", "Strip0", "Strip1")}, frames=72)
-        land = state == "Receiving"
-        sequence = [(0, True), (14, False), (25, True), (42, False), (53, True)]
-        shown = {"Strip0": sequence, "Strip1": sequence}
-        for i in range(2):
-            shown[f"Beacon{i}"] = [(0, not i), (26, bool(i)), (52, not i)]
-        slides = {tag + str(i): (((.9 if i else -.9), 0, 0), 1, .75)
-                  for tag in ("Guide", "Clamp") for i in range(2)}
-        return anim.machine(shown, {"Approach": ("y", -1 if land else 1)}, frames=60, strokes=slides)
+        return bay_motion(state)
     shown = {f"Trace{i}": [(0, True), (8 + i * 12, False), (14 + i * 12, True)] for i in range(4)}
     if name == POLE:
         for i in range(4):
@@ -839,17 +934,27 @@ def machine(name):
             components["InfiniteAssembly"]["Screen"] = key
         block["InteractionHint"] = "circuitry.interactionHints.unbuilt"
         block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Infinite_Assembly"}]}}
-    for state in (("Working", "Receiving", "Paused", "Full") if station_block else ("Linked", "Working", "Paused")):
+    variants = ("Linked", "Working", "Paused")
+    if station_block:
+        variants += ("Stowing", "Receiving", "Full")
+        states["Retrieving"] = dict(look(name, name + "_Stowing"), CustomModelAnimationSpeed=0)
+    for state in variants:
         b._made[0] = SEED
         variant = station(state) if station_block else power(terminal, state)
         label = name + "_" + state
         save(label, variant)
-        run = state in ("Working", "Receiving", "Full")
-        if run:
-            animation(label, variant, operation(name, state), (0, 7, 14, 23, 33, 46, 57))
+        driven = station_block and state in ("Stowing", "Working", "Receiving")
+        loop = not driven and state in ("Working", "Full")
+        if driven or loop:
+            times = (0, 7, 14, 23, 33, 46, 57)
+            if driven:
+                times = (0, 13, 21, 33, 44, 55, 68, 82, 96) if state == "Stowing" else (0, 8, 19, 30)
+            animation(label, variant, operation(name, state), times)
         color = {"Working": "#156" if station_block else "#164", "Receiving": "#164",
-                 "Full": "#641", "Linked": "#134"}.get(state)
-        states[state] = look(label, label if run else None, run, color)
+                 "Full": "#641", "Linked": "#164" if station_block else "#134", "Stowing": "#164"}.get(state)
+        states[state] = look(label, label if driven or loop else None, loop, color)
+        if driven:
+            states[state]["CustomModelAnimationSpeed"] = 0
     if name == POLE:
         states["Working"]["Particles"] = [{"SystemId": "Circuitry_Transmission_Arc", "TargetNodeName": "Heart"}]
     if not terminal:

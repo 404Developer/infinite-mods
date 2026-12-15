@@ -111,7 +111,10 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Fit.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.transmission"
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
         },
         "Unfold": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.blockymodel",
@@ -123,7 +126,10 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Unfold.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.transmission"
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
         },
         "Built": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.blockymodel",
@@ -133,7 +139,10 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.transmission"
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
         },
         "Fold": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.blockymodel",
@@ -156,9 +165,12 @@
             }
           ],
           "Light": {
-            "Color": "#134"
+            "Color": "#431"
           },
-          "InteractionHint": "circuitry.interactionHints.transmission"
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Working.blockymodel",
@@ -171,7 +183,7 @@
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Working.blockyanim",
           "Looping": true,
           "Light": {
-            "Color": "#164"
+            "Color": "#185"
           },
           "Particles": [
             {
@@ -179,7 +191,10 @@
               "TargetNodeName": "Heart"
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.transmission"
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
         },
         "Paused": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Paused.blockymodel",
@@ -189,7 +204,45 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.transmission"
+          "InteractionHint": null,
+          "Light": {
+            "Color": "#521"
+          },
+          "Interactions": {
+            "Use": null
+          }
+        },
+        "Charged": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Charged.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Charged.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#168"
+          },
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
+        },
+        "ChargedSolo": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_ChargedSolo.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_ChargedSolo.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#168"
+          },
+          "InteractionHint": null,
+          "Interactions": {
+            "Use": null
+          }
         }
       }
     },

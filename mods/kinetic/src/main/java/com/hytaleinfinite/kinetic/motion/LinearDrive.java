@@ -23,6 +23,10 @@ public final class LinearDrive implements Component<ChunkStore> {
         .documentation("Travel stop set with the wrench.").add()
         .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (d, v) -> d.travel = Double.isFinite(v) && Math.abs(v) < 1 ? v : 0, d -> d.travel)
         .documentation("Part of the next cell already wound on the shaft.").add()
+        .append(new KeyedCodec<>("Stock", Codec.INTEGER), (d, v) -> d.stock = Math.clamp(v, -1, MAX), d -> d.stock)
+        .documentation("Poles taken from the rear rack. Older drives still have their entire rack behind them.").add()
+        .append(new KeyedCodec<>("RackFace", Codec.INTEGER), (d, v) -> d.rackFace = Math.clamp(v, 0, 5), d -> d.rackFace)
+        .documentation("Direction of the arm, retained when the body is removed.").add()
         .append(new KeyedCodec<>("Reverse", Codec.BOOLEAN), (d, v) -> d.reverse = v, d -> d.reverse)
         .documentation("Drive reversed by a wrench.").add()
         .append(new KeyedCodec<>("Tripped", Codec.BOOLEAN), (d, v) -> d.tripped = v, d -> d.tripped)
@@ -40,6 +44,8 @@ public final class LinearDrive implements Component<ChunkStore> {
     int length;
     int limit = MAX;
     double travel;
+    int stock = -1;
+    int rackFace;
     boolean reverse;
     boolean tripped;
     boolean loaded;
@@ -60,6 +66,10 @@ public final class LinearDrive implements Component<ChunkStore> {
     }
 
     public int length() { return length; }
+    /** Actual piston head offset, including the current fraction of a block. */
+    public double position() { return stock < 0 ? length : length + travel; }
+    /** Real poles held in the arm and available to return on retraction. */
+    public int stock() { return Math.max(0, stock); }
     public int limit() { return limit; }
     public boolean reversed() { return reverse; }
     public boolean tripped() { return tripped; }
@@ -68,16 +78,21 @@ public final class LinearDrive implements Component<ChunkStore> {
     public boolean released() { return release; }
     public String status() { return status; }
 
-    /** One cell per 25.6 RPM per second. Never replay time spent unloaded, jammed or paused. */
+    /** Signed blocks per tick. Never replay time spent unloaded, jammed or paused. */
+    double distance(float rpm, int tps) {
+        double rate = Math.clamp(rpm / 25.6, -9.8, 9.8) * (reverse ? -1 : 1);
+        return Float.isFinite(rpm) ? Math.clamp(rate / Math.max(1, tps), -1, 1) : 0;
+    }
+
     int advance(float rpm, int tps) {
         if (rpm == 0 || !Float.isFinite(rpm)) {
             return 0;
         }
-        double rate = Math.clamp(rpm / 25.6, -9.8, 9.8) * (reverse ? -1 : 1);
+        double rate = distance(rpm, tps);
         if (rate * travel < 0) {
             travel = 0;
         }
-        travel += Math.clamp(rate / Math.max(1, tps), -1, 1);
+        travel += rate;
         if (Math.abs(travel) < 1 - 1e-9) {
             return 0;
         }
@@ -95,6 +110,8 @@ public final class LinearDrive implements Component<ChunkStore> {
         copy.length = length;
         copy.limit = limit;
         copy.travel = travel;
+        copy.stock = stock;
+        copy.rackFace = rackFace;
         copy.reverse = reverse;
         copy.tripped = tripped;
         copy.loaded = loaded;

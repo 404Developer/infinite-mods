@@ -315,6 +315,7 @@ def controls():
     for sky, width in (("Moon", 65), ("Cloud", 41), ("Sun", 25)):
         yield picture(sky, sky, (W - width) // 2, 0, width, 25)
 
+    yield f"$M.@CoreMeter #CoreGauge {{ @Top = {2 * ROOF + 4}; }}"
     yield label("Title", 102, ROOF + 3, 96, 15, 16, "#e6e8ea", key="title")
     yield label("StoredLabel", 62, 115, 36, 18, 16, "#d6d8da", key="stored")
     yield label("Stored", 99, 113, 63, 21, 31, "#8aeea8", "End")
@@ -348,6 +349,7 @@ def save_all(pages):
     rows = "\n\n    ".join(controls())
     layout = f"""// tools/art/infinite_art/solar_screen.py
 $C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
 
 $C.@PageOverlay {{
   LayoutMode: Middle;

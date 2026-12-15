@@ -42,6 +42,13 @@
       }
     },
     "VariantRotation": "DoublePipe",
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty"
+        }
+      }
+    },
     "BlockEntity": {
       "Components": {
         "KineticLinearPart": {}

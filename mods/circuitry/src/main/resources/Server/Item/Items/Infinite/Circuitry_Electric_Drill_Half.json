@@ -23,8 +23,11 @@
   "PlayerAnimationsId": "Circuitry_Electric_Drill",
   "Interactions": {
     "Primary": {
-      "RequireNewClick": true,
-      "ClickQueuingTimeout": 0.25,
+      "RequireNewClick": false,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.25
+      },
       "Interactions": [
         {
           "Type": "CircuitryEquipment",

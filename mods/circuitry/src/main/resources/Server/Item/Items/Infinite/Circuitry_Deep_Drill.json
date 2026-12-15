@@ -157,6 +157,8 @@
               "Weight": 1
             }
           ],
+          "HitboxType": "Circuitry_Deep_Drill_Deck",
+          "InteractionHitboxType": "Circuitry_Deep_Drill_Deck",
           "InteractionHint": "circuitry.interactionHints.machine"
         },
         "Working": {
@@ -173,6 +175,8 @@
             "Color": "#841"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Deep_Drill",
+          "HitboxType": "Circuitry_Deep_Drill_Deck",
+          "InteractionHitboxType": "Circuitry_Deep_Drill_Deck",
           "Particles": [
             {
               "SystemId": "Circuitry_Drill_Embers",

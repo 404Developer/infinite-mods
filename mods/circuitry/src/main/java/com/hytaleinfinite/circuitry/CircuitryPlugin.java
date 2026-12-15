@@ -30,6 +30,7 @@ import com.hytaleinfinite.circuitry.machine.FluidProcessors;
 import com.hytaleinfinite.circuitry.machine.IndustrialDoors;
 import com.hytaleinfinite.circuitry.machine.IndustrialLights;
 import com.hytaleinfinite.circuitry.machine.FieldMachines;
+import com.hytaleinfinite.circuitry.machine.AssemblyVariants;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import com.hytaleinfinite.circuitry.equipment.ChargeStations;
 import com.hytaleinfinite.circuitry.mining.MiningMachines;
@@ -86,6 +87,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         FluidTransport.setup(this);
         MachineReaders.setup(this);
         Cores.setup();
+        AssemblyVariants.setup();
         MiningMachines.setup(this);
         ChargeStations.setup(this);
         Transmission.register(this);

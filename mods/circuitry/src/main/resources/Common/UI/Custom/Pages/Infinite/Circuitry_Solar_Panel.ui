@@ -1,5 +1,6 @@
 // tools/art/infinite_art/solar_screen.py
 $C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
 
 $C.@PageOverlay {
   LayoutMode: Middle;
@@ -173,6 +174,8 @@ $C.@PageOverlay {
       Background: "Circuitry_Solar_Panel/Sun.png";
       Visible: false;
     }
+
+    $M.@CoreMeter #CoreGauge { @Top = 152; }
 
     Label #Title {
       Anchor: (Left: 204, Top: 154, Width: 192, Height: 30);

@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.motion;
 
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.SoundCategory;
@@ -10,6 +11,7 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -78,7 +80,7 @@ public final class LinearMotion {
     }
 
     public static void start(KineticPlugin plugin) {
-        BlockTracker drives = new BlockTracker(LinearDrive.type) {};
+        BlockTracker drives = new PistonRack();
         BlockTracker parts = new BlockTracker(LinearPart.type) {};
         plugin.getChunkStoreRegistry().registerSystem(drives);
         plugin.getChunkStoreRegistry().registerSystem(parts);
@@ -88,6 +90,8 @@ public final class LinearMotion {
 
     private static void tick(World world, long[] drives, BlockTracker parts) {
         Arrays.sort(drives);
+        PistonDisplays displays = PistonDisplays.of(world);
+        displays.begin();
         LongOpenHashSet claimed = new LongOpenHashSet();
         for (long pos : drives) {
             LinearDrive drive = LinearDrive.at(world, pos);
@@ -106,9 +110,23 @@ public final class LinearMotion {
             }
         }
         // A dormant drive might have been removed outright while its far end was unloaded.
-        for (long pos : parts.positions(world)) {
+        long[] sections = parts.positions(world);
+        displays.finish(world, sections);
+        for (long pos : sections) {
             LinearPart.removeOrphan(world, pos);
         }
+    }
+
+    /** Real poles still behind a piston, including the temporarily masked sections. */
+    public static int poles(World world, int x, int y, int z) {
+        long base = BlockPos.pack(x, y, z);
+        String name = id(world, base);
+        return PISTON.equals(name) || STICKY.equals(name) ? PistonRack.count(world, base, facing(world, base).opposite()) : 0;
+    }
+
+    /** Moving cap first, then the rack back to its tail. Empty at rest. */
+    public static List<Ref<EntityStore>> displays(World world, int x, int y, int z) {
+        return PistonDisplays.of(world).entities(world, BlockPos.pack(x, y, z));
     }
 
     static boolean isActuator(String name) {
@@ -259,7 +277,9 @@ public final class LinearMotion {
             key = "limit";
         } else {
             drive.reverse = !drive.reverse;
-            drive.travel = 0;
+            if (PULLEY.equals(name)) {
+                drive.travel = 0;
+            }
             key = drive.reverse ? "reversed" : "normal";
         }
         changed(world, pos);
@@ -304,6 +324,19 @@ public final class LinearMotion {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));
             if (PULLEY.equals(name)) {
                 lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches chassis or adhesive");
+            } else {
+                int rear = poles(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                lines.add("Rack · " + rear + " behind · " + drive.stock() + " in the arm");
+                if ("Home".equals(drive.status)) {
+                    lines.add(rear == 0 ? "Fit poles behind the piston" : "Wrench the body or reverse RPM to extend");
+                } else if ("Travel limit".equals(drive.status)) {
+                    lines.add("Wrench the body or reverse RPM to retract");
+                } else if (drive.status.startsWith("Load") || drive.status.startsWith("Path") || drive.status.startsWith("Head")) {
+                    lines.add("Clear the path and check the load for anchors");
+                }
+                if (drive.reverse) {
+                    lines.add("Wrench the body to follow shaft rotation again");
+                }
             }
             if (drive.length > 0 && !PISTON.equals(name)) {
                 lines.add(drive.release ? "Returning empty" : "Crouch and wrench a section to leave the load");

@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
@@ -33,6 +34,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     private static final String FIXED = "Kinetic_Shaft";
     private static final String STONE = "Rock_Stone";
     private static final String DIRT = "Soil_Dirt";
+    private static final String GRASS = "Soil_Grass";
 
     int schedule() {
         test.step(0, this::clear);
@@ -40,6 +42,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(25, this::start);
         test.step(36, this::travelling);
         test.step(78, this::out);
+        test.step(85, this::unlock);
         test.step(93, this::obstructed);
         test.step(146, this::released);
         test.step(199, this::home);
@@ -106,6 +109,24 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             && Blocks.place(world, x + i, y + 4, z + 5, name, rotation), "piston turns across its axle and away from the rack");
     }
 
+    /** Build in player order, with the two rear poles and load in place before fitting the side motor. */
+    private void sideMotor(int j, int side, String load) {
+        var at = new Vector3i(x + 19, y + 4, z + j);
+        var piston = MotionPlacement.align(world, at, PISTON, SOUTH);
+        test.expect(Blocks.place(world, at.x, at.y, at.z, PISTON, piston), "place a horizontal two-pole piston");
+        for (int d = 1; d <= 2; d++) {
+            var rear = new Vector3i(at.x, at.y, at.z - d);
+            var pole = MotionPlacement.align(world, rear, POLE, UP);
+            test.expect(Blocks.place(world, rear.x, rear.y, rear.z, POLE, pole), "pole snaps to the rear axis");
+        }
+        put(19, 4, j + 1, load, UP);
+        var motor = new Vector3i(at.x + side, at.y, at.z);
+        var fit = KineticPlacement.decide(world, BlockType.getAssetMap().getAsset(MOTOR), motor,
+            RotationTuple.NONE, null, new Vector3d(0, -1, 0), false);
+        test.expect(fit.rotation() != null && Blocks.place(world, motor.x, motor.y, motor.z, MOTOR, fit.rotation()),
+            "side motor finds the installed piston axle");
+    }
+
     private void build() {
         for (Direction face : Direction.ALL) {
             var turn = MotionPlacement.align(world, new Vector3i(x + 21, y + 4, z + 11), PISTON, face);
@@ -129,6 +150,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         put(16, 4, 5, SIGNAL, UP);
         rack(22, PISTON, 0);
         put(22, 4, 6, FIXED, UP);
+        sideMotor(5, -1, GRASS);
+        sideMotor(11, 1, STONE);
 
         put(1, 3, 15, MOTOR, EAST);
         for (int i = 2; i <= 7; i++) {
@@ -153,13 +176,15 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         put(19, 3, 16, CHASSIS, SOUTH);
         put(19, 3, 17, STONE, UP);
         put(24, 3, 16, STONE, UP);
-    }
 
-    private void start() {
+        // Inspect the layout before the first drive tick reserves room for the sliding head.
         test.expect(MotionGroup.discover(world, pos(9, 4, 6), pos(9, 4, 5)).length == 4,
             "two matching chassis select their own rows just once");
         test.expect(MotionGroup.discover(world, pos(15, 4, 6), pos(15, 4, 5)).length == 2,
             "adhesive carries a side block without swallowing the drive");
+    }
+
+    private void start() {
         test.expect(BlockMotion.movable(world, pos(2, 4, 15)) && !BlockMotion.movable(world, pos(2, 3, 15)),
             "only the gantry carriage is movable");
         for (int i : new int[]{2, 8, 14, 21}) {
@@ -183,6 +208,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void out() {
+        test.expect(drive(19, 4, 11).length() == 0 && drive(19, 4, 11).status().equals("Home"),
+            "opposite motor at its starting speed holds the piston home · " + drive(19, 4, 11).status());
+        wrench(19, 4, 11, false);
         test.expect(drive(3, 4, 5).length() == 3 && is(3, 4, 6, ROD) && is(3, 4, 7, ROD)
             && is(3, 4, 8, HEAD) && is(3, 4, 9, STONE) && is(3, 4, 10, DIRT),
             "three poles push a two-block row to its end stop in order");
@@ -214,18 +242,24 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "probing a middle rope section reports its drum travel");
         wrench(9, 4, 7, false);
         test.expect(drive(9, 4, 5).limit() == 2, "a section sets the precise next stop");
-        wrench(2, 6, 15, false);
         air(16, 4, 5);
         put(22, 4, 4, POLE, SOUTH);
         put(5, 3, 16, SIGNAL, UP);
+    }
+
+    private void unlock() {
+        // Allow the new source to reach the next signal step before releasing the mechanical lock.
+        test.expect(SignalInputs.level(world, x + 5, y + 3, z + 15) == 15
+            && drive(2, 3, 15).status().equals("Signal brake"), "the middle section has braked the whole screw");
+        wrench(2, 6, 15, false);
     }
 
     private void obstructed() {
         test.expect(drive(15, 4, 5).length() == 0 && is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE)
             && is(15, 5, 7, FIXED), "a blocked wing jams before any part moves");
         test.expect(drive(22, 4, 5).length() == 0 && is(22, 4, 6, FIXED), "a shaft cannot be pushed by a new pole");
-        test.expect(is(2, 4, 15, CARRIAGE) && !drive(2, 6, 15).gripping(),
-            "a middle section brakes the whole screw and a held signal does not retrigger a sticker");
+        test.expect(is(2, 4, 15, CARRIAGE), "the braked screw holds the carriage when the pad releases");
+        test.expect(!drive(2, 6, 15).gripping(), "a held signal does not retrigger a sticker");
         air(15, 5, 7);
         air(22, 4, 6);
         air(5, 3, 16);
@@ -233,6 +267,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void released() {
+        test.expect(drive(19, 4, 5).length() == 2 && is(19, 4, 8, GRASS),
+            "two rear poles push a grass block intact · " + drive(19, 4, 5).status());
         test.expect(is(15, 4, 9, ADHESIVE) && is(15, 5, 9, STONE) && is(22, 4, 6, HEAD),
             "both jammed drives restart without replacing the load");
         test.expect(is(7, 4, 15, CARRIAGE) && is(7, 5, 15, CHASSIS) && is(7, 5, 16, STONE),
@@ -250,6 +286,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void home() {
+        test.expect(drive(19, 4, 11).length() == 2 && is(19, 4, 14, STONE),
+            "one wrench reversal pushes stone two spaces · " + drive(19, 4, 11).status());
         test.expect(drive(3, 4, 5).length() == 0 && is(3, 4, 9, STONE) && is(3, 4, 10, DIRT),
             "normal retraction leaves the pushed row in place");
         test.expect(drive(9, 4, 5).length() == 0 && drive(9, 4, 5).reversed()

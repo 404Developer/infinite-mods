@@ -3,7 +3,6 @@ package com.hytaleinfinite.circuitry.mining;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
-import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
@@ -27,7 +26,6 @@ import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
-import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /** Extraction is paid in small steps. No work elapses in unloaded chunks or folded assemblies. */
@@ -40,6 +38,7 @@ public final class MiningMachines {
     private MiningMachines() {}
 
     public static void setup(JavaPlugin plugin) {
+        MiningBeam.setup(plugin);
         type = plugin.getChunkStoreRegistry().registerComponent(MiningMachine.class, MiningMachine.ID, MiningMachine.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(Prospector.ID, Prospector.class, Prospector.CODEC);
         EnergyLookup.registerComponent(type);
@@ -69,8 +68,13 @@ public final class MiningMachines {
         var tracker = new BlockTracker(type) {};
         registry.registerSystem(tracker);
         WorldTicks.register(world -> {
-            for (long pos : tracker.positions(world)) {
-                tick(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            var beams = MiningBeam.of(world);
+            try {
+                for (long pos : tracker.positions(world)) {
+                    tick(world, pos, beams);
+                }
+            } finally {
+                beams.finish(world.getTick());
             }
         });
     }
@@ -88,7 +92,8 @@ public final class MiningMachines {
         return type == null ? null : BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
-    private static void tick(World world, int x, int y, int z) {
+    private static void tick(World world, long pos, MiningBeam beams) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var machine = BlockEntities.get(type, world, x, y, z);
         var base = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (machine == null || base == null || !(machine.kind() == Kind.DRILL ? DRILL : LASER).equals(base.getId())) {
@@ -101,7 +106,7 @@ public final class MiningMachines {
             machine.status = Status.PAUSED;
             machine.fraction = 0;
             machine.retry = 0;
-        } else if (Assemblies.quality(world, BlockPos.pack(x, y, z)) == 0) {
+        } else if (Assemblies.quality(world, pos) == 0) {
             // A saved assembly can look complete while a chunk containing some cores is absent.
             machine.status = Status.UNLOADED;
             machine.fraction = 0;
@@ -112,18 +117,12 @@ public final class MiningMachines {
             machine.retry--;
         } else {
             machine.fraction += 20;
-            while (machine.fraction >= rate) {
-                machine.fraction -= rate;
-                Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
-                if (front == null || front.dy != 0) {
-                    machine.status = Status.BLOCKED;
-                } else if (step(world, BlockPos.pack(x, y, z), front, machine)) {
-                    BlockEntities.markChanged(world, x, y, z);
-                }
+            // Validate the optical path even on the intervening ticks between paid steps.
+            if (machine.fraction >= rate || machine.kind() == Kind.LASER && machine.working()) {
+                work(world, pos, machine, beams, rate);
                 if (!machine.working()) {
                     machine.fraction = 0;
                     machine.retry = Math.max(0, rate / 4 - 1);
-                    break;
                 }
             }
         }
@@ -132,26 +131,36 @@ public final class MiningMachines {
         }
     }
 
-    private static boolean step(World world, long pos, Direction front, MiningMachine machine) {
-        // Resolve both the boundary and the target again before each debit, including the last.
-        var search = MiningTargets.find(world, pos, front, machine);
-        var site = search.site();
-        if (site == null) {
-            machine.status = search.status();
-            return switch (machine.status) {
-                case UNLOADED, FULL -> false;
-                default -> machine.clearTarget(search.quarry());
-            };
+    private static void work(World world, long pos, MiningMachine machine, MiningBeam beams, int rate) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+        if (front == null || front.dy != 0) {
+            machine.status = Status.BLOCKED;
+            return;
         }
-        boolean changed = machine.advance(site);
-        if (changed && !machine.paid() && machine.kind() == Kind.LASER && !world.getPlayerRefs().isEmpty()) {
-            Direction face = site.quarry() ? Direction.UP : front.opposite();
-            long p = site.pos();
-            var at = new Vector3d(BlockPos.x(p) + .5 + face.dx * .53, BlockPos.y(p) + .5 + face.dy * .53,
-                BlockPos.z(p) + .5 + face.dz * .53);
-            ParticleUtil.spawnParticleEffect("Circuitry_Mining_Glint", at, world.getEntityStore().getStore());
-        }
-        return changed;
+        var aperture = machine.kind() == Kind.LASER ? beams.aperture(pos, front, world.getTick(), rate) : null;
+        do {
+            var search = MiningTargets.find(world, pos, front, machine, aperture);
+            var site = search.site();
+            if (site == null) {
+                machine.status = search.status();
+                if (machine.status != Status.UNLOADED && machine.status != Status.FULL && machine.clearTarget(search.quarry())) {
+                    BlockEntities.markChanged(world, x, y, z);
+                }
+                return;
+            }
+            boolean paid = machine.fraction >= rate;
+            if (paid) {
+                machine.fraction -= rate;
+                if (!machine.advance(site)) {
+                    return;
+                }
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            if (aperture != null && machine.fraction < rate) {
+                beams.aim(world, pos, aperture, site, paid && !machine.paid());
+            }
+        } while (machine.fraction >= rate);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -186,7 +195,7 @@ public final class MiningMachines {
             case PAUSED -> "Paused by signal";
             case WORKING -> "Extracting · " + Math.round(machine.progressShare() * 100) + "%";
             case UNLOADED -> "Waiting for the machine and survey area to load";
-            case BLOCKED -> machine.quarry() ? "Complete the marker border · 3–16 blocks on each side"
+            case BLOCKED -> machine.quarry() ? "Check the sightline and complete the marker border · 3–16 per side"
                 : "Clear the path to an exposed deposit";
         });
         lines.add(Format.number(machine.cost()) + " E per item · output below");

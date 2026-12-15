@@ -243,6 +243,19 @@ def drill(live):
     return identify(Model([Node("Derrick", (0, 0, -32), children=parts)]))
 
 
+def drill_controller_boxes(full):
+    """Clip the stationary deck and console to the front controller's own cell."""
+    boxes = []
+    for part, rot, at in full._boxes():
+        half = np.abs(rot) @ (np.asarray(part.extent) / 2)
+        lo = np.maximum(at - half, (-16, 0, -16))
+        hi = np.minimum(at + half, (16, 32, 16))
+        if np.all(hi > lo):
+            assert np.array_equal(rot, np.eye(3)) and hi[1] <= 24, part.name
+            boxes.append((tuple(lo), tuple(hi)))
+    return boxes
+
+
 @b.painter
 def lens(face, w, h, seed, live):
     """Concentric rings and a stepped light reflection inside the optical glass."""
@@ -758,6 +771,10 @@ def install_machine(name, full):
                     "AmbientSoundEventId": "SFX_" + key},
     }
     if name == DRILL:
+        hitbox = key + "_Deck"
+        write_json(ROOT / f"Server/Item/Block/Hitboxes/Infinite/{hitbox}.json", b.hitbox_json(drill_controller_boxes(full)))
+        for state in ("Built", "Working"):
+            states[state].update(HitboxType=hitbox, InteractionHitboxType=hitbox)
         states["Working"]["Particles"] = [{"SystemId": "Circuitry_Drill_Embers", "TargetNodeName": "Well"}]
     for state, props in states.items():
         props["InteractionHint"] = "circuitry.interactionHints." + ("unbuilt" if state == "Fold" else "machine")

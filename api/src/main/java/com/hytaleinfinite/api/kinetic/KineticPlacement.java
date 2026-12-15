@@ -227,7 +227,11 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             }
             turned = front == null ? null : RotationTuple.get(Blocks.rotationFacing(front));
         }
-        if (!at.equals(target) && !Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) {
+        BlockType existing = Blocks.type(world, at.x, at.y, at.z);
+        if (Blocks.reservedPart(existing)) {
+            return Placement.refuse(IN_THE_WAY);
+        }
+        if (!at.equals(target) && !Blocks.isClear(existing)) {
             return Placement.refuse(block.overhead() ? NO_ROOM_ABOVE : NO_MESH);
         }
         RotationTuple placed = turned != null ? turned : rotation;

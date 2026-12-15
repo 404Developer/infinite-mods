@@ -1,8 +1,6 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
-import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -16,7 +14,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
-import com.hytaleinfinite.api.energy.ItemEnergy;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -24,6 +21,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.transmission.DroneStation;
@@ -43,11 +41,11 @@ import static com.hytaleinfinite.api.world.Direction.*;
 /** Two electrically isolated yards and a spare route for flights interrupted at either end. */
 final class GridLinkTests {
     private static final String FRAME = "Circuitry_Machine_Frame";
-    private static final String BATTERY = "Circuitry_Battery";
-    private static final String IRON = "Ingredient_Bar_Iron";
-    private static final String STONE = "Rock_Stone";
-    private static final String DRONE = "Circuitry_Cargo_Drone";
-    private static final String ROTOR = "Circuitry_Drone_Rotor";
+    static final String BATTERY = "Circuitry_Battery";
+    static final String IRON = "Ingredient_Bar_Iron";
+    static final String STONE = "Rock_Stone";
+    static final String DRONE = "Circuitry_Cargo_Drone";
+    static final String ROTOR = "Circuitry_Drone_Rotor";
     private static final String WIRE = "Circuitry_Transmission_Span_";
     private static final UUID ALICE = new UUID(16, 1);
     private static final UUID BOB = new UUID(16, 2);
@@ -57,11 +55,8 @@ final class GridLinkTests {
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
-    private int droneId;
-    private int rotorId;
-    private float blade;
-    private double firstX;
-    private float pausedAt;
+    private final Lane line, route;
+    private List<Integer> wireIds;
     private float interrupted;
 
     GridLinkTests(SelfTest test, World world, int x, int y, int z) {
@@ -70,6 +65,8 @@ final class GridLinkTests {
         this.x = x;
         this.y = y;
         this.z = z;
+        line = new Lane(world, x, y, z + LINE);
+        route = new Lane(world, x, y, z + SPARE);
     }
 
     int schedule() {
@@ -79,30 +76,37 @@ final class GridLinkTests {
         test.step(24, this::sealed);
         int t = 3 * world.getTps() + 58;
         test.step(t, this::connect);
-        test.step(t + 7, this::powered);
-        test.step(t + 14, this::split);
-        test.step(t + 21, this::filter);
-        test.step(t + 29, this::collect);
-        test.step(t + 41, this::takeoff);
-        test.step(t + 53, this::stop);
-        test.step(t + 60, this::hold);
-        test.step(t + 69, this::release);
-        test.step(t + 78, this::obstruct);
-        test.step(t + 88, this::resume);
-        test.step(t + 106, this::moving);
-        test.step(t + 114, this::repair);
-        int landing = t + 98 + (int) Math.ceil(3.125 * world.getTps());
-        test.step(landing, this::arrive);
-        test.step(landing + 13, this::reverse);
-        test.step(landing + 20, this::returned);
-        return landing + 21;
+        int flight = new DroneBayTests(test, world, x, y, z + MAIN).schedule(t);
+
+        test.step(t + 6, this::cold);
+        test.step(t + 12, this::charged);
+        test.step(t + 22, this::powered);
+        test.step(t + 29, this::split);
+        test.step(t + 36, this::isolated);
+        test.step(t + 44, this::closeLoop);
+        test.step(t + 56, this::clearLoop);
+        test.step(t + 64, this::lastUnit);
+        test.step(t + 72, this::brokenSpan);
+        int restored = t + 3 * world.getTps() + 100;
+        test.step(restored, this::repairedSpan);
+        test.step(restored + 10, this::removeRelay);
+        test.step(restored + 17, this::abandoned);
+
+        int spare = t + DroneBayTests.stowTicks(world) + 12;
+        test.step(spare, this::interrupt);
+        test.step(spare + 7, this::suspended);
+        test.step(spare + 14, this::rebuild);
+        // Each rebuild waits for actual progress, allowing a complete fit and unfold plus two display ticks.
+        int rebound = spare + 14 + rebuildTimeout() + 2;
+        int redirected = rebound + 7 + 8 + DroneBayTests.stowTicks(world) + 12;
+        int scattered = redirected + 8 + rebuildTimeout() + 2 + 12;
+        return Math.max(Math.max(restored + 18, flight), scattered + 4);
     }
 
     private long pos(int dx, int dz) { return BlockPos.pack(x + dx, y, z + dz); }
     private void put(int dx, int dy, int dz, String id) { test.place(x + dx, y + dy, z + dz, id, UP); }
     private DroneStation pad(int dx, int dz) { return Transmission.at(world, x + dx, y, z + dz); }
     private DroneStation a() { return pad(4, MAIN); }
-    private DroneStation b() { return pad(22, MAIN); }
     private DroneStation spare() { return pad(4, SPARE); }
     private TransmissionPole tower(int dx) { return Transmission.poleAt(world, x + dx, y, z + LINE); }
 
@@ -129,6 +133,7 @@ final class GridLinkTests {
         display(ROTOR);
         for (int length = 1; length <= 64; length *= 2) {
             display(WIRE + length);
+            display(WIRE + length + "_Live");
         }
         DroppedItems.collect(world, new Vector3d(x, y - 1, z), new Vector3d(x + 28, y + 6, z + 20),
             ContainerPort.of(new SimpleItemContainer((short) 48)));
@@ -201,125 +206,244 @@ final class GridLinkTests {
         var relay = tower(13);
         var restored = TransmissionPole.CODEC.decode(TransmissionPole.CODEC.encode(relay, new ExtraInfo()), new ExtraInfo());
         test.expect(restored.links() == 2 && relay.clone().links() == 2 && !restored.terminal(), "relay stores both link identities");
-        var source = EnergyLookup.find(world, x + 2, y, z + LINE, DOWN);
-        test.expect(source.insert(Long.MAX_VALUE, true) == 5_000_000 && source.getAmount() == 0
-            && source.insert(537, false) == 537 && source.extract(1, false) == 0, "the pole imports through its left frame");
-        test.expect(BlockSides.nextEnergy(world, x + 4, y, z + MAIN - 1, WEST) == SideMode.OFF
-            && EnergyLookup.find(world, x + 4, y, z + MAIN, WEST) == null
-            && BlockSides.nextEnergy(world, x + 4, y, z + MAIN, WEST) == SideMode.IMPORT, "energy wrench applies across the deck");
-        var top = ItemLookup.find(world, x + 4, y, z + MAIN, UP);
-        var out = ItemLookup.find(world, x + 4, y, z + MAIN, DOWN);
-        test.expect(top.canInsert() && !top.canExtract() && !out.canInsert() && out.canExtract(),
-            "the two cargo trays have opposite vertical connections");
-        a().filter(BATTERY);
-        ItemStack charged = ItemEnergy.with(new ItemStack(BATTERY), 451, 100_000);
-        test.expect(top.insert(charged, true) == 1 && a().contents().isEmpty()
-            && top.insert(new ItemStack(IRON), false) == 0 && top.insert(charged, false) == 1,
-            "the outbound type filter applies to real and simulated automation");
-        a().filter("");
-        test.expect(top.insert(new ItemStack(IRON, 8), false) == 8 && top.insert(new ItemStack(STONE, 5), false) == 5,
-            "queue two more stacks behind a charged battery");
-        a().address(7);
-        b().address(8);
         test.expect(Transmission.link(world, pos(4, SPARE), pos(15, SPARE))
             && !Transmission.link(world, pos(4, SPARE), pos(23, SPARE)), "one aircraft serves one route");
-        spare().insert(6_000, false);
-        spare().port(UP).insert(new ItemStack(IRON, 7), false);
+        test.expect(spare().insert(6_000, false) == 6_000
+            && spare().port(UP).insert(new ItemStack(IRON, 7), false) == 7, "load a powered route before the hangars have closed");
     }
 
     private long charge() {
         return EnergyLookup.find(world, x + 24, y, z + LINE + 2, null).getAmount();
     }
 
+    private boolean state(int dx, String state) {
+        return state.equals(Blocks.state(world, x + dx, y, z + LINE));
+    }
+
+    private boolean activity(int dx, int level) {
+        return SignalReadings.read(world, x + dx, y, z + LINE, SignalReadings.Kind.ACTIVITY).level() == level;
+    }
+
+    /** The two paths must actually be drawn, with no stale segments from a prior power state. */
+    private void spans(boolean live) {
+        var wires = line.parts(WIRE);
+        var ids = wires.stream().map(Part::id).sorted().toList();
+        if (wireIds == null) {
+            wireIds = ids;
+        }
+        test.expect(ids.equals(wireIds) && wires.stream().anyMatch(w -> w.x() < x + 10)
+            && wires.stream().anyMatch(w -> w.x() > x + 19)
+            && wires.stream().allMatch(w -> w.item().endsWith("_Live") == live),
+            "both spans keep their network IDs and show only " + (live ? "live" : "cold") + " wires");
+    }
+
+    private void cold() {
+        test.expect(tower(3).networkSize() == 3 && tower(13).connected() == 2 && !tower(19).linked()
+            && state(19, "Built") && charge() == 0, "a fresh line leaves the fourth pole disconnected");
+        for (int dx : new int[]{3, 13, 24}) {
+            var pole = tower(dx);
+            test.expect(pole.linked() && !pole.energized() && !pole.working() && activity(dx, 0) && state(dx, "Linked"),
+                "cold link light without activity at " + dx);
+        }
+        spans(false);
+        test.expect(BlockSides.setEnergy(world, x + 24, y, z + LINE, SOUTH, SideMode.OFF),
+            "block export while testing stored power");
+        var source = EnergyLookup.find(world, x + 2, y, z + LINE, DOWN);
+        test.expect(source.insert(Long.MAX_VALUE, true) == 5_000_000 && source.getAmount() == 0
+            && source.insert(537, false) == 537 && source.extract(1, false) == 0, "the pole imports through its left frame");
+        test.expect(spare().getAmount() == 6_000 && !spare().carrying() && spare().contents().size() == 1,
+            "an otherwise ready flight waits for both hangars before paying");
+    }
+
+    private void charged() {
+        for (int dx : new int[]{3, 13, 24}) {
+            var pole = tower(dx);
+            test.expect(pole.energized() && !pole.working() && pole.delivered() == 0 && pole.getAmount() == 179
+                && pole.networkEnergy() == 537 && state(dx, "Charged") && activity(dx, 0),
+                "stored power lights the line without claiming delivery at " + dx);
+        }
+        spans(true);
+        var relay = tower(13);
+        var restored = TransmissionPole.CODEC.decode(TransmissionPole.CODEC.encode(relay, new ExtraInfo()), new ExtraInfo());
+        test.expect(charge() == 0 && restored.getAmount() == 179 && restored.links() == 2 && !restored.working()
+            && restored.connected() == 0 && !restored.linked() && relay.clone().getAmount() == 179,
+            "reload keeps the saved share and link identities without inventing active peers");
+        test.expect(BlockSides.setEnergy(world, x + 24, y, z + LINE, SOUTH, SideMode.EXPORT), "enable the terminal outlet");
+        test.when(() -> tower(13).working(), 5, this::transferring);
+    }
+
+    private void transferring() {
+        for (int dx : new int[]{3, 13, 24}) {
+            var pole = tower(dx);
+            test.expect(pole.energized() && pole.working() && pole.delivered() > 0 && state(dx, "Working") && activity(dx, 15),
+                "power in motion lights the line and the activity reader together at " + dx);
+        }
+        spans(true);
+    }
+
     private void powered() {
         test.expect(charge() == 537 && tower(3).networkSize() == 3 && tower(13).connected() == 2
-            && !props(WIRE, 1, 5).isEmpty(), "a rendered two-span line feeds an ordinary cable and battery");
+            && !tower(13).energized() && !tower(24).working() && state(13, "Linked") && state(24, "Linked"),
+            "a rendered two-span line feeds an ordinary cable and battery and goes cold when empty");
+        spans(false);
         test.expect(Inspector.inspect(world, x + 13, y, z + LINE).stream().anyMatch(s -> s.contains("3 sites")),
             "the Probe lists the loaded network");
-        test.expect(a().status() == Status.ADDRESS && a().distance() == 18 && a().duration() == 3.125f
-            && a().cost() == 1224, "both stations must agree on the address before dispatch");
-        b().address(7);
         test.expect(LeverInteraction.use(world, x + 13, y, z + LINE + 1), "open the relay breaker");
-        test.expect(spare().carrying() && spare().cargoCount() == 7, "the spare route launches independently");
-        put(14, 0, SPARE, "air");
     }
 
     private void split() {
-        test.expect(tower(3).networkSize() == 1 && tower(3).insert(1_001, false) == 1_001, "a signalled relay splits its line");
-        test.expect(a().status() == Status.NO_ENERGY && a().getAmount() == 0
-            && a().insert(Long.MAX_VALUE, true) == 10_000 && a().insert(6_000, false) == 6_000
-            && a().insert(Long.MAX_VALUE, true) == 4_000 && a().extract(1, false) == 0, "flight battery limits and dry launch");
-        b().filter(IRON);
-        interrupted = spare().progress();
+        test.expect(tower(3).networkSize() == 1 && tower(3).connected() == 0 && tower(3).linked()
+            && tower(13).linked() && tower(13).paused() && state(13, "Paused") && tower(3).insert(1_001, false) == 1_001,
+            "a signalled relay splits its line without losing either physical link");
+        test.expect(tower(19).insert(1, false) == 1, "charge the isolated junction");
     }
 
-    private void filter() {
-        test.expect(a().status() == Status.FILTERED && a().getAmount() == 6_000 && a().contents().size() == 3,
-            "the other station's filter holds the whole manifest without charge");
-        b().filter("");
-        b().output().setItemStackForSlot((short) 2, new ItemStack(STONE), false);
-        test.expect(tower(3).getAmount() == 1_001 && charge() == 537, "no power slips across a paused relay");
+    private void isolated() {
+        test.expect(tower(3).getAmount() == 1_001 && charge() == 537 && tower(3).energized()
+            && state(3, "ChargedSolo") && state(24, "Linked") && !tower(13).energized() && !tower(24).energized(),
+            "no power slips across a paused relay");
+        spans(false);
+        test.expect(!tower(19).linked() && state(19, "ChargedSolo") && tower(19).energized()
+            && !tower(19).working() && tower(19).extract(1, false) == 1, "an isolated charge has its own lamp");
         test.expect(LeverInteraction.use(world, x + 13, y, z + LINE + 1), "reconnect the relay");
-        test.expect(spare().progress() == interrupted && spare().status() == Status.UNLOADED,
-            "a folded receiver suspends the flight at the saved fraction");
-        put(15, 0, SPARE, "air");
     }
 
-    private void collect() {
-        test.expect(a().status() == Status.FULL && a().getAmount() == 6_000 && !a().carrying(),
-            "a partly occupied destination never consumes a launch");
-        b().output().clear();
+    private void closeLoop() {
         test.expect(charge() == 1_538, "resuming sends even the odd final unit to the battery");
-        test.expect(!spare().linked() && !spare().carrying() && spare().contents().size() == 1
-            && spare().input().getItemStack((short) 0).getQuantity() == 7, "deleting a receiver returns the whole consignment");
-        test.expect(Transmission.link(world, pos(4, SPARE), pos(23, SPARE)), "returned cargo can be sent to a fresh station");
         test.expect(Transmission.link(world, pos(3, LINE), pos(19, LINE))
             && Transmission.link(world, pos(19, LINE), pos(13, LINE))
             && tower(3).insert(197, false) == 197, "close a loop and inject an exact pulse");
     }
 
-    private void takeoff() {
-        test.expect(a().status() == Status.FLYING && b().status() == Status.RECEIVING
-            && a().getAmount() == 4_776 && a().input().isEmpty() && b().contents().isEmpty()
-            && a().cargoCount() == 14 && b().cargoCount() == 14 && a().progress() == b().progress(),
-            "both ends see the same paid flight and only one holds its items");
-        test.expect(!a().port(UP).canInsert() && !a().takes(new ItemStack(STONE))
-            && a().port(DOWN).extract(1, stack -> true, true) == null, "a travelling stack cannot be extracted or overwritten");
-        var saved = DroneStation.CODEC.decode(DroneStation.CODEC.encode(a(), new ExtraInfo()), new ExtraInfo());
-        test.expect(saved.linked() && saved.address() == 7 && saved.progress() == a().progress() && saved.distance() == 18
-            && saved.getAmount() == 4_776 && saved.cargoCount() == 14 && ItemEnergy.get(saved.cargo()) == 451
-            && a().clone().contents().size() == 3, "a flight restores its exact progress, charge and stack metadata");
-        test.expect(Blocks.state(world, x + 4, y, z + MAIN).equals("Working")
-            && Blocks.state(world, x + 22, y, z + MAIN).equals("Receiving")
-            && SignalReadings.read(world, x + 4, y, z + MAIN, SignalReadings.Kind.ACTIVITY).level() == 15,
-            "the two live models and activity reader agree");
-        test.expect(Inspector.inspect(world, x + 4, y, z + MAIN - 1).stream().anyMatch(s -> s.contains("14 items")),
-            "a frame reports all three stacks to the Probe");
+    private void clearLoop() {
         test.expect(tower(3).networkSize() == 4 && charge() == 1_735, "a closed loop cannot multiply energy");
         test.expect(LinkTool.use(world, ALICE, pos(19, LINE), true) == Result.CLEARED && tower(19).links() == 0
             && tower(13).links() == 2 && tower(3).links() == 1, "clear only the chosen junction's spans");
-        var craft = props(DRONE, 7, 13);
-        var rotors = props(ROTOR, 7, 13);
-        if (test.expect(craft.size() == 1 && rotors.size() == 4 && props(BATTERY, 7, 13).size() == 1
-            && entity(craft.getFirst()) != null && entity(rotors.getFirst()) != null,
-            "one flight has a networked body, four rotors and a cargo sample")) {
-            droneId = craft.getFirst();
-            rotorId = rotors.getFirst();
-            blade = angle(entity(rotorId));
-            var ref = entity(droneId);
-            firstX = at(ref).x;
-            test.expect(ref.getStore().getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) != null
-                && !DroppedItems.within(world, new Vector3d(x, y, z + 7), new Vector3d(x + 27, y + 10, z + 13)).contains(ref),
-                "the aircraft is temporary and invisible to collectors");
-        }
-        test.expect(spare().carrying() && spare().getAmount() == 6_000 - 1_174 - 1_224, "the redirected flight pays once per departure");
-        put(4, 0, SPARE, "air");
+        test.expect(BlockSides.setEnergy(world, x + 24, y, z + LINE, SOUTH, SideMode.OFF)
+            && tower(3).insert(1, false) == 1, "leave one unit on the whole three-site line");
     }
 
-    private void stop() {
-        var rotor = entity(rotorId);
-        test.expect(rotor != null && Math.abs(angle(rotor) - blade) > .01,
-            "an individual rotor turns without replacing its network entity");
+    private void lastUnit() {
+        test.expect(tower(3).getAmount() + tower(13).getAmount() + tower(24).getAmount() == 1
+            && tower(3).energized() && tower(13).energized() && tower(24).energized()
+            && state(3, "Charged") && state(13, "Charged") && state(24, "Charged"),
+            "even endpoints with a zero local share show the live network");
+        spans(true);
+        put(12, 0, LINE, "air");
+    }
+
+    private void brokenSpan() {
+        test.expect(tower(3).links() == 1 && tower(24).links() == 1 && !tower(3).linked() && !tower(24).linked()
+            && line.parts(WIRE).isEmpty() && charge() == 1_735
+            && Inspector.inspect(world, x + 24, y, z + LINE).stream().anyMatch(s -> s.contains("Waiting for peer")),
+            "an incomplete relay hides both spans but keeps their endpoints");
+        wireIds = null; // Reassembly creates a fresh set of props.
+        put(12, 0, LINE, FRAME);
+    }
+
+    private void repairedSpan() {
+        test.expect(tower(3).networkSize() == 3 && tower(13).connected() == 2 && tower(24).linked()
+            && tower(24).networkEnergy() == 1 && charge() == 1_735, "a rebuilt relay resumes with exactly one unit");
+        spans(true);
+        test.expect(BlockSides.setEnergy(world, x + 24, y, z + LINE, SOUTH, SideMode.EXPORT), "drain the repaired line");
+    }
+
+    private void removeRelay() {
+        test.expect(charge() == 1_736 && tower(13).networkEnergy() == 0, "that last unit reaches the battery once");
+        spans(false);
+        put(13, 0, LINE, "air");
+    }
+
+    private void abandoned() {
+        test.expect(tower(3).links() == 0 && tower(24).links() == 0 && line.parts(WIRE).isEmpty()
+            && !tower(3).linked() && !tower(24).linked() && state(3, "Built") && state(24, Blocks.DEFAULT_STATE),
+            "breaking a relay removes the abandoned spans at both ends");
+    }
+
+    private int rebuildTimeout() { return 4 * world.getTps(); }
+
+    private boolean paidSpare() {
+        return spare().linked() && spare().carrying() && spare().cargoCount() == 7
+            && spare().contents().size() == 1 && spare().getAmount() == 6_000 - 1_174;
+    }
+
+    private void interrupt() {
+        test.expect(paidSpare() && spare().status() == Status.FLYING && pad(15, SPARE).contents().isEmpty(),
+            "the spare route launches independently");
+        put(14, 0, SPARE, "air");
+    }
+
+    private void suspended() {
+        interrupted = spare().progress();
+        test.expect(interrupted > 0 && interrupted < 1 && paidSpare() && spare().status() == Status.UNLOADED
+            && "Working".equals(Blocks.state(world, x + 4, y, z + SPARE))
+            && BlockFrames.of(world).frame(x + 15, y, z + SPARE) == -1,
+            "losing one frame suspends a paid route and releases the folding bay animation");
+    }
+
+    private void rebuild() {
+        test.expect(spare().progress() == interrupted && spare().status() == Status.UNLOADED && paidSpare()
+            && route.clearFlight(IRON), "a folded receiver suspends the flight at the saved fraction and hides all its props");
+        var saved = DroneStation.CODEC.decode(DroneStation.CODEC.encode(spare(), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.linked() && saved.stowed() && saved.progress() == interrupted && saved.getAmount() == 4_826
+            && saved.cargoCount() == 7 && saved.contents().size() == 1 && saved.input().isEmpty(),
+            "a save while the receiver is unavailable retains all seven paid items");
+        put(14, 0, SPARE, FRAME);
+        test.when(() -> spare().progress() > interrupted, rebuildTimeout(), () -> test.later(2, this::resumed));
+    }
+
+    private void resumed() {
+        test.expect(paidSpare() && spare().progress() > interrupted && spare().status() == Status.FLYING
+            && pad(15, SPARE).status() == Status.RECEIVING && pad(15, SPARE).contents().isEmpty()
+            && route.oneFlight(IRON), "rebuilding the receiver resumes one flight with the original payment");
+        put(14, 0, SPARE, "air");
+        test.later(7, this::removeReceiver);
+    }
+
+    private void removeReceiver() {
+        test.expect(paidSpare() && spare().status() == Status.UNLOADED, "the rebuilt receiver can fold again");
+        put(15, 0, SPARE, "air");
+        test.later(8, this::redirect);
+    }
+
+    private void redirect() {
+        test.expect(!spare().linked() && !spare().carrying() && spare().contents().size() == 1
+            && new ItemStack(IRON, 7).equals(spare().input().getItemStack((short) 0)) && route.clearFlight(IRON),
+            "deleting a receiver returns the whole consignment");
+        float returning = spare().stowProgress();
+        test.expect(Transmission.link(world, pos(4, SPARE), pos(23, SPARE)) && returning > 0 && returning < 1
+            && spare().stowProgress() == returning && pad(23, SPARE).stowProgress() == 0,
+            "redirecting the cargo to a fresh station reverses retrieval at the same frame");
+        test.later(DroneBayTests.stowTicks(world) + 12, this::foldSender);
+    }
+
+    private void foldSender() {
+        test.expect(spare().carrying() && spare().cargoCount() == 7 && spare().getAmount() == 6_000 - 1_174 - 1_224
+            && route.oneFlight(IRON), "the redirected flight pays once per departure");
+        put(3, 0, SPARE, "air");
+        test.later(8, this::missingSender);
+    }
+
+    private void missingSender() {
+        var receiver = pad(23, SPARE);
+        interrupted = spare().progress();
+        test.expect(receiver.linked() && receiver.status() == Status.UNLOADED && receiver.contents().isEmpty()
+            && "Paused".equals(Blocks.state(world, x + 23, y, z + SPARE)) && receiver.cargoCount() == 0
+            && spare().carrying() && spare().cargoCount() == 7 && interrupted > 0 && route.clearFlight(IRON),
+            "the receiver keeps its link light and clears its sample while the sender is incomplete");
+        put(3, 0, SPARE, FRAME);
+        test.when(() -> spare().progress() > interrupted, rebuildTimeout(), () -> test.later(2, this::breakSender));
+    }
+
+    private void breakSender() {
+        test.expect(spare().progress() > interrupted && spare().carrying() && spare().cargoCount() == 7
+            && spare().getAmount() == 6_000 - 1_174 - 1_224 && pad(23, SPARE).status() == Status.RECEIVING
+            && route.oneFlight(IRON), "a rebuilt sender continues the original paid shipment");
+        put(4, 0, SPARE, "air");
+        test.later(12, this::scattered);
+    }
+
+    private void scattered() {
         int scattered = 0;
         var store = world.getEntityStore().getStore();
         for (var ref : DroppedItems.within(world, new Vector3d(x + 1, y - 1, z + 14), new Vector3d(x + 8, y + 6, z + 20))) {
@@ -329,118 +453,41 @@ final class GridLinkTests {
             }
         }
         test.expect(scattered == 7 && !pad(23, SPARE).linked() && pad(23, SPARE).contents().isEmpty()
-            && props(DRONE, 14, 20).isEmpty(), "breaking a sender scatters just its real cargo once, found " + scattered);
-        test.expect(LeverInteraction.use(world, x + 4, y, z + MAIN + 1), "hold a drone in flight");
+            && route.clearFlight(IRON), "breaking a sender scatters just its real cargo once, found " + scattered);
     }
 
-    private void hold() {
-        pausedAt = a().progress();
-        test.expect(pausedAt > 0 && pausedAt < 1 && a().status() == Status.PAUSED && b().status() == Status.PAUSED,
-            "a signal at one end pauses both stations");
-    }
+    record Part(String item, int id, double x) {}
 
-    private void release() {
-        test.expect(a().progress() == pausedAt && a().getAmount() == 4_776, "signal hold has no elapsed time or standing charge");
-        b().address(6);
-        test.expect(LeverInteraction.use(world, x + 4, y, z + MAIN + 1), "let the drone fly again");
-    }
-
-    private void obstruct() {
-        test.expect(a().progress() == pausedAt && a().status() == Status.ADDRESS, "a changed address holds the old flight");
-        b().address(7);
-        b().output().setItemStackForSlot((short) 1, new ItemStack(STONE), false);
-    }
-
-    private void resume() {
-        test.expect(a().status() == Status.FULL && a().progress() == pausedAt && a().cargoCount() == 14
-            && b().contents().size() == 1 && a().getAmount() == 4_776, "a mid-flight obstruction never partially delivers");
-        b().output().clear();
-    }
-
-    private void moving() {
-        var craft = props(DRONE, 7, 13);
-        var ref = entity(droneId);
-        if (test.expect(craft.equals(List.of(droneId)) && ref != null && at(ref).x > firstX + 1 && at(ref).y > y + 2,
-            "the same aircraft moves above the route after the hold")) {
-            ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
+    /** Count actual networked props across the whole lane, including orphaned copies. */
+    record Lane(World world, int x, int y, int z) {
+        boolean oneFlight(String cargo) {
+            var shown = parts("");
+            return shown.stream().filter(p -> p.item().equals(DRONE)).count() == 1
+                && shown.stream().filter(p -> p.item().equals(ROTOR)).count() == 4
+                && shown.stream().filter(p -> p.item().equals(cargo)).count() == 1;
         }
-    }
 
-    private void repair() {
-        test.expect(props(DRONE, 7, 13).size() == 1 && props(ROTOR, 7, 13).size() == 4
-            && a().cargoCount() == 14 && a().getAmount() == 4_776, "a lost display repairs without charging again or duplicating cargo");
-    }
+        boolean clearFlight(String cargo) {
+            return parts("").stream().noneMatch(p -> p.item().equals(DRONE) || p.item().equals(ROTOR) || p.item().equals(cargo));
+        }
 
-    private void arrive() {
-        test.expect(a().contents().isEmpty() && b().contents().size() == 3 && b().cargoCount() == 0
-            && a().getAmount() == 4_776 && props(DRONE, 7, 13).isEmpty() && props(ROTOR, 7, 13).isEmpty(),
-            "the whole payload lands once and every temporary part disappears");
-        var port = ItemLookup.find(world, x + 22, y, z + MAIN, DOWN);
-        test.expect(SignalReadings.read(world, x + 22, y, z + MAIN, SignalReadings.Kind.ITEMS).level() > 0
-            && ItemEnergy.get(port.extract(1, s -> true, true)) == 451
-            && ItemEnergy.get(port.extract(1, s -> true, false)) == 451, "an automated unload retains the battery's exact charge");
-        var metal = port.extract(64, s -> IRON.equals(s.getItemId()), false);
-        var stone = port.extract(64, s -> STONE.equals(s.getItemId()), false);
-        test.expect(metal != null && metal.getQuantity() == 8 && stone != null && stone.getQuantity() == 5
-            && b().contents().isEmpty(), "arrival preserves each item type and quantity");
-        b().insert(3_000, false);
-        b().port(UP).insert(new ItemStack(IRON, 2), false);
-    }
-
-    private void reverse() {
-        test.expect(b().carrying() && a().status() == Status.RECEIVING && b().getAmount() == 1_776,
-            "traffic can reverse without another link");
-        test.expect(Transmission.link(world, pos(4, MAIN), pos(22, MAIN)), "repeat the pair to stop delivery");
-        put(13, 0, LINE, "air");
-    }
-
-    private void returned() {
-        test.expect(!a().linked() && !b().linked() && b().contents().size() == 1
-            && b().input().getItemStack((short) 0).getQuantity() == 2 && a().contents().isEmpty()
-            && props(DRONE, 7, 13).isEmpty(), "manual disconnection recovers the reverse shipment");
-        b().input().clear();
-        test.expect(tower(3).links() == 0 && tower(24).links() == 0 && props(WIRE, 1, 5).isEmpty(),
-            "breaking a relay removes the abandoned spans at both ends");
-        var inlet = ItemLookup.find(world, x + 22, y, z + MAIN, UP);
-        var outlet = ItemLookup.find(world, x + 22, y, z + MAIN, DOWN);
-        b().output().setItemStackForSlot((short) 1, new ItemStack(STONE), false);
-        test.expect(inlet != null && inlet.canInsert() && outlet != null && outlet.extract(1, s -> true, true) != null,
-            "the cached drone ports see a live input and a waiting delivery");
-        put(22, 0, MAIN, "air");
-        test.expect(inlet != null && !inlet.canInsert() && inlet.insert(new ItemStack(IRON), false) == 0
-            && outlet != null && !outlet.canExtract() && outlet.extract(1, s -> true, false) == null,
-            "cached drone ports cannot insert or reclaim scattered cargo after the station is broken");
-    }
-
-    private Ref<EntityStore> entity(int networkId) {
-        return world.getEntityStore().getRefFromNetworkId(networkId);
-    }
-
-    private static float angle(Ref<EntityStore> ref) {
-        return ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getRotation().yaw();
-    }
-
-    private static Vector3d at(Ref<EntityStore> ref) {
-        return ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition();
-    }
-
-    /** Count the actual networked props in one lane, including any orphaned copies. */
-    private List<Integer> props(String prefix, int min, int max) {
-        List<Integer> ids = new ArrayList<>();
-        Query<EntityStore> query = Query.and(ItemComponent.getComponentType(), TransformComponent.getComponentType(),
-            PreventPickup.getComponentType(), NetworkId.getComponentType());
-        world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
-            for (int i = 0; i < chunk.size(); i++) {
-                var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
-                if (at.x < x || at.x > x + 28 || at.y < y - 1 || at.y > y + 10 || at.z < z + min || at.z > z + max) {
-                    continue;
+        List<Part> parts(String prefix) {
+            List<Part> found = new ArrayList<>();
+            Query<EntityStore> query = Query.and(ItemComponent.getComponentType(), TransformComponent.getComponentType(),
+                PreventPickup.getComponentType(), NetworkId.getComponentType());
+            world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
+                for (int i = 0; i < chunk.size(); i++) {
+                    var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
+                    if (at.x < x || at.x > x + 28 || at.y < y - 1 || at.y > y + 10 || Math.abs(at.z - z) > 3) {
+                        continue;
+                    }
+                    var stack = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack();
+                    if (!ItemStack.isEmpty(stack) && stack.getItemId().startsWith(prefix)) {
+                        found.add(new Part(stack.getItemId(), chunk.getComponent(i, NetworkId.getComponentType()).getId(), at.x));
+                    }
                 }
-                var stack = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack();
-                if (!ItemStack.isEmpty(stack) && stack.getItemId().startsWith(prefix)) {
-                    ids.add(chunk.getComponent(i, NetworkId.getComponentType()).getId());
-                }
-            }
-        });
-        return ids;
+            });
+            return found;
+        }
     }
 }

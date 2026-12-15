@@ -121,6 +121,46 @@
             }
           ],
           "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SteepSouth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SteepSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Steep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SteepWest": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SteepWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Steep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SteepNorth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SteepNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Steep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SteepEast": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SteepEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Steep.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
         }
       }
     }

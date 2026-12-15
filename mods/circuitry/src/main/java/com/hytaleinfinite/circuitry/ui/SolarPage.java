@@ -1,22 +1,19 @@
 package com.hytaleinfinite.circuitry.ui;
 
-import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.assembly.Assemblies;
-import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.energy.SolarPanel;
 import com.hytaleinfinite.circuitry.energy.SolarPanels;
 import java.util.List;
-import java.util.Objects;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** The roof follows the folding mechanism. Its reflection moves only while the cells are making power. */
-public final class SolarPage extends BlockScreen {
+public final class SolarPage extends CorePage {
     public static final String ID = "Circuitry_Solar_Panel";
     private static final int CELLS = 20;
     private static final int FOLDS = 9;
@@ -44,6 +41,7 @@ public final class SolarPage extends BlockScreen {
 
     @Override
     protected void show(@Nonnull View view) {
+        super.show(view);
         view.text("#Capacity", "/ " + Format.number(SolarPanels.at(world, x, y, z).getCapacity()) + " E");
     }
 
@@ -62,15 +60,15 @@ public final class SolarPage extends BlockScreen {
         view.visible("#Sending", panel.delivered() > 0);
         view.text("#Made", panel.produced() + " / " + SolarPanel.POWER + " E/t");
         view.text("#Out", panel.delivered() + " / " + SolarPanel.MAX_TRANSFER + " E/t");
-        view.text("#Phase", words(switch (state) {
+        view.text("#Phase", solar(switch (state) {
             case "Opening" -> "opening";
             case "On" -> "deployed";
             case "Closing" -> "closing";
             default -> "parked";
         }));
-        view.text("#Status", words(panel.covered() ? "covered" : !panel.day() ? "night"
+        view.text("#Status", solar(panel.covered() ? "covered" : !panel.day() ? "night"
             : amount == capacity ? "full" : panel.generating() ? "collecting" : "day"));
-        view.text("#Load", words(panel.delivered() == 0 ? (amount == 0 ? "empty" : "noLoad")
+        view.text("#Load", solar(panel.delivered() == 0 ? (amount == 0 ? "empty" : "noLoad")
             : panel.delivered() > panel.produced() ? "discharging" : "supplying"));
         roof(view, state, panel);
     }
@@ -88,8 +86,7 @@ public final class SolarPage extends BlockScreen {
         view.visible("#Sun", still && panel.day() && !panel.covered());
     }
 
-    private String words(String key) {
-        return Objects.requireNonNullElse(
-            I18nModule.get().getMessage(playerRef.getLanguage(), "circuitry.customUI.solar." + key), key);
+    private String solar(String key) {
+        return words("solar." + key);
     }
 }

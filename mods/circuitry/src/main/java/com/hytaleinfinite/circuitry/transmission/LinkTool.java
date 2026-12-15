@@ -155,16 +155,23 @@ public final class LinkTool extends BlockInteraction {
         if (left != null && (left.terminal() && left.links() > 0 || right.terminal() && right.links() > 0)) {
             return Result.OCCUPIED;
         }
+        var source = left == null ? station(world, from) : null;
+        var destination = right == null ? station(world, to) : null;
+        if (left == null && (source == null || destination == null)) {
+            return Result.MISSING;
+        }
         // A cancelled load must return to its sender before that socket can be reassigned.
-        if (left == null && (station(world, from).carrying() || station(world, to).carrying())) {
+        if (source != null && (source.carrying() || destination.carrying())) {
             return Result.OCCUPIED;
         }
         if (!a.join(from, b, to)) {
             return Result.OCCUPIED;
         }
-        if (left == null) {
-            station(world, from).route(from);
-            station(world, to).route(to);
+        if (source != null) {
+            source.route(from);
+            destination.route(to);
+            DroneRoutes.refresh(world, from, source);
+            DroneRoutes.refresh(world, to, destination);
         }
         changed(world, from);
         changed(world, to);
@@ -176,6 +183,7 @@ public final class LinkTool extends BlockInteraction {
         var pad = station(world, pos);
         if (pad != null) {
             pad.cancel();
+            DroneRoutes.refresh(world, pos, pad);
         }
         changed(world, pos);
     }

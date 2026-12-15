@@ -5,8 +5,11 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.EntityModule;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -19,6 +22,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import org.joml.Vector3d;
@@ -28,14 +32,19 @@ import org.joml.Vector3i;
 final class TransmissionDisplays {
     private static final Map<World, TransmissionDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final float BLOCK_SCALE = 2f;
+    private static final int ZAP_RANGE = 48;
+    private static final int ZAPS_PER_TICK = 2;
     private record Route(long start, long end, long key) {}
+    private record Segment(Shown cold, Shown live, Vector3d start, Vector3d end) {}
     private final Map<Route, Group> groups = new HashMap<>();
+    private int zaps;
 
     static TransmissionDisplays of(World world) {
         return WORLDS.computeIfAbsent(world, ignored -> new TransmissionDisplays());
     }
 
     void begin() {
+        zaps = 0;
         groups.values().forEach(group -> group.visible = false);
     }
 
@@ -52,7 +61,7 @@ final class TransmissionDisplays {
     }
 
     /** Never retain a world through an entity reference. Fall back to its ID if the reference expires. */
-    private record Part(UUID id, WeakReference<Ref<EntityStore>> ref) {
+    private record Part(UUID id, WeakReference<Ref<EntityStore>> ref, String itemId) {
         private Ref<EntityStore> live(World world) {
             Ref<EntityStore> entity = ref.get();
             if (entity == null || !entity.isValid()) {
@@ -64,10 +73,11 @@ final class TransmissionDisplays {
 
     private static final class Group {
         final Part[] entities;
-        final Shown[] fixed;
+        final Segment[] fixed;
         boolean visible;
+        double zapWait;
 
-        Group(Shown[] fixed) {
+        Group(Segment[] fixed) {
             this.fixed = fixed;
             entities = new Part[fixed == null ? 6 : fixed.length];
         }
@@ -86,15 +96,12 @@ final class TransmissionDisplays {
         }
 
         void show(World world, int slot, Shown shown) {
-            visible = true;
             var at = shown.at();
-            if (Blocks.sectionRef(world, (int) Math.floor(at.x), (int) Math.floor(at.y), (int) Math.floor(at.z)) == null) {
-                remove(world, slot);
-                return;
-            }
+            String itemId = shown.item().getItemId();
             var store = world.getEntityStore().getStore();
             var ref = entity(world, slot);
             if (ref == null) {
+                entities[slot] = null;
                 ref = ItemDisplays.spawn(store, shown);
                 if (ref == null || !ref.isValid()) {
                     return;
@@ -104,7 +111,19 @@ final class TransmissionDisplays {
                     store.removeEntity(ref, RemoveReason.REMOVE);
                     return;
                 }
-                entities[slot] = new Part(uuid.getUuid(), new WeakReference<>(ref));
+                entities[slot] = new Part(uuid.getUuid(), new WeakReference<>(ref), itemId);
+            } else if (!itemId.equals(entities[slot].itemId)) {
+                // Keep both the network identity and the prop's no-bobbing flag across power edges.
+                var item = store.getComponent(ref, ItemComponent.getComponentType());
+                if (item == null) {
+                    remove(world, slot);
+                    return;
+                }
+                var stack = new ItemStack(itemId, 1);
+                stack.setOverrideDroppedItemAnimation(true);
+                item.setItemStack(stack);
+                var old = entities[slot];
+                entities[slot] = new Part(old.id, old.ref, itemId);
             }
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             if (transform == null) {
@@ -125,11 +144,58 @@ final class TransmissionDisplays {
         }
     }
 
-    void span(World world, long from, boolean terminalA, long to, boolean terminalB, long key) {
+    private static boolean loaded(World world, Vector3d at) {
+        return Blocks.sectionRef(world, (int) Math.floor(at.x), (int) Math.floor(at.y), (int) Math.floor(at.z)) != null;
+    }
+
+    void span(World world, long from, boolean terminalA, long to, boolean terminalB, long key,
+              boolean energized, boolean transferring) {
         var group = groups.computeIfAbsent(new Route(from, to, key),
             ignored -> new Group(wires(world, from, terminalA, to, terminalB)));
+        group.visible = true;
         for (int i = 0; i < group.fixed.length; i++) {
-            group.show(world, i, group.fixed[i]);
+            var segment = group.fixed[i];
+            var shown = energized ? segment.live : segment.cold;
+            if (loaded(world, shown.at())) {
+                group.show(world, i, shown);
+            } else {
+                group.remove(world, i);
+            }
+        }
+        group.zapWait -= (transferring ? 3.0 : 1.0) / Math.max(1, world.getTps());
+        if (energized && group.zapWait <= 0) {
+            zap(world, group, key);
+        }
+    }
+
+    /** One short discharge on a visible conductor. A long span costs the same as a short one. */
+    private void zap(World world, Group group, long key) {
+        var random = new SplittableRandom(key ^ world.getTick());
+        group.zapWait = random.nextDouble(1.5, 2.7);
+        if (zaps >= ZAPS_PER_TICK || group.fixed.length == 0 || world.getPlayerRefs().isEmpty()) {
+            return;
+        }
+        var store = world.getEntityStore().getStore();
+        var players = store.getResource(EntityModule.get().getPlayerSpatialResourceType()).getSpatialStructure();
+        List<Ref<EntityStore>> nearby = new ArrayList<>();
+        int first = random.nextInt(group.fixed.length);
+        for (int i = 0; i < group.fixed.length; i++) {
+            int slot = (first + i) % group.fixed.length;
+            if (group.entities[slot] == null) {
+                continue;
+            }
+            var segment = group.fixed[slot];
+            var at = new Vector3d(segment.start).lerp(segment.end, random.nextDouble(.1, .9));
+            if (!loaded(world, at)) {
+                continue;
+            }
+            players.collect(at, ZAP_RANGE, nearby);
+            nearby.removeIf(ref -> !ref.isValid() || ref.getStore() != store);
+            if (!nearby.isEmpty()) {
+                ParticleUtil.spawnParticleEffect("Circuitry_Line_Zap", at, nearby, store);
+                zaps++;
+                return;
+            }
         }
     }
 
@@ -142,8 +208,8 @@ final class TransmissionDisplays {
         return new Vector3d(BlockPos.x(pos) + .5, BlockPos.y(pos) + height, BlockPos.z(pos) + .5);
     }
 
-    private static Shown[] wires(World world, long from, boolean terminalA, long to, boolean terminalB) {
-        List<Shown> segments = new ArrayList<>();
+    private static Segment[] wires(World world, long from, boolean terminalA, long to, boolean terminalB) {
+        List<Segment> segments = new ArrayList<>();
         var a = turned(world, from, terminalA ? 0 : 1, 0);
         var b = turned(world, to, terminalB ? 0 : 1, 0);
         // When two poles face one another, connect the nearest arms without crossing the wires.
@@ -156,6 +222,9 @@ final class TransmissionDisplays {
         if (offset.lengthSquared() > 0) {
             offset.normalize();
             offset.mul(.20 * Math.max(0, 1 - 4 * Math.abs(arm.x * offset.x + arm.z * offset.z)));
+        } else if (terminalA && terminalB) {
+            // Two sockets on the same vertical axis otherwise put every segment on its twin.
+            offset.x = .20;
         }
         for (int side : new int[]{-1, 1}) {
             var start = centre(from, .85).add(a.x * side, 0, a.z * side);
@@ -177,13 +246,17 @@ final class TransmissionDisplays {
                     }
                     var angles = Rotation3f.lookAt(previous, next);
                     var middle = new Vector3d(previous).lerp(next, .5);
-                    segments.add(new Shown(new ItemStack("Circuitry_Transmission_Span_" + mesh, 1),
-                        middle, angles.yaw(), angles.pitch(), (float) (BLOCK_SCALE * 1.02 * size / mesh)));
+                    String id = "Circuitry_Transmission_Span_" + mesh;
+                    float scale = (float) (BLOCK_SCALE * 1.02 * size / mesh);
+                    segments.add(new Segment(
+                        new Shown(new ItemStack(id, 1), middle, angles.yaw(), angles.pitch(), scale),
+                        new Shown(new ItemStack(id + "_Live", 1), middle, angles.yaw(), angles.pitch(), scale),
+                        previous, next));
                 }
                 previous = next;
             }
         }
-        return segments.toArray(Shown[]::new);
+        return segments.toArray(Segment[]::new);
     }
 
     /** Keep a low span above a solid floor, but let a line across a valley hang freely. */
@@ -207,7 +280,7 @@ final class TransmissionDisplays {
 
     static Vector3d deck(World world, long pos) {
         Vector3i offset = turned(world, pos, 0, -1);
-        return centre(pos, 1.25).add(offset.x, 0, offset.z);
+        return centre(pos, DronePose.DECK).add(offset.x, 0, offset.z);
     }
 
     private static double facing(World world, long pos) {
@@ -215,38 +288,35 @@ final class TransmissionDisplays {
         return Math.atan2(direction.x, direction.z);
     }
 
-    private static double ease(double t) {
-        t = Math.clamp(t, 0, 1);
-        return t * t * (3 - 2 * t);
-    }
-
-    private static double turn(double from, double to, double amount) {
-        return from + Math.IEEEremainder(to - from, 2 * Math.PI) * amount;
-    }
-
     void flight(World world, long from, long to, DroneStation pad) {
-        var group = groups.computeIfAbsent(new Route(from, to, pad.links.key(0)), ignored -> new Group(null));
-        var start = deck(world, from);
-        var end = deck(world, to);
-        double t = pad.progress();
         double duration = pad.duration();
-        double rise = ease(t * duration);
-        double descent = ease((1 - t) * duration);
-        double cruise = ease((t * duration - .75) / (duration - 1.5));
-        double clearance = Math.min(6, 2.25 + .06 * start.distance(end));
-        var at = new Vector3d(start).lerp(end, cruise).add(0, clearance * rise * descent, 0);
-        double course = Math.atan2(end.x - start.x, end.z - start.z);
-        double yaw = turn(turn(facing(world, from), course, rise), facing(world, to), 1 - descent);
-        group.show(world, 0, new Shown(new ItemStack("Circuitry_Cargo_Drone", 1), at, (float) yaw, BLOCK_SCALE));
-        double spin = (world.getTick() % 60) * Math.PI * 7 / 30;
+        var pose = DronePose.at(deck(world, from), facing(world, from), deck(world, to), facing(world, to),
+            pad.progress() * duration, duration);
+        var at = pose.pivot();
+        double yaw = pose.yaw();
+        var parts = new Shown[6];
+        parts[0] = new Shown(new ItemStack("Circuitry_Cargo_Drone", 1), at, (float) yaw, BLOCK_SCALE);
+        var rotor = new ItemStack("Circuitry_Drone_Rotor", 1);
         for (int i = 0; i < 4; i++) {
             int sx = (i & 1) == 0 ? -1 : 1;
             int sz = (i & 2) == 0 ? -1 : 1;
             var spindle = new Vector3d(sx * .5, 10.0 / 32, sz * 14.0 / 32).rotateY(yaw).add(at);
-            float angle = (float) Math.IEEEremainder(yaw + sx * sz * spin, Math.PI * 2);
-            group.show(world, i + 1, new Shown(new ItemStack("Circuitry_Drone_Rotor", 1), spindle, angle, BLOCK_SCALE));
+            float angle = (float) Math.IEEEremainder(yaw + sx * sz * pose.spin(), Math.PI * 2);
+            parts[i + 1] = new Shown(rotor, spindle, angle, BLOCK_SCALE);
         }
         var sling = new Vector3d(at).add(0, -7.5 / 32, 0);
-        group.show(world, 5, new Shown(pad.cargo(), sling, (float) yaw, .5f));
+        parts[5] = new Shown(pad.cargo(), sling, (float) yaw, .5f);
+
+        // Never leave a free rotor or cargo sample at the edge of a sleeping section.
+        for (var part : parts) {
+            if (!loaded(world, part.at())) {
+                return;
+            }
+        }
+        var group = groups.computeIfAbsent(new Route(from, to, pad.links.key(0)), ignored -> new Group(null));
+        group.visible = true;
+        for (int i = 0; i < parts.length; i++) {
+            group.show(world, i, parts[i]);
+        }
     }
 }

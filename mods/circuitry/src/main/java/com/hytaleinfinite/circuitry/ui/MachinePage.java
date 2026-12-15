@@ -67,6 +67,13 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         String capacity = Format.number(machine.fittedCapacity()) + " E";
         view.text("#Capacity", "/ " + capacity);
 
+        boolean graded = coreQuality() > 0;
+        view.visible("#SlotGauge", graded);
+        if (graded) {
+            view.text("#CoreSlots", words("core.slots").replace("{used}", Integer.toString(machine.moduleCount()))
+                .replace("{limit}", Integer.toString(machine.moduleLimit())));
+        }
+
         boolean expanded = machine.moduleLimit() > MachineModule.LIMIT || machine.processingModules() + machine.yieldModules()
             + machine.inventoryModules() + machine.splicedModules() > 0;
         boolean fitted = machine.moduleCount() > 0 || expanded;

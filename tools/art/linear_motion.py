@@ -1,12 +1,13 @@
 """Linear Kinetic machinery, grips and the short-lived parts inside an extended drive."""
 
+from copy import copy
 from itertools import product
 
 import numpy as np
 
 import build as b
 from infinite_art import anim, pixel as px, shapes as sh
-from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
+from infinite_art.model import Box, Model, Node, hitbox_json, qmatrix, quat, save_png, write_json
 from infinite_art.pixel import AMBER, BRASS, COBALT, COPPER, EMERALD, GRAPHITE, IVORY, RED, STEEL, TEAL
 
 COMMON = b.KINETIC / "Common"
@@ -15,6 +16,7 @@ FOLDER = "Blocks/Infinite/Kinetic/Linear"
 RAMPS = px.KINETIC + (EMERALD, AMBER)
 SIGNS = (-1, 1)
 CORNERS = tuple(product(SIGNS, repeat=2))
+RACK_FACES = {"Down": "-Y", "Up": "+Y", "North": "-Z", "South": "+Z", "West": "-X", "East": "+X"}
 
 
 def part(name, pos, size, metal, tone=None, lit=False):
@@ -138,11 +140,13 @@ def piston(sticky):
         *bolts(10, .5, STEEL),
         *plate("Crown", 26, 28, 30, RED, (3, 2, 1)),
         *sh.slab("Socket", sh.square_ring(22, 10, (3, 1)), 30, 31, b.metal(BRASS)),
-        *sh.slab("Bushing", sh.square_ring(14, 8), 31, 32, b.metal(STEEL)),
+        # Recess the seat by a sixteenth of a texel. Even the first fraction
+        # of a stroke then has a separate contact plane for the moving pads.
+        *sh.slab("Bushing", sh.square_ring(14, 8), 31, 31.9375, b.metal(STEEL)),
         part("Bore", (0, 30.5, 0), (10, 1, 10), GRAPHITE),
     ]
     for x, z in CORNERS:
-        parts.append(Box("Foot", (8 * x, 31.5, 8 * z), size=(4, 1, 4),
+        parts.append(Box("Foot", (8 * x, 31.46875, 8 * z), size=(4, .9375, 4),
                          paint=resin() if sticky else b.metal(COBALT)))
     slides = []
     for sign in SIGNS:
@@ -164,34 +168,74 @@ def piston(sticky):
     return model(parts)
 
 
-def rack(length, back=False):
-    bars = [part("Rod", (0, length / 2, -.5), (8, length, 5), STEEL),
-            part("Spine", (0, length / 2, -3.5), (6, length, 1), BRASS),
-            part("Recess", (0, length / 2, 2.5), (6, length, 1), GRAPHITE)]
-    for y in range(1, length, 4):
-        bars.append(part("Rack", (0, y, 3.5), (6, 2, 1), BRASS))
+@b.painter
+def rack_slots(face, w, h, seed, back):
+    """A recessed brass way between two steel rails, indexed from the tail."""
+    x, y = px.grid(w, h)
+    t = h - 1 - y
+    # A half-slot at either end mates with its neighbour even when a pole
+    # was fitted end for end. The pitch carries through the shorter head.
+    phase = np.minimum(t, 31 - t) % 4
+    inner = np.minimum(x, w - 1 - x)
+    img = px.image(GRAPHITE, np.where(phase == 0, 0, 2))
+    bars = (phase == 1) | (phase == 2)
+    shine = (phase == 2) * 2 + (inner >= 2) + (inner == 3) - (inner == 1)
+    img[bars, :3] = BRASS.map(1 + shine[bars])
     if back:
-        for y in (4, 28):
-            bars += sh.slab("Ferrule", sh.rounded(10, 12, (1,)), y - 1, y + 1, b.metal(COPPER))
-    return bars
+        cuff = np.minimum(t, h - 1 - t)
+        copper = (cuff >= 3) & (cuff <= 4)
+        img[copper, :3] = COPPER.map(1 + (cuff[copper] == 4) + (inner[copper] == 3))
+    rim = inner == 0
+    img[rim, :3] = STEEL.map(2 + bars[rim] + (phase[rim] == 2) - (phase[rim] == 0))
+    return img
+
+
+def rack(length, back=False):
+    # A flush guide clears the eight-unit sockets at both ends. One continuous
+    # surface keeps long racks cheap to draw and has no lip to catch on a seal.
+    end = inset_panel(STEEL)
+    return [Box("Rack", (0, length / 2, 0), size=(8, length, 8),
+                paint={"*": rack_slots(back), "top": end, "bottom": end})]
+
+
+@b.spatial
+def platen(face, w, h, where, seed, sticky):
+    """Four raised corner pads and a recessed steel or jade plug."""
+    x, _, z = b.ROTOR.local(where)
+    u, v = np.abs(x), np.abs(z)
+    r = np.maximum(u, v)
+    img = px.image(STEEL, 2 + (r == 7) + (r == 5) + px.tiles(u, v, seed))
+    plug = r < 4
+    img[plug, :3] = (EMERALD if sticky else GRAPHITE).map(3 - r[plug])
+    pads = np.maximum(np.abs(u - 8), np.abs(v - 8))
+    seat = pads <= 2
+    img[seat, :3] = (EMERALD if sticky else COBALT).map(4 - pads[seat])
+    return img
 
 
 def piston_head(sticky):
     b._made[0] = 53100
-    parts = rack(21)
-    pad = [
-        *sh.slab("Keeper", sh.disc(16), 21, 24, b.metal(BRASS)),
-        *plate("End", 26, 24, 27, COBALT, (3, 2, 1)),
-        *plate("Lip", 28, 27, 29, BRASS, (3, 2, 1)),
-        *plate("Press", 26, 29, 31, STEEL),
-        *bolts(10, 31.5),
-        Box("Grip", (0, 31.5, 0), size=(16, 1, 16), paint=resin() if sticky else inset_panel(STEEL)),
+    # The four pads cover the matching feet of the fixed crown. The backing
+    # clears the socket by an eighth of a texel as the shoe starts to slide.
+    contact = np.zeros((21, 21), dtype=bool)
+    contact[3:-3, 3:-3] = True
+    for i, j in product((0, 16), repeat=2):
+        contact[i:i + 5, j:j + 5] = True
+    front = b.metal(STEEL)
+    front["top"] = platen(sticky)
+    parts = [
+        *rack(21),
+        *sh.slab("Keeper", sh.disc(15), 21, 24, b.metal(BRASS)),
+        *plate("End", 17, 24, 28.125, COBALT),
+        *plate("Lip", 23, 28.125, 29.125, STEEL, (3, 2, 1)),
+        *plate("Press", 25, 29.125, 31.125, BRASS, (3, 2, 1)),
+        *sh.slab("Pad", contact, 31.125, 32, front),
     ]
     if sticky:
         for sign in SIGNS:
-            pad += [Box("Seam", (0, 28, 14.5 * sign), size=(14, 2, 1), paint=resin()),
-                    Box("Seam", (14.5 * sign, 28, 0), size=(1, 2, 14), paint=resin())]
-    return model([*parts, Node("Foot", children=pad)])
+            parts += [Box("Seam", (0, 30.125, 13 * sign), size=(14, 2, 1), paint=resin()),
+                      Box("Seam", (13 * sign, 30.125, 0), size=(1, 2, 14), paint=resin())]
+    return model(parts)
 
 
 def cable(length):
@@ -442,7 +486,27 @@ def shell(name, body, hit, poses=()):
             "HitboxType": key}
 
 
-def emit(name, body, hit, craft=None, *, mechanism=None, arrival=False, actuator=None, pitch=26, yaw=-43):
+def sliding_items(name, body, item):
+    """Centre the same packed mesh on a display, with its working end facing along the rack."""
+    for direction, axis in RACK_FACES.items():
+        # The block origin is on the floor. Turn around its centre while keeping every
+        # child pivot, face and packed UV identical to the stationary part.
+        turn = sh.FACING[axis]
+        origin = tuple(qmatrix(turn).round() @ (0, -16, 0))
+        prop = copy(body)
+        prop.nodes = [Node("Slide", origin, turn, body.nodes)]
+        key = f"Kinetic_Sliding_{name}_{direction}"
+        path = f"Items/Infinite/Kinetic/Sliding/{name}_{direction}.blockymodel"
+        b.write_small_json(COMMON / path, prop.to_json())
+        write_json(ITEMS / f"Items/Infinite/{key}.json", {
+            "TranslationProperties": {"Name": item["TranslationProperties"]["Name"]},
+            "Icon": item["Icon"], "Variant": True,
+            "Model": path, "Texture": item["Texture"],
+            "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
+        })
+
+
+def emit(name, body, hit, craft=None, *, mechanism=None, sliding=False, arrival=False, actuator=None, pitch=26, yaw=-43):
     key = "Kinetic_" + name
     hidden = craft is None
     components = {}
@@ -476,8 +540,13 @@ def emit(name, body, hit, craft=None, *, mechanism=None, arrival=False, actuator
         on = shell(name + "_On", active, active_hit, steps)
         on.update(stroke(name + "_Engage", "Plunger", start, 9))
         block["State"] = {"Definitions": {"On": on}}
-    if hidden:
+    if hidden or sliding:
         components["KineticLinearPart"] = {}
+    if sliding:
+        # Only rendering moves onto a display. Keep the physical part and its owner,
+        # collision and gathering rules in place until it crosses the next cell.
+        block["State"] = {"Definitions": {"Sliding": {"DrawType": "Empty"}}}
+    if hidden:
         gather["DropList"] = "Empty"
         if arrival:
             block.update(stroke("Seat", "Foot", -4, 3))
@@ -497,6 +566,8 @@ def emit(name, body, hit, craft=None, *, mechanism=None, arrival=False, actuator
         item["Categories"] = ["Infinite.Machines"]
         item["Recipe"] = craft
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
+    if sliding:
+        sliding_items(name, body, item)
 
 
 def build_linear_motion():
@@ -507,7 +578,7 @@ def build_linear_motion():
         b._made[0] = seed
 
 
-def _build_blocks():
+def build_pistons():
     piston_hit = [box(26, 0, 4), box(18, 4, 28, 32), box(28, 5, 27, 22), box(32, 11, 21, 10), box(28, 28, 32)]
     emit("Mechanical_Piston", piston(False), piston_hit,
          recipe(1, Kinetic_Cogwheel=1, Kinetic_Shaft=1, Kinetic_Extension_Pole=1, Kinetic_Plate_Iron=2),
@@ -516,7 +587,16 @@ def _build_blocks():
          recipe(1, Kinetic_Mechanical_Piston=1, Kinetic_Adhesive_Block=1), mechanism="Piston", yaw=-50)
     b._made[0] = 53150
     emit("Extension_Pole", model(rack(32, True)), [box(8, 0, 32), box(10, 3, 5, 12), box(10, 27, 29, 12)],
-         recipe(4, Kinetic_Shaft=2, Ingredient_Bar_Bronze=1), yaw=-29)
+         recipe(4, Kinetic_Shaft=2, Ingredient_Bar_Bronze=1), sliding=True, yaw=-29)
+    b._made[0] = 53150
+    emit("Piston_Rod", model(rack(32)), [box(8, 0, 32)], sliding=True)
+    for sticky in (False, True):
+        emit("Sticky_Piston_Head" if sticky else "Piston_Head", piston_head(sticky),
+             [box(8, 0, 21), box(16, 21, 24), box(30 if sticky else 28, 24, 32)], sliding=True)
+
+
+def _build_blocks():
+    build_pistons()
     emit("Rope_Pulley", pulley(), [box(12, 0, 2), box(31, 2, 30, 32), box(32, 11, 21, 10), box(14, 30, 32, 5)],
          recipe(1, Kinetic_Shaft=1, Kinetic_Cogwheel=1, Kinetic_Plate_Bronze=2, Ingredient_Fibre=6),
          mechanism="Pulley", yaw=-30, pitch=19)
@@ -542,11 +622,6 @@ def _build_blocks():
             on_hit = hit + [box(16, 23, 28), box(26, 28, 32)]
             craft = recipe(1, Kinetic_Mechanical_Piston=1, Kinetic_Adhesive_Block=1, Ingredient_Crystal_Red=1)
         emit(name, switch(contact, False), off_hit, craft, actuator=(switch(contact, True), on_hit, 3 if contact else -5))
-    b._made[0] = 53150
-    emit("Piston_Rod", model(rack(32)), [box(8, 0, 32)])
-    for sticky in (False, True):
-        emit("Sticky_Piston_Head" if sticky else "Piston_Head", piston_head(sticky),
-             [box(8, 0, 21), box(16, 21, 24), box(30 if sticky else 28, 24, 32)], arrival=True)
     b._made[0] = 53200
     emit("Pulley_Rope", model([cable(32)]), [box(4, 0, 32)])
     emit("Pulley_Hook", hook(), [box(4, 0, 11), box(6, 11, 17), box(13, 17, 24, 8), box(22, 24, 32, 24)], arrival=True)

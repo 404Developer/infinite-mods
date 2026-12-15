@@ -4,9 +4,12 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.machine.FluidProcessor;
 import com.hytaleinfinite.circuitry.machine.FluidProcessors;
 import com.hytaleinfinite.circuitry.machine.ProcessRecipe;
@@ -23,12 +26,14 @@ public final class ProcessingPage extends EnergyScreen<FluidProcessor> {
     public static final String REFINERY = FluidProcessors.REFINERY;
     public static final String CHILLER = FluidProcessors.CHILLER;
     private static final int STEPS = 12;
+    private final int deck;
 
-    private ProcessingPage(PlayerRef player, World world, Vector3i block, boolean chiller) {
+    private ProcessingPage(PlayerRef player, World world, Vector3i block, boolean chiller, int deck) {
         super(player, world, block, chiller ? CHILLER : REFINERY, 6, (w, x, y, z) -> {
             FluidProcessor processor = FluidProcessors.at(w, x, y, z);
             return processor != null && processor.chiller() == chiller ? processor : null;
         });
+        this.deck = deck;
     }
 
     @Nullable
@@ -48,7 +53,9 @@ public final class ProcessingPage extends EnergyScreen<FluidProcessor> {
         if (base == null) {
             return null;
         }
-        ProcessingPage page = new ProcessingPage(player, world, base, chiller);
+        // A chamber and its five frames form their own assembly above the two-storey base.
+        int height = BlockPos.y(Blocks.base(world, block.x, block.y, block.z)) - base.y;
+        ProcessingPage page = new ProcessingPage(player, world, base, chiller, Math.max(0, height - 1));
         return page.isThere() ? page : null;
     }
 
@@ -80,6 +87,20 @@ public final class ProcessingPage extends EnergyScreen<FluidProcessor> {
             }
         } else {
             super.click(button);
+        }
+    }
+
+    @Override
+    protected void show(@Nonnull View view) {
+        super.show(view);
+        if (deck > 0) {
+            float quality = deck <= block().chambers()
+                ? Assemblies.quality(world, BlockPos.pack(x, y + deck + 1, z)) : 0;
+            view.visible("#DeckGauge", quality > 0);
+            if (quality > 0) {
+                view.text("#DeckQuality", words("core.deck").replace("{deck}", Integer.toString(deck))
+                    .replace("{quality}", rating(quality)));
+            }
         }
     }
 

@@ -34,18 +34,29 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
     private static final String BANK = "Circuitry_Power_Bank";
 
     int schedule() {
-        int launch = 3 * world.getTps() + 65;
+        int link = 3 * world.getTps() + 65;
+        int launch = link + (int) Math.ceil(DroneStation.STOW_SECONDS * world.getTps());
         test.step(0, this::clear);
         test.step(10, this::place);
         test.step(22, this::assemble);
-        test.step(launch, this::launch);
+        test.step(link, this::link);
+        test.step((link + launch) / 2, () -> {
+            for (int dx : new int[]{SOURCE, DEST}) {
+                DroneStation pad = station(dx);
+                var page = DronePage.open(InstrumentSnapshot.viewer(), world, pos(dx));
+                test.expect(page != null && pad != null && pad.status() == DroneStation.Status.STOWING
+                        && pad.stowProgress() > 0 && pad.stowProgress() < 1 && pad.cargoCount() == 0
+                        && "Stowing drone".equals(InstrumentSnapshot.read(page).labels().get("#Status")),
+                    "station " + dx + " reports stowing before it accepts a flight");
+            }
+        });
         test.step(launch + 20, () -> {
             inspect(SOURCE, DroneStation.Status.FLYING);
             inspect(DEST, DroneStation.Status.RECEIVING);
             test.expect(STICK.equals(station(SOURCE).sampleType()) && STICK.equals(station(DEST).sampleType()),
                 "both ends of a flight can copy the cargo type after automatic dispatch");
         });
-        int landed = launch + 4 * world.getTps();
+        int landed = launch + 5 * world.getTps();
         test.step(landed, () -> {
             DroneStation pad = station(DEST);
             if (test.expect(pad != null && pad.cargoCount() == 0 && count(pad.output(), STICK) == 7,
@@ -103,7 +114,7 @@ record DroneScreenTests(SelfTest test, World world, ScreenTests screens, int x, 
         }
     }
 
-    private void launch() {
+    private void link() {
         var page = DronePage.open(InstrumentSnapshot.viewer(), world, pos(SOURCE));
         screens.checkFeed("a docked drone station", page, false);
         DroneStation sender = station(SOURCE);

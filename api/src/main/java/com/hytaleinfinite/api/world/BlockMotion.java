@@ -1,5 +1,7 @@
 package com.hytaleinfinite.api.world;
 
+import com.hypixel.hytale.builtin.blockphysics.BlockPhysicsUtil;
+import com.hypixel.hytale.builtin.randomtick.procedures.SpreadToProcedure;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -7,6 +9,7 @@ import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RequiredBlockFaceSupport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
@@ -14,6 +17,7 @@ import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.StairLikeConnectedBlockRuleSet;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
@@ -23,14 +27,17 @@ import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 /**
- * Moves inert, single-cell building blocks together on the world thread. All positions use
+ * Moves single-cell building blocks together on the world thread. All positions use
  * {@link BlockPos}. The caller chooses the assembly, checks its path and handles any moving
  * mechanism. This class checks every source and landing space before writing any of them.
  */
@@ -44,8 +51,19 @@ public final class BlockMotion {
         | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES
         | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS;
     private static final Block AIR = new Block(BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE);
+    private static final Set<String> REBUILDABLE = new HashSet<>();
+    private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
+        "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
 
     private BlockMotion() {}
+
+    /**
+     * Opt in at setup only for a block whose entire component data can be rebuilt from its type and
+     * neighbours after placement. Stored items, charge, settings and other persistent data cannot travel.
+     */
+    public static void registerRebuildable(@Nonnull String blockId) {
+        REBUILDABLE.add(blockId);
+    }
 
     /** Whether this source can be included in a move. Attachment and destination checks follow in move. */
     public static boolean movable(@Nonnull World world, long pos) {
@@ -135,6 +153,10 @@ public final class BlockMotion {
             if (occupied(world, to)) {
                 return false;
             }
+            Block landing = after.get(to);
+            if (landing.needsFloor() && !supported(world, to, before, after)) {
+                return false;
+            }
         }
         // Each position is written once in stable order, including when a ring rotates in place.
         var edits = new ArrayList<Cell>();
@@ -149,6 +171,25 @@ public final class BlockMotion {
             edits.add(cell);
         }
         return apply(world, edits, after);
+    }
+
+    /** Check the final floor, including a block moving with the load or one vacating its support. */
+    private static boolean supported(World world, long to, Map<Long, Cell> before, Map<Long, Block> after) {
+        long below = BlockPos.offset(to, Direction.DOWN);
+        Block floor = after.get(below);
+        if (floor == null) {
+            if (before.containsKey(below) || BlockPos.y(to) == 0) {
+                return false;
+            }
+            Cell existing = read(world, below);
+            if (existing == null) {
+                return false;
+            }
+            floor = existing.block();
+        }
+        var faces = floor.type().getSupporting(floor.rotation().index());
+        return !floor.empty() && faces != null
+            && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
     }
 
     @SuppressWarnings("deprecation") // Store.isProcessing guards mutations while the chunk store is iterating.
@@ -174,7 +215,6 @@ public final class BlockMotion {
         var health = store.getComponent(ref, BlockHealthModule.get().getBlockHealthSectionComponentType());
         int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
         if (section == null || section.getFiller(index) != FillerBlockUtil.NO_FILLER
-                || (data != null && data.hasBlockComponents(index))
                 || (fluids != null && fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID)
                 || (health != null && (health.isDamaged(index) || health.isFragile(index)))
                 || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) {
@@ -185,7 +225,11 @@ public final class BlockMotion {
         if (type == null || type.isUnknown()) {
             return null;
         }
-        return new Cell(pos, ref, section, new Block(id, type, section.getRotation(index)));
+        Block block = new Block(id, type, section.getRotation(index));
+        if (data != null && data.hasBlockComponents(index) && !block.rebuildable()) {
+            return null;
+        }
+        return new Cell(pos, ref, section, block);
     }
 
     private static boolean inBounds(World world, int x, int y, int z) {
@@ -214,11 +258,29 @@ public final class BlockMotion {
             if (neighbourType == null || neighbourType.isUnknown()) {
                 return true;
             }
-            if (neighbourType.hasSupport()) {
-                var needs = neighbourType.getSupport(section.getRotationIndex(x, y, z));
-                if (needs != null && needs.containsKey(face)) {
-                    return true;
-                }
+            if (dependsOn(neighbourType, section.getRotationIndex(x, y, z), face, assembly.get(pos).block().type())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Protect attachments, but a tag-only connection cannot depend on an unrelated material. */
+    public static boolean dependsOn(@Nonnull BlockType neighbour, int rotation, @Nonnull BlockFace face,
+                                    @Nullable BlockType moving) {
+        if (!neighbour.hasSupport()) {
+            return false;
+        }
+        var rules = neighbour.getSupport(rotation);
+        var options = rules == null ? null : rules.get(face);
+        if (options == null) {
+            return false;
+        }
+        for (var rule : options) {
+            // A trunk looks sideways for other trunks. A roof panel beside it is not holding it up.
+            if (rule.getSupport() != RequiredBlockFaceSupport.Match.IGNORED || rule.getTagId() == null
+                    || rule.getTagIndex() < 0 || moving == null || moving.hasTag(rule.getTagIndex())) {
+                return true;
             }
         }
         return false;
@@ -284,16 +346,58 @@ public final class BlockMotion {
             return id == BlockType.EMPTY_ID;
         }
 
+        boolean rebuildable() {
+            return !empty() && REBUILDABLE.contains(Blocks.withoutState(type).getId());
+        }
+
+        boolean trunk() {
+            return !type.isState() && type.shouldIgnoreSupportWhenPlaced() && "Wood".equals(type.getGroup())
+                && type.getState() != null && type.getState().getStateNames().equals(Set.of("Stripped"));
+        }
+
+        boolean needsFloor() {
+            if (!type.hasSupport() || !Blocks.withoutState(type).getId().startsWith("Soil_")) {
+                return false;
+            }
+            var rules = type.getSupport(rotation.index());
+            var down = rules == null ? null : rules.get(BlockFace.DOWN);
+            return down != null && rules.size() == 1 && down.length == 1 && "Full".equals(down[0].getFaceType())
+                && down[0].getTagId() == null && down[0].getBlockTypeId() == null && down[0].getBlockSetId() == null;
+        }
+
+        /** A stair corner or a double slab is just a shape. Control settings and storage are not. */
+        boolean simpleShape() {
+            if (type.getConnectedBlockRuleSet() != null
+                    && !(type.getConnectedBlockRuleSet() instanceof StairLikeConnectedBlockRuleSet)) {
+                return false;
+            }
+            var base = Blocks.withoutState(type);
+            if (type.getBlockEntity() != null || base.getBlockEntity() != null) {
+                return false;
+            }
+            var shapes = base.getState();
+            if (shapes == null || shapes.getStateNames().isEmpty()) {
+                return !type.isState();
+            }
+            return SHAPES.containsAll(shapes.getStateNames()) || trunk();
+        }
+
         boolean movable() {
-            if (empty() || type.getMaterial() != BlockMaterial.Solid || type.isState() || type.getBlockEntity() != null
-                    || type.getBench() != null || type.getFarming() != null || type.hasSupport()
+            if (empty() || type.getMaterial() != BlockMaterial.Solid
+                    || type.getBench() != null || type.getFarming() != null
+                    || (type.hasSupport() && !needsFloor() && !trunk())
                     || type.getSeats() != null || type.getBeds() != null
                     || type.getFallingBlockSettings() != null || type.getExplosionConfig() != null
-                    || type.getConnectedBlockRuleSet() != null || type.getDamageToEntities() > 0
-                    || type.isTrigger() || type.getTickProcedure() != null || type.getRandomTickProcedure() != null
+                    || type.getDamageToEntities() > 0
+                    || type.isTrigger() || type.getTickProcedure() != null
+                    // Grass and leaf-covered soil spread from the current cell without owning a timer or inventory.
+                    || (type.getRandomTickProcedure() != null && !(type.getRandomTickProcedure() instanceof SpreadToProcedure))
                     || (type.getInteractions() != null && !type.getInteractions().isEmpty())
-                    || (type.getState() != null && !type.getState().getStateNames().isEmpty())
-                    || BlockBreaking.hardness(type) <= 0) {
+                    || (!simpleShape() && !rebuildable())) {
+                return false;
+            }
+            float hardness = BlockBreaking.hardness(type);
+            if (hardness < 0 || (hardness == 0 && (!type.isCubeDrawType() || type.hasSupport()))) {
                 return false;
             }
             var boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());

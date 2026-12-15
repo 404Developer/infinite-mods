@@ -31,6 +31,16 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         "Kinetic_Linear_Chassis", "Kinetic_Radial_Chassis", "Kinetic_Adhesive_Block",
         "Kinetic_Gantry_Carriage", "Signals_Bonding_Block", "Signals_Resin_Block"
     };
+    private static final String[] MATERIALS = {
+        "Soil_Grass", "Soil_Grass_Full", "Soil_Grass_Cold", "Soil_Grass_Sunny",
+        "Soil_Grass_Dry", "Soil_Grass_Wet", "Soil_Grass_Deep", "Soil_Grass_Burnt",
+        "Soil_Clay", "Soil_Clay_Brick", "Soil_Sand", "Soil_Gravel",
+        "Rock_Stone_Cobble", "Rock_Stone_Brick", "Rock_Stone_Beam", "Rock_Basalt",
+        "Rock_Basalt_Brick_Roof", "Rock_Sandstone_Brick", "Rock_Ice", "Rock_Crystal_Green_Block",
+        "Ore_Iron_Stone", "Ore_Copper_Stone", "Ore_Gold_Basalt", "Ore_Cobalt_Slate",
+        "Wood_Hardwood_Beam", "Wood_Softwood_Planks", "Wood_Softwood_Stairs", "Wood_Oak_Trunk_Full",
+        "Wood_Softwood_Roof_Flat", "Wood_Hardwood_Planks_Half", "Cloth_Block_Wool_Blue", "Cloth_Block_Wool_Red_Half"
+    };
     private static final int SIDE = 16;
 
     int schedule() {
@@ -39,6 +49,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(9, this::push);
         test.step(10, this::mixed);
         test.step(12, this::obstructions);
+        test.step(14, this::materials);
         test.step(15, this::rejectMalformed);
         test.step(18, this::turn);
         test.step(21, this::pivots);
@@ -84,6 +95,12 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         put(5, 3, DIRT);
         put(6, 3, ORE);
         put(8, 3, "Rock_Bedrock");
+        put(3, 5, "Soil_Grass");
+        put(4, 5, "Soil_Leaves");
+        put(5, 5, "Soil_Leaves_Full");
+        put(11, 5, "Rock_Stone_Brick_Half");
+        put(12, 5, "Rock_Stone_Brick_Stairs");
+        put(13, 5, "Wood_Oak_Trunk");
         put(12, 3, STONE);
         test.place(x + 12, y + 2, z + 3, CHEST, UP);
         for (int dx = 15; dx <= 17; dx++) {
@@ -107,9 +124,36 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 0; i < PARTS.length; i++) {
             test.place(x + 4 + i, y + 1, z + 11, PARTS[i], EAST);
         }
+        for (int i = 0; i < MATERIALS.length; i++) {
+            int dx = 3 + i % SIDE, dz = 15 + i / SIDE * 3;
+            test.place(x + dx, y, z + dz, STONE, UP);
+            test.place(x + dx, y, z + dz + 1, STONE, UP);
+            put(dx, dz, MATERIALS[i]);
+        }
+    }
+
+    private void materials() {
+        for (int i = 0; i < MATERIALS.length; i++) {
+            int dx = 3 + i % SIDE, dz = 15 + i / SIDE * 3;
+            test.expect(BlockMotion.translate(world, new long[]{at(dx, dz)}, SOUTH)
+                && BlockMotion.clear(world, at(dx, dz)) && is(dx, dz + 1, MATERIALS[i])
+                && BlockMotion.translate(world, new long[]{at(dx, dz + 1)}, NORTH)
+                && is(dx, dz, MATERIALS[i]) && BlockMotion.clear(world, at(dx, dz + 1)),
+                "push and return " + MATERIALS[i]);
+        }
     }
 
     private void push() {
+        for (int i = 11; i <= 13; i++) {
+            test.expect(BlockMotion.movable(world, at(i, 5)), "building piece can travel " + Blocks.type(world, x + i, y + 1, z + 5).getId());
+        }
+        test.expect(BlockMotion.translate(world, new long[]{at(11, 5), at(12, 5), at(13, 5)}, EAST)
+            && is(12, 5, "Rock_Stone_Brick_Half") && is(13, 5, "Rock_Stone_Brick_Stairs") && is(14, 5, "Wood_Oak_Trunk"),
+            "a slab, stair and log travel together and retain their shape");
+        test.expect(BlockMotion.translate(world, new long[]{at(3, 5), at(4, 5), at(5, 5)}, EAST)
+            && BlockMotion.clear(world, at(3, 5)) && is(4, 5, "Soil_Grass")
+            && is(5, 5, "Soil_Leaves") && is(6, 5, "Soil_Leaves_Full"),
+            "grass and leaf-covered soil keep their original surfaces in a mixed push");
         long[] unordered = {at(5, 3), at(6, 3), at(3, 3), at(4, 3)};
         for (long source : unordered) {
             test.expect(BlockMotion.movable(world, source), "plain solid can move at " + BlockPos.toString(source));
@@ -165,7 +209,11 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         }
         BlockBreaking.crack(world, x + 23, y + 1, z + 3, .5f);
         test.expect(!BlockMotion.movable(world, at(23, 3)), "a damaged block stays at its health record");
-        test.expect(!BlockMotion.movable(world, at(19, 7)), "sand requiring ground support cannot be carried");
+        test.expect(!BlockMotion.translate(world, new long[]{at(19, 7)}, UP) && is(19, 7, "Soil_Sand"),
+            "sand cannot lift into a cell supported only by its old position");
+        test.place(x + 20, y, z + 7, STONE, UP);
+        test.expect(BlockMotion.translate(world, new long[]{at(19, 7)}, EAST) && is(20, 7, "Soil_Sand"),
+            "sand can be pushed onto a solid floor");
         test.expect(!BlockMotion.clear(world, at(22, 7)), "a passable plant still occupies its landing cell");
         int wx = x + 18, wy = y + 1, wz = z + 7;
         test.expect(Fluids.set(world, wx, wy, wz, "Water_Source", 9)

@@ -1004,9 +1004,37 @@ def digit_x(place: int, digits: int = DIGITS, first: int = DIGIT_AT[0]) -> int:
     return first + place * DIGIT_PITCH + commas * COMMA
 
 
+def _grade_lamp(on: bool) -> np.ndarray:
+    ramp = EMERALD if on else FRAME
+    lamp = ink(clear(8, 2), box(8, 2), (ramp, 1))
+    px.rect(lamp, ramp, 3 if on else 2, 0, 0, 7, 0)
+    if on:
+        px.put(lamp, EMERALD, 4, 0, 0)
+    return lamp
+
+
+def nameplate_gauges(shared: Path) -> None:
+    """Recessed inserts for the two vent bays beside the title. Each lamp marks a full grade."""
+    grade = well(78, 16, FRAME, 0, (FRAME, 0), (PEARL, 4), cut=2)
+    px.rect(grade, DEEP_TEAL, 0, 1, 2, 76, 9)
+    for i in range(7):
+        paste(grade, _grade_lamp(False), 5 + 10 * i, 11)
+    save(grade, shared / "Grade@2x.png")
+    save(_grade_lamp(True), shared / "GradeLamp@2x.png")
+
+    detail = well(51, 16, FRAME, 0, (FRAME, 0), (PEARL, 4), cut=2)
+    px.rect(detail, FRAME, 1, 1, 2, 49, 7)
+    for x in (2, 47):
+        for y in (4, 7, 10):
+            px.rect(detail, AMBER, 2, x, y, x + 1, y + 1)
+            px.put(detail, AMBER, 4, x, y)
+    save(detail, shared / "GradeDetail@2x.png")
+
+
 def save_all(pages: Path) -> None:
     """Saves the pictures of every machine's screen, in folders beside their layouts."""
     shared = pages / "Circuitry_Machine"
+    nameplate_gauges(shared)
     save(slot(SLOT), shared / "Slot@2x.png")
     save(slot(MACHINE_SLOT, machine=True), shared / "MachineSlot@2x.png")
     for look in LOOKS:

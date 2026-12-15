@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Transmission_Pole.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Transmission_Pole.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Transmission/Transmission_Span_32_Live.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Transmission/Transmission_Span_32_Live.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

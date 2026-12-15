@@ -50,7 +50,7 @@ import javax.annotation.Nullable;
 public final class Assembly implements Component<ChunkStore> {
     public static final String ID = "InfiniteAssembly";
 
-    /** The state of a machine that's built of all its parts; and that of a part built into one. */
+    /** The state of an assembled machine and the prefix for its fitted part states. */
     public static final String BUILT = "Built";
     /** An optional opening shot with the parts in their original places. */
     public static final String FIT = "Fit";

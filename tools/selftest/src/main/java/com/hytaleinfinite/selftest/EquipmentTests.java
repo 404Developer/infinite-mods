@@ -5,7 +5,9 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.StringParamValue;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -14,6 +16,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.util.TargetUtil;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.ItemEnergy;
 import com.hytaleinfinite.api.entity.Creatures;
@@ -126,8 +129,30 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
         return ItemLookup.find(world, x + dx, y, z + ROW, UP);
     }
 
-    private static ItemStack item(Equipment kind, long energy) {
+    static ItemStack item(Equipment kind, long energy) {
         return Equipment.charged(new ItemStack(kind.id()), energy);
+    }
+
+    /** Read the translated messages the client receives, including their actual substitution values. */
+    static boolean tooltip(ItemStack stack, String mode) {
+        var kind = Equipment.of(stack);
+        var display = kind == null ? null : stack.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        if (display == null || display.getName() == null || display.getDescription() == null) {
+            return false;
+        }
+        var name = display.getName().getFormattedMessage();
+        var lines = display.getDescription().getFormattedMessage().children;
+        if (!stack.getItem().getTranslationKey().equals(name.messageId) || name.rawText != null
+                || name.children != null && name.children.length != 0 || lines == null || lines.length != 3
+                || !"\n".equals(lines[1].rawText) || !stack.getItem().getDescriptionTranslationKey().equals(lines[2].messageId)) {
+            return false;
+        }
+        var meter = lines[0];
+        return "circuitry.equipment.readout".equals(meter.messageId) && meter.params != null
+            && meter.params.get("energy") instanceof StringParamValue energy && Format.number(Equipment.energy(stack)).equals(energy.value)
+            && meter.params.get("capacity") instanceof StringParamValue capacity && Format.number(kind.capacity()).equals(capacity.value)
+            && meter.messageParams != null && meter.messageParams.get("mode") != null
+            && ("circuitry.equipment." + mode).equals(meter.messageParams.get("mode").messageId);
     }
 
     private static ChargeStation reload(ChargeStation station) {
@@ -148,6 +173,16 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
                         && ItemEnergy.get(saved) == kind.capacity() * percent / 100
                         && Integer.valueOf(17).equals(saved.getFromMetadataOrNull(MARK, Codec.INTEGER)),
                     "model, data and charge survive saving " + kind + " " + percent);
+                test.expect(tooltip(saved, kind.tool() ? "single" : kind == BANK ? "on" : "worn"),
+                    kind + " at " + percent + "% keeps a plain name and shows its meter above the original description");
+                if (kind.tool() && (percent == 0 || percent == 1 || percent == 34 || percent == 67)) {
+                    HeldToolTests.bindings(test, saved);
+                }
+            }
+            if (kind != PACK) {
+                var switched = Equipment.toggle(item(kind, 1_234));
+                test.expect(tooltip(switched, kind == BANK ? "off" : kind == DRILL ? "seam" : "tree"),
+                    kind + " refreshes the mode and exact charge in the description on a toggle");
             }
             test.expect(Equipment.energy(item(kind, Long.MAX_VALUE)) == kind.capacity()
                     && Equipment.energy(item(kind, Long.MIN_VALUE)) == 0
@@ -391,33 +426,7 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
             head.setRotation(new Rotation3f());
             bar.getInventory().setItemStackForSlot(slot, item(DRILL, 1_000), false);
         });
-        test.later(8, () -> {
-            test.expect(!pad.occupied(), "stepping off immediately releases the pad");
-            var look = TargetUtil.getLook(ref, store);
-            var goal = new Vector3d(look.getPosition()).fma(2.5, look.getDirection());
-            int bx = (int) Math.floor(goal.x), by = (int) Math.floor(goal.y), bz = (int) Math.floor(goal.z);
-            if (!test.expect(bx >= x + 14 && bx <= x + 20 && by >= y && by <= y + 4
-                    && bz >= z + 20 && bz <= z + 26 && Blocks.type(world, bx, by, bz) == BlockType.EMPTY,
-                    "the server eye ray lands inside the empty handheld tool plot")) {
-                return;
-            }
-            test.place(bx, by, bz, STONE, UP);
-            var aimed = EquipmentWork.target(world, look.getPosition(), look.getDirection());
-            if (!test.expect(new Vector3i(bx, by, bz).equals(aimed), "the placed stone is the first face")) {
-                return;
-            }
-            long cost = EquipmentWork.preview(world, bar.getInventory().getItemStack(slot), aimed).cost();
-            boolean worked = EquipmentInteraction.activate(world, player.ref(), InteractionType.Primary);
-            test.expect(worked && cost > 0 && Blocks.type(world, bx, by, bz) == BlockType.EMPTY
-                    && Equipment.energy(bar.getInventory().getItemStack(slot)) == 1_000 - (Creatures.isCreative(store, ref) ? 0 : cost),
-                "a player mines one real stone, paying the estimated cost outside Creative");
-            test.expect(!EquipmentInteraction.activate(world, player.ref(), InteractionType.Secondary),
-                "a second click cannot bypass the stroke timer");
-        });
-        test.later(19, () -> {
-            test.expect(EquipmentInteraction.activate(world, player.ref(), InteractionType.Secondary)
-                    && Equipment.alternate(bar.getInventory().getItemStack(slot)),
-                "the held drill switches mode when the stroke is over");
+        Runnable restore = () -> {
             if (ItemStack.isEmpty(previous)) {
                 bar.getInventory().removeItemStackFromSlot(slot, false);
             } else {
@@ -430,6 +439,37 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
             head.setRotation(rotation);
             player.stand(position.x, position.y, position.z);
             then.run();
+        };
+        test.later(8, () -> {
+            test.expect(!pad.occupied(), "stepping off immediately releases the pad");
+            var look = TargetUtil.getLook(ref, store);
+            var goal = new Vector3d(look.getPosition()).fma(2.5, look.getDirection());
+            int bx = (int) Math.floor(goal.x), by = (int) Math.floor(goal.y), bz = (int) Math.floor(goal.z);
+            if (!test.expect(bx >= x + 14 && bx <= x + 20 && by >= y && by <= y + 4
+                    && bz >= z + 20 && bz <= z + 26 && Blocks.type(world, bx, by, bz) == BlockType.EMPTY,
+                    "the server eye ray lands inside the empty handheld tool plot")) {
+                restore.run();
+                return;
+            }
+            test.place(bx, by, bz, STONE, UP);
+            var aimed = EquipmentWork.target(world, look.getPosition(), look.getDirection());
+            if (!test.expect(new Vector3i(bx, by, bz).equals(aimed), "the placed stone is the first face")) {
+                restore.run();
+                return;
+            }
+            var tools = new HeldToolTests(test, world, player, bar, slot, aimed);
+            int toggle = EquipmentInteraction.strokeTicks(world, DRILL) + 2;
+            test.later(toggle, () -> test.expect(EquipmentInteraction.activate(world, player.ref(), InteractionType.Secondary)
+                    && Equipment.alternate(bar.getInventory().getItemStack(slot)),
+                "the held drill switches mode when the stroke is over"));
+            test.later(toggle + world.getTps() / 5 + 2, () -> tools.use(restore));
+            long cost = EquipmentWork.preview(world, bar.getInventory().getItemStack(slot), aimed).cost();
+            boolean worked = EquipmentInteraction.activate(world, player.ref(), InteractionType.Primary);
+            test.expect(worked && cost > 0 && Blocks.type(world, bx, by, bz) == BlockType.EMPTY
+                    && Equipment.energy(bar.getInventory().getItemStack(slot)) == 1_000 - (Creatures.isCreative(store, ref) ? 0 : cost),
+                "a player mines one real stone, paying the estimated cost outside Creative");
+            test.expect(!EquipmentInteraction.activate(world, player.ref(), InteractionType.Secondary),
+                "a second click cannot bypass the stroke timer");
         });
     }
 }

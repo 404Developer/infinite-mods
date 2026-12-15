@@ -425,45 +425,44 @@ def forestry(charge):
     return handheld(parts)
 
 
-# Time in frames at 60 Hz. The last key returns both the player's grip and the mechanism to rest.
+# One server-approved stroke at 60 Hz. Held input can chain these end to end.
 DURATION = {"Bore": 15, "Cut": 36, "Toggle": 12}
-REST_FPS = ((-51, 12, -32), -41, (-10, -9, -6), (-41, -32, 61))
-REST_BODY = ((-16, 2, -3), -30, (0, 0, 5))
 # Frame, shoulder angles, elbow angle, wrist angles and, for the player's view, shoulder position.
 GESTURES = {
     "Bore": (
-        # Pull in, feed the bit, then absorb two small bumps with the wrist.
-        [(2, (-47, 12, -34), -45, (-9, -13, -7), (-42, -33, 59)),
-         (5, (-58, 14, -25), -39, (-9, -4, -4), (-33, -29, 70)),
-         (7, (-55, 13, -25), -41, (-12, -4, -1), (-34, -30, 67)),
-         (9, (-58, 14, -24), -39, (-10, -5, -6), (-33, -29, 70)),
-         (11, (-56, 14, -25), -41, (-9, -5, -4), (-34, -30, 68))],
-        [(2, (-13, 2, -5), -43, (1, -5, 4)),
-         (5, (-51, 8, -6), -38, (-4, 1, 7)),
-         (8, (-47, 8, -7), -40, (-5, -2, 4)),
-         (11, (-49, 7, -6), -39, (-5, 1, 6))],
+        # Brace against torque, feeding the bit without dropping the arm between strokes.
+        [(0, (-55, 13, -27), -41, (-9, -5, -3), (-36, -30, 66)),
+         (4, (-57, 14, -25), -40, (-9, -5, -6), (-35, -29, 68)),
+         (8, (-58, 14, -25), -39, (-10, -5, -3), (-34, -29, 70)),
+         (11, (-56, 13, -26), -40, (-10, -5, -1), (-35, -30, 68))],
+        [(0, (-46, 8, -6), -41, (-5, 1, 6)),
+         (4, (-49, 8, -6), -39, (-4, 1, 4)),
+         (8, (-51, 8, -6), -38, (-4, 1, 7)),
+         (11, (-48, 8, -6), -40, (-5, 1, 8))],
     ),
     "Cut": (
-        # Turn the guide across the trunk. The arm follows the cutter down, then draws it back.
-        [(5, (-59, 12, -37), -48, (-3, -15, 6), (-43, -29, 57)),
-         (10, (-55, 17, -29), -40, (-11, -7, 17), (-35, -28, 70)),
-         (16, (-53, 17, -27), -42, (-9, -7, 22), (-34, -29, 69)),
-         (22, (-52, 18, -28), -40, (-10, -6, 20), (-33, -31, 71)),
-         (27, (-50, 17, -30), -41, (-7, -7, 16), (-35, -34, 69)),
-         (32, (-48, 13, -35), -46, (-4, -11, 5), (-42, -34, 60))],
-        [(5, (-28, 4, -15), -57, (-8, -11, 16)),
-         (10, (-52, 10, -8), -42, (-5, 2, 22)),
-         (16, (-54, 10, -7), -38, (-6, 3, 25)),
-         (22, (-52, 11, -6), -37, (-6, 5, 23)),
-         (27, (-48, 10, -5), -35, (-5, 8, 20)),
-         (32, (-23, 4, -12), -45, (-9, 0, 10))],
+        # Roll the guide into the cut, follow it down, then ease pressure on the return.
+        [(0, (-52, 16, -29), -42, (-8, -7, 16), (-36, -30, 67)),
+         (6, (-54, 17, -29), -42, (-10, -7, 17), (-35, -28, 69)),
+         (12, (-55, 17, -27), -41, (-10, -7, 21), (-34, -28, 70)),
+         (18, (-53, 18, -27), -41, (-9, -6, 22), (-33, -30, 71)),
+         (24, (-51, 17, -28), -41, (-9, -6, 20), (-34, -32, 70)),
+         (30, (-50, 16, -30), -42, (-8, -7, 17), (-35, -32, 68))],
+        [(0, (-49, 9, -7), -41, (-5, 2, 19)),
+         (6, (-52, 10, -8), -42, (-5, 2, 22)),
+         (12, (-54, 10, -7), -40, (-6, 3, 25)),
+         (18, (-52, 11, -6), -38, (-6, 4, 23)),
+         (24, (-48, 10, -5), -38, (-5, 5, 20)),
+         (30, (-47, 9, -6), -40, (-5, 3, 18))],
     ),
     "Toggle": (
         # Tilt the meter toward the wearer before pressing the spring-loaded selector.
-        [(3, (-53, 10, -28), -44, (-3, -7, 7), (-37, -29, 60)),
+        [(0, (-51, 12, -32), -41, (-10, -9, -6), (-41, -32, 61)),
+         (3, (-53, 10, -28), -44, (-3, -7, 7), (-37, -29, 60)),
          (5, (-52, 9, -26), -42, (5, -6, 11), (-35, -30, 61)),
          (8, (-54, 10, -28), -44, (-5, -7, 6), (-37, -29, 60))],
-        [(3, (-19, 4, -7), -53, (-7, -5, 15)),
+        [(0, (-16, 2, -3), -30, (0, 0, 5)),
+         (3, (-19, 4, -7), -53, (-7, -5, 15)),
          (5, (-25, 6, -9), -48, (5, -4, 20)),
          (8, (-22, 4, -8), -49, (-8, -6, 12))],
     ),
@@ -489,9 +488,9 @@ def mechanism(action):
     def spin(axis, sign):
         return anim._track(orientation=[turn_key(t, quat(axis, sign * a), "linear") for t, a in enumerate(degrees)])
 
-    # Smooth acceleration, then coast back into the parked pose without a jump at release.
+    # Whole turns at constant speed across the boundary between paid strokes.
     turns = 2 if action == "Bore" else 4
-    degrees = [360 * turns * u * u * (3 - 2 * u) for u in (t / end for t in range(end + 1))]
+    degrees = [360 * turns * t / end for t in range(end + 1)]
     if action == "Bore":
         return {"Spindle": spin("z", -1)}
     tracks = {}
@@ -505,8 +504,8 @@ def mechanism(action):
 
 def gesture(action, fps):
     duration = DURATION[action]
-    rest = REST_FPS if fps else REST_BODY
-    poses = [(0, *rest), *GESTURES[action][0 if fps else 1], (duration, *rest)]
+    cycle = GESTURES[action][0 if fps else 1]
+    poses = [*cycle, (duration, *cycle[0][1:])]
     reach = [anim._offset(row[0], row[4]) for row in poses] if fps else []
     tracks = {
         "R-Arm": anim._track(position=reach, orientation=[turn_key(p[0], angles(*p[1])) for p in poses]),
@@ -543,9 +542,14 @@ ACTIONS = {
 
 def interaction(action):
     seconds = DURATION[action] / 60
-    # The server can reject a protected block or an empty tool without playing the mechanism.
+    # Hold repeats the server check even in air. A failed stroke still has a cooldown,
+    # but only a successful one plays a finite clip. Never queue work past release.
+    if action == "Toggle":
+        controls = {"RequireNewClick": True, "ClickQueuingTimeout": seconds}
+    else:
+        controls = {"RequireNewClick": False, "ClickQueuingTimeout": 0, "Cooldown": {"Cooldown": seconds}}
     return {
-        "RequireNewClick": True, "ClickQueuingTimeout": seconds,
+        **controls,
         "Interactions": [{"Type": "CircuitryEquipment", "Next": {
             "Type": "Simple", "RunTime": seconds,
             "Effects": {"ItemAnimationId": action, "ClearAnimationOnFinish": True},

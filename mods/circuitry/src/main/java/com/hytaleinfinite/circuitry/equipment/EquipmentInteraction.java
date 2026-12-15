@@ -29,10 +29,14 @@ import com.hytaleinfinite.api.Format;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** Validate the actual hand, ray and cadence on the server, even when an item changes its model. */
+/**
+ * The native primary binding repeats while held. Authorize exactly one stroke per invocation,
+ * with a fresh hand and eye ray. No scheduled work survives release, a world change or logout.
+ */
 public final class EquipmentInteraction extends SimpleInstantInteraction {
     public static final BuilderCodec<EquipmentInteraction> CODEC = BuilderCodec
         .builder(EquipmentInteraction.class, EquipmentInteraction::new, SimpleInstantInteraction.CODEC)
@@ -45,28 +49,57 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         timers = plugin.getEntityStoreRegistry().registerResource(Timers.class, Timers::new);
     }
 
+    /** The minimum whole ticks between native 0.25 s and 0.60 s clips, allowing for tick rounding. */
+    public static int strokeTicks(World world, Equipment kind) {
+        return switch (kind) {
+            case DRILL -> Math.max(1, world.getTps() / 4);
+            case FORESTRY -> Math.max(1, 3 * world.getTps() / 5);
+            default -> 0;
+        };
+    }
+
+    /** Charge per unloaded stroke. Contact with a harvestable block uses its own price instead. */
+    public static long idleCost(Equipment kind) {
+        return switch (kind) {
+            case DRILL -> 2;
+            case FORESTRY -> 5;
+            default -> 0;
+        };
+    }
+
     /** A short per-player lock in this world's entity store, independent of slot or charge band. */
     public static final class Timers implements Resource<EntityStore> {
         private final Map<UUID, Long> next = new HashMap<>();
+        private final Map<UUID, Long> reminder = new HashMap<>();
         private long sweep;
 
-        private boolean start(World world, UUID player, double seconds) {
+        private boolean start(World world, UUID player, int interval) {
             long tick = world.getTick();
             if (tick >= sweep) {
                 next.values().removeIf(until -> until <= tick);
+                reminder.values().removeIf(until -> until <= tick);
                 sweep = tick + Math.max(1, world.getTps());
             }
             if (next.getOrDefault(player, 0L) > tick) {
                 return false;
             }
-            next.put(player, tick + Math.max(1L, Math.round(seconds * world.getTps())));
+            next.put(player, tick + interval);
             return true;
+        }
+
+        private void hint(World world, PlayerRef player, Message message) {
+            long tick = world.getTick();
+            if (reminder.getOrDefault(player.getUuid(), 0L) <= tick) {
+                reminder.put(player.getUuid(), tick + 3L * Math.max(1, world.getTps()));
+                player.sendMessage(message);
+            }
         }
 
         @Override
         public Timers clone() {
             var copy = new Timers();
             copy.next.putAll(next);
+            copy.reminder.putAll(reminder);
             return copy;
         }
     }
@@ -126,23 +159,33 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         if (kind == null || !kind.tool() && !(adjust && kind == Equipment.BANK)) {
             return false;
         }
+        if (!adjust && held.getMaxDurability() > 0 && held.isBroken()) {
+            return false;
+        }
         if (context != null) {
             if (context.getHeldItemContainer() != hand || context.getHeldItemSlot() != slot
                     || !held.equals(context.getHeldItem())) {
                 return false;
             }
-            int grid = context.getTargetChunkGridNetworkId();
-            if (!adjust && grid != InteractionContext.INVALID_TARGET_CHUNK_GRID && grid != ChunkGrid.MAIN_CHUNK_GRID_NETWORK_ID) {
-                return false;
+            if (!adjust) {
+                int grid = context.getTargetChunkGridNetworkId();
+                if (grid != InteractionContext.INVALID_TARGET_CHUNK_GRID && grid != ChunkGrid.MAIN_CHUNK_GRID_NETWORK_ID) {
+                    return false;
+                }
             }
         }
-        double seconds = adjust ? .2 : kind == Equipment.DRILL ? .25 : .6;
-        if (!entities.getResource(timers).start(world, player.getUuid(), seconds)) {
+        var clock = entities.getResource(timers);
+        int interval = adjust ? Math.max(1, world.getTps() / 5) : strokeTicks(world, kind);
+        if (!clock.start(world, player.getUuid(), interval)) {
             return false;
         }
+        // Inventory and harvesting callbacks may move the player or replace a stack synchronously.
+        Predicate<ItemStack> stillHeld = expected -> ref.equals(ChargeStations.live(world, player))
+            && entities.getComponent(ref, InventoryComponent.Hotbar.getComponentType()) == bar
+            && bar.getActiveSlot() == slot && bar.getInventory() == hand && expected.equals(hand.getItemStack(slot));
         if (adjust) {
             var next = Equipment.toggle(held);
-            if (!Equipment.replace(hand, slot, held, next)) {
+            if (!Equipment.replace(hand, slot, held, next) || !stillHeld.test(next)) {
                 return false;
             }
             if (context != null) {
@@ -157,58 +200,66 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         boolean creative = user.getGameMode() == GameMode.Creative;
         long available = Equipment.energy(held);
         if (!creative && available == 0) {
-            player.sendMessage(Message.translation("circuitry.equipment.empty"));
+            clock.hint(world, player, Message.translation("circuitry.equipment.empty"));
             return false;
         }
         var look = TargetUtil.getLook(ref, entities);
-        var target = EquipmentWork.target(world, look.getPosition(), look.getDirection());
-        if (target == null) {
+        var aim = look.getDirection();
+        if (!EquipmentWork.validRay(look.getPosition(), aim)) {
             return false;
         }
+        var target = EquipmentWork.target(world, look.getPosition(), aim);
         var cuts = EquipmentWork.plan(world, held, target);
-        if (cuts.isEmpty()) {
-            player.sendMessage(Message.translation(kind == Equipment.DRILL
-                ? "circuitry.equipment.drill" : "circuitry.equipment.forest"));
-            return false;
-        }
-        long quote = EquipmentWork.cost(cuts);
-        if (!creative && available < quote) {
-            player.sendMessage(Message.translation("circuitry.equipment.short").param("energy", Format.number(quote)));
+        // A free-spinning motor draws what remains even in Creative. In Creative a real cut is
+        // free and an empty tool can still operate. An underfunded harvest never starts halfway.
+        long idle = cuts.isEmpty() ? Math.min(available, idleCost(kind)) : 0;
+        long debit = creative ? idle : idle + EquipmentWork.cost(cuts);
+        if (available < debit) {
+            clock.hint(world, player, Message.translation("circuitry.equipment.short").param("energy", Format.number(debit)));
             return false;
         }
 
         // Reserve the whole job before the first drop. Stop on cancellation or hand changes and
         // return the unspent part only to the same held stack, never to a replacement in that slot.
-        var reserved = creative ? held : Equipment.charged(held, available - quote);
-        if (!creative && !Equipment.replace(hand, slot, held, reserved)) {
+        var reserved = debit == 0 ? held : Equipment.charged(held, available - debit);
+        if (debit > 0 && !Equipment.replace(hand, slot, held, reserved)) {
             return false;
         }
-        long spent = 0;
+        var result = reserved;
+        long completed = idle;
         try {
             for (var cut : cuts) {
-                if (!ref.equals(ChargeStations.live(world, player)) || bar.getActiveSlot() != slot
-                        || !reserved.equals(hand.getItemStack(slot)) || !cut.harvest(world, ref, entities, reserved)) {
+                if (!stillHeld.test(reserved) || !cut.harvest(world, ref, entities, reserved)) {
                     break;
                 }
-                spent += cut.cost();
+                completed += cut.cost();
             }
         } finally {
-            if (!creative && spent < quote) {
-                Equipment.replace(hand, slot, reserved, spent == 0 ? held : Equipment.charged(held, available - spent));
-            }
-            if (context != null && bar.getActiveSlot() == slot) {
-                context.setHeldItem(hand.getItemStack(slot));
+            if (completed < debit) {
+                result = completed == 0 ? held : Equipment.charged(held, available - completed);
+                Equipment.replace(hand, slot, reserved, result);
             }
         }
-        if (spent == 0) {
-            player.sendMessage(Message.translation("circuitry.equipment.protected"));
+        if (!stillHeld.test(result)) {
             return false;
         }
-        if (!creative && available > kind.capacity() / 10 && available - spent <= kind.capacity() / 10) {
-            player.sendMessage(Message.translation("circuitry.equipment.low").param("energy", Format.number(available - spent)));
+        if (context != null && debit > 0) {
+            context.setHeldItem(result);
         }
+        if (!cuts.isEmpty() && completed == 0) {
+            clock.hint(world, player, Message.translation("circuitry.equipment.protected"));
+            return false;
+        }
+        long remaining = Equipment.energy(result);
+        if (!creative && available > kind.capacity() / 10 && remaining <= kind.capacity() / 10) {
+            clock.hint(world, player, Message.translation("circuitry.equipment.low").param("energy", Format.number(remaining)));
+        } else if (target != null && cuts.isEmpty()) {
+            clock.hint(world, player, Message.translation(kind == Equipment.DRILL
+                ? "circuitry.equipment.drill" : "circuitry.equipment.forest"));
+        }
+        var p = body.getPosition();
         ChargeStations.sound(world, kind == Equipment.DRILL ? "Drill" : "Forestry",
-            target.x + .5, target.y + .5, target.z + .5, 1f, 1f);
+            p.x + .4 * aim.x, p.y + 1 + .4 * aim.y, p.z + .4 * aim.z, 1f, 1f);
         return true;
     }
 }

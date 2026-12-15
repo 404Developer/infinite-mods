@@ -6,6 +6,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -25,9 +26,9 @@ import javax.annotation.Nullable;
  * "InfinitePart": { "Outline": "My_Frame_Outline" }
  * }</pre>
  *
- * <p>The block needs a state {@link Assembly#BUILT}, which it's in while it's built into a machine:
- * as solid as ever, but with nothing to see, as the machine's own model is there instead. In that
- * state its {@code Use} interaction is an {@link AssemblyInteraction}, as the machine's is.
+ * <p>The block needs a state {@link Assembly#BUILT} that hides its model while the machine's
+ * own model is there. A machine may select a more specific built state for the collision shape
+ * and interactions at each spot. All these states belong to the original part.
  */
 public final class AssemblyPart implements Component<ChunkStore> {
     public static final String ID = "InfinitePart";
@@ -44,6 +45,33 @@ public final class AssemblyPart implements Component<ChunkStore> {
     /** Definitions registered during plugin setup. Installed parts and their quality belong to each world. */
     private record Tiers(String nameKey, List<String> blocks) {}
     private static final Map<String, Tiers> TIERS = new HashMap<>();
+    private static final Map<String, BuiltState> BUILT_STATES = new HashMap<>();
+
+    /**
+     * Chooses a part state by its place in the plan and the independent rotations of the two blocks.
+     * The state name must start with {@link Assembly#BUILT}. A part without that variant uses Built.
+     */
+    @FunctionalInterface
+    public interface BuiltState {
+        @Nonnull
+        String select(@Nonnull Blueprint.Spot spot, @Nonnull RotationTuple controller, @Nonnull RotationTuple part);
+    }
+
+    /** Register once per controller block during plugin setup. The selector is shared across worlds. */
+    public static void registerBuiltState(@Nonnull String controller, @Nonnull BuiltState selector) {
+        if (BUILT_STATES.putIfAbsent(controller, selector) != null) {
+            throw new IllegalArgumentException("Already registered built part states for " + controller);
+        }
+    }
+
+    @Nullable
+    static BuiltState builtState(String controller) {
+        return BUILT_STATES.get(controller);
+    }
+
+    static boolean isBuiltState(String state) {
+        return state.startsWith(Assembly.BUILT);
+    }
 
     /**
      * Allow a plan asking for the first block to accept any block in order of increasing quality.

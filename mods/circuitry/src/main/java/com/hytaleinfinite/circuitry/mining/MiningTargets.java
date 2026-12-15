@@ -10,30 +10,31 @@ import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import org.joml.Vector3dc;
 
 /** A bounded, read-only search. The extraction path has no operation that can replace terrain. */
 final class MiningTargets {
     static final int RANGE = 128;
     static final int BORDER = 16;
 
-    record Site(long pos, String metal, boolean quarry, int index, int count, String product) {}
+    record Site(long pos, String metal, boolean quarry, int index, int count, String product, boolean node) {}
     record Search(@Nullable Site site, Status status, boolean quarry) {}
 
     private MiningTargets() {}
 
-    static Search find(World world, long controller, Direction front, MiningMachine machine) {
+    static Search find(World world, long controller, Direction front, MiningMachine machine, @Nullable Vector3dc aperture) {
         WorkArea area = machine.kind() == Kind.LASER ? WorkArea.find(world, controller, front, 1, BORDER) : null;
-        return select(controller, front, machine, area, p -> Deposits.read(world, p),
+        return select(controller, front, machine, area, aperture, p -> Deposits.read(world, p),
             item -> machine.output().canAddItemStack(new ItemStack(item), false, true));
     }
 
     static Search select(long controller, Direction front, MiningMachine machine, @Nullable WorkArea area,
-                         LongFunction<String> read, Predicate<String> fits) {
+                         @Nullable Vector3dc aperture, LongFunction<String> read, Predicate<String> fits) {
         boolean drill = machine.kind() == Kind.DRILL;
         if (!drill && (area == null || !area.present())) {
             return straight(controller, front, read, fits);
         }
-        if (!drill && !area.valid()) {
+        if (!drill && (!area.valid() || aperture == null)) {
             return new Search(null, area.unloaded() ? Status.UNLOADED : Status.BLOCKED, true);
         }
         int count = drill ? 9 : area.count();
@@ -55,18 +56,32 @@ final class MiningTargets {
                 if (match == Deposits.Match.UNLOADED) {
                     return new Search(null, Status.UNLOADED, !drill);
                 }
-                if (match == Deposits.Match.DEPOSIT) {
-                    String metal = Deposits.candidate(id);
-                    var product = product(metal, drill);
-                    if (fits.test(product)) {
-                        return new Search(new Site(pos, metal, !drill, index, count, product), Status.WORKING, !drill);
-                    }
-                    if (machine.paid() && machine.matches(pos, metal, !drill)) {
-                        return new Search(null, Status.FULL, !drill);
-                    }
-                    stop = Status.FULL;
+                if (match != Deposits.Match.DEPOSIT) {
+                    break; // Only the first exposed block in each column can be worked.
                 }
-                break; // Only the first exposed block in each column can be worked.
+                if (!drill) {
+                    Status sight = MiningRay.sight(aperture, pos, read);
+                    if (sight == Status.UNLOADED) {
+                        return new Search(null, sight, true);
+                    }
+                    if (sight == Status.BLOCKED) {
+                        if (stop != Status.FULL) {
+                            stop = sight;
+                        }
+                        break;
+                    }
+                }
+                String metal = Deposits.candidate(id);
+                var product = product(metal, drill);
+                if (fits.test(product)) {
+                    var site = new Site(pos, metal, !drill, index, count, product, id.startsWith(Deposits.NODE));
+                    return new Search(site, Status.WORKING, !drill);
+                }
+                if (machine.paid() && machine.matches(pos, metal, !drill)) {
+                    return new Search(null, Status.FULL, !drill);
+                }
+                stop = Status.FULL;
+                break;
             }
         }
         return new Search(null, stop, !drill);
@@ -95,7 +110,7 @@ final class MiningTargets {
             String metal = Deposits.candidate(id);
             var product = product(metal, false);
             return fits.test(product)
-                ? new Search(new Site(pos, metal, false, 0, 1, product), Status.WORKING, false)
+                ? new Search(new Site(pos, metal, false, 0, 1, product, id.startsWith(Deposits.NODE)), Status.WORKING, false)
                 : new Search(null, Status.FULL, false);
         }
         return new Search(null, Status.NO_NODE, false);

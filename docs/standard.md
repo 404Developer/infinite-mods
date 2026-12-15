@@ -447,6 +447,22 @@ creaking axle for the water wheel, pitched by speed; a ratchet that clicks four 
 the hand crank; and a heavy thump as the press comes down. A player who places a block where it
 can't go hears the game's error sound with the message.
 
+## Moving blocks
+
+Pistons and moving assemblies use `BlockMotion` on the world thread. Call `movable` to
+inspect an individual source. Call `translate` to move a group one block in a direction.
+The move also checks the destination, supporting faces, occupants and loaded sections.
+An obstructed move leaves the load in place. A block that needs a floor must have one
+in the final arrangement.
+
+Plain single-block building materials can travel with their orientation and shape intact.
+The API protects unbreakable blocks, fitted parts, inventories and blocks with saved data.
+A mod can opt in a block with temporary components during plugin setup by calling
+`BlockMotion.registerRebuildable(blockId)` with its base ID. This applies to all its
+states. Use it only when the type, rotation and surrounding blocks fully determine what
+the block should do at its destination. The signal lamp uses this to sample power again.
+The move discards component data, so keep storage, fuel and player settings out of this list.
+
 ## Control signals
 
 In the development API, `com.hytaleinfinite.api.signal.SignalInputs` connects a block entity to
@@ -1251,8 +1267,19 @@ Circuitry provides `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil`, `Circuit
 }
 ```
 
-It's in the state `Built` while it's in a machine: still solid, but with nothing to see. `Outline`
-is the particle system that shows a player where one goes, round the middle of the block's place.
+By default a fitted part uses the invisible, solid `Built` state. `Outline` is the particle
+system that marks its place.
+
+To fit collision to a machine's shape, register a selector with
+`AssemblyPart.registerBuiltState(controllerId, selector)` during setup. The selector takes
+the spot in the plan, the controller rotation and the part rotation. Return a state name
+beginning with `Built`. A part missing that variant falls back to `Built`. Supply the
+variants on each compatible grade and keep the part's component in every state.
+
+Use `Blocks.boxes` for the physical shape at each part and `Blocks.base` to find the
+controller. For an open space above a deck, use `Empty` material, a small valid selection
+shape outside the walking path and no Use interaction. Players can walk through it.
+`Blocks.isClear` still returns false so a placement cannot overwrite a fitted part.
 
 Two things about particles that the server doesn't check but players' games do: a particle's
 picture must be a multiple of 32 pixels each way, or it isn't shown; and the opacity and size that

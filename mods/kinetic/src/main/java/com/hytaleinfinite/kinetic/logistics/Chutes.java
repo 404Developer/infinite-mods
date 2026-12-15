@@ -1,7 +1,9 @@
 package com.hytaleinfinite.kinetic.logistics;
 
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
@@ -18,6 +20,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -25,12 +28,12 @@ import org.joml.Vector3d;
 
 /**
  * Chutes: each takes items from the block above it, or ones dropped on top of it, and hands them to
- * the block below: a chest, a machine, or another chute. Over open space they fall out; over
- * anything else they stay where they are. A column of chutes takes only what the block at the
- * bottom of it wants, so a machine's chute leaves the rest in the chest.
+ * the block below or to a lower chute one space to the side. Only a straight outlet over open
+ * space lets items fall out. Check the whole route before drawing from an inventory so that
+ * filters and signal locks work across bends.
  */
 public final class Chutes {
-    /** How long items take to fall through one chute, in ticks: four blocks a second. */
+    /** Travel time per level of drop in ticks. */
     public static final int FALL_TICKS = 8;
     /** How long a chute with nothing to take, or nowhere to put it, waits before it looks again, in ticks. */
     static final int RETRY_TICKS = 8;
@@ -47,58 +50,63 @@ public final class Chutes {
     /** The chute at a block, or null if there's none. */
     @Nullable
     public static Chute at(@Nonnull World world, int x, int y, int z) {
-        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+        return type == null || Blocks.sectionRef(world, x, y, z) == null
+            ? null : BlockEntities.get(type, world, x, y, z);
     }
 
     public static void setup() {
         WrenchInteraction.register((world, buffer, player, pos) -> {
-            Chute chute = at(world, pos.x, pos.y, pos.z);
-            if (chute == null || chute.smart()) {
+            if (at(world, pos.x, pos.y, pos.z) == null) {
                 return false;
             }
             var hit = BlockHit.of(world, buffer, player, pos);
-            return hit != null && aim(world, pos.x, pos.y, pos.z, hit.face());
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (hit == null || ref == null) {
+                return false;
+            }
+            Adjustment result = wrench(world, pos.x, pos.y, pos.z, hit.face());
+            ref.sendMessage(Message.translation("kinetic.chute." + result.name().toLowerCase(Locale.ROOT)));
+            return true;
         });
     }
 
-    /** Point a chute at a lower mouth. Wrench the same side or the rim to restore a straight run. */
+    public enum Adjustment { SLOPE, STEEP, STRAIGHT, MISSING, BLOCKED, AMBIGUOUS, UNAVAILABLE }
+
+    /** A wrench can reach either end of a bend. The upper chute alone owns the setting and load. */
+    public static Adjustment wrench(World world, int x, int y, int z, Direction side) {
+        Chute chute = at(world, x, y, z);
+        return chute == null ? Adjustment.UNAVAILABLE : ChuteSlope.wrench(world, x, y, z, chute, side);
+    }
+
+    /** Aim an upper chute in exactly this direction. The same side or the rim restores a straight run. */
     public static boolean aim(World world, int x, int y, int z, Direction side) {
         Chute chute = at(world, x, y, z);
-        if (chute == null || chute.smart()) {
+        if (chute == null) {
             return false;
         }
-        Direction outlet = side.dy != 0 || chute.outlet() == side ? Direction.DOWN : side;
-        if (outlet != Direction.DOWN && !linked(world, x, y, z, outlet)) {
-            return false;
+        if (side.dy != 0 || chute.outlet() == side) {
+            return ChuteSlope.set(world, x, y, z, chute, Direction.DOWN, 1) == Adjustment.STRAIGHT;
         }
-        if (!Blocks.setState(world, x, y, z, state(outlet))) {
-            return false;
+        for (int drop = 1; drop <= 2; drop++) {
+            if (ChuteSlope.connected(world, x, y, z, side, drop)) {
+                return ChuteSlope.set(world, x, y, z, chute, side, drop) != Adjustment.UNAVAILABLE;
+            }
         }
-        chute.outlet = outlet;
-        BlockEntities.markChanged(world, x, y, z);
-        return true;
-    }
-
-    private static String state(Direction d) {
-        return switch (d) {
-            case EAST -> "SlopeEast";
-            case WEST -> "SlopeWest";
-            case NORTH -> "SlopeNorth";
-            case SOUTH -> "SlopeSouth";
-            default -> Blocks.DEFAULT_STATE;
-        };
-    }
-
-    private static boolean linked(World world, int x, int y, int z, Direction outlet) {
-        return Blocks.isClear(Blocks.type(world, x + outlet.dx, y, z + outlet.dz))
-            && at(world, x + outlet.dx, y - 1, z + outlet.dz) != null;
+        return false;
     }
 
     /** Shut the ports before belts or pipes can use them on the same tick. */
     public static void signal(World world, int x, int y, int z, int previous, int level) {
         Chute chute = at(world, x, y, z);
         if (chute != null && chute.smart()) {
+            power(world, x, y, z, chute, level);
+        }
+    }
+
+    private static void power(World world, int x, int y, int z, Chute chute, int level) {
+        if (chute.powered() != (level > 0)) {
             chute.powered = level > 0;
+            BlockEntities.markChanged(world, x, y, z);
         }
     }
 
@@ -120,22 +128,22 @@ public final class Chutes {
             if (chute == null) {
                 continue;
             }
-            if (chute.outlet() != Direction.DOWN) {
-                // A missing receiver never silently drops a load or redirects it to another line.
-                boolean connected = linked(world, x, y, z, chute.outlet());
-                Blocks.setState(world, x, y, z, connected ? state(chute.outlet()) : "Blocked");
-                if (!connected) {
-                    continue;
-                }
-            } else if (chute.smart()) {
-                chute.powered = SignalInputs.level(world, x, y, z) > 0;
-                Blocks.setState(world, x, y, z, chute.powered ? "Paused" : Blocks.DEFAULT_STATE);
-                if (chute.powered) {
-                    continue;
-                }
+            if (chute.smart()) {
+                power(world, x, y, z, chute, SignalInputs.level(world, x, y, z));
+            }
+            if (chute.smart() || chute.outlet() != Direction.DOWN) {
+                chute.blocked = chute.outlet() != Direction.DOWN
+                    && !ChuteSlope.connected(world, x, y, z, chute.outlet(), chute.drop());
+                ChuteSlope.show(world, x, y, z, chute.outlet(), chute.drop(), chute.powered(), chute.blocked);
+            }
+            if (chute.powered() || chute.blocked) {
+                continue;
             }
             if (chute.wait > 0) {
                 chute.wait--;
+                if (chute.falling()) {
+                    BlockEntities.markChanged(world, x, y, z);
+                }
                 continue;
             }
             if (chute.isEmpty() ? fill(world, x, y, z, chute) : empty(world, x, y, z, chute)) {
@@ -147,7 +155,7 @@ public final class Chutes {
     /** Takes items into an empty chute, if there are any to take. Returns whether it did. */
     private static boolean fill(World world, int x, int y, int z, Chute chute) {
         chute.wait = RETRY_TICKS;
-        if (at(world, x, y + 1, z) != null) {
+        if (Blocks.sectionRef(world, x, y + 1, z) == null || at(world, x, y + 1, z) != null) {
             return false; // A chute above hands its own down.
         }
         Predicate<ItemStack> wanted = wanted(world, x, y, z, chute);
@@ -185,17 +193,21 @@ public final class Chutes {
         chute.falling = false;
         x += chute.outlet().dx;
         z += chute.outlet().dz;
-        Chute below = at(world, x, y - 1, z);
+        y -= chute.drop();
+        Chute below = at(world, x, y, z);
         if (below != null) {
             int taken = below.port(Direction.UP).insert(chute.items(), false);
             if (taken == 0) {
                 return false;
             }
             chute.give(taken);
-            BlockEntities.markChanged(world, x, y - 1, z);
+            BlockEntities.markChanged(world, x, y, z);
             return true;
         }
-        ItemPort port = ItemLookup.find(world, x, y - 1, z, Direction.UP);
+        if (chute.outlet() != Direction.DOWN || Blocks.sectionRef(world, x, y, z) == null) {
+            return false;
+        }
+        ItemPort port = ItemLookup.find(world, x, y, z, Direction.UP);
         if (port != null) {
             int taken = port.canInsert() ? port.insert(chute.items(), false) : 0;
             chute.give(taken);
@@ -204,8 +216,8 @@ public final class Chutes {
             }
             return taken > 0;
         }
-        if (Blocks.isClear(Blocks.type(world, x, y - 1, z))) {
-            DroppedItems.drop(world, x + 0.5, y - 0.4, z + 0.5, chute.items());
+        if (Blocks.isClear(Blocks.type(world, x, y, z))) {
+            DroppedItems.drop(world, x + 0.5, y + 0.6, z + 0.5, chute.items());
             chute.give(Integer.MAX_VALUE);
             return true;
         }
@@ -235,16 +247,19 @@ public final class Chutes {
             }
             Direction outlet = part.outlet();
             if (outlet != Direction.DOWN) {
-                if (!linked(world, x, below, z, outlet)) {
+                if (!ChuteSlope.connected(world, x, below, z, outlet, part.drop())) {
                     return null;
                 }
                 x += outlet.dx;
                 z += outlet.dz;
             }
-            below--;
+            below -= part.drop();
         }
         String match = sample;
         int minimum = top.exact() ? top.amount() : 1;
+        if (Blocks.sectionRef(world, x, below, z) == null) {
+            return null;
+        }
         Predicate<ItemStack> accepts = stack -> stack.getQuantity() >= minimum
             && (match == null || match.equals(stack.getItemId()));
         ItemPort port = ItemLookup.find(world, x, below, z, Direction.UP);
@@ -262,13 +277,22 @@ public final class Chutes {
                 lines.add((chute.exact() ? "Exactly " : "Up to ") + chute.amount()
                     + (chute.powered() ? " · Paused by signal" : ""));
                 lines.add(chute.sample() == null ? "Any item" : "Matches: " + Format.items(chute.sample()));
-            } else if (chute.outlet() != Direction.DOWN) {
-                lines.add("Sloped outlet toward " + chute.outlet());
-                if (!linked(world, x, y, z, chute.outlet())) {
-                    lines.add("Clear the space above the lower chute or replace the receiver.");
+            }
+            String inlets = ChuteSlope.inlets(world, x, y, z, chute);
+            if (!inlets.isEmpty()) {
+                lines.add("Feeds from " + inlets);
+            }
+            if (chute.outlet() != Direction.DOWN) {
+                lines.add("Outlet " + chute.outlet() + " · " + chute.drop() + " down");
+                if (!ChuteSlope.connected(world, x, y, z, chute.outlet(), chute.drop())) {
+                    lines.add("Blocked · Replace the lower chute and clear the space above it.");
+                } else {
+                    lines.add("Wrench the outlet side or the rim to drop straight down.");
                 }
+            } else if (inlets.isEmpty()) {
+                lines.add("Wrench either chute to connect one over and one or two down.");
             } else {
-                lines.add("Wrench a side toward a chute one block lower to incline this outlet.");
+                lines.add("Wrench the side facing an upper chute to disconnect it.");
             }
             lines.add(chute.isEmpty() ? "Empty" : "Carries: " + Format.items(chute.items()));
         }

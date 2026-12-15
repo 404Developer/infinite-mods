@@ -1,7 +1,11 @@
 package com.hytaleinfinite.circuitry.transmission;
 
+import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
@@ -23,11 +27,13 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** Registration and world-thread access to overhead power lines and point-to-point drone routes. */
@@ -66,7 +72,17 @@ public final class Transmission {
         registry.registerSystem(new KeepEnergy<>(stations, STATION, DroneStation::setEnergy) {});
         registry.registerSystem(new ScatterOnBreak<>(stations, DroneStation::contents) {});
         var lines = new BlockTracker(poles) {};
-        var pads = new BlockTracker(stations) {};
+        var pads = new BlockTracker(stations) {
+            @Override
+            public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+                                       @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> commandBuffer) {
+                var pos = BlockEntities.position(ref, commandBuffer);
+                if (pos != null) {
+                    BlockFrames.of(commandBuffer.getExternalData().getWorld()).letGo(pos.x, pos.y, pos.z);
+                }
+                super.onEntityRemove(ref, reason, store, commandBuffer);
+            }
+        };
         registry.registerSystem(lines);
         registry.registerSystem(pads);
         WorldTicks.register(world -> {
@@ -193,6 +209,10 @@ public final class Transmission {
             } else {
                 lines.add("Use the Link Tool on two assembled stations");
             }
+            if (pad.linked() ? !pad.stowed() : pad.stowProgress() > 0) {
+                float progress = pad.linked() ? pad.stowProgress() : 1 - pad.stowProgress();
+                lines.add((pad.linked() ? "Into hangar" : "To deck") + " · " + Math.round(100 * progress) + "%");
+            }
             lines.add("Load above · Collect below · Signal pauses both ends");
             return;
         }
@@ -201,11 +221,11 @@ public final class Transmission {
             return;
         }
         lines.add((node.terminal() ? "Terminal" : "Transmission pole") + " · " + node.connected()
-            + " live spans of " + node.links() + (node.paused ? " · Paused" : ""));
+            + " active connections of " + node.links() + " · " + node.status());
         if (node.networkSize() > 0) {
-            lines.add("Line · " + node.networkSize() + " sites · " + Format.number(node.networkEnergy)
+            lines.add("Line · " + node.networkSize() + " sites · " + Format.number(node.networkEnergy())
                 + " / " + Format.number(node.networkCapacity) + " E");
-            lines.add("Delivered · " + Format.number(node.delivered) + " E this tick");
+            lines.add("Delivered · " + Format.number(node.delivered()) + " E this tick");
         }
         for (int i = 0; i < node.links(); i++) {
             long other = node.links.position(i);
