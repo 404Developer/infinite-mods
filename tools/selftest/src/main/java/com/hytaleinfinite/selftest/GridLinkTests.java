@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -323,13 +324,64 @@ final class GridLinkTests {
             && tower(3).insert(1, false) == 1, "leave one unit on the whole three-site line");
     }
 
+    /** Use the old membership to catch a single stranded post or deck piece after the owner map is cleared. */
+    private static boolean released(World world, long[] frames, long removed) {
+        for (long frame : frames) {
+            if (frame == removed) {
+                continue;
+            }
+            int x = BlockPos.x(frame), y = BlockPos.y(frame), z = BlockPos.z(frame);
+            var type = Blocks.type(world, x, y, z);
+            if (type == null || !FRAME.equals(type.getId()) || !Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
+                || Blocks.base(world, x, y, z) != frame) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static void breakController(SelfTest test, World world, long controller, int count) {
+        var frames = Assemblies.parts(world, controller);
+        int x = BlockPos.x(controller), y = BlockPos.y(controller), z = BlockPos.z(controller);
+        test.place(x, y, z, "air", UP);
+        test.later(1, () -> test.expect(frames.length == count && released(world, frames, controller)
+            && Assemblies.parts(world, controller).length == 0 && BlockFrames.of(world).frame(x, y, z) == -1,
+            "removing the controller releases every fitted frame on the next tick at " + BlockPos.toString(controller)));
+    }
+
+    private void removeLeftFrame(int dx, int dz) {
+        long controller = pos(dx, dz);
+        var frames = Assemblies.parts(world, controller);
+        put(dx - 1, 0, dz, "air");
+        test.later(1, () -> {
+            test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + dx, y, z + dz))
+                && !Assemblies.isReady(world, x + dx, y, z + dz) && Assemblies.parts(world, controller).length == 0
+                && frames.length == (dz == LINE ? 2 : 11) && released(world, frames, pos(dx - 1, dz)),
+                "the controller and all remaining frames separate immediately at " + dx + ", " + dz);
+            test.expect(BlockFrames.of(world).frame(x + dx, y, z + dz) == -1
+                && (dz == LINE ? line.parts(WIRE).isEmpty() : route.clearFlight(IRON)),
+                "the first tick clears the animation and network props at " + dx + ", " + dz);
+        });
+    }
+
+    private void replaceLeftFrame(int dx, int dz) {
+        put(dx - 1, 0, dz, FRAME);
+        test.later(2, () -> test.expect(Assembly.FIT.equals(Blocks.state(world, x + dx, y, z + dz))
+            && !Assemblies.isReady(world, x + dx, y, z + dz)
+            && Blocks.base(world, x + dx - 1, y, z + dz) == pos(dx, dz)
+            && Blocks.state(world, x + dx - 1, y, z + dz).startsWith(Assembly.BUILT)
+            && FRAME.equals(Blocks.withoutState(Blocks.type(world, x + dx - 1, y, z + dz)).getId())
+            && (dz == LINE ? line.parts(WIRE).isEmpty() : route.clearFlight(IRON)),
+            "the replacement fits before any traffic resumes at " + dx + ", " + dz));
+    }
+
     private void lastUnit() {
         test.expect(tower(3).getAmount() + tower(13).getAmount() + tower(24).getAmount() == 1
             && tower(3).energized() && tower(13).energized() && tower(24).energized()
             && state(3, "Charged") && state(13, "Charged") && state(24, "Charged"),
             "even endpoints with a zero local share show the live network");
         spans(true);
-        put(12, 0, LINE, "air");
+        removeLeftFrame(13, LINE);
     }
 
     private void brokenSpan() {
@@ -338,7 +390,7 @@ final class GridLinkTests {
             && Inspector.inspect(world, x + 24, y, z + LINE).stream().anyMatch(s -> s.contains("Waiting for peer")),
             "an incomplete relay hides both spans but keeps their endpoints");
         wireIds = null; // Reassembly creates a fresh set of props.
-        put(12, 0, LINE, FRAME);
+        replaceLeftFrame(13, LINE);
     }
 
     private void repairedSpan() {
@@ -351,7 +403,7 @@ final class GridLinkTests {
     private void removeRelay() {
         test.expect(charge() == 1_736 && tower(13).networkEnergy() == 0, "that last unit reaches the battery once");
         spans(false);
-        put(13, 0, LINE, "air");
+        breakController(test, world, pos(13, LINE), 2);
     }
 
     private void abandoned() {
@@ -370,7 +422,7 @@ final class GridLinkTests {
     private void interrupt() {
         test.expect(paidSpare() && spare().status() == Status.FLYING && pad(15, SPARE).contents().isEmpty(),
             "the spare route launches independently");
-        put(14, 0, SPARE, "air");
+        removeLeftFrame(15, SPARE);
     }
 
     private void suspended() {
@@ -378,17 +430,17 @@ final class GridLinkTests {
         test.expect(interrupted > 0 && interrupted < 1 && paidSpare() && spare().status() == Status.UNLOADED
             && "Working".equals(Blocks.state(world, x + 4, y, z + SPARE))
             && BlockFrames.of(world).frame(x + 15, y, z + SPARE) == -1,
-            "losing one frame suspends a paid route and releases the folding bay animation");
+            "losing one frame suspends a paid route and clears the bay animation");
     }
 
     private void rebuild() {
         test.expect(spare().progress() == interrupted && spare().status() == Status.UNLOADED && paidSpare()
-            && route.clearFlight(IRON), "a folded receiver suspends the flight at the saved fraction and hides all its props");
+            && route.clearFlight(IRON), "a dismantled receiver suspends the flight at the saved fraction and hides all its props");
         var saved = DroneStation.CODEC.decode(DroneStation.CODEC.encode(spare(), new ExtraInfo()), new ExtraInfo());
         test.expect(saved.linked() && saved.stowed() && saved.progress() == interrupted && saved.getAmount() == 4_826
             && saved.cargoCount() == 7 && saved.contents().size() == 1 && saved.input().isEmpty(),
             "a save while the receiver is unavailable retains all seven paid items");
-        put(14, 0, SPARE, FRAME);
+        replaceLeftFrame(15, SPARE);
         test.when(() -> spare().progress() > interrupted, rebuildTimeout(), () -> test.later(2, this::resumed));
     }
 
@@ -396,12 +448,12 @@ final class GridLinkTests {
         test.expect(paidSpare() && spare().progress() > interrupted && spare().status() == Status.FLYING
             && pad(15, SPARE).status() == Status.RECEIVING && pad(15, SPARE).contents().isEmpty()
             && route.oneFlight(IRON), "rebuilding the receiver resumes one flight with the original payment");
-        put(14, 0, SPARE, "air");
+        removeLeftFrame(15, SPARE);
         test.later(7, this::removeReceiver);
     }
 
     private void removeReceiver() {
-        test.expect(paidSpare() && spare().status() == Status.UNLOADED, "the rebuilt receiver can fold again");
+        test.expect(paidSpare() && spare().status() == Status.UNLOADED, "the rebuilt receiver can be dismantled again");
         put(15, 0, SPARE, "air");
         test.later(8, this::redirect);
     }
@@ -414,13 +466,13 @@ final class GridLinkTests {
         test.expect(Transmission.link(world, pos(4, SPARE), pos(23, SPARE)) && returning > 0 && returning < 1
             && spare().stowProgress() == returning && pad(23, SPARE).stowProgress() == 0,
             "redirecting the cargo to a fresh station reverses retrieval at the same frame");
-        test.later(DroneBayTests.stowTicks(world) + 12, this::foldSender);
+        test.later(DroneBayTests.stowTicks(world) + 12, this::dismantleSender);
     }
 
-    private void foldSender() {
+    private void dismantleSender() {
         test.expect(spare().carrying() && spare().cargoCount() == 7 && spare().getAmount() == 6_000 - 1_174 - 1_224
             && route.oneFlight(IRON), "the redirected flight pays once per departure");
-        put(3, 0, SPARE, "air");
+        removeLeftFrame(4, SPARE);
         test.later(8, this::missingSender);
     }
 
@@ -431,7 +483,7 @@ final class GridLinkTests {
             && "Paused".equals(Blocks.state(world, x + 23, y, z + SPARE)) && receiver.cargoCount() == 0
             && spare().carrying() && spare().cargoCount() == 7 && interrupted > 0 && route.clearFlight(IRON),
             "the receiver keeps its link light and clears its sample while the sender is incomplete");
-        put(3, 0, SPARE, FRAME);
+        replaceLeftFrame(4, SPARE);
         test.when(() -> spare().progress() > interrupted, rebuildTimeout(), () -> test.later(2, this::breakSender));
     }
 
@@ -439,7 +491,7 @@ final class GridLinkTests {
         test.expect(spare().progress() > interrupted && spare().carrying() && spare().cargoCount() == 7
             && spare().getAmount() == 6_000 - 1_174 - 1_224 && pad(23, SPARE).status() == Status.RECEIVING
             && route.oneFlight(IRON), "a rebuilt sender continues the original paid shipment");
-        put(4, 0, SPARE, "air");
+        breakController(test, world, pos(4, SPARE), 11);
         test.later(12, this::scattered);
     }
 

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.Containers;
@@ -57,9 +58,14 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
         test.step(t + 80, this::products);
         test.step(t + 93, this::ore);
         test.step(t + 98, () -> put(3, 3, 3, "air"));
-        test.step(t + 112, this::folded);
+        test.step(t + 99, this::drillApart);
+        test.step(t + 112, this::interrupted);
         int restart = t + 2 * tps + 112;
         test.step(restart, () -> put(3, 3, 3, "Circuitry_Core_Copper"));
+        test.step(restart + 2, () -> test.expect(Assembly.FIT.equals(Blocks.state(world, x + 4, y + 1, z + 5))
+            && !Assemblies.isReady(world, x + 4, y + 1, z + 5) && !at(4, 5).working()
+            && EnergyLookup.find(world, x + 3, y + 3, z + 3, EAST) == null,
+            "the replacement drill core starts fitting before it can draw power"));
         test.step(restart + 3 * tps + 18, this::refit);
         int end = restart + 4 * tps + 32;
         test.step(end, this::finish);
@@ -297,15 +303,29 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
         charge(11, 5, 640);
     }
 
-    private void folded() {
+    private boolean looseFrame(int dx, int dy, int dz) {
+        return is(dx, dy, dz, FRAME) && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + dx, y + dy, z + dz))
+            && Blocks.base(world, x + dx, y + dy, z + dz) == BlockPos.pack(x + dx, y + dy, z + dz);
+    }
+
+    private void drillApart() {
+        long controller = BlockPos.pack(x + 4, y + 1, z + 5);
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 4, y + 1, z + 5))
+            && Assemblies.parts(world, controller).length == 0 && Assemblies.quality(world, controller) == 0
+            && !at(4, 5).working() && looseFrame(4, 1, 4) && looseFrame(5, 3, 5),
+            "the drill loses its assembled model and releases both low and high frames on the next tick");
+    }
+
+    private void interrupted() {
         var drill = at(4, 5);
-        test.expect(!Assemblies.isReady(world, x + 4, y + 1, z + 5)
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 4, y + 1, z + 5))
+            && !Assemblies.isReady(world, x + 4, y + 1, z + 5)
             && EnergyLookup.find(world, x + 4, y + 1, z + 5, EAST) == null
             && ItemLookup.find(world, x + 4, y + 1, z + 5, DOWN) == null,
             "a missing upper corner closes all ports");
         test.expect(drill.progressShare() > 0 && restore(drill).progressShare() == drill.progressShare()
             && drill.getAmount() + Math.round(drill.progressShare() * drill.cost()) == 4096 && count(drill, "Ore_Iron") == 1,
-            "folding keeps the ore, paid work and remaining charge");
+            "the dismantled drill keeps the ore, paid work and remaining charge");
         var laser = at(11, 5);
         test.expect(laser.progressShare() == .625f && "Gold".equals(laser.target()) && count(laser, DUST + "Gold") == 0,
             "a new deposit cannot claim the previous deposit's paid steps");
@@ -316,7 +336,8 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
         var drill = at(4, 5);
         test.expect(Assemblies.isReady(world, x + 4, y + 1, z + 5)
             && Assemblies.quality(world, BlockPos.pack(x + 4, y + 1, z + 5)) > 1
-            && MiningMachines.at(world, x + 3, y + 3, z + 3) == drill && drill.getAmount() == 0
+            && is(3, 3, 3, "Circuitry_Core_Copper") && MiningMachines.at(world, x + 3, y + 3, z + 3) == drill
+            && Assemblies.parts(world, BlockPos.pack(x + 4, y + 1, z + 5)).length == 26 && drill.getAmount() == 0
             && drill.progressShare() == .2f && count(drill, "Ore_Iron") == 1,
             "a replacement copper core reconnects the original drill and resumes the paid stroke");
         charge(4, 5, 16_384);
@@ -382,6 +403,8 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
             put(18, 1, 7, "air");
             put(20, 0, 7, "air");
         });
+        test.step(end + 7, () -> test.expect(looseFrame(3, 1, 16) && turned.extinguished(),
+            "removing the east lens releases its rear frame and removes its beam on the next tick"));
         test.step(end + 12, () -> {
             turned.dark("the controller was removed");
             test.expect(at(19, 5).status() == Status.NO_NODE && at(19, 5).getAmount() > 0,
@@ -415,6 +438,9 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
             straight.lit(11, 1, 10, false);
             put(11, 1, 4, "air");
         });
+        test.step(end + 43, () -> test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 11, y + 1, z + 5))
+            && !Assemblies.isReady(world, x + 11, y + 1, z + 5) && straight.extinguished(),
+            "the laser loses its working model and beam together when the rear core breaks"));
         test.step(end + 48, () -> straight.dark("the rear core was removed"));
         return end + 49;
     }
@@ -479,8 +505,12 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
                 "beam lands on the exposed ore face along the ray from the aperture");
         }
 
+        private boolean extinguished() {
+            return trace() == null && (entity == null || !entity.isValid());
+        }
+
         private void dark(String reason) {
-            test.expect(trace() == null && (entity == null || !entity.isValid()),
+            test.expect(extinguished(),
                 "no live beam remains at " + dx + ", " + dz + " after " + reason);
             entity = null;
         }

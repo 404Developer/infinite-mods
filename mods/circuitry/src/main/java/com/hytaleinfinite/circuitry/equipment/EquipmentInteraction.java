@@ -34,8 +34,8 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * The native primary binding repeats while held. Authorize exactly one stroke per invocation,
- * with a fresh hand and eye ray. No scheduled work survives release, a world change or logout.
+ * Authorize the first stroke before the client starts its continuous motor effects.
+ * Each subsequent stroke uses the same inventory transaction and a fresh server eye ray.
  */
 public final class EquipmentInteraction extends SimpleInstantInteraction {
     public static final BuilderCodec<EquipmentInteraction> CODEC = BuilderCodec
@@ -46,16 +46,14 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
 
     static void setup(JavaPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register("CircuitryEquipment", EquipmentInteraction.class, CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register("CircuitryToolHold", ToolHoldInteraction.class, ToolHoldInteraction.CODEC);
         timers = plugin.getEntityStoreRegistry().registerResource(Timers.class, Timers::new);
+        plugin.getEntityStoreRegistry().registerSystem(new ToolHoldInteraction.Driver());
     }
 
     /** The minimum whole ticks between native 0.25 s and 0.60 s clips, allowing for tick rounding. */
     public static int strokeTicks(World world, Equipment kind) {
-        return switch (kind) {
-            case DRILL -> Math.max(1, world.getTps() / 4);
-            case FORESTRY -> Math.max(1, 3 * world.getTps() / 5);
-            default -> 0;
-        };
+        return ToolHold.period(world.getTps(), kind) / 20;
     }
 
     /** Charge per unloaded stroke. Contact with a harvestable block uses its own price instead. */
@@ -121,8 +119,17 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         try {
             var player = entities.getComponent(ref, PlayerRef.getComponentType());
             var world = entities.getExternalData().getWorld();
-            if (player != null && ref.equals(ChargeStations.live(world, player))
-                    && activate(world, player, ref, entities, type, context)) {
+            if (player == null || !ref.equals(ChargeStations.live(world, player))) {
+                return;
+            }
+            if (type == InteractionType.Primary) {
+                var hold = ToolHold.press(world, player, ref, entities, context);
+                if (hold == null) {
+                    return;
+                }
+                ToolHoldInteraction.attach(context, hold);
+                context.getState().state = InteractionState.Finished;
+            } else if (activate(world, player, ref, entities, type, context)) {
                 context.getState().state = InteractionState.Finished;
             }
         } catch (RuntimeException | LinkageError error) {
@@ -136,9 +143,9 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         return ref != null && activate(world, player, ref, ref.getStore(), type, null);
     }
 
-    private static boolean activate(World world, PlayerRef player, Ref<EntityStore> ref,
-                                    ComponentAccessor<EntityStore> entities, InteractionType type,
-                                    @Nullable InteractionContext context) {
+    static boolean activate(World world, PlayerRef player, Ref<EntityStore> ref,
+                            ComponentAccessor<EntityStore> entities, InteractionType type,
+                            @Nullable InteractionContext context) {
         if (!world.isInThread() || type != InteractionType.Primary && type != InteractionType.Secondary) {
             return false;
         }
@@ -221,8 +228,9 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
 
         // Reserve the whole job before the first drop. Stop on cancellation or hand changes and
         // return the unspent part only to the same held stack, never to a replacement in that slot.
-        var reserved = debit == 0 ? held : Equipment.charged(held, available - debit);
-        if (debit > 0 && !Equipment.replace(hand, slot, held, reserved)) {
+        var tool = ToolHold.identify(held);
+        var reserved = debit == 0 && tool == held ? held : Equipment.charged(tool, available - debit);
+        if (reserved != held && !Equipment.replace(hand, slot, held, reserved)) {
             return false;
         }
         var result = reserved;
@@ -235,15 +243,15 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
                 completed += cut.cost();
             }
         } finally {
-            if (completed < debit) {
-                result = completed == 0 ? held : Equipment.charged(held, available - completed);
+            if (completed < debit || !cuts.isEmpty() && completed == 0 && reserved != held) {
+                result = completed == 0 ? held : Equipment.charged(tool, available - completed);
                 Equipment.replace(hand, slot, reserved, result);
             }
         }
         if (!stillHeld.test(result)) {
             return false;
         }
-        if (context != null && debit > 0) {
+        if (context != null && reserved != held) {
             context.setHeldItem(result);
         }
         if (!cuts.isEmpty() && completed == 0) {
@@ -257,9 +265,6 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
             clock.hint(world, player, Message.translation(kind == Equipment.DRILL
                 ? "circuitry.equipment.drill" : "circuitry.equipment.forest"));
         }
-        var p = body.getPosition();
-        ChargeStations.sound(world, kind == Equipment.DRILL ? "Drill" : "Forestry",
-            p.x + .4 * aim.x, p.y + 1 + .4 * aim.y, p.z + .4 * aim.z, 1f, 1f);
         return true;
     }
 }

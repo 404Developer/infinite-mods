@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.assembly;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -45,7 +46,7 @@ import org.joml.Vector3d;
  * Runs on the world's thread.
  */
 public final class Assemblies {
-    /** How often all of them are looked over, in ticks, besides when one of their blocks comes or goes. */
+    /** Fallback reconciliation of loose blocks and machines without a placement event. */
     private static final int CHECK_EVERY = 30;
     private static final long[] NONE = {};
 
@@ -58,6 +59,8 @@ public final class Assemblies {
     private final Long2LongOpenHashMap builtIn = new Long2LongOpenHashMap();
     /** Where there are parts, built in or not, that are awake. */
     private final LongOpenHashSet parts = new LongOpenHashSet();
+    /** Parts outside loaded chunks when their machine was dismantled. */
+    private final LongOpenHashSet releaseOnLoad = new LongOpenHashSet();
     private final AssemblyOutlines outlines;
     /** Whether a machine or a part has come or gone since they were last looked over. */
     private boolean changed;
@@ -79,8 +82,13 @@ public final class Assemblies {
         int unfolding;
         /** Ticks left when the parts finish fitting together, or zero for a single animation. */
         int unfoldAt;
-        /** Finish the cosmetic return to the base after the ports have disconnected. */
-        long foldUntil;
+        /** Last observed block assets. These hold no chunk or block entity references. */
+        @Nullable
+        BlockType controller;
+        @Nullable
+        BlockType[] fitted;
+        /** A saved assembly can span a chunk boundary. Wait for every part before running it. */
+        boolean verified;
     }
 
     /**
@@ -172,12 +180,16 @@ public final class Assemblies {
      * built from any, whether it has them all and has unfolded.
      */
     public static boolean isReady(@Nonnull World world, int x, int y, int z) {
-        if (Assembly.of(Blocks.type(world, x, y, z)) == null) {
+        BlockType block = Blocks.type(world, x, y, z);
+        if (block == null) {
+            return false;
+        }
+        if (Assembly.of(block) == null) {
             return true;
         }
         Assemblies assemblies = WORLDS.get(world);
         Machine machine = assemblies == null ? null : assemblies.machines.get(BlockPos.pack(x, y, z));
-        return machine != null && machine.parts != null && machine.unfolding == 0;
+        return machine != null && machine.parts != null && machine.verified && machine.unfolding == 0;
     }
 
     /**
@@ -255,27 +267,30 @@ public final class Assemblies {
 
     private void tick() {
         tick++;
-        boolean all = tick % CHECK_EVERY == 0;
-        if (changed || all) {
-            changed = false;
-            for (long pos : machines.keySet().toLongArray()) {
+        boolean review = changed || tick % CHECK_EVERY == 0;
+        changed = false;
+        for (var pending = releaseOnLoad.iterator(); pending.hasNext();) {
+            long part = pending.nextLong();
+            if (type(part) != null) {
+                pending.remove();
+                checkPart(part, false);
+                review = true;
+            }
+        }
+        long[] positions = machines.keySet().toLongArray();
+        for (long pos : positions) {
+            if (review || needsCheck(pos, machines.get(pos))) {
                 check(pos);
             }
         }
-        if (all) {
+        if (review) {
             for (long pos : parts.toLongArray()) {
-                checkPart(pos);
+                checkPart(pos, true);
             }
         }
-        for (long pos : machines.keySet().toLongArray()) {
+        for (long pos : positions) {
             Machine machine = machines.get(pos);
-            if (machine.foldUntil != 0 && tick >= machine.foldUntil) {
-                machine.foldUntil = 0;
-                if (Assembly.FOLD.equals(state(pos))) {
-                    setState(pos, Blocks.DEFAULT_STATE);
-                }
-            }
-            if (machine.unfolding == 0) {
+            if (machine == null || !machine.verified || machine.unfolding == 0) {
                 continue;
             }
             if (--machine.unfolding == 0) {
@@ -287,22 +302,46 @@ public final class Assemblies {
         outlines.tick(tick);
     }
 
+    /**
+     * A break can precede its block entity notification. Compare the installed blocks on each
+     * world tick so a missing part cannot leave a working model or finish an interrupted fit.
+     */
+    private boolean needsCheck(long pos, Machine machine) {
+        if (type(pos) != machine.controller) {
+            return true;
+        }
+        if (machine.parts != null) {
+            for (int i = 0; i < machine.parts.length; i++) {
+                if (type(machine.parts[i]) != machine.fitted[i]) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Puts a machine together if it has all its parts now, or takes it apart if it doesn't. */
     private void check(long pos) {
         Machine machine = machines.get(pos);
         BlockType type = type(pos);
+        machine.controller = type;
         Assembly assembly = Assembly.of(type);
         if (assembly == null) {
-            machines.remove(pos);
             if (type == null) {
-                forget(machine); // Its chunk has unloaded: all of it's still there.
+                // A visible end can still lose a part while its controller sleeps across a border.
+                if (watchLoadedEnd(machine)) {
+                    return;
+                }
             } else {
                 takeApart(machine); // It's been broken.
             }
+            machines.remove(pos);
             return;
         }
         if (!isAwake(pos)) {
             machine.quality = 0;
+            machine.verified = false;
+            machine.controller = null; // Try again as soon as the block entity is available.
             return;
         }
         boolean whole = true;
@@ -310,7 +349,6 @@ public final class Assemblies {
         int sum = 0;
         int graded = 0;
         String current = state(pos);
-        boolean closing = Assembly.FOLD.equals(current);
         boolean shown = showsAssembly(current);
         RotationTuple rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         List<Blueprint.Spot> spots = assembly.blueprint().spots();
@@ -323,6 +361,10 @@ public final class Assemblies {
             long at = spot.at(pos, rotation);
             if (machine.parts != null && machine.parts[i] != at) {
                 takeApart(machine);
+            }
+            if (!inBounds(at)) {
+                whole = false;
+                break;
             }
             BlockType there = type(at);
             if (there == null) {
@@ -346,25 +388,62 @@ public final class Assemblies {
                 graded++;
             }
         }
-        // Never infer a bonus from just the loaded half of a machine across a chunk boundary.
-        machine.quality = whole && certain && graded > 0 ? (float) sum / graded : 0;
-        if (!whole) {
-            if (closing && machine.foldUntil != 0) {
-                return; // Another part changed while this machine was already folding.
-            }
-            boolean finished = machine.parts != null && machine.unfolding == 0 && shown;
+        if (!whole || (!shown && !certain)) {
+            boolean saved = machine.parts == null && !Blocks.DEFAULT_STATE.equals(current);
             takeApart(machine);
-            int duration = Math.round((assembly.unfoldTime() - assembly.fitTime()) * world.getTps());
-            if (finished && duration > 0 && setState(pos, Assembly.FOLD)) {
-                machine.foldUntil = tick + duration;
-            } else {
-                setState(pos, Blocks.DEFAULT_STATE);
+            setState(pos, Blocks.DEFAULT_STATE);
+            if (saved) {
+                // No ownership map yet on load. Restore surviving parts of incomplete saves,
+                // including old Fold animations, without taking a neighbour's fitted parts.
+                for (Blueprint.Spot spot : spots) {
+                    long at = spot.at(pos, rotation);
+                    if (!inBounds(at)) {
+                        continue;
+                    }
+                    BlockType there = type(at);
+                    if (there == null) {
+                        releaseOnLoad.add(at);
+                    } else if (AssemblyPart.grade(spot.part(), Blocks.withoutState(there).getId()) >= 0) {
+                        checkPart(at, false);
+                    }
+                }
             }
-        } else if (machine.parts != null || shown || certain) {
-            // A replacement part starts a fresh fit, even if the saved model was midway through Fold.
-            machine.foldUntil = 0;
-            putTogether(pos, machine, assembly, rotation, shown, AssemblyPart.builtState(Blocks.withoutState(type).getId()));
+            return;
         }
+        if (machine.parts != null && machine.verified != certain) {
+            refresh(pos);
+        }
+        machine.verified = certain;
+        // Never infer a bonus from just the loaded half of a machine across a chunk boundary.
+        machine.quality = certain && graded > 0 ? (float) sum / graded : 0;
+        putTogether(pos, machine, assembly, rotation, shown, AssemblyPart.builtState(Blocks.withoutState(type).getId()));
+        machine.controller = type(pos);
+    }
+
+    /** Keep watching a partially loaded machine only while at least one fitted part is visible. */
+    private boolean watchLoadedEnd(Machine machine) {
+        if (machine.parts == null) {
+            return false;
+        }
+        machine.verified = false;
+        machine.quality = 0;
+        boolean any = false;
+        for (int i = 0; i < machine.parts.length; i++) {
+            long part = machine.parts[i];
+            BlockType there = type(part);
+            machine.fitted[i] = there;
+            if (there != null) {
+                if (AssemblyPart.of(there) == null || !AssemblyPart.isBuiltState(state(part))) {
+                    takeApart(machine);
+                    return false;
+                }
+                any = true;
+            }
+        }
+        if (!any) {
+            forget(machine);
+        }
+        return any;
     }
 
     private static boolean showsAssembly(String state) {
@@ -382,7 +461,7 @@ public final class Assemblies {
         }
         // The owner can unload before a part on the other side of a chunk boundary. Let it
         // reclaim its saved parts before a newly placed neighbour can take them.
-        if (there.isState() && AssemblyPart.isBuiltState(state(at)) && !showsAssembly(state(machine)) && mayBeBuiltIn(at)) {
+        if (there.isState() && AssemblyPart.isBuiltState(state(at)) && !showsAssembly(state(machine)) && mayBeBuiltIn(at, true)) {
             return -1;
         }
         return grade;
@@ -404,6 +483,7 @@ public final class Assemblies {
                              boolean shown, @Nullable AssemblyPart.BuiltState selector) {
         if (machine.parts == null) {
             machine.parts = assembly.blueprint().spots().stream().mapToLong(spot -> spot.at(pos, rotation)).toArray();
+            machine.fitted = new BlockType[machine.parts.length];
             for (long part : machine.parts) {
                 builtIn.put(part, pos);
             }
@@ -421,17 +501,19 @@ public final class Assemblies {
         List<Blueprint.Spot> spots = assembly.blueprint().spots();
         for (int i = 0; i < machine.parts.length; i++) {
             long part = machine.parts[i];
-            if (selector != null) {
-                if (type(part) == null) {
-                    continue;
-                }
-                RotationTuple placed = Blocks.rotation(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part));
-                String variant = selector.select(spots.get(i), rotation, placed);
-                if (AssemblyPart.isBuiltState(variant) && setState(part, variant)) {
-                    continue;
-                }
+            if (type(part) == null) {
+                machine.fitted[i] = null;
+                continue;
             }
-            setState(part, Assembly.BUILT);
+            String variant = Assembly.BUILT;
+            if (selector != null) {
+                RotationTuple placed = Blocks.rotation(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part));
+                variant = selector.select(spots.get(i), rotation, placed);
+            }
+            if (!AssemblyPart.isBuiltState(variant) || !setState(part, variant)) {
+                setState(part, Assembly.BUILT);
+            }
+            machine.fitted[i] = type(part);
         }
     }
 
@@ -468,7 +550,11 @@ public final class Assemblies {
             changed = true;
         }
         for (long part : were) {
-            show(part);
+            if (type(part) == null) {
+                releaseOnLoad.add(part);
+            } else {
+                show(part);
+            }
         }
     }
 
@@ -476,10 +562,11 @@ public final class Assemblies {
     private long[] forget(Machine machine) {
         long[] were = machine.parts == null ? NONE : machine.parts;
         machine.parts = null;
+        machine.fitted = null;
+        machine.verified = false;
         machine.quality = 0;
         machine.unfolding = 0;
         machine.unfoldAt = 0;
-        machine.foldUntil = 0;
         long pos = 0;
         for (long part : were) {
             pos = builtIn.remove(part);
@@ -490,21 +577,27 @@ public final class Assemblies {
         return were;
     }
 
-    /** Shows a part that's hidden as if it's built into a machine, when none has it. */
-    private void checkPart(long pos) {
-        if (!builtIn.containsKey(pos) && AssemblyPart.isBuiltState(state(pos)) && !mayBeBuiltIn(pos)) {
+    /**
+     * A loose orphan may have an owner in an unloaded chunk. For a known dismantled plan we
+     * need only check for another owner in view, so a nearby chunk edge cannot hide loose parts.
+     */
+    private void checkPart(long pos, boolean includeUnloaded) {
+        if (!builtIn.containsKey(pos) && AssemblyPart.isBuiltState(state(pos)) && !mayBeBuiltIn(pos, includeUnloaded)) {
             show(pos);
         }
     }
 
     /** Whether a part that's hidden may be in a machine that hasn't been looked over: one asleep, or not loaded. */
-    private boolean mayBeBuiltIn(long part) {
+    private boolean mayBeBuiltIn(long part, boolean includeUnloaded) {
         for (int dx = -Blueprint.REACH; dx <= Blueprint.REACH; dx++) {
             for (int dy = -Blueprint.REACH; dy <= Blueprint.REACH; dy++) {
                 for (int dz = -Blueprint.REACH; dz <= Blueprint.REACH; dz++) {
                     long pos = BlockPos.offset(part, dx, dy, dz);
+                    if (!inBounds(pos)) {
+                        continue;
+                    }
                     BlockType type = type(pos);
-                    if (type == null) {
+                    if (type == null && includeUnloaded) {
                         return true;
                     }
                     Assembly assembly = Assembly.of(type);
@@ -522,12 +615,19 @@ public final class Assemblies {
     }
 
     private void show(long part) {
-        if (AssemblyPart.of(type(part)) != null) {
+        if (AssemblyPart.of(type(part)) != null && AssemblyPart.isBuiltState(state(part))) {
             setState(part, Blocks.DEFAULT_STATE);
         }
     }
 
     // --- blocks -------------------------------------------------------------------------------
+
+    /** Space below the floor or above the ceiling cannot hide a sleeping controller. */
+    private boolean inBounds(long pos) {
+        int y = BlockPos.y(pos);
+        return y >= 0 && world.getChunkStore().canContainSection(ChunkUtil.chunkCoordinate(BlockPos.x(pos)),
+            ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(BlockPos.z(pos)));
+    }
 
     /** Has the cables look again at what a machine fills. */
     private void refresh(long machine) {

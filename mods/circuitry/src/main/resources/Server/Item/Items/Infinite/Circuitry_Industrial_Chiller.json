@@ -152,7 +152,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Industrial_Chiller",
+          "InteractionHitboxType": "Circuitry_Fitted_Industrial_Chiller"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Industrial_Chiller_On.blockymodel",
@@ -168,7 +170,9 @@
             "Color": "#159"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Industrial_Chiller",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Industrial_Chiller",
+          "InteractionHitboxType": "Circuitry_Fitted_Industrial_Chiller"
         }
       }
     },

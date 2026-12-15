@@ -120,7 +120,8 @@
         ]
       }
     },
-    "InteractionHint": "circuitry.interactionHints.machine"
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "InteractionHitboxType": "Circuitry_Block_Placer"
   },
   "Tags": {
     "Infinite": [

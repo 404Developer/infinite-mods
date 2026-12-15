@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
@@ -24,6 +25,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.assembly.Assembly;
+import com.hytaleinfinite.api.assembly.AssemblyPart;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
@@ -371,7 +374,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
      */
     @Nullable
     private static Direction carriedFacing(World world, Vector3i at, @Nullable Vector3d eye, @Nullable Vector3d look) {
-        Clicked clicked = eye == null || look == null ? null : clicked(world, at, eye, look);
+        Clicked clicked = eye == null || look == null ? null : firstSurface(world, at, eye, look);
         if (clicked != null) {
             Direction front = carriedFront(world, clicked.x(), clicked.y(), clicked.z(), clicked.normal());
             if (front != null) {
@@ -416,7 +419,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
      */
     @Nullable
     private static Spot gearSpot(World world, KineticShape held, Vector3i target, Vector3d eye, Vector3d look) {
-        Clicked clicked = clicked(world, target, eye, look);
+        Clicked clicked = firstSurface(world, target, eye, look);
         if (clicked == null) {
             return null;
         }
@@ -470,7 +473,13 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     ) {
         Vector3d eye = BlockHit.eye(entities, player);
         HeadRotation head = entities.getComponent(player, HeadRotation.getComponentType());
-        Clicked clicked = eye == null || head == null ? null : clicked(world, target, eye, new Vector3d(head.getDirection()));
+        return eye == null || head == null ? null : clicked(world, target, eye, new Vector3d(head.getDirection()));
+    }
+
+    /** Resolve a placement ray against the surfaces beside the intended position. */
+    @Nullable
+    public static Vector3i clicked(@Nonnull World world, @Nonnull Vector3i target, @Nonnull Vector3d eye, @Nonnull Vector3d look) {
+        Clicked clicked = firstSurface(world, target, eye, look);
         return clicked == null ? null : new Vector3i(clicked.x(), clicked.y(), clicked.z());
     }
 
@@ -490,7 +499,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
      * passes into. Null if it passes into none of them.
      */
     @Nullable
-    private static Clicked clicked(World world, Vector3i target, Vector3d eye, Vector3d look) {
+    private static Clicked firstSurface(World world, Vector3i target, Vector3d eye, Vector3d look) {
         Clicked best = null;
         double nearest = Double.MAX_VALUE;
         for (Direction d : Direction.ALL) {
@@ -501,7 +510,20 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             if (type == null || Blocks.isClear(type)) {
                 continue;
             }
-            double t = entry(eye, look, x, y, z);
+            // A fitted frame can be entirely open, or carry only a small part of a machine.
+            // Keep the full snap area for gears and other assisted attachments.
+            double t = Double.MAX_VALUE;
+            if (type.getInteractionHitboxTypeIndex() == type.getHitboxTypeIndex()
+                    || Assembly.of(type) != null || AssemblyPart.of(type) != null) {
+                for (Box box : Blocks.boxes(world, x, y, z)) {
+                    double hit = entry(eye, look, x, y, z, box);
+                    if (hit >= 0) {
+                        t = Math.min(t, hit);
+                    }
+                }
+            } else {
+                t = entry(eye, look, x, y, z, Box.UNIT);
+            }
             if (t >= 0 && t < nearest) {
                 nearest = t;
                 best = new Clicked(x, y, z, d.opposite());
@@ -514,21 +536,20 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
      * How far along the line of sight it enters the block at x, y, z, in multiples of {@code look};
      * 0 if the eye is inside it, and -1 if the line misses it.
      */
-    private static double entry(Vector3d eye, Vector3d look, int x, int y, int z) {
+    private static double entry(Vector3d eye, Vector3d look, int x, int y, int z, Box box) {
         double near = 0;
         double far = Double.MAX_VALUE;
-        int[] min = {x, y, z};
         for (int i = 0; i < 3; i++) {
-            double o = eye.get(i);
+            double o = eye.get(i) - (i == 0 ? x : i == 1 ? y : z);
             double d = look.get(i);
             if (Math.abs(d) < 1.0e-9) {
-                if (o < min[i] || o > min[i] + 1) {
+                if (o < box.min.get(i) || o > box.max.get(i)) {
                     return -1;
                 }
                 continue;
             }
-            double t1 = (min[i] - o) / d;
-            double t2 = (min[i] + 1 - o) / d;
+            double t1 = (box.min.get(i) - o) / d;
+            double t2 = (box.max.get(i) - o) / d;
             near = Math.max(near, Math.min(t1, t2));
             far = Math.min(far, Math.max(t1, t2));
             if (near > far) {

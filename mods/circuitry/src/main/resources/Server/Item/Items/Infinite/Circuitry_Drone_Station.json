@@ -145,7 +145,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Fold": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.blockymodel",
@@ -170,7 +172,9 @@
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Stowing.blockyanim",
           "Looping": false,
           "CustomModelAnimationSpeed": 0,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Linked": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Linked.blockymodel",
@@ -183,7 +187,9 @@
           "Light": {
             "Color": "#164"
           },
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Working.blockymodel",
@@ -199,7 +205,9 @@
             "Color": "#156"
           },
           "CustomModelAnimationSpeed": 0,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Paused": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Paused.blockymodel",
@@ -209,7 +217,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Stowing": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Stowing.blockymodel",
@@ -225,7 +235,9 @@
             "Color": "#164"
           },
           "CustomModelAnimationSpeed": 0,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Receiving": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Receiving.blockymodel",
@@ -241,7 +253,9 @@
             "Color": "#164"
           },
           "CustomModelAnimationSpeed": 0,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         },
         "Full": {
           "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Full.blockymodel",
@@ -256,7 +270,9 @@
           "Light": {
             "Color": "#641"
           },
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Drone_Station",
+          "InteractionHitboxType": "Circuitry_Fitted_Drone_Station"
         }
       }
     },

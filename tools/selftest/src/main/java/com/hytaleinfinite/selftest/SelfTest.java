@@ -66,7 +66,7 @@ final class SelfTest {
     private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY, PIPE_Y, 16, 48};
     // A second yard keeps the field machines away from the old crop, power and plumbing fixtures.
     private static final int YARD = OX + 64;
-    private static final int[] YARD_HEIGHTS = {104, 136, 168};
+    private static final int[] YARD_HEIGHTS = {104, 136, 168, 200};
     // Each floor in the third yard has two clear rings at the chunk edges and room for
     // travel above and below the machines. Keep both floors of every section awake.
     private static final int LAB = OX + 128;
@@ -334,6 +334,10 @@ final class SelfTest {
         int last = 0;
         EquipmentMeterTests.run(this);
         last = Math.max(last, new MovingLampTests(this, world, LAB + 2, 2, OZ + 2).schedule());
+        last = Math.max(last, new MachineShapeTests(this, world, LAB + 2, 18, OZ + 2).schedule());
+        last = Math.max(last, new InstantDisassemblyTests(this, world, YARD + 2, 194, OZ + 2).schedule());
+        screens.laserContacts = new LaserContactTests(this, world, YARD + 2, 210, OZ + 2);
+        last = Math.max(last, screens.laserContacts.schedule());
         screens.motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
         last = Math.max(last, screens.motion.schedule());
         last = Math.max(last, new PistonTests(this, world, LAB + 2, 50, OZ + 2).schedule());

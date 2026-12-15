@@ -176,7 +176,7 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(tooltip(saved, kind.tool() ? "single" : kind == BANK ? "on" : "worn"),
                     kind + " at " + percent + "% keeps a plain name and shows its meter above the original description");
                 if (kind.tool() && (percent == 0 || percent == 1 || percent == 34 || percent == 67)) {
-                    HeldToolTests.bindings(test, saved);
+                    HeldToolAssetTests.check(test, saved);
                 }
             }
             if (kind != PACK) {

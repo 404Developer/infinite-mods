@@ -157,7 +157,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Bio_Generator",
+          "InteractionHitboxType": "Circuitry_Fitted_Bio_Generator"
         },
         "Burning": {
           "CustomModel": "Blocks/Infinite/Circuitry/Bio_Generator_On.blockymodel",
@@ -173,7 +175,9 @@
             "Color": "#153"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Bio_Generator",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Bio_Generator",
+          "InteractionHitboxType": "Circuitry_Fitted_Bio_Generator"
         }
       }
     },

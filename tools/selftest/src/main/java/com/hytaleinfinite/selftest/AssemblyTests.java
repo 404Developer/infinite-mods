@@ -147,7 +147,8 @@ final class AssemblyTests {
         int y = oy + KEPT_Y;
         if (is(PLAIN, KEPT_Y, 0, FURNACE)) {
             PoweredMachine furnace = PoweredMachines.at(world, x, y, oz);
-            test.expect(Assemblies.isReady(world, x, y, oz) && Blocks.base(world, x, y + 1, oz) == BlockPos.pack(x, y, oz) && Blocks.state(world, x, y + 1, oz).equals(Assembly.BUILT),
+            test.expect(Assemblies.isReady(world, x, y, oz) && Blocks.base(world, x, y + 1, oz) == BlockPos.pack(x, y, oz)
+                    && Blocks.state(world, x, y + 1, oz).equals("BuiltPowered_Furnace_454R0"),
                 "a furnace that was built when the world was last saved still is (" + Blocks.state(world, x, y, oz) + ")");
             test.expect(furnace != null && furnace.getAmount() == 77, "and has what it held (" + (furnace == null ? "nothing" : furnace.getAmount()) + ")");
         } else {
@@ -300,7 +301,7 @@ final class AssemblyTests {
 
     private void checkUnfolding() {
         expectState(PLAIN, 0, 0, Assembly.UNFOLD, "with its coil in place, a furnace unfolds");
-        expectState(PLAIN, 1, 0, Assembly.BUILT, "and the coil is part of it");
+        expectState(PLAIN, 1, 0, "BuiltPowered_Furnace_454R0", "and the coil is part of it");
         test.expect(Blocks.base(world, ox + PLAIN, oy + 1, oz) == BlockPos.pack(ox + PLAIN, oy, oz) && Blocks.spaces(world, ox + PLAIN, oy, oz).length == 2, "so that they count as one block");
         test.expect(!Assemblies.isReady(world, ox + PLAIN, oy, oz) && ItemLookup.find(world, ox + PLAIN, oy + 1, oz, Direction.UP) == null, "but it isn't ready till it has unfolded");
 
@@ -374,7 +375,8 @@ final class AssemblyTests {
             int z = oz + ROWS[k];
             test.expect(Assemblies.isReady(world, ox + GX, oy, z) && Blocks.spaces(world, ox + GX, oy, z).length == 18, "a generator that faces " + facing(k) + " is built, 18 blocks big");
             test.expect(Arrays.stream(Assemblies.parts(world, BlockPos.pack(ox + GX, oy, z)))
-                    .allMatch(p -> Blocks.state(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)).equals(Assembly.BUILT)),
+                    .allMatch(p -> Blocks.state(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p))
+                        .startsWith("BuiltLarge_Generator_")),
                 "all its parts are hidden");
         }
         int z = oz + ROWS[0];

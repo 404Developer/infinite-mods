@@ -55,7 +55,7 @@
   "PlayerAnimationsId": "Circuitry_Forestry_Tool",
   "Interactions": {
     "Primary": {
-      "RequireNewClick": false,
+      "RequireNewClick": true,
       "ClickQueuingTimeout": 0,
       "Cooldown": {
         "Cooldown": 0.6
@@ -64,11 +64,21 @@
         {
           "Type": "CircuitryEquipment",
           "Next": {
-            "Type": "Simple",
-            "RunTime": 0.6,
+            "Type": "CircuitryToolHold",
+            "AllowIndefiniteHold": true,
+            "DisplayProgress": false,
+            "CancelOnOtherClick": true,
+            "OnItemChangeBehavior": "Ignore",
             "Effects": {
               "ItemAnimationId": "Cut",
-              "ClearAnimationOnFinish": true
+              "ClearAnimationOnFinish": true,
+              "WorldSoundEventId": "SFX_Circuitry_Forestry",
+              "ClearSoundEventOnFinish": true
+            },
+            "Next": {
+              "0": {
+                "Type": "Simple"
+              }
             }
           }
         }

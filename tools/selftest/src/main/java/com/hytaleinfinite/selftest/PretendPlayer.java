@@ -11,6 +11,7 @@ import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.ProtocolSettings;
 import com.hypixel.hytale.protocol.StringParamValue;
+import com.hypixel.hytale.protocol.TeleportAck;
 import com.hypixel.hytale.protocol.TransformUpdate;
 import com.hypixel.hytale.protocol.io.ChannelConnection;
 import com.hypixel.hytale.protocol.io.ConnectionHandler;
@@ -22,7 +23,9 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUICommand;
 import com.hypixel.hytale.protocol.packets.interface_.ServerMessage;
+import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
+import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
 import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
@@ -268,6 +271,12 @@ final class PretendPlayer {
     private void receive(Packet packet) {
         if (packet instanceof JoinWorld) {
             invited = true;
+        } else if (packet instanceof ClientTeleport arrival) {
+            // Confirm the server's destination so the visitor finishes joining the world.
+            ClientMovement arrived = new ClientMovement();
+            arrived.teleportAck = new TeleportAck(arrival.teleportId);
+            arrived.absolutePosition = arrival.modelTransform.position;
+            game.handle(arrived);
         } else if (packet instanceof CustomPage page) {
             if (page.isInitial) {
                 seen.clear();

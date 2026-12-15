@@ -79,17 +79,6 @@ def electronic(rng, name):
         spinning = b.faded((motor + air) * f / 210, .1, .12)
         return b.once(1.22, [(0, spinning, .49), (.035 if launch else .92, hit(134), .88),
                              (.073 if launch else .965, hit(287), .43)])
-    if name in ("Drill", "Forestry"):
-        # Each accepted stroke starts exactly one motor pass, even when aimed at air.
-        # Match two spindle turns or four cam cycles. Block contact has its own sound.
-        duration, cycles, teeth, high = (.25, 2, 23, 3400) if name == "Drill" else (.60, 4, 15, 1750)
-        t = b.seconds(round(b.RATE * duration))
-        axle = 2 * np.pi * t * cycles / duration
-        mesh = teeth * axle + .15 * np.sin(axle)
-        motor = .55 * np.sin(mesh) + .24 * np.sin(2 * mesh) + .09 * np.sin(4 * mesh)
-        brush = b.at_rms(b.band(b.pink(len(t), rng), 335, high), -10)
-        load = 1 + .15 * np.cos(axle) + .08 * np.sin(4 * axle)
-        return b.at_rms((motor + brush) * load, -17)
     if name in ("Transfer", "Transmission_Link"):
         a, b2 = (493, 739) if name == "Transfer" else (660, 987)
         return b.once(.64, [(0, hit(296), .68), (.02, chime(rng, a, .068), .33),
@@ -130,13 +119,36 @@ def cue(samples, reduction):
     return b.faded(samples * 10 ** (-reduction / 20), .003, .025)
 
 
-def tool_pass(name, seed):
-    # Keep pitch fixed to avoid overlap or gaps during held input.
-    samples = electronic(np.random.default_rng(seed * 100), name)
-    path = b.circuitry_sound(name, b.faded(samples, .005, .009))
+def tool_motor(rng, name):
+    """One continuous motor loop. Actual contact with a block has its own sound."""
+    # Six seconds holds 24 drill strokes of two turns or 10 forestry strokes of four.
+    length = 6.0
+    turns, teeth, high = {"Drill": (48, 23, 3400), "Forestry": (40, 15, 1750)}[name]
+    t = b.seconds(round(b.RATE * length))
+    axle = 2 * np.pi * turns * t / length
+    # Gentle variation in the gear mesh, with phase and speed continuous at the wrap.
+    mesh = teeth * axle + .13 * np.sin(axle) + 1.4 * b.round_sway(rng, .9, length)
+    motor = .54 * np.sin(mesh) + .22 * np.sin(2 * mesh) + .08 * np.sin(4 * mesh)
+    motor += .14 * np.sin(mesh / 2) if name == "Drill" else .15 * np.sin(3 * mesh)
+
+    # Crossfade bearing noise and brush friction at equal power as the load varies.
+    bearing = b.at_rms(b.round_noise(rng, 230, 950, length=length), -10)
+    brush = b.at_rms(b.round_noise(rng, 720, high, length=length), -10)
+    load = .72 + .17 * b.round_sway(rng, 1.6, length) + .08 * np.cos(axle)
+    friction = bearing * np.cos(load) + brush * np.sin(load)
+    mix = (motor + friction) * (1 + .07 * np.cos(axle) + .04 * np.sin(2 * axle))
+
+    # Put the Vorbis boundary at a quiet point. A baked fade would dip on every lap.
+    seam = np.argmin(np.convolve(mix * mix, np.ones(16), "valid")) + 8
+    return b.at_rms(np.roll(mix, -seam), -18.5)
+
+
+def tool_loop(name, seed):
+    path = b.circuitry_sound(name, tool_motor(np.random.default_rng(seed * 100), name))
+    # Fade once on press. The held interaction clears this event on release or cancellation.
     b.circuitry_event(name, {
-        "Layers": [{"Files": [path], "Volume": 0}],
-        "Volume": -4, "MaxInstance": 4, "Parent": "SFX_Attn_Quiet",
+        "Layers": [{"Files": [path], "Looping": True, "FadeIn": .018, "Volume": 0}],
+        "Volume": -4, "MaxInstance": 8, "Parent": "SFX_Attn_Quiet",
     })
 
 
@@ -159,8 +171,8 @@ def build_machinery_sounds():
             paths.append(path)
         b.write_event("SFX_Signals_" + name, paths, parent, -5, pitch=.1, max_instance=5, wobble_db=.5,
                       folder=b.SIGNALS / "Server/Audio/SoundEvents/Infinite/Signals")
-    tool_pass("Drill", 320)
-    tool_pass("Forestry", 321)
+    tool_loop("Drill", 320)
+    tool_loop("Forestry", 321)
     for seed, name in enumerate(("Transfer", "Drone_Launch", "Drone_Land", "Transmission_Link"), 322):
         b.make_once(name, lambda r: cue(electronic(r, name), 2), -4, seed, parent)
     for seed, name in enumerate(("Deep_Drill", "Mining_Laser", "Charge_Station"), 330):

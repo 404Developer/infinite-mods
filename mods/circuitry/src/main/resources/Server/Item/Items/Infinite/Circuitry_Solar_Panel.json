@@ -137,7 +137,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Solar_Panel",
+          "InteractionHitboxType": "Circuitry_Fitted_Solar_Panel"
         },
         "Opening": {
           "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
@@ -149,7 +151,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Solar_Array_Opening.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Solar_Panel",
+          "InteractionHitboxType": "Circuitry_Fitted_Solar_Panel"
         },
         "On": {
           "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
@@ -159,7 +163,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Solar_Panel",
+          "InteractionHitboxType": "Circuitry_Fitted_Solar_Panel"
         },
         "Closing": {
           "CustomModel": "Blocks/Infinite/Circuitry/Solar_Array.blockymodel",
@@ -171,7 +177,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Solar_Array_Closing.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Solar_Panel",
+          "InteractionHitboxType": "Circuitry_Fitted_Solar_Panel"
         }
       }
     },

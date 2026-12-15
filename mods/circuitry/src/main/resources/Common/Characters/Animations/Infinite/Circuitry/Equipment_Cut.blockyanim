@@ -65,16 +65,6 @@
             "w": 0.9146175604110824
           },
           "interpolationType": "smooth"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": -0.4082849126628241,
-            "y": 0.09650002101477893,
-            "z": -0.02290522392381087,
-            "w": 0.9074500596280214
-          },
-          "interpolationType": "smooth"
         }
       ],
       "shapeStretch": [],
@@ -143,16 +133,6 @@
             "w": 0.939693
           },
           "interpolationType": "smooth"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": -0.350207,
-            "y": 0,
-            "z": 0,
-            "w": 0.936672
-          },
-          "interpolationType": "smooth"
         }
       ],
       "shapeStretch": [],
@@ -219,16 +199,6 @@
             "y": 0.01900894090590883,
             "z": 0.15735922559343296,
             "w": 0.9862306479363405
-          },
-          "interpolationType": "smooth"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": -0.045891945409380235,
-            "y": 0.009998142387329281,
-            "z": 0.16561661005036718,
-            "w": 0.9850716420360475
           },
           "interpolationType": "smooth"
         }
@@ -616,16 +586,6 @@
             "w": 0.939693
           },
           "interpolationType": "linear"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": 0.0,
-            "y": 0,
-            "z": 0,
-            "w": 1.0
-          },
-          "interpolationType": "linear"
         }
       ],
       "shapeStretch": [],
@@ -955,15 +915,6 @@
             "x": 0.0,
             "y": 0.0,
             "z": 0.9642
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": 0.0,
-            "y": 0.0,
-            "z": 0.0
           },
           "interpolationType": "linear"
         }
@@ -1335,16 +1286,6 @@
             "w": 0.939693
           },
           "interpolationType": "linear"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": -0.0,
-            "y": 0,
-            "z": 0,
-            "w": 1.0
-          },
-          "interpolationType": "linear"
         }
       ],
       "shapeStretch": [],
@@ -1674,15 +1615,6 @@
             "x": 0.0,
             "y": 0.0,
             "z": -0.9642
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 36,
-          "delta": {
-            "x": 0.0,
-            "y": 0.0,
-            "z": -0.0
           },
           "interpolationType": "linear"
         }

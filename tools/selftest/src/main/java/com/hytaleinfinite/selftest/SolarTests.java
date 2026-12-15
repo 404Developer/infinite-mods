@@ -259,7 +259,8 @@ record SolarTests(SelfTest test, World world, int x, int y, int z) {
             boolean joined = ready() && missing().isEmpty() && parts.length == 15;
             for (long part : parts) {
                 joined &= Assemblies.base(world, part) == pos
-                    && Assembly.BUILT.equals(Blocks.state(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part)));
+                    && Blocks.state(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part))
+                        .startsWith("BuiltSolar_Panel_");
             }
             test.expect(joined, "all fifteen parts belong to the finished solar controller");
         }

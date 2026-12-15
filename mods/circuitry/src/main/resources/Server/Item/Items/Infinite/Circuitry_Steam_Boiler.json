@@ -93,7 +93,8 @@
         }
       }
     },
-    "VariantRotation": "Pipe"
+    "VariantRotation": "Pipe",
+    "InteractionHitboxType": "Circuitry_Steam_Boiler"
   },
   "Tags": {
     "Infinite": [

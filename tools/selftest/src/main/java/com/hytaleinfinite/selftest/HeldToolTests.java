@@ -2,15 +2,13 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionType;
-import com.hypixel.hytale.protocol.SimpleInteraction;
-import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.asset.type.itemanimation.config.ItemPlayerAnimations;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
-import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hytaleinfinite.api.world.Blocks;
@@ -18,46 +16,16 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
 import com.hytaleinfinite.circuitry.equipment.EquipmentInteraction;
 import com.hytaleinfinite.circuitry.equipment.EquipmentWork;
+import com.hytaleinfinite.circuitry.equipment.ToolHold;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.circuitry.equipment.Equipment.*;
 import static com.hytaleinfinite.selftest.EquipmentTests.item;
 import static com.hytaleinfinite.selftest.EquipmentTests.tooltip;
 
-/** Check the native hold bindings and replay their server strokes on the visitor's active hand. */
+/** Exercise the tools on the visitor's active hand with the real world clock and eye ray. */
 record HeldToolTests(SelfTest test, World world, PretendPlayer player, InventoryComponent.Hotbar bar,
                      short slot, Vector3i face) {
-    static void bindings(SelfTest test, ItemStack stack) {
-        boolean drill = Equipment.of(stack) == DRILL;
-        test.expect(gesture(stack, InteractionType.Primary, drill ? "Bore" : "Cut", drill ? .25f : .6f),
-            stack.getItemId() + " repeats only while held, with one powered motion per approved stroke");
-        test.expect(gesture(stack, InteractionType.Secondary, "Toggle", .2f),
-            stack.getItemId() + " changes mode once per fresh right click");
-    }
-
-    private static boolean gesture(ItemStack stack, InteractionType type, String animation, float seconds) {
-        String id = stack.getItem().getInteractions().get(type);
-        var root = id == null ? null : RootInteraction.getAssetMap().getAsset(id);
-        boolean held = type == InteractionType.Primary;
-        if (root == null || root.getInteractionIds().length != 1 || root.toPacket().requireNewClick == held
-                || held && (root.getClickQueuingTimeout() != 0 || root.getCooldown() == null
-                    || root.getCooldown().cooldown != seconds)) {
-            return false;
-        }
-        var action = Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]);
-        if (!(action instanceof EquipmentInteraction) || !(action.toPacket() instanceof SimpleInteraction gate)
-                || gate.waitForDataFrom != WaitForDataFrom.Server || gate.failed >= 0 || gate.next < 0) {
-            return false;
-        }
-        var motion = Interaction.getAssetMap().getAsset(gate.next);
-        var gestures = ItemPlayerAnimations.getAssetMap().getAsset(stack.getItem().getPlayerAnimationsId());
-        var clip = gestures == null ? null : gestures.getAnimations().get(animation);
-        return motion != null && motion.toPacket() instanceof SimpleInteraction end && end.next < 0 && end.failed < 0
-            && motion.getRunTime() == seconds && motion.getEffects().isClearAnimationOnFinish()
-            && animation.equals(motion.getEffects().getItemAnimationId()) && clip != null && !clip.looping
-            && clip.firstPerson != null && clip.thirdPerson != null && clip.thirdPersonMoving != null;
-    }
-
     private ItemStack hand() {
         return bar.getInventory().getItemStack(slot);
     }
@@ -91,10 +59,15 @@ record HeldToolTests(SelfTest test, World world, PretendPlayer player, Inventory
         int drill = EquipmentInteraction.strokeTicks(world, DRILL);
         int saw = EquipmentInteraction.strokeTicks(world, FORESTRY);
         int cut = 6 * drill;
-        int creative = cut + 3 * saw + drill;
+        int held = cut + 3 * saw + drill + 1;
+        int creative = continuous(sustain(sustain(held, DRILL), FORESTRY), other);
         test.later(creative, () -> Player.setGameMode(ref, GameMode.Creative, store));
         int forestry = creativeHold(creative, DRILL, 2, "Rock_Stone");
-        int finish = creativeHold(forestry, FORESTRY, 5, "Wood_Oak_Trunk");
+        int empty = creativeHold(forestry, FORESTRY, 5, "Wood_Oak_Trunk");
+        test.later(empty, this::creativeMotor);
+        int live = empty + beat(DRILL, 2) + 2;
+        test.later(live, this::liveMotor);
+        int finish = live + beat(DRILL, 3) + 4;
         test.later(finish, () -> {
             if (before != GameMode.Creative) {
                 Player.setGameMode(ref, before, store);
@@ -148,6 +121,218 @@ record HeldToolTests(SelfTest test, World world, PretendPlayer player, Inventory
             test.expect(Equipment.of(bank) == BANK && Equipment.energy(bank) == 0 && tooltip(bank, "on"),
                 "a new bank in an inactive hotbar slot gains a description meter without visiting the charger");
             underfunded();
+        });
+    }
+
+    /** Independent expected deadlines. A 30 TPS drill pays at ticks 0, 8, 15, 23, 30 ... */
+    private int beat(Equipment kind, int count) {
+        int ticks = count * world.getTps();
+        return kind == DRILL ? Math.ceilDiv(ticks, 4) : Math.ceilDiv(3 * ticks, 5);
+    }
+
+    /** Keep the original paid press alive across several deadlines, including a lamp change. */
+    private int sustain(int start, Equipment kind) {
+        boolean drill = kind == DRILL;
+        int first = beat(kind, 1);
+        int stop = beat(kind, drill ? 5 : 3);
+        test.later(start, () -> {
+            hold(drill ? Equipment.toggle(item(kind, 3_402)) : item(kind, 6_705));
+            var motor = ToolHold.press(world, player.ref());
+            if (!test.expect(motor != null && ToolHold.periodTicks(world, kind) == first
+                    && Equipment.energy(hand()) == (drill ? 3_400 : 6_700)
+                    && motor.update(world, player.ref(), true) && ToolHold.press(world, player.ref()) == null,
+                    kind + " starts once, pays one air stroke and refuses a second press on the same tick")) {
+                return;
+            }
+            for (int t = 1; t < stop; t++) {
+                int tick = t;
+                test.later(t, () -> runTick(motor, kind, tick));
+            }
+            test.later(stop, () -> {
+                var before = hand();
+                test.expect(!motor.update(world, player.ref(), false) && !motor.update(world, player.ref(), true)
+                        && before.equals(hand()),
+                    kind + " release wins on the next payment tick and the old input stays released");
+            });
+        });
+        return start + stop + 1;
+    }
+
+    private void runTick(ToolHold motor, Equipment kind, int tick) {
+        boolean drill = kind == DRILL;
+        int refill = beat(kind, 1) + 1;
+        if (drill && tick == refill) {
+            // The same item can pass from Low to Full through a real portable charging write.
+            hold(Equipment.charged(hand(), Equipment.energy(hand()) + 3_304));
+        }
+        int contact = beat(FORESTRY, 2);
+        boolean wood = !drill && tick == contact;
+        long expected;
+        if (wood) {
+            test.place(face.x, face.y, face.z, "Wood_Oak_Trunk", Direction.UP);
+            var quote = EquipmentWork.preview(world, hand(), face);
+            test.expect(face.equals(target()) && quote.blocks() == 1 && quote.cost() > 0,
+                "the running forestry tool acquires newly placed timber without another press");
+            expected = 6_695 - quote.cost();
+        } else if (drill) {
+            expected = 3_400 + (tick >= refill ? 3_304 : 0) - 2L * (4 * tick / world.getTps());
+        } else {
+            expected = tick < beat(kind, 1) ? 6_700 : tick < contact ? 6_695 : Equipment.energy(hand());
+        }
+        boolean running = motor.update(world, player.ref(), true) && motor.update(world, player.ref(), true);
+        String band = expected >= 6_700 ? "_Full" : expected >= 3_400 ? "_Half" : "_Low";
+        if (!running || Equipment.energy(hand()) != expected || !(kind.id() + band).equals(hand().getItemId())
+                || !tooltip(hand(), drill ? "seam" : "single")) {
+            test.fail(kind + " held tick " + tick + " expected " + expected + " E in " + band
+                + ", got " + Equipment.energy(hand()) + " E, running " + running);
+        }
+        if (wood) {
+            test.expect(Blocks.type(world, face.x, face.y, face.z) == BlockType.EMPTY
+                    && Equipment.energy(hand()) == expected,
+                "timber contact replaces one idle payment with its exact harvest bill");
+            if (Blocks.type(world, face.x, face.y, face.z) != BlockType.EMPTY) {
+                test.place(face.x, face.y, face.z, "air", Direction.UP);
+            }
+        }
+    }
+
+    private int continuous(int start, short other) {
+        int swapTime = beat(DRILL, 1) + 2;
+        // The second debit, including a refused harvest, starts its own player cooldown.
+        int twoStrokes = beat(DRILL, 1) + EquipmentInteraction.strokeTicks(world, DRILL) + 1;
+        test.later(start, () -> swap(other));
+        test.later(start + swapTime, () -> swap(slot));
+        int last = start + 2 * swapTime;
+        test.later(last, () -> lastStroke(false));
+        test.later(last + twoStrokes, () -> lastStroke(true));
+        int refill = last + 2 * twoStrokes;
+        test.later(refill, this::emptyAtPress);
+        int stalled = refill + swapTime;
+        test.later(stalled, this::stalled);
+        return stalled + beat(DRILL, 3) + beat(DRILL, 1) + 2;
+    }
+
+    private void swap(short destination) {
+        var ref = player.ref().getReference();
+        var items = bar.getInventory();
+        hold(item(DRILL, 800));
+        var motor = ToolHold.press(world, player.ref());
+        if (!test.expect(motor != null, "a paid drill is running before a hand change")) {
+            return;
+        }
+        var saved = items.getItemStack(destination);
+        var replacement = item(DRILL, 999);
+        items.setItemStackForSlot(destination, replacement, false);
+        if (destination != slot) {
+            bar.setActiveSlot((byte) destination, ref, ref.getStore());
+        }
+        test.expect(!motor.update(world, player.ref(), true) && replacement.equals(items.getItemStack(destination)),
+            "a different drill in " + (destination == slot ? "the same slot" : "another slot") + " stops the original press");
+        bar.setActiveSlot((byte) slot, ref, ref.getStore());
+        items.setItemStackForSlot(destination, saved, false);
+        test.later(beat(DRILL, 1), () -> test.expect(!motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 798,
+            "restoring the original hand cannot revive the cancelled motor"));
+    }
+
+    private void lastStroke(boolean obstructed) {
+        hold(item(DRILL, 3));
+        var motor = ToolHold.press(world, player.ref());
+        if (!test.expect(motor != null && Equipment.energy(hand()) == 1, "the motor has one last unit to spend")) {
+            return;
+        }
+        test.later(beat(DRILL, 1), () -> {
+            if (obstructed) {
+                test.place(face.x, face.y, face.z, "Rock_Stone", Direction.UP);
+                test.expect(face.equals(target()) && EquipmentWork.preview(world, hand(), face).cost() > 1,
+                    "the next job is more expensive than the remaining charge");
+            }
+            test.expect(!motor.update(world, player.ref(), true) && Equipment.energy(hand()) == (obstructed ? 1 : 0)
+                    && tooltip(hand(), "single") && (Blocks.type(world, face.x, face.y, face.z) != BlockType.EMPTY) == obstructed,
+                obstructed ? "an unaffordable cut stops without a debit or broken block"
+                    : "the last partial air payment stops the Adventure loop on the same tick");
+            if (obstructed) {
+                test.place(face.x, face.y, face.z, "air", Direction.UP);
+            }
+            hold(Equipment.charged(hand(), 500));
+            test.expect(!motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 500,
+                "recharging a stopped drill cannot restart it without another press");
+        });
+    }
+
+    private void emptyAtPress() {
+        hold(item(DRILL, 1));
+        var motor = ToolHold.press(world, player.ref());
+        if (test.expect(motor != null && Equipment.energy(hand()) == 0, "the first press may also use the very last unit")) {
+            hold(Equipment.charged(hand(), 700));
+            test.expect(!motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 700,
+                "a same-tick refill before the first update cannot revive an exhausted Adventure press");
+        }
+    }
+
+    private void stalled() {
+        hold(item(DRILL, 800));
+        var motor = ToolHold.press(world, player.ref());
+        if (!test.expect(motor != null, "a drill starts before a gap in callbacks")) {
+            return;
+        }
+        int late = beat(DRILL, 3);
+        test.later(late, () -> test.expect(motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 796,
+            "missing several ticks never bills several strokes at once"));
+        test.later(late + 1, () -> {
+            test.expect(motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 796,
+                "a delayed stroke is followed by a normal cooldown");
+            motor.release();
+        });
+        test.later(late + beat(DRILL, 1), () -> test.expect(!motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 796,
+            "explicit cancellation leaves no work behind at the next deadline"));
+    }
+
+    /** Send one press through the loaded interaction and let the world driver run the motor. */
+    private void liveMotor() {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        hold(item(DRILL, 3_402));
+        var type = InteractionType.Primary;
+        var root = HeldToolAssetTests.binding(hand(), type);
+        var managers = InteractionModule.get().getInteractionManagerComponent();
+        boolean[] started = {false};
+        store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                if (chunk.getReferenceTo(i).equals(ref)) {
+                    var manager = chunk.getComponent(i, managers);
+                    var context = InteractionContext.forInteraction(manager, ref, type, buffer);
+                    started[0] = manager.tryStartChain(ref, buffer, type, context, root);
+                }
+            }
+        });
+        test.expect(started[0], "the visitor can start the loaded drill interaction");
+        test.later(beat(DRILL, 1) + 3, () -> {
+            var manager = store.getComponent(ref, managers);
+            var chain = manager.getChains().values().stream()
+                .filter(c -> c.getType() == type && c.getInitialRootInteraction() == root).findFirst().orElse(null);
+            test.expect(chain != null && Equipment.energy(hand()) == 3_398,
+                "one native motor pays twice across a charge band, left " + Equipment.energy(hand()) + " E"
+                    + (chain == null ? " without a live chain" : " at " + chain.getOperationCounter()
+                        + " " + chain.getClientState() + "/" + chain.getServerState()));
+            if (chain != null) {
+                manager.cancelChains(chain);
+            }
+        });
+        test.later(beat(DRILL, 3) + 1, () -> test.expect(Equipment.energy(hand()) == 3_398,
+            "cancelling the native motor stops payments, left " + Equipment.energy(hand()) + " E"));
+    }
+
+    private void creativeMotor() {
+        hold(item(DRILL, 1));
+        var motor = ToolHold.press(world, player.ref());
+        if (!test.expect(motor != null && Equipment.energy(hand()) == 0 && motor.update(world, player.ref(), true),
+                "the same Creative hold survives crossing to the uncharged model")) {
+            return;
+        }
+        test.later(beat(DRILL, 1), () -> {
+            test.expect(motor.update(world, player.ref(), true) && Equipment.energy(hand()) == 0,
+                "Creative keeps running at zero charge without creating energy");
+            motor.release();
         });
     }
 

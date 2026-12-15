@@ -263,6 +263,7 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             && reload(storage).getAmount() == storage.getAmount(), "retain surplus charge after removing a capacitor");
         test.expect(at(16, 4).working() && LeverInteraction.use(world, x + 16, y, z + 5), "pause a running refinery");
         test.place(x + 4, y + 1, z + 14, "air", UP);
+        test.later(1, () -> checkLoose(3, 0, 14, 1));
         var fast = at(3, 9);
         var efficient = at(8, 9);
         test.expect(fast.status() == FluidProcessor.Status.FULL && fast.getAmount() == START && fast.inlet().amount() == 500
@@ -270,6 +271,19 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             && efficient.inlet().amount() == 1000, "blocked output and low power consume nothing");
         fast.output().removeItemStackFromSlot((short) 0);
         efficient.setEnergy(START);
+    }
+
+    /** The refinery and chamber each have a surviving frame directly behind their controller. */
+    private void checkLoose(int dx, int dy, int dz, int removedY) {
+        int bx = x + dx, by = y + dy, bz = z + dz;
+        var missing = Assemblies.of(world).missing(bx, by, bz);
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, bx, by, bz))
+            && !Assemblies.isReady(world, bx, by, bz) && Assemblies.parts(world, BlockPos.pack(bx, by, bz)).length == 0
+            && missing.size() == 1 && missing.getFirst().clear() && missing.getFirst().pos() == BlockPos.pack(bx + 1, y + removedY, bz)
+            && Blocks.DEFAULT_STATE.equals(Blocks.state(world, bx, by, bz - 1))
+            && FRAME.equals(Blocks.type(world, bx, by, bz - 1).getId())
+            && Blocks.base(world, bx, by, bz - 1) == BlockPos.pack(bx, by, bz - 1),
+            "losing a frame immediately separates the refinery parts at " + dx + ", " + dy + ", " + dz);
     }
 
     private void paused() {
@@ -284,9 +298,10 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(current.status() == FluidProcessor.Status.PAUSED && progress > 0
                 && current.progressShare() == progress && current.getAmount() == energy && current.inlet().amount() == 1000,
                 "a signal freezes work, power draw and feed");
-            var folded = at(3, 14);
-            test.expect(FluidLookup.find(world, x + 3, y, z + 14, WEST) == null && paid > 0
-                && folded.progressShare() == paid && folded.getAmount() == stored && folded.inlet().amount() == 1000,
+            var idle = at(3, 14);
+            test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 3, y, z + 14))
+                && FluidLookup.find(world, x + 3, y, z + 14, WEST) == null && paid > 0
+                && idle.progressShare() == paid && idle.getAmount() == stored && idle.inlet().amount() == 1000,
                 "a missing refinery frame seals the ports and preserves the partly paid batch");
         });
     }
@@ -307,12 +322,19 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             && saved.outlet(0).amount() == 500 && saved.outlet(1).amount() == 250 && saved.outlet(2).amount() == 250,
             "two chambers conserve the full three-way split across a save");
         test.place(x + 11, y + 2, z + 4, "air", UP);
+        test.later(1, () -> {
+            checkLoose(10, 2, 4, 2);
+            test.expect(Assembly.BUILT.equals(Blocks.state(world, x + 10, y, z + 4))
+                && Assembly.BUILT.equals(Blocks.state(world, x + 10, y + 3, z + 4))
+                && top != null && top.extract("Diesel", 250, true) == 0,
+                "the base regains its lid and the isolated top loses its outlet on the first tick");
+        });
         test.later(10, () -> {
             var base = at(10, 4);
             test.expect(Assembly.BUILT.equals(Blocks.state(world, x + 10, y, z + 4)),
                 "losing a chamber restores the standalone refinery lid");
-            test.expect(base.chambers() == 0 && Assembly.FOLD.equals(Blocks.state(world, x + 10, y + 2, z + 4))
-                && top.extract("Diesel", 250, false) == 0 && base.outlet(2).amount() == 250
+            test.expect(base.chambers() == 0 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 10, y + 2, z + 4))
+                && top != null && top.extract("Diesel", 250, false) == 0 && base.outlet(2).amount() == 250
                 && FluidLookup.find(world, x + 10, y + 3, z + 4, UP) == null,
                 "a missing lower deck disconnects the upper outlet including cached ports");
         });
@@ -320,8 +342,12 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
 
     private void refit() {
         test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 10, y + 2, z + 4)),
-            "the chamber finishes folding before it is rebuilt");
+            "the chamber remains in pieces until the missing frame is replaced");
         test.place(x + 11, y + 2, z + 4, FRAME, UP);
+        test.later(2, () -> test.expect(Assembly.FIT.equals(Blocks.state(world, x + 10, y + 2, z + 4))
+            && at(10, 4).chambers() == 0 && at(10, 4).outlet(2).amount() == 250
+            && FluidLookup.find(world, x + 10, y + 3, z + 4, UP) == null,
+            "the refitted middle chamber seals the saved fraction until its assembly completes"));
     }
 
     private void verify() {
@@ -342,7 +368,8 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             && "Stacked".equals(Blocks.state(world, x + 10, y + 2, z + 4))
             && Assembly.BUILT.equals(Blocks.state(world, x + 10, y + 3, z + 4)),
             "refitting the middle chamber moves the lid back to the top");
-        test.expect(at(10, 4).chambers() == 2 && top != null && top.extract("Diesel", 500, false) == 250
+        test.expect(at(10, 4).chambers() == 2 && FluidProcessors.at(world, x + 11, y + 2, z + 4) == at(10, 4)
+            && top != null && top.extract("Diesel", 500, false) == 250
             && top.extract("Diesel", 500, false) == 0 && at(10, 4).outlet(2).amount() == 0,
             "rebuilding restores access to the original diesel exactly once");
         var plastic = ItemLookup.find(world, x + 7, y + 2, z + 4, UP).extract(32, item -> true, false);

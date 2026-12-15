@@ -66,9 +66,19 @@ record SteamTurbineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(228, this::paused);
         test.step(242, this::toggle);
         test.step(258, this::split);
-        test.step(272, this::folded);
+        test.step(259, () -> {
+            test.expect(loose(10, 4) && looseFrame(10, 1, 3) && looseFrame(10, 2, 4)
+                && !rotor(10, 4).working() && rotor(9, 4).chainSize() == 1 && rotor(11, 4).chainSize() == 1,
+                "the turbine separates into its base and both surviving frames on the first tick");
+        });
+        test.step(272, this::isolated);
         test.step(282, () -> put(10, 2, 3, FRAME));
+        test.step(284, () -> test.expect(Assembly.FIT.equals(Blocks.state(world, x + 10, y + 1, z + 4))
+            && !Assemblies.isReady(world, x + 10, y + 1, z + 4) && fluid(10, 1, 4, SOUTH) == null,
+            "replacing the rear frame starts a new fit without opening the steam inlet"));
         test.step(310, () -> put(19, 2, 12, "air"));
+        test.step(311, () -> test.expect(loose(19, 12) && looseFrame(19, 1, 10)
+            && !boiler(19, 1, 9).attached(), "the generator and boiler separate as soon as the frame is missing"));
         test.step(325, this::repairGenerator);
         // Hold the inlet near capacity until the condensate tank is the limiting factor.
         for (int tick = 210; tick <= 450; tick += 30) {
@@ -308,20 +318,37 @@ record SteamTurbineTests(SelfTest test, World world, int x, int y, int z) {
         put(10, 2, 3, "air");
     }
 
-    private void folded() {
+    private boolean loose(int dx, int dz) {
+        return Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + dx, y + 1, z + dz))
+            && !Assemblies.isReady(world, x + dx, y + 1, z + dz)
+            && Assemblies.parts(world, BlockPos.pack(x + dx, y + 1, z + dz)).length == 0;
+    }
+
+    private boolean looseFrame(int dx, int dy, int dz) {
+        int bx = x + dx, by = y + dy, bz = z + dz;
+        return Blocks.DEFAULT_STATE.equals(Blocks.state(world, bx, by, bz))
+            && FRAME.equals(Blocks.type(world, bx, by, bz).getId())
+            && Blocks.base(world, bx, by, bz) == BlockPos.pack(bx, by, bz);
+    }
+
+    private void isolated() {
         var t = rotor(10, 4);
-        test.expect(Assembly.FOLD.equals(Blocks.state(world, x + 10, y + 1, z + 4))
+        test.expect(loose(10, 4)
             && fluid(10, 1, 4, SOUTH) == null && EnergyLookup.find(world, x + 10, y + 1, z + 4, WEST) == null
             && t.chainSize() == 1 && t.getAmount() > 0 && rotor(9, 4).chainSize() == 1,
             "a missing frame closes the machine and seals its reserve");
         long energy = t.getAmount();
         int steam = t.steam().amount();
-        test.later(30, () -> test.expect(rotor(10, 4).getAmount() == energy && rotor(10, 4).steam().amount() == steam,
+        int water = t.water().amount();
+        test.later(30, () -> test.expect(rotor(10, 4).getAmount() == energy && rotor(10, 4).steam().amount() == steam
+            && rotor(10, 4).water().amount() == water && !Assemblies.isReady(world, x + 10, y + 1, z + 4),
             "starting a fresh fit spends nothing until fully assembled"));
     }
 
     private void products() {
-        test.expect(rotor(10, 4).chainSize() == 3 && rotor(10, 4).working(), "the repaired shaft reconnects");
+        test.expect(rotor(10, 4).chainSize() == 3 && rotor(10, 4).working()
+            && SteamTurbines.at(world, x + 10, y + 2, z + 3) == rotor(10, 4)
+            && fluid(10, 1, 4, SOUTH) != null, "the repaired shaft reconnects its upper frame and steam inlet");
         var lava = CompactGenerators.at(world, x + 3, y + 1, z + 10);
         var source = boiler(4, 1, 10);
         var sink = rotor(6, 10);
@@ -351,7 +378,7 @@ record SteamTurbineTests(SelfTest test, World world, int x, int y, int z) {
 
     private void repairGenerator() {
         var jacket = boiler(19, 1, 9);
-        test.expect(!jacket.attached() && fluid(19, 1, 9, UP) == null && jacket.steam().amount() == 6144,
+        test.expect(loose(19, 12) && !jacket.attached() && fluid(19, 1, 9, UP) == null && jacket.steam().amount() == 6144,
             "removing another generator part seals the mounted boiler without emptying it");
         put(19, 2, 12, FRAME);
     }

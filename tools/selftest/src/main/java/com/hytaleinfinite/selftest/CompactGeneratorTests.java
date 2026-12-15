@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.CompactGenerator;
@@ -20,7 +21,7 @@ import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.signals.LeverInteraction;
 
-/** One pair runs out of fuel. A second pair fills, folds up, resumes and powers batteries. */
+/** One pair runs out of fuel. A second pair fills, loses its frames, resumes and powers batteries. */
 record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
     // Use the east half of the upgrade test level, relative to OX, NY + 24, OZ.
     static final int BIO = 17, LAVA = 21, ROW = 4;
@@ -54,10 +55,12 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
         test.step(rebuilt + 55, this::resumed);
         int done = Math.max(rebuilt + 56, ready + 15 * world.getTps() + 8);
         test.step(done, this::spent);
-        int fold = 2 * world.getTps();
-        test.step(done + fold - 2, () -> checkFold(Assembly.FOLD));
-        test.step(done + fold + 3, () -> checkFold(Blocks.DEFAULT_STATE));
-        return done + fold + 4;
+        // Check the very next tick and both sides of the old animation deadline.
+        int deadline = done + 2 * world.getTps();
+        test.step(done + 1, this::dismantled);
+        test.step(deadline - 2, this::dismantled);
+        test.step(deadline + 3, this::dismantled);
+        return deadline + 4;
     }
 
     private void clear() {
@@ -182,10 +185,13 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
                 "saving generator " + dx + " preserves the active charge and waiting fuel");
             test.expect(g.extract(1_024, false) == 1_024, "leave room for more generation after rebuilding " + dx);
             put(dx, 1, "air");
+            test.later(1, () -> {
+                loose(dx);
+                test.expect(at(dx).getAmount() == CAPACITY - 1_024 && at(dx).burning() == burn,
+                    "the first tick without a frame spends no more fuel at " + dx);
+            });
             test.later(12, () -> {
-                disconnected(dx);
-                test.expect(Assembly.FOLD.equals(Blocks.state(world, x + dx, y, z + ROW)),
-                    "generator " + dx + " folds when the frame is removed");
+                loose(dx);
                 test.expect(at(dx).getAmount() == CAPACITY - 1_024 && at(dx).burning() == burn,
                     "removing the frame freezes the unfinished burn in generator " + dx);
                 put(dx, 1, FRAME);
@@ -197,7 +203,7 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
                 test.later(2 * world.getTps(), () -> {
                     disconnected(dx);
                     test.expect(Assembly.UNFOLD.equals(Blocks.state(world, x + dx, y, z + ROW)),
-                        "an old fold timer cannot interrupt the new unfolding motion on generator " + dx);
+                        "the new unfolding motion continues through the previous return deadline at " + dx);
                 });
             });
         }
@@ -219,7 +225,9 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
         for (int dx : new int[] {FULL_BIO, FULL_LAVA}) {
             var g = at(dx);
             double duration = g.lava() ? 6 : 15;
-            test.expect(g.getAmount() == CAPACITY && Math.abs(duration - 17.0 / world.getTps() - g.burning()) < 1e-6,
+            test.expect(Assemblies.isReady(world, x + dx, y, z + ROW)
+                && Blocks.base(world, x + dx, y + 1, z + ROW) == BlockPos.pack(x + dx, y, z + ROW)
+                && g.getAmount() == CAPACITY && Math.abs(duration - 17.0 / world.getTps() - g.burning()) < 1e-6,
                 "rebuilding generator " + dx + " resumes the original charge for exactly eight ticks");
             put(dx + 1, 1, "Circuitry_Battery");
         }
@@ -273,13 +281,21 @@ record CompactGeneratorTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
-    private void checkFold(String expected) {
+    private void loose(int dx) {
+        disconnected(dx);
+        var missing = Assemblies.of(world).missing(x + dx, y, z + ROW);
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + dx, y, z + ROW))
+            && missing.size() == 1 && missing.getFirst().clear() && FRAME.equals(missing.getFirst().part())
+            && missing.getFirst().pos() == BlockPos.pack(x + dx, y + 1, z + ROW)
+            && Assemblies.parts(world, BlockPos.pack(x + dx, y, z + ROW)).length == 0,
+            "generator " + dx + " shows only its base and has one open frame slot");
+    }
+
+    private void dismantled() {
         for (int dx : new int[] {BIO, LAVA}) {
-            disconnected(dx);
-            test.expect(expected.equals(Blocks.state(world, x + dx, y, z + ROW)),
-                "generator " + dx + " shows " + expected + " at the end of the two-second return");
+            loose(dx);
             test.expect(at(dx).getAmount() == (dx == BIO ? 15L : 6L) * world.getTps() * 128,
-                "folding preserves the energy stored in generator " + dx);
+                "removing the frame preserves the energy stored in generator " + dx);
         }
     }
 }

@@ -1185,8 +1185,8 @@ The Large Generator uses separate piston and fire pictures.
 
 New in 0.3. A machine can be one that players build. They place it, then put each of its parts,
 which are blocks of their own, where it goes: a glowing outline shows them where. With the last
-part in, the machine unfolds, and its own model takes the place of theirs. Break any of them and
-it folds up again, with what it holds still in it.
+part in, the machine unfolds, and its own model takes the place of theirs. Break a part and
+the other parts reappear immediately. The controller keeps its contents.
 
 The inventory icon and the model in hand show the finished machine. The first block placed
 in the world shows its controller. Give the item a still `Model` and `Texture` under `Items/`,
@@ -1242,10 +1242,10 @@ For example, this controller stands at the front of a machine that is three bloc
 | `Particles` | The particle system that's seen where each of its parts was, as it starts to unfold. |
 | `Screen` | The screen it opens once it's built: the name that `BlockScreen.register("My_Engine", MyScreen::open)` gave one. |
 
-Give the controller an optional `Fold` state to play a return animation when a completed
-machine loses a part. The ports disconnect immediately. The animation lasts `UnfoldTime`
-minus `FitTime` seconds, then the controller shows its base. Replacing the missing part
-during the return starts the normal assembly sequence again.
+On the first world tick after a part goes missing, the machine disconnects its ports,
+shows its base and restores each surviving part's original shape. This also applies
+during construction. Older saves in the `Fold` state return to the base when incomplete.
+Replacing a missing part starts the normal assembly sequence again.
 
 A part is any block with the `InfinitePart` component. Many machines can use the same parts, and
 Circuitry provides `Circuitry_Machine_Frame`, `Circuitry_Heating_Coil`, `Circuitry_Piston`,
@@ -1275,11 +1275,16 @@ To fit collision to a machine's shape, register a selector with
 the spot in the plan, the controller rotation and the part rotation. Return a state name
 beginning with `Built`. A part missing that variant falls back to `Built`. Supply the
 variants on each compatible grade and keep the part's component in every state.
+Match the hitbox and interaction hitbox on each fitted part and on each completed
+controller state. For a moving part, cover its range of motion and keep the spaces
+outside its travel open.
 
 Use `Blocks.boxes` for the physical shape at each part and `Blocks.base` to find the
 controller. For an open space above a deck, use `Empty` material, a small valid selection
 shape outside the walking path and no Use interaction. Players can walk through it.
 `Blocks.isClear` still returns false so a placement cannot overwrite a fitted part.
+`BlockBreaking.hardness` treats that space as unbreakable. Placement rays pass
+through it to the next physical surface.
 
 Two things about particles that the server doesn't check but players' games do: a particle's
 picture must be a multiple of 32 pixels each way, or it isn't shown; and the opacity and size that

@@ -150,7 +150,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Assembler_Off.blockyanim",
           "Looping": true,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Assembler",
+          "InteractionHitboxType": "Circuitry_Fitted_Assembler"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Assembler.blockymodel",
@@ -173,7 +175,9 @@
               "SystemId": "Circuitry_Assembler_Sparks",
               "TargetNodeName": "Work"
             }
-          ]
+          ],
+          "HitboxType": "Circuitry_Fitted_Assembler",
+          "InteractionHitboxType": "Circuitry_Fitted_Assembler"
         },
         "WorkingLong": {
           "CustomModel": "Blocks/Infinite/Circuitry/Assembler.blockymodel",
@@ -196,7 +200,9 @@
               "SystemId": "Circuitry_Assembler_Sparks",
               "TargetNodeName": "Work"
             }
-          ]
+          ],
+          "HitboxType": "Circuitry_Fitted_Assembler",
+          "InteractionHitboxType": "Circuitry_Fitted_Assembler"
         }
       }
     },

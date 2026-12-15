@@ -88,7 +88,7 @@ final class DroneBayTests {
         test.step(landing + 20, this::returned);
         int parked = landing + 20 + stowTicks(world);
         test.step(parked, this::parked);
-        return parked + 1;
+        return parked + 2;
     }
 
     private long pos(int dx) { return BlockPos.pack(x + dx, y, z); }
@@ -380,7 +380,7 @@ final class DroneBayTests {
         b().output().setItemStackForSlot((short) 1, new ItemStack(STONE), false);
         test.expect(inlet != null && inlet.canInsert() && outlet != null && outlet.extract(1, s -> true, true) != null,
             "the cached drone ports see a live input and a waiting delivery");
-        test.place(x + 22, y, z, "air", UP);
+        breakController(test, world, pos(22), 11);
         test.expect(inlet != null && !inlet.canInsert() && inlet.insert(new ItemStack(IRON), false) == 0
             && outlet != null && !outlet.canExtract() && outlet.extract(1, s -> true, false) == null,
             "cached drone ports cannot insert or reclaim scattered cargo after the station is broken");

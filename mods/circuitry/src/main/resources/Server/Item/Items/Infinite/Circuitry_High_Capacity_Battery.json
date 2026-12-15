@@ -137,7 +137,8 @@
           }
         ]
       }
-    }
+    },
+    "InteractionHitboxType": "Circuitry_High_Capacity_Battery"
   },
   "Model": "Items/Infinite/Circuitry/High_Capacity_Battery_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/High_Capacity_Battery_Held.png"

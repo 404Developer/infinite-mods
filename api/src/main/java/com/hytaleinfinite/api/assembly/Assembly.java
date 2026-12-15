@@ -19,7 +19,8 @@ import javax.annotation.Nullable;
 /**
  * "InfiniteAssembly": a machine that players build from parts. They place it, then put each of its
  * parts, blocks of their own, where it goes; and with the last it unfolds into the whole machine,
- * which hides them. Break any of them, and it folds up again, with what it holds still in it.
+ * which hides them. Breaking any part immediately restores the loose blocks and leaves the
+ * controller's contents intact.
  *
  * <pre>{@code
  * "InfiniteAssembly": {
@@ -40,9 +41,7 @@ import javax.annotation.Nullable;
  * built it's in its default state. While it unfolds, for as long as {@code UnfoldTime} says, in
  * seconds, it's in its state {@value #UNFOLD}, if it has one. It can spend the first
  * {@code FitTime} seconds in {@value #FIT} to show the parts fitting together before the
- * mechanism rises. An optional {@value #FOLD} state reverses that rise when a finished
- * machine loses a part. Its {@code Use} interaction is an
- * {@link AssemblyInteraction}.
+ * mechanism rises. Its {@code Use} interaction is an {@link AssemblyInteraction}.
  *
  * <p>Until it's built, nothing puts energy or items in it, or takes any out. What works it each
  * tick has to wait until then: see {@link Assemblies#idleState}.
@@ -56,7 +55,7 @@ public final class Assembly implements Component<ChunkStore> {
     public static final String FIT = "Fit";
     /** The state of a machine that's unfolding. */
     public static final String UNFOLD = "Unfold";
-    /** Optional teardown animation, as long as the unfolding motion after Fit. */
+    /** Legacy teardown state. Loaded as an unbuilt controller, never entered on a break. */
     public static final String FOLD = "Fold";
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();

@@ -154,7 +154,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Grinder_Off.blockyanim",
           "Looping": true,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Grinder",
+          "InteractionHitboxType": "Circuitry_Fitted_Grinder"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
@@ -177,7 +179,9 @@
               "SystemId": "Circuitry_Grinder_Plume",
               "TargetNodeName": "Work"
             }
-          ]
+          ],
+          "HitboxType": "Circuitry_Fitted_Grinder",
+          "InteractionHitboxType": "Circuitry_Fitted_Grinder"
         },
         "WorkingLong": {
           "CustomModel": "Blocks/Infinite/Circuitry/Grinder.blockymodel",
@@ -200,7 +204,9 @@
               "SystemId": "Circuitry_Grinder_Plume",
               "TargetNodeName": "Work"
             }
-          ]
+          ],
+          "HitboxType": "Circuitry_Fitted_Grinder",
+          "InteractionHitboxType": "Circuitry_Fitted_Grinder"
         }
       }
     },

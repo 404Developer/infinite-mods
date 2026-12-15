@@ -140,7 +140,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery_Chamber",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery_Chamber"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_On.blockymodel",
@@ -155,7 +157,9 @@
           "Light": {
             "Color": "#941"
           },
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery_Chamber",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery_Chamber"
         },
         "Stacked": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_Stack.blockymodel",
@@ -165,7 +169,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery_Chamber",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery_Chamber"
         },
         "StackedWorking": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_Stack_On.blockymodel",
@@ -180,7 +186,9 @@
           "Light": {
             "Color": "#941"
           },
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery_Chamber",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery_Chamber"
         }
       }
     },

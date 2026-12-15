@@ -153,7 +153,8 @@
           }
         }
       }
-    }
+    },
+    "InteractionHitboxType": "Circuitry_Transmission_Terminal"
   },
   "Tags": {
     "Infinite": [

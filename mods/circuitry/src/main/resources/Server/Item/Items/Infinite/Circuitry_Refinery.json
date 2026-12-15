@@ -159,7 +159,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_On.blockymodel",
@@ -175,7 +177,9 @@
             "Color": "#941"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Refinery",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery"
         },
         "Stacked": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Stack.blockymodel",
@@ -185,7 +189,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery"
         },
         "StackedWorking": {
           "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Stack_On.blockymodel",
@@ -201,7 +207,9 @@
             "Color": "#941"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Refinery",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Refinery",
+          "InteractionHitboxType": "Circuitry_Fitted_Refinery"
         }
       }
     },

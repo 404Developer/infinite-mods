@@ -40,17 +40,19 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   items. Try milling four corn, washing the meal, mixing the crust with spices and three
   apples, then smoking the unbaked pie. A Fan Nozzle gathers or disperses loose items.
 - **Machine cores** (Circuitry). A graded core fits a Machine Frame position. The Probe
-  shows average quality. Each whole grade above one adds a processor slot. Fit Processing
+  and machine menu show average quality. Each whole grade above one adds a processor slot. Fit Processing
   and Yield Modules for larger batches and extra output. Wrench an Inventory Module to
   choose the slot it exposes. Splice a Speed and Efficiency Module in an Assembler.
 - **Deep Drill** and **Mining Laser** (Circuitry). Use a Prospector to find a seam or craft
   a resource node. Place the drill at the bottom front centre of a three-block cube. Add
   26 frames, a node below and continuous power. A laser takes one rear frame and looks
-  forward. Use a complete rectangle of Area Markers for an enclosed plot. Field machines
+  forward. In Adventure, crossing the bright mining beam costs health. Pause the laser
+  before walking through the line. Use a rectangle of Area Markers for an enclosed plot. Field machines
   can also use markers. A Range Module extends their maximum outer edge from 16 to 64.
 - **Charge Station** (Circuitry). Power the pad and press **F** to charge a tool or battery,
   or stand on it with gear. A Utility Pack worn on the chest or a Power Bank on the hotbar
   charges tools on the move. Right-click the Electric Drill or Forestry Tool to change modes.
+  Hold left-click to run the motor. It draws power even in air. Release to stop.
 - **Transmission Pole** and **Drone Station** (Circuitry). Fit two frames beside a pole or
   eleven around a station. Right-click the two ends of a run with the Link Tool. Connect
   poles to each other or to a terminal. For freight, link two stations, match the addresses,
@@ -423,7 +425,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   as much from each piece of fuel.
 - **Machine Frame**, **Heating Coil**, **Piston** and **Chimney** (Circuitry). The parts that you
   build machines from. Glowing outlines show where each part goes. The machine unfolds when the
-  last one goes in. Remove a part and the machine folds up, keeping its items and energy.
+  last one goes in. Its solid surfaces follow the assembled shape, leaving gaps you can walk
+  through. Remove a part and the remaining pieces reappear immediately. The controller keeps
+  its items and energy.
 - **Infinite Probe** (API). Right-click any Infinite block to read its speed, network, stress,
   stored energy or what it's working on.
 - **Infinite Wrench** (API). Right-click a side of a battery, generator or electric machine, or the

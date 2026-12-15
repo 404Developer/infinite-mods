@@ -63,7 +63,8 @@
           "Looping": true
         }
       }
-    }
+    },
+    "InteractionHitboxType": "Circuitry_Creative_Power_Source"
   },
   "Model": "Items/Infinite/Circuitry/Creative_Power_Source_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Creative_Power_Source_Held.png"

@@ -154,7 +154,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Foundry_Off.blockyanim",
           "Looping": true,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Foundry",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Foundry.blockymodel",
@@ -171,7 +173,9 @@
           },
           "AmbientSoundEventId": "SFX_Circuitry_Foundry",
           "InteractionHint": "circuitry.interactionHints.machine",
-          "CustomModelAnimationSpeed": 3.75
+          "CustomModelAnimationSpeed": 3.75,
+          "HitboxType": "Circuitry_Fitted_Foundry",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry"
         },
         "WorkingLong": {
           "CustomModel": "Blocks/Infinite/Circuitry/Foundry.blockymodel",
@@ -188,7 +192,9 @@
           },
           "AmbientSoundEventId": "SFX_Circuitry_Foundry_Long",
           "InteractionHint": "circuitry.interactionHints.machine",
-          "CustomModelAnimationSpeed": 1.2
+          "CustomModelAnimationSpeed": 1.2,
+          "HitboxType": "Circuitry_Fitted_Foundry",
+          "InteractionHitboxType": "Circuitry_Fitted_Foundry"
         }
       }
     },

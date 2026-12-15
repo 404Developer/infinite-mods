@@ -148,7 +148,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_0.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_1": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -160,7 +162,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_1.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_2": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -172,7 +176,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_2.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_3": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -184,7 +190,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_3.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_4": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -196,7 +204,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_4.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_5": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -208,7 +218,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_5.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_6": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -220,7 +232,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_6.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_7": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -232,7 +246,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_7.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         },
         "Charge_8": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Battery.blockymodel",
@@ -244,7 +260,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Battery_Charge_8.blockyanim",
           "Looping": false,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Battery",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Battery"
         }
       }
     },

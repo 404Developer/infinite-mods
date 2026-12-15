@@ -132,6 +132,7 @@
           }
         ]
       }
-    }
+    },
+    "InteractionHitboxType": "Circuitry_Battery"
   }
 }

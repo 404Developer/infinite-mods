@@ -125,6 +125,7 @@ final class ScreenTests {
     PowerTests power;
     CasedPipeTests glass;
     BlockMotionTests motion;
+    LaserContactTests laserContacts;
     FreightScreenTests freight;
     Vector3i drone;
     Vector3i equipment;
@@ -393,7 +394,7 @@ final class ScreenTests {
                 player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
                 Runnable deliveries = () -> DroneScreenTests.use(test, world, player, drone.x, drone.y, drone.z,
                     () -> freight.use(player, () -> EquipmentTests.use(test, world, player,
-                        equipment.x, equipment.y, equipment.z, then)));
+                        equipment.x, equipment.y, equipment.z, () -> laserContacts.use(player, then))));
                 Runnable walk = () -> logic.walk(player, () -> {
                     player.stand(x + 0.5, y + 1, z + 1.5);
                     test.later(3, () -> use(player, deliveries));

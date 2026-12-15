@@ -120,7 +120,8 @@
         ]
       }
     },
-    "InteractionHint": "circuitry.interactionHints.machine"
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "InteractionHitboxType": "Circuitry_Tree_Cutter"
   },
   "Tags": {
     "Infinite": [

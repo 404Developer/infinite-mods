@@ -57,7 +57,7 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
         test.step(130, this::transferCore);
         test.step(136, this::replaceCore);
         test.step(143, () -> test.expect(Assembly.FIT.equals(Blocks.state(world, x + 3, y, z + 5)),
-            "replacing a core during folding restarts the fit"));
+            "replacing a missing core restarts the fit"));
         test.step(180, this::rack);
         test.step(194, () -> {
             checkRack(7);
@@ -76,7 +76,7 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
         test.step(260, () -> {
             long holder = Blocks.base(world, x + 18, y, z + 7);
             test.expect(BlockPos.x(holder) != x + 18 && Cores.quality(world, x + 18, y, z + 7) == 5
-                && Assembly.BUILT.equals(Blocks.state(world, x + 18, y, z + 7)),
+                && Blocks.state(world, x + 18, y, z + 7).startsWith("BuiltIndustrial_Chiller_544R"),
                 "the remaining chiller reassembles around the same cobalt core");
         });
         test.step(279, () -> {
@@ -219,8 +219,8 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
                 put(dx, 5, dz, "air");
             }
         }
-        test.expect(Assembly.FOLD.equals(Blocks.state(world, x + 3, y, z + 5)) && Cores.bonusSlots(world, x + 3, y, z + 5) == 0,
-            "the tower loses its grade as it folds");
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 3, y, z + 5)) && Cores.bonusSlots(world, x + 3, y, z + 5) == 0,
+            "the tower immediately loses its grade and returns to the controller");
         put(3, 1, 5, COPPER);
     }
 
@@ -300,7 +300,8 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
             var left = hotbar.getInventory().getItemStack((short) 0);
             var fitted = Blocks.withoutState(Blocks.type(world, x, y + 2, z));
             test.expect(left != null && PRISM.equals(left.getItemId()) && left.getQuantity() == 1
-                && fitted != null && PRISM.equals(fitted.getId()) && Assembly.BUILT.equals(Blocks.state(world, x, y + 2, z))
+                && fitted != null && PRISM.equals(fitted.getId())
+                && "BuiltBio_Generator_454R0".equals(Blocks.state(world, x, y + 2, z))
                 && !player.particlesLeft().contains(ghost), "F installs one held prism, retains its tier and clears its outline");
             hotbar.getInventory().clear();
             Blocks.place(world, x, y + 1, z, "air", UP);

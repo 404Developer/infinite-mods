@@ -64,7 +64,7 @@ public final class BlockBreaking {
      * can break.
      */
     public static float hardness(@Nullable BlockType type) {
-        if (type == null || type == BlockType.EMPTY || type == BlockType.UNKNOWN) {
+        if (type == null || type == BlockType.EMPTY || type == BlockType.UNKNOWN || Blocks.reservedPart(type)) {
             return UNBREAKABLE;
         }
         BlockGathering gathering = type.getGathering();

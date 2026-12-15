@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -157,7 +158,33 @@ record AssemblyShapeTests(SelfTest test, World world, int x, int y, int z) {
             && hit(boxes, front, 13, 15, 13.5) && !hit(boxes, front, 13, 15, 14.5);
     }
 
+    /** One point on the machine and one in an opening, in model texels from the base centre. */
+    private void surface(String name, double x1, double y1, double z1, double x2, double y2, double z2) {
+        var block = BlockType.getAssetMap().getAsset("Circuitry_" + name);
+        var shape = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
+        for (Direction front : FACES) {
+            var turned = shape.get(SignalPlacement.along(front.dx, front.dz).index());
+            Box[] boxes = turned.hasDetailBoxes() ? turned.getDetailBoxes() : new Box[] {turned.getBoundingBox()};
+            test.expect(hit(boxes, front, x1, y1, z1) && !hit(boxes, front, x2, y2, z2)
+                && block.getInteractionHitboxTypeIndex() == block.getHitboxTypeIndex(),
+                name + " faces " + front + " with aligned contact surfaces and open space");
+        }
+    }
+
     private void built() {
+        surface("Battery", 10, 30, 10, 0, 29.5, 0);
+        surface("High_Capacity_Battery", 5, 31.5, 0, 0, 31.5, 0);
+        surface("Fluid_Tank", 0, 31.5, 0, 11, 31, 11);
+        surface("Creative_Power_Source", 12, 9, 12, 8, 9, 0);
+        surface("Fuel_Generator", 0, 31, 0, 11, 25, -11);
+        surface("Pulverizer", 11, 31, 0, 0, 27, 0);
+        surface("Fluid_Pump", 3, 14, 15, 11, 4, 0);
+        surface("Charge_Station", 0, 15.9, 0, 0, 16.1, 0);
+        surface("Fertilizer", 13, 14, 0, 13, 17, 0);
+        surface("Block_Placer", 0, 14, 15, 0, 6, 15);
+        surface("Tree_Cutter", 0, 9, 15, 0, 4, 15);
+        surface("Steam_Boiler", 0, 10, -14, 0, 10, 14);
+        surface("Transmission_Terminal", 0, 30, 0, 9, 24, 0);
         for (int yaw = 0; yaw < 4; yaw++) {
             var p = cell(yaw, CONTROLLER);
             var front = FACES.get(yaw);
@@ -170,6 +197,16 @@ record AssemblyShapeTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Blocks.boxes(world, gap.x, gap.y, gap.z).length == 0
                 && !Blocks.isClear(Blocks.type(world, gap.x, gap.y, gap.z))
                 && KineticPlacement.IN_THE_WAY.equals(placed.refusal()), front + " walking lane protects fitted cores");
+            var lane = cell(yaw, 10);
+            var foot = cell(yaw, 0);
+            var eye = new Vector3d(lane).add(.5, .5, .5);
+            var aim = new Vector3d(foot).add(.5, .4, .5).sub(eye);
+            test.expect(foot.equals(KineticPlacement.clicked(world, gap, eye, aim)),
+                front + " aiming through the open frame hits the base");
+            test.expect(BlockBreaking.hardness(world, gap.x, gap.y, gap.z) < 0
+                && !BlockBreaking.shatter(world, gap.x, gap.y, gap.z)
+                && BlockBreaking.hardness(world, foot.x, foot.y, foot.z) >= 0,
+                front + " machines can break visible feet but cannot mine air in the frame");
             for (int i = 0; i < 27; i++) {
                 if (i != CONTROLLER) {
                     inspectPart(yaw, i, owner);

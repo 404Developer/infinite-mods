@@ -80,71 +80,520 @@
     },
     "State": {
       "Definitions": {
-        "Fill1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill1.png", "Weight": 1}]},
-        "Fill2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill2.png", "Weight": 1}]},
-        "Fill3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill3.png", "Weight": 1}]},
-        "Fill4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill4.png", "Weight": 1}]},
-        "Fill5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill5.png", "Weight": 1}]},
-        "Fill6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill6.png", "Weight": 1}]},
-        "Fill7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill7.png", "Weight": 1}]},
-        "Fill8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill8.png", "Weight": 1}]},
-        "Lava1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava1.png", "Weight": 1}]},
-        "Lava2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava2.png", "Weight": 1}]},
-        "Lava3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava3.png", "Weight": 1}]},
-        "Lava4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava4.png", "Weight": 1}]},
-        "Lava5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava5.png", "Weight": 1}]},
-        "Lava6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava6.png", "Weight": 1}]},
-        "Lava7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava7.png", "Weight": 1}]},
-        "Lava8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava8.png", "Weight": 1}]},
-        "CrudeOil1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil1.png", "Weight": 1}]},
-        "CrudeOil2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil2.png", "Weight": 1}]},
-        "CrudeOil3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil3.png", "Weight": 1}]},
-        "CrudeOil4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil4.png", "Weight": 1}]},
-        "CrudeOil5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil5.png", "Weight": 1}]},
-        "CrudeOil6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil6.png", "Weight": 1}]},
-        "CrudeOil7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil7.png", "Weight": 1}]},
-        "CrudeOil8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil8.png", "Weight": 1}]},
-        "HeavyOil1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil1.png", "Weight": 1}]},
-        "HeavyOil2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil2.png", "Weight": 1}]},
-        "HeavyOil3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil3.png", "Weight": 1}]},
-        "HeavyOil4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil4.png", "Weight": 1}]},
-        "HeavyOil5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil5.png", "Weight": 1}]},
-        "HeavyOil6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil6.png", "Weight": 1}]},
-        "HeavyOil7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil7.png", "Weight": 1}]},
-        "HeavyOil8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil8.png", "Weight": 1}]},
-        "Naphtha1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha1.png", "Weight": 1}]},
-        "Naphtha2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha2.png", "Weight": 1}]},
-        "Naphtha3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha3.png", "Weight": 1}]},
-        "Naphtha4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha4.png", "Weight": 1}]},
-        "Naphtha5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha5.png", "Weight": 1}]},
-        "Naphtha6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha6.png", "Weight": 1}]},
-        "Naphtha7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha7.png", "Weight": 1}]},
-        "Naphtha8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha8.png", "Weight": 1}]},
-        "Diesel1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel1.png", "Weight": 1}]},
-        "Diesel2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel2.png", "Weight": 1}]},
-        "Diesel3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel3.png", "Weight": 1}]},
-        "Diesel4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel4.png", "Weight": 1}]},
-        "Diesel5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel5.png", "Weight": 1}]},
-        "Diesel6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel6.png", "Weight": 1}]},
-        "Diesel7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel7.png", "Weight": 1}]},
-        "Diesel8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel8.png", "Weight": 1}]},
-        "Biofuel1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel1.png", "Weight": 1}]},
-        "Biofuel2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel2.png", "Weight": 1}]},
-        "Biofuel3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel3.png", "Weight": 1}]},
-        "Biofuel4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel4.png", "Weight": 1}]},
-        "Biofuel5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel5.png", "Weight": 1}]},
-        "Biofuel6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel6.png", "Weight": 1}]},
-        "Biofuel7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel7.png", "Weight": 1}]},
-        "Biofuel8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel8.png", "Weight": 1}]},
-        "Steam1": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam1.png", "Weight": 1}]},
-        "Steam2": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam2.png", "Weight": 1}]},
-        "Steam3": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam3.png", "Weight": 1}]},
-        "Steam4": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam4.png", "Weight": 1}]},
-        "Steam5": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam5.png", "Weight": 1}]},
-        "Steam6": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam6.png", "Weight": 1}]},
-        "Steam7": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam7.png", "Weight": 1}]},
-        "Steam8": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam8.png", "Weight": 1}]}
+        "Fill1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Fill8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Fill8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Lava8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CrudeOil8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_CrudeOil8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "HeavyOil8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_HeavyOil8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Naphtha8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Naphtha8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Diesel8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Diesel8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Biofuel8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Biofuel8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Steam8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Tank_Steam8.png",
+              "Weight": 1
+            }
+          ]
+        }
       }
-    }
+    },
+    "InteractionHitboxType": "Circuitry_Fluid_Tank"
   }
 }

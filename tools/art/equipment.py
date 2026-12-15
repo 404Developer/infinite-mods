@@ -425,8 +425,9 @@ def forestry(charge):
     return handheld(parts)
 
 
-# One server-approved stroke at 60 Hz. Held input can chain these end to end.
+# Frames at 60 Hz. A single held interaction owns both the motor and the animation.
 DURATION = {"Bore": 15, "Cut": 36, "Toggle": 12}
+MOTOR_SOUNDS = {"Bore": "SFX_Circuitry_Drill", "Cut": "SFX_Circuitry_Forestry"}
 # Frame, shoulder angles, elbow angle, wrist angles and, for the player's view, shoulder position.
 GESTURES = {
     "Bore": (
@@ -488,9 +489,9 @@ def mechanism(action):
     def spin(axis, sign):
         return anim._track(orientation=[turn_key(t, quat(axis, sign * a), "linear") for t, a in enumerate(degrees)])
 
-    # Whole turns at constant speed across the boundary between paid strokes.
+    # Frame zero follows the final sample directly, one angular step apart.
     turns = 2 if action == "Bore" else 4
-    degrees = [360 * turns * t / end for t in range(end + 1)]
+    degrees = [360 * turns * t / end for t in range(end)]
     if action == "Bore":
         return {"Spindle": spin("z", -1)}
     tracks = {}
@@ -504,9 +505,12 @@ def mechanism(action):
 
 def gesture(action, fps):
     duration = DURATION[action]
-    cycle = GESTURES[action][0 if fps else 1]
-    poses = [*cycle, (duration, *cycle[0][1:])]
-    reach = [anim._offset(row[0], row[4]) for row in poses] if fps else []
+    poses = GESTURES[action][0 if fps else 1]
+    looping = action in MOTOR_SOUNDS
+    if not looping:
+        poses = [*poses, (duration, *poses[0][1:])]
+    reach = [dict(anim._offset(t, offset), interpolationType="smooth" if looping else "linear")
+             for t, _, _, _, offset in poses] if fps else []
     tracks = {
         "R-Arm": anim._track(position=reach, orientation=[turn_key(p[0], angles(*p[1])) for p in poses]),
         "R-Forearm": anim._track(orientation=[turn_key(p[0], quat("x", p[2])) for p in poses]),
@@ -523,7 +527,7 @@ def write_gestures():
         base = f"Characters/Animations/Infinite/Circuitry/Equipment_{action}"
         paths[action] = {
             "FirstPerson": base + "_FPS.blockyanim", "ThirdPerson": base + ".blockyanim",
-            "ThirdPersonMoving": base + ".blockyanim", "BlendingDuration": .03, "Looping": False,
+            "ThirdPersonMoving": base + ".blockyanim", "BlendingDuration": .03, "Looping": action in MOTOR_SOUNDS,
         }
         for view in ("FirstPerson", "ThirdPerson"):
             write_json(COMMON / paths[action][view], gesture(action, view == "FirstPerson"))
@@ -542,19 +546,22 @@ ACTIONS = {
 
 def interaction(action):
     seconds = DURATION[action] / 60
-    # Hold repeats the server check even in air. A failed stroke still has a cooldown,
-    # but only a successful one plays a finite clip. Never queue work past release.
+    effects = {"ItemAnimationId": action, "ClearAnimationOnFinish": True}
     if action == "Toggle":
         controls = {"RequireNewClick": True, "ClickQueuingTimeout": seconds}
+        motion = {"Type": "Simple", "RunTime": seconds, "Effects": effects}
     else:
-        controls = {"RequireNewClick": False, "ClickQueuingTimeout": 0, "Cooldown": {"Cooldown": seconds}}
-    return {
-        **controls,
-        "Interactions": [{"Type": "CircuitryEquipment", "Next": {
-            "Type": "Simple", "RunTime": seconds,
-            "Effects": {"ItemAnimationId": action, "ClearAnimationOnFinish": True},
-        }}],
-    }
+        # The server approves the press once and meters work during the hold. Releasing
+        # exits directly, without paying again or waiting for a motor cycle to finish.
+        controls = {"RequireNewClick": True, "ClickQueuingTimeout": 0, "Cooldown": {"Cooldown": seconds}}
+        motion = {
+            "Type": "CircuitryToolHold", "AllowIndefiniteHold": True, "DisplayProgress": False,
+            # Charge bands can change item ID mid-loop. The server checks the actual hand every tick.
+            "CancelOnOtherClick": True, "OnItemChangeBehavior": "Ignore",
+            "Effects": {**effects, "WorldSoundEventId": MOTOR_SOUNDS[action], "ClearSoundEventOnFinish": True},
+            "Next": {"0": {"Type": "Simple"}},
+        }
+    return {**controls, "Interactions": [{"Type": "CircuitryEquipment", "Next": motion}]}
 
 
 def item(name, level):

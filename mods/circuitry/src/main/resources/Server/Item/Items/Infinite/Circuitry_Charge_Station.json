@@ -118,7 +118,8 @@
         ]
       }
     },
-    "InteractionHint": "circuitry.interactionHints.machine"
+    "InteractionHint": "circuitry.interactionHints.machine",
+    "InteractionHitboxType": "Circuitry_Charge_Station"
   },
   "Tags": {
     "Infinite": [

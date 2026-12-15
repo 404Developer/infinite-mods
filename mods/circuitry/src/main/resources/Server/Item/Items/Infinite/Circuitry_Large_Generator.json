@@ -144,7 +144,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Large_Generator_Off.blockyanim",
           "Looping": true,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Generator",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Generator"
         },
         "Burning": {
           "CustomModel": "Blocks/Infinite/Circuitry/Large_Generator.blockymodel",
@@ -166,7 +168,9 @@
             }
           ],
           "AmbientSoundEventId": "SFX_Circuitry_Large_Generator",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Large_Generator",
+          "InteractionHitboxType": "Circuitry_Fitted_Large_Generator"
         }
       }
     },

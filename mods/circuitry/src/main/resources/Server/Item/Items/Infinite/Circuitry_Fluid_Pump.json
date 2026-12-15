@@ -95,8 +95,19 @@
     },
     "State": {
       "Definitions": {
-        "Running": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Circuitry/Fluids/Pump_Running.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fluids/Pump_Running.blockyanim", "Looping": true, "AmbientSoundEventId": "SFX_Circuitry_Fluid_Pump"}
+        "Running": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fluids/Pump_Running.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fluids/Pump_Running.blockyanim",
+          "Looping": true,
+          "AmbientSoundEventId": "SFX_Circuitry_Fluid_Pump"
+        }
       }
-    }
+    },
+    "InteractionHitboxType": "Circuitry_Fluid_Pump"
   }
 }

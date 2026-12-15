@@ -135,7 +135,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Powered_Furnace_Off.blockyanim",
           "Looping": true,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Powered_Furnace",
+          "InteractionHitboxType": "Circuitry_Fitted_Powered_Furnace"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Powered_Furnace.blockymodel",
@@ -151,7 +153,9 @@
             "Color": "#B62"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Furnace",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Powered_Furnace",
+          "InteractionHitboxType": "Circuitry_Fitted_Powered_Furnace"
         }
       }
     },

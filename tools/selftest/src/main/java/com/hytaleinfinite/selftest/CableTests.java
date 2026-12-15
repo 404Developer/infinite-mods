@@ -650,13 +650,16 @@ final class CableTests {
     /** Where someone points on a block, by their line of sight. */
     private void checkPointing() {
         BlockHit side = hit(2, SIDES, new Vector3d(-3, 0.2, 0.1), new Vector3d(1, 0, 0));
-        test.expect(side.face() == Direction.WEST && near(side.x(), -0.5) && near(side.y(), 0.2) && near(side.z(), 0.1),
-            "someone looking east at a block points at its west side " + side);
+        double window = 12.0 / 32;
+        test.expect(side.face() == Direction.WEST && near(side.x(), -window) && near(side.y(), 0.2) && near(side.z(), 0.1),
+            "someone looking east points at the west battery window " + side);
         BlockHit top = hit(2, SIDES, new Vector3d(0.2, 3, -0.3), new Vector3d(0, -1, 0));
-        test.expect(top.face() == Direction.UP && near(top.x(), 0.2) && near(top.y(), 0.5), "and looking down, at its top " + top);
+        test.expect(top.face() == Direction.UP && near(top.x(), 0.2) && near(top.y(), 28.0 / 32 - .5)
+            && near(top.z(), -.3), "and looking down, at the battery crown " + top);
         double far = Math.sqrt(0.5);
         BlockHit slant = hit(2, SIDES, new Vector3d(0.1, 2, 2.2), new Vector3d(0, -far, -far));
-        test.expect(slant.face() == Direction.SOUTH && near(slant.y(), 0.3), "looking down at a slant, at whichever they see there " + slant);
+        test.expect(slant.face() == Direction.SOUTH && near(slant.z(), window) && near(slant.y(), window - .2),
+            "a slanting ray meets the inset window below the crown " + slant);
         BlockHit arm = hit(3, SIDES, new Vector3d(0.4, 3, 0), new Vector3d(0, -1, 0));
         test.expect(arm.face() == Direction.UP && near(arm.x(), 0.4) && arm.y() > 0.1 && arm.y() < 0.2, "on a cable, at the arm they see " + arm);
         BlockHit miss = hit(2, SIDES, new Vector3d(0, 0, 3), new Vector3d(0, 0, 1));

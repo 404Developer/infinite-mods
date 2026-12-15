@@ -158,7 +158,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Lava_Generator",
+          "InteractionHitboxType": "Circuitry_Fitted_Lava_Generator"
         },
         "Burning": {
           "CustomModel": "Blocks/Infinite/Circuitry/Lava_Generator_On.blockymodel",
@@ -174,7 +176,9 @@
             "Color": "#B62"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Lava_Generator",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Lava_Generator",
+          "InteractionHitboxType": "Circuitry_Fitted_Lava_Generator"
         }
       }
     },

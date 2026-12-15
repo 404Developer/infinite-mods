@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -20,6 +21,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 /** One transient native beam per working lens, shared by all viewers of this world's entity store. */
 public final class MiningBeam implements Resource<EntityStore> {
@@ -36,6 +38,9 @@ public final class MiningBeam implements Resource<EntityStore> {
         long deposit;
         boolean quarry;
         long sparkAt;
+        Vector3dc source;
+        Vector3dc hit;
+        boolean continuous;
 
         Light(Ref<EntityStore> ref, long started) {
             this.ref = ref;
@@ -50,6 +55,7 @@ public final class MiningBeam implements Resource<EntityStore> {
     }
 
     private final Long2ObjectOpenHashMap<Light> active = new Long2ObjectOpenHashMap<>();
+    private final MiningContacts contacts = new MiningContacts();
 
     static void setup(JavaPlugin plugin) {
         type = plugin.getEntityStoreRegistry().registerResource(MiningBeam.class, MiningBeam::new);
@@ -111,6 +117,10 @@ public final class MiningBeam implements Resource<EntityStore> {
         if (site.pos() != light.deposit) {
             light.sparkAt = tick;
         }
+        light.continuous = light.started < tick && light.seen == tick - 1
+            && light.deposit == site.pos() && light.quarry == site.quarry();
+        light.source = aperture;
+        light.hit = hit;
         light.deposit = site.pos();
         light.quarry = site.quarry();
         light.seen = tick;
@@ -132,14 +142,31 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     /** Unvisited controllers include broken machines and unloaded chunks. Keep no saved or orphaned light. */
     void finish(long tick) {
+        World world = null;
         var it = active.values().iterator();
         while (it.hasNext()) {
             Light light = it.next();
             if (light.seen != tick || !light.ref.isValid()) {
                 light.remove();
                 it.remove();
+            } else if (world == null) {
+                world = light.ref.getStore().getExternalData().getWorld();
             }
         }
+        // Only beams that actually rendered this tick can make contact. Check each player once.
+        if (world != null) {
+            contacts.check(world, this::touching);
+        }
+        contacts.expire(tick);
+    }
+
+    private boolean touching(Box body, Vector3dc at, @Nullable Vector3dc previous) {
+        for (var light : active.values()) {
+            if (MiningRay.touches(light.source, light.hit, body, at, light.continuous ? previous : null)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A snapshot of the actual networked effect, independent of the machine's last saved target. */

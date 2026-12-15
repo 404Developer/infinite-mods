@@ -146,7 +146,9 @@
               "Weight": 1
             }
           ],
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Mining_Laser",
+          "InteractionHitboxType": "Circuitry_Fitted_Mining_Laser"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.blockymodel",
@@ -162,7 +164,9 @@
             "Color": "#168"
           },
           "AmbientSoundEventId": "SFX_Circuitry_Mining_Laser",
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Mining_Laser",
+          "InteractionHitboxType": "Circuitry_Fitted_Mining_Laser"
         }
       }
     },

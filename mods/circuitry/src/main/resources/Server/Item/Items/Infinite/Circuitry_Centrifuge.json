@@ -150,7 +150,9 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Centrifuge_Off.blockyanim",
           "Looping": true,
-          "InteractionHint": "circuitry.interactionHints.machine"
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Centrifuge",
+          "InteractionHitboxType": "Circuitry_Fitted_Centrifuge"
         },
         "Working": {
           "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge.blockymodel",
@@ -167,7 +169,9 @@
           },
           "AmbientSoundEventId": "SFX_Circuitry_Centrifuge",
           "InteractionHint": "circuitry.interactionHints.machine",
-          "CustomModelAnimationSpeed": 2
+          "CustomModelAnimationSpeed": 2,
+          "HitboxType": "Circuitry_Fitted_Centrifuge",
+          "InteractionHitboxType": "Circuitry_Fitted_Centrifuge"
         },
         "WorkingLong": {
           "CustomModel": "Blocks/Infinite/Circuitry/Centrifuge.blockymodel",
@@ -184,7 +188,9 @@
           },
           "AmbientSoundEventId": "SFX_Circuitry_Centrifuge_Long",
           "InteractionHint": "circuitry.interactionHints.machine",
-          "CustomModelAnimationSpeed": 1
+          "CustomModelAnimationSpeed": 1,
+          "HitboxType": "Circuitry_Fitted_Centrifuge",
+          "InteractionHitboxType": "Circuitry_Fitted_Centrifuge"
         }
       }
     },

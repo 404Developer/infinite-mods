@@ -1,10 +1,12 @@
 package com.hytaleinfinite.circuitry.mining;
 
+import com.hypixel.hytale.math.shape.Box;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
 import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
 import java.util.function.LongFunction;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
@@ -12,6 +14,8 @@ import org.joml.Vector3dc;
 final class MiningRay {
     private static final double HEIGHT = 22.0 / 32;
     private static final double REST = 6.15 / 32;
+    private static final double CORE_RADIUS = .02;
+    private static final double MAX_STEP = 1.5;
     // Mining_Laser_On, carriage translation along local +Z, in model units at 60 frames per second.
     private static final int[] FRAMES = {0, 8, 21, 28, 48, 62, 73, 93, 108, 116, 120};
     private static final double[] TRAVEL = {0, 1, 7.7, 8.85, 8.85, 5.5, 8.85, 8.85, 1.8, 0, 0};
@@ -45,6 +49,51 @@ final class MiningRay {
         var towardLens = new Vector3d(source).sub(hit);
         double gap = Math.min(raisedEdge ? .065 : .02, towardLens.length() * .45);
         return towardLens.normalize(gap).add(hit);
+    }
+
+    /** Test the bright core against the player. Count a short step entirely across it, never a departure. */
+    static boolean touches(Vector3dc source, Vector3dc hit, Box body, Vector3dc at, @Nullable Vector3dc previous) {
+        if (intersects(source, hit, body, at, at)) {
+            return true;
+        }
+        if (previous == null) {
+            return false;
+        }
+        double step = at.distanceSquared(previous);
+        return step > 0 && step <= MAX_STEP * MAX_STEP
+            && intersects(source, hit, body, previous, at)
+            && !intersects(source, hit, body, previous, previous);
+    }
+
+    /**
+     * Separating axes for a finite segment and a box translated along one step. The three box axes,
+     * their crosses with each segment, and the two segments' cross cover the swept shape exactly.
+     * Double the center separation and both half lengths to keep this allocation-free.
+     */
+    private static boolean intersects(Vector3dc from, Vector3dc to, Box box, Vector3dc a, Vector3dc b) {
+        double dx = (from.x() - a.x()) + (to.x() - b.x()) - box.min.x - box.max.x;
+        double dy = (from.y() - a.y()) + (to.y() - b.y()) - box.min.y - box.max.y;
+        double dz = (from.z() - a.z()) + (to.z() - b.z()) - box.min.z - box.max.z;
+        double ex = box.max.x - box.min.x + 2 * CORE_RADIUS;
+        double ey = box.max.y - box.min.y + 2 * CORE_RADIUS;
+        double ez = box.max.z - box.min.z + 2 * CORE_RADIUS;
+        double rx = to.x() - from.x(), ry = to.y() - from.y(), rz = to.z() - from.z();
+        double mx = b.x() - a.x(), my = b.y() - a.y(), mz = b.z() - a.z();
+        if (Math.abs(dx) > ex + Math.abs(rx) + Math.abs(mx)
+                || Math.abs(dy) > ey + Math.abs(ry) + Math.abs(my)
+                || Math.abs(dz) > ez + Math.abs(rz) + Math.abs(mz)) {
+            return false;
+        }
+        double nx = ry * mz - rz * my, ny = rz * mx - rx * mz, nz = rx * my - ry * mx;
+        if (Math.abs(dy * rz - dz * ry) > ey * Math.abs(rz) + ez * Math.abs(ry) + Math.abs(nx)
+                || Math.abs(dz * rx - dx * rz) > ez * Math.abs(rx) + ex * Math.abs(rz) + Math.abs(ny)
+                || Math.abs(dx * ry - dy * rx) > ex * Math.abs(ry) + ey * Math.abs(rx) + Math.abs(nz)) {
+            return false;
+        }
+        return a == b || Math.abs(dy * mz - dz * my) <= ey * Math.abs(mz) + ez * Math.abs(my) + Math.abs(nx)
+            && Math.abs(dz * mx - dx * mz) <= ez * Math.abs(mx) + ex * Math.abs(mz) + Math.abs(ny)
+            && Math.abs(dx * my - dy * mx) <= ex * Math.abs(my) + ey * Math.abs(mx) + Math.abs(nz)
+            && Math.abs(dx * nx + dy * ny + dz * nz) <= ex * Math.abs(nx) + ey * Math.abs(ny) + ez * Math.abs(nz);
     }
 
     /**
