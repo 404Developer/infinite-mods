@@ -226,8 +226,13 @@ public final class ItemDisplays {
         }
     }
 
+    /**
+     * Spawn a single stationary display whose lifetime the caller manages on the world thread.
+     * As with displays on belts, the stack cannot be collected or merged. Remove the returned
+     * entity when the display ends. Its position is the origin of the supplied item model.
+     */
     @Nullable
-    private static Ref<EntityStore> spawn(Store<EntityStore> store, Shown shown) {
+    public static Ref<EntityStore> spawn(@Nonnull Store<EntityStore> store, @Nonnull Shown shown) {
         ItemStack item = new ItemStack(shown.item().getItemId(), 1);
         item.setOverrideDroppedItemAnimation(true); // Lying still, where one that's dropped bobs and turns.
         Rotation3f rotation = new Rotation3f(shown.pitch(), shown.yaw(), 0);

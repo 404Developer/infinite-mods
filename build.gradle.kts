@@ -145,7 +145,7 @@ tasks.register("checkItemVisuals") {
                     problems += "${file.name} needs a texture in whole 32-pixel tiles ($texture)"
                 }
             }
-            // Model props share the item texture atlas, including the glass around flowing pipes.
+            // Model props share the item texture atlas.
             fileTree(root) { include("Server/Models/Infinite/**/*.json") }.forEach { file ->
                 val definition = groovy.json.JsonSlurper().parse(file) as Map<*, *>
                 val texture = definition["Texture"] as? String

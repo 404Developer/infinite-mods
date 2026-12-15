@@ -1,4 +1,4 @@
-"""Static prop models for the glass fittings around a fluid rendered by the block."""
+"""Centered display items for glass fittings around the fluid rendered by the block."""
 
 import json
 
@@ -39,13 +39,14 @@ def build_glass_shells():
     for axis in "XYZ":
         mesh = f"Sleeve_{axis}.blockymodel"
         b.write_small_json(out / mesh, sleeve(glass, axis))
-        # Exactly one block long, with the widest trim fourteen texels across.
-        half = {key: (16 if key == axis else 7) / 32 for key in "XYZ"}
-        write_json(b.KINETIC / f"Server/Models/Infinite/Kinetic_Glass_Sleeve_{axis}.json", {
+        # Hidden variants keep the orientation in the mesh so the item has no pitch or roll.
+        write_json(b.KINETIC / f"Server/Item/Items/Infinite/Kinetic_Glass_Sleeve_{axis}.json", {
+            "TranslationProperties": {"Name": "kinetic.items.Kinetic_Glass_Fluid_Pipe.name"},
+            "Icon": "Icons/ItemsGenerated/Kinetic_Glass_Fluid_Pipe.png",
+            "Variant": True,
             "Model": f"{FOLDER}/{mesh}",
             "Texture": texture,
-            "MinScale": 1, "MaxScale": 1, "EyeHeight": 0,
-            "HitBox": {"Min": {key: -value for key, value in half.items()}, "Max": half},
+            "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
         })
 
 

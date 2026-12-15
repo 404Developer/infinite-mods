@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Glass_Fluid_Pipe.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Glass_Fluid_Pipe.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/GlassSleeves/Sleeve_Z.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Glass_Fluid_Pipe_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

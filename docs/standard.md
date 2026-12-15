@@ -903,6 +903,10 @@ seen: nobody can pick them up, and they aren't saved with the world. `ItemDispla
 a stack as a small pile, and each item can be turned and tipped (new in 0.4), as things are that
 ride up a belt's slope.
 
+For one stationary display with its own lifetime, call `ItemDisplays.spawn(store, shown)` on the
+world thread. It returns an entity reference or `null` on failure. Keep that reference and remove
+the entity when the display ends. The position anchors the item model at its origin.
+
 ### Chests and furnaces
 
 - **Chests** take and give through every side. One whose loot is still to be rolled stays closed

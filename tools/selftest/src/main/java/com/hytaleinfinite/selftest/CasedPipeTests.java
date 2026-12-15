@@ -11,12 +11,13 @@ import com.hypixel.hytale.protocol.ShaderType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
-import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
-import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventItemMerging;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
@@ -28,6 +29,7 @@ import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -40,6 +42,7 @@ import com.hytaleinfinite.kinetic.fluid.PipeFluids;
 import com.hytaleinfinite.kinetic.fluid.PumpPlacement;
 import java.util.HashMap;
 import java.util.Map;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
@@ -121,6 +124,17 @@ final class CasedPipeTests {
 
     /** Include every textured fluid installed on this server, even ones added after these tests. */
     private void registeredSurfaces() {
+        for (char axis : "XYZ".toCharArray()) {
+            String id = "Kinetic_Glass_Sleeve_" + axis;
+            var item = Item.getAssetMap().getAsset(id);
+            var view = item == null ? null : item.toPacket();
+            test.expect(view != null && id.equals(view.id) && view.variant && !item.hasBlockType()
+                && (view.categories == null || view.categories.length == 0)
+                && view.scale == 1 && ("Items/Infinite/Kinetic/GlassSleeves/Sleeve_" + axis + ".blockymodel").equals(view.model)
+                && "Items/Infinite/Kinetic/Glass_Fluid_Pipe_Held.png".equals(view.texture)
+                && view.itemEntity != null && !view.itemEntity.showItemParticles,
+                id + " is a hidden display with the glass texture and no dropped-item particles");
+        }
         var glass = BlockType.getAssetMap().getAsset(FluidPipe.GLASS);
         var colours = new java.util.HashSet<String>();
         for (Environment area : Environment.getAssetMap().getAssetMap().values()) {
@@ -439,11 +453,17 @@ final class CasedPipeTests {
         test.later(15, () -> {
             int first = checkView(player, 2);
             int last = checkView(player, 4);
-            KineticSource.set(world, x + 2, y + 1, z + 3, 0);
+            charge("Lava", WEST);
             test.later(12, () -> {
-                test.expect(player.model(first) == null && player.model(last) == null,
-                    "the viewer removes both temporary models when flow stops");
-                then.run();
+                test.expect(first == checkView(player, 2) && last == checkView(player, 4)
+                    && GlassSleeve.direction(world, x + 2, y + 1, z + 2) == WEST,
+                    "the same two casings stay visible across a fluid change and reversal");
+                KineticSource.set(world, x + 2, y + 1, z + 3, 0);
+                test.later(12, () -> {
+                    test.expect(player.item(first) == null && player.item(last) == null && emptyWindows(),
+                        "the viewer removes both temporary displays as the empty pipes return");
+                    then.run();
+                });
             });
         });
     }
@@ -458,17 +478,15 @@ final class CasedPipeTests {
         test.expect(viewer != null && viewer.sent.containsKey(ref), "tracker sent glass at " + i
             + (viewer == null ? " (no viewer)" : " (visible " + viewer.visible.contains(ref)
                 + ", sent " + viewer.sent.size() + ", view " + viewer.viewRadiusBlocks + ")"));
-        var update = player.model(id);
+        var update = player.item(id);
         var at = player.position(id);
-        var visual = update == null ? null : update.model;
-        test.expect(visual != null && "Kinetic_Glass_Sleeve_X".equals(visual.assetId)
-                && visual.path != null && visual.path.endsWith("/Sleeve_X.blockymodel")
-                && visual.texture != null && visual.texture.endsWith("/Glass_Fluid_Pipe_Held.png")
-                && visual.scale == 1 && update.entityScale == 1 && visual.hitbox != null
-                && visual.hitbox.maxX - visual.hitbox.minX == 1f,
-            "viewer receives the full-size glass and fittings at " + i + " ("
-                + (visual == null ? "no model" : visual.assetId + " " + visual.path + " " + visual.scale + " x "
-                    + update.entityScale + " " + visual.hitbox) + ")");
+        var visual = update == null ? null : update.item;
+        test.expect(visual != null && "Kinetic_Glass_Sleeve_X".equals(visual.itemId)
+                && visual.overrideDroppedItemAnimation && visual.quantity == 1 && update.entityScale == 2,
+            "viewer receives stationary glass and fittings at " + i + " ("
+                + (visual == null ? "no display" : visual.itemId + " x " + update.entityScale) + ")");
+        test.expect(!DroppedItems.within(world, new Vector3d(x + i, y + 1, z + 2),
+            new Vector3d(x + i + 1, y + 2, z + 3)).contains(ref), "collectors ignore the glass at " + i);
         test.expect(at != null && Math.abs(at.x - x - i - .5) < .01 && Math.abs(at.y - y - 1.5) < .01
                 && Math.abs(at.z - z - 2.5) < .01,
             "viewer receives the pipe centre at " + i + " (" + at + ")");
@@ -489,13 +507,13 @@ final class CasedPipeTests {
     /** Count the real props independently of the pipe's own reference, including any orphaned copies. */
     private int countSleeves(int bx, int bz) {
         int[] count = {0};
-        Query<EntityStore> query = Query.and(ModelComponent.getComponentType(), TransformComponent.getComponentType());
+        Query<EntityStore> query = Query.and(ItemComponent.getComponentType(), TransformComponent.getComponentType());
         world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
             for (int i = 0; i < chunk.size(); i++) {
                 var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
                 if (at.distanceSquared(bx + .5, y + 1.5, bz + .5) < .25) {
-                    String id = chunk.getComponent(i, ModelComponent.getComponentType()).getModel().getModelAssetId();
-                    if (id != null && id.startsWith("Kinetic_Glass_Sleeve_")) {
+                    var stack = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack();
+                    if (stack != null && stack.getItemId().startsWith("Kinetic_Glass_Sleeve_")) {
                         count[0]++;
                     }
                 }
@@ -524,23 +542,23 @@ final class CasedPipeTests {
         sleeves.put(pos, current);
         var store = world.getEntityStore().getStore();
         var transform = store.getComponent(current, TransformComponent.getComponentType());
-        var model = store.getComponent(current, ModelComponent.getComponentType()).getModel();
+        var display = store.getComponent(current, ItemComponent.getComponentType()).getItemStack();
         String axis = "Kinetic_Glass_Sleeve_" + "XYZ".charAt(expected.axis());
         var rotation = transform.getRotation();
         var network = store.getComponent(current, NetworkId.getComponentType());
-        var bounds = store.getComponent(current, BoundingBox.getComponentType());
+        var scale = store.getComponent(current, EntityScaleComponent.getComponentType());
         test.expect(network != null && current.equals(world.getEntityStore().getRefFromNetworkId(network.getId())),
             axis + " has a live network identity for clients");
-        test.expect(bounds != null && bounds.getBoundingBox().hasVolume() && model.getBoundingBox().hasVolume()
-            && model.toPacket().hitbox != null, axis + " has visible model and tracking bounds");
-        test.expect(axis.equals(model.getModelAssetId()) && model.getScale() == 1
-            && transform.getPosition().distanceSquared(bx + .5, by + .5, bz + .5) < 1e-8
+        test.expect(display != null && axis.equals(display.getItemId()) && display.getOverrideDroppedItemAnimation()
+            && scale != null && scale.getScale() == 2, axis + " uses a stationary block-sized item display");
+        test.expect(
+            transform.getPosition().distanceSquared(bx + .5, by + .5, bz + .5) < 1e-8
             && rotation.pitch() == 0 && rotation.yaw() == 0 && rotation.roll() == 0
             && store.getComponent(current, EntityStore.REGISTRY.getNonSerializedComponentType()) != null
             && store.getComponent(current, PropComponent.getComponentType()) != null
             && store.getComponent(current, Intangible.getComponentType()) != null
             && store.getComponent(current, PreventPickup.getComponentType()) != null
-            && store.getComponent(current, ItemComponent.getComponentType()) == null,
+            && store.getComponent(current, PreventItemMerging.getComponentType()) != null,
             axis + " is centered, temporary, intangible and cannot be picked up");
     }
 

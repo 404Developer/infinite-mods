@@ -1,25 +1,15 @@
 package com.hytaleinfinite.kinetic.fluid;
 
-import com.hypixel.hytale.component.AddReason;
-import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
-import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
-import com.hypixel.hytale.server.core.asset.type.model.config.Model;
-import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
-import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
-import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
-import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
-import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
-import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
-import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
-import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import java.lang.ref.WeakReference;
@@ -29,7 +19,9 @@ import org.joml.Vector3d;
 
 /** A stationary outer wall while the actual pipe block draws the flowing liquid. */
 public final class GlassSleeve {
-    private static final String[] MODELS = {"Kinetic_Glass_Sleeve_X", "Kinetic_Glass_Sleeve_Y", "Kinetic_Glass_Sleeve_Z"};
+    private static final String[] SLEEVES = {"Kinetic_Glass_Sleeve_X", "Kinetic_Glass_Sleeve_Y", "Kinetic_Glass_Sleeve_Z"};
+    // Item displays draw at half the size of a placed block. The mesh is centered on all axes.
+    private static final float BLOCK_SCALE = 2f;
 
     // A strong entity reference would keep the world alive through the pump network's weak keys.
     private final WeakReference<Ref<EntityStore>> reference;
@@ -84,29 +76,27 @@ public final class GlassSleeve {
                 ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
             }
         }
-        String name = MODELS[travel.axis()];
-        ModelAsset asset = ModelAsset.getAssetMap().getAsset(name);
-        if (asset == null || !name.equals(asset.getId()) || asset.getModel() == null || asset.getTexture() == null) {
+        String name = SLEEVES[travel.axis()];
+        Item asset = Item.getAssetMap().getAsset(name);
+        if (asset == null || !name.equals(asset.getId()) || !asset.isVariant() || asset.hasBlockType()
+                || asset.getModel() == null || asset.getTexture() == null) {
             return null;
         }
 
-        // No item, physical body or interaction target. Only the block owns the hitbox.
-        Model model = Model.createUnitScaleModel(asset);
-        var holder = EntityStore.REGISTRY.newHolder();
-        var uuid = UUIDComponent.randomUUID();
-        holder.addComponent(UUIDComponent.getComponentType(), uuid);
-        holder.addComponent(TransformComponent.getComponentType(), new TransformComponent(center(pos), Rotation3f.ZERO));
-        holder.addComponent(HeadRotation.getComponentType(), new HeadRotation(Rotation3f.ZERO));
-        holder.addComponent(ModelComponent.getComponentType(), new ModelComponent(model));
-        holder.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(1));
-        holder.addComponent(BoundingBox.getComponentType(), new BoundingBox(new Box(model.getBoundingBox())));
-        holder.addComponent(NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
-        holder.addComponent(PropComponent.getComponentType(), PropComponent.get());
-        holder.addComponent(Intangible.getComponentType(), Intangible.INSTANCE);
-        holder.addComponent(PreventPickup.getComponentType(), PreventPickup.INSTANCE);
-        holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        Ref<EntityStore> ref = world.getEntityStore().getStore().addEntity(holder, AddReason.SPAWN);
-        return ref == null || !ref.isValid() ? null : new GlassSleeve(ref, uuid.getUuid(), travel);
+        // Keep the active fluid on the block. A standalone model prop can reach the viewer
+        // without being drawn, so render the fittings through the same path as belt cargo.
+        var store = world.getEntityStore().getStore();
+        var shown = new ItemDisplays.Shown(new ItemStack(name, 1), center(pos), 0, BLOCK_SCALE);
+        Ref<EntityStore> ref = ItemDisplays.spawn(store, shown);
+        if (ref == null || !ref.isValid()) {
+            return null;
+        }
+        var uuid = store.getComponent(ref, UUIDComponent.getComponentType());
+        if (uuid == null) {
+            store.removeEntity(ref, RemoveReason.REMOVE);
+            return null;
+        }
+        return new GlassSleeve(ref, uuid.getUuid(), travel);
     }
 
     private static Vector3d center(long pos) {
