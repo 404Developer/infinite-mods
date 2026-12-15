@@ -19,7 +19,7 @@
       -4
     ]
   },
-  "PlayerAnimationsId": "Item",
+  "PlayerAnimationsId": "Kinetic_Remote_Control",
   "Model": "Items/Infinite/Kinetic/Remote_Control_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Remote_Control_Held.png",
   "Recipe": {
@@ -54,9 +54,18 @@
       "RequireNewClick": true,
       "Interactions": [
         {
-          "Type": "KineticRemote"
+          "Type": "KineticRemote",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.2,
+            "Effects": {
+              "ItemAnimationId": "Press",
+              "ClearAnimationOnFinish": true
+            }
+          }
         }
-      ]
+      ],
+      "ClickQueuingTimeout": 0.2
     },
     "Secondary": {
       "RequireNewClick": true,

@@ -118,6 +118,10 @@ record SteamTurbineTests(SelfTest test, World world, int x, int y, int z) {
             var missing = Assemblies.of(world).missing(x + plan.dx, y + 1, z + plan.dz);
             test.expect(missing.size() == plan.frames && fluid(plan.dx, 1, plan.dz, UP) == null,
                 plan.id + " needs " + plan.frames + " parts before fluid can enter");
+            if (SteamTurbines.TURBINE.equals(plan.id)) {
+                test.expect(missing.stream().allMatch(part -> FRAME.equals(part.part())),
+                    "all three turbine positions accept the same structural frame");
+            }
             for (var part : missing) {
                 test.place(BlockPos.x(part.pos()), BlockPos.y(part.pos()), BlockPos.z(part.pos()), part.part(), UP);
             }
@@ -148,6 +152,8 @@ record SteamTurbineTests(SelfTest test, World world, int x, int y, int z) {
     private void jacket(int dx, int dy, int dz, Direction side) {
         test.expect(support(dx, dy, dz, side) == side && Blocks.place(world, x + dx, y + dy, z + dz,
             SteamTurbines.BOILER, ModulePlacement.rotation(side)), "mount a Steam Boiler toward " + side + " at " + dx + " " + dy);
+        test.expect(Assembly.of(Blocks.type(world, x + dx, y + dy, z + dz)) == null,
+            "a mounted boiler needs no frame of its own");
     }
 
     private void mount() {

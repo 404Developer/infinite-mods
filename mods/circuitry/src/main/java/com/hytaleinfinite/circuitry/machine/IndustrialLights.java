@@ -43,15 +43,17 @@ public final class IndustrialLights {
         public Lamp clone() { return new Lamp(); }
     }
 
-    public static void setup(JavaPlugin plugin) {
+    public static Query<ChunkStore> setup(JavaPlugin plugin) {
         var type = plugin.getChunkStoreRegistry().registerComponent(Lamp.class, "CircuitryLight",
             BuilderCodec.builder(Lamp.class, Lamp::new).build());
-        plugin.getChunkStoreRegistry().registerSystem(new ResetUnwired(Query.and(BlockModule.BlockStateInfo.getComponentType(), type)));
+        var fixtures = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);
+        plugin.getChunkStoreRegistry().registerSystem(new ResetUnwired(fixtures));
         for (String id : List.of(PANEL, WARNING, STATUS)) {
             SignalInputs.register(id, (world, x, y, z, before, after) ->
                 Blocks.setState(world, x, y, z, state(id, after)));
         }
         Inspector.register(IndustrialLights::inspect);
+        return fixtures;
     }
 
     public static void start(JavaPlugin plugin) {

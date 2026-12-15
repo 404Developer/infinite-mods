@@ -1,10 +1,18 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.SimpleInteraction;
+import com.hypixel.hytale.protocol.WaitForDataFrom;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.asset.type.itemanimation.config.ItemPlayerAnimations;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.energy.EnergyLookup;
@@ -34,21 +42,28 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
     private static final String CONSTANT = "Signals_Constant";
     private static final String MOTOR = "Kinetic_Creative_Motor";
     private static final String LEVER = "Kinetic_Analog_Lever";
+    private static final int PRESS_AT = 251;
+
+    private int pulseTicks() {
+        return (int) Math.ceil(1.5 * world.getTps());
+    }
 
     int schedule() {
         // Run between the world-wide quiet checks, since adjusting a transmitter changes the wiring.
         test.step(220, this::clear);
         test.step(223, this::build);
+        test.step(224, this::remoteControls);
         test.step(230, this::configure);
         test.step(241, this::measure);
-        test.step(251, this::remote);
+        test.step(PRESS_AT, this::remote);
         test.step(261, this::retune);
         test.step(274, this::count);
         test.step(287, this::reset);
         test.step(301, this::unplug);
-        test.step(324, this::quiet);
-        test.step(330, this::clear);
-        return 331;
+        int quietAt = Math.max(324, PRESS_AT + pulseTicks() + 5);
+        test.step(quietAt, this::quiet);
+        test.step(quietAt + 6, this::clear);
+        return quietAt + 7;
     }
 
     private void clear() {
@@ -136,6 +151,50 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         return BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + 9, y, z).getItemContainer();
     }
 
+    private static Interaction singleClick(Item item, InteractionType button) {
+        String id = item.getInteractions().get(button);
+        var root = id == null ? null : RootInteraction.getAssetMap().getAsset(id);
+        if (root == null || !root.toPacket().requireNewClick || root.getInteractionIds().length != 1) {
+            return null;
+        }
+        return Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]);
+    }
+
+    private void remoteControls() {
+        var item = Item.getAssetMap().getAsset(RemoteControl.ITEM);
+        if (!test.expect(item != null && item.getMaxStack() == 1, "each remote has its own slot and channel")) {
+            return;
+        }
+        test.expect(singleClick(item, InteractionType.Secondary) instanceof RemoteControl.Tune,
+            "right click tunes the remote once per press");
+        var press = singleClick(item, InteractionType.Primary);
+        if (press == null || press.getClass() != RemoteControl.class || !(press.toPacket() instanceof SimpleInteraction packet)) {
+            test.fail("left click must send exactly one remote pulse per press");
+            return;
+        }
+        if (!test.expect(packet.waitForDataFrom == WaitForDataFrom.Server && packet.next >= 0 && packet.failed < 0
+            && press.getEffects().getItemAnimationId() == null, "the remote waits for server approval before moving the button")) {
+            return;
+        }
+        var gesture = Interaction.getAssetMap().getAsset(packet.next);
+        if (!test.expect(gesture != null && !(gesture instanceof RemoteControl)
+            && gesture.toPacket() instanceof SimpleInteraction end && end.next < 0 && end.failed < 0
+            && gesture.getRunTime() == 0.2f, "one short button press plays on success")) {
+            return;
+        }
+        var effects = gesture.getEffects();
+        var animations = ItemPlayerAnimations.getAssetMap().getAsset(item.getPlayerAnimationsId());
+        var clip = animations == null || effects.getItemAnimationId() == null ? null
+            : animations.getAnimations().get(effects.getItemAnimationId());
+        test.expect(clip != null && !clip.looping && effects.isClearAnimationOnFinish()
+            && clip.firstPerson != null && clip.thirdPerson != null
+            && clip.thirdPersonMoving != null, "the button moves once in the player's hand and for others, even while walking");
+        test.expect(SoundEvent.getAssetMap().getAsset("SFX_Kinetic_Shift") != null
+            && press.getEffects().getLocalSoundEventId() == null && press.getEffects().getWorldSoundEventId() == null
+            && effects.getLocalSoundEventId() == null && effects.getWorldSoundEventId() == null,
+            "the remote has a click sound and its gesture adds no echo");
+    }
+
     private void filter(String item) {
         InstrumentUse.adjust(world, x + 9, y, z + 1, false, new ItemStack(item, 1), false);
     }
@@ -219,10 +278,12 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         Controls.configure(world, x + 9, y, z + 6, 8);
         var remote = RemoteControl.tuned(new ItemStack(RemoteControl.ITEM, 1), 2);
         RemoteControl.press(world, BlockPos.pack(x + 7 + 256, y, z + 1), new UUID(0, 1), remote);
+        RemoteControl.press(world, BlockPos.pack(x, y, z), new UUID(0, 2), new ItemStack(STICK, 1));
     }
 
     private void remote() {
-        test.expect(signal(4, 2) == 9 && signal(7, 2) == 0, "breaking a transmitter restores the quieter signal, distant handset out of range");
+        test.expect(signal(4, 2) == 9, "breaking a transmitter restores the quieter signal and a stick cannot send a pulse");
+        test.expect(signal(7, 2) == 0, "a handset 256 blocks away is out of range");
         state(15, 1, "Value3", "a new observer filter reaches the tube");
         test.expect(at(4, 5).value() == 0 && signal(5, 5) == 0 && FluidLookup.find(world, x + 3, y, z + 5, null).amount() == 8765,
             "a different canister rejects the water without draining it");
@@ -237,6 +298,11 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
             "each remote keeps its own frequency after saving");
         RemoteControl.press(world, BlockPos.pack(x, y, z), new UUID(0, 2), saved);
         RemoteControl.press(world, BlockPos.pack(x - 300, y, z), new UUID(0, 3), saved);
+        int ticks = pulseTicks();
+        test.later(ticks - 1, () -> test.expect(at(7, 1).output() == 15 && signal(7, 2) == 15,
+            "the receiver holds full strength through the last tick of the remote pulse"));
+        test.later(ticks, () -> test.expect(at(7, 1).output() == 0,
+            "the remote releases the receiver after 1.5 seconds of server ticks"));
         Controls.configure(world, x + 9, y, z + 6, 0);
         use(12, 1, false);
         use(14, 1, false);

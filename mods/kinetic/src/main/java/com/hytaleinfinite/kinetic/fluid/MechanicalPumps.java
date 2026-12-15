@@ -67,6 +67,13 @@ public final class MechanicalPumps {
         return WORLDS.computeIfAbsent(world, ignored -> new MechanicalPumps());
     }
 
+    @Nullable
+    static GlassSleeve sleeve(World world, long pos) {
+        MechanicalPumps network = WORLDS.get(world);
+        PipeWindow window = network == null ? null : network.windows.get(pos);
+        return window == null ? null : window.sleeve();
+    }
+
     public static void setup(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         MechanicalPump.type = registry.registerComponent(MechanicalPump.class, MechanicalPump.ID, MechanicalPump.CODEC);
@@ -187,8 +194,11 @@ public final class MechanicalPumps {
             if (line.pipes.containsKey(pos)) {
                 line.pipes.remove(pos);
                 line.filters.remove(pos);
-                line.windows.remove(pos);
-                line.activeWindows.remove(pos);
+                // Retire the prop on the world thread outside ECS, even for the last pipe.
+                // A same-tick replacement can reuse it if the glass is still on this axis.
+                if (line.windows.containsKey(pos)) {
+                    line.edits.add(pos);
+                }
                 line.valves.remove(pos);
                 line.valveAxes.remove(pos);
                 line.paths.clear();
@@ -263,8 +273,15 @@ public final class MechanicalPumps {
         long[] pending = edits.toLongArray();
         edits.clear();
         for (long pos : pending) {
-            FluidPipe pipe = FluidPipe.at(world, x(pos), y(pos), z(pos));
-            if (pipe == null || !pipes.containsKey(pos)) {
+            FluidPipe pipe = pipes.containsKey(pos) ? FluidPipe.at(world, x(pos), y(pos), z(pos)) : null;
+            if (pipe == null || !pipe.glass()) {
+                PipeWindow previous = windows.remove(pos);
+                if (previous != null) {
+                    activeWindows.remove(pos);
+                    previous.clear(world);
+                }
+            }
+            if (pipe == null) {
                 continue;
             }
             int mask = 0;

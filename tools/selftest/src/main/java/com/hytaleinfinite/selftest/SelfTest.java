@@ -289,6 +289,7 @@ final class SelfTest {
         last = Math.max(last, new IndustryPartTests(this, world, YARD + 2, 111, OZ + 2).schedule());
         last = Math.max(last, new SawFilterTests(this, world, YARD + 2, 117, OZ + 20).schedule());
         last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());
+        last = Math.max(last, new IndustrialDoorTests(this, world, YARD + 2, 123, OZ + 2).schedule());
         last = Math.max(last, new FieldMachineTests(this, world, YARD + 3, 130, OZ + 3).schedule());
         last = Math.max(last, new FieldScreenTests(this, world, screens, YARD + 3, 130, OZ + 3).schedule());
         last = Math.max(last, new SteamTurbineTests(this, world, YARD + 2, 141, OZ + 2).schedule());

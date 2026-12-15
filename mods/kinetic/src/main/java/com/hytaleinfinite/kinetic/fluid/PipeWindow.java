@@ -5,15 +5,17 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import javax.annotation.Nullable;
 
 /** One visual sample per transfer step. Keep these transient readings off the saved component. */
 final class PipeWindow {
     private Direction front;
     private String idle;
-    private String shown;
     private String moving;
     private String fluid;
     private Direction direction;
+    private boolean needsSleeve;
+    private GlassSleeve sleeve;
     private int largest;
 
     void align(FluidPipe pipe, int mask) {
@@ -31,22 +33,53 @@ final class PipeWindow {
             if (moving == null || !id.equals(fluid) || heading != direction) {
                 fluid = id;
                 direction = heading;
-                String label = FluidContainers.supported(id) ? id : "Other";
+                String label = PipeFluids.label(id);
+                needsSleeve = !"Other".equals(label);
                 moving = label + (heading == front ? "Forward" : "Reverse");
             }
+        }
+    }
+
+    @Nullable
+    GlassSleeve sleeve() {
+        return sleeve;
+    }
+
+    void clear(World world) {
+        if (sleeve != null) {
+            sleeve.remove(world);
+            sleeve = null;
         }
     }
 
     /** Return true while moving so the last active interval always gets a following idle update. */
     boolean draw(World world, long pos) {
         boolean flowing = largest > 0;
-        String state = flowing ? moving : idle;
+        largest = 0;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var block = Blocks.type(world, x, y, z);
+        var base = Blocks.withoutState(block);
+        if (base == null || !FluidPipe.GLASS.equals(base.getId())) {
+            clear(world);
+            fluid = null;
+            return false;
+        }
         if (!flowing) {
             fluid = null;
         }
-        largest = 0;
-        if (!state.equals(shown) && Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), state)) {
-            shown = state;
+        String state = flowing ? moving : idle;
+        if (flowing && needsSleeve) {
+            sleeve = GlassSleeve.show(world, pos, direction, sleeve);
+            if (sleeve == null) {
+                state = idle; // Keep the original glass and end caps if the model is unavailable.
+            }
+        } else {
+            clear(world);
+        }
+        String current = block.isState() ? block.getCurrentInteractionState() : Blocks.DEFAULT_STATE;
+        if (!state.equals(current) && !Blocks.setState(world, x, y, z, state)) {
+            clear(world);
+            Blocks.setState(world, x, y, z, idle);
         }
         return flowing;
     }

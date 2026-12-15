@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Press": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Remote_Press_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Remote_Press.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Remote_Press.blockyanim",
+      "BlendingDuration": 0.03,
+      "Looping": false
+    }
+  }
+}

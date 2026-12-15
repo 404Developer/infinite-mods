@@ -7,7 +7,7 @@ import numpy as np
 import build as b
 from assembly import drive
 from infinite_art import anim, pixel as px, shapes as sh
-from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
+from infinite_art.model import Box, Model, Node, hitbox_json, qmul, quat, save_png, write_json
 from infinite_art.pixel import AMBER, BRASS, CABLE_RED, COBALT, COPPER, EMERALD, GRAPHITE, IVORY, RED, STEEL, TEAL
 
 
@@ -24,6 +24,10 @@ BOARD = "Display_Board"
 TUBE = "Number_Tube"
 LAMP = "Indicator_Lamp"
 CLOCK = "Clock"
+PRESS_FRAMES = 12
+PRESS_SECONDS = PRESS_FRAMES / 60
+KEY_TRAVEL = 1.35
+PRESS_PATH = "Characters/Animations/Infinite/Kinetic/Remote_Press"
 
 
 @b.painter
@@ -156,6 +160,50 @@ def remote():
     for i in range(3):
         parts += sh.slab(f"Rib{i}", sh.rounded(14, 8, (1,)), 3 + 2 * i, 4 + 2 * i, b.metal(STEEL, 1))
     return parts
+
+
+def rotation(pitch, yaw, roll):
+    return qmul(quat("z", roll), qmul(quat("y", yaw), quat("x", pitch)))
+
+
+def handset(parts):
+    """Seat the fluted grip in the right palm, with the thumb key facing the player."""
+    handle = Node("Handle", (0, -6, 0), children=parts)
+    origin = Node("Origin_Item", rot=rotation(-20, 150, 0), children=[handle])
+    return Model([Node("R-Attachment", children=[origin])], fmt="character")
+
+
+def press(first_person):
+    """Lift the handset, thumb the key, then let the wrist and spring settle together."""
+    def turn(*poses):
+        return [{"time": frame, "delta": dict(zip("xyzw", rotation(*angles))), "interpolationType": "smooth"}
+                for frame, angles in zip((0, 3, 5, 8, PRESS_FRAMES), (*poses, poses[0]), strict=True)]
+
+    if first_person:
+        # Keep the handset to the right of the reticle throughout the press.
+        shoulder = turn((-52, 12, -33), (-61, 11, -28), (-58, 9, -25), (-56, 11, -30))
+        elbow = turn((-42, 0, 0), (-46, 0, 0), (-40, 0, 0), (-45, 0, 0))
+        wrist = turn((-9, -11, -7), (-15, -4, 0), (4, -6, -2), (-12, -9, -5))
+        reach = [anim._offset(t, pos) for t, pos in (
+            (0, (-40, -31, 63)), (3, (-35, -28, 62)), (5, (-32, -30, 66)),
+            (8, (-36, -29, 63)), (PRESS_FRAMES, (-40, -31, 63)))]
+        grip = (0, 0, 4)
+    else:
+        # Raised elbow and a larger wrist flick read from a distance. Leave locomotion alone.
+        shoulder = turn((-14, 4, -7), (-28, 4, -9), (-34, 7, -8), (-23, 5, -7))
+        elbow = turn((-29, 0, 0), (-52, 0, 0), (-44, 0, 0), (-42, 0, 0))
+        wrist = turn((-2, 0, 4), (-15, -8, 6), (9, -4, 2), (-7, -3, 4))
+        reach = []
+        grip = (1, -1, 2)
+    travel = [(0, 0), (2, 0), (4, KEY_TRAVEL), (6, KEY_TRAVEL), (9, 0), (PRESS_FRAMES, 0)]
+    tracks = {
+        "R-Arm": anim._track(position=reach, orientation=shoulder),
+        "R-Forearm": anim._track(orientation=elbow),
+        "R-Hand": anim._track(orientation=wrist),
+        "R-Attachment": anim._track(position=[anim._offset(0, grip)]),
+        "Key": anim._track(position=[anim._offset(t, (0, 0, -depth)) for t, depth in travel]),
+    }
+    return {"formatVersion": 1, "duration": PRESS_FRAMES, "holdLastKeyframe": False, "nodeAnimations": tracks}
 
 
 @b.painter
@@ -535,20 +583,21 @@ def interaction(action):
     return {"RequireNewClick": True, "Interactions": [{"Type": action}]}
 
 
-def item(name, carried):
+def item(name, carried, icon_model=None):
     key = "Kinetic_" + name
     portable = name == REMOTE
     icon = f"Icons/ItemsGenerated/{key}.png"
     count, materials = RECIPES[name]
-    b.write_report(key + "_Held", carried, RAMPS)
-    save_png(b.render_icon(carried, yaw=-28, pitch=19, margin=.05), COMMON / icon)
+    key_poses = [{"Key": (0, 0, -d)} for d in (.5, 1, KEY_TRAVEL)] if portable else ()
+    b.write_report(key + "_Held", carried, RAMPS, key_poses)
+    save_png(b.render_icon(icon_model or carried, yaw=-28, pitch=19, margin=.05), COMMON / icon)
     return {
         "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
         "Categories": ["Infinite.Tools" if portable else "Infinite.Signals"],
         "Icon": icon,
         "IconProperties": {"Scale": .8 if portable else .6, "Rotation": [22.5, 45, 22.5],
                            "Translation": [0, -4 if portable else -12]},
-        "PlayerAnimationsId": "Item" if portable else "Block",
+        "PlayerAnimationsId": key if portable else "Block",
         **b.held_item(b.KINETIC, key, carried, miniature=name == BOARD),
         "Recipe": {
             "Input": [{"ItemId": material, "Quantity": n} for material, n in materials],
@@ -630,16 +679,41 @@ def build_block(name):
     write_json(SERVER / f"Items/Infinite/{key}.json", data)
 
 
-def build_instruments():
+def build_remote_control():
     seed = b._made[0]
     try:
         b._made[0] = 43000
-        carried = Model(remote())
+        icon = Model(remote())
+        icon.pack()
+        carried = handset(icon.nodes)
         carried.pack()
-        data = item(REMOTE, carried)
-        data.update(MaxStack=1, Interactions={"Primary": interaction("KineticRemote"),
-                                             "Secondary": interaction("KineticRemoteTune")})
+        data = item(REMOTE, carried, icon)
+        first = PRESS_PATH + "_FPS.blockyanim"
+        third = PRESS_PATH + ".blockyanim"
+        write_json(COMMON / first, press(True))
+        write_json(COMMON / third, press(False))
+        animations = {"Parent": "Item", "Animations": {"Press": {
+            "FirstPerson": first, "ThirdPerson": third, "ThirdPersonMoving": third,
+            "BlendingDuration": .03, "Looping": False,
+        }}}
+        write_json(SERVER / f"Animations/Kinetic_{REMOTE}.json", animations)
+        # Only a successful server-side pulse starts the gesture. Tuning never triggers it.
+        primary = interaction("KineticRemote")
+        primary["ClickQueuingTimeout"] = PRESS_SECONDS
+        primary["Interactions"][0]["Next"] = {
+            "Type": "Simple", "RunTime": PRESS_SECONDS,
+            "Effects": {"ItemAnimationId": "Press", "ClearAnimationOnFinish": True},
+        }
+        data.update(MaxStack=1, Interactions={"Primary": primary, "Secondary": interaction("KineticRemoteTune")})
         write_json(SERVER / f"Items/Infinite/Kinetic_{REMOTE}.json", data)
+    finally:
+        b._made[0] = seed
+
+
+def build_instruments():
+    seed = b._made[0]
+    try:
+        build_remote_control()
         for name in BLOCKS:
             build_block(name)
     finally:

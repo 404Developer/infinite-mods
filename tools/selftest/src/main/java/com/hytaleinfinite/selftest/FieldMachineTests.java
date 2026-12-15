@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -127,6 +128,12 @@ record FieldMachineTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void assemble() {
+        // Plot size changes the area the head tends, never the structure needed to run it.
+        for (int dx : new int[]{6, 12, 19}) {
+            var head = Blocks.type(world, x + dx, y, z);
+            test.expect(head != null && at(dx, 0) != null && Assembly.of(head) == null,
+                "the field head at " + dx + " is a complete single block");
+        }
         for (int row : new int[]{0, SECOND}) {
             var missing = Assemblies.of(world).missing(x, y, z + row);
             test.expect(missing.size() == 2 && missing.stream().allMatch(spot -> spot.part().equals(FRAME)

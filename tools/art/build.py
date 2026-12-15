@@ -993,7 +993,7 @@ def write_small_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
-def held_item(root: Path, name: str, model: Model, *, miniature=False) -> dict:
+def held_item(root: Path, name: str, model: Model, *, miniature=False, center_height=False) -> dict:
     """Keep the carried model and its texture together in the item atlas."""
     mod, part = name.split("_", 1)
     base = f"Items/Infinite/{mod}/{part}_Held"
@@ -1005,11 +1005,14 @@ def held_item(root: Path, name: str, model: Model, *, miniature=False) -> dict:
         corners = np.concatenate([face.corners for face in model.placed if not face.box.hidden])
         lo, hi = corners.min(axis=0), corners.max(axis=0)
         origin = (lo + hi) / 2
-        origin[1] = lo[1]
+        # A shallow machine sits below the first-person view if it rests on the grip floor.
+        # Lift the whole rigid model by half the empty space in its one-block grip.
+        span = float(max(hi - lo))
+        origin[1] = origin[1] - span / 2 if center_height else lo[1]
         for node in mesh["nodes"]:
             for axis, offset in zip("xyz", origin):
                 node["position"][axis] = round(node["position"][axis] - float(offset), 6)
-        item["Scale"] = round(32 / float(max(hi - lo)), 6)
+        item["Scale"] = round(32 / span, 6)
     write_small_json(root / f"Common/{base}.blockymodel", mesh)
     save_png(model.texture, root / f"Common/{base}.png")
     return item
@@ -1142,6 +1145,8 @@ def build_api():
     hand_tool("Wrench", wrench_parts())
     _made[0] = made
     outline.save(API, "", "Infinite_Outline_In_The_Way", "In_The_Way", RED, 3, size=1.02)
+    from industry_liquids import build_industry_liquids
+    build_industry_liquids()
     from canisters import build_canisters
     build_canisters()
 
@@ -4125,6 +4130,7 @@ def build_mechanical_fluids():
     from build import _made as shared_seed
     from filling import build_filling
     from cased_pipes import build_pipes
+    from glass_shells import build_glass_shells
     from filtered_pipe import build as filtered_pipes
     from fluid_valve import build_valve
     from hose_pulley import build as hose_pulley
@@ -4149,6 +4155,7 @@ def build_mechanical_fluids():
         hose_pulley()
         build_filling()
         build_pipes()
+        build_glass_shells()
     finally:
         shared_seed[0] = seed
 

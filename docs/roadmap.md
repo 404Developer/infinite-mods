@@ -158,7 +158,7 @@ Mechanical power.
 - [x] Filtered pipes with separate wrench controls for the filter and each joint
 - [x] Spouts and drains for filling and emptying canisters on a production line
 - [x] A shaft-driven hose pulley for drawing and placing fluid at the nozzle
-- [x] Encased pipe junctions, glass sections showing direction and a filter for six industrial liquids
+- [x] Encased pipe junctions, glass sections with animated fluid flow and a filter for six industrial liquids
 - [ ] Open ends, large area filling and portable connections
 - [ ] Addressed packages carried around a base, with a stock ledger
 
@@ -223,10 +223,12 @@ Electric industry.
 - [x] Plastic, silicon and carbon sheets for cables, power components, modules and pipe accessories
 - [x] Signal-controlled work lights, double-flashing warning beacons and three-colour status indicators
 - [x] Biomass, briquettes, plant resin, four alloys, electronics and improved machine parts
-- [x] Signal-operated industrial door and three sets of workshop building pieces
+- [x] Industrial doors join into one wide shutter. Power any base to raise the whole row.
+- [x] Three sets of workshop building pieces
 - [ ] Atomic forge and further alloys
 - [x] Up to four side modules per processor for speed, efficiency and capacity
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
+- [ ] Interchangeable machine core tiers with a quality rating for the assembled machine
 - [ ] Add-ons for extra yield
 - [x] Tree cutting, planting, terrain placement, fertilizing and harvesting in front of powered machines
 - [ ] Larger work areas defined by frames

@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
@@ -69,6 +70,12 @@ public class RemoteControl extends SimpleInstantInteraction {
         }
     }
 
+    // The native press gesture is the success branch. Wait for the server to validate the held slot.
+    @Override
+    public WaitForDataFrom getWaitForDataFrom() {
+        return WaitForDataFrom.Server;
+    }
+
     @Override
     protected void firstRun(@Nonnull InteractionType type, @Nonnull InteractionContext context,
                             @Nonnull CooldownHandler cooldown) {
@@ -90,14 +97,13 @@ public class RemoteControl extends SimpleInstantInteraction {
         World world = entities.getExternalData().getWorld();
         var at = transform.getPosition();
         int x = (int) Math.floor(at.x()), y = (int) Math.floor(at.y()), z = (int) Math.floor(at.z());
-        int channel = channel(held);
         if (this instanceof Tune) {
-            if (!tune(context, player, Instrument.tune(channel, InstrumentUse.crouching(entities, entity)))) {
+            int next = Instrument.tune(channel(held), InstrumentUse.crouching(entities, entity));
+            if (!tune(context, player, next)) {
                 return;
             }
         } else {
             press(world, BlockPos.pack(x, y, z), player.getUuid(), held);
-            player.sendMessage(Message.raw("Pulse sent · Channel " + channel + " · 1.5 s"));
         }
         InstrumentUse.click(world, x, y, z);
         context.getState().state = InteractionState.Finished;

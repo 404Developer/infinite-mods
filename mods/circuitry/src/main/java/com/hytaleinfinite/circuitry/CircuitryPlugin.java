@@ -17,7 +17,6 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockConfigSync;
-import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.energy.CreativePower;
@@ -27,6 +26,7 @@ import com.hytaleinfinite.circuitry.fluid.FluidTransport;
 import com.hytaleinfinite.circuitry.fluid.Pumps;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import com.hytaleinfinite.circuitry.machine.FluidProcessors;
+import com.hytaleinfinite.circuitry.machine.IndustrialDoors;
 import com.hytaleinfinite.circuitry.machine.IndustrialLights;
 import com.hytaleinfinite.circuitry.machine.FieldMachines;
 import com.hytaleinfinite.circuitry.machine.SteamTurbines;
@@ -82,13 +82,8 @@ public final class CircuitryPlugin extends JavaPlugin {
         SteamTurbines.setup(this);
         FieldMachines.setup(this);
         FluidProcessors.setup(this);
-        IndustrialLights.setup(this);
-        SignalInputs.register("Circuitry_Industrial_Door", (world, x, y, z, before, after) -> {
-            boolean open = "Open".equals(Blocks.state(world, x, y, z));
-            if (open != (after > 0)) {
-                Blocks.setState(world, x, y, z, open ? "Closed" : "Open");
-            }
-        });
+        var fixtures = IndustrialLights.setup(this);
+        IndustrialDoors.setup(this, fixtures);
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -146,6 +141,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         FieldMachines.start(this);
         FluidProcessors.start(this);
         IndustrialLights.start(this);
+        IndustrialDoors.start();
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType,

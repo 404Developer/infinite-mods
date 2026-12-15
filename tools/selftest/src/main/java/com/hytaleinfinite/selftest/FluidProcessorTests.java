@@ -133,7 +133,8 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
 
     private void frames(int dx, int dy, int dz, int count) {
         var missing = Assemblies.of(world).missing(x + dx, y + dy, z + dz);
-        test.expect(missing.size() == count, "processing assembly requires " + count + " parts at " + dx + " " + dy + " " + dz);
+        test.expect(missing.size() == count && missing.stream().allMatch(spot -> FRAME.equals(spot.part())),
+            "processing assembly requires " + count + " machine frames at " + dx + " " + dy + " " + dz);
         for (var spot : missing) {
             test.place(BlockPos.x(spot.pos()), BlockPos.y(spot.pos()), BlockPos.z(spot.pos()), spot.part(), UP);
         }

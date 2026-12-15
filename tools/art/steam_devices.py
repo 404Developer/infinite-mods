@@ -370,7 +370,7 @@ def item(name, model, component, recipe, ports, boxes=None, yaw=-38):
         data.update(storage.held_fitting(key, model))
         icon = b.render_icon(model, yaw=yaw, pitch=24, model_rotation=b.tilt("x", 90))
     else:
-        data.update(b.held_item(ROOT, key, model, miniature=assembled))
+        data.update(b.held_item(ROOT, key, model, miniature=assembled, center_height=name == BREAKER))
         icon = b.render_icon(model, yaw=yaw, pitch=23, margin=.04)
     save_png(icon, COMMON / data["Icon"])
     write_json(ITEMS / f"{key}.json", data)

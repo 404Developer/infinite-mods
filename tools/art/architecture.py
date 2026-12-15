@@ -208,7 +208,10 @@ def shutter_door(key):
         if industrial:
             state[action]["InteractionSoundEventId"] = "SFX_Circuitry_Door"
     state["Open"]["HitboxType"] = collision
-    if not industrial:
+    if industrial:
+        from industrial_door import joined_states
+        state.update(joined_states())
+    else:
         state["Manual"] = state["Open"]
     ingredients = [(IRON, 3), (WIRE, 2)] if not industrial else [(IRON, 4), ("Circuitry_Servo_Motor", 1)]
     box = ((-16, 26, -16), (16, 32, 16)) if floor else ((-16, 0, -3), (16, h, 3))

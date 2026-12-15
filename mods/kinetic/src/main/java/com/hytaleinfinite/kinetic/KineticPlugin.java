@@ -36,6 +36,7 @@ import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.fluid.PipeFluids;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
@@ -289,6 +290,7 @@ public final class KineticPlugin extends JavaPlugin {
         KineticTanks.start(this);
         FluidValves.start(this);
         HosePulleys.start(this);
+        PipeFluids.start();
         MechanicalPumps.start(this);
         Controls.start(this);
         ValveHandle.start(this);

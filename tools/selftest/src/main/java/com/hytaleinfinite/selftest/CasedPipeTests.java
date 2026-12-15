@@ -1,25 +1,70 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.protocol.BlockTextures;
+import com.hypixel.hytale.protocol.ShaderType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.GlassSleeve;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.fluid.PipeFluids;
 import com.hytaleinfinite.kinetic.fluid.PumpPlacement;
+import java.util.HashMap;
+import java.util.Map;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
-/** Exercise all six casing faces and observe a real transfer through two opposite sight glasses. */
-record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
+/** Exercise all six casing faces and both flow directions through opposite sight glasses. */
+final class CasedPipeTests {
+    // The extra fluid exercises the generic texture while keeping its own identity in the Probe.
+    private static final String EXTRA = "Brine";
+    private static final String[] FLUIDS = {
+        "Water", "Lava", "Poison", "Slime", "Slime_Red", "Tar", "Tar_Void",
+        "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam", "SelfTest_Sap", EXTRA
+    };
+    private static final String[] ALIASES = {
+        "Water_Source", "Water_Finite", "Water_NoRegen", "Water_Source_NoRegen", "Lava_Source",
+        "Poison_Source", "Slime_Source", "Slime_Red_Source", "Tar_Source", "Tar_Void_Source"
+    };
+    private static final int CHARGE = 2_000;
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private final Map<Long, Ref<EntityStore>> sleeves = new HashMap<>();
+
+    CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
     int schedule() {
         test.step(0, this::clear);
+        test.step(1, this::registeredSurfaces);
         test.step(6, this::junction);
         for (int mask = 0; mask < 64; mask++) {
             int wanted = mask;
@@ -30,13 +75,67 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.step(230, this::build);
         test.step(233, this::finishBend);
         test.step(237, this::prime);
+        test.step(248, this::loseSleeves);
+        test.step(256, () -> pair("Diesel", EAST, 640));
         test.step(264, this::forward);
         test.step(273, this::paused);
         test.step(289, this::backward);
         test.step(296, this::capped);
         test.step(309, this::reopened);
         test.step(317, this::stopped);
-        return 318;
+        int at = 322;
+        for (int n = 0; n < FLUIDS.length; n++) {
+            String fluid = FLUIDS[n];
+            // Alternate the initial direction so each fluid replaces a moving one. Finish pumping west.
+            Direction direction = (FLUIDS.length - n) % 2 == 1 ? EAST : WEST;
+            test.step(at, () -> charge(fluid, direction));
+            test.step(at + 8, () -> turnAround(fluid, direction));
+            if (n < ALIASES.length) {
+                String alias = ALIASES[n];
+                test.step(at, () -> chargeBend(alias));
+                test.step(at + 8, () -> checkBend(alias));
+            }
+            at += 14;
+        }
+        test.step(at, this::fillOutlet);
+        test.step(at + 8, this::lastDrop);
+        test.step(at + 16, this::exhausted);
+        test.step(at + 22, this::closeBoth);
+        test.step(at + 28, this::bothClosed);
+        test.step(at + 33, this::removeWindows);
+        test.step(at + 39, this::restoreWindows);
+        test.step(at + 44, () -> {
+            pair("Water", EAST, 640);
+            KineticSource.set(world, x + 2, y + 1, z + 3, 0);
+        });
+        test.step(at + 48, this::noPair);
+        return at + 49;
+    }
+
+    /** Include every textured fluid installed on this server, even ones added after these tests. */
+    private void registeredSurfaces() {
+        var glass = BlockType.getAssetMap().getAsset(FluidPipe.GLASS);
+        Fluid.getAssetMap().getAssetMap().forEach((id, asset) -> {
+            var fluid = asset.toPacket();
+            if (fluid.cubeTextures == null || fluid.cubeTextures.length == 0) {
+                return;
+            }
+            String tile = fluid.cubeTextures[0].front;
+            if (asset == Fluid.EMPTY || asset.isUnknown() || tile == null || tile.isBlank() || Fluid.UNKNOWN_TEXTURE.equals(tile)) {
+                test.expect("Other".equals(PipeFluids.label(id)), "never show a missing surface for " + id);
+                return;
+            }
+            String stem = PipeFluids.label(id);
+            for (String direction : new String[]{"Forward", "Reverse"}) {
+                BlockType state = glass.getBlockForState(stem + direction);
+                var model = state == null ? null : state.toPacket();
+                test.expect(!"Other".equals(stem) && model != null && model.modelTexture != null
+                    && model.modelTexture.length == 1 && tile.equals(model.modelTexture[0].texture)
+                    && (java.util.Arrays.equals(fluid.shaderEffect, model.shaderEffect)
+                        || effect(fluid.shaderEffect, ShaderType.None) && effect(model.shaderEffect, ShaderType.None)),
+                    "registered fluid " + id + " has its own " + direction + " surface");
+            }
+        });
     }
 
     private void clear() {
@@ -107,6 +206,27 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
         return FluidLookup.find(world, x + i, y + 1, z + 2, UP);
     }
 
+    private void chargeBend(String alias) {
+        var source = FluidLookup.find(world, x + 1, y + 1, z + 6, UP);
+        var sink = FluidLookup.find(world, x + 5, y + 1, z + 8, UP);
+        source.extract(source.fluid(), source.amount(), false);
+        sink.extract(sink.fluid(), sink.amount(), false);
+        test.expect(source.insert(alias, CHARGE, false) == CHARGE
+            && KineticSource.set(world, x + 1, y + 1, z + 7, -64), "supply the elbow with " + alias);
+    }
+
+    private void checkBend(String id) {
+        var sink = FluidLookup.find(world, x + 5, y + 1, z + 8, UP);
+        test.expect(sink.amount() > 0 && id.equals(sink.fluid()), "the elbow preserves the exact fluid ID " + id);
+        moving(3, 6, id, EAST, 640);
+        moving(4, 6, id, EAST, 640);
+        moving(5, 7, id, SOUTH, 640);
+        if (id.equals(ALIASES[ALIASES.length - 1])) {
+            KineticSource.set(world, x + 1, y + 1, z + 7, 0);
+            test.later(6, this::noBend);
+        }
+    }
+
     private String state(int i) {
         return Blocks.state(world, x + i, y + 1, z + 2);
     }
@@ -135,6 +255,8 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(("Pipe" + bend).equals(Blocks.state(world, x + 5, y + 1, z + 6))
             && sink.amount() > 0 && source.amount() + sink.amount() == 2_000,
             "two glass sections in line feed a third around an ordinary pipe elbow");
+        checkBend("Water");
+        pair("Diesel", EAST, 640);
         KineticSource.set(world, x + 1, y + 1, z + 7, 0);
         test.expect(tank(6).amount() > 0 && "DieselForward".equals(state(2)) && "DieselReverse".equals(state(4))
             && "Pipe48".equals(state(5)), "inlet and outlet windows both point east across the pump");
@@ -144,6 +266,8 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void paused() {
+        noPair();
+        noBend();
         test.expect("Pipe16".equals(state(5)) && Blocks.DEFAULT_STATE.equals(state(2)) && Blocks.DEFAULT_STATE.equals(state(4)),
             "a blocked outlet clears both windows even though the pump is spinning");
         int before = tank(6).amount();
@@ -153,24 +277,284 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void backward() {
+        pair("Diesel", WEST, 320);
         test.expect("DieselReverse".equals(state(2)) && "DieselForward".equals(state(4)),
             "reversing the pump switches both glass animations");
         test.expect(wrench(2), "close the east end of the glass");
     }
 
     private void capped() {
+        noPair();
         test.expect("FrontClosed".equals(state(2)) && Blocks.DEFAULT_STATE.equals(state(4))
             && wrench(2), "the glass marks the correct closed end and accepts a second wrench hit");
     }
 
     private void reopened() {
+        pair("Diesel", WEST, 320);
         test.expect("DieselReverse".equals(state(2)) && "DieselForward".equals(state(4)),
             "reopening the sight glass resumes the flow");
         KineticSource.set(world, x + 2, y + 1, z + 3, 0);
     }
 
     private void stopped() {
-        test.expect(Blocks.DEFAULT_STATE.equals(state(2)) && Blocks.DEFAULT_STATE.equals(state(4))
-            && tank(1).amount() + tank(6).amount() == 5_000, "idle glass is transparent and every drop remains in a tank");
+        noPair();
+        test.expect(emptyWindows() && tank(1).amount() + tank(6).amount() == 5_000,
+            "idle glass is transparent and every drop remains in a tank");
+        test.expect(MechanicalPumps.reverse(world, x + 3, y + 1, z + 2), "restore the pump before reversing its drive");
+    }
+
+    private static String stem(String id) {
+        if (id.equals("SelfTest_Sap")) {
+            return "Surface_SelfTest_Sap";
+        }
+        if (id.equals(EXTRA)) {
+            return "Other";
+        }
+        return id.startsWith("Water_") ? "Water" : id.endsWith("_Source") ? id.substring(0, id.length() - 7) : id;
+    }
+
+    private static boolean faces(BlockTextures[] cubes, String path) {
+        if (cubes == null || cubes.length != 1) {
+            return false;
+        }
+        var t = cubes[0];
+        return path.equals(t.top) && path.equals(t.bottom) && path.equals(t.front)
+            && path.equals(t.back) && path.equals(t.left) && path.equals(t.right);
+    }
+
+    private static boolean effect(ShaderType[] actual, ShaderType expected) {
+        if (actual == null || actual.length == 0) {
+            return expected == ShaderType.None;
+        }
+        return actual.length == 1 && actual[0] == expected;
+    }
+
+    /** Check both the resolved block and what the client receives against the loaded fluid. */
+    private void texture(BlockType type, String id, String base, String state) {
+        if (base.equals("Other")) {
+            test.expect(type.getCustomModel().endsWith("/OtherFlow.blockymodel")
+                && type.getCustomModelTexture()[0].getTexture().endsWith("/" + state + ".png")
+                && effect(type.getEffect(), ShaderType.None), "an unknown fluid keeps the neutral combined shell");
+            return;
+        }
+        boolean industrial = switch (base) {
+            case "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam" -> true;
+            default -> false;
+        };
+        ShaderType shader = switch (base) {
+            case "Water", "Naphtha", "Diesel", "Biofuel", "Surface_SelfTest_Sap" -> ShaderType.Water;
+            case "Poison", "Lava" -> ShaderType.Lava;
+            case "Steam" -> ShaderType.None;
+            default -> ShaderType.Slime;
+        };
+        String source = industrial ? "Infinite_" + id : id;
+        String path = "BlockTextures/" + (industrial ? "Infinite/" : "") + "Fluid_" + base + ".png";
+        if (id.equals("SelfTest_Sap")) {
+            path = "BlockTextures/Infinite/Fluid_HeavyOil.png";
+        }
+        Fluid fluid = Fluid.getAssetMap().getAsset(source);
+        if (fluid == null) {
+            test.expect(false, "load the fluid definition " + source);
+            return;
+        }
+        var packet = fluid.toPacket();
+        var block = type.toPacket();
+        test.expect(faces(packet.cubeTextures, path)
+            && (block.cubeTextures == null || block.cubeTextures.length == 0 || faces(block.cubeTextures, path))
+            && block.modelTexture != null && block.modelTexture.length == 1
+            && packet.cubeTextures[0].front.equals(block.modelTexture[0].texture)
+            && path.equals(type.getCustomModelTexture()[0].getTexture()), state + " uses the loaded tile of " + source);
+        test.expect(effect(packet.shaderEffect, shader) && effect(block.shaderEffect, shader) && effect(type.getEffect(), shader),
+            state + " matches the " + shader + " effect of " + source);
+    }
+
+    private void pair(String fluid, Direction travel, int rate) {
+        moving(2, 2, fluid, travel, rate);
+        moving(4, 2, fluid, travel, rate);
+    }
+
+    private void noPair() {
+        sleeve(2, 2, null);
+        sleeve(4, 2, null);
+    }
+
+    private void noBend() {
+        sleeve(3, 6, null);
+        sleeve(4, 6, null);
+        sleeve(5, 7, null);
+    }
+
+    /** Count the real props independently of the pipe's own reference, including any orphaned copies. */
+    private int countSleeves(int bx, int bz) {
+        int[] count = {0};
+        Query<EntityStore> query = Query.and(ModelComponent.getComponentType(), TransformComponent.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
+                if (at.distanceSquared(bx + .5, y + 1.5, bz + .5) < .25) {
+                    String id = chunk.getComponent(i, ModelComponent.getComponentType()).getModel().getModelAssetId();
+                    if (id != null && id.startsWith("Kinetic_Glass_Sleeve_")) {
+                        count[0]++;
+                    }
+                }
+            }
+        });
+        return count[0];
+    }
+
+    private void sleeve(int i, int j, Direction expected) {
+        int bx = x + i, by = y + 1, bz = z + j;
+        long pos = BlockPos.pack(bx, by, bz);
+        int count = countSleeves(bx, bz);
+        var current = GlassSleeve.at(world, bx, by, bz);
+        var direction = GlassSleeve.direction(world, bx, by, bz);
+        var previous = sleeves.remove(pos);
+        if (expected == null) {
+            test.expect(count == 0 && current == null && direction == null && (previous == null || !previous.isValid()),
+                "no sleeve or stale entity at " + i + ", " + j);
+            return;
+        }
+        if (!test.expect(current != null && current.isValid() && count == 1 && direction == expected
+                && (previous == null || previous.isValid() && previous.equals(current)),
+                "one stable sleeve at " + i + ", " + j + " follows " + expected + " (found " + count + ")")) {
+            return;
+        }
+        sleeves.put(pos, current);
+        var store = world.getEntityStore().getStore();
+        var transform = store.getComponent(current, TransformComponent.getComponentType());
+        var model = store.getComponent(current, ModelComponent.getComponentType()).getModel();
+        String axis = "Kinetic_Glass_Sleeve_" + "XYZ".charAt(expected.axis());
+        var rotation = transform.getRotation();
+        test.expect(axis.equals(model.getModelAssetId()) && model.getScale() == 1
+            && transform.getPosition().distanceSquared(bx + .5, by + .5, bz + .5) < 1e-8
+            && rotation.pitch() == 0 && rotation.yaw() == 0 && rotation.roll() == 0
+            && store.getComponent(current, EntityStore.REGISTRY.getNonSerializedComponentType()) != null
+            && store.getComponent(current, PropComponent.getComponentType()) != null
+            && store.getComponent(current, Intangible.getComponentType()) != null
+            && store.getComponent(current, PreventPickup.getComponentType()) != null
+            && store.getComponent(current, ItemComponent.getComponentType()) == null,
+            axis + " is centered, temporary, intangible and cannot be picked up");
+    }
+
+    private void loseSleeves() {
+        pair("Diesel", EAST, 640);
+        for (int i : new int[]{2, 4}) {
+            var ref = sleeves.remove(BlockPos.pack(x + i, y + 1, z + 2));
+            if (ref != null) {
+                world.getEntityStore().getStore().removeEntity(ref, RemoveReason.REMOVE);
+                test.expect(!ref.isValid() && countSleeves(x + i, z + 2) == 0,
+                    "externally removed sleeve disappears while fluid still moves at " + i);
+            }
+        }
+    }
+
+    private void moving(int i, int j, String fluid, Direction travel, int rate) {
+        var type = Blocks.type(world, x + i, y + 1, z + j);
+        var rotation = Blocks.rotation(world, x + i, y + 1, z + j);
+        Direction front = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
+        String clip = front == travel ? "Forward" : "Reverse";
+        String base = stem(fluid);
+        String expected = base + clip;
+        String actual = Blocks.state(world, x + i, y + 1, z + j);
+        var lines = Inspector.inspect(world, x + i, y + 1, z + j);
+        test.expect(base.equals(PipeFluids.label(fluid)) && front.axis() == travel.axis() && expected.equals(actual) && type != null
+            && type.isLooping() && type.getCustomModelAnimationSpeed() > 0
+            && type.getCustomModelAnimation() != null && type.getCustomModelAnimation().endsWith("/" + clip + ".blockyanim")
+            && lines.contains(FluidContainers.name(fluid) + " toward " + travel)
+            && lines.contains("Pipe connections 2 · " + rate + " mB/s"),
+            expected + " loops at " + i + ", " + j + " with " + fluid + " moving " + travel + " (got " + actual + ")");
+        if (type != null && expected.equals(actual)) {
+            texture(type, fluid, base, expected);
+        }
+        sleeve(i, j, fluid.equals(EXTRA) ? null : travel);
+    }
+
+    private boolean emptyWindows() {
+        for (int i : new int[]{2, 4}) {
+            var lines = Inspector.inspect(world, x + i, y + 1, z + 2);
+            if (!Blocks.DEFAULT_STATE.equals(state(i))
+                || Blocks.type(world, x + i, y + 1, z + 2).getCustomModelAnimation() != null
+                || !lines.contains("Sight glass empty") || !lines.contains("Pipe connections 2 · 0 mB/s")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Change liquid while still pumping in the previous direction, then reverse by shaft alone. */
+    private void charge(String fluid, Direction travel) {
+        for (int i : new int[]{1, 6}) {
+            FluidPort tank = tank(i);
+            tank.extract(tank.fluid(), tank.amount(), false);
+        }
+        test.expect(tank(travel == EAST ? 1 : 6).insert(fluid, CHARGE, false) == CHARGE
+            && KineticSource.set(world, x + 2, y + 1, z + 3, travel == EAST ? -64 : 64),
+            "start " + fluid + " toward " + travel);
+    }
+
+    private void turnAround(String fluid, Direction travel) {
+        pair(fluid, travel, 640);
+        int outlet = travel == EAST ? 6 : 1;
+        int delivered = tank(outlet).amount();
+        test.expect(delivered > 0 && fluid.equals(tank(outlet).fluid())
+            && KineticSource.set(world, x + 2, y + 1, z + 3, travel == EAST ? 32 : -32),
+            "reverse the shaft after delivering " + fluid);
+        test.later(5, () -> {
+            pair(fluid, travel.opposite(), 320);
+            test.expect(tank(outlet).amount() < delivered && tank(1).amount() + tank(6).amount() == CHARGE
+                && fluid.equals(tank(1).fluid()) && fluid.equals(tank(6).fluid()),
+                "both sight glasses follow the return flow without retaining " + fluid);
+        });
+    }
+
+    private void fillOutlet() {
+        FluidPort outlet = tank(1);
+        outlet.insert(EXTRA, outlet.capacity(), false);
+        test.expect(outlet.amount() == outlet.capacity() && tank(6).amount() > 1, "block the return by filling its tank");
+    }
+
+    private void lastDrop() {
+        noPair();
+        test.expect(emptyWindows(), "a full outlet clears the fluid, animation and Probe on both sides");
+        FluidPort source = tank(6);
+        source.extract(EXTRA, source.amount() - 1, false);
+        tank(1).extract(EXTRA, 10, false);
+    }
+
+    private void exhausted() {
+        noPair();
+        test.expect(tank(6).amount() == 0 && tank(1).amount() == tank(1).capacity() - 9 && emptyWindows(),
+            "the final millibucket arrives and the empty supply leaves no moving texture");
+        KineticSource.set(world, x + 2, y + 1, z + 3, 0);
+        tank(1).extract(EXTRA, tank(1).amount(), false);
+        test.expect(wrench(4), "cap the back of the west-facing glass");
+    }
+
+    private void closeBoth() {
+        test.expect("BackClosed".equals(state(4)) && MechanicalPumps.toggle(world, x + 4, y + 1, z + 2, WEST),
+            "the rear cap follows block rotation");
+    }
+
+    private void bothClosed() {
+        var glass = FluidPipe.at(world, x + 4, y + 1, z + 2);
+        test.expect("BothClosed".equals(state(4)) && !glass.open(EAST) && !glass.open(WEST)
+            && Blocks.type(world, x + 4, y + 1, z + 2).getCustomModelAnimation() == null,
+            "two closed caps leave a stationary, isolated sight glass");
+        noPair();
+        MechanicalPumps.toggle(world, x + 4, y + 1, z + 2, WEST);
+        MechanicalPumps.toggle(world, x + 4, y + 1, z + 2, EAST);
+        charge("Water", EAST);
+    }
+
+    private void removeWindows() {
+        pair("Water", EAST, 640);
+        test.place(x + 2, y + 1, z + 2, "air", UP);
+        test.place(x + 4, y + 1, z + 2, "air", UP);
+    }
+
+    private void restoreWindows() {
+        noPair();
+        test.place(x + 2, y + 1, z + 2, FluidPipe.GLASS, EAST);
+        test.place(x + 4, y + 1, z + 2, FluidPipe.GLASS, WEST);
     }
 }

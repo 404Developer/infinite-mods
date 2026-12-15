@@ -1,0 +1,13 @@
+{
+  "MaxFluidLevel": 1,
+  "Opacity": "Transparent",
+  "Textures": [
+    {
+      "Weight": 1,
+      "All": "BlockTextures/Infinite/Fluid_Diesel.png"
+    }
+  ],
+  "Effect": [
+    "Water"
+  ]
+}

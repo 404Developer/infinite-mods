@@ -722,7 +722,7 @@ def item(name, full):
     for state, properties in states.items():
         properties["InteractionHint"] = "circuitry.interactionHints." + ("unbuilt" if state == "Fold" else "machine")
     block["State"] = {"Definitions": states}
-    data.update(b.held_item(b.CIRCUITRY, key, full, miniature=True))
+    data.update(b.held_item(b.CIRCUITRY, key, full, miniature=True, center_height=name in (CHAMBER, COLD)))
     save_png(b.render_icon(full, yaw=-33, pitch=24, margin=.04), COMMON / data["Icon"])
     write_json(ITEMS / f"{key}.json", data)
 

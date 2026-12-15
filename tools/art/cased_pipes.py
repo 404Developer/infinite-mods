@@ -2,19 +2,32 @@
 
 from itertools import product
 
+import numpy as np
+
 import build as b
 import kinetic_pipes as pipes
-from industrial_fluids import ACCENTS, LIQUIDS
+from industrial_fluids import ACCENTS
+from industry_liquids import LIQUIDS
 from infinite_art import anim, pixel as px, shapes as sh
-from infinite_art.model import Box, Model, hitbox_json, save_png, write_json
+from infinite_art.model import Box, Model, Placed, face_corners, hitbox_json, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 
 GLASS = "Kinetic_Glass_Fluid_Pipe"
 CASE = "Kinetic_Encased_Fluid_Pipe"
 FOLDER = pipes.FOLDER + "/Cased"
 OUT = pipes.COMMON / FOLDER
-PERIOD = 12
-COLOURS = {"Water": (TEAL, IVORY), "Lava": (RED, BRASS), **LIQUIDS, "Other": (COBALT, IVORY)}
+# The four faces unwrap to a complete block tile, one texel per unit.
+SIDES = ("front", "right", "back", "left")
+TILE, HEIGHT = 32, 20
+EDGE = (TILE - HEIGHT) // 2
+# Each entry pairs the source fluid's effect with its visual flow speed.
+STOCK = {
+    "Water": ("Water", 1), "Lava": ("Lava", .5), "Poison": ("Lava", .75),
+    "Slime": ("Slime", .6), "Slime_Red": ("Slime", .6),
+    "Tar": ("Slime", .45), "Tar_Void": ("Slime", .45),
+}
+SPEEDS = {"CrudeOil": .65, "HeavyOil": .45, "Naphtha": 1.1, "Diesel": .8, "Biofuel": .85, "Steam": 1.25}
+INDUSTRIAL = {name: (effect, SPEEDS.get(name, 1)) for name, (effect, *_) in LIQUIDS.items()}
 
 
 @b.painter
@@ -71,28 +84,7 @@ def glass_face(face, w, h, seed):
     return img
 
 
-@b.painter
-def stream(face, w, h, seed, fluid, reverse):
-    """A repeating chevron travels along all four faces of the liquid column."""
-    colour, sheen = COLOURS[fluid]
-    img = px.fill(w, h, colour, 1)
-    for y in range(h):
-        row = (PERIOD - 1 - y if reverse else y) % PERIOD
-        px.rect(img, colour, 2, 1, y, w - 3, y)
-        px.put(img, colour, 0, w - 1, y)
-        px.put(img, colour, 3, 1, y)
-        for x in range(1, w - 1):
-            slope = min(x - 1, w - 2 - x)
-            if row + slope in (5, 6):
-                px.put(img, IVORY, 3, x, y)
-            elif row + slope in (4, 7):
-                px.put(img, GRAPHITE, 0, x, y)
-        if row == 10:
-            px.put(img, sheen, 3, 5, y)
-    return img
-
-
-def glass(fluid="", reverse=False, closed=0):
+def glass(closed=0):
     b._made[0] = 37500
     parts = []
     for bit, side in enumerate(("-Y", "+Y")):
@@ -107,10 +99,6 @@ def glass(fluid="", reverse=False, closed=0):
         ], side)
     wall = dict.fromkeys(b.SIDES, glass_face())
     parts.append(Box("Glass", (0, 16, 0), size=(10, 20, 10), paint={**wall, "*": b.solid(STEEL, 0)}))
-    if fluid:
-        liquid = dict.fromkeys(b.SIDES, stream(fluid, reverse))
-        parts.append(Box("Stream", (0, 16, 0), size=(8, 20, 8),
-                         paint={**liquid, "*": b.solid(GRAPHITE, 0)}, slides=PERIOD))
     return Model(parts)
 
 
@@ -168,26 +156,92 @@ def build_pipes():
         states[f"Pipe{mask}"] = texture(f"Case{mask}")
     write_json(pipes.HITBOXES / f"{CASE}.json", hitbox_json([((-16, 0, -16), (16, 32, 16))]))
     item(CASE, base, look, {"Encased": True}, states, ("Kinetic_Plate_Copper", "Kinetic_Plate_Bronze"))
+    build_glass()
 
+
+def neutral_tile():
+    """The unlabelled liquid used only when the fluid has no block texture."""
+    x, y = px.grid(TILE, TILE)
+    u, v = x * (2 * np.pi / TILE), y * (2 * np.pi / TILE)
+    wave = np.sin(2 * u + np.cos(v) + .6 * np.sin(3 * v)) + .45 * np.cos(3 * v - u)
+    ripple = np.cos(4 * u + v + wave) + .6 * np.cos(3 * u - 3 * v)
+    tile = px.fill(TILE, TILE, STEEL, 1)
+    tile[:, :, :3] = STEEL.map(np.digitize(wave + .55 * ripple, [-.95, -.25, .6, 1.4]))
+    assert px.largest_flat(tile)[0] <= px.FLAT_MAX
+    return tile
+
+
+def fluid_core(lava=False):
+    """One 8 × 20 × 8 column. The sleeve closes the two open ends at the collars."""
+    core = Model([])
+    # The fallback is also our 32 × 32 layout template. Named fluids bind their own tile at runtime.
+    core.texture = neutral_tile()
+    for row in range(HEIGHT):
+        box = Box(f"Row{row}", (0, TILE - EDGE - row - .5, 0), size=(8, 1, 8),
+                  faces=SIDES, shading="fullbright" if lava else "standard")
+        core.nodes.append(box)
+        for i, side in enumerate(SIDES):
+            corners = face_corners(box.size, side) + box.pos
+            core.placed.append(Placed(box, side, 8 * i, EDGE + row, 8, 1, corners))
+    return core
+
+
+def fallback(core):
+    """Pack the neutral tile below the glass for the two states with no separate sleeve."""
+    shell = glass()
+    shell.pack()
+    y = shell.texture.shape[0]
+    shell.texture = np.pad(shell.texture, ((0, TILE), (0, 0), (0, 0)))
+    shell.texture[y:, :TILE] = core.texture
+    shell.nodes.extend(core.nodes)
+    for p in core.placed:
+        shell.placed.append(Placed(p.box, p.face, p.x, y + p.y, p.w, p.h, p.corners))
+    b.write_report("OtherFlow", shell, px.KINETIC)
+    return shell
+
+
+def flow_animation(core, reverse):
+    """Wrap each source row separately so every UV stays inside the original block tile."""
+    travel = {box.name: (TILE, TILE) for box in core.nodes}
+    clip = anim.sliding(travel, {}, frames=2 * TILE)
+    for row, box in enumerate(core.nodes):
+        base = EDGE + row
+        for key in clip["nodeAnimations"][box.name]["shapeUvOffset"]:
+            # Positive UV offsets sample above the base. Forward travels up the pipe toward +Y.
+            step = key["delta"]["y"]
+            source = (base - step if reverse else base + step) % TILE
+            key["delta"]["y"] = base - source
+    return clip
+
+
+def build_glass():
     glass_body = pack("Glass", glass())
     look = {**save_model("Glass", glass_body), **texture("Glass"), "VariantRotation": "DoublePipe"}
     states = {}
     for n, key in enumerate(("BackClosed", "FrontClosed", "BothClosed"), 1):
         pack(key, glass(closed=n), glass_body)
         states[key] = texture(key)
-    column = None
-    for reverse, direction in enumerate(("Forward", "Reverse")):
+    core = fluid_core()
+    flow = save_model("Flow", core)
+    molten = save_model("LavaFlow", fluid_core(lava=True))
+    unknown = fallback(core)
+    other = save_model("OtherFlow", unknown)
+    for direction in ("Forward", "Reverse"):
         animation = f"{FOLDER}/{direction}.blockyanim"
-        # The texture's rows run from top to bottom. Forward moves toward local +Y.
-        b.write_small_json(pipes.COMMON / animation, anim.sliding({"Stream": (2 * PERIOD, PERIOD)}, {},
-                                                                   reverse=not reverse, frames=60))
-        for fluid in COLOURS:
-            key = fluid + direction
-            body = pack(key, glass(fluid, reverse), column)
-            if column is None:
-                column = body
-                flowing = save_model("Flow", column)
-            states[key] = {**flowing, **texture(key), "CustomModelAnimation": animation, "Looping": True}
+        b.write_small_json(pipes.COMMON / animation, flow_animation(core, direction == "Reverse"))
+        moving = {"CustomModelAnimation": animation, "Looping": True}
+        for fluid, (effect, speed) in {**STOCK, **INDUSTRIAL}.items():
+            folder = "BlockTextures" if fluid in STOCK else "BlockTextures/Infinite"
+            path = f"{folder}/Fluid_{fluid}.png"
+            model = molten if fluid == "Lava" else flow
+            state = {**model, "CustomModelTexture": [{"Texture": path, "Weight": 1}],
+                     "Textures": [{"All": path, "Weight": 1}], **moving, "CustomModelAnimationSpeed": speed}
+            if effect:
+                state["Effect"] = [effect]
+            states[fluid + direction] = state
+        key = "Other" + direction
+        save_png(unknown.texture, OUT / f"{key}.png")
+        states[key] = {**other, **texture(key), **moving, "CustomModelAnimationSpeed": 1}
     write_json(pipes.HITBOXES / f"{GLASS}.json", hitbox_json([
         ((-7, 0, -7), (7, 6, 7)), ((-5, 6, -5), (5, 26, 5)), ((-7, 26, -7), (7, 32, 7)),
     ]))
