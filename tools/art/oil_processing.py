@@ -1,13 +1,15 @@
 """Oil processing towers and cold stage. Run python tools/art/oil_processing.py."""
 
+import copy
 import json
+import math
 
 import numpy as np
 
 import build as b
 from fluid_generators import poses
 from infinite_art import anim, pixel as px, shapes as sh
-from infinite_art.model import Box, Model, Node, quat, save_png, write_json
+from infinite_art.model import Box, Model, Node, qmul, quat, save_png, write_json
 from infinite_art.pixel import AMBER, COBALT, COPPER, DEEP_TEAL, EMERALD, FRAME, PEARL, TEAL, VIOLET
 from oil_products import build_oil_products
 
@@ -113,195 +115,323 @@ def drive(face, w, h, seed):
 
 
 def controller(name, live=False):
-    """The same cabinet remains under the moving mechanism in every state."""
+    """Placement controller and the body that receives the folding frames."""
     dark, teal = b.metal(FRAME, 1), b.metal(DEEP_TEAL)
     cold = name == COLD
     wall = housing()
     vent = b.vent_panel()
     case = {**teal, "*": wall, "left": vent, "right": vent, "back": vent, "top": socket(cold)}
     parts = [
-        Box("Shell", (0, 17, 0), size=(30, 30, 30), paint=case),
-        Box("Skid", (0, 2, 0), size=(32, 4, 32), paint=dark),
+        Box("Shell", (0, 18, 0), size=(30, 28, 30), paint=case),
+        *sh.slab("Skid", sh.rounded(32, 32), 0, 4, dark),
         Box("Sill", (0, 5, 0), size=(31, 2, 31), paint=teal),
-        Box("Cuff", (0, 27, 0), size=(31, 4, 31), paint=teal),
+        *sh.slab("Cuff", sh.rounded(31, 31, (2, 2)), 25, 29, teal),
         Box("Display", (0, 16, 15.5), size=(22, 16, 1), paint={**dark, "front": instrument(name, live)}),
     ]
     for x, z in b.CORNERS:
-        parts.append(Box("Fastener", (x * 13, 28, z * 13), size=(6, 6, 6), paint=b.amber_cap()))
+        parts.append(Box("Fastener", (x * 11.65, 27.75, z * 11.65), rot=quat("y", 45), size=(6, 6, 6), paint=b.amber_cap()))
     for x in (-13, 13):
         parts.append(Box("Post", (x, 15.5, 15.5), size=(3, 19, 1), paint=b.metal(PEARL)))
     return parts
 
 
 @b.painter
-def glass(face, w, h, seed, cold, live):
-    """Vertical glass pipes. The charge climbs one complete period under fixed reflections."""
+def fluid(face, w, h, seed, cold, live, offset=None):
+    """A moving meniscus, small bubbles and a stationary vertical reflection."""
     x, y = px.grid(w, h)
     y %= 16
-    edge = np.minimum(x, w - 1 - x)
-    color = TEAL if cold else AMBER
-    dark = COBALT if cold else COPPER
-    img = px.image(dark, 1 + live + px.tiles(x, y, seed))
-    stripe = (x + 2 * y) % 16
-    img[stripe < 3, :3] = color(1 + live)
-    img[(stripe == 0) | (stripe == 1), :3] = color(2 + live)
-    img[edge == 0, :3] = FRAME(0)
-    img[x == 1, :3] = color(3 + live)
-    for u, v in ((4, 6), (8, 3), (6, 12)):
-        img[(x == u) & (y == v), :3] = color(4)
+    if offset is not None:
+        x = x + offset
+        w = 40
+    u = np.minimum(x, w - 1 - x)
+    glass, light = (COBALT, TEAL) if cold else (COPPER, AMBER)
+    ripple = (y + (x // 3) % 3) % 16
+    fleck = px.tiles(x, y, seed, tw=3, th=2, p=.48)
+    img = px.image(glass, np.clip(1 + live + fleck, 0, 3))
+    img[(ripple < 5) & (fleck >= 0), :3] = light(live + 1)
+    img[(ripple == 1) & (fleck != -1), :3] = light(live + 2)
+    if offset is not None:
+        img = px.image(COPPER, np.where(fleck > 0, 1, 0))
+        img[(ripple < 7) & (fleck > -1), :3] = AMBER(0) if live else COPPER(1)
+        img[(ripple < 4) & (fleck > -1), :3] = AMBER(1) if live else COPPER(2)
+        img[(x == 9) | (x == 30), :3] = AMBER(2 + live)
+        img[(x == 10) & (y <= 9), :3] = PEARL(3) if live else AMBER(2)
+    else:
+        img[u == 0, :3] = glass(0)
+        img[x == 1, :3] = light(live + 2)
+        img[(x == 2) & (y < 5), :3] = PEARL(3) if live else light(3)
+    for i, j in ((5, 4), (13, 12), (16, 7), (22, 2), (27, 10), (34, 5)):
+        bubble = (x - i) ** 2 + (y - j) ** 2
+        img[bubble <= 2, :3] = light(live + 2)
+        img[(bubble == 0) | ((x == i + 2) & (y == j - 3)), :3] = light(4)
     return img
 
 
-def charge(tag, at, size, cold, live):
-    return Box(tag, at, size=size, paint=glass(cold, live), slides=16,
-               shading="fullbright" if live else "standard")
+@b.painter
+def dial(face, w, h, seed):
+    """Enamel pressure gauge under a copper bezel."""
+    x, y = px.grid(w, h)
+    x, y = x - (w - 1) / 2, (h - 1) / 2 - y
+    d = np.hypot(x, y)
+    img = px.image(FRAME, np.where(d > 7, 0, 2))
+    img[d <= 7, :3] = COPPER(3)
+    img[d <= 6, :3] = FRAME(0)
+    img[d <= 5, :3] = PEARL(3)
+    tick = (np.abs(x) < 1) | (np.abs(y) < 1) | (np.abs(np.abs(x) - y) < .5)
+    img[tick & (d >= 4) & (d <= 5) & (y > -1), :3] = DEEP_TEAL(1)
+    img[(x > 2) & (y >= 1) & (d <= 5), :3] = COPPER(2)
+    return img
 
 
-def jacket(tag, live, high=False):
-    """An insulated boiler with two sight glasses and braces round the four corners."""
-    dark, teal, white = b.metal(FRAME), b.metal(DEEP_TEAL), b.metal(PEARL, 2)
+@b.painter
+def rib(face, w, h, seed):
+    x, y = px.grid(w, h)
+    edge = np.minimum(x, w - 1 - x)
+    img = px.image(FRAME, 1 + px.tiles(x, y, seed))
+    img[edge == 0, :3] = FRAME(3)
+    img[(edge >= 2) & (y > 4) & (y < h - 2), :3] = DEEP_TEAL(3)
+    return img
+
+
+def trim(tag, w, d, low, high, z, paint, steps=(5, 5, 2, 2, 2), x=16):
+    """Recess the corners of each lip so the posts sit inside the outline."""
+    return sh.slab(tag, sh.rounded(w, d, steps), low, high, paint, centre=(x, z))
+
+
+def plinth(cold):
+    """One service cabinet spanning the front, with the stepped sills of the Foundry."""
+    depth, z = (32, 0) if cold else (64, -16)
+    white, grey, rail = b.enamel(), b.metal(FRAME, 2), b.metal(DEEP_TEAL)
+    vent, bolt, post = b.vent_panel(), b.amber_cap(), rib()
+    end = 22 if cold else 20
     parts = [
-        Box("Sole", (0, 2, 0), size=(28, 4, 28), paint=dark),
-        Box("Boiler", (0, 16, 0), size=(22, 24, 22), paint={**teal, "left": b.vent_panel(), "right": b.vent_panel()}),
-        Box("Rim", (0, 29, 0), size=(28, 2, 28), paint=white),
-        Box("Seal", (0, 31, 0), size=(24, 2, 24), paint={**dark, "top": socket(False)}),
+        *trim("Skid", 62, depth - 2, 0, 3, z, grey),
+        *trim("Cabinet", 58, depth - 6, 3, end, z, white, (3, 3, 3)),
+        Box("Back", (16, 12, z - depth / 2 + 2.5), size=(42, 12, 1), paint={**grey, "back": vent}),
+        *trim("Coping", 62, depth - 2, end, end + 2, z, grey),
     ]
-    brace = {**white, "*": housing()}
-    for x, z in b.CORNERS:
-        parts.append(Box("Stay", (11 * x, 16, 11 * z), size=(5, 24, 5), paint=brace))
-    for side, z in (("In", -12), ("Out", 12)):
-        parts.append(charge(tag + side, (0, 16, z), (14, 22, 2), False, live))
-    if high:
-        parts.append(Box(tag + "Band", (0, 16, 0), size=(29, 4, 29), paint=b.metal(COPPER, 3)))
-    else:
-        for y in (8, 24):
-            parts.append(Box("Band", (0, y, 0), size=(29, 3, 29), paint=teal))
+    for sx, sz in b.CORNERS:
+        x, p = 16 + sx * 26.6, z + sz * (depth / 2 - 5.4)
+        turn = quat("y", 45 * sx * sz)
+        parts += [
+            Box("Stay", (x, (end + 2) / 2, p), rot=turn, size=(7, end - 4, 5), paint=post),
+            Box("Lock", (x, end - 3, p), rot=turn, size=(6, 5, 6), paint=bolt),
+        ]
+    if not cold:
+        for x in (-13.5, 45.5):
+            parts.append(Box("Intake", (x, 12, z), size=(1, 12, 39),
+                             paint={**rail, "left": vent, "right": vent}))
+        parts.append(Box("Console", (16, 12.5, 13.8), size=(46, 13, 2), paint=rail))
+        for x in (2, 30):
+            parts.append(Box("Burner", (x, 12.5, 15.3), size=(16, 9, 1),
+                             paint={**grey, "front": vent}))
+        parts += [
+            Box("Gauge", (16, 12.5, 14), size=(15, 15, 2), paint={**grey, "front": dial()}),
+            Node("Pointer", (16, 12.5, 15.5), children=[
+                Box("Arm", (0, 2, 0), size=(1, 5, 1), paint=b.metal(FRAME, 0)),
+                Box("Hub", (0, 0, 0), size=(2, 2, .77), paint=b.metal(DEEP_TEAL, 1)),
+            ]),
+        ]
     return parts
 
 
-def radiator():
-    """Ribbed heat exchanger, with a service grille on the pipe side."""
-    parts = [
-        Box("Jacket", (0, 16, 0), size=(25, 30, 25), paint={**b.metal(PEARL), "*": housing()}),
-        Box("Duct", (0, 16, 0), size=(26, 20, 26), paint=b.vent_panel()),
-    ]
-    rail, fin = b.metal(DEEP_TEAL), b.metal(FRAME, 2)
-    for y in (2, 30):
-        parts.append(Box("Rail", (0, y, 0), size=(29, 4, 29), paint=rail))
-    for y in (8, 13, 18, 23):
-        parts.append(Box("Fin", (0, y, 0), size=(28, 2, 28), paint=fin))
-    return parts
+def flange(tag, d, lo, hi, paint, steps=(10, 10, 10, 6, 6, 6, 3, 3, 3, 3)):
+    """Cut continuous rings in the same stepped profile as the tank glass."""
+    return sh.slab(tag, sh.rounded(d, d, steps), lo, hi, paint, centre=(16, -16))
 
 
-def copper_coil():
-    """A winding running around an enamel riser, broken by a dark union at each end."""
-    parts = [
-        Box("Body", (0, 16, 0), size=(21, 24, 21), paint=b.metal(DEEP_TEAL)),
-        Box("Low", (0, 2, 0), size=(26, 4, 26), paint=b.metal(FRAME)),
-        Box("High", (0, 30, 0), size=(26, 4, 26), paint={**b.metal(FRAME), "top": b.vent_panel()}),
-    ]
-    copper = b.metal(COPPER, 3)
-    for y in (6, 11, 16, 21, 26):
-        parts.append(Box("Loop", (0, y, 0), size=(25, 3, 25), paint=copper))
-    for x in (-12.5, 12.5):
-        parts.append(Box("Tie", (x, 16, 0), size=(3, 25, 5), paint=b.metal(PEARL, 2)))
-    return parts
-
-
-def column(tag, live):
-    """Faceted distillation drum. Four glass pipes meet the copper end flanges."""
+def winding(start, finish):
+    """A raised, continuous helix. The two ends enter the return line behind the vessel."""
+    metal = b.metal(COPPER, 3)
+    radius, count = 22, 14
+    rise = (finish - start) / count
+    pitch = math.degrees(math.atan2(rise, 2 * radius * math.tan(math.pi / count)))
     parts = []
-    for i, (lo, hi) in enumerate(((0, 5), (27, 30))):
-        parts += sh.slab(f"Flange{i}", sh.rounded(28, 28, (3, 3, 3)), lo, hi, b.metal(PEARL))
-    parts.append(Box("Gasket", (0, 31, 0), size=(21, 2, 21), paint={**b.metal(DEEP_TEAL), "top": socket(False)}))
-    parts.append(Box("Drum", (0, 16, 0), size=(17, 22, 17), paint=b.metal(FRAME)))
-    for side, angle in b.SIDE_TAGS:
-        parts.append(Node("Upright", rot=quat("y", angle), children=[
-            charge(tag + side, (0, 16, 11), (12, 22, 5), False, live),
-            Box("Strut", (8, 16, 9), size=(4, 22, 4), paint=b.metal(DEEP_TEAL)),
-        ]))
-    for i, y in enumerate((6.5, 25.5)):
-        parts.append(Box(f"Hoop{i}", (0, y, 0), size=(29, 3, 29), paint=b.metal(COPPER, 3)))
+    for i in range(count):
+        angle = 180 + (i + .5) * 360 / count
+        t = math.radians(angle)
+        at = (16 + radius * math.sin(t), start + (i + .5) * rise, -16 + radius * math.cos(t))
+        parts.append(Box("Coil", at, rot=qmul(quat("y", angle), quat("z", pitch)),
+                         size=(11, 3, 3), paint=metal))
     return parts
 
 
-def blower(live):
-    """A four-bladed impeller running between a pair of cold traps."""
-    bright = b.metal(TEAL if live else COBALT)
-    blades = [
-        Box("Spindle", (0, 0, 0), size=(5, 5, 4), paint=b.metal(DEEP_TEAL)),
-        Box("Bolt", (0, 0, 2.5), size=(3, 3, 1), paint=b.amber_cap()),
+def condenser(tower, live, stacked):
+    """The off-centre heat exchanger fits the narrow tail of the base. Decks add a side outlet."""
+    h = 64 if tower else 32
+    grey, teal, white = b.metal(FRAME, 1), b.metal(DEEP_TEAL), b.metal(PEARL)
+    copper, amber = b.metal(COPPER, 3), b.amber_cap()
+    vent = b.vent_panel()
+    y0 = 19 if tower else 2
+    parts = []
+    if tower:
+        parts += [
+            *trim("ReturnFoot", 30, 33, 0, 3, -63.5, grey, (3, 3, 3), 32),
+            Box("ReturnCase", (32, 11.5, -62.5), size=(26, 17, 30), paint=b.enamel()),
+            Box("ReturnGate", (32, 11, -78.5), size=(22, 12, 2), paint={**teal, "back": vent}),
+        ]
+    else:
+        parts += [
+            *trim("OutletSill", 60, 30, 0, 3, -64, grey),
+            *trim("Separator", 24, 24, 3, 23, -64, white, (5, 3, 2, 2, 1), 0),
+            Box("SeparatorVent", (-12.5, 13, -64), size=(1, 14, 13), paint=vent),
+            *trim("OutCap", 26, 26, 23, 25, -64, teal, (4, 4, 2, 2), 0),
+            Box("Sleeve", (0, 14, -76.5), size=(20, 16, 1), paint={**teal, "back": socket(False)}),
+            Box("Takeoff", (0, 14, -78.5), size=(11, 11, 3), paint=copper),
+            Box("Hose", (0, 25, -64), size=(9, 6, 9), paint=copper),
+            Box("Elbow", (10, 26.5, -64), size=(28, 6, 7), paint=copper),
+            Box("Ferrule", (0, 27, -64), size=(10, 8, 10), paint=teal),
+            Box("Outlet", (0, 31, -64), size=(6, 2, 6), paint=amber),
+        ]
+    # All the transfer risers use the same centreline from base to last chamber.
+    height = h if stacked else h - 1
+    parts += [
+        Box("Chimney", (32, (height + y0) / 2, -64), size=(22, height - y0, 22),
+            paint={**grey, "left": vent, "right": vent}),
+        Box("Coolant", (32, (h + y0 - 3) / 2, -75.5), size=(14, h - y0 - 5, 1),
+            paint=fluid(False, live), slides=16),
+        Box("Pipe", (32, y0 + 5.5, -45), size=(8, 8, 24), paint=copper),
+        Box("Backbone", (16, (h + y0 - 3) / 2, -41), size=(6, h - y0 - 3, 7), paint=copper),
+        Box("Crossfeed", (24, y0 + 4, -42), size=(23, 6, 6), paint=copper),
+        *trim("ReturnCollar", 29, 29, y0, y0 + 5, -64, teal, (3, 3, 3), 32),
     ]
-    for side, angle in b.SIDE_TAGS:
-        blades.append(Node("Blade" + side, rot=quat("z", angle), children=[
-            Box("Scoop", (1, 5, 0), size=(6, 5, 2), paint=b.metal(PEARL, 3)),
-            Box("Tip", (1.5, 8.5, 0), size=(5, 2, 2), paint=bright),
-        ]))
-    return Node("Blower", (0, 16, 12.5), children=blades)
+    for y in range(y0 + 8, h - 6, 9):
+        parts.append(Box("Fin", (32, y, -64), size=(25, 2, 25), paint=b.metal(FRAME, 3)))
+    for x in (21, 43):
+        parts.append(Box("Conduit", (x, (h + y0 - 2) / 2, -76.25), size=(4, h - y0 - 4, 4), paint=white))
+    if not stacked:
+        parts += [
+            *trim("Cowl", 28, 28, h - 7, h - 2, -64, white, (4, 4, 2, 2), 32),
+            Box("Exhaust", (32, h - 1, -64), size=(19, 2, 19), paint={**grey, "top": vent}),
+        ]
+    return parts
+
+
+def column(tower, live, stacked):
+    """One boiler with a common shoulder and a crown only on the last connected level."""
+    h, y0 = (64, 22) if tower else (32, 0)
+    white, dark, teal = b.metal(PEARL), b.metal(FRAME, 1), b.metal(DEEP_TEAL)
+    stud, copper = b.amber_cap(), b.metal(COPPER, 3)
+    base = plinth(False) if tower else []
+    base += flange("Seat", 49, y0, y0 + 3, teal)
+    base += flange("Flange", 46, y0 + 3, y0 + 5, white)
+    end = h - 3 if stacked else h - 10
+    boiler = flange("Amber", 40, y0 + 5, end, fluid(False, live), (12, 12, 7, 7, 5, 4, 4, 2, 2, 2, 2, 2))
+    for panel in boiler:
+        x, _, z = panel.pos
+        dx, _, dz = panel.size
+        front = fluid(False, live, int(x + 4 - dx / 2))
+        side = fluid(False, live, int(z + 36 - dz / 2))
+        panel.paint = {"*": front, "left": side, "right": side}
+        panel.slides = 16
+        panel.shading = "fullbright" if live else "standard"
+    boiler += winding(y0 + 7, h - 12)
+    if stacked:
+        boiler += flange("Seal", 44, h - 3, h, dark)
+    brackets = []
+    for sx in (-1, 1):
+        x = 16 + sx * 27
+        brackets += [
+            Box("Riser", (x, (h + y0 - 1) / 2, -16), size=(5, h - y0 - 7, 8), paint=dark),
+            Box("Sheath", (x, y0 + 6.5, -16), size=(8, 11, 11), paint=white),
+            Box("Link", (x, y0 + 2.5, -16), size=(9, 4, 12), paint=teal),
+            Box("Tube", (x, (h + y0 + 1) / 2, -11.5), size=(3, h - y0 - 11, 1), paint=copper),
+        ]
+        if stacked:
+            brackets.append(Box("Joint", (x, h - 4, -16), size=(8, 8, 11), paint=white))
+    if not stacked:
+        cap = flange("Gasket", 45, h - 10, h - 8, dark, (9, 9, 9, 9, 4, 4, 4, 4, 4))
+        cap += flange("Shoulder", 49, h - 8, h - 4, white)
+        cap += flange("Lip", 38, h - 4, h - 2, teal)
+        cap += flange("Hatch", 26, h - 2, h - 1, white, (6, 6, 3, 3, 2, 2))
+        cap += [
+            Box("Manhole", (16, h - .5, -16), size=(16, 1, 16), paint={**dark, "top": drive()}),
+            Box("Spine", (24, h - 7.25, -40), size=(23, 5, 6), paint=copper),
+            Box("Return", (32, h - 6.125, -47), size=(7, 7, 21), paint=copper),
+            Box("Coupler", (32, h - 7, -40), size=(9, 9, 9), paint=teal),
+        ]
+        for sx in (-1, 1):
+            cap += [
+                Box("Catch", (16 + sx * 26, h - 5.5, -16), size=(10, 7, 11), paint=teal),
+                Box("Pin", (16 + sx * 26, h - 2, -16), size=(6, 4, 7), paint=stud),
+            ]
+        base.append(Node("Crown", children=cap))
+    base += [
+        Node("Still", children=boiler),
+        Node("Clamps", children=brackets),
+        Node("Cooler", children=condenser(tower, live, stacked)),
+    ]
+    return base
+
+
+@b.painter
+def frost(face, w, h, seed, live):
+    """A lit snowflake on a single square identification plate."""
+    x, y = px.grid(w, h)
+    u, v = np.abs(x - w // 2), np.abs(y - h // 2)
+    img = px.image(DEEP_TEAL, np.where(np.maximum(u, v) > 5, 3, 0))
+    img[(u == 5) | (v == 5), :3] = FRAME(0)
+    ice = (np.minimum(u, v) == 0) | ((u == v) & (u <= 3)) | ((u + v == 4) & (np.minimum(u, v) == 1))
+    img[ice & (np.maximum(u, v) <= 4), :3] = PEARL(4) if live else TEAL(3)
+    img[(u == 0) & (v == 0), :3] = COBALT(3)
+    return img
+
+
+def impeller(tag, x, sign, live):
+    """Reversed blade pitch gives the counter-rotating fans the same downdraft."""
+    dark, white, teal = b.metal(FRAME, 1), b.metal(PEARL), b.metal(DEEP_TEAL)
+    well = (5, 5, 3, 2, 2)
+    parts = sh.slab(tag + "Rim", sh.rounded(26, 26, well), 25, 27, teal, centre=(x, 0))
+    parts += sh.slab(tag + "Well", sh.rounded(24, 24, well), 27, 28, dark, centre=(x, 0))
+    blades = []
+    for n in range(6):
+        theta = n * 60
+        a = math.radians(theta)
+        place = (7.5 * math.sin(a), 0, 7.5 * math.cos(a))
+        rotation = qmul(quat("y", theta + sign * 19), quat("z", sign * 15))
+        blades.append(Box("Vane", place, rot=rotation, size=(4, 1, 7), paint=white))
+    parts += [
+        Node(tag, (x, 29.25, 0), children=blades),
+        Box("Bush", (x, 29.5, 0), size=(8, 3, 8), paint=teal),
+        Box("Spindle", (x, 31.5, 0), size=(5, 1, 5), paint=b.metal(EMERALD, 3) if live else b.amber_cap()),
+    ]
+    return Node(tag + "Bed", children=parts)
 
 
 def cooler(live):
-    """Two blue cold traps with a front impeller, radiator fins and an external drive socket."""
-    white, teal, dark = b.metal(PEARL, 2), b.metal(DEEP_TEAL), b.metal(FRAME)
-    parts = [
-        Box("Plinth", (0, 2, 0), size=(30, 4, 30), paint=dark),
-        Box("Skirt", (0, 5, 0), size=(29, 2, 29), paint=teal),
-        Box("Bed", (0, 16, -1), size=(23, 20, 21), paint={**dark, "back": b.vent_panel()}),
-        Box("Grid", (0, 16, 10), size=(22, 20, 1), paint=b.vent_panel()),
-        Box("Plate", (14, 16, 0), size=(4, 16, 16), paint={**teal, "right": drive()}),
-        Box("Roof", (0, 27, 0), size=(29, 2, 28), paint=white),
-        blower(live),
+    """A continuous cold plate and full-width louvres underneath two recessed rotors."""
+    grey, white, teal = b.metal(FRAME, 1), b.metal(PEARL), b.metal(DEEP_TEAL)
+    body = plinth(True)
+    body += [
+        Box("Radiator", (-14, 13, 0), size=(2, 14, 16), paint={**teal, "left": b.vent_panel()}),
+        Node("Socket", (45, 15.75, 0), rot=quat("z", -90), children=[
+            *sh.slab("Outer", sh.rounded(17, 17, (3, 2, 1)), 0, 1.85, grey),
+            Box("Drive", (0, 2.4, 0), size=(13, 1.2, 13), paint={**teal, "top": drive()}),
+        ]),
+        Box("Bezel", (16, 13, 13.5), size=(45, 16, 1), paint=teal),
+        Box("Coolant", (16, 13, 14.5), size=(41, 14, 1), paint=fluid(True, live),
+            shading="fullbright" if live else "standard", slides=16),
+        Box("Medallion", (16, 13, 15.5), size=(13, 13, 1), paint={**grey, "front": frost(live)}),
+        *trim("Deck", 60, 29, 24, 25, 0, white, (5, 4, 3, 2, 1)),
     ]
-    for side, x in (("Port", -12), ("Starboard", 12)):
-        parts.append(charge(side, (x, 16, 11), (5, 20, 6), True, live))
-        parts.append(Box("Brace", (x, 16, -12), size=(5, 20, 5), paint=white))
-        for y in (6, 26):
-            parts.append(Box("Foot", (x, y, 11), size=(6, 3, 8), paint=teal))
-        parts.append(charge(side + "Rail", (x, 29.5, 0), (5, 3, 22), True, live))
-        for z in (-12, 12):
-            parts.append(Box("Clamp", (x, 30, z), size=(6, 4, 5), paint=teal))
-    parts.append(Box("Radiator", (0, 28.5, 0), size=(18, 1, 27), paint=dark))
-    for i, z in enumerate(range(-12, 13, 4)):
-        parts.append(Box(f"Louvre{i}", (0, 30, z), size=(17, 2, 2), paint=white))
-    for x in (-10, 10):
-        parts.append(charge("Evaporator" + str(x), (x, 16, -11), (7, 19, 5), True, live))
-    return parts
+    for i in range(4):
+        body.append(Box(f"Slat{i}", (16, 8.5 + i * 3, 15.25), size=(43, 1, 1), paint=b.metal(FRAME, 3)))
+    for s in (-1, 1):
+        body += trim("EndRail", 3, 18, 25, 27, 0, teal, (2,), 16 + s * 28.5)
+    body += [impeller("FanA", 2, 1, live), impeller("FanB", 30, -1, live)]
+    return body
 
 
-def module(name, x, y, z, live):
-    if name == COLD:
-        return cooler(live)
-    if z == 0:
-        if x == 0:
-            return column("Glass", live)
-        if name == CHAMBER or y == 0:
-            return jacket("Primary", live, high=True)
-        return copper_coil()
-    if z == -1 and x == 0:
-        return copper_coil() if y or name == CHAMBER else radiator()
-    if z == -2 and x == 0:
-        return radiator()
-    if z == -2 and (name == CHAMBER or y):
-        return column("Rear", live)
-    if z == -1 and (name == CHAMBER or y):
-        return jacket("Middle", live, high=True)
-    return radiator() if z == -1 else jacket("Back", live)
-
-
-def machine(name, live=False):
-    parts = controller(name, live)
-    for i, (x, y, z) in enumerate(positions(name)):
-        cell = module(name, x, y, z, live)
-        for j, part in enumerate(cell):
-            if isinstance(part, Box) and part.pos[1] + part.size[1] / 2 == 32:
-                part.name = f"Lock{i}_{j}"
-        # Feed each branch from the preceding vessel. Keep pipes inside the occupied plan.
-        if z:
-            cell.append(Box(f"Pipe{i}", (0, 6.87, 16), size=(8, 4, 12), paint=b.metal(DEEP_TEAL)))
-        elif x:
-            cell.append(Box(f"Pipe{i}", (-16, 6.87, 0), size=(12, 4, 8), paint=b.metal(FRAME)))
-        parts.append(Node(f"Unit{i}", (32 * x, 32 * y, 32 * z), children=cell))
-    return Model(parts)
+def machine(name, live=False, stacked=False):
+    model = Model(cooler(live) if name == COLD else column(name == TOWER, live, stacked))
+    # Each part telescopes from its own local origin during assembly.
+    seen = {}
+    for part, _, _ in model._walk():
+        n = seen.get(part.name, 0)
+        seen[part.name] = n + 1
+        if n:
+            part.name += f"_{n}"
+    return model
 
 
 @b.painter
@@ -363,49 +493,82 @@ def fitting(name):
 
 
 def extension(name, model):
-    """Slide across the front before extending to the rear, keeping the corner clear."""
-    moves = {}
-    for i, (x, y, z) in enumerate(positions(name)):
-        d = .046 * (i + 1)
-        stowed = (-32 * x - d, -32 * y + d, -32 * z + d)
-        across = (-d, -32 * y + d, -32 * z + d)
-        back = (-d, -32 * y + d, d)
-        steps = [(3, 32, stowed, across), (36, 68, across, back)]
-        if y:
-            steps.append((72, 104, back, (-d, d, d), "line"))
-        steps.append((106, 116, steps[-1][3], REST))
-        moves[f"Unit{i}"] = [(4, 68, stowed, across, "line"), (72, 92, across, REST)] if name == COLD else steps
-        if x or z:
-            park = (0, 0, -10) if z else (10, 0, 0)
-            moves[f"Pipe{i}"] = [(97 if y else 68, 115 if y else 93, park, REST)]
-    # Lids clear the cabinet while stowed, then seat against the next level.
-    for part, _, _ in model._walk():
-        if part.name.startswith("Lock"):
-            moves[part.name] = [(106, 116, (0, -.48, 0), REST)]
+    """Open the compact chassis, then lift the moving parts out of it and seat the trim."""
     if name == COLD:
-        moves["Blower"] = [(69, 110, (0, 0, -5.55), REST)]
-        moves["Plate"] = [(61, 100, (-2.23, 0, 0), REST)]
-        for i in range(7):
-            moves[f"Louvre{i}"] = [(55 + i * 5, 85 + i * 5, (0, -3.2, 0), REST)]
+        moves = {
+            "FanABed": [(41, 82, (0, -8.78, -.32), REST)],
+            "FanBBed": [(53, 94, (0, -8.78, .32), REST)],
+            "Socket": [(49, 92, (-3.74, 0, 0), REST)],
+            "Medallion": [(89, 117, (0, 0, -3.2), REST)],
+        }
+        for i in range(4):
+            moves[f"Slat{i}"] = [(52 + 8 * i, 86 + 8 * i, (0, 0, -2.12), REST)]
+    else:
+        tower = name == TOWER
+        slide = 17.82 if tower else 4.6
+        moves = {
+            "Still": [(42, 96, (.17, -slide, .21), REST)],
+            "Crown": [(40, 96, (.24, -slide, .28), (0, -.33, 0)), (98, 114, (0, -.33, 0), REST)],
+        }
+        if tower:
+            moves["Clamps"] = [(65, 104, (.13, -3.67, -.12), REST)]
+        else:
+            moves["Outlet"] = [(80, 117, (0, -4.22, 0), REST)]
     up = motion(moves, RISE)
-    down = motion(moves, RISE)
+    tracks = up["nodeAnimations"]
+    # Scale around the controller first. Move the tail to the right before passing
+    # the rear edge of the front four cells so the unused corner stays clear.
+    if name == COLD:
+        stages = [(0, .5, (-8, 0, 0)), (21, .86, (-2.24, 0, 0)), (38, 1, REST)]
+    else:
+        stages = [(0, .32, (-5.12, 0, 10.88)), (17, .62, (6.08, 0, 6.08)),
+                  (30, .92, (1.28, 0, 1.28)), (38, 1, REST)]
+
+    def open_parts(nodes, root):
+        for part in nodes:
+            tag = part.name
+            track = tracks.setdefault(tag, anim._track())
+            keys = track["position"]
+            start = tuple(keys[0]["delta"].values()) if keys else REST
+            distance = np.array(part.pos) + start
+            offsets = []
+            for t, scale, shift in stages:
+                offset = start + distance * (scale - 1)
+                offsets.append(anim._offset(t, offset + shift if root else offset))
+                if isinstance(part, Box):
+                    track["shapeStretch"].append({"time": t, "delta": dict.fromkeys("xyz", scale),
+                                                  "interpolationType": "linear"})
+            track["position"] = offsets + keys[1:]
+            open_parts(part.children, False)
+
+    open_parts(model.nodes, True)
+    down = copy.deepcopy(up)
     for track in down["nodeAnimations"].values():
-        keys = track["position"]
-        track["position"] = [dict(keys[-1], time=0)] + [
-            dict(k, time=RISE - k["time"]) for k in reversed(keys[1:])
-        ]
+        for field in ("position", "shapeStretch"):
+            keys = track[field]
+            if keys:
+                track[field] = [dict(keys[-1], time=0)] + [
+                    dict(k, time=RISE - k["time"]) for k in reversed(keys)
+                ]
     return up, down
 
 
+def needle_angle(t):
+    return -22 + 29 * math.sin(t * math.pi / 30) + 6 * math.sin(t * math.pi / 10)
+
+
 def running(model, name):
-    """The sight glasses fill while the pressure bands cycle, or the cold fan spins."""
-    spins, strokes = {}, {}
+    spins = {"FanA": ("y", 3), "FanB": ("y", -3)} if name == COLD else {}
+    strokes = {}
     if name == COLD:
-        spins["Blower"] = ("z", -3)
-    else:
-        strokes["PrimaryBand"] = ((0, 5, 0), 2, 0)
-        strokes["MiddleBand"] = ((0, -4, 0), 2, 0)
+        strokes = {f"Slat{i}": ((0, .65, 0), 1, i / 4) for i in range(4)}
     cycle = anim.machine({}, spins, frames=CYCLE, strokes=strokes)
+    if name == TOWER:
+        pointer = cycle["nodeAnimations"].setdefault("Pointer", anim._track())
+        for t in range(0, CYCLE, 5):
+            angle = needle_angle(t)
+            pointer["orientation"].append({"time": t, "delta": dict(zip("xyzw", quat("z", angle))),
+                                           "interpolationType": "linear"})
     slides = {n.name: (32 if name == COLD else -16, 16) for n, _, _ in model._boxes() if n.slides}
     cycle["nodeAnimations"].update(anim.sliding(slides, {}, frames=CYCLE)["nodeAnimations"])
     return cycle
@@ -473,6 +636,9 @@ def item(name, full):
     }
     if name != CHAMBER:
         states["Working"]["AmbientSoundEventId"] = "SFX_" + key
+    if name != COLD:
+        states["Stacked"] = appearance(name + "_Stack")
+        states["StackedWorking"] = {**states["Working"], **appearance(name + "_Stack_On", name + "_On")}
     for state, properties in states.items():
         properties["InteractionHint"] = "circuitry.interactionHints." + ("unbuilt" if state == "Fold" else "machine")
     block["State"] = {"Definitions": states}
@@ -500,7 +666,8 @@ def build_one(name):
     b._made[0] = 28200
     full = machine(name)
     up, down = extension(name, full)
-    save(name, full, poses(up, (0, 16, 30, 43, 57, 72, 83, 95, 110)))
+    # All parts retain the same relative pose under the uniform scale up to frame 38.
+    save(name, full, poses(up, (38, 43, 50, 57, 65, 72, 83, 95, 110)))
     b.save_animation("Processing/" + name + "_Unfold", full, up)
     b.save_animation("Processing/" + name + "_Fold", full, down)
 
@@ -511,9 +678,20 @@ def build_one(name):
     checks = list(poses(cycle, times))
     if name == COLD:
         for time, pose in zip(times, checks):
-            pose["Blower"] = quat("z", -9 * time)
+            pose["FanA"] = quat("y", 9 * time)
+            pose["FanB"] = quat("y", -9 * time)
+    elif name == TOWER:
+        for time, pose in zip(times, checks):
+            pose["Pointer"] = quat("z", needle_angle(time))
     save(name + "_On", lit, checks)
     b.save_animation("Processing/" + name + "_On", lit, cycle)
+    if name != COLD:
+        for live, suffix in ((False, "_Stack"), (True, "_Stack_On")):
+            b._made[0] = 28200
+            stack = machine(name, live, stacked=True)
+            if live:
+                assert running(stack, name) == cycle
+            save(name + suffix, stack, checks if live else ())
     item(name, full)
 
 

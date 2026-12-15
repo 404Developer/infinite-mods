@@ -28,6 +28,7 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
                 "encased pipe displays connection mask " + wanted));
         }
         test.step(230, this::build);
+        test.step(233, this::finishBend);
         test.step(237, this::prime);
         test.step(264, this::forward);
         test.step(273, this::paused);
@@ -83,6 +84,23 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 4, y + 1, z + 2, FluidPipe.GLASS, WEST);
         test.place(x + 5, y + 1, z + 2, FluidPipe.ENCASED, UP);
         test.place(x + 6, y + 1, z + 2, "Kinetic_Fluid_Tank", UP);
+
+        test.place(x + 1, y + 1, z + 6, "Kinetic_Fluid_Tank", UP);
+        test.place(x + 2, y + 1, z + 6, MechanicalPump.BLOCK, EAST);
+        test.place(x + 2, y + 1, z + 7, "Kinetic_Cogwheel", EAST);
+        test.place(x + 1, y + 1, z + 7, "Kinetic_Creative_Motor", EAST);
+        test.place(x + 3, y + 1, z + 6, FluidPipe.GLASS, EAST);
+        test.place(x + 5, y + 1, z + 8, "Kinetic_Fluid_Tank", UP);
+    }
+
+    private void finishBend() {
+        Direction straight = PumpPlacement.align(world, x + 4, y + 1, z + 6, UP);
+        Direction across = PumpPlacement.align(world, x + 5, y + 1, z + 7, UP);
+        test.expect(straight.axis() == EAST.axis() && across.axis() == SOUTH.axis(),
+            "glass lines up with another window or a tank on its axis");
+        test.place(x + 4, y + 1, z + 6, FluidPipe.GLASS, straight);
+        test.place(x + 5, y + 1, z + 7, FluidPipe.GLASS, across);
+        test.place(x + 5, y + 1, z + 6, FluidPipe.BLOCK, UP);
     }
 
     private FluidPort tank(int i) {
@@ -98,6 +116,8 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void prime() {
+        test.expect(FluidLookup.find(world, x + 1, y + 1, z + 6, UP).insert("Water", 2_000, false) == 2_000
+            && KineticSource.set(world, x + 1, y + 1, z + 7, -64), "prime the glass line with a copper bend");
         var glass = FluidPipe.at(world, x + 2, y + 1, z + 2);
         test.expect(glass.glass() && glass.open(EAST) && glass.open(WEST) && !glass.open(NORTH)
             && !MechanicalPumps.toggle(world, x + 2, y + 1, z + 2, NORTH)
@@ -109,6 +129,13 @@ record CasedPipeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void forward() {
+        int bend = (1 << WEST.ordinal()) | (1 << SOUTH.ordinal());
+        var source = FluidLookup.find(world, x + 1, y + 1, z + 6, UP);
+        var sink = FluidLookup.find(world, x + 5, y + 1, z + 8, UP);
+        test.expect(("Pipe" + bend).equals(Blocks.state(world, x + 5, y + 1, z + 6))
+            && sink.amount() > 0 && source.amount() + sink.amount() == 2_000,
+            "two glass sections in line feed a third around an ordinary pipe elbow");
+        KineticSource.set(world, x + 1, y + 1, z + 7, 0);
         test.expect(tank(6).amount() > 0 && "DieselForward".equals(state(2)) && "DieselReverse".equals(state(4))
             && "Pipe48".equals(state(5)), "inlet and outlet windows both point east across the pump");
         test.expect(Inspector.inspect(world, x + 2, y + 1, z + 2).stream().anyMatch(s -> s.contains("Diesel toward EAST")),

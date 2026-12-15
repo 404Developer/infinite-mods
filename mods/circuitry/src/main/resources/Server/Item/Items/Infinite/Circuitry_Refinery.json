@@ -176,6 +176,32 @@
           },
           "AmbientSoundEventId": "SFX_Circuitry_Refinery",
           "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Stacked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Stack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_Stack.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "StackedWorking": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Stack_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_Stack_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Processing/Refinery_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#941"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Refinery",
+          "InteractionHint": "circuitry.interactionHints.machine"
         }
       }
     },
@@ -193,5 +219,5 @@
   },
   "Model": "Items/Infinite/Circuitry/Refinery_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Refinery_Held.png",
-  "Scale": 0.338624
+  "Scale": 0.333333
 }

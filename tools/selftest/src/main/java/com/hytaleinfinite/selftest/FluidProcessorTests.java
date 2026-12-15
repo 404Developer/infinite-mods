@@ -155,7 +155,14 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(at(3, 4).chambers() == 1 && at(10, 4).chambers() == 2
             && FluidProcessors.at(world, x + 11, y + 3, z + 4) == at(10, 4),
             "use any attached deck frame to reach the same refinery");
-        test.expect(at(22, 4).chambers() == 0 && FluidLookup.find(world, x + 22, y + 2, z + 4, UP) == null,
+        test.expect("Stacked".equals(Blocks.state(world, x + 3, y, z + 4))
+            && Assembly.BUILT.equals(Blocks.state(world, x + 3, y + 2, z + 4))
+            && "Stacked".equals(Blocks.state(world, x + 10, y, z + 4))
+            && "Stacked".equals(Blocks.state(world, x + 10, y + 2, z + 4))
+            && Assembly.BUILT.equals(Blocks.state(world, x + 10, y + 3, z + 4)),
+            "one crown sits on the top of each connected refinery");
+        test.expect(Assembly.BUILT.equals(Blocks.state(world, x + 22, y, z + 4))
+            && at(22, 4).chambers() == 0 && FluidLookup.find(world, x + 22, y + 2, z + 4, UP) == null,
             "a backward chamber remains isolated");
         test.expect(ModulePlacement.support(world, x + 2, y, z + 9, SPEED, EAST) == null
             && ModulePlacement.support(world, x + 2, y, z + 4, SPEED, EAST) == null,
@@ -239,6 +246,8 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
         var tower = at(10, 4);
         var signal = SignalReadings.read(world, x + 11, y + 1, z + 4, SignalReadings.Kind.ACTIVITY);
         test.expect(tower.working() && tower.progressShare() > 0 && signal != null && signal.level() == 15
+            && "StackedWorking".equals(Blocks.state(world, x + 10, y, z + 4))
+            && "StackedWorking".equals(Blocks.state(world, x + 10, y + 2, z + 4))
             && "Working".equals(Blocks.state(world, x + 10, y + 3, z + 4))
             && Inspector.inspect(world, x + 11, y + 1, z + 4).stream().anyMatch(s -> s.contains("64 E")),
             "the upper model, Probe and signal reader reflect a working tower");
@@ -299,6 +308,8 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 11, y + 2, z + 4, "air", UP);
         test.later(10, () -> {
             var base = at(10, 4);
+            test.expect(Assembly.BUILT.equals(Blocks.state(world, x + 10, y, z + 4)),
+                "losing a chamber restores the standalone refinery lid");
             test.expect(base.chambers() == 0 && Assembly.FOLD.equals(Blocks.state(world, x + 10, y + 2, z + 4))
                 && top.extract("Diesel", 250, false) == 0 && base.outlet(2).amount() == 250
                 && FluidLookup.find(world, x + 10, y + 3, z + 4, UP) == null,
@@ -326,6 +337,10 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
                 && run.solid.equals(stack.getItemId()) && p.output().isEmpty(), "extract exact " + run.id + " products through a frame");
         }
         var top = FluidLookup.find(world, x + 11, y + 3, z + 4, EAST);
+        test.expect("Stacked".equals(Blocks.state(world, x + 10, y, z + 4))
+            && "Stacked".equals(Blocks.state(world, x + 10, y + 2, z + 4))
+            && Assembly.BUILT.equals(Blocks.state(world, x + 10, y + 3, z + 4)),
+            "refitting the middle chamber moves the lid back to the top");
         test.expect(at(10, 4).chambers() == 2 && top != null && top.extract("Diesel", 500, false) == 250
             && top.extract("Diesel", 500, false) == 0 && at(10, 4).outlet(2).amount() == 0,
             "rebuilding restores access to the original diesel exactly once");

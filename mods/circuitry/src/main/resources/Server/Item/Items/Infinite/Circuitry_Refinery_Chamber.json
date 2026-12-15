@@ -156,6 +156,31 @@
             "Color": "#941"
           },
           "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Stacked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_Stack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_Stack.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "StackedWorking": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_Stack_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_Stack_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Processing/Refinery_Chamber_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#941"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
         }
       }
     },
@@ -173,5 +198,5 @@
   },
   "Model": "Items/Infinite/Circuitry/Refinery_Chamber_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Refinery_Chamber_Held.png",
-  "Scale": 0.338624
+  "Scale": 0.361582
 }

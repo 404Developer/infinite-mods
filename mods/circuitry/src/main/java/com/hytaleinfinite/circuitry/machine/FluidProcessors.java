@@ -172,6 +172,14 @@ public final class FluidProcessors {
         return true;
     }
 
+    /** Only the highest connected level carries the lid and the return pipe. */
+    private static String appearance(boolean working, boolean covered) {
+        if (covered) {
+            return working ? "StackedWorking" : "Stacked";
+        }
+        return working ? PoweredMachines.WORKING : Assembly.BUILT;
+    }
+
     private static void tick(World world, BlockTracker machines, BlockTracker decks) {
         double seconds = 1.0 / Math.max(1, world.getTps());
         for (long pos : machines.positions(world)) {
@@ -180,24 +188,24 @@ public final class FluidProcessors {
             if (p == null) {
                 continue;
             }
-            String idle = Assemblies.idleState(world, x, y, z);
+            boolean ready = Assemblies.isReady(world, x, y, z);
             Direction facing = front(world, x, y, z);
             int count = 0;
             MachineModule.Kind upgrade = null;
-            if (idle != null && p.chiller()) {
+            if (ready && p.chiller()) {
                 Direction side = socket(world, x, y, z);
                 upgrade = MachineModule.mounted(world, x + side.dx, y, z + side.dz, side);
-            } else if (idle != null) {
+            } else if (ready) {
                 while (count < 2 && connected(world, x, y, z, count + 1)) {
                     count++;
                 }
             }
             p.configure(facing, count, upgrade, p.chiller() && coldArea(world, x, y, z));
-            if (p.tick(seconds, idle == null || SignalInputs.level(world, x, y, z) > 0)) {
+            if (p.tick(seconds, !ready || SignalInputs.level(world, x, y, z) > 0)) {
                 BlockEntities.markChanged(world, x, y, z);
             }
-            if (idle != null) {
-                Blocks.setState(world, x, y, z, p.working() ? PoweredMachines.WORKING : idle);
+            if (ready) {
+                Blocks.setState(world, x, y, z, appearance(p.working(), count > 0));
             }
         }
         for (long pos : decks.positions(world)) {
@@ -210,7 +218,8 @@ public final class FluidProcessors {
             deck.bind(world, owner, y);
             if (Assemblies.isReady(world, x, y, z)) {
                 var p = owner == null ? null : direct(world, x, owner.y, z);
-                Blocks.setState(world, x, y, z, p != null && p.working() ? PoweredMachines.WORKING : Assembly.BUILT);
+                boolean covered = owner != null && y == owner.y + 2 && p != null && p.chambers() == 2;
+                Blocks.setState(world, x, y, z, appearance(p != null && p.working(), covered));
             }
         }
     }
