@@ -1,0 +1,62 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Induction_Motor.name",
+    "Description": "circuitry.items.Circuitry_Induction_Motor.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Induction_Motor.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Induction_Motor_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Induction_Motor_Held.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Transmission_Pole.name",
+    "Description": "circuitry.items.Circuitry_Transmission_Pole.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Transmission_Pole.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Power_Pack",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Fibre",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Export",
+            "North": "Import",
+            "South": "Export",
+            "West": "Import",
+            "East": "Import"
+          }
+        },
+        "CircuitryTransmission": {},
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "F*F"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Fit.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.transmission"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Unfold.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.transmission"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.transmission"
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Fold.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.unbuilt"
+        },
+        "Linked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Linked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Linked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#134"
+          },
+          "InteractionHint": "circuitry.interactionHints.transmission"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Working.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#164"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Transmission_Arc",
+              "TargetNodeName": "Heart"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.transmission"
+        },
+        "Paused": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Paused.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Pole_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.transmission"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Transmission_Pole_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Transmission_Pole_Held.png",
+  "Scale": 0.347826
+}

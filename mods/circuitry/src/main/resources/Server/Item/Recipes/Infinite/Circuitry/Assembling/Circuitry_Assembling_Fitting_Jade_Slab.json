@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Jade_Casing",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Jade_Slab",
+    "Quantity": 16
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Jade_Slab",
+      "Quantity": 16
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

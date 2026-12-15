@@ -8,7 +8,7 @@ import build as b
 from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, save_png, write_json
 from infinite_art.pixel import CARBON, CERAMIC, SCARLET
-from signal_channels import PALETTE, STRIPES
+from signal_channels import DYES, NAMES, PALETTE, STRIPES
 
 ROOT = b.SIGNALS
 FOLDER = "Blocks/Infinite/Signals/Tubes/"
@@ -17,8 +17,10 @@ ITEM = ROOT / "Server/Item"
 HIT = ITEM / "Block/Hitboxes/Infinite"
 TUBE = "Signals_Item_Tube"
 DISTRIBUTOR = "Signals_Distributor"
-COLOURS = (("White", CERAMIC), ("Red", STRIPES[14]), ("Blue", STRIPES[11]),
-           ("Yellow", STRIPES[4]), ("Green", STRIPES[13]))
+# Saved tube numbers start with neutral, red, blue, yellow and green. Append
+# the remaining wire colours without changing the meaning of any saved line.
+CHANNELS = (14, 11, 4, 13, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 15)
+COLOURS = (("Neutral", CERAMIC),) + tuple((NAMES[i], STRIPES[i]) for i in CHANNELS)
 # InfiniteTube uses these world bits even on a line running up or down a wall.
 SIDES = ("-Y", "+Y", "-Z", "+Z", "-X", "+X")
 FACES = ("bottom", "top", "back", "front", "left", "right")
@@ -51,6 +53,12 @@ def glass(face, w, h, seed, trim, cap=False):
             corner[:4, :2, 3] = corner[:2, :4, 3] = 1
             corner[:4, :2, :3] = corner[:2, :4, :3] = CARBON(2)
             corner[1:3, 1, :3] = corner[1, 1:3, :3] = trim(3)
+    # Black registration marks distinguish dedicated white from neutral ceramic.
+    if trim is STRIPES[0]:
+        for turn in (0, 1, 2, 3) if cap else (0, 2):
+            edge = np.rot90(img, turn)
+            edge[h // 2 - 2:h // 2 + 2, 0, :3] = CARBON(0)
+            edge[h // 2 - 1:h // 2 + 1, 0, :3] = CERAMIC(5)
     if h >= 8:
         for x, y, tone in ((2, 5, 1), (3, 4, 4), (4, 3, 5), (5, 2, 2), (2, 8, 2), (3, 7, 3),
                            (w - 3, h - 5, 1), (w - 4, h - 4, 3), (w - 5, h - 3, 4)):
@@ -99,6 +107,8 @@ def band(face, w, h, seed, ramp):
         img[1:, 0, :3] = ramp(4)
         img[1:, -1, :3] = ramp(1)
         img[1, 2:5, :3] = ramp(3)
+        if ramp is STRIPES[0]:
+            img[1:, [w // 2 - 2, w // 2 + 1], :3] = CARBON(0)
     return img
 
 
@@ -149,6 +159,8 @@ def grip(face, w, h, seed, trim):
         px.rect(img, trim, 4, 1, 1, 4, 2)
         px.rect(img, CARBON, 2, w - 5, 0, w - 2, 2)
         px.rect(img, CERAMIC, 4, w - 4, 1, w - 3, 1)
+        if trim is STRIPES[0]:
+            img[1:-1, [w // 2 - 2, w // 2 + 1], :3] = CARBON(0)
     return img
 
 
@@ -441,11 +453,15 @@ def build_network(distributor):
         else:
             held = carried_tube(trim)
             b.write_report(key + "_Held", held, PALETTE)
-            crystal = ("Ingredient_Crystal_" + dye, 1)
-            write_item(key, 0, colour, held, base, states, [("Ingredient_Bar_Copper", 2), crystal], 2)
+            # The original neutral recipe takes one white crystal. A double
+            # dose makes an isolated white tube. Mixed colours match insulated wire.
+            dyes = DYES[CHANNELS[colour - 1]] if colour else "White"
+            crystals = [("Ingredient_Crystal_" + shade, 2 if dye == "White" else 1)
+                        for shade in dyes.split()]
+            write_item(key, 0, colour, held, base, states, [("Ingredient_Bar_Copper", 2), *crystals], 2)
             output = {"ItemId": key, "Quantity": 8}
             write_json(ITEM / f"Recipes/Infinite/Tubes/{key}_Gold.json",
-                       {**recipe([("Ingredient_Bar_Gold", 2), crystal], 8),
+                       {**recipe([("Ingredient_Bar_Gold", 2), *crystals], 8),
                         "PrimaryOutput": output, "Output": [output]})
 
 

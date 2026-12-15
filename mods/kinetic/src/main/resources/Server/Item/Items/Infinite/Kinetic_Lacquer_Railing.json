@@ -1,0 +1,69 @@
+{
+  "Model": "Items/Infinite/Kinetic/Lacquer_Railing_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Lacquer_Railing_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Lacquer_Railing.name",
+    "Description": "kinetic.items.Kinetic_Lacquer_Railing.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Lacquer_Railing.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Lacquer_Railing.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Lacquer_Railing.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Lacquer_Railing"
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Lacquer_Casing",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 6,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

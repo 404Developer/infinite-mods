@@ -77,8 +77,8 @@ final class FanTests {
     private static final String COOKED = "Food_Wildmeat_Cooked";
     private static final String CHARCOAL = "Ingredient_Charcoal";
     private static final String WASHING = "Kinetic_Washing";
-    /** The washing recipes: twelve things, and the nineteen colours of wool. */
-    private static final int WASHING_RECIPES = 31;
+    /** Thirty-one base recipes, plus produce, minerals and clays. */
+    private static final int WASHING_RECIPES = 69;
     /** How long it takes to treat up to sixteen of a thing, in ticks, and a tick more. */
     private static final int TREATED = 226;
 

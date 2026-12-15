@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Crystal_Cyan_Large",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Crystal_Cyan",
+    "Quantity": 5
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 5
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 7
+}

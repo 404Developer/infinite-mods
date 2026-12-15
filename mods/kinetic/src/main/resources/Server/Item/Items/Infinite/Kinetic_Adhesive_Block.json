@@ -1,0 +1,69 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Adhesive_Block.name",
+    "Description": "kinetic.items.Kinetic_Adhesive_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Adhesive_Block.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Adhesive_Block_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Adhesive_Block_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Adhesive_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Adhesive_Block.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Adhesive_Block",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#25D48A",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Tree_Sap",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

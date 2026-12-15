@@ -1,0 +1,161 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Item_Tube_Purple.name",
+    "Description": "signals.items.Signals_Item_Tube_Purple.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Item_Tube_Purple.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Item_Tube_Purple_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Item_Tube_Purple_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Purple",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Tubes/Tube0.blockymodel",
+    "HitboxType": "Signals_Item_Tube_0",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Tubes/Tube_Purple.png",
+        "Weight": 1
+      }
+    ],
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8957ED",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteTube": {
+          "Kind": 0,
+          "Color": 14
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.tube",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Tube_Use"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Link1": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube1.blockymodel", "HitboxType": "Signals_Item_Tube_1"},
+        "Link2": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube2.blockymodel", "HitboxType": "Signals_Item_Tube_2"},
+        "Link3": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube3.blockymodel", "HitboxType": "Signals_Item_Tube_3"},
+        "Link4": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube4.blockymodel", "HitboxType": "Signals_Item_Tube_4"},
+        "Link5": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube5.blockymodel", "HitboxType": "Signals_Item_Tube_5"},
+        "Link6": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube6.blockymodel", "HitboxType": "Signals_Item_Tube_6"},
+        "Link7": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube7.blockymodel", "HitboxType": "Signals_Item_Tube_7"},
+        "Link8": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube8.blockymodel", "HitboxType": "Signals_Item_Tube_8"},
+        "Link9": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube9.blockymodel", "HitboxType": "Signals_Item_Tube_9"},
+        "Link10": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube10.blockymodel", "HitboxType": "Signals_Item_Tube_10"},
+        "Link11": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube11.blockymodel", "HitboxType": "Signals_Item_Tube_11"},
+        "Link12": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube12.blockymodel", "HitboxType": "Signals_Item_Tube_12"},
+        "Link13": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube13.blockymodel", "HitboxType": "Signals_Item_Tube_13"},
+        "Link14": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube14.blockymodel", "HitboxType": "Signals_Item_Tube_14"},
+        "Link15": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube15.blockymodel", "HitboxType": "Signals_Item_Tube_15"},
+        "Link16": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube16.blockymodel", "HitboxType": "Signals_Item_Tube_16"},
+        "Link17": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube17.blockymodel", "HitboxType": "Signals_Item_Tube_17"},
+        "Link18": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube18.blockymodel", "HitboxType": "Signals_Item_Tube_18"},
+        "Link19": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube19.blockymodel", "HitboxType": "Signals_Item_Tube_19"},
+        "Link20": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube20.blockymodel", "HitboxType": "Signals_Item_Tube_20"},
+        "Link21": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube21.blockymodel", "HitboxType": "Signals_Item_Tube_21"},
+        "Link22": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube22.blockymodel", "HitboxType": "Signals_Item_Tube_22"},
+        "Link23": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube23.blockymodel", "HitboxType": "Signals_Item_Tube_23"},
+        "Link24": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube24.blockymodel", "HitboxType": "Signals_Item_Tube_24"},
+        "Link25": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube25.blockymodel", "HitboxType": "Signals_Item_Tube_25"},
+        "Link26": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube26.blockymodel", "HitboxType": "Signals_Item_Tube_26"},
+        "Link27": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube27.blockymodel", "HitboxType": "Signals_Item_Tube_27"},
+        "Link28": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube28.blockymodel", "HitboxType": "Signals_Item_Tube_28"},
+        "Link29": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube29.blockymodel", "HitboxType": "Signals_Item_Tube_29"},
+        "Link30": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube30.blockymodel", "HitboxType": "Signals_Item_Tube_30"},
+        "Link31": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube31.blockymodel", "HitboxType": "Signals_Item_Tube_31"},
+        "Link32": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube32.blockymodel", "HitboxType": "Signals_Item_Tube_32"},
+        "Link33": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube33.blockymodel", "HitboxType": "Signals_Item_Tube_33"},
+        "Link34": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube34.blockymodel", "HitboxType": "Signals_Item_Tube_34"},
+        "Link35": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube35.blockymodel", "HitboxType": "Signals_Item_Tube_35"},
+        "Link36": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube36.blockymodel", "HitboxType": "Signals_Item_Tube_36"},
+        "Link37": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube37.blockymodel", "HitboxType": "Signals_Item_Tube_37"},
+        "Link38": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube38.blockymodel", "HitboxType": "Signals_Item_Tube_38"},
+        "Link39": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube39.blockymodel", "HitboxType": "Signals_Item_Tube_39"},
+        "Link40": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube40.blockymodel", "HitboxType": "Signals_Item_Tube_40"},
+        "Link41": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube41.blockymodel", "HitboxType": "Signals_Item_Tube_41"},
+        "Link42": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube42.blockymodel", "HitboxType": "Signals_Item_Tube_42"},
+        "Link43": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube43.blockymodel", "HitboxType": "Signals_Item_Tube_43"},
+        "Link44": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube44.blockymodel", "HitboxType": "Signals_Item_Tube_44"},
+        "Link45": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube45.blockymodel", "HitboxType": "Signals_Item_Tube_45"},
+        "Link46": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube46.blockymodel", "HitboxType": "Signals_Item_Tube_46"},
+        "Link47": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube47.blockymodel", "HitboxType": "Signals_Item_Tube_47"},
+        "Link48": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube48.blockymodel", "HitboxType": "Signals_Item_Tube_48"},
+        "Link49": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube49.blockymodel", "HitboxType": "Signals_Item_Tube_49"},
+        "Link50": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube50.blockymodel", "HitboxType": "Signals_Item_Tube_50"},
+        "Link51": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube51.blockymodel", "HitboxType": "Signals_Item_Tube_51"},
+        "Link52": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube52.blockymodel", "HitboxType": "Signals_Item_Tube_52"},
+        "Link53": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube53.blockymodel", "HitboxType": "Signals_Item_Tube_53"},
+        "Link54": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube54.blockymodel", "HitboxType": "Signals_Item_Tube_54"},
+        "Link55": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube55.blockymodel", "HitboxType": "Signals_Item_Tube_55"},
+        "Link56": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube56.blockymodel", "HitboxType": "Signals_Item_Tube_56"},
+        "Link57": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube57.blockymodel", "HitboxType": "Signals_Item_Tube_57"},
+        "Link58": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube58.blockymodel", "HitboxType": "Signals_Item_Tube_58"},
+        "Link59": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube59.blockymodel", "HitboxType": "Signals_Item_Tube_59"},
+        "Link60": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube60.blockymodel", "HitboxType": "Signals_Item_Tube_60"},
+        "Link61": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube61.blockymodel", "HitboxType": "Signals_Item_Tube_61"},
+        "Link62": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube62.blockymodel", "HitboxType": "Signals_Item_Tube_62"},
+        "Link63": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Tube63.blockymodel", "HitboxType": "Signals_Item_Tube_63"}
+      }
+    }
+  }
+}

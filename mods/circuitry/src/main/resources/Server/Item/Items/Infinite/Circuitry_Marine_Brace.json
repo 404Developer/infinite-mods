@@ -1,0 +1,65 @@
+{
+  "Model": "Items/Infinite/Circuitry/Marine_Brace_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Marine_Brace_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Marine_Brace.name",
+    "Description": "circuitry.items.Circuitry_Marine_Brace.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Marine_Brace.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Marine_Brace.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fittings/Marine_Brace.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Marine_Brace"
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Marine_Girder",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

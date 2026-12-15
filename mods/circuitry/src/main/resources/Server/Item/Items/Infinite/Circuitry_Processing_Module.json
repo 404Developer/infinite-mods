@@ -1,0 +1,98 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Processing_Module.name",
+    "Description": "circuitry.items.Circuitry_Processing_Module.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Processing_Module.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Cable",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Processing_Module.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Processing_Module.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Processing_Module",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryModule": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Processing_Module_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Processing_Module_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Processing_Module_On.blockyanim",
+          "Looping": true
+        }
+      }
+    },
+    "VariantRotation": "Pipe"
+  },
+  "Model": "Items/Infinite/Circuitry/Processing_Module_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Processing_Module_Held.png",
+  "Scale": 1.309159
+}

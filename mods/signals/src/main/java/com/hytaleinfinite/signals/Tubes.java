@@ -232,7 +232,7 @@ public final class Tubes {
         }
         long pos = pack(x, y, z);
         if (tube.junction()) {
-            String label = tube.kind == Kind.DISTRIBUTOR ? "Round robin" : Tube.COLORS[tube.color] + " tube";
+            String label = tube.kind == Kind.DISTRIBUTOR ? "Round robin" : tube.colorName() + " tube";
             lines.add(label + " · " + Integer.bitCount(TubeRoutes.links(world, pos, tube)) + " connected · "
                 + Integer.bitCount(tube.closed) + " closed");
             lines.add("Wrench an end to close or reopen it");

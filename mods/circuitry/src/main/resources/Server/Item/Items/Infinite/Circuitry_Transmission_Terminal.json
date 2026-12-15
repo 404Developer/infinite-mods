@@ -1,0 +1,138 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Transmission_Terminal.name",
+    "Description": "circuitry.items.Circuitry_Transmission_Terminal.description"
+  },
+  "Categories": [
+    "Infinite.Power"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Transmission_Terminal.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Field_Winding",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Insulated_Sleeve",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Transmission_Terminal",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Export",
+            "North": "Import",
+            "South": "Export",
+            "West": "Import",
+            "East": "Import"
+          }
+        },
+        "CircuitryTransmission": {
+          "Terminal": true
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "State": {
+      "Definitions": {
+        "Linked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Linked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Linked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#134"
+          }
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Working.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#164"
+          }
+        },
+        "Paused": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Paused.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Transmission_Terminal_Paused.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Transmission_Terminal_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Transmission_Terminal_Held.png"
+}

@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Dust_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Electrum",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Violet_Casing",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Violet_Casing",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

@@ -1,0 +1,136 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Postbox.name",
+    "Description": "kinetic.items.Kinetic_Postbox.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Postbox.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Postbox_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Postbox_Held.png",
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Item_Vault",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Postbox",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFreight": {
+          "Kind": 3
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Active": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blocked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.freight",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticFreightUse"
+          }
+        ]
+      }
+    }
+  }
+}

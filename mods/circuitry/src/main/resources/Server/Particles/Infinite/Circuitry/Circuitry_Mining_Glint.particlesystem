@@ -1,0 +1,11 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Mining_Glint",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 130,
+  "LifeSpan": 0.35,
+  "BoundingRadius": 1
+}

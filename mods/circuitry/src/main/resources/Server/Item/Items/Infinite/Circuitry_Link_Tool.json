@@ -1,0 +1,66 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Link_Tool.name",
+    "Description": "circuitry.items.Circuitry_Link_Tool.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Link_Tool.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "PlayerAnimationsId": "Item",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Processor",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Plastic",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tools"
+        ]
+      }
+    ]
+  },
+  "MaxStack": 1,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryLink"
+        }
+      ]
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Transmission/Link_Tool.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Transmission/Link_Tool.png"
+}

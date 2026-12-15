@@ -121,7 +121,8 @@ public final class ItemFilter implements Component<ChunkStore> {
                 if (port == null) {
                     return null;
                 }
-                return new End(Blocks.base(world, x, y, z), side, filters == null ? port : new Gated(filters, port));
+                long base = Blocks.base(world, x, y, z);
+                return new End(base, side, filters == null ? port : new Gated(filters, base, port));
             }
             if (filters == null) {
                 filters = new ArrayList<>();
@@ -136,7 +137,9 @@ public final class ItemFilter implements Component<ChunkStore> {
         }
     }
 
-    private record Gated(List<ItemFilter> filters, ItemPort backing) implements ItemPort {
+    private record Gated(List<ItemFilter> filters, long base, ItemPort backing) implements ItemPort {
+        @Override public long storageBase(long adjacentBase) { return backing.storageBase(base); }
+
         private boolean accepts(ItemStack item) {
             for (ItemFilter filter : filters) {
                 if (!filter.accepts(item)) {

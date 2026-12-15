@@ -33,6 +33,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         });
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
         Tubes.setup(this);
+        Sensors.setup(this);
+        Pistons.setup(this);
         SignalFixtures.setup();
         SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
@@ -47,6 +49,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         getEntityStoreRegistry().registerSystem(new SignalPlacement());
         SignalInputs.install(this);
         Tubes.start(this);
+        Sensors.start(this);
+        Pistons.start(this);
         Inspector.register(SignalNetwork::inspect);
     }
 

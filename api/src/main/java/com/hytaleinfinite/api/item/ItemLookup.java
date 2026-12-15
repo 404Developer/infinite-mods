@@ -157,12 +157,12 @@ public final class ItemLookup {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof ItemPorts ports) {
                 ItemPort port = ports.port(side);
-                return port == null ? null : new Saved(port, world, bx, by, bz);
+                return port == null ? null : new Saved(port, world, bx, by, bz, type, component);
             }
         }
         ItemPort port = GameItems.find(world, bx, by, bz, side);
         if (port != null) {
-            return new Saved(port, world, bx, by, bz);
+            return new Saved(port, world, bx, by, bz, null, null);
         }
         for (ItemProvider provider : PROVIDERS) {
             port = provider.find(world, bx, by, bz, side);
@@ -230,10 +230,26 @@ public final class ItemLookup {
         }
     }
 
-    /** A port that flags its block's chunk for saving whenever it changes. */
-    private record Saved(ItemPort port, World world, int x, int y, int z) implements ItemPort {
+    /** A component-backed port expires on removal, replacement or disassembly.
+     * An old tray can otherwise still contain cargo already dropped into the world. */
+    private record Saved(ItemPort port, World world, int x, int y, int z,
+                         @Nullable ComponentType<ChunkStore, ? extends Component<ChunkStore>> type,
+                         @Nullable Component<ChunkStore> owner) implements ItemPort {
+        private boolean available() {
+            return type == null || (BlockModule.getComponent(type, world, x, y, z) == owner
+                && Assemblies.isReady(world, x, y, z));
+        }
+
+        @Override
+        public long storageBase(long adjacentBase) {
+            return port.storageBase(BlockPos.pack(x, y, z));
+        }
+
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            if (!available()) {
+                return 0;
+            }
             int done = port.insert(stack, simulate);
             if (!simulate && done > 0) {
                 BlockEntities.markChanged(world, x, y, z);
@@ -244,6 +260,9 @@ public final class ItemLookup {
         @Override
         @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            if (!available()) {
+                return null;
+            }
             ItemStack taken = port.extract(max, filter, simulate);
             if (!simulate && taken != null) {
                 BlockEntities.markChanged(world, x, y, z);
@@ -253,12 +272,12 @@ public final class ItemLookup {
 
         @Override
         public boolean canInsert() {
-            return port.canInsert();
+            return available() && port.canInsert();
         }
 
         @Override
         public boolean canExtract() {
-            return port.canExtract();
+            return available() && port.canExtract();
         }
     }
 }

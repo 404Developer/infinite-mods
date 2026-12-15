@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Pulley_Hook.name",
+    "Description": "kinetic.items.Kinetic_Pulley_Hook.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Pulley_Hook.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Pulley_Hook_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Pulley_Hook_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Pulley_Hook.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Pulley_Hook.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Pulley_Hook",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Seat.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": false,
+    "BlockEntity": {
+      "Components": {
+        "KineticLinearPart": {}
+      }
+    }
+  },
+  "Variant": true
+}

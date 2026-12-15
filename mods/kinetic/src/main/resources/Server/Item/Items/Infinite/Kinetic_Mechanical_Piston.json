@@ -1,0 +1,101 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mechanical_Piston.name",
+    "Description": "kinetic.items.Kinetic_Mechanical_Piston.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mechanical_Piston.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mechanical_Piston_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mechanical_Piston_Held.png",
+  "Scale": 0.999999,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Mechanical_Piston.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Mechanical_Piston.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Mechanical_Piston",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Piston_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Piston_Reverse.blockyanim"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Shaft",
+          "Axis": "X",
+          "Impact": 4,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        },
+        "KineticLinearDrive": {}
+      }
+    }
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Extension_Pole",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

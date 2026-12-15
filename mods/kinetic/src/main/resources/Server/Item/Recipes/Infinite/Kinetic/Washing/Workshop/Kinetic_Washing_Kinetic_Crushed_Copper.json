@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Crushed_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Bar_Copper",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Soil_Clay",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Washing"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

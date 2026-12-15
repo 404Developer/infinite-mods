@@ -1,0 +1,79 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Ember_Screen.name",
+    "Description": "kinetic.items.Kinetic_Ember_Screen.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Ember_Screen.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Ember_Screen_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Ember_Screen_Held.png",
+  "Scale": 1.198183,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Charcoal",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Air/Ember_Screen.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Air/Ember_Screen.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Ember_Screen",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "Light": {
+      "Color": "#741"
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Air/Ember_Screen.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": true
+  }
+}

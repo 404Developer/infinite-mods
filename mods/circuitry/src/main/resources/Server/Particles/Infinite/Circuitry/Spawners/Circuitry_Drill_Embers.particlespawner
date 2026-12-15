@@ -1,0 +1,86 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "ParticleRotateWithSpawner": false,
+  "LightInfluence": 0,
+  "MaxConcurrentParticles": 13,
+  "ParticleLifeSpan": {
+    "Min": 0.36,
+    "Max": 0.58
+  },
+  "SpawnRate": {
+    "Min": 18,
+    "Max": 22
+  },
+  "TotalParticles": {
+    "Min": -1,
+    "Max": -1
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Circuitry_Drill_Embers.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "UVOption": "RandomFlipUV",
+    "Animation": {
+      "0": {
+        "Opacity": 1
+      },
+      "60": {
+        "Opacity": 0.94
+      },
+      "100": {
+        "Opacity": 0
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.1,
+          "Max": 0.2
+        }
+      },
+      "Opacity": 1
+    }
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": -0.56,
+      "Max": 0.56
+    },
+    "Y": {
+      "Min": -0.1,
+      "Max": 0.33
+    },
+    "Z": {
+      "Min": -0.56,
+      "Max": 0.56
+    }
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 1.45,
+      "Max": 2.7
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 45,
+      "Max": 86
+    }
+  },
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -8,
+        "Z": 0
+      }
+    }
+  ]
+}

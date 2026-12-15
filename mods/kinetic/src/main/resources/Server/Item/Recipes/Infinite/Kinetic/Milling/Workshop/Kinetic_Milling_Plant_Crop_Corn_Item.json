@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Corn_Item",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Cornmeal",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Cornmeal",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Corn_Kernels",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Millstone"
+    }
+  ],
+  "TimeSeconds": 5
+}

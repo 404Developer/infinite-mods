@@ -1,0 +1,43 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Power_Bank.name",
+    "Description": "circuitry.items.Circuitry_Power_Bank.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Power_Bank_Half.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Power_Bank_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Power_Bank_Half_Held.png",
+  "MaxStack": 1,
+  "Variant": true,
+  "PlayerAnimationsId": "Circuitry_Power_Bank",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0.2,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.2,
+            "Effects": {
+              "ItemAnimationId": "Toggle",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

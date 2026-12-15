@@ -10,8 +10,8 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.modules.splitvelocity.VelocityConfig;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -45,7 +45,7 @@ public final class Pushing {
     private static final int TICKS_PER_SECOND = 30;
 
     private static final VelocityConfig CONFIG = config();
-    private static final Map<Ref<EntityStore>, Pushed> PUSHED = new HashMap<>();
+    private static final Map<Ref<EntityStore>, Pushed> PUSHED = new ConcurrentHashMap<>();
 
     private Pushing() {}
 
@@ -115,7 +115,11 @@ public final class Pushing {
     /** Forgets those that are gone, and those that haven't been pushed for a while. */
     public static void forget(@Nonnull World world) {
         long tick = world.getTick();
-        PUSHED.entrySet().removeIf(entry -> !entry.getKey().isValid() || tick - entry.getValue().tick > 30 * TICKS_PER_SECOND);
+        // Each world has its own tick counter. A long-running world must never expire the
+        // motion history of players in a younger world.
+        var store = world.getEntityStore().getStore();
+        PUSHED.entrySet().removeIf(entry -> !entry.getKey().isValid()
+            || (entry.getKey().getStore() == store && tick - entry.getValue().tick > 30 * TICKS_PER_SECOND));
     }
 
     /** Whether someone is moving of themselves just now: walking, running or the like. */

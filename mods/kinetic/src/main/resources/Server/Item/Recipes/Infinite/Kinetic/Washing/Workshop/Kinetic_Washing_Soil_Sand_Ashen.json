@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Sand_Ashen",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Clay_Grey",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Clay_Grey",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Washing"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

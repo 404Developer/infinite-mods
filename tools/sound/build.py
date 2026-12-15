@@ -1250,6 +1250,8 @@ def main() -> None:
     pump_sound()
     production_sounds()
     factory_sounds()
+    from machinery import build_machinery_sounds
+    build_machinery_sounds()
     fixture_sounds()
     filling_sounds()
     flap_sound()

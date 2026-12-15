@@ -13,6 +13,15 @@ import javax.annotation.Nullable;
  * the world's thread.
  */
 public interface ItemPort {
+    /**
+     * The packed base position of the inventory supplying this port. A pass-through filter
+     * reports its backing store so several views of one stockpile can be counted together.
+     * Ordinary ports use the neighbouring block's resolved base supplied by the caller.
+     */
+    default long storageBase(long adjacentBase) {
+        return adjacentBase;
+    }
+
     /** Puts in as much of {@code stack} as fits, and returns how many of it went in. */
     int insert(@Nonnull ItemStack stack, boolean simulate);
 

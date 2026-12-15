@@ -1,0 +1,292 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.world.BlockBreaking;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+
+/** The shared move operation under a load, through permutations and facing unsafe terrain. */
+record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String STONE = "Rock_Stone";
+    private static final String DIRT = "Soil_Dirt";
+    private static final String PLANKS = "Wood_Hardwood_Planks";
+    private static final String STAIRS = "Kinetic_Riveted_Stairs";
+    private static final String ORE = "Ore_Iron_Stone";
+    private static final String CHEST = "Furniture_Crude_Chest_Small";
+    private static final String WIDE = "Furniture_Crude_Chest_Large";
+    private static final String[] PARTS = {
+        "Kinetic_Linear_Chassis", "Kinetic_Radial_Chassis", "Kinetic_Adhesive_Block",
+        "Kinetic_Gantry_Carriage", "Signals_Bonding_Block", "Signals_Resin_Block"
+    };
+    private static final int SIDE = 16;
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(4, this::build);
+        test.step(9, this::push);
+        test.step(10, this::mixed);
+        test.step(12, this::obstructions);
+        test.step(15, this::rejectMalformed);
+        test.step(18, this::turn);
+        test.step(21, this::pivots);
+        test.step(24, this::buildLoad);
+        test.step(27, this::lift);
+        test.step(30, this::lower);
+        test.step(33, this::finish);
+        return 34;
+    }
+
+    private void clear() {
+        for (int dy = 8; dy >= 0; dy--) {
+            for (int dx = 1; dx <= 25; dx++) {
+                for (int dz = 1; dz <= 21; dz++) {
+                    int bx = x + dx, by = y + dy, bz = z + dz;
+                    if (Blocks.type(world, bx, by, bz) != BlockType.EMPTY) {
+                        Blocks.place(world, bx, by, bz, "air", UP);
+                    }
+                    if (Fluids.fluid(world, bx, by, bz) != null) {
+                        Fluids.set(world, bx, by, bz, null, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    private long at(int dx, int dz) {
+        return BlockPos.pack(x + dx, y + 1, z + dz);
+    }
+
+    private void put(int dx, int dz, String id) {
+        test.place(x + dx, y + 1, z + dz, id, UP);
+    }
+
+    private boolean is(int dx, int dz, String id) {
+        BlockType type = Blocks.type(world, x + dx, y + 1, z + dz);
+        return type != null && type.getId().equals(id);
+    }
+
+    private void build() {
+        put(3, 3, STONE);
+        put(4, 3, PLANKS);
+        put(5, 3, DIRT);
+        put(6, 3, ORE);
+        put(8, 3, "Rock_Bedrock");
+        put(12, 3, STONE);
+        test.place(x + 12, y + 2, z + 3, CHEST, UP);
+        for (int dx = 15; dx <= 17; dx++) {
+            test.place(x + dx, y, z + 3, STONE, UP);
+        }
+        put(16, 3, WIDE);
+        put(20, 3, "Kinetic_Shaft");
+        put(23, 3, STONE);
+        put(4, 7, STAIRS);
+        put(5, 6, DIRT);
+        put(6, 7, STONE);
+        put(5, 8, PLANKS);
+        put(10, 7, STONE);
+        put(12, 7, STONE);
+        put(14, 7, STONE);
+        put(17, 7, STONE);
+        test.place(x + 19, y, z + 7, STONE, UP);
+        put(19, 7, "Soil_Sand");
+        test.place(x + 22, y, z + 7, DIRT, UP);
+        put(22, 7, "Plant_Grass_Lush");
+        for (int i = 0; i < PARTS.length; i++) {
+            test.place(x + 4 + i, y + 1, z + 11, PARTS[i], EAST);
+        }
+    }
+
+    private void push() {
+        long[] unordered = {at(5, 3), at(6, 3), at(3, 3), at(4, 3)};
+        for (long source : unordered) {
+            test.expect(BlockMotion.movable(world, source), "plain solid can move at " + BlockPos.toString(source));
+        }
+        test.expect(BlockMotion.clear(world, at(7, 3)) && !BlockMotion.movable(world, at(7, 3))
+            && !BlockMotion.clear(world, at(3, 3)), "only empty dry cells accept independent placement");
+        test.expect(BlockMotion.translate(world, unordered, EAST) && BlockMotion.clear(world, at(3, 3))
+            && is(4, 3, STONE) && is(5, 3, PLANKS) && is(6, 3, DIRT) && is(7, 3, ORE),
+            "overlapping destinations take the original source values in spite of traversal order");
+        long[] row = {at(4, 3), at(5, 3), at(6, 3), at(7, 3)};
+        test.expect(!BlockMotion.translate(world, row, EAST) && is(4, 3, STONE) && is(5, 3, PLANKS)
+            && is(6, 3, DIRT) && is(7, 3, ORE) && is(8, 3, "Rock_Bedrock"),
+            "a blocked last cell leaves the full row unchanged");
+        test.expect(BlockMotion.translate(world, row, WEST) && is(3, 3, STONE) && is(4, 3, PLANKS)
+            && is(5, 3, DIRT) && is(6, 3, ORE) && BlockMotion.clear(world, at(7, 3)),
+            "pulling back restores every material, including the ore block");
+    }
+
+    private void mixed() {
+        long[] load = new long[PARTS.length];
+        for (int i = 0; i < PARTS.length; i++) {
+            load[i] = at(4 + i, 11);
+            test.expect(BlockMotion.movable(world, load[i]), PARTS[i] + " is an inert payload");
+        }
+        test.expect(BlockMotion.translate(world, load, SOUTH), "a mixed mechanical and signal load travels as one piece");
+        for (int i = 0; i < PARTS.length; i++) {
+            test.expect(is(4 + i, 12, PARTS[i]) && BlockMotion.clear(world, load[i])
+                && Blocks.rotate(Blocks.rotation(world, x + 4 + i, y + 1, z + 12), 0, 1, 0).x == 1,
+                PARTS[i] + " keeps its position within the load and its original axis");
+        }
+    }
+
+    private void obstructions() {
+        for (int dx : new int[]{8, 16, 20}) {
+            test.expect(!BlockMotion.movable(world, at(dx, 3)), "motion refuses a protected block at " + dx);
+        }
+        long[] spaces = Blocks.spaces(world, x + 16, y + 1, z + 3);
+        test.expect(spaces.length > 1 && Arrays.stream(spaces).noneMatch(p -> BlockMotion.movable(world, p)
+            || BlockMotion.clear(world, p)), "both the large chest origin and its filler are protected");
+        var chest = ItemLookup.find(world, x + 12, y + 2, z + 3, UP);
+        if (test.expect(chest != null && chest.insert(new ItemStack(PLANKS, 3), false) == 3, "load the motion test chest")) {
+            long support = at(12, 3);
+            long container = BlockPos.offset(support, UP);
+            test.expect(!BlockMotion.translate(world, new long[]{container}, EAST)
+                && !BlockMotion.translate(world, new long[]{support}, EAST)
+                && !BlockMotion.translate(world, new long[]{support, container}, EAST)
+                && is(12, 3, STONE) && BlockMotion.clear(world, at(13, 3)),
+                "neither storage nor its floor moves away");
+            var saved = ItemLookup.find(world, x + 12, y + 2, z + 3, UP);
+            var stack = saved == null ? null : saved.extract(10, it -> PLANKS.equals(it.getItemId()), false);
+            test.expect(stack != null && stack.getQuantity() == 3 && saved.extract(1, it -> true, true) == null,
+                "the same three items are recoverable exactly once");
+        }
+        BlockBreaking.crack(world, x + 23, y + 1, z + 3, .5f);
+        test.expect(!BlockMotion.movable(world, at(23, 3)), "a damaged block stays at its health record");
+        test.expect(!BlockMotion.movable(world, at(19, 7)), "sand requiring ground support cannot be carried");
+        test.expect(!BlockMotion.clear(world, at(22, 7)), "a passable plant still occupies its landing cell");
+        int wx = x + 18, wy = y + 1, wz = z + 7;
+        test.expect(Fluids.set(world, wx, wy, wz, "Water_Source", 9)
+            && !BlockMotion.clear(world, at(18, 7)) && !BlockMotion.translate(world, new long[]{at(17, 7)}, EAST)
+            && is(17, 7, STONE) && Fluids.level(world, wx, wy, wz) == 9, "movement leaves a fluid source untouched");
+        Fluids.set(world, wx, wy, wz, null, 0);
+    }
+
+    private void rejectMalformed() {
+        long a = at(10, 7), b = at(12, 7), c = at(11, 7);
+        long far = BlockPos.offset(a, 1_000_000, 0, 0);
+        test.expect(!BlockMotion.translate(world, new long[0], EAST) && !BlockMotion.move(world, Map.of(), 1)
+            && !BlockMotion.translate(world, new long[]{a, a}, EAST)
+            && !BlockMotion.move(world, Map.of(a, c, b, c), 0), "reject empty plans and duplicate sources or destinations");
+        test.expect(!BlockMotion.clear(world, BlockPos.pack(x, -1, z))
+            && !BlockMotion.translate(world, new long[]{a, far}, EAST)
+            && !BlockMotion.move(world, Map.of(a, c, b, far), 0)
+            && Blocks.sectionRef(world, BlockPos.x(far), BlockPos.y(far), BlockPos.z(far)) == null,
+            "out-of-world and unloaded cells fail without fetching a chunk");
+        test.expect(is(10, 7, STONE) && is(12, 7, STONE) && BlockMotion.clear(world, c)
+            && BlockMotion.translate(world, new long[]{a}, EAST) && !BlockMotion.translate(world, new long[]{b}, WEST)
+            && BlockMotion.clear(world, a) && is(11, 7, STONE) && is(12, 7, STONE),
+            "a second mover observes the first commit and cannot overwrite it");
+    }
+
+    private void turn() {
+        long west = at(4, 7), north = at(5, 6), east = at(6, 7), south = at(5, 8);
+        var ring = new LinkedHashMap<Long, Long>();
+        ring.put(west, south);
+        ring.put(east, north);
+        ring.put(south, east);
+        ring.put(north, west);
+        test.expect(BlockMotion.move(world, ring, 1) && is(5, 8, STAIRS) && is(6, 7, PLANKS)
+            && is(5, 6, STONE) && is(4, 7, DIRT)
+            && Blocks.rotate(Blocks.rotation(world, x + 5, y + 1, z + 8), 0, 0, 1).x == 1,
+            "a positive quarter turn rotates the payload and its stair facing together");
+        test.expect(BlockMotion.move(world, Map.of(south, west, west, north, north, east, east, south), -1)
+            && is(4, 7, STAIRS) && is(5, 8, PLANKS) && is(6, 7, STONE) && is(5, 6, DIRT)
+            && Blocks.rotate(Blocks.rotation(world, x + 4, y + 1, z + 7), 0, 0, 1).z == 1,
+            "the inverse quarter turn restores every block around the pivot");
+    }
+
+    private void pivots() {
+        long pivot = at(14, 7);
+        var fixed = Map.of(pivot, pivot);
+        boolean correct = true;
+        for (RotationTuple rotation : RotationTuple.VALUES) {
+            if (rotation.index() != Blocks.rotation(world, x + 14, y + 1, z + 7).index()) {
+                Blocks.place(world, x + 14, y + 1, z + 7, STONE, rotation);
+            }
+            if (!BlockMotion.move(world, fixed, 5)) {
+                correct = false;
+                break;
+            }
+            var now = Blocks.rotation(world, x + 14, y + 1, z + 7);
+            for (var face : new int[][]{{0, 0, 1}, {0, 1, 0}}) {
+                var old = Blocks.rotate(rotation, face[0], face[1], face[2]);
+                var next = Blocks.rotate(now, face[0], face[1], face[2]);
+                correct &= next.x == old.z && next.y == old.y && next.z == -old.x;
+            }
+            correct &= BlockMotion.move(world, fixed, -5)
+                && rotation.index() == Blocks.rotation(world, x + 14, y + 1, z + 7).index();
+        }
+        test.expect(correct, "every orientation turns around world Y and recovers its exact saved rotation");
+    }
+
+    private long[] layer(int dy) {
+        long[] cells = new long[SIDE * SIDE];
+        for (int i = 0; i < cells.length; i++) {
+            cells[i] = BlockPos.pack(x + 3 + i % SIDE, y + dy, z + 4 + i / SIDE);
+        }
+        return cells;
+    }
+
+    private void buildLoad() {
+        for (long p : layer(6)) {
+            test.place(BlockPos.x(p), BlockPos.y(p), BlockPos.z(p), STONE, UP);
+        }
+        test.place(x + 19, y + 6, z + 4, STONE, UP);
+    }
+
+    private void lift() {
+        long[] deck = layer(6);
+        long[] tooMany = Arrays.copyOf(deck, deck.length + 1);
+        tooMany[deck.length] = BlockPos.pack(x + 19, y + 6, z + 4);
+        test.expect(deck.length == BlockMotion.MAX_BLOCKS && !BlockMotion.translate(world, tooMany, UP)
+            && BlockMotion.translate(world, deck, UP), "a full assembly lifts while one more block rejects the entire plan");
+    }
+
+    private void lower() {
+        test.expect(Arrays.stream(layer(6)).allMatch(p -> BlockMotion.clear(world, p))
+            && BlockMotion.translate(world, layer(7), DOWN)
+            && Arrays.stream(layer(6)).allMatch(p -> BlockMotion.movable(world, p)),
+            "a full-size moved assembly survives the following ticks and returns intact");
+    }
+
+    private void finish() {
+        test.expect(DroppedItems.within(world, new Vector3d(x, y, z), new Vector3d(x + 24, y + 9, z + 21)).isEmpty(),
+            "no moved or refused block turned into a dropped item");
+        clear();
+    }
+
+    /** Exercise both a fresh player position and its later spatial index entry. */
+    void show(PretendPlayer player, Runnable then) {
+        for (int dx = 8; dx <= 11; dx++) {
+            test.place(x + dx, y, z + 13, STONE, UP);
+        }
+        put(8, 13, STONE);
+        player.stand(x + 9.5, y + 1, z + 13.5);
+        long[] source = {at(8, 13)};
+        test.expect(BlockMotion.occupied(world, at(9, 13)) && !BlockMotion.clear(world, at(9, 13))
+            && !BlockMotion.translate(world, source, EAST), "a player arriving this tick prevents placement");
+        test.later(2, () -> {
+            test.expect(!BlockMotion.translate(world, source, EAST) && is(8, 13, STONE),
+                "a stationary player obstructs motion without being displaced");
+            player.stand(x + 11.5, y + 1, z + 13.5);
+            test.later(2, () -> {
+                test.expect(BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
+                    "the same movement succeeds after the player steps clear");
+                then.run();
+            });
+        });
+    }
+}

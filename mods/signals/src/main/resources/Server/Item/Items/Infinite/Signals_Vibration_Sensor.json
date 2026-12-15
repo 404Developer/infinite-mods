@@ -1,0 +1,121 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Vibration_Sensor.name",
+    "Description": "signals.items.Signals_Vibration_Sensor.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Vibration_Sensor.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Vibration_Sensor_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Vibration_Sensor_Held.png",
+  "Scale": 1.25,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Observer",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Blue",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "HitboxType": "Signals_Vibration_Sensor",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalSensor": {}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.vibration",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Sense"
+          }
+        ]
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#912"
+          }
+        },
+        "Cooldown": {
+          "CustomModel": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Sensing/Vibration_Sensor_Cooldown.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Radial_Chassis.name",
+    "Description": "kinetic.items.Kinetic_Radial_Chassis.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Radial_Chassis.png",
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Radial_Chassis_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Radial_Chassis_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Bearings/Radial_Chassis.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Bearings/Radial_Chassis.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Radial_Chassis",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  }
+}

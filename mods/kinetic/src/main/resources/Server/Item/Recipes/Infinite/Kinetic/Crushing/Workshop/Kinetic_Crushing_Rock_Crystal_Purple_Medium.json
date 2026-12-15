@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Crystal_Purple_Medium",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Crystal_Purple",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Crystal_Purple",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Purple",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 6
+}

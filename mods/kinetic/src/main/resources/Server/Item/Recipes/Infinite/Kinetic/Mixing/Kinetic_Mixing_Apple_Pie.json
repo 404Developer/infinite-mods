@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Pie_Crust",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Plant_Fruit_Apple",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Ingredient_Spices",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Raw_Apple_Pie",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Raw_Apple_Pie",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mixer"
+    }
+  ],
+  "TimeSeconds": 4
+}

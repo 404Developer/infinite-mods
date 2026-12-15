@@ -1,0 +1,106 @@
+{
+  "Model": "Items/Infinite/Circuitry/Marine_Strip_Light_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Marine_Strip_Light_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Marine_Strip_Light.name",
+    "Description": "circuitry.items.Circuitry_Marine_Strip_Light.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Marine_Strip_Light.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Marine_Strip_Light.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fittings/Marine_Strip_Light.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Marine_Strip_Light",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Marine_Strip_Light_Lit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Marine_Strip_Light_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#9DD"
+          }
+        },
+        "Manual": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Marine_Strip_Light_Lit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Marine_Strip_Light_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#9DD"
+          }
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteFixture": {}
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Marine_Casing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

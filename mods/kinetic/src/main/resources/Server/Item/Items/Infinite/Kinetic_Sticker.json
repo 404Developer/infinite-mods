@@ -1,0 +1,96 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Sticker.name",
+    "Description": "kinetic.items.Kinetic_Sticker.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Sticker.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Sticker_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Sticker_Held.png",
+  "Scale": 1.066667,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Sticker.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Sticker.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Sticker",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Linear/Sticker_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Linear/Sticker_On.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Sticker_On",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Sticker_Engage.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticLinearDrive": {}
+      }
+    }
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Mechanical_Piston",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Adhesive_Block",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

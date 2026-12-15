@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Crystal_Void_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Crystal_Void",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Crystal_Void",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Void",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 9
+}

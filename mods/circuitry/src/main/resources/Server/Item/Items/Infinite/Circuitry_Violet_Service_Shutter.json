@@ -1,0 +1,99 @@
+{
+  "Model": "Items/Infinite/Circuitry/Violet_Service_Shutter_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Violet_Service_Shutter_Held.png",
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Violet_Service_Shutter.name",
+    "Description": "circuitry.items.Circuitry_Violet_Service_Shutter.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Violet_Service_Shutter.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Violet_Service_Shutter.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Fittings/Violet_Service_Shutter.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Circuitry_Violet_Service_Shutter",
+    "State": {
+      "Definitions": {
+        "Closed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Circuitry_Service_Shutter_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Open": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Circuitry_Service_Shutter_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Circuitry_Service_Shutter_Open"
+        },
+        "Manual": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Circuitry_Service_Shutter_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Circuitry_Service_Shutter_Open"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteFixture": {}
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Violet_Casing",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

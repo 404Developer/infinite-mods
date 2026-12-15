@@ -1,0 +1,132 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Charge_Station.name",
+    "Description": "circuitry.items.Circuitry_Charge_Station.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Charge_Station.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Cable",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Processor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Charge_Station.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Charge_Station.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Charge_Station",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryChargeStation": {},
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Charge_Station_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Charge_Station_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Charge_Station_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#154"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Charge_Station"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Charge_Station"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort",
+      "FluidPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Charge_Station_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Charge_Station_Held.png"
+}

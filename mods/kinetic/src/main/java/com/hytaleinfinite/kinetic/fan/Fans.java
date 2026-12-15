@@ -93,7 +93,7 @@ public final class Fans {
     private static final double SMALL = 0.25;
     /** The particles of air in a stream, as {@code Kinetic_Fan_Air_East_Fast}: one for each way it can go, at each pace. */
     static final String WISP = "Kinetic_Fan_Air_";
-    /** How likely a wisp of air is to be shown each tick, for each block a stream reaches. */
+    /** Average wisps per tick for each block a stream reaches. */
     static final double WISPS_PER_BLOCK = 0.07;
     /**
      * How fast air carries a wisp, in blocks a second, for each block of the stream left past it and
@@ -189,7 +189,7 @@ public final class Fans {
             }
             float speed = networks.speed(x, y, z);
             Direction front = front(world, x, y, z);
-            if (speed == 0 || front == null) {
+            if (speed == 0 || front == null || FanNozzles.inFront(world, x, y, z, front)) {
                 fan.still();
                 continue;
             }
@@ -202,14 +202,14 @@ public final class Fans {
                 fan.search = 0;
             }
             if (--fan.search <= 0) {
-                fan.caught = search(world, store, stream);
+                fan.caught = search(world, store, stream.min(), stream.max());
                 fan.search = SEARCH_TICKS;
             }
             // Each fan in its own turn, so that they don't all puff at once.
             long turn = tick + (pos ^ (pos >>> 32));
             blow(world, store, stream, fan.caught, turn);
             treat(world, store, fan.open, Math.floorMod(turn, PUFF_TICKS) == 0);
-            wisps(store, stream);
+            wisps(store, stream, fan);
         }
     }
 
@@ -233,9 +233,7 @@ public final class Fans {
     }
 
     /** Who and what is in a stream, or near it: players, creatures and dropped items. */
-    private static List<Ref<EntityStore>> search(World world, Store<EntityStore> store, AirStream stream) {
-        Vector3d min = stream.min();
-        Vector3d max = stream.max();
+    static List<Ref<EntityStore>> search(World world, Store<EntityStore> store, Vector3d min, Vector3d max) {
         Set<Ref<EntityStore>> found = new LinkedHashSet<>(
             DroppedItems.within(world, new Vector3d(min).sub(SMALL, SMALL, SMALL), new Vector3d(max).add(SMALL, SMALL, SMALL)));
         EntityModule entities = EntityModule.get();
@@ -277,7 +275,8 @@ public final class Fans {
             Airing airing = stream.at(at);
             ItemComponent item = store.getComponent(ref, ItemComponent.getComponentType());
             if (item != null) {
-                drift(world, store, ref, transform, flow, Math.min(MOST_ITEM_PUSH, rpm * PUSH / out), turn);
+                double fast = Math.min(MOST_ITEM_PUSH, rpm * PUSH / out);
+                drift(world, store, ref, transform, flow.dx * fast, flow.dy * fast, flow.dz * fast, turn);
                 treat(world, store, ref, item, at, airing, Math.floorMod(turn, PUFF_TICKS) == 0);
                 continue;
             }
@@ -324,8 +323,8 @@ public final class Fans {
      * it. The game stops a dropped item dead while it lies on the ground, whatever its speed, so one
      * lying in a level stream is slid along the ground here instead, slowed as it rubs on it.
      */
-    private static void drift(World world, Store<EntityStore> store, Ref<EntityStore> ref, TransformComponent transform,
-                              Direction flow, double fast, long turn) {
+    static void drift(World world, Store<EntityStore> store, Ref<EntityStore> ref, TransformComponent transform,
+                      double targetX, double targetY, double targetZ, long turn) {
         Velocity velocity = store.getComponent(ref, Velocity.getComponentType());
         if (velocity == null) {
             return;
@@ -334,19 +333,19 @@ public final class Fans {
         boolean lastTick = drift.turn == turn - 1;
         drift.turn = turn;
         Vector3d now = velocity.getVelocity();
-        boolean lying = flow.dy == 0 && now.x == 0 && now.y == 0 && now.z == 0;
+        boolean lying = targetY == 0 && now.x == 0 && now.y == 0 && now.z == 0;
         if (!lying) {
             // Off the ground: it keeps the speed it slid at, if it's just slid off an edge.
             double x = lastTick && drift.slid ? drift.speed.x : now.x;
             double z = lastTick && drift.slid ? drift.speed.z : now.z;
-            drift.speed.set(x + toward(flow.dx * fast - x), now.y + toward(flow.dy * fast - now.y), z + toward(flow.dz * fast - z));
+            drift.speed.set(x + toward(targetX - x), now.y + toward(targetY - now.y), z + toward(targetZ - z));
             drift.slid = false;
             velocity.set(drift.speed);
             return;
         }
         Vector3d was = lastTick ? drift.speed : new Vector3d();
         drift.speed.set(
-            (was.x + toward(flow.dx * fast - was.x)) * GROUND_KEEPS, 0, (was.z + toward(flow.dz * fast - was.z)) * GROUND_KEEPS);
+            (was.x + toward(targetX - was.x)) * GROUND_KEEPS, 0, (was.z + toward(targetZ - was.z)) * GROUND_KEEPS);
         drift.slid = true;
         BoundingBox bounds = store.getComponent(ref, BoundingBox.getComponentType());
         Box box = bounds == null ? new Box(-0.125, 0, -0.125, 0.125, 0.25, 0.125) : bounds.getBoundingBox();
@@ -405,7 +404,7 @@ public final class Fans {
             return;
         }
         Treated treated = TREATED.computeIfAbsent(ref, r -> new Treated());
-        List<ItemStack> made = treated.tick(stack, airing);
+        List<ItemStack> made = treated.tick(stack, Airing.ready(airing, stack));
         if (made == null) {
             if (puff && airing != null && treated.isUnderway()) {
                 puff(store, airing, at);
@@ -432,12 +431,14 @@ public final class Fans {
             if (items == null) {
                 continue;
             }
-            items.treat(block.airing());
-            if (puff && block.airing() != null) {
-                for (OpenItems.Lying lying : items.lying()) {
-                    if (lying.treated().isUnderway()) {
-                        puff(store, block.airing(), lying.where());
-                    }
+            for (OpenItems.Lying lying : items.lying()) {
+                ItemStack stack = lying.stack();
+                Airing airing = Airing.ready(block.airing(), stack);
+                List<ItemStack> made = lying.treated().tick(stack, airing);
+                if (made != null) {
+                    lying.become(made);
+                } else if (puff && airing != null && lying.treated().isUnderway()) {
+                    puff(store, airing, lying.where());
                 }
             }
         }
@@ -458,17 +459,20 @@ public final class Fans {
      * where it gives out, so each wisp goes at the pace of the air where it is, and wisps are as
      * thick at each place as the air is slow there.
      */
-    private static void wisps(Store<EntityStore> store, AirStream stream) {
+    private static void wisps(Store<EntityStore> store, AirStream stream, Fan fan) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        double many = stream.reach * WISPS_PER_BLOCK;
-        int count = (int) many + (random.nextDouble() < many % 1 ? 1 : 0);
+        fan.wispBudget += stream.reach * WISPS_PER_BLOCK;
+        int count = (int) fan.wispBudget;
+        fan.wispBudget -= count;
         Direction flow = stream.flow();
         String way = flow.name().charAt(0) + flow.name().substring(1).toLowerCase(Locale.ROOT);
         Direction front = stream.front;
         double ends = stream.reach + 1;
         for (int i = 0; i < count; i++) {
-            // How far out of the fan's front: as likely at each place as the air there is slow.
-            double out = Math.max(0.05, ends - Math.pow(ends, 1 - random.nextDouble()));
+            // A golden-ratio sequence keeps short stretches before a change in
+            // treatment visible. The slower downstream air still gets more wisps.
+            fan.wispPhase = (fan.wispPhase + 0.6180339887498949) % 1;
+            double out = Math.max(0.05, ends - Math.pow(ends, 1 - fan.wispPhase));
             double a = (random.nextDouble() * 2 - 1) * WISP_SPREAD;
             double b = (random.nextDouble() * 2 - 1) * WISP_SPREAD;
             Vector3d at = stream.middle().add(front.dx * (0.5 + out), front.dy * (0.5 + out), front.dz * (0.5 + out));
@@ -502,6 +506,11 @@ public final class Fans {
         }
         AirStream stream = fan.stream;
         if (stream == null) {
+            Direction front = front(world, x, y, z);
+            if (front != null && FanNozzles.inFront(world, x, y, z, front)) {
+                FanNozzles.inspect(world, x + front.dx, y + front.dy, z + front.dz, lines);
+                return;
+            }
             lines.add("Fan: still");
             return;
         }
@@ -525,6 +534,7 @@ public final class Fans {
             case WASHING -> "Washing";
             case SMOKING -> "Cooking";
             case BLASTING -> "Smelting";
+            case HAUNTING -> "Haunting";
         };
     }
 }

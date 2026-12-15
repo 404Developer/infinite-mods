@@ -1,0 +1,70 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Extension_Pole.name",
+    "Description": "kinetic.items.Kinetic_Extension_Pole.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Extension_Pole.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Extension_Pole_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Extension_Pole_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Extension_Pole.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Extension_Pole.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Extension_Pole",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "DoublePipe"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

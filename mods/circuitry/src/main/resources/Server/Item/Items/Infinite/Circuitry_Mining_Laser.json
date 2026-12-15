@@ -1,0 +1,191 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Mining_Laser.name",
+    "Description": "circuitry.items.Circuitry_Mining_Laser.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Mining_Laser.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Electrum",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Optic_Lens",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryMiningMachine": {
+          "Kind": "LASER"
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "F",
+              "*"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Mining_Laser"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_Fold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.unbuilt"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Mining/Mining_Laser.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Mining/Mining_Laser_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#168"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Mining_Laser",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Mining_Laser_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Mining_Laser_Held.png",
+  "Scale": 0.503127,
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  }
+}

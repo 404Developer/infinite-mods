@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Marine_Pillar",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Dust_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Marine_Floor_Hatch",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Marine_Floor_Hatch",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

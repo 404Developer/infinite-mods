@@ -1,0 +1,346 @@
+package com.hytaleinfinite.signals;
+
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalOutputs.Output;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** All terminals in one world read the previous settled inputs on the same signal step. */
+public final class Sensors {
+    enum Kind {
+        POST("Wire_Post"), RELAY("Wire_Relay"), HOOK("Tripwire_Hook"),
+        LIGHT("Light_Weighted_Pressure_Plate"), HEAVY("Heavy_Weighted_Pressure_Plate"),
+        VIBRATION("Vibration_Sensor"), READER("Trapped_Reader");
+
+        final String id;
+
+        Kind(String name) { id = "Signals_" + name; }
+        boolean wire() { return this == POST || this == RELAY; }
+        boolean terminal() { return wire() || this == HOOK; }
+    }
+
+    private static final Map<String, Kind> KINDS = new HashMap<>();
+    private static final Map<World, Sensors> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Output OFF = new Output(0, null);
+    private static BlockTracker tracker;
+
+    private final Map<WireRun.Ends, WireRun> runs = new HashMap<>();
+    private final Long2ObjectOpenHashMap<Output> outputs = new Long2ObjectOpenHashMap<>();
+    private final SensorContacts contacts = new SensorContacts();
+    final SensorInteraction.Spool spool = new SensorInteraction.Spool();
+    private long sampled = -1;
+    private long shown = -1;
+    private boolean listening;
+
+    private Sensors() {}
+
+    static void setup(JavaPlugin plugin) {
+        SignalSensor.type = plugin.getChunkStoreRegistry().registerComponent(SignalSensor.class, "InfiniteSignalSensor",
+            SignalSensor.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register("Signals_Sense", SensorInteraction.class, SensorInteraction.CODEC);
+        WrenchInteraction.register(SensorInteraction::wrench);
+        Inspector.register(SensorInteraction::inspect);
+        for (Kind kind : Kind.values()) {
+            KINDS.put(kind.id, kind);
+            if (kind.wire()) {
+                SignalInputs.registerDirectional(kind.id, false);
+            }
+            SignalOutputs.register(kind.id, Sensors::sample);
+        }
+    }
+
+    static void start(JavaPlugin plugin) {
+        tracker = new BlockTracker(SignalSensor.type) {};
+        plugin.getChunkStoreRegistry().registerSystem(tracker);
+        plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Place());
+        plugin.getEntityStoreRegistry().registerSystem(new SensorBuilding.Break());
+        WorldTicks.register(world -> {
+            Sensors sensors = WORLDS.get(world);
+            if (sensors != null) {
+                sensors.draw(world, SignalNetwork.of(world).stepCount());
+            }
+        });
+    }
+
+    static Sensors of(World world) {
+        return WORLDS.computeIfAbsent(world, ignored -> new Sensors());
+    }
+
+    @Nullable
+    static Kind kind(World world, long pos) {
+        var base = Blocks.withoutState(Blocks.type(world, x(pos), y(pos), z(pos)));
+        return base == null ? null : KINDS.get(base.getId());
+    }
+
+    static Direction front(World world, long pos) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x(pos), y(pos), z(pos)), 0, 0, 1));
+    }
+
+    static void save(World world, long pos) {
+        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+    }
+
+    static void building(World world, long pos) {
+        Sensors sensors = WORLDS.get(world);
+        if (sensors != null && sensors.listening) {
+            sensors.contacts.building(world, pos);
+        }
+    }
+
+    private static Output sample(World world, int x, int y, int z) {
+        Sensors sensors = of(world);
+        long step = SignalNetwork.of(world).stepCount();
+        if (sensors.sampled != step) {
+            sensors.sampled = step;
+            sensors.advance(world);
+        }
+        return sensors.outputs.getOrDefault(pack(x, y, z), OFF);
+    }
+
+    private static final class Node {
+        final long pos;
+        final Kind kind;
+        final SignalSensor sensor;
+        final Direction front;
+        final long previous;
+        final int oldLevel;
+        final List<Node> next = new ArrayList<>();
+        int input;
+        boolean connectedInput;
+        boolean sleepingInput;
+
+        Node(World world, long pos, Kind kind, SignalSensor sensor) {
+            this.pos = pos;
+            this.kind = kind;
+            this.sensor = sensor;
+            this.previous = sensor.clocks();
+            this.oldLevel = sensor.level;
+            this.front = kind.wire() || kind == Kind.READER ? front(world, pos) : null;
+            sensor.blocked = sensor.sleeping = 0;
+            if (kind.wire()) {
+                input = SignalInputs.level(world, x(pos), y(pos), z(pos));
+            }
+        }
+
+        boolean paused() {
+            return sleepingInput && !connectedInput && input == 0;
+        }
+    }
+
+    private void advance(World world) {
+        outputs.clear();
+        listening = false;
+        long[] positions = tracker.positions(world);
+        Arrays.sort(positions);
+        var indexed = new Long2ObjectOpenHashMap<Node>(positions.length);
+        var nodes = new ArrayList<Node>(positions.length);
+        for (long pos : positions) {
+            Kind kind = kind(world, pos);
+            SignalSensor sensor = kind == null ? null : SignalSensor.at(world, pos);
+            if (sensor != null) {
+                Node node = new Node(world, pos, kind, sensor);
+                indexed.put(pos, node);
+                nodes.add(node);
+            }
+        }
+        for (Node node : nodes) {
+            if (node.kind.terminal()) {
+                for (long from : node.sensor.sources) {
+                    validate(world, indexed, node, from, false);
+                }
+                for (long to : node.sensor.targets) {
+                    Node target = validate(world, indexed, node, to, true);
+                    if (target != null) {
+                        join(world, node, target);
+                    }
+                }
+            }
+        }
+
+        var queue = new ArrayDeque<Node>();
+        for (Node node : nodes) {
+            SignalSensor s = node.sensor;
+            switch (node.kind) {
+                case POST -> s.level = node.input;
+                // Do not replay the same queued edge for every step the far end is missing.
+                case RELAY -> s.level = node.paused() ? 0 : s.nextOutput();
+                case HOOK -> {
+                    if (!node.connectedInput) {
+                        s.reset();
+                    }
+                }
+                case LIGHT, HEAVY -> {
+                    int weight = SensorContacts.load(world, s, node.pos, node.pos);
+                    if (weight > 0) {
+                        s.pulse(node.kind == Kind.LIGHT ? Math.min(15, weight) : (weight + 9) / 10, 10);
+                    } else {
+                        s.release();
+                    }
+                }
+                case VIBRATION -> {
+                    listening = true;
+                    contacts.listen(world, s, node.pos);
+                }
+                case READER -> SensorContacts.read(world, s, node.pos, node.front);
+            }
+            if (node.kind.wire() && s.level > 0) {
+                queue.add(node);
+            }
+        }
+        contacts.finish();
+
+        // Lossless spans start from fresh rear inputs and due relay outputs, never last step's posts.
+        // A post can rise at most fifteen times. A loop containing a relay has an explicit clock edge.
+        while (!queue.isEmpty()) {
+            Node source = queue.removeFirst();
+            for (Node target : source.next) {
+                if (target.input < source.sensor.level) {
+                    target.input = source.sensor.level;
+                    if (target.kind == Kind.POST) {
+                        target.sensor.level = target.input;
+                        queue.addLast(target);
+                    }
+                }
+            }
+        }
+        for (Node node : nodes) {
+            if (node.kind == Kind.RELAY && !node.paused()) {
+                node.sensor.enqueue(node.input);
+            }
+            publish(world, node);
+        }
+    }
+
+    /** Missing section or block entity means wait. A loaded replacement cannot inherit a connection. */
+    @Nullable
+    private static Node validate(World world, Long2ObjectOpenHashMap<Node> indexed, Node node, long pos, boolean outgoing) {
+        Node other = indexed.get(pos);
+        boolean hook = node.kind == Kind.HOOK;
+        if (WireRun.inRange(node.pos, pos) && (!hook || WireRun.straight(node.pos, pos))) {
+            if (other == null) {
+                var block = Blocks.type(world, x(pos), y(pos), z(pos));
+                if (block == null || Blocks.template(block, SignalSensor.type) != null) {
+                    node.sensor.sleeping++;
+                    node.sleepingInput |= !outgoing;
+                    return null;
+                }
+            } else if ((hook ? other.kind == Kind.HOOK : other.kind.wire()) && other.sensor.has(node.pos, !outgoing)) {
+                return other;
+            }
+        }
+        node.sensor.link(pos, outgoing, false);
+        save(world, node.pos);
+        return null;
+    }
+
+    private void join(World world, Node source, Node target) {
+        boolean hook = source.kind == Kind.HOOK;
+        var ends = new WireRun.Ends(source.pos, target.pos, hook);
+        WireRun run = runs.computeIfAbsent(ends, WireRun::new);
+        var path = run.path(world);
+        run.seen = sampled;
+        run.clear = path == WireRun.Path.CLEAR;
+        SignalSensor a = source.sensor, b = target.sensor;
+        if (path == WireRun.Path.UNLOADED) {
+            a.sleeping++;
+            b.sleeping++;
+            target.sleepingInput = true;
+        } else if (path == WireRun.Path.BLOCKED) {
+            a.blocked++;
+            b.blocked++;
+        } else {
+            target.connectedInput = true;
+            if (hook) {
+                source.connectedInput = true;
+                if (SensorContacts.load(world, a, source.pos, target.pos) > 0) {
+                    a.pulse(15, 10);
+                } else {
+                    a.release();
+                }
+                b.pulse(a.level, a.hold);
+            } else {
+                source.next.add(target);
+            }
+        }
+    }
+
+    private void publish(World world, Node node) {
+        long pos = node.pos;
+        SignalSensor s = node.sensor;
+        outputs.put(pos, new Output(s.level, node.front));
+        if (node.previous != s.clocks()) {
+            save(world, pos);
+        }
+        String state = switch (node.kind) {
+            case LIGHT, HEAVY -> s.level == 0 ? Blocks.DEFAULT_STATE : "Level" + s.level;
+            case VIBRATION -> s.level > 0 ? "On" : s.cooldown > 0 ? "Cooldown" : Blocks.DEFAULT_STATE;
+            default -> s.level > 0 ? "On" : s.connections() > s.sleeping + s.blocked ? "Linked" : Blocks.DEFAULT_STATE;
+        };
+        Blocks.setState(world, x(pos), y(pos), z(pos), state);
+        if ((node.oldLevel > 0) != (s.level > 0)) {
+            switch (node.kind) {
+                case LIGHT, HEAVY -> LeverInteraction.sound(world, x(pos), y(pos), z(pos), s.level > 0 ? "Press" : "Release");
+                case HOOK -> {
+                    if (s.level > 0 && s.targets.length > 0) {
+                        LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Trip");
+                    }
+                }
+                case VIBRATION -> {
+                    if (s.level > 0) {
+                        LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Echo");
+                    }
+                }
+                default -> { }
+            }
+        }
+    }
+
+    /** Runs after the signal driver, even on the step the final terminal disappears. */
+    private void draw(World world, long step) {
+        if (step == shown) {
+            return;
+        }
+        shown = step;
+        spool.expire(step);
+        if (sampled != step) {
+            outputs.clear();
+            contacts.finish();
+            listening = false;
+        }
+        var it = runs.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            WireRun run = entry.getValue();
+            if (run.seen != step) {
+                run.remove(world);
+                it.remove();
+            } else if (!run.clear) {
+                run.remove(world);
+            } else {
+                run.lit = outputs.get(entry.getKey().from()).level() > 0;
+                run.show(world);
+            }
+        }
+    }
+}

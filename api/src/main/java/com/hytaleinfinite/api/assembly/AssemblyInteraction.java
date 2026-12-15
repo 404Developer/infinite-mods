@@ -87,16 +87,17 @@ public final class AssemblyInteraction extends BlockInteraction {
         assemblies.showTo(player, pos);
         List<Assemblies.Missing> missing = assemblies.missing(machine.x, machine.y, machine.z);
         String part = AssemblyOutlines.blockOf(held);
-        List<Assemblies.Missing> fitting = missing.stream().filter(m -> m.part().equals(part)).toList();
-        if (!fitting.isEmpty()) {
-            String problem = putIn(world, commandBuffer, entity, context, held, fitting);
+        List<Assemblies.Missing> fitting = missing.stream().filter(m -> m.accepts(part)).toList();
+        if (part != null && held != null && !fitting.isEmpty()) {
+            String problem = putIn(world, commandBuffer, entity, context, held, part, fitting);
             if (problem != null) {
                 player.sendMessage(Message.translation(MESSAGES + problem));
             }
             return problem == null;
         }
         if (!missing.isEmpty()) {
-            player.sendMessage(Message.translation(MESSAGES + "needs").param("parts", Assemblies.list(missing, player.getLanguage())));
+            player.sendMessage(Message.translation(MESSAGES + "needs")
+                .param("parts", Assemblies.list(missing, player.getLanguage(), true)));
             if (!missing.stream().allMatch(Assemblies.Missing::clear)) {
                 player.sendMessage(Message.translation(MESSAGES + "inTheWay"));
             }
@@ -112,6 +113,7 @@ public final class AssemblyInteraction extends BlockInteraction {
         Ref<EntityStore> entity,
         InteractionContext context,
         ItemStack held,
+        String part,
         List<Assemblies.Missing> places
     ) {
         String problem = null;
@@ -130,12 +132,17 @@ public final class AssemblyInteraction extends BlockInteraction {
             // As if they'd placed it themselves, so that whatever keeps them from that keeps them from this.
             PlaceBlockEvent event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(x, y, z), RotationTuple.NONE);
             commandBuffer.invoke(entity, event);
-            if (event.isCancelled() || !Blocks.place(world, x, y, z, place.part(), Direction.UP)) {
+            // A compatible part keeps its own identity through placement, folding and harvesting.
+            if (event.isCancelled() || event.getTargetBlock() == null || !event.getTargetBlock().equals(x, y, z)
+                    || !Blocks.isClear(Blocks.type(world, x, y, z)) || !Blocks.place(world, x, y, z, part, Direction.UP)) {
                 problem = problem == null ? "inTheWay" : problem;
                 continue;
             }
-            playPlaced(commandBuffer, place.part(), x, y, z);
-            take(commandBuffer, entity, context);
+            if (!take(commandBuffer, entity, context, held)) {
+                Blocks.place(world, x, y, z, "air", Direction.UP);
+                return "changed";
+            }
+            playPlaced(commandBuffer, part, x, y, z);
             return null;
         }
         return problem;
@@ -169,14 +176,19 @@ public final class AssemblyInteraction extends BlockInteraction {
         }
     }
 
-    /** Takes what's been placed from the player's hand, unless they're in Creative. */
-    private static void take(CommandBuffer<EntityStore> commandBuffer, Ref<EntityStore> entity, InteractionContext context) {
+    /** Only the same item in the original slot can pay for the part. */
+    private static boolean take(CommandBuffer<EntityStore> commandBuffer, Ref<EntityStore> entity,
+                                InteractionContext context, ItemStack held) {
         Player player = commandBuffer.getComponent(entity, Player.getComponentType());
-        ItemContainer hand = context.getHeldItemContainer();
-        if (hand != null && (player == null || player.getGameMode() != GameMode.Creative)) {
-            short slot = context.getHeldItemSlot();
-            hand.removeItemStackFromSlot(slot, 1);
-            context.setHeldItem(hand.getItemStack(slot));
+        if (player != null && player.getGameMode() == GameMode.Creative) {
+            return true;
         }
+        ItemContainer hand = context.getHeldItemContainer();
+        short slot = context.getHeldItemSlot();
+        if (hand == null || !hand.removeItemStackFromSlot(slot, held, 1).succeeded()) {
+            return false;
+        }
+        context.setHeldItem(hand.getItemStack(slot));
+        return true;
     }
 }

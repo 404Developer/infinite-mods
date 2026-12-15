@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Carbon_Sheet",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Fibre",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Plant_Resin",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Carbon_Lattice",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Carbon_Lattice",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 3.6
+}

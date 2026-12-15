@@ -152,7 +152,7 @@ final class AssemblyOutlines {
                 }
             }
             for (Assemblies.Missing missing : assemblies.missing(x, y, z)) {
-                if (all || missing.part().equals(held)) {
+                if (all || missing.accepts(held)) {
                     AssemblyPart part = AssemblyPart.of(BlockType.getAssetMap().getAsset(missing.part()));
                     String particles = !missing.clear() ? IN_THE_WAY : part == null ? "" : part.outline();
                     if (!particles.isEmpty()) {

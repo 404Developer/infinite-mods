@@ -259,6 +259,24 @@ def casing(face, w, h, seed, body, trim, band, pattern):
         img[(v == 6) & (u > 10), :3] = band(3)
     if pattern == "Enamel":
         img[(v == 5) & (u > 3) & (u < 9), :3] = trim(2)
+    if pattern == "Lacquer":
+        img[(v == 6) & (u >= 6), :3] = band(3)
+        img[(v == 8) & (u == 6), :3] = band(2)
+    if pattern == "Gilt":
+        img[(d == 7) | ((d == 6) & (u == v)), :3] = band(1)
+        img[(d == 8) & (u + v < 20), :3] = body(4)
+    if pattern == "Porcelain":
+        img[(v == 5) & (u > 6), :3] = trim(2)
+        img[(d > 5) & (u + v == 14), :3] = band(3)
+    if pattern == "Marine":
+        img[(u == 6) & (v > 5), :3] = band(2)
+        img[(u == 8) & (v > 5) & (v < 10), :3] = body(3)
+    if pattern == "Violet":
+        img[(u + v == 17) & (d >= 5), :3] = trim(3)
+        img[(u + v == 15) & (d >= 5), :3] = band(3)
+    if pattern == "Jade":
+        img[(v == 6) & (u > 8), :3] = band(3)
+        img[(u == 6) & (v > 8), :3] = trim(2)
     img[d <= 3, :3] = trim(1)
     img[(d == 2) & (u + v > 5), :3] = band(2)
     img[(d == 1) & (u + v > 5), :3] = band(3)

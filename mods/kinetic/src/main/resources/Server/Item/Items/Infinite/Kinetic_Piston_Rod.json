@@ -1,0 +1,52 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Piston_Rod.name",
+    "Description": "kinetic.items.Kinetic_Piston_Rod.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Piston_Rod.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Piston_Rod_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Piston_Rod_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Piston_Rod.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Piston_Rod.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Piston_Rod",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "BlockEntity": {
+      "Components": {
+        "KineticLinearPart": {}
+      }
+    }
+  },
+  "Variant": true
+}

@@ -118,6 +118,9 @@ final class AirStream {
 
     private static boolean isAiry(BlockType type) {
         String id = type.getId();
+        if (Airing.screen(id) != null) {
+            return true;
+        }
         for (String airy : AIRY) {
             if (id.contains(airy)) {
                 return true;

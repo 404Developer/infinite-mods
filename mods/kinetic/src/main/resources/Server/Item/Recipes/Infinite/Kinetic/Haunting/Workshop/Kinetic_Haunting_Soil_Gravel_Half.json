@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Gravel_Half",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Gravel_Mossy_Half",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Gravel_Mossy_Half",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Haunting"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

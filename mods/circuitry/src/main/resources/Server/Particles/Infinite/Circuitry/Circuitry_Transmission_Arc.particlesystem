@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Transmission_Arc",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

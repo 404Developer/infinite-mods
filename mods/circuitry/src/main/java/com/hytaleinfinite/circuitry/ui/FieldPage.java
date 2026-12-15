@@ -132,15 +132,17 @@ public final class FieldPage extends GaugePage<FieldMachine> {
         view.text("#Percent", (int) (100 * progress) + "%");
         view.text("#Status", words(status(machine)));
         if (kind != Kind.CUTTER) {
-            int size = machine.size();
-            view.text("#SizeText", words("field.area") + "  " + size + " × " + size);
+            int size = machine.framed() ? 0 : machine.size();
+            String dimensions = machine.plotWidth() > 0 ? "  " + machine.plotWidth() + " × " + machine.plotDepth() : "";
+            view.text("#SizeText", words(machine.framed() ? "field.frame" : "field.area") + dimensions);
             view.visible("#Area1", size == 1);
             view.visible("#Area3", size == 3);
-            view.visible("#Area5", size == 5);
+            view.visible("#Area5", size == 5 || machine.framed());
             if (kind == Kind.PLACER) {
+                view.text("#AreaLabel", words(machine.framed() ? "field.frame" : "field.area"));
                 view.visible("#Plot1", size == 1);
                 view.visible("#Plot3", size == 3);
-                view.visible("#Plot5", size == 5);
+                view.visible("#Plot5", size == 5 || machine.framed() && machine.plotWidth() > 0);
             }
         }
         if (kind == Kind.BREAKER) {
@@ -167,6 +169,11 @@ public final class FieldPage extends GaugePage<FieldMachine> {
     private String status(FieldMachine machine) {
         return switch (machine.status()) {
             case PAUSED -> "machine.paused";
+            case FRAME -> !machine.framed() ? "field.chooseFrame" : switch (machine.frameState()) {
+                case UNLOADED -> "field.unloaded";
+                case TOO_LARGE -> machine.extended() ? "field.limit" : "field.extend";
+                default -> "field.incomplete";
+            };
             case FULL -> "machine.full";
             case NO_ENERGY -> "machine.noEnergy";
             case NEED_ITEM -> "placer.needItem";

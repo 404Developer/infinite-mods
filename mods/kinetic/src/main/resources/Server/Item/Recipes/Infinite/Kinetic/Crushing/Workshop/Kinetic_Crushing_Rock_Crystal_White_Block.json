@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Crystal_White_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Crystal_White",
+    "Quantity": 9
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Crystal_White",
+      "Quantity": 9
+    },
+    {
+      "ItemId": "Ingredient_Crystal_White",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 9
+}

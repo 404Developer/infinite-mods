@@ -26,8 +26,9 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
-/** Short, forward-facing plots. A saved cursor is an index, never permission to edit a saved world position. */
+/** Forward-facing plots. A saved cursor is an index, never permission to edit a saved world position. */
 final class FieldWork {
+    static final int SEARCH = 32;
     private static final Set<String> TERRAIN = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Marble", "Rock_Slate",
         "Rock_Sandstone", "Soil_Dirt", "Soil_Grass", "Soil_Sand", "Soil_Clay");
     private static final String SEEDS = "Plant_Seeds_";
@@ -63,8 +64,9 @@ final class FieldWork {
 
     @Nullable
     static Job find(World world, long from, Direction front, FieldMachine m) {
-        int count = m.size() * m.size();
-        for (int step = 0; step < count; step++) {
+        int count = m.squares();
+        int scan = Math.min(count, SEARCH);
+        for (int step = 0; step < scan; step++) {
             int index = (m.cursor + step) % count;
             Job job = plan(world, from, front, m, index);
             if (job != null) {
@@ -72,40 +74,43 @@ final class FieldWork {
                 return job;
             }
         }
+        if (count > scan) {
+            m.cursor = (m.cursor + scan) % count;
+        }
         return null;
     }
 
     @Nullable
     static Job plan(World world, long from, Direction front, FieldMachine m, int index) {
-        if (front.dy != 0) {
+        if (front.dy != 0 || index < 0 || index >= m.squares()) {
             return null;
         }
-        int across = index % m.size() - m.size() / 2;
-        int start = m.kind() == Kind.BREAKER ? 2 : 1;
         // Build the farthest row first so a new wall cannot obstruct the remaining placements.
-        int depth = index / m.size();
-        int reach = start + (m.kind() == Kind.PLACER ? m.size() - 1 - depth : depth);
-        long row = BlockPos.offset(from, across * front.dz, 0, -across * front.dx);
-        // Do not reach through walls, chests, fluid or the edge of a loaded section.
-        for (int distance = start; distance < reach; distance++) {
-            long point = BlockPos.offset(row, distance * front.dx, 0, distance * front.dz);
-            var between = block(world, point);
-            if (between == null || between != BlockType.EMPTY && !crop(between)
-                    || Fluids.fluid(world, BlockPos.x(point), BlockPos.y(point), BlockPos.z(point)) != null) {
-                return null;
-            }
+        int width = m.plotWidth();
+        int column = index % width;
+        int depth = index / width;
+        if (m.kind() == Kind.PLACER) {
+            depth = m.plotDepth() - 1 - depth;
         }
-        long pos = BlockPos.offset(row, reach * front.dx, 0, reach * front.dz);
+        long pos;
+        if (m.framed()) {
+            pos = m.area.cell(depth * width + column);
+        } else {
+            int across = column - width / 2;
+            int reach = depth + (m.kind() == Kind.BREAKER ? 2 : 1);
+            pos = BlockPos.offset(from, across * front.dz + reach * front.dx, 0, reach * front.dz - across * front.dx);
+        }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var here = block(world, pos);
-        if (here == null || here.isUnknown() || y < 1 || Blocks.base(world, x, y, z) != pos
-                || Fluids.fluid(world, x, y, z) != null) {
+        if (here == null || here.isUnknown() || y < 1
+                || (m.kind() == Kind.PLACER) != (here == BlockType.EMPTY)
+                || Blocks.base(world, x, y, z) != pos || Fluids.fluid(world, x, y, z) != null) {
             return null;
         }
         var rules = world.getGameplayConfig().getWorldConfig();
         Cell at = new Cell(pos, here);
-        return switch (m.kind()) {
-            case PLACER -> rules.isBlockPlacementAllowed() && here == BlockType.EMPTY ? placement(world, at, m) : null;
+        Job candidate = switch (m.kind()) {
+            case PLACER -> rules.isBlockPlacementAllowed() ? placement(world, at, m) : null;
             case FERTILIZER -> rules.isBlockPlacementAllowed() && crop(here) ? growth(world, at, m) : null;
             case CUTTER -> rules.isBlockGatheringAllowed() ? FieldTree.plan(world, at) : null;
             case BREAKER -> {
@@ -115,10 +120,23 @@ final class FieldWork {
                 boolean allowed = m.crops() ? crop(here) && here.isState() && here.getGathering() != null
                     && here.getGathering().isHarvestable() && cropSpace(world, at, here)
                     && BlockEntities.get(FarmingBlock.getComponentType(), world, x, y, z) != null
-                    : exposed(world, from, at);
+                    : exposed(world, from, at, m.framed());
                 yield allowed ? new Job(at, "", 15 * 8 + 40 * 128, 2.75, List.of(at)) : null;
             }
         };
+        // Trace the row only for a viable target. Empty beds in a large plot stay cheap to skip.
+        if (candidate == null) {
+            return null;
+        }
+        for (int distance = 1; distance <= depth; distance++) {
+            long point = BlockPos.offset(pos, -distance * front.dx, 0, -distance * front.dz);
+            var between = block(world, point);
+            if (between == null || between != BlockType.EMPTY && !crop(between)
+                    || Fluids.fluid(world, BlockPos.x(point), BlockPos.y(point), BlockPos.z(point)) != null) {
+                return null;
+            }
+        }
+        return candidate;
     }
 
     @Nullable
@@ -135,7 +153,7 @@ final class FieldWork {
             && Fluids.fluid(world, at.x(), at.y(), at.z()) == null;
     }
 
-    private static boolean exposed(World world, long controller, Cell at) {
+    private static boolean exposed(World world, long controller, Cell at, boolean framed) {
         if (!TERRAIN.contains(at.block.getId()) || !plain(world, at)) {
             return false;
         }
@@ -144,6 +162,9 @@ final class FieldWork {
             var neighbour = block(world, pos);
             if (neighbour == null || Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != null) {
                 return false;
+            }
+            if (framed && direction.dy == 0 && WorkArea.MARKER.equals(neighbour.getId())) {
+                continue;
             }
             if (neighbour != BlockType.EMPTY && (direction == Direction.UP || !TERRAIN.contains(neighbour.getId())
                     && Blocks.base(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != controller)) {

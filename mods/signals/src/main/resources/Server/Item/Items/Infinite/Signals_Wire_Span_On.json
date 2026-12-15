@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Wire_Spool.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Signals_Wire_Spool.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Signals/Sensing/Wire_Span.blockymodel",
+  "Texture": "Items/Infinite/Signals/Sensing/Wire_Span_On.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

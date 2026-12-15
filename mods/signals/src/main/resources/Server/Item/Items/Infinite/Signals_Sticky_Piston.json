@@ -1,0 +1,96 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Sticky_Piston.name",
+    "Description": "signals.items.Signals_Sticky_Piston.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Signals_Sticky_Piston.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Sticky_Piston_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Sticky_Piston_Held.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalPiston": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Motion/Sticky_Piston.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Motion/Sticky_Piston.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Piston",
+    "State": {
+      "Definitions": {
+        "Extended": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Motion/Piston_Extended.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Signals/Motion/Sticky_Piston_Extended.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Motion/Sticky_Piston_Extended.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Signals_Piston_Extended"
+        },
+        "Retracted": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Motion/Piston_Retracted.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    }
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Piston",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Bonding_Block",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

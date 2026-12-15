@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Veil_Wisp_North_Fast",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Kinetic_Fan_Soot_North",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

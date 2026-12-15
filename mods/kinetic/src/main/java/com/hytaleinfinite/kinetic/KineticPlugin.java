@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.kinetic.KineticChain;
 import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -33,6 +34,11 @@ import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.fan.FanNozzles;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
@@ -83,6 +89,7 @@ import com.hytaleinfinite.kinetic.power.WindmillInteraction;
 import com.hytaleinfinite.kinetic.power.Windmills;
 import com.hytaleinfinite.kinetic.ui.ControllerPage;
 import com.hytaleinfinite.kinetic.ui.FeedPage;
+import com.hytaleinfinite.kinetic.ui.FreightScreen;
 import com.hytaleinfinite.kinetic.ui.MotorSpeedPage;
 import com.hytaleinfinite.kinetic.ui.PulsePage;
 import com.hytaleinfinite.kinetic.ui.SequencerPage;
@@ -123,6 +130,7 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        SignalFittings.register("Kinetic", "Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain");
         BeltRouting.setup(this);
         sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);
         Sequencer.register(sequencerType);
@@ -148,6 +156,7 @@ public final class KineticPlugin extends JavaPlugin {
         depotType = getChunkStoreRegistry().registerComponent(Depot.class, Depot.ID, Depot.CODEC);
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
+        Chutes.setup();
         ItemLookup.registerComponent(chuteType);
         SignalInputs.register("Kinetic_Smart_Chute", Chutes::signal);
         SupplyCrate.setup(this);
@@ -165,6 +174,7 @@ public final class KineticPlugin extends JavaPlugin {
         ValveHandle.setup(this);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulsePage.class, PulsePage.ID, PulsePage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FeedPage.class, FeedPage.ID, FeedPage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FreightScreen.class, FreightScreen.ID, FreightScreen::open);
         beltType = getChunkStoreRegistry().registerComponent(Belt.class, Belt.ID, Belt.CODEC);
         ItemLookup.registerProvider(Belts::port);
         ItemLookup.registerWorktops(Belts::worktop);
@@ -177,6 +187,11 @@ public final class KineticPlugin extends JavaPlugin {
         Basins.setup(basinType);
         SteamPower.setup(this);
         Instruments.setup(this);
+        LinearMotion.setup(this);
+        Bearings.setup(this);
+        Handling.setup(this);
+        FreightSystem.setup(this);
+        FanNozzles.setup(this);
         burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
@@ -269,6 +284,8 @@ public final class KineticPlugin extends JavaPlugin {
         Deployers.start(this);
         MechanicalCrafters.start(this);
         ItemVaults.start(this);
+        Handling.start(this);
+        FreightSystem.start(this);
         FillingStations.start(this);
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
         BlockTracker depots = new BlockTracker(depotType) {};
@@ -314,6 +331,9 @@ public final class KineticPlugin extends JavaPlugin {
         WorldTicks.register(burning::tick);
         SteamPower.start(this);
         Instruments.start(this);
+        LinearMotion.start(this);
+        Bearings.start(this);
+        FanNozzles.start(this);
         Inspector.register(Burners::inspect);
 
         BlockTracker basins = new BlockTracker(basinType) {};

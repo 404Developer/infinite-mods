@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.crafting;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,7 @@ public final class MechanicalRecipes {
         public int height() { return rows.size(); }
     }
 
-    private static final Map<Character, String> KEY = Map.ofEntries(
+    private static final Map<Character, String> MATERIALS = Map.ofEntries(
         Map.entry('I', "Ingredient_Bar_Iron"),
         Map.entry('B', "Ingredient_Bar_Bronze"),
         Map.entry('C', "Ingredient_Bar_Copper"),
@@ -44,7 +45,7 @@ public final class MechanicalRecipes {
         Map.entry('r', "Kinetic_Rugged_Frame")
     );
 
-    private static final List<Pattern> PATTERNS = List.of(
+    private static final List<Pattern> MACHINERY = List.of(
         // Transmission and controls.
         recipe("Shaft", 4, "I"),
         recipe("Cogwheel", 1, "B", "s"),
@@ -117,10 +118,22 @@ public final class MechanicalRecipes {
         recipe("Mechanical_Pump", 2, "pap")
     );
 
+    private static final Map<Character, String> KEY = new HashMap<>(MATERIALS);
+    private static final List<Pattern> PATTERNS;
     private static final Map<String, Character> SYMBOLS = new HashMap<>();
     private static final Map<String, Pattern> BY_SHAPE = new HashMap<>();
 
     static {
+        var all = new ArrayList<>(MACHINERY);
+        // Finish, casing, window, railing, girder. Each finish has its own stock
+        // so a feeder can't quietly change the colour halfway through a job.
+        fittings(all, "Riveted",   'b', '1', 'A', 'O', 'j');
+        fittings(all, "Verdigris", 'c', '2', 'D', 'P', 'k');
+        fittings(all, "Steel",     'i', '3', 'E', 'Q', 'm');
+        fittings(all, "Lacquer",   'R', '4', 'H', 'S', 'n');
+        fittings(all, "Gilt",      'G', '5', 'J', 'U', 'o');
+        fittings(all, "Porcelain", 'Y', '6', 'M', 'V', 'q');
+        PATTERNS = List.copyOf(all);
         KEY.forEach((symbol, id) -> SYMBOLS.put(id, symbol));
         for (Pattern pattern : PATTERNS) {
             StringBuilder flipped = new StringBuilder();
@@ -139,6 +152,40 @@ public final class MechanicalRecipes {
     }
 
     private MechanicalRecipes() {}
+
+    private static void stock(char symbol, String part) {
+        String id = "Kinetic_" + part;
+        if (KEY.containsValue(id) || KEY.putIfAbsent(symbol, id) != null) {
+            throw new IllegalArgumentException("Ambiguous mechanical ingredient " + symbol + " for " + id);
+        }
+    }
+
+    /** The same material costs as the Workbench. Orienting the stock chooses the cut. */
+    private static void fittings(List<Pattern> all, String theme, char finish, char casing,
+                                 char window, char railing, char girder) {
+        String line = theme + "_", panel = String.valueOf(casing);
+        stock(casing, line + "Casing");
+        stock(window, line + "Window");
+        stock(railing, line + "Railing");
+        stock(girder, line + "Girder");
+        all.add(recipe(line + "Casing", 8, "I" + finish + "I"));
+        all.add(recipe(line + "Slab", 2, panel));
+        all.add(recipe(line + "Stairs", 4, panel + ".", panel + panel));
+        all.add(recipe(line + "Pillar", 4, panel, "I", panel));
+        all.add(recipe(line + "Girder", 3, panel, "I"));
+        all.add(recipe(line + "Railing", 6, panel + "C" + panel));
+        all.add(recipe(line + "Walkway", 4, panel + "C"));
+        // Porcelain's vent and window both take cyan crystal. Keep their layouts perpendicular.
+        all.add(recipe(line + "Vent", 2, panel, String.valueOf(finish)));
+        all.add(recipe(line + "Pane", 2, String.valueOf(window)));
+        all.add(recipe(line + "Window", 4, panel + "Y"));
+        all.add(recipe(line + "Corner_Rail", 1, String.valueOf(railing)));
+        all.add(recipe(line + "Brace", 2, String.valueOf(girder)));
+        all.add(recipe(line + "Grate", 3, panel + "I"));
+        all.add(recipe(line + "Strip_Light", 4, "C" + panel + "Y"));
+        all.add(recipe(line + "Service_Shutter", 2, panel + "I", panel + "C"));
+        all.add(recipe(line + "Floor_Hatch", 2, panel + panel, "IC"));
+    }
 
     private static Pattern recipe(String output, int count, String... rows) {
         return new Pattern("Kinetic_" + output, count, List.of(rows));

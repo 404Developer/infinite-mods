@@ -1,0 +1,79 @@
+package com.hytaleinfinite.circuitry.mining;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.LongFunction;
+import javax.annotation.Nullable;
+
+/** A survey and a machine identify the very same deposits. Existing worlds need no changes. */
+final class Deposits {
+    enum Match { DEPOSIT, NONE, UNLOADED }
+
+    static final String NODE = "Circuitry_Resource_Node_";
+    static final List<String> METALS = List.of("Iron", "Copper", "Gold", "Cobalt", "Silver", "Thorium", "Adamantite", "Mithril");
+    private static final Map<String, String> ORES = ores();
+
+    private Deposits() {}
+
+    private static Map<String, String> ores() {
+        var ores = new HashMap<String, String>();
+        for (String metal : List.of("Iron", "Copper", "Gold", "Cobalt")) {
+            ores.put(NODE + metal, metal);
+        }
+        for (String metal : METALS) {
+            String rocks = switch (metal) {
+                case "Iron", "Silver" -> "Basalt Sandstone Shale Slate Stone Volcanic";
+                case "Copper" -> "Sandstone Shale Stone";
+                case "Gold" -> "Basalt Calcite Sandstone Shale Stone Volcanic";
+                case "Cobalt" -> "Shale Slate";
+                case "Thorium" -> "Mud Sandstone";
+                case "Adamantite" -> "Magma";
+                case "Mithril" -> "Stone";
+                default -> throw new IllegalArgumentException(metal);
+            };
+            for (String rock : rocks.split(" ")) {
+                ores.put("Ore_" + metal + "_" + rock, metal);
+            }
+        }
+        return Map.copyOf(ores);
+    }
+
+    /** A null cell is unloaded. Only actual air lets a drill or a lens look past it. */
+    @Nullable
+    static String read(World world, long pos) {
+        var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return type == null ? null : type == BlockType.EMPTY ? "" : type.getId();
+    }
+
+    @Nullable
+    static String candidate(@Nullable String block) {
+        return block == null ? null : ORES.get(block);
+    }
+
+    /** A rich seam has two more adjoining pieces of the same ore. Loose ore and machines never qualify. */
+    static Match check(LongFunction<String> read, long pos, String block) {
+        String metal = candidate(block);
+        if (metal == null) {
+            return Match.NONE;
+        }
+        if (block.startsWith(NODE)) {
+            return Match.DEPOSIT;
+        }
+        int neighbours = 0, unknown = 0;
+        for (Direction face : Direction.ALL) {
+            String other = read.apply(BlockPos.offset(pos, face));
+            if (other == null) {
+                unknown++;
+            } else if (other.startsWith("Ore_") && metal.equals(candidate(other)) && ++neighbours == 2) {
+                return Match.DEPOSIT;
+            }
+        }
+        return neighbours + unknown >= 2 ? Match.UNLOADED : Match.NONE;
+    }
+}

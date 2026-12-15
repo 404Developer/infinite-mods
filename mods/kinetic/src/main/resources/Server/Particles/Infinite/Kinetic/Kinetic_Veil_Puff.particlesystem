@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Veil_Puff",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

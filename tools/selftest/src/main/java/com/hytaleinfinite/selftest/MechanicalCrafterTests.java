@@ -47,7 +47,8 @@ final class MechanicalCrafterTests {
     private final Rig sideways = new Rig(20, 12, EAST, "ae");
     private final Rig pumps = new Rig(2, 17, SOUTH, "pap");
     private final Rig interruption = new Rig(8, 17, SOUTH, "i", "p");
-    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption);
+    private final Rig openings = new Rig(14, 17, SOUTH, "6I", "6C");
+    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption, openings);
     private double paused;
 
     MechanicalCrafterTests(SelfTest test, World world, int x, int y, int z) {
@@ -73,7 +74,7 @@ final class MechanicalCrafterTests {
         test.step(492, this::retry);
         test.step(549, this::last);
         test.step(571, this::clear);
-        return 572;
+        return Math.max(572, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
     }
 
     private void clear() {
@@ -129,7 +130,7 @@ final class MechanicalCrafterTests {
             && inlet.extract(1, i -> true, false) == null, "one ingredient per face, reserved from other feeders");
         row.put(0, 0, 'I');
         row.put(1, 0, 'I');
-        for (Rig rig : List.of(cog, sparse, flywheel, wheel, wide, sideways, pumps, interruption)) {
+        for (Rig rig : List.of(cog, sparse, flywheel, wheel, wide, sideways, pumps, interruption, openings)) {
             rig.fill(rig == wheel);
         }
         test.expect(wheel.port(0, 0).insert(offer, false) == 0, "a covered square refuses even a valid ingredient");
@@ -207,6 +208,14 @@ final class MechanicalCrafterTests {
         sparse.signal(15, 15);
         row.collect(DEPOT, 1);
         interruption.collect("Kinetic_Fluid_Valve", 1);
+        row.put(0, 0, 'I');
+        row.put(1, 0, 'Y');
+        row.put(2, 0, 'I');
+        openings.collect("Kinetic_Porcelain_Service_Shutter", 2);
+        openings.put(0, 0, '6');
+        openings.put(1, 0, '6');
+        openings.put(0, 1, 'I');
+        openings.put(1, 1, 'C');
     }
 
     private void large() {
@@ -223,10 +232,20 @@ final class MechanicalCrafterTests {
     private void retry() {
         wheel.collect("Kinetic_Crushing_Wheel", 2);
         test.expect(sparse.root().progress() > 0, "persistent covers let a sparse wall run without another pulse");
+        row.collect("Kinetic_Porcelain_Casing", 8);
+        single.put(0, 0, '6');
+        sideways.put(0, 0, '6');
+        sideways.put(1, 0, 'Y');
+        interruption.put(0, 0, '6');
+        interruption.put(0, 1, 'Y');
     }
 
     private void last() {
         sparse.collect("Kinetic_Basin", 1);
+        single.collect("Kinetic_Porcelain_Slab", 2);
+        sideways.collect("Kinetic_Porcelain_Window", 4);
+        interruption.collect("Kinetic_Porcelain_Vent", 2);
+        openings.collect("Kinetic_Porcelain_Floor_Hatch", 2);
         test.expect(wheel.destination().extract(64, i -> true, false) == null && wheel.root().item() == null,
             "a cleared output cannot deliver a second copy");
     }

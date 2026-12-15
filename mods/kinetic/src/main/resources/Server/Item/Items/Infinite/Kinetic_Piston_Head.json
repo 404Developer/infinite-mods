@@ -1,0 +1,55 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Piston_Head.name",
+    "Description": "kinetic.items.Kinetic_Piston_Head.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Piston_Head.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Piston_Head_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Piston_Head_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Piston_Head.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Piston_Head.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Piston_Head",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Seat.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": false,
+    "BlockEntity": {
+      "Components": {
+        "KineticLinearPart": {}
+      }
+    }
+  },
+  "Variant": true
+}

@@ -1,0 +1,316 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.LinearPart;
+import com.hytaleinfinite.kinetic.motion.MotionGroup;
+import com.hytaleinfinite.kinetic.motion.MotionPlacement;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
+
+/** Full machine circuits driven from real cross shafts. Each assertion observes the resulting world blocks. */
+record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String SIGNAL = "Signals_Constant";
+    private static final String FIXED = "Kinetic_Shaft";
+    private static final String STONE = "Rock_Stone";
+    private static final String DIRT = "Soil_Dirt";
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(18, this::build);
+        test.step(25, this::start);
+        test.step(36, this::travelling);
+        test.step(78, this::out);
+        test.step(93, this::obstructed);
+        test.step(146, this::released);
+        test.step(199, this::home);
+        test.step(250, this::rescued);
+        test.step(293, this::breakage);
+        test.step(300, this::tripped);
+        test.step(343, this::restored);
+        test.step(387, this::finish);
+        return 388;
+    }
+
+    private void clear() {
+        for (int i = 0; i <= 26; i++) {
+            for (int j = 1; j <= 20; j++) {
+                for (int h = 9; h >= 0; h--) {
+                    if (Blocks.type(world, x + i, y + h, z + j) != BlockType.EMPTY) {
+                        air(i, h, j);
+                    }
+                    if (Fluids.fluid(world, x + i, y + h, z + j) != null) {
+                        Fluids.set(world, x + i, y + h, z + j, null, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    private void put(int i, int h, int j, String name, Direction face) {
+        test.place(x + i, y + h, z + j, name, face);
+    }
+
+    private void air(int i, int h, int j) {
+        Blocks.place(world, x + i, y + h, z + j, "air", UP);
+    }
+
+    private boolean is(int i, int h, int j, String name) {
+        var block = Blocks.withoutState(Blocks.type(world, x + i, y + h, z + j));
+        return block != null && name.equals(block.getId());
+    }
+
+    private long pos(int i, int h, int j) {
+        return BlockPos.pack(x + i, y + h, z + j);
+    }
+
+    private LinearDrive drive(int i, int h, int j) {
+        return LinearDrive.at(world, x + i, y + h, z + j);
+    }
+
+    private void speed(int i, int h, int j, int rpm) {
+        test.expect(KineticSource.set(world, x + i, y + h, z + j, rpm), "linear drive motor at " + i + " set to " + rpm);
+    }
+
+    private void wrench(int i, int h, int j, boolean crouch) {
+        test.expect(LinearMotion.adjust(world, x + i, y + h, z + j, crouch) != null, "wrench reaches linear drive at " + i + ", " + j);
+    }
+
+    private void rack(int i, String name, int poles) {
+        for (int j = 1; j <= poles; j++) {
+            put(i, 4, 5 - j, POLE, NORTH);
+        }
+        put(i - 1, 4, 5, MOTOR, EAST);
+        var rotation = MotionPlacement.align(world, new Vector3i(x + i, y + 4, z + 5), name, SOUTH);
+        test.expect(Direction.of(Blocks.rotate(rotation, 0, 1, 0)) == SOUTH
+            && Direction.of(Blocks.rotate(rotation, 1, 0, 0)) == EAST
+            && Blocks.place(world, x + i, y + 4, z + 5, name, rotation), "piston turns across its axle and away from the rack");
+    }
+
+    private void build() {
+        for (Direction face : Direction.ALL) {
+            var turn = MotionPlacement.align(world, new Vector3i(x + 21, y + 4, z + 11), PISTON, face);
+            test.expect(Direction.of(Blocks.rotate(turn, 0, 1, 0)) == face
+                && Direction.of(Blocks.rotate(turn, 1, 0, 0)).axis() != face.axis(), "cross shaft and piston nose facing " + face);
+        }
+        rack(3, PISTON, 3);
+        put(3, 4, 6, STONE, UP);
+        put(3, 4, 7, DIRT, UP);
+        rack(9, STICKY, 3);
+        for (int i : new int[]{9, 10}) {
+            put(i, 4, 6, CHASSIS, SOUTH);
+            put(i, 4, 7, i == 9 ? STONE : DIRT, UP);
+        }
+        put(11, 4, 10, CONTACT, WEST);
+        put(12, 4, 10, "Signals_Display", UP);
+        rack(15, STICKY, 3);
+        put(15, 4, 6, ADHESIVE, UP);
+        put(15, 5, 6, STONE, UP);
+        put(15, 5, 7, FIXED, UP);
+        put(16, 4, 5, SIGNAL, UP);
+        rack(22, PISTON, 0);
+        put(22, 4, 6, FIXED, UP);
+
+        put(1, 3, 15, MOTOR, EAST);
+        for (int i = 2; i <= 7; i++) {
+            put(i, 3, 15, GANTRY, i == 4 ? WEST : EAST);
+        }
+        var fitted = MotionPlacement.align(world, new Vector3i(x + 2, y + 4, z + 15), CARRIAGE, NORTH);
+        test.expect(Direction.of(Blocks.rotate(fitted, 0, 1, 0)) == UP, "carriage snaps to the top of a horizontal shaft");
+        put(2, 4, 15, CARRIAGE, UP);
+        put(2, 5, 15, CHASSIS, SOUTH);
+        put(2, 5, 16, STONE, UP);
+        put(2, 6, 15, STICKER, DOWN);
+        put(2, 7, 15, SIGNAL, UP);
+        put(2, 3, 14, CARRIAGE, NORTH);
+
+        for (int i : new int[]{13, 19, 24}) {
+            put(i - 1, 8, 16, MOTOR, EAST);
+            test.expect(Blocks.place(world, x + i, y + 8, z + 16, PULLEY, RotationTuple.NONE), "pulley above a clear run");
+        }
+        put(13, 7, 16, CHASSIS, SOUTH);
+        put(13, 7, 17, STONE, UP);
+        put(13, 7, 18, DIRT, UP);
+        put(19, 3, 16, CHASSIS, SOUTH);
+        put(19, 3, 17, STONE, UP);
+        put(24, 3, 16, STONE, UP);
+    }
+
+    private void start() {
+        test.expect(MotionGroup.discover(world, pos(9, 4, 6), pos(9, 4, 5)).length == 4,
+            "two matching chassis select their own rows just once");
+        test.expect(MotionGroup.discover(world, pos(15, 4, 6), pos(15, 4, 5)).length == 2,
+            "adhesive carries a side block without swallowing the drive");
+        test.expect(BlockMotion.movable(world, pos(2, 4, 15)) && !BlockMotion.movable(world, pos(2, 3, 15)),
+            "only the gantry carriage is movable");
+        for (int i : new int[]{2, 8, 14, 21}) {
+            speed(i, 4, 5, 128);
+        }
+        for (int i = 0; i < 3; i++) {
+            wrench(13, 8, 16, true);
+        }
+        for (int i : new int[]{12, 18, 23}) {
+            speed(i, 8, 16, 128);
+        }
+        speed(1, 3, 15, 128);
+    }
+
+    private void travelling() {
+        var ram = drive(3, 4, 5);
+        test.expect(ram.length() >= 1 && ram.length() <= 2 && is(3, 4, 5 + ram.length(), HEAD),
+            "a turning screw advances by timed single steps");
+        test.expect(drive(2, 6, 15).gripping() && is(2, 4, 15, CARRIAGE),
+            "the powered pad locks the load against a running gantry");
+    }
+
+    private void out() {
+        test.expect(drive(3, 4, 5).length() == 3 && is(3, 4, 6, ROD) && is(3, 4, 7, ROD)
+            && is(3, 4, 8, HEAD) && is(3, 4, 9, STONE) && is(3, 4, 10, DIRT),
+            "three poles push a two-block row to its end stop in order");
+        test.expect(is(9, 4, 8, STICKY_HEAD) && is(9, 4, 9, CHASSIS) && is(10, 4, 9, CHASSIS)
+            && is(9, 4, 10, STONE) && is(10, 4, 10, DIRT), "sticky ram moves the whole platform");
+        test.expect(Blocks.state(world, x + 11, y + 4, z + 10).equals("On")
+            && Blocks.state(world, x + 12, y + 4, z + 10).equals("Level15"), "a touching load lights the rear signal display");
+        var read = SignalReadings.read(world, x + 9, y + 4, z + 5, SignalReadings.Kind.ACTIVITY);
+        test.expect(read != null && read.level() == 15, "full piston travel is visible on a machine reader");
+        test.expect(SignalInputs.level(world, x + 15, y + 4, z + 5) == 15 && drive(15, 4, 5).length() == 0,
+            "a sustained control signal brakes the drive");
+        test.expect(drive(22, 4, 5).length() == 0 && drive(22, 4, 5).status().contains("poles"), "no rack means no travel");
+        test.expect(is(7, 3, 14, CARRIAGE) && is(2, 4, 15, CARRIAGE) && is(2, 5, 16, STONE),
+            "one rail carries independent cars and stops each at the end");
+        var drum = drive(13, 8, 16);
+        test.expect(drum.length() == 4 && drum.loaded() && is(13, 7, 16, ROPE) && is(13, 4, 16, HOOK)
+            && is(13, 3, 16, CHASSIS) && is(13, 3, 17, STONE) && is(13, 3, 18, DIRT),
+            "a mounted load descends to the selected four-cell stop");
+        var copy = LinearDrive.CODEC.decode(LinearDrive.CODEC.encode(drum, new ExtraInfo()), new ExtraInfo());
+        test.expect(copy.loaded() && copy.limit() == 4 && copy.length() == 4 && copy.clone().loaded(),
+            "save and clone retain wound length, load and stop");
+        var rope = LinearPart.at(world, pos(13, 5, 16));
+        var saved = LinearPart.CODEC.decode(LinearPart.CODEC.encode(rope, new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.owner() == pos(13, 8, 16) && saved.index() == 3 && saved.clone().owner() == saved.owner(),
+            "a loaded rope section keeps its exact owner and distance");
+        test.expect(drive(19, 8, 16).length() == 4 && is(19, 4, 16, HOOK) && is(24, 4, 16, HOOK),
+            "free hooks land on both a platform and ordinary stone");
+        test.expect(Inspector.inspect(world, x + 13, y + 5, z + 16).stream().anyMatch(s -> s.contains("Travel 4 / 4")),
+            "probing a middle rope section reports its drum travel");
+        wrench(9, 4, 7, false);
+        test.expect(drive(9, 4, 5).limit() == 2, "a section sets the precise next stop");
+        wrench(2, 6, 15, false);
+        air(16, 4, 5);
+        put(22, 4, 4, POLE, SOUTH);
+        put(5, 3, 16, SIGNAL, UP);
+    }
+
+    private void obstructed() {
+        test.expect(drive(15, 4, 5).length() == 0 && is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE)
+            && is(15, 5, 7, FIXED), "a blocked wing jams before any part moves");
+        test.expect(drive(22, 4, 5).length() == 0 && is(22, 4, 6, FIXED), "a shaft cannot be pushed by a new pole");
+        test.expect(is(2, 4, 15, CARRIAGE) && !drive(2, 6, 15).gripping(),
+            "a middle section brakes the whole screw and a held signal does not retrigger a sticker");
+        air(15, 5, 7);
+        air(22, 4, 6);
+        air(5, 3, 16);
+        wrench(11, 4, 10, false);
+    }
+
+    private void released() {
+        test.expect(is(15, 4, 9, ADHESIVE) && is(15, 5, 9, STONE) && is(22, 4, 6, HEAD),
+            "both jammed drives restart without replacing the load");
+        test.expect(is(7, 4, 15, CARRIAGE) && is(7, 5, 15, CHASSIS) && is(7, 5, 16, STONE),
+            "the released load crosses an opposite-facing screw segment");
+        test.expect(Blocks.state(world, x + 12, y + 4, z + 10).equals(Blocks.DEFAULT_STATE),
+            "an inverted contact suppresses the occupied output");
+        put(13, 4, 17, FIXED, UP);
+        speed(2, 4, 5, -128);
+        wrench(9, 4, 5, false);
+        speed(14, 4, 5, -128);
+        wrench(4, 3, 15, false);
+        speed(12, 8, 16, -128);
+        speed(18, 8, 16, -128);
+        speed(23, 8, 16, -128);
+    }
+
+    private void home() {
+        test.expect(drive(3, 4, 5).length() == 0 && is(3, 4, 9, STONE) && is(3, 4, 10, DIRT),
+            "normal retraction leaves the pushed row in place");
+        test.expect(drive(9, 4, 5).length() == 0 && drive(9, 4, 5).reversed()
+            && is(9, 4, 6, CHASSIS) && is(10, 4, 7, DIRT) && is(9, 4, 7, STONE),
+            "wrench reversal pulls the chassis and both rows home");
+        test.expect(is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE), "negative rotation pulls back the adhesive assembly");
+        test.expect(is(2, 4, 15, CARRIAGE) && is(2, 3, 14, CARRIAGE) && is(2, 5, 16, STONE),
+            "wrenching the middle screw returns both cars");
+        test.expect(drive(13, 8, 16).length() == 4 && is(13, 4, 16, HOOK) && is(13, 3, 17, STONE)
+            && is(13, 4, 17, FIXED), "a blocked hoist restores its hook and every cargo block");
+        test.expect(drive(19, 8, 16).length() == 0 && is(19, 7, 16, CHASSIS) && is(19, 7, 17, STONE)
+            && is(24, 3, 16, STONE), "a descending free hook picks up only the marked load on its return");
+        var contact = SignalOutputs.source(Blocks.type(world, x + 11, y + 4, z + 10));
+        test.expect(contact != null && contact.sample(world, x + 11, y + 4, z + 10).equals(new SignalOutputs.Output(15, EAST)),
+            "a clear inverted contact emits through the back only");
+        air(13, 4, 17);
+        wrench(9, 4, 5, false);
+        speed(14, 4, 5, 0);
+    }
+
+    private void rescued() {
+        test.expect(is(13, 7, 16, CHASSIS) && is(13, 7, 17, STONE) && is(13, 7, 18, DIRT),
+            "the hoist completes the same pickup after the obstruction is removed");
+        test.expect(is(9, 4, 7, STICKY_HEAD) && is(10, 4, 9, DIRT), "a new stroke uses the two-cell stop");
+        test.expect(drive(15, 4, 5).length() == 0, "zero RPM remains stationary");
+        wrench(9, 4, 7, true);
+        test.expect(drive(9, 4, 5).released(), "a crouching wrench releases the extended sticky face");
+        speed(8, 4, 5, -128);
+        speed(12, 8, 16, 128);
+        speed(14, 4, 5, 128);
+    }
+
+    private void breakage() {
+        test.expect(drive(9, 4, 5).length() == 0 && !drive(9, 4, 5).released() && is(9, 4, 8, CHASSIS)
+            && is(10, 4, 9, DIRT), "empty return leaves the platform behind and resets the grip at home");
+        test.expect(is(13, 6, 16, ROPE) && is(15, 4, 7, ROD), "both telescoping lines are extended before breakage");
+        put(13, 6, 16, STONE, UP);
+        air(15, 4, 5);
+    }
+
+    private void tripped() {
+        var drum = drive(13, 8, 16);
+        test.expect(drum.tripped() && drum.length() == 0 && is(13, 6, 16, STONE) && is(13, 4, 16, BlockType.EMPTY_KEY)
+            && is(13, 3, 16, CHASSIS), "breaking a rope trips its motor and preserves the replacement and cargo");
+        test.expect(is(15, 4, 6, BlockType.EMPTY_KEY) && is(15, 4, 8, BlockType.EMPTY_KEY)
+            && is(15, 4, 9, ADHESIVE) && is(15, 5, 9, STONE), "base removal clears only its own generated sections");
+        air(13, 6, 16);
+        wrench(13, 8, 16, false);
+    }
+
+    private void restored() {
+        test.expect(!drive(13, 8, 16).tripped() && is(13, 4, 16, HOOK) && is(13, 3, 16, CHASSIS),
+            "a reset drum can lower a fresh hook to the waiting chassis");
+        speed(12, 8, 16, -128);
+    }
+
+    private void finish() {
+        test.expect(is(13, 7, 16, CHASSIS) && is(13, 7, 18, DIRT) && is(13, 3, 16, BlockType.EMPTY_KEY),
+            "the repaired hoist returns its original cargo without duplication");
+        test.expect(DroppedItems.within(world, new Vector3d(x + 1, y, z + 1), new Vector3d(x + 26, y + 10, z + 19)).isEmpty(),
+            "travel, direction changes and cleanup emit no dropped items");
+        clear();
+    }
+}

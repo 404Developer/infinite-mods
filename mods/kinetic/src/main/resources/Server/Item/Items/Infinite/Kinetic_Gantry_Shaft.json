@@ -1,0 +1,97 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Gantry_Shaft.name",
+    "Description": "kinetic.items.Kinetic_Gantry_Shaft.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Gantry_Shaft.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Gantry_Shaft_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Gantry_Shaft_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Linear/Gantry_Shaft.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Linear/Gantry_Shaft.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Gantry_Shaft",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "DoublePipe",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Gantry_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Gantry_Reverse.blockyanim"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Shaft",
+          "Axis": "Y",
+          "Impact": 1,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        },
+        "KineticLinearDrive": {}
+      }
+    }
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

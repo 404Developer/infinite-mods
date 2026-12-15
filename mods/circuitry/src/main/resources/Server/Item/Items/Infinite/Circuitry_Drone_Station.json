@@ -1,0 +1,241 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Drone_Station.name",
+    "Description": "circuitry.items.Circuitry_Drone_Station.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Drone_Station.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Logic_Array",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Superconductor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        },
+        "CircuitryDroneStation": {},
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "FFF",
+              "FFF",
+              "F*F"
+            ],
+            [
+              "   ",
+              "  F",
+              "FF "
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Drone_Station"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Fit.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Unfold.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Fold.blockyanim",
+          "Looping": false,
+          "InteractionHint": "circuitry.interactionHints.unbuilt"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Working.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#156"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Receiving": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Receiving.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Receiving.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Receiving.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#164"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Paused": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Paused.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Full": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Full.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Full.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Drone_Station_Full.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Drone_Station_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Drone_Station_Held.png",
+  "Scale": 0.339523
+}

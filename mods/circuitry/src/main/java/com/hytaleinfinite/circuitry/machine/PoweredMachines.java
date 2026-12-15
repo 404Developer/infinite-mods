@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
+import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,10 +40,12 @@ public final class PoweredMachines {
     public void tick(@Nonnull World world) {
         float seconds = 1f / Math.max(1, world.getTps());
         long[] controllers = machines.positions(world);
+        Arrays.sort(controllers);
         for (long pos : controllers) {
-            PoweredMachine machine = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            PoweredMachine machine = at(world, x, y, z);
             if (machine != null) {
-                machine.clearModules();
+                machine.clearModules(Cores.bonusSlots(world, x, y, z));
             }
         }
         MachineModule.assign(world, modules.positions(world));

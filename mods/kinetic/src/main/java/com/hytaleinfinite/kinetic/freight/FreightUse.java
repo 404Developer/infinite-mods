@@ -1,0 +1,158 @@
+package com.hytaleinfinite.kinetic.freight;
+
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.world.BlockPos;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.kinetic.freight.Freight.*;
+
+/** Only sealed mail moves from a player's inventory. Address tags and order samples stay in the hand. */
+public final class FreightUse extends BlockInteraction {
+    public static final BuilderCodec<FreightUse> CODEC = BuilderCodec
+        .builder(FreightUse.class, FreightUse::new, SimpleBlockInteraction.CODEC)
+        .documentation("Set an address, place an order or handle mail.").build();
+
+    static boolean crouching(CommandBuffer<EntityStore> entities, Ref<EntityStore> player) {
+        var motion = entities.getComponent(player, MovementStatesComponent.getComponentType());
+        return motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+    }
+
+    @Nullable
+    private static PlayerRef nearby(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+        var transform = entities.getComponent(entity, TransformComponent.getComponentType());
+        return transform == null || transform.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144
+            ? null : entities.getComponent(entity, PlayerRef.getComponentType());
+    }
+
+    static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+        Freight station = Freight.at(world, at.x, at.y, at.z);
+        PlayerRef player = station == null ? null : nearby(entities, entity, at);
+        if (player == null) {
+            return false;
+        }
+        int delta = crouching(entities, entity) ? -1 : 1;
+        if (station.kind() == LINK || station.kind() == REQUESTER) {
+            station.cycleNetwork(delta);
+            player.sendMessage(text("network").param("network", station.network()));
+        } else {
+            station.address(Freight.cycle(station.address(), delta));
+            player.sendMessage(setting(station));
+        }
+        confirm(world, BlockPos.pack(at.x, at.y, at.z));
+        return true;
+    }
+
+    private static Message text(String key) {
+        return Message.translation("kinetic.freight." + key);
+    }
+
+    private static Message setting(Freight station) {
+        return text(switch (station.kind()) {
+            case REPACKAGER -> "redirect";
+            case PORT -> "filter";
+            case POSTBOX -> "postbox";
+            default -> "destination";
+        }).param("address", station.address());
+    }
+
+    private static void confirm(World world, long pos) {
+        FreightSystem.changed(world, pos);
+        FreightSystem.sound(world, pos, "Shift");
+    }
+
+    @Override
+    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                               @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i at) {
+        var entity = context.getEntity();
+        PlayerRef player = entity == null ? null : nearby(entities, entity, at);
+        Freight station = Freight.at(world, at.x, at.y, at.z);
+        if (player == null || station == null || station.kind() == LINK) {
+            return false;
+        }
+        long pos = BlockPos.pack(at.x, at.y, at.z);
+        if (!ItemStack.isEmpty(held)) {
+            var hand = context.getHeldItemContainer();
+            short slot = context.getHeldItemSlot();
+            if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) {
+                return false;
+            }
+            if (Parcel.TAG.equals(held.getItemId()) && Parcel.address(held) > 0) {
+                station.address(Parcel.address(held));
+                player.sendMessage(setting(station));
+            } else if (station.kind() == REQUESTER && station.order(held)) {
+                player.sendMessage(text("order").param("items", Format.items(station.sample()))
+                    .param("address", station.address()));
+            } else {
+                var receiver = new FreightPort(world, pos, station, null);
+                // Even a creative player must give up the particular sealed package being opened.
+                if (held.getQuantity() != 1 || Containers.move(hand, slot, receiver, 1) != 1) {
+                    player.sendMessage(text("refused"));
+                    return false;
+                }
+                context.setHeldItem(hand.getItemStack(slot));
+                return true;
+            }
+        } else if (crouching(entities, entity) && (station.kind() == PORT || station.kind() == REPACKAGER)) {
+            station.clearFilter();
+            player.sendMessage(text(station.kind() == PORT ? "all" : "unpack"));
+        } else if (crouching(entities, entity) && station.kind() == REQUESTER) {
+            station.order(null);
+            player.sendMessage(text("clear"));
+        } else if (!station.cargo.isEmpty()) {
+            if (station.flight > 0 && !station.paused() && station.blocked.isEmpty()) {
+                player.sendMessage(text("moving"));
+                return false;
+            }
+            var hotbar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
+            if (hotbar == null || !collect(station, hotbar.getInventory(), hotbar.getActiveSlot())) {
+                player.sendMessage(text("full"));
+                return false;
+            }
+            context.setHeldItem(hotbar.getInventory().getItemStack(hotbar.getActiveSlot()));
+        } else if (FreightSystem.trigger(world, at.x, at.y, at.z)) {
+            player.sendMessage(text("queued").param("address", station.address()));
+        } else {
+            player.sendMessage(text(station.kind() == REQUESTER && station.sample() == null ? "sample" : "empty"));
+            return false;
+        }
+        confirm(world, pos);
+        return true;
+    }
+
+    /** A failed or partial hand transaction leaves all unaccepted items at the station. */
+    private static boolean collect(Freight station, ItemContainer hand, short slot) {
+        if (slot < 0 || slot >= hand.getCapacity() || !ItemStack.isEmpty(hand.getItemStack(slot))) {
+            return false;
+        }
+        ItemStack stack = station.cargo.getFirst();
+        var result = hand.addItemStackToSlot(slot, stack);
+        if (!result.succeeded()) {
+            return false;
+        }
+        ItemStack left = result.getRemainder();
+        int taken = stack.getQuantity() - (ItemStack.isEmpty(left) ? 0 : left.getQuantity());
+        if (taken <= 0) {
+            return false;
+        }
+        station.give(0, taken);
+        return true;
+    }
+}

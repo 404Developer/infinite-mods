@@ -1,0 +1,85 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Utility_Pack.name",
+    "Description": "circuitry.items.Circuitry_Utility_Pack.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Utility_Pack.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Utility_Pack_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Utility_Pack_Held.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Cell_Cartridge",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Power_Pack",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Superconductor",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ]
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Item_Hatch.name",
+    "Description": "kinetic.items.Kinetic_Item_Hatch.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Item_Hatch.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Item_Hatch_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Item_Hatch_Held.png",
+  "Scale": 1.032258,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Handling/Item_Hatch.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Handling/Item_Hatch.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Item_Hatch",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticHandling": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Open": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Item_Hatch_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Item_Hatch_Open.blockyanim",
+          "Looping": false,
+          "CustomModelAnimationSpeed": 1
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.handling",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticHandling"
+          }
+        ]
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Hazard_Slab",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Hazard_Pillar",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Hazard_Pillar",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 1.2
+}

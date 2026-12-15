@@ -1,0 +1,72 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Resin_Block.name",
+    "Description": "signals.items.Signals_Resin_Block.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Signals_Resin_Block.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Resin_Block_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Resin_Block_Held.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Solid",
+    "BlockSoundSetId": "Soft",
+    "BlockParticleSetId": "Crystal",
+    "ParticleColor": "#FF9F19",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Motion/Resin_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Motion/Resin_Block.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Full"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Tree_Sap",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

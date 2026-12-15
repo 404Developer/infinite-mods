@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Electric_Drill.name",
+    "Description": "circuitry.items.Circuitry_Electric_Drill.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Electric_Drill.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Electric_Drill_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Electric_Drill_Held.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Induction_Motor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Cell_Cartridge",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Carbide",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Circuitry_Electric_Drill",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0.25,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.25,
+            "Effects": {
+              "ItemAnimationId": "Bore",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0.2,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.2,
+            "Effects": {
+              "ItemAnimationId": "Toggle",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

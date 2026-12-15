@@ -1,0 +1,103 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Core_Steel.name",
+    "Description": "circuitry.items.Circuitry_Core_Steel.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Core_Steel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Core_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Core_Steel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Core_Steel.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfinitePart": {
+          "Outline": "Circuitry_Outline_Frame"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Built_Part.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "Interactions": {
+            "Use": {
+              "RequireNewClick": true,
+              "Interactions": [
+                {
+                  "Type": "Infinite_Assembly"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Core_Steel_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Core_Steel_Held.png"
+}

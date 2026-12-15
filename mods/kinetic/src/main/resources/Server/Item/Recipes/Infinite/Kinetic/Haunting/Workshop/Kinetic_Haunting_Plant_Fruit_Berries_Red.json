@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Fruit_Berries_Red",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Plant_Fruit_Pinkberry",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Plant_Fruit_Pinkberry",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Haunting"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

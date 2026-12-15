@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Drone_Station.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Drone_Station.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Transmission/Drone_Rotor.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Transmission/Drone_Rotor.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

@@ -55,13 +55,24 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             Blocks.resend(world, target.x, target.y, target.z);
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null) {
-                player.sendMessage(Message.translation(SteamTurbines.BOILER.equals(id)
-                    ? "circuitry.placement.boiler" : Batteries.CAPACITOR.equals(id)
-                    ? "circuitry.placement.capacitor" : "circuitry.placement.module"));
+                player.sendMessage(Message.translation(hint(id)));
             }
             return;
         }
         event.setRotation(rotation(support));
+    }
+
+    private static String hint(String id) {
+        if (SteamTurbines.BOILER.equals(id)) {
+            return "circuitry.placement.boiler";
+        }
+        return switch (MachineModule.kind(id)) {
+            case MachineModule.Kind.CAPACITOR -> "circuitry.placement.capacitor";
+            case MachineModule.Extra.RANGE -> "circuitry.placement.range";
+            case MachineModule.Extra.YIELD -> "circuitry.placement.yield";
+            case MachineModule.Extra extra -> "circuitry.placement.processor";
+            default -> "circuitry.placement.module";
+        };
     }
 
     /** The mounting pad points toward the host. The top rim (local -Z) stays upright on every wall. */
@@ -90,6 +101,18 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
             return null;
         }
+        var upgrade = MachineModule.kind(id);
+        if (upgrade instanceof MachineModule.Extra extra) {
+            if (clicked != null && accepts(world, x, y, z, clicked, extra)) {
+                return clicked;
+            }
+            for (Direction side : SIDES) {
+                if (accepts(world, x, y, z, side, extra)) {
+                    return side;
+                }
+            }
+            return null;
+        }
         boolean capacitor = Batteries.CAPACITOR.equals(id);
         if (clicked != null && (processor(world, x, y, z, clicked) != null || generator(world, x, y, z, clicked) != null
                 || largeGenerator(world, x, y, z, clicked) != null || chiller(world, x, y, z, clicked) != null
@@ -110,6 +133,30 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         }
         return null;
+    }
+
+    private static boolean accepts(World world, int x, int y, int z, Direction side, MachineModule.Extra extra) {
+        if (extra == MachineModule.Extra.RANGE) {
+            return field(world, x, y, z, side) != null;
+        }
+        var machine = processor(world, x, y, z, side);
+        return machine != null && machine.accepts(extra);
+    }
+
+    /** Keep the working face clear for the near edge of the frame. Only the controller owns range. */
+    @Nullable
+    static FieldMachine field(World world, int x, int y, int z, Direction side) {
+        if (side.dy != 0) {
+            return null;
+        }
+        int bx = x + side.dx, bz = z + side.dz;
+        var field = FieldMachines.at(world, bx, y, bz);
+        if (field == null || field.kind() == FieldMachine.Kind.CUTTER || !Assemblies.isReady(world, bx, y, bz)
+                || Blocks.base(world, bx, y, bz) != BlockPos.pack(bx, y, bz)
+                || FieldMachines.front(world, bx, y, bz) == side.opposite()) {
+            return null;
+        }
+        return field;
     }
 
     static boolean burner(World world, int x, int y, int z, Direction side) {
@@ -167,7 +214,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
 
     @Nullable
     static PoweredMachine processor(World world, int x, int y, int z, Direction side) {
-        if (side == Direction.DOWN) {
+        if (side == Direction.DOWN || Blocks.type(world, x + side.dx, y + side.dy, z + side.dz) == null) {
             return null;
         }
         long pos = Blocks.base(world, x + side.dx, y + side.dy, z + side.dz);

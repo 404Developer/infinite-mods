@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Corn_Kernels",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Food_Popcorn",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Food_Popcorn",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Smoking"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

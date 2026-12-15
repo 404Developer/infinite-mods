@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Fan_Nozzle.name",
+    "Description": "kinetic.items.Kinetic_Fan_Nozzle.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Fan_Nozzle.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Fan_Nozzle_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Fan_Nozzle_Held.png",
+  "Scale": 1.042344,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Air/Fan_Nozzle.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Air/Fan_Nozzle.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Fan_Nozzle",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Blow": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Air/Fan_Nozzle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        },
+        "Draw": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Air/Fan_Nozzle_Draw.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFanNozzle": {}
+      }
+    }
+  }
+}

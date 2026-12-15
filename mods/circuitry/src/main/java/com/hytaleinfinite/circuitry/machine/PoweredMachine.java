@@ -87,6 +87,10 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .append(new KeyedCodec<>("ProgressRecipe", Codec.STRING), (m, v) -> m.progressRecipe = v, m -> m.progressRecipe)
         .documentation("Which recipe the saved work belongs to.")
         .add()
+        .append(new KeyedCodec<>("ParallelWork", Codec.INTEGER), (m, v) -> m.parallelWork = Math.max(0, v), m -> m.parallelWork)
+        .documentation("Extra batches worked on for the entire current cycle.").add()
+        .append(new KeyedCodec<>("RecoveryWork", Codec.INTEGER), (m, v) -> m.recoveryWork = Math.max(0, v), m -> m.recoveryWork)
+        .documentation("Extra pieces recovered throughout the current cycle.").add()
         .append(new KeyedCodec<>("Separated", FluidStore.CODEC),
             (m, v) -> m.separated.set(v.fluid(), v.amount()), m -> m.separated)
         .documentation("Uncollected centrifuge products. Only an outlet can drain this tank.").add()
@@ -136,6 +140,13 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private int speedModules;
     private int efficiencyModules;
     private int capacitors;
+    private int yieldModules;
+    private int processingModules;
+    private int splicedModules;
+    private int inventoryModules;
+    private int moduleLimit = MachineModule.LIMIT;
+    private int parallelWork;
+    private int recoveryWork;
     private long energy;
     private final SimpleItemContainer input = new SimpleItemContainer((short) INPUTS);
     private final SimpleItemContainer output = new SimpleItemContainer((short) OUTPUTS);
@@ -171,6 +182,13 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         speedModules = other.speedModules;
         efficiencyModules = other.efficiencyModules;
         capacitors = other.capacitors;
+        yieldModules = other.yieldModules;
+        processingModules = other.processingModules;
+        splicedModules = other.splicedModules;
+        inventoryModules = other.inventoryModules;
+        moduleLimit = other.moduleLimit;
+        parallelWork = other.parallelWork;
+        recoveryWork = other.recoveryWork;
         Containers.copy(other.input, input);
         Containers.copy(other.output, output);
         progress = other.progress;
@@ -195,39 +213,62 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     }
 
     // Derived from the installed modules before work begins. Never persist a neighbour's bonus.
-    void clearModules() {
+    void clearModules(int bonusSlots) {
         speedModules = efficiencyModules = capacitors = 0;
+        yieldModules = processingModules = splicedModules = inventoryModules = 0;
+        moduleLimit = MachineModule.LIMIT + bonusSlots;
     }
 
-    boolean fit(MachineModule.Kind kind) {
-        if (speedModules + efficiencyModules + capacitors >= MachineModule.LIMIT) {
+    boolean accepts(MachineModule.Upgrade kind) {
+        if (kind == MachineModule.Extra.YIELD) {
+            return isCentrifuge() || recipes.equals("Circuitry_Pulverizer") || recipes.equals("Circuitry_Grinder");
+        }
+        return kind != MachineModule.Extra.RANGE;
+    }
+
+    boolean fit(MachineModule.Upgrade kind) {
+        if (!accepts(kind) || moduleCount() >= moduleLimit) {
             return false;
         }
         switch (kind) {
-            case SPEED -> speedModules++;
-            case EFFICIENCY -> efficiencyModules++;
-            case CAPACITOR -> capacitors++;
+            case MachineModule.Kind.SPEED -> speedModules++;
+            case MachineModule.Kind.EFFICIENCY -> efficiencyModules++;
+            case MachineModule.Kind.CAPACITOR -> capacitors++;
+            case MachineModule.Extra.YIELD -> yieldModules++;
+            case MachineModule.Extra.PROCESSING -> processingModules++;
+            case MachineModule.Extra.SPLICED -> splicedModules++;
+            case MachineModule.Extra.INVENTORY -> inventoryModules++;
+            case MachineModule.Extra.RANGE -> { return false; }
         }
         return true;
     }
 
-    public int speedModules() { return speedModules; }
-    public int efficiencyModules() { return efficiencyModules; }
+    public int moduleCount() {
+        return speedModules + efficiencyModules + capacitors + yieldModules + processingModules + splicedModules + inventoryModules;
+    }
+
+    public int moduleLimit() { return moduleLimit; }
+    public int speedModules() { return speedModules + splicedModules; }
+    public int efficiencyModules() { return efficiencyModules + splicedModules; }
     public int capacitors() { return capacitors; }
+    public int yieldModules() { return yieldModules; }
+    public int processingModules() { return processingModules; }
+    public int splicedModules() { return splicedModules; }
+    public int inventoryModules() { return inventoryModules; }
 
     /** Work is measured in ordinary, unboosted seconds, so fitting a module never jumps progress. */
     public float speedFactor() {
-        return 1 + speedModules * .5f;
+        return 1 + speedModules() * .5f;
     }
 
-    /** Net speed modules add a fifth to the cost per job. Net efficiency divides it instead. */
+    /** One fifth per speed or efficiency module, one half per extra chamber. Spliced effects balance. */
     public long workCost() {
-        if (speedModules == 0 && efficiencyModules == 0) {
+        if (speedModules() == 0 && efficiencyModules() == 0 && processingModules == 0) {
             return energyPerTick;
         }
-        int balance = speedModules - efficiencyModules;
-        long cost = energyPerTick * (2 + speedModules) * (5 + Math.max(0, balance));
-        return Math.max(1L, cost / (2 * (5 + Math.max(0, -balance))));
+        int balance = 2 * (speedModules - efficiencyModules) + 5 * processingModules;
+        long cost = energyPerTick * (2 + speedModules()) * (10 + Math.max(0, balance));
+        return Math.max(1L, cost / (2 * (10 + Math.max(0, -balance))));
     }
 
     public long fittedCapacity() {
@@ -235,7 +276,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     }
 
     public long portableCapacity() {
-        return capacity + MachineModule.LIMIT * MachineModule.EXTRA_CAPACITY;
+        return capacity + (MachineModule.LIMIT + Cores.MAX_BONUS_SLOTS) * MachineModule.EXTRA_CAPACITY;
     }
 
     /** Whether there's something it makes of this, however many of it that takes. */
@@ -333,16 +374,18 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             status = Status.IDLE;
             return null;
         }
-        List<ItemStack> held = new ArrayList<>(inputSlots());
-        for (short i = 0; i < inputSlots(); i++) {
-            held.add(input.getItemStack(i));
-        }
+        List<ItemStack> held = ingredientsOnHand();
         // Finish a job already in progress even if another ingredient has just arrived.
         List<CraftingRecipe> available = MachineRecipes.of(recipes);
-        if (making != null && available.contains(making)) {
-            int[] amounts = MachineRecipes.take(MachineRecipes.ingredients(making), held);
+        CraftingRecipe current = making;
+        if (current == null && progress > 0) {
+            current = available.stream().filter(this::inProgress).findFirst().orElse(null);
+        }
+        if (current != null && available.contains(current)) {
+            var ingredients = MachineRecipes.ingredients(current);
+            int[] amounts = ingredients.isEmpty() ? null : MachineRecipes.take(ingredients, held);
             if (amounts != null) {
-                return new Batch(making, amounts, false);
+                return new Batch(current, amounts, false);
             }
         }
         for (CraftingRecipe recipe : available) {
@@ -359,6 +402,21 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         return null;
     }
 
+    private List<ItemStack> ingredientsOnHand() {
+        List<ItemStack> held = new ArrayList<>(inputSlots());
+        for (short i = 0; i < inputSlots(); i++) {
+            held.add(input.getItemStack(i));
+        }
+        return held;
+    }
+
+    private void clearBatch() {
+        making = null;
+        progress = 0;
+        progressRecipe = "";
+        parallelWork = recoveryWork = 0;
+    }
+
     /** Stop both the drive and the work clock, retaining the current batch and its progress. */
     void pause() {
         ticks++;
@@ -372,18 +430,19 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         boolean hasWater = feed != null && feed.inlet().ready();
         Batch batch = batch(hasWater);
         if (batch == null) {
-            making = null;
-            progress = 0;
-            progressRecipe = "";
+            clearBatch();
             return;
         }
         CraftingRecipe recipe = batch.recipe;
+        if (progress > 0 && !inProgress(recipe)) {
+            clearBatch();
+        }
+        // A module moved here for just the last tick cannot claim a full cycle of work.
+        int parallel = progress == 0 ? processingModules : Math.min(parallelWork, processingModules);
+        int recovery = progress == 0 ? yieldModules : Math.min(recoveryWork, yieldModules);
         if (making != recipe) {
-            if (!progressRecipe.isEmpty() && !progressRecipe.equals(recipe.getId())) {
-                progress = 0; // Something else was put in.
-            }
             making = null;
-            if (!hasRoomFor(recipe)) {
+            if (preview(recipe, outputSlots(), recovery) == null) {
                 status = Status.FULL;
                 return;
             }
@@ -410,12 +469,13 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         // Verify space again before spending the bucket and the last tick of energy.
         float advance = seconds * speedFactor();
         boolean finishing = progress + advance >= time(recipe) - NO_TIME;
-        if (finishing && !hasRoomFor(recipe)) {
+        SimpleItemContainer after = finishing ? preview(recipe, outputSlots(), recovery) : null;
+        if (finishing && after == null) {
             status = Status.FULL;
             return;
         }
-        if (finishing && batch.wash && (feed == null || !feed.spendBucket())) {
-            status = Status.NO_WATER;
+        if (finishing && !payInputs(batch.amounts, batch.wash, feed)) {
+            status = batch.wash && (feed == null || !feed.inlet().ready()) ? Status.NO_WATER : Status.TOO_FEW;
             return;
         }
         status = Status.WORKING;
@@ -425,50 +485,107 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         energy -= cost;
         used.add(ticks, cost);
         worked = ticks;
+        parallelWork = parallel;
+        recoveryWork = recovery;
         progress += advance;
-        if (!finishing) {
+        if (after == null) {
             return;
         }
-        for (short i = 0; i < batch.amounts.length; i++) {
-            if (batch.amounts[i] > 0) {
-                input.removeItemStackFromSlot(i, batch.amounts[i]);
+        complete(after, liquid);
+        // Each extra chamber repeats this exact recipe, stopping at the first missing resource.
+        // It cannot switch modes, substitute a cheaper job or borrow an earlier chamber's bucket.
+        for (int i = 0; i < parallel; i++) {
+            int[] amounts = repeat(batch);
+            if (amounts == null || liquid != null && !liquid.fits(separated)) {
+                break;
+            }
+            after = preview(recipe, outputSlots(), recovery);
+            if (after == null || !payInputs(amounts, batch.wash, feed)) {
+                break;
+            }
+            complete(after, liquid);
+        }
+        clearBatch();
+    }
+
+    @Nullable
+    private int[] repeat(Batch batch) {
+        if (inputSlots() == 1) {
+            // Only this stack has been decremented. Use the same quantity as the original job,
+            // including for furnace recipes whose ingredient is itself classified as fuel.
+            ItemStack left = input.getItemStack((short) 0);
+            return !ItemStack.isEmpty(left) && left.getQuantity() >= batch.amounts[0] ? batch.amounts : null;
+        }
+        var ingredients = MachineRecipes.ingredients(batch.recipe);
+        return ingredients.isEmpty() ? null : MachineRecipes.take(ingredients, ingredientsOnHand());
+    }
+
+    /** Reserve all solids before spending water. Restore the original stacks on a rejected withdrawal. */
+    private boolean payInputs(int[] amounts, boolean wash, @Nullable FluidAttachments.Feed feed) {
+        if (wash && (feed == null || !feed.inlet().ready())) {
+            return false;
+        }
+        ItemStack[] before = new ItemStack[amounts.length];
+        for (short i = 0; i < amounts.length; i++) {
+            if (amounts[i] > 0) {
+                before[i] = input.getItemStack(i);
+                if (ItemStack.isEmpty(before[i]) || before[i].getQuantity() < amounts[i]
+                        || !input.removeItemStackFromSlot(i, amounts[i]).succeeded()) {
+                    restore(before);
+                    return false;
+                }
             }
         }
-        put(recipe);
+        if (wash && !feed.spendBucket()) {
+            restore(before);
+            return false;
+        }
+        return true;
+    }
+
+    private void restore(ItemStack[] before) {
+        for (short i = 0; i < before.length; i++) {
+            if (!ItemStack.isEmpty(before[i])) {
+                input.setItemStackForSlot(i, before[i], false);
+            }
+        }
+    }
+
+    /** Install the exact output reserved on this tick, then pack any complete set of pieces. */
+    private void complete(SimpleItemContainer after, @Nullable Separation liquid) {
+        Containers.copy(after, output);
         if (liquid != null) {
             separated.insert(liquid.fluid(), liquid.amount(), false);
         }
         pack();
-        // The next one first makes sure of room again.
-        making = null;
-        progress = 0;
-        progressRecipe = "";
     }
 
     private static int needed(CraftingRecipe recipe) {
         return Math.max(1, recipe.getInput()[0].getQuantity());
     }
 
-    private boolean hasRoomFor(CraftingRecipe recipe) {
-        return preview(recipe, outputSlots()) != null;
-    }
-
     /** Try all products together on a copy of the first few output slots. */
     @Nullable
-    private SimpleItemContainer preview(CraftingRecipe recipe, int slots) {
+    private SimpleItemContainer preview(CraftingRecipe recipe, int slots, int recovery) {
         SimpleItemContainer after = new SimpleItemContainer((short) slots);
         Containers.copy(output, after);
+        // Recover only the first existing fine fraction of an ore job. Never multiply bars,
+        // recycled dust, whole machines, returned containers, assembly parts or separated fluids.
+        String source = recipe.getInput()[0].getItemId();
+        boolean recover = recovery > 0 && source != null && (source.startsWith("Ore_")
+            || isCentrifuge() && source.startsWith("Circuitry_Concentrate_"));
         for (ItemStack made : CraftingManager.getOutputItemStacks(recipe)) {
-            if (!ItemStack.isEmpty(after.addItemStack(made, false, false, true).getRemainder())) {
+            if (recover && (made.getItemId().startsWith("Circuitry_Dust_Small_")
+                    || made.getItemId().startsWith("Circuitry_Concentrate_Small_"))) {
+                made = made.withQuantity(made.getQuantity() + recovery);
+                recover = false;
+            }
+            var added = after.addItemStack(made, false, false, true);
+            if (!added.succeeded() || !ItemStack.isEmpty(added.getRemainder())) {
                 return null;
             }
         }
         return after;
-    }
-
-    /** Puts what a recipe makes with what it has made before, once there's room for it. */
-    private void put(CraftingRecipe recipe) {
-        CraftingManager.getOutputItemStacks(recipe).forEach(made -> output.addItemStack(made, false, false, true));
     }
 
     /** Only the second output feeds the first. The third keeps accumulating the secondary metal. */
@@ -481,7 +598,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         if (recipe == null || pieces.getQuantity() < needed(recipe)) {
             return;
         }
-        SimpleItemContainer first = preview(recipe, 1);
+        SimpleItemContainer first = preview(recipe, 1, 0);
         if (first != null && output.removeItemStackFromSlot((short) 1, needed(recipe)).succeeded()) {
             output.setItemStackForSlot((short) 0, first.getItemStack((short) 0));
         }
@@ -629,9 +746,20 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         if (isCentrifuge()) {
             lines.add(separated.amount() == 0 ? "Fluid output empty" : "Fluid output · " + outlet());
         }
-        if (speedModules + efficiencyModules + capacitors > 0) {
+        if (moduleCount() > 0 || moduleLimit > MachineModule.LIMIT) {
+            lines.add("Modules " + moduleCount() + " / " + moduleLimit);
             lines.add("Speed ×" + Format.number(speedFactor()) + " · " + Format.number(workCost()) + " E per tick");
-            lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + capacitors + " capacitors");
+            lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + splicedModules
+                + " spliced · " + capacitors + " capacitors");
+            if (processingModules + yieldModules + inventoryModules > 0) {
+                lines.add(processingModules + " processing · " + yieldModules + " yield · " + inventoryModules + " inventory");
+            }
+            if (processingModules > 0) {
+                lines.add("Up to " + (1 + processingModules) + " batches per cycle with enough materials and room");
+            }
+            if (yieldModules > 0) {
+                lines.add("+" + yieldModules + " small pieces from " + (isCentrifuge() ? "dry concentrates" : "raw ore"));
+            }
         }
         if (energy > fittedCapacity()) {
             lines.add("Charging paused until below " + Format.number(fittedCapacity()) + " E");

@@ -1,0 +1,21 @@
+{
+  "AudioCategory": "AudioCat_Ambient",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Kinetic/Veil_Flame.ogg"
+      ],
+      "Looping": true,
+      "Volume": 0,
+      "RandomSettings": {
+        "MaxStartOffset": 8.0,
+        "MinPitch": -0.08,
+        "MaxPitch": 0.08
+      }
+    }
+  ],
+  "Volume": -5,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Quiet",
+  "SpatialBlend": 0.4
+}

@@ -1,0 +1,72 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Duct_Fan.name",
+    "Description": "circuitry.items.Circuitry_Duct_Fan.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Duct_Fan.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Duct_Cover",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Duct_Fan",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "Pipe",
+    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.blockyanim",
+    "Looping": true
+  },
+  "Model": "Items/Infinite/Circuitry/Duct_Fan_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Duct_Fan_Held.png",
+  "Scale": 1.0
+}

@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.fan;
 
-import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -19,6 +18,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -32,7 +32,8 @@ import javax.annotation.Nullable;
 enum Airing implements Treatment {
     WASHING("Kinetic_Washing", "Kinetic_Washing", "Kinetic_Fan_Wash", 0.5, 0.5, "Kinetic_Fan_Washing_"),
     SMOKING("Kinetic_Smoking", "Campfire", "Kinetic_Fan_Smoke", 0.25, 0, "Kinetic_Fan_Cooking_"),
-    BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", 0.25, 0, "Kinetic_Fan_Smelting_");
+    BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", 0.25, 0, "Kinetic_Fan_Smelting_"),
+    HAUNTING("Kinetic_Haunting", "Kinetic_Haunting", "Kinetic_Veil_Puff", 0.25, 0.2, "Kinetic_Veil_Wisp_");
 
     /** Ticks it takes to treat up to {@link #PER} of a thing: seven and a half seconds. */
     static final int TICKS = 225;
@@ -73,6 +74,18 @@ enum Airing implements Treatment {
         this.wisp = wisp;
     }
 
+    /** The sealed catalysts can stand directly in the stream without spilling into the workshop. */
+    @Nullable
+    static Airing screen(String block) {
+        return switch (block) {
+            case "Kinetic_Mist_Screen" -> WASHING;
+            case "Kinetic_Ember_Screen" -> SMOKING;
+            case "Kinetic_Kiln_Screen" -> BLASTING;
+            case "Kinetic_Veil_Brazier" -> HAUNTING;
+            default -> null;
+        };
+    }
+
     /**
      * What air blown through a block does: by the fluid in it, water, lava or fire; or by the fire
      * put down there, or a lit campfire or a burning brazier. Null for nothing.
@@ -98,6 +111,10 @@ enum Airing implements Treatment {
             return null;
         }
         String block = type.getId();
+        Airing catalyst = screen(block);
+        if (catalyst != null) {
+            return catalyst;
+        }
         if (FIRE_BLOCK.equals(block)
             || CAMPFIRE.equals(block) && LIT.contains(Blocks.state(world, x, y, z))
             || block.contains(BRAZIER) && now.getAmbientSoundEventId() != null) {
@@ -115,7 +132,19 @@ enum Airing implements Treatment {
     /** Its recipe for a stack, or null if it has none. */
     @Nullable
     CraftingRecipe recipe(@Nonnull ItemStack stack) {
-        return MachineRecipes.find(bench, stack);
+        CraftingRecipe own = MachineRecipes.find(id, stack);
+        return own == null && !bench.equals(id) ? MachineRecipes.find(bench, stack) : own;
+    }
+
+    /** Withhold the treatment until there is a whole batch. The timer is keyed by item id,
+     * so letting it expire with too few would leave it stopped when another of that item arrived. */
+    @Nullable
+    static Airing ready(@Nullable Airing airing, @Nonnull ItemStack stack) {
+        if (airing == null || ItemStack.isEmpty(stack)) {
+            return null;
+        }
+        CraftingRecipe recipe = airing.recipe(stack);
+        return recipe != null && stack.getQuantity() < recipe.getInput()[0].getQuantity() ? null : airing;
     }
 
     @Override
@@ -132,18 +161,18 @@ enum Airing implements Treatment {
     public List<ItemStack> result(@Nonnull ItemStack stack) {
         CraftingRecipe recipe = recipe(stack);
         if (recipe == null) {
-            return List.of();
+            // A recipe removed midway through a batch must not consume the input.
+            return this == BLASTING ? List.of() : List.of(stack);
         }
         MaterialQuantity[] input = recipe.getInput();
         int needed = Math.max(1, input.length == 0 ? 1 : input[0].getQuantity());
         int times = stack.getQuantity() / needed;
         List<ItemStack> made = new ArrayList<>();
-        if (times > 0) {
-            for (ItemStack each : CraftingManager.getOutputItemStacks(recipe)) {
-                int max = Math.max(1, each.getItem().getMaxStack());
-                for (int left = each.getQuantity() * times; left > 0; left -= max) {
-                    made.add(each.withQuantity(Math.min(left, max)));
-                }
+        // Roll each batch independently. Compact byproducts before handing them to a depot,
+        // so a stack of ore doesn't scatter a separate pile for every successful roll.
+        for (int i = 0; i < times; i++) {
+            for (ItemStack each : MachineRecipes.made(recipe, ThreadLocalRandom.current())) {
+                add(made, each);
             }
         }
         int rest = stack.getQuantity() - times * needed;
@@ -151,6 +180,22 @@ enum Airing implements Treatment {
             made.add(stack.withQuantity(rest));
         }
         return made;
+    }
+
+    private static void add(List<ItemStack> made, ItemStack each) {
+        int max = Math.max(1, each.getItem().getMaxStack());
+        int left = each.getQuantity();
+        for (int i = 0; i < made.size() && left > 0; i++) {
+            ItemStack prior = made.get(i);
+            if (prior.getQuantity() < max && each.isStackableWith(prior)) {
+                int count = Math.min(left, max - prior.getQuantity());
+                made.set(i, prior.withQuantity(prior.getQuantity() + count));
+                left -= count;
+            }
+        }
+        for (; left > 0; left -= max) {
+            made.add(each.withQuantity(Math.min(left, max)));
+        }
     }
 
     @Override
@@ -165,6 +210,7 @@ enum Airing implements Treatment {
             return;
         }
         switch (this) {
+            case HAUNTING -> { /* Cold fire only changes items. */ }
             case WASHING -> {
                 for (String burn : List.of(BURN, LAVA_BURN)) {
                     int index = EntityEffect.getAssetMap().getIndex(burn);

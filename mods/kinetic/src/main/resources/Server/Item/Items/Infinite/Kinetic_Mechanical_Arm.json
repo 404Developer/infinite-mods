@@ -1,0 +1,191 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mechanical_Arm.name",
+    "Description": "kinetic.items.Kinetic_Mechanical_Arm.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mechanical_Arm.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mechanical_Arm_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mechanical_Arm_Held.png",
+  "Scale": 0.646465,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Precision_Drive",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Mechanical_Arm",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticHandling": {},
+        "InfiniteKinetic": {
+          "Shape": "Back",
+          "Axis": "Y",
+          "Impact": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "West": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_West.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "West2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_West2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "East": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_East.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "East2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_East2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "North": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_North.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "North2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_North2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "South": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_South.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "South2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_South2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.handling",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticHandling"
+          }
+        ]
+      }
+    }
+  }
+}

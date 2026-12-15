@@ -460,9 +460,13 @@ def write(folder: Path, recipes: dict[str, dict]) -> None:
 if __name__ == "__main__":
     from basin_work import basin_work
     from deploying import deploying
+    from fan_processing import fan_processing, quarry_pulverizing
+    from core_upgrades import core_upgrades
+    from fittings import fittings
     from industry_parts import industry_parts
     from saw_cuts import saw_cuts
 
     write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting() | deploying(recipe)
-          | basin_work() | saw_cuts(recipe))
-    write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting() | industry_parts(recipe))
+          | basin_work() | saw_cuts(recipe) | fan_processing(recipe))
+    write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting() | industry_parts(recipe)
+          | core_upgrades(recipe) | fittings(recipe) | quarry_pulverizing(recipe))

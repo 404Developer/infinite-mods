@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Raw_Meat_Pie",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Food_Pie_Meat",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Food_Pie_Meat",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Smoking"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

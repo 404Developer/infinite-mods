@@ -14,6 +14,7 @@ texels, and no more nodes than the game takes.
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import sys
@@ -1013,6 +1014,14 @@ def held_item(root: Path, name: str, model: Model, *, miniature=False, center_he
             for axis, offset in zip("xyz", origin):
                 node["position"][axis] = round(node["position"][axis] - float(offset), 6)
         item["Scale"] = round(32 / span, 6)
+        # A rigid grip pivot is added after the assembled parts. Preserve their
+        # original identifiers so the carried and built hierarchies match.
+        if len(mesh["nodes"]) == 1 and mesh["nodes"][0]["name"] == "Carry" and center_height:
+            root_node = mesh["nodes"][0]
+            assembly = copy.copy(model)
+            assembly.nodes = model.nodes[0].children
+            root_node["children"] = assembly.to_json()["nodes"]
+            root_node["id"] = str(1 + sum(1 for _ in assembly._walk()))
     write_small_json(root / f"Common/{base}.blockymodel", mesh)
     save_png(model.texture, root / f"Common/{base}.png")
     return item
@@ -4138,8 +4147,15 @@ def build_mechanical_fluids():
     from steam_power import build_steam_power
     from basin_surface import build_basin_surface
     from architecture import build_workshop
+    from worksite import build_kinetic_fittings
     from instruments import build_instruments
     from kinetic_tanks import tank
+    from linear_motion import build_linear_motion
+    from bearings import build_bearings
+    from handling import build_handling
+    from freight import build_freight
+    from fan_parts import build_fan_parts
+    from chute_slopes import build_slopes
 
     seed = shared_seed[0]
     try:
@@ -4147,6 +4163,7 @@ def build_mechanical_fluids():
         build_steam_power()
         build_basin_surface()
         build_workshop()
+        build_kinetic_fittings()
         build_instruments()
         build_valve()
         tank()
@@ -4156,6 +4173,12 @@ def build_mechanical_fluids():
         build_filling()
         build_pipes()
         build_glass_shells()
+        build_linear_motion()
+        build_bearings()
+        build_handling()
+        build_freight()
+        build_fan_parts()
+        build_slopes()
     finally:
         shared_seed[0] = seed
 
@@ -6565,7 +6588,13 @@ def build_generator_towers():
     from field_devices import build_field_devices
     from industry_parts import build_industry_parts
     from architecture import build_factory
+    from worksite import build_circuitry_fittings
     from infinite_art import fuel_generator_screen
+    from core_parts import build_core_parts
+    from equipment import build_equipment
+    from mining import build_mining
+    from transmission import build_transmission
+    from infinite_art import mining_screen, charger_screen, drone_screen
 
     build_fluid_generators()
     fuel_generator_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
@@ -6574,8 +6603,13 @@ def build_generator_towers():
     build_field_devices()
     build_industry_parts()
     build_factory()
+    build_circuitry_fittings()
     build_industrial_lights()
-    for screen in (processing_screen, steam_screen, field_screen):
+    build_core_parts()
+    build_equipment()
+    build_mining()
+    build_transmission()
+    for screen in (processing_screen, steam_screen, field_screen, mining_screen, charger_screen, drone_screen):
         screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
@@ -6875,6 +6909,8 @@ def build_signals():
     from signal_routes import build_routes
     from signal_channels import build_channels
     from signal_tubes import build_signal_tubes
+    from signal_motion import build_signal_motion
+    from sensing import build_sensing
     from architecture import build_fixtures
     from soldering import build_soldering
     build_compact_gates()
@@ -6885,6 +6921,8 @@ def build_signals():
     build_signal_tubes()
     build_fixtures()
     build_soldering()
+    build_signal_motion()
+    build_sensing()
     _made[0] = seed
 
 

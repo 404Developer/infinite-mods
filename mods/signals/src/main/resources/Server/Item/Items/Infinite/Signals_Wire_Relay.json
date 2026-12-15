@@ -1,0 +1,117 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Wire_Relay.name",
+    "Description": "signals.items.Signals_Wire_Relay.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Wire_Relay.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Wire_Relay_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Wire_Relay_Held.png",
+  "Scale": 0.9459,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Wire_Post",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Repeater",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "HitboxType": "Signals_Wire_Relay",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalSensor": {}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.relay",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Sense"
+          }
+        ]
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Signals/Sensing/Wire_Relay.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Sensing/Wire_Relay.png",
+        "Weight": 1
+      }
+    ],
+    "State": {
+      "Definitions": {
+        "Linked": {
+          "CustomModel": "Blocks/Infinite/Signals/Sensing/Wire_Relay.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Sensing/Wire_Relay_Linked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On": {
+          "CustomModel": "Blocks/Infinite/Signals/Sensing/Wire_Relay.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Sensing/Wire_Relay_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Sensing/Wire_Relay.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#912"
+          }
+        }
+      }
+    }
+  }
+}

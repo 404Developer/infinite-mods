@@ -6,6 +6,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
 /**
@@ -26,6 +27,9 @@ public final class Fan implements Component<ChunkStore> {
     int rebuild;
     /** Ticks until it looks again for what's in its stream. */
     int search;
+    /** Scatter neighboring fans independently and spread each one's wisps over the whole stream. */
+    double wispBudget = ThreadLocalRandom.current().nextDouble();
+    double wispPhase = ThreadLocalRandom.current().nextDouble();
     /** Who and what it last found in its stream. */
     List<Ref<EntityStore>> caught = List.of();
     /** The blocks in its stream with things lying out on them, and what the air does at each. */

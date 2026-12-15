@@ -1,0 +1,145 @@
+package com.hytaleinfinite.kinetic.handling;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.EnumCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
+import java.util.List;
+import javax.annotation.Nullable;
+
+/** Exactly one owner of a moving stack. Both machines draw a disposable view of this field. */
+public final class HandlingUnit implements Component<ChunkStore> {
+    public enum Stage { IDLE, PICKUP, DELIVERY, CHARGING, FLIGHT }
+
+    public enum Order {
+        ROUND_ROBIN("Round robin"), PRIORITY("First available"), STRICT("Strict rotation");
+        final String label;
+        Order(String label) { this.label = label; }
+    }
+
+    static final String ID = "KineticHandling";
+    static ComponentType<ChunkStore, HandlingUnit> type;
+    static final int RANGE = 16;
+    static final int RISE = 4;
+    static final int[] BATCHES = {1, 4, 8, 16, 32, 64};
+
+    public static final BuilderCodec<HandlingUnit> CODEC = BuilderCodec.builder(HandlingUnit.class, HandlingUnit::new)
+        .documentation("Saved cargo, arm ports, landing spot and filter on a handling station.")
+        .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (h, v) -> h.cargo = ItemStack.isEmpty(v) ? null : v, h -> h.cargo)
+        .documentation("Actual items on the spring, in flight or in the claw.").add()
+        .append(new KeyedCodec<>("Filter", HandlingFilter.CODEC), (h, v) -> h.filter = v, h -> h.filter)
+        .documentation("A copy of the applied card.").add()
+        .append(new KeyedCodec<>("Batch", Codec.INTEGER), (h, v) -> h.batch = Math.clamp(v, 0, BATCHES.length - 1), h -> h.batch)
+        .documentation("Index of the load size.").add()
+        .append(new KeyedCodec<>("Single", Codec.BOOLEAN), (h, v) -> h.single = v, h -> h.single)
+        .documentation("Deposit one item per slot instead of a stack.").add()
+        .append(new KeyedCodec<>("Pickups", Codec.INTEGER), (h, v) -> h.inputs = v & 255, h -> h.inputs)
+        .documentation("Selected arm inputs in local directions.").add()
+        .append(new KeyedCodec<>("Deliveries", Codec.INTEGER), (h, v) -> h.outputs = v & 255, h -> h.outputs)
+        .documentation("Selected arm outputs in local directions.").add()
+        .append(new KeyedCodec<>("Order", new EnumCodec<>(Order.class, EnumCodec.EnumStyle.CAMEL_CASE)),
+            (h, v) -> h.order = v, h -> h.order).documentation("How to choose a port.").add()
+        .append(new KeyedCodec<>("LastPickup", Codec.INTEGER), (h, v) -> h.lastInput = Math.clamp(v, -1, 7), h -> h.lastInput)
+        .documentation("Most recent successful pickup.").add()
+        .append(new KeyedCodec<>("LastDelivery", Codec.INTEGER), (h, v) -> h.lastOutput = Math.clamp(v, -1, 7), h -> h.lastOutput)
+        .documentation("Most recent successful delivery.").add()
+        .append(new KeyedCodec<>("Port", Codec.INTEGER), (h, v) -> h.port = Math.clamp(v, 0, 7), h -> h.port)
+        .documentation("Port currently being visited.").add()
+        .append(new KeyedCodec<>("Distance", Codec.INTEGER), (h, v) -> h.distance = Math.clamp(v, 1, RANGE), h -> h.distance)
+        .documentation("Blocks forward to the receiving port.").add()
+        .append(new KeyedCodec<>("Rise", Codec.INTEGER), (h, v) -> h.rise = Math.clamp(v, -RISE, RISE), h -> h.rise)
+        .documentation("Landing height relative to the pad.").add()
+        .append(new KeyedCodec<>("Stage", new EnumCodec<>(Stage.class, EnumCodec.EnumStyle.CAMEL_CASE)),
+            (h, v) -> h.stage = v, h -> h.stage).documentation("Motion to resume on load.").add()
+        .append(new KeyedCodec<>("Progress", Codec.DOUBLE),
+            (h, v) -> h.progress = Double.isFinite(v) ? Math.clamp(v, 0, 1) : 0, h -> h.progress)
+        .documentation("Fraction of the current motion completed.").add()
+        .append(new KeyedCodec<>("Delivered", Codec.LONG), (h, v) -> h.delivered = Math.max(0, v), h -> h.delivered)
+        .documentation("Items actually handed over.").add()
+        .build();
+
+    ItemStack cargo;
+    HandlingFilter filter;
+    int batch;
+    boolean single;
+    int inputs = 1, outputs = 2;
+    Order order = Order.ROUND_ROBIN;
+    int lastInput = -1, lastOutput = -1;
+    int port;
+    int distance = 3, rise;
+    Stage stage = Stage.IDLE;
+    double progress;
+    long delivered;
+
+    // Cosmetic delays and live diagnostics never decide when a stack changes hands.
+    int openTicks;
+    String status = "Idle";
+
+    @Nullable
+    public static HandlingUnit at(World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    @Nullable public ItemStack cargo() { return cargo; }
+    @Nullable public HandlingFilter filter() { return filter; }
+    public Stage stage() { return stage; }
+    public int batchSize() { return BATCHES[batch]; }
+    public double progress() { return progress; }
+    public int inputs() { return inputs; }
+    public int outputs() { return outputs; }
+    public Order order() { return order; }
+    public int distance() { return distance; }
+    public int rise() { return rise; }
+    public long delivered() { return delivered; }
+    public boolean single() { return single; }
+    public String status() { return status; }
+    public List<ItemStack> contents() { return cargo == null ? List.of() : List.of(cargo); }
+
+    boolean accepts(ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && (filter == null || filter.accepts(stack));
+    }
+
+    void record(int amount) {
+        delivered += Math.min(amount, Long.MAX_VALUE - delivered);
+    }
+
+    void give(int amount) {
+        record(amount);
+        int left = cargo.getQuantity() - amount;
+        cargo = left > 0 ? cargo.withQuantity(left) : null;
+    }
+
+    void begin(Stage next) {
+        stage = next;
+        progress = 0;
+    }
+
+    @Override
+    public HandlingUnit clone() {
+        var copy = new HandlingUnit();
+        copy.cargo = cargo;
+        copy.filter = filter;
+        copy.batch = batch;
+        copy.single = single;
+        copy.inputs = inputs;
+        copy.outputs = outputs;
+        copy.order = order;
+        copy.lastInput = lastInput;
+        copy.lastOutput = lastOutput;
+        copy.port = port;
+        copy.distance = distance;
+        copy.rise = rise;
+        copy.stage = stage;
+        copy.progress = progress;
+        copy.delivered = delivered;
+        copy.openTicks = openTicks;
+        copy.status = status;
+        return copy;
+    }
+}

@@ -1,0 +1,170 @@
+package com.hytaleinfinite.kinetic.motion;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+
+import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
+
+/** A bounded flood of actual attachments. Ordinary touching faces alone never glue a whole wall together. */
+public final class MotionGroup {
+    static final int REACH = 8;
+    private static final int PUSH = 16;
+    private static final long[] NONE = new long[0];
+
+    private final World world;
+    private final long[] excluded;
+    private final LongLinkedOpenHashSet blocks = new LongLinkedOpenHashSet();
+    private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
+
+    private MotionGroup(World world, long... excluded) {
+        this.world = world;
+        this.excluded = excluded;
+    }
+
+    /** The root and everything attached to it, or an empty array if any part cannot travel safely. */
+    public static long[] discover(World world, long root, long... excluded) {
+        MotionGroup group = new MotionGroup(world, excluded);
+        return group.add(root) ? group.collect() : NONE;
+    }
+
+    /** Only the piston nose can pick up an unconnected row. A wing hitting terrain stops the whole load. */
+    static long[] push(World world, long root, Direction direction) {
+        MotionGroup group = new MotionGroup(world, BlockPos.offset(root, direction.opposite()));
+        long pos = root;
+        for (int i = 0; i < PUSH; i++) {
+            if (!group.add(pos)) {
+                return NONE;
+            }
+            pos = BlockPos.offset(pos, direction);
+            if (empty(world, pos)) {
+                return group.collect();
+            }
+        }
+        return NONE;
+    }
+
+    private boolean excluded(long pos) {
+        for (long skip : excluded) {
+            if (pos == skip) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean add(long pos) {
+        if (blocks.contains(pos)) {
+            return true;
+        }
+        if (excluded(pos) || blocks.size() >= BlockMotion.MAX_BLOCKS || !BlockMotion.movable(world, pos)) {
+            return false;
+        }
+        blocks.add(pos);
+        pending.enqueue(pos);
+        return true;
+    }
+
+    private long[] collect() {
+        while (!pending.isEmpty()) {
+            long pos = pending.dequeueLong();
+            String name = id(world, pos);
+            boolean chassis = CHASSIS.equals(name);
+            boolean radial = RADIAL.equals(name);
+            Direction forward = facing(world, pos);
+            if (chassis && !row(pos, forward)) {
+                return NONE;
+            }
+            for (Direction side : Direction.ALL) {
+                long near = BlockPos.offset(pos, side);
+                if (excluded(near) || blocks.contains(near)) {
+                    continue;
+                }
+                String neighbour = id(world, near);
+                if (neighbour.isEmpty()) {
+                    return NONE;
+                }
+                if (BlockType.EMPTY_KEY.equals(neighbour)) {
+                    continue;
+                }
+                if (CONTACT.equals(neighbour) && facing(world, near) == side.opposite()) {
+                    continue;
+                }
+                if (STICKER.equals(neighbour)) {
+                    LinearDrive pad = LinearDrive.at(world, near);
+                    if (pad == null || pad.held && facing(world, near) == side.opposite()) {
+                        return NONE;
+                    }
+                    continue;
+                }
+                boolean joins = ADHESIVE.equals(name) || ADHESIVE.equals(neighbour)
+                    || (radial || RADIAL.equals(neighbour)) && side.dy == 0
+                    || CARRIAGE.equals(name) && forward == side;
+                if (CHASSIS.equals(neighbour)) {
+                    Direction axle = facing(world, near);
+                    joins |= axle == side.opposite() || chassis && axle.axis() == forward.axis() && side.axis() != axle.axis();
+                }
+                if (joins && !add(near)) {
+                    return NONE;
+                }
+            }
+        }
+        return blocks.toLongArray();
+    }
+
+    private boolean row(long pos, Direction forward) {
+        for (int i = 0; i < REACH; i++) {
+            pos = BlockPos.offset(pos, forward);
+            if (excluded(pos) || empty(world, pos)) {
+                break;
+            }
+            if (!add(pos)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Check the wings before removing the head. A blocked hoist should stand still without flickering. */
+    static boolean canRetract(World world, long[] payload, Direction way, long tip, LongSet claimed) {
+        LongOpenHashSet sources = new LongOpenHashSet(payload);
+        for (long pos : payload) {
+            long next = BlockPos.offset(pos, way);
+            if (claimed.contains(pos) || claimed.contains(next) || swept(world, next)
+                || next != tip && !sources.contains(next) && !BlockMotion.clear(world, next)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Claim both ends for this tick so a second drive cannot pass a load along twice. */
+    static boolean move(World world, long[] payload, Direction way, LongSet claimed) {
+        for (long pos : payload) {
+            long next = BlockPos.offset(pos, way);
+            if (claimed.contains(pos) || claimed.contains(next) || swept(world, next)) {
+                return false;
+            }
+        }
+        if (!BlockMotion.translate(world, payload, way)) {
+            return false;
+        }
+        for (long pos : payload) {
+            claimed.add(pos);
+            claimed.add(BlockPos.offset(pos, way));
+        }
+        return true;
+    }
+
+    static boolean swept(World world, long pos) {
+        return KineticNetworks.of(world).isSwept(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+}

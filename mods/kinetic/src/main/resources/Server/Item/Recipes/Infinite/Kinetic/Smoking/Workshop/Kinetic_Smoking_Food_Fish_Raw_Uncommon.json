@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Food_Fish_Raw_Uncommon",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Food_Fish_Grilled",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Food_Fish_Grilled",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Smoking"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

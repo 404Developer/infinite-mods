@@ -1,0 +1,376 @@
+package com.hytaleinfinite.kinetic.freight;
+
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import it.unimi.dsi.fastutil.longs.LongArrays;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.kinetic.freight.Freight.*;
+
+/** Inventory changes and routing decisions run on the thread of the stations' own world. */
+public final class FreightSystem {
+    public static final int RANGE = 64;
+    public static final List<String> BLOCKS = List.of("Kinetic_Packager", "Kinetic_Repackager",
+        "Kinetic_Delivery_Port", "Kinetic_Postbox", "Kinetic_Stock_Link", "Kinetic_Stock_Requester");
+    private static final int RETRY = 8;
+    private static BlockTracker tracker;
+
+    private FreightSystem() {}
+
+    public static void setup(JavaPlugin plugin) {
+        Freight.type = plugin.getChunkStoreRegistry().registerComponent(Freight.class, Freight.ID, Freight.CODEC);
+        var interactions = plugin.getCodecRegistry(Interaction.CODEC);
+        interactions.register("KineticFreightUse", FreightUse.class, FreightUse.CODEC);
+        interactions.register("KineticAddressTagUse", AddressTag.class, AddressTag.CODEC);
+        ItemLookup.registerProvider(FreightPort::find);
+        WrenchInteraction.register(FreightUse::wrench);
+        Inspector.register(FreightSystem::inspect);
+        for (String id : BLOCKS) {
+            SignalInputs.register(id, FreightSystem::signal);
+            SignalReadings.register(id, FreightSystem::read);
+        }
+    }
+
+    public static void start(JavaPlugin plugin) {
+        tracker = new BlockTracker(Freight.type) {};
+        plugin.getChunkStoreRegistry().registerSystem(tracker);
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Freight.type, Freight::contents) {});
+        Deliveries routes = new Deliveries();
+        WorldTicks.register(world -> {
+            long[] positions = tracker.positions(world);
+            Arrays.sort(positions);
+            for (long pos : positions) {
+                Freight station = at(world, pos);
+                if (station != null) {
+                    tick(world, pos, station);
+                }
+            }
+            routes.advance(world, positions);
+        });
+    }
+
+    @Nullable
+    static Freight at(World world, long pos) {
+        return Freight.at(world, x(pos), y(pos), z(pos));
+    }
+
+    static void changed(World world, long pos) {
+        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+    }
+
+    static Direction front(World world, long pos) {
+        var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
+        Direction direction = Direction.of(Blocks.rotate(rotation, 0, 0, -1));
+        return direction != null && direction.dy == 0 ? direction : Direction.NORTH;
+    }
+
+    @Nullable
+    static ItemPort adjacent(World world, long pos, Direction face) {
+        long next = BlockPos.offset(pos, face);
+        if (!loaded(world, next)) {
+            return null;
+        }
+        long base = Blocks.base(world, x(next), y(next), z(next));
+        if (base == pos || !loaded(world, base) || SupplyCrate.at(world, x(base), y(base), z(base)) != null) {
+            return null;
+        }
+        return ItemLookup.find(world, x(next), y(next), z(next), face.opposite());
+    }
+
+    static boolean loaded(World world, long pos) {
+        return Blocks.sectionRef(world, x(pos), y(pos), z(pos)) != null;
+    }
+
+    static long distanceSquared(long a, long b) {
+        long dx = x(a) - x(b), dy = y(a) - y(b), dz = z(a) - z(b);
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** Tie-break on position, never on insertion or chunk load order. */
+    static long[] nearby(World world, long origin, int kind) {
+        long[] positions = tracker.positions(world);
+        int count = 0;
+        for (long pos : positions) {
+            if (distanceSquared(origin, pos) <= RANGE * RANGE) {
+                Freight f = at(world, pos);
+                if (f != null && f.kind() == kind) {
+                    positions[count++] = pos;
+                }
+            }
+        }
+        LongArrays.quickSort(positions, 0, count, (a, b) -> {
+            int closer = Long.compare(distanceSquared(origin, a), distanceSquared(origin, b));
+            return closer != 0 ? closer : Long.compare(a, b);
+        });
+        return Arrays.copyOf(positions, count);
+    }
+
+    static void sound(World world, long pos, String effect) {
+        int event = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_" + effect, -1);
+        if (event >= 0) {
+            SoundUtil.playSoundEvent3d(event, SoundCategory.SFX, x(pos) + .5, y(pos) + .5, z(pos) + .5,
+                world.getEntityStore().getStore());
+        }
+    }
+
+    private static void signal(World world, int x, int y, int z, int previous, int level) {
+        Freight station = Freight.at(world, x, y, z);
+        if (station == null || station.powered == (level > 0)) {
+            return;
+        }
+        station.powered = level > 0;
+        if (station.powered) {
+            station.trigger();
+        }
+        station.retry = 0;
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    /** Empty-hand use and rising edges share the same single pending action. */
+    public static boolean trigger(World world, int x, int y, int z) {
+        Freight station = Freight.at(world, x, y, z);
+        if (station == null || !station.trigger()) {
+            return false;
+        }
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    private static void tick(World world, long pos, Freight station) {
+        if (station.powered && !SignalInputs.hasDriver()) {
+            station.powered = false;
+            changed(world, pos);
+        }
+        if (!station.paused()) {
+            if (station.activity > 0) {
+                station.activity--;
+                changed(world, pos);
+            } else if (station.retry > 0) {
+                station.retry--;
+            } else {
+                work(world, pos, station);
+            }
+        }
+        // Play receipt sounds only after the sender has finished its half of the transfer.
+        if (station.receiptSound != null) {
+            String effect = station.receiptSound;
+            station.receiptSound = null;
+            sound(world, pos, effect);
+        }
+        String state = station.paused() ? "Paused" : station.activity > 0 ? "Active"
+            : !station.blocked.isEmpty() ? "Blocked"
+            : station.cargo.isEmpty() || station.flight > 0 ? Blocks.DEFAULT_STATE : "Loaded";
+        Blocks.setState(world, x(pos), y(pos), z(pos), state);
+    }
+
+    private static void work(World world, long pos, Freight station) {
+        if (station.queued) {
+            station.queued = false;
+            if (station.kind() == REQUESTER) {
+                StockNetwork.request(world, pos, station);
+            } else if (station.kind() == PACKAGER && station.cargo.isEmpty()) {
+                ItemPort source = adjacent(world, pos, front(world, pos).opposite());
+                if (source == null || !source.canExtract()) {
+                    station.blocked = "Check rear supply";
+                } else {
+                    collect(world, pos, station, source, Parcel::packable, Parcel.SLOTS * Parcel.LIMIT);
+                    if (!station.cargo.isEmpty()) {
+                        ItemStack box = Parcel.seal(station.cargo, station.address());
+                        if (box == null) {
+                            station.blocked = "Cannot seal";
+                        } else {
+                            dispatch(world, pos, station, box);
+                        }
+                    }
+                }
+            }
+            changed(world, pos);
+            return;
+        }
+        if (station.cargo.isEmpty()) {
+            if (station.kind() == REPACKAGER || station.kind() == PORT) {
+                station.retry = RETRY;
+                ItemPort input = adjacent(world, pos, front(world, pos).opposite());
+                if (input != null && input.canExtract()) {
+                    FreightPort receiver = new FreightPort(world, pos, station, null);
+                    ItemStack pulled = input.extract(1, receiver::accepts, false);
+                    if (!ItemStack.isEmpty(pulled)) {
+                        receiver.receive(pulled);
+                    }
+                }
+            }
+            return;
+        }
+        if (station.incoming) {
+            open(world, pos, station);
+        } else if (station.kind() != PORT) {
+            push(world, pos, station);
+        }
+    }
+
+    /** Take into saved cargo first. Never create a package from the simulation or from an order sample. */
+    static int collect(World world, long pos, Freight machine, ItemPort source, Predicate<ItemStack> filter, int limit) {
+        int count = 0;
+        while (count < limit && machine.cargo.size() < Parcel.SLOTS) {
+            ItemStack removed = source.extract(Math.min(Parcel.LIMIT, limit - count), filter, false);
+            if (ItemStack.isEmpty(removed)) {
+                break;
+            }
+            machine.cargo.add(removed);
+            count += removed.getQuantity();
+            changed(world, pos);
+        }
+        if (count == 0) {
+            machine.blocked = "No loose stock";
+        }
+        return count;
+    }
+
+    static void dispatch(World world, long pos, Freight machine, ItemStack box) {
+        machine.cargo.clear();
+        machine.cargo.add(box);
+        machine.incoming = false;
+        machine.start();
+        machine.receiptSound = "Pack";
+        changed(world, pos);
+    }
+
+    /** Redirect mode combines whole, compatible shipments. Stop before taking a box that would overflow. */
+    private static void open(World world, long pos, Freight machine) {
+        ItemStack first = machine.cargo.getFirst();
+        List<ItemStack> contents = Parcel.contents(first);
+        if (contents.isEmpty()) {
+            machine.blocked = "Check package";
+            machine.retry = RETRY;
+            return;
+        }
+        if (machine.kind() == REPACKAGER && machine.addressed()) {
+            var batch = new ArrayList<>(contents);
+            ItemPort source = adjacent(world, pos, front(world, pos).opposite());
+            while (source != null && source.canExtract() && batch.size() < Parcel.SLOTS) {
+                ItemStack next = source.extract(1, box -> {
+                    if (Parcel.address(box) != Parcel.address(first)) return false;
+                    var extra = Parcel.contents(box);
+                    return !extra.isEmpty() && batch.size() + extra.size() <= Parcel.SLOTS;
+                }, false);
+                if (ItemStack.isEmpty(next)) break;
+                machine.cargo.add(next);
+                changed(world, pos);
+                var extra = Parcel.contents(next);
+                if (extra.isEmpty()) {
+                    machine.incoming = false;
+                    machine.blocked = "Check package";
+                    return;
+                }
+                batch.addAll(extra);
+            }
+            ItemStack redirected = Parcel.seal(batch, machine.address(), machine.cargo.size() == 1 ? first : null);
+            if (redirected != null) {
+                dispatch(world, pos, machine, redirected);
+            } else {
+                machine.blocked = "Cannot redirect";
+            }
+        } else {
+            machine.cargo.clear();
+            machine.cargo.addAll(contents);
+        }
+        machine.incoming = false;
+        changed(world, pos);
+    }
+
+    private static void push(World world, long pos, Freight machine) {
+        Direction output = front(world, pos);
+        if (machine.kind() == PACKAGER && !Parcel.box(machine.cargo.getFirst())) {
+            output = output.opposite();
+        }
+        ItemPort destination = adjacent(world, pos, output);
+        if (destination != null && destination.canInsert()) {
+            for (int i = 0; i < machine.cargo.size(); i++) {
+                int taken = destination.insert(machine.cargo.get(i), false);
+                if (taken > 0) {
+                    machine.give(i, taken);
+                    machine.blocked = "";
+                    changed(world, pos);
+                    return;
+                }
+            }
+        }
+        machine.retry = RETRY;
+        long next = BlockPos.offset(pos, output);
+        boolean waiting = destination == null && Blocks.isClear(Blocks.type(world, x(next), y(next), z(next)));
+        machine.blocked = waiting ? "" : "Output blocked";
+    }
+
+    @Nullable
+    private static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
+        Freight f = Freight.at(world, x, y, z);
+        if (f == null) return null;
+        if (kind == SignalReadings.Kind.ACTIVITY) {
+            return new SignalReadings.Reading(kind, f.activity > 0 || f.flight > 0 ? 1 : 0, 1);
+        }
+        if (kind == SignalReadings.Kind.ITEMS && f.kind() <= POSTBOX) {
+            int slots = f.kind() == POSTBOX ? MAIL_SLOTS : 1;
+            return new SignalReadings.Reading(kind, Math.min(slots, f.cargo.size()), slots);
+        }
+        return null;
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        Freight f = Freight.at(world, x, y, z);
+        if (f == null) return;
+        Direction face = front(world, BlockPos.pack(x, y, z));
+        lines.add(f.status() + " · " + switch (f.kind()) {
+            case PACKAGER -> "Address " + f.address() + " · Supply " + face.opposite() + " · Send " + face;
+            case REPACKAGER -> (f.addressed() ? "Redirect to " + f.address() : "Unpack") + " · Out " + face;
+            case PORT -> (f.addressed() ? "Address " + f.address() : "All addresses") + " · Range " + RANGE;
+            case POSTBOX -> "Address " + f.address() + " · " + f.cargo.size() + " / " + MAIL_SLOTS + " · Out " + face;
+            case LINK -> "Stock network " + f.network();
+            default -> "Stock network " + f.network() + " · Address " + f.address();
+        });
+        if (f.kind() == REQUESTER) {
+            lines.add(f.sample() == null ? "Use F with a sample to set an order" : "Order " + Format.items(f.sample()));
+        }
+        if (f.kind() == LINK || f.kind() == REQUESTER) {
+            List<Stock> stock = f.ledger(world, x, y, z);
+            if (stock.isEmpty()) lines.add("No stock · Put a link above a supplied Packager");
+            for (Stock row : stock.subList(0, Math.min(4, stock.size()))) {
+                lines.add(Format.items(new ItemStack(row.item(), row.count())));
+            }
+            if (stock.size() > 4) lines.add("+" + (stock.size() - 4) + " other item types");
+        } else if (!f.cargo.isEmpty()) {
+            ItemStack first = f.cargo.getFirst();
+            if (Parcel.box(first)) lines.add("Parcel for " + Parcel.address(first));
+            var shown = Parcel.box(first) ? Parcel.contents(first) : f.cargo;
+            for (ItemStack stack : shown.subList(0, Math.min(3, shown.size()))) {
+                lines.add(Format.items(stack));
+            }
+            if (shown.size() > 3) lines.add("+" + (shown.size() - 3) + " more stacks");
+            if (f.flight > 0) lines.add("Delivery " + (100 * f.elapsed / f.flight) + "%");
+        }
+    }
+}

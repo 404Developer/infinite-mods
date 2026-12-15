@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Large_Package.name",
+    "Description": "kinetic.items.Kinetic_Large_Package.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Large_Package.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Large_Package_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Large_Package_Held.png",
+  "Variant": true,
+  "MaxStack": 1
+}

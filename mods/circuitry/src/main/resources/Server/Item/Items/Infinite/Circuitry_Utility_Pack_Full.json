@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Utility_Pack.name",
+    "Description": "circuitry.items.Circuitry_Utility_Pack.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Utility_Pack_Full.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Utility_Pack_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Utility_Pack_Full_Held.png",
+  "MaxStack": 1,
+  "Variant": true,
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ]
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    }
+  }
+}

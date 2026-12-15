@@ -33,6 +33,10 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         .documentation("How many to take from the inventory above.").add()
         .append(new KeyedCodec<>("Exact", Codec.BOOLEAN), (c, v) -> c.exact = v, c -> c.exact)
         .documentation("Wait for a full batch.").add()
+        .append(new KeyedCodec<>("Outlet", Codec.INTEGER), (c, v) ->
+            c.outlet = v >= 2 && v < Direction.ALL.length ? Direction.ALL[v] : Direction.DOWN,
+            c -> c.outlet.ordinal())
+        .documentation("Horizontal side of the inclined outlet, or down for a vertical chute.").add()
         .build();
 
     @Nullable
@@ -41,6 +45,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     @Nullable private ItemStack sample;
     private int amount = 64;
     private boolean exact;
+    Direction outlet = Direction.DOWN;
     boolean powered;
     boolean falling;
     /** Ticks until it next does something: hands on what it holds, or looks for more. */
@@ -54,12 +59,14 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         sample = other.sample;
         amount = other.amount;
         exact = other.exact;
+        outlet = other.outlet;
         powered = other.powered;
         falling = other.falling;
         wait = other.wait;
     }
 
     public boolean smart() { return smart; }
+    public Direction outlet() { return smart ? Direction.DOWN : outlet; }
     public boolean powered() { return powered; }
     public boolean falling() { return falling && !powered && items != null; }
     public int amount() { return smart ? amount : CARRIES; }

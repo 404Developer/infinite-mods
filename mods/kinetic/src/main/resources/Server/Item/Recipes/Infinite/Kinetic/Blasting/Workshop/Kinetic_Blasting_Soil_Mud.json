@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Mud",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Mud_Dry",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Mud_Dry",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Blasting"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

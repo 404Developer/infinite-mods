@@ -1,0 +1,83 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Kiln_Screen.name",
+    "Description": "kinetic.items.Kinetic_Kiln_Screen.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Kiln_Screen.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Kiln_Screen_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Kiln_Screen_Held.png",
+  "Scale": 1.032258,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Rock_Magma_Cooled",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Air/Kiln_Screen.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Air/Kiln_Screen.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Kiln_Screen",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "Light": {
+      "Color": "#B51"
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Air/Kiln_Screen.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": true
+  }
+}

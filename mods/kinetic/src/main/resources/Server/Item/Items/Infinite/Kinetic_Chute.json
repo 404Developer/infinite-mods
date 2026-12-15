@@ -69,6 +69,60 @@
       "Components": {
         "KineticChute": {}
       }
+    },
+    "State": {
+      "Definitions": {
+        "SlopeSouth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SlopeSouth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SlopeSouth.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SlopeWest": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SlopeWest.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SlopeWest.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SlopeNorth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SlopeNorth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SlopeNorth.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "SlopeEast": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/SlopeEast.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/SlopeEast.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "Blocked": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Blocked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Inclined"
+        }
+      }
     }
   }
 }

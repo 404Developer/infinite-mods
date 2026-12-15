@@ -1,0 +1,107 @@
+package com.hytaleinfinite.kinetic.motion;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import javax.annotation.Nullable;
+
+/** Travel belongs to the stationary machine. The cargo always remains real blocks in the world. */
+public final class LinearDrive implements Component<ChunkStore> {
+    static final int MAX = 64;
+    static final String ID = "KineticLinearDrive";
+    static ComponentType<ChunkStore, LinearDrive> type;
+    public static final BuilderCodec<LinearDrive> CODEC = BuilderCodec.builder(LinearDrive.class, LinearDrive::new)
+        .append(new KeyedCodec<>("Length", Codec.INTEGER), (d, v) -> d.length = Math.clamp(v, 0, MAX), d -> d.length)
+        .documentation("Number of complete sections out in front of the drive.").add()
+        .append(new KeyedCodec<>("Limit", Codec.INTEGER), (d, v) -> d.limit = Math.clamp(v, 1, MAX), d -> d.limit)
+        .documentation("Travel stop set with the wrench.").add()
+        .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (d, v) -> d.travel = Double.isFinite(v) && Math.abs(v) < 1 ? v : 0, d -> d.travel)
+        .documentation("Part of the next cell already wound on the shaft.").add()
+        .append(new KeyedCodec<>("Reverse", Codec.BOOLEAN), (d, v) -> d.reverse = v, d -> d.reverse)
+        .documentation("Drive reversed by a wrench.").add()
+        .append(new KeyedCodec<>("Tripped", Codec.BOOLEAN), (d, v) -> d.tripped = v, d -> d.tripped)
+        .documentation("A missing part stops the drive until it is reset.").add()
+        .append(new KeyedCodec<>("Loaded", Codec.BOOLEAN), (d, v) -> d.loaded = v, d -> d.loaded)
+        .documentation("The hook is carrying a load. A free hook stops at a landing.").add()
+        .append(new KeyedCodec<>("Release", Codec.BOOLEAN), (d, v) -> d.release = v, d -> d.release)
+        .documentation("Leave cargo behind on this return trip. Resets at home.").add()
+        .append(new KeyedCodec<>("Held", Codec.BOOLEAN), (d, v) -> d.held = v, d -> d.held)
+        .documentation("The gripping pad is engaged.").add()
+        .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (d, v) -> d.powered = v, d -> d.powered)
+        .documentation("Last sampled control level for edge detection.").add()
+        .build();
+
+    int length;
+    int limit = MAX;
+    double travel;
+    boolean reverse;
+    boolean tripped;
+    boolean loaded;
+    boolean release;
+    boolean held;
+    boolean powered;
+    // Recomputed observations, never a saved decision to move.
+    String status = "Stopped";
+
+    @Nullable
+    public static LinearDrive at(World world, int x, int y, int z) {
+        return BlockEntities.get(type, world, x, y, z);
+    }
+
+    @Nullable
+    static LinearDrive at(World world, long pos) {
+        return at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    public int length() { return length; }
+    public int limit() { return limit; }
+    public boolean reversed() { return reverse; }
+    public boolean tripped() { return tripped; }
+    public boolean gripping() { return held; }
+    public boolean loaded() { return loaded; }
+    public boolean released() { return release; }
+    public String status() { return status; }
+
+    /** One cell per 25.6 RPM per second. Never replay time spent unloaded, jammed or paused. */
+    int advance(float rpm, int tps) {
+        if (rpm == 0 || !Float.isFinite(rpm)) {
+            return 0;
+        }
+        double rate = Math.clamp(rpm / 25.6, -9.8, 9.8) * (reverse ? -1 : 1);
+        if (rate * travel < 0) {
+            travel = 0;
+        }
+        travel += Math.clamp(rate / Math.max(1, tps), -1, 1);
+        if (Math.abs(travel) < 1 - 1e-9) {
+            return 0;
+        }
+        int step = travel > 0 ? 1 : -1;
+        travel -= step;
+        if (Math.abs(travel) < 1e-9) {
+            travel = 0;
+        }
+        return step;
+    }
+
+    @Override
+    public LinearDrive clone() {
+        LinearDrive copy = new LinearDrive();
+        copy.length = length;
+        copy.limit = limit;
+        copy.travel = travel;
+        copy.reverse = reverse;
+        copy.tripped = tripped;
+        copy.loaded = loaded;
+        copy.release = release;
+        copy.held = held;
+        copy.powered = powered;
+        copy.status = status;
+        return copy;
+    }
+}

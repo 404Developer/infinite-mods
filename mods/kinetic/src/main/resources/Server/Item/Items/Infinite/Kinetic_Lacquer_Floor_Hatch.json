@@ -1,0 +1,99 @@
+{
+  "Model": "Items/Infinite/Kinetic/Lacquer_Floor_Hatch_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Lacquer_Floor_Hatch_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Lacquer_Floor_Hatch.name",
+    "Description": "kinetic.items.Kinetic_Lacquer_Floor_Hatch.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Lacquer_Floor_Hatch.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Lacquer_Floor_Hatch.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Lacquer_Floor_Hatch.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Lacquer_Floor_Hatch",
+    "State": {
+      "Definitions": {
+        "Closed": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fittings/Kinetic_Floor_Hatch_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Open": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fittings/Kinetic_Floor_Hatch_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Kinetic_Floor_Hatch_Open"
+        },
+        "Manual": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fittings/Kinetic_Floor_Hatch_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Kinetic_Floor_Hatch_Open"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteFixture": {}
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Lacquer_Casing",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

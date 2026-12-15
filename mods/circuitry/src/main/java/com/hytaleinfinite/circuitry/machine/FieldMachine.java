@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
 public final class FieldMachine implements BlockConfigSync.Configurable<FieldMachine>, EnergyStorage, ItemPorts, FluidPorts {
     public static final String ID = "CircuitryFieldMachine";
     public enum Kind { BREAKER, PLACER, CUTTER, FERTILIZER }
-    public enum Status { IDLE, NO_ENERGY, NEED_ITEM, NEED_WATER, FULL, PAUSED, WORKING }
+    public enum Status { IDLE, NO_ENERGY, NEED_ITEM, NEED_WATER, FULL, PAUSED, FRAME, WORKING }
     public static final int DOSE = 250;
     static final String BOOST = "Tool_Fertilizer";
 
@@ -42,7 +42,9 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
         .append(new KeyedCodec<>("Water", Codec.INTEGER), (m, v) -> m.water.set("Water", v), m -> m.water.amount())
         .documentation("Water in millibuckets.").add()
         .append(new KeyedCodec<>("Size", Codec.INTEGER), (m, v) -> m.size = v, FieldMachine::size)
-        .documentation("The width and depth of the plot.").add()
+        .documentation("The width and depth of the unmarked plot.").add()
+        .append(new KeyedCodec<>("Framed", Codec.BOOLEAN), (m, v) -> m.framed = v, FieldMachine::framed)
+        .documentation("Require a complete border of Area Markers before doing any work.").add()
         .append(new KeyedCodec<>("Crops", Codec.BOOLEAN), (m, v) -> m.crops = v, FieldMachine::crops)
         .documentation("Restrict the breaker to ripe crops.").add()
         .append(new KeyedCodec<>("Cursor", Codec.INTEGER), (m, v) -> m.cursor = v, m -> m.cursor)
@@ -57,6 +59,7 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
     private Kind kind = Kind.BREAKER;
     private long energy;
     private int size = 1;
+    private boolean framed;
     private boolean crops = true;
     private final SimpleItemContainer input = new SimpleItemContainer((short) 1);
     private SimpleItemContainer output = new SimpleItemContainer((short) 4);
@@ -73,6 +76,10 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
     Status status = Status.IDLE;
     int wait;
     FieldWork.Job job;
+    boolean marker;
+    boolean extended;
+    WorkArea area;
+    int frameWait;
 
     public FieldMachine() {
         input.setSlotFilter(FilterActionType.ADD, (short) 0, (action, container, slot, stack) -> takes(stack));
@@ -85,6 +92,12 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
     public float inPerTick() { return incoming.perTick(ticks); }
     public float usedPerTick() { return used.perTick(ticks); }
     public int size() { return size; }
+    public boolean framed() { return framed; }
+    public boolean extended() { return extended; }
+    public int plotWidth() { return !framed ? size : area == null ? 0 : area.width(); }
+    public int plotDepth() { return !framed ? size : area == null ? 0 : area.depth(); }
+    public WorkArea.State frameState() { return area == null ? WorkArea.State.NONE : area.state(); }
+    int squares() { return plotWidth() * plotDepth(); }
     public boolean crops() { return crops; }
     public SimpleItemContainer input() { return input; }
     public SimpleItemContainer output() { return output; }
@@ -94,7 +107,14 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
 
     public void cycleSize() {
         if (kind != Kind.CUTTER) {
-            size = size == 5 ? 1 : size + 2;
+            if (framed || marker) {
+                framed = !framed;
+                area = null;
+                extended = false;
+                frameWait = 0;
+            } else {
+                size = size == 5 ? 1 : size + 2;
+            }
             resetPlot();
         }
     }
@@ -210,7 +230,11 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
         if (kind == Kind.CUTTER || size != 3 && size != 5) {
             size = 1;
         }
-        cursor = Math.floorMod(cursor, size * size);
+        if (kind == Kind.CUTTER) {
+            framed = false;
+        }
+        // A saved marker plot must be found again in the loaded world before interpreting its cursor.
+        cursor = Math.floorMod(cursor, framed ? (WorkArea.LIMIT - 2) * (WorkArea.LIMIT - 2) : size * size);
         if (target.isEmpty() || !Double.isFinite(progress) || progress <= 0 || progress > 1) {
             clearJob();
         }
@@ -231,6 +255,7 @@ public final class FieldMachine implements BlockConfigSync.Configurable<FieldMac
         copy.configure(kind);
         copy.energy = energy;
         copy.size = size;
+        copy.framed = framed;
         copy.crops = crops;
         copy.cursor = cursor;
         copy.target = target;

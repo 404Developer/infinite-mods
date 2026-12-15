@@ -1,0 +1,62 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Cell_Cartridge.name",
+    "Description": "circuitry.items.Circuitry_Cell_Cartridge.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Cell_Cartridge.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Cell_Cartridge_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Cell_Cartridge_Held.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Battery_Cell",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Fibre",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Cable",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  }
+}

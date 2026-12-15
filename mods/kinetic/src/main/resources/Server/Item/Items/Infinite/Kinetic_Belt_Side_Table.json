@@ -1,0 +1,70 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Belt_Side_Table.name",
+    "Description": "kinetic.items.Kinetic_Belt_Side_Table.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Belt_Side_Table.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Belt_Side_Table_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Belt_Side_Table_Held.png",
+  "Scale": 1.0,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Handling/Belt_Side_Table.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Handling/Belt_Side_Table.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Belt_Side_Table",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  }
+}

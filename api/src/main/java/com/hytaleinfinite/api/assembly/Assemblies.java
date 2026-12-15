@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
-import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
@@ -16,7 +15,6 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -75,6 +73,8 @@ public final class Assemblies {
         /** Where its parts are, if it's built. */
         @Nullable
         long[] parts;
+        /** Mean tier of the installed graded parts. Zero until all required spots can be verified. */
+        float quality;
         /** How much longer it takes to unfold, in ticks. */
         int unfolding;
         /** Ticks left when the parts finish fitting together, or zero for a single animation. */
@@ -90,7 +90,12 @@ public final class Assemblies {
      * @param part the id of the block that goes there
      * @param clear whether there's nothing in the way of it
      */
-    public record Missing(long pos, @Nonnull String part, boolean clear) {}
+    public record Missing(long pos, @Nonnull String part, boolean clear) {
+        /** True for the requested block itself or any of its registered tiers, even if the site is obstructed. */
+        public boolean accepts(@Nullable String block) {
+            return AssemblyPart.grade(part, block) >= 0;
+        }
+    }
 
     /** From the API plugin's setup: before block assets load, so blocks can name the components. */
     public static void setup(@Nonnull JavaPlugin plugin) {
@@ -152,6 +157,16 @@ public final class Assemblies {
         return machine == null || machine.parts == null ? NONE : machine.parts;
     }
 
+    /** Average installed tier at a finished controller or one of its parts. Zero for no verified rating. */
+    public static float quality(@Nonnull World world, long pos) {
+        Assemblies assemblies = WORLDS.get(world);
+        if (assemblies == null) {
+            return 0;
+        }
+        Machine machine = assemblies.machines.get(assemblies.builtIn.getOrDefault(pos, pos));
+        return machine == null || machine.parts == null || machine.unfolding > 0 ? 0 : machine.quality;
+    }
+
     /**
      * Whether the block at x, y, z is ready to work, so far as its parts go: if it's a machine that's
      * built from any, whether it has them all and has unfolded.
@@ -197,7 +212,7 @@ public final class Assemblies {
         for (Blueprint.Spot spot : assembly.blueprint().spots()) {
             long at = spot.at(pos, rotation);
             BlockType there = type(at);
-            if (there != null && !fits(there, at, spot.part(), pos)) {
+            if (there != null && gradeAt(there, at, spot.part(), pos) < 0) {
                 missing.add(new Missing(at, spot.part(), Blocks.isClear(there)));
             }
         }
@@ -228,14 +243,11 @@ public final class Assemblies {
 
     /** Parts by number, as players read them: "10x Machine Frame, 6x Piston". */
     @Nonnull
-    static String list(@Nonnull List<Missing> missing, @Nonnull String language) {
+    static String list(@Nonnull List<Missing> missing, @Nonnull String language, boolean alternatives) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         missing.forEach(part -> counts.merge(part.part, 1, Integer::sum));
         return counts.entrySet().stream()
-            .map(count -> {
-                Item item = Item.getAssetMap().getAsset(count.getKey());
-                return count.getValue() + "x " + (item == null ? count.getKey() : Format.name(item, language));
-            })
+            .map(count -> count.getValue() + "x " + AssemblyPart.name(count.getKey(), language, alternatives))
             .collect(Collectors.joining(", "));
     }
 
@@ -290,21 +302,36 @@ public final class Assemblies {
             return;
         }
         if (!isAwake(pos)) {
+            machine.quality = 0;
             return;
         }
         boolean whole = true;
         boolean certain = true;
+        int sum = 0;
+        int graded = 0;
         RotationTuple rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         for (Blueprint.Spot spot : assembly.blueprint().spots()) {
             long at = spot.at(pos, rotation);
             BlockType there = type(at);
             if (there == null) {
                 certain = false; // Not loaded.
-            } else if (!fits(there, at, spot.part(), pos) && !replace(there, at, spot.part(), pos)) {
-                whole = false;
-                break;
+                continue;
+            }
+            int grade = gradeAt(there, at, spot.part(), pos);
+            if (grade < 0) {
+                if (!replace(there, at, spot.part(), pos)) {
+                    whole = false;
+                    break;
+                }
+                grade = AssemblyPart.grade(spot.part(), spot.part());
+            }
+            if (grade > 0) {
+                sum += grade;
+                graded++;
             }
         }
+        // Never infer a bonus from just the loaded half of a machine across a chunk boundary.
+        machine.quality = whole && certain && graded > 0 ? (float) sum / graded : 0;
         String current = state(pos);
         boolean closing = Assembly.FOLD.equals(current);
         boolean shown = !Blocks.DEFAULT_STATE.equals(current) && !closing;
@@ -327,11 +354,11 @@ public final class Assemblies {
         }
     }
 
-    /** Whether a block is the part that a machine needs there, and no other machine's. */
-    private boolean fits(BlockType there, long at, String part, long machine) {
-        return Blocks.withoutState(there).getId().equals(part)
-            && Blocks.origin(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) == at
-            && builtIn.getOrDefault(at, machine) == machine;
+    /** Filler cells and parts claimed by another controller cannot satisfy this spot. */
+    private int gradeAt(BlockType there, long at, String part, long machine) {
+        int grade = AssemblyPart.grade(part, Blocks.withoutState(there).getId());
+        return grade >= 0 && builtIn.getOrDefault(at, machine) == machine
+            && Blocks.origin(world, BlockPos.x(at), BlockPos.y(at), BlockPos.z(at)) == at ? grade : -1;
     }
 
     /**
@@ -408,6 +435,7 @@ public final class Assemblies {
     private long[] forget(Machine machine) {
         long[] were = machine.parts == null ? NONE : machine.parts;
         machine.parts = null;
+        machine.quality = 0;
         machine.unfolding = 0;
         machine.unfoldAt = 0;
         machine.foldUntil = 0;
@@ -492,7 +520,8 @@ public final class Assemblies {
         }
         List<Missing> missing = assemblies.missing(x, y, z);
         if (!missing.isEmpty()) {
-            lines.add("Still needs: " + list(missing, I18nModule.DEFAULT_LANGUAGE));
+            // The Probe lists the basic kit. A contributor can explain upgrades on its own line.
+            lines.add("Still needs: " + list(missing, I18nModule.DEFAULT_LANGUAGE, false));
         }
     }
 }

@@ -1,0 +1,136 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Delivery_Port.name",
+    "Description": "kinetic.items.Kinetic_Delivery_Port.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Delivery_Port.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Delivery_Port_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Delivery_Port_Held.png",
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Item_Vault",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Freight/Delivery_Port.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Freight/Delivery_Port.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Delivery_Port",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFreight": {
+          "Kind": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Active": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Delivery_Port_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Delivery_Port.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Delivery_Port_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Delivery_Port_Blocked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Loaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Delivery_Port_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Delivery_Port_Loaded.blockymodel"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.freight",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticFreightUse"
+          }
+        ]
+      }
+    }
+  }
+}

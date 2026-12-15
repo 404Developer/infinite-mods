@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Aqua_Gravel",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand_White",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand_White",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Rubble_Aqua",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.25
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Washing"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

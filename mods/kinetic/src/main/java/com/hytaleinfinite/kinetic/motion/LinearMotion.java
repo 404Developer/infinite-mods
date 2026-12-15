@@ -1,0 +1,322 @@
+package com.hytaleinfinite.kinetic.motion;
+
+import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticPlugin;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.Arrays;
+import java.util.List;
+import javax.annotation.Nullable;
+
+/** World-thread control of sliding, lifting and rail-mounted builds. */
+public final class LinearMotion {
+    public static final String PISTON = "Kinetic_Mechanical_Piston";
+    public static final String STICKY = "Kinetic_Sticky_Mechanical_Piston";
+    public static final String PULLEY = "Kinetic_Rope_Pulley";
+    public static final String POLE = "Kinetic_Extension_Pole";
+    public static final String GANTRY = "Kinetic_Gantry_Shaft";
+    public static final String CARRIAGE = "Kinetic_Gantry_Carriage";
+    public static final String CHASSIS = "Kinetic_Linear_Chassis";
+    public static final String ADHESIVE = "Kinetic_Adhesive_Block";
+    public static final String STICKER = "Kinetic_Sticker";
+    public static final String CONTACT = "Kinetic_Contact";
+    public static final String HEAD = "Kinetic_Piston_Head";
+    public static final String STICKY_HEAD = "Kinetic_Sticky_Piston_Head";
+    public static final String ROD = "Kinetic_Piston_Rod";
+    public static final String ROPE = "Kinetic_Pulley_Rope";
+    public static final String HOOK = "Kinetic_Pulley_Hook";
+    static final String RADIAL = "Kinetic_Radial_Chassis";
+    private static final String MESSAGES = "kinetic.motion.";
+
+    private LinearMotion() {}
+
+    public static void setup(KineticPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        LinearDrive.type = registry.registerComponent(LinearDrive.class, LinearDrive.ID, LinearDrive.CODEC);
+        LinearPart.type = registry.registerComponent(LinearPart.class, LinearPart.ID, LinearPart.CODEC);
+        for (String name : List.of(PISTON, STICKY, PULLEY)) {
+            SignalInputs.register(name);
+            SignalReadings.register(name, LinearMotion::read);
+        }
+        SignalInputs.register(GANTRY);
+        SignalInputs.register(STICKER, LinearMotion::pulse);
+        SignalOutputs.register(CONTACT, LinearMotion::contact);
+        Inspector.register(LinearMotion::inspect);
+        WrenchInteraction.register((world, buffer, player, block) -> {
+            var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+            var states = movement == null ? null : movement.getMovementStates();
+            Message message = adjust(world, block.x, block.y, block.z, states != null && states.crouching);
+            if (message == null) {
+                return false;
+            }
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (ref != null) {
+                ref.sendMessage(message);
+            }
+            return true;
+        });
+    }
+
+    public static void start(KineticPlugin plugin) {
+        BlockTracker drives = new BlockTracker(LinearDrive.type) {};
+        BlockTracker parts = new BlockTracker(LinearPart.type) {};
+        plugin.getChunkStoreRegistry().registerSystem(drives);
+        plugin.getChunkStoreRegistry().registerSystem(parts);
+        plugin.getEntityStoreRegistry().registerSystem(new MotionPlacement());
+        WorldTicks.register(world -> tick(world, drives.positions(world), parts));
+    }
+
+    private static void tick(World world, long[] drives, BlockTracker parts) {
+        Arrays.sort(drives);
+        LongOpenHashSet claimed = new LongOpenHashSet();
+        for (long pos : drives) {
+            LinearDrive drive = LinearDrive.at(world, pos);
+            if (drive == null) {
+                continue;
+            }
+            String name = id(world, pos);
+            if (isActuator(name)) {
+                Stroke.tick(world, pos, name, drive, claimed);
+            } else if (GANTRY.equals(name)) {
+                Gantry.tick(world, pos, claimed);
+            } else if (STICKER.equals(name)) {
+                show(world, pos, drive.held);
+            } else if (CONTACT.equals(name) && !SignalInputs.hasDriver()) {
+                contact(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            }
+        }
+        // A dormant drive might have been removed outright while its far end was unloaded.
+        for (long pos : parts.positions(world)) {
+            LinearPart.removeOrphan(world, pos);
+        }
+    }
+
+    static boolean isActuator(String name) {
+        return PISTON.equals(name) || STICKY.equals(name) || PULLEY.equals(name);
+    }
+
+    static boolean isPart(String name) {
+        return switch (name) {
+            case HEAD, STICKY_HEAD, ROD, ROPE, HOOK -> true;
+            default -> false;
+        };
+    }
+
+    static String section(String name, boolean tip) {
+        if (PULLEY.equals(name)) {
+            return tip ? HOOK : ROPE;
+        }
+        return tip ? STICKY.equals(name) ? STICKY_HEAD : HEAD : ROD;
+    }
+
+    static long offset(long pos, Direction way, int length) {
+        return BlockPos.offset(pos, way.dx * length, way.dy * length, way.dz * length);
+    }
+
+    static boolean inBounds(World world, long pos) {
+        return BlockPos.y(pos) >= 0 && world.getChunkStore().canContainSection(ChunkUtil.chunkCoordinate(BlockPos.x(pos)),
+            ChunkUtil.chunkCoordinate(BlockPos.y(pos)), ChunkUtil.chunkCoordinate(BlockPos.z(pos)));
+    }
+
+    static boolean loaded(World world, long pos) {
+        return inBounds(world, pos) && Blocks.section(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != null;
+    }
+
+    static String id(World world, long pos) {
+        BlockType type = !inBounds(world, pos) ? null
+            : Blocks.withoutState(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+        return type == null ? "" : type.getId();
+    }
+
+    static boolean empty(World world, long pos) {
+        return BlockType.EMPTY_KEY.equals(id(world, pos));
+    }
+
+    static Direction facing(World world, long pos) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)), 0, 1, 0));
+    }
+
+    static Direction travel(World world, long pos, String name) {
+        return PULLEY.equals(name) ? Direction.DOWN : facing(world, pos);
+    }
+
+    static float rpm(World world, long pos) {
+        return KineticNetworks.of(world).speed(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    static boolean signal(World world, long pos) {
+        return SignalInputs.level(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) > 0;
+    }
+
+    static void changed(World world, long pos) {
+        BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    static void sound(World world, long pos) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Linear", -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, BlockPos.x(pos) + .5, BlockPos.y(pos) + .5,
+                BlockPos.z(pos) + .5, world.getEntityStore().getStore());
+        }
+    }
+
+    private static void show(World world, long pos, boolean on) {
+        Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), on ? "On" : Blocks.DEFAULT_STATE);
+    }
+
+    private static void pulse(World world, int x, int y, int z, int before, int level) {
+        LinearDrive drive = LinearDrive.at(world, x, y, z);
+        long pos = BlockPos.pack(x, y, z);
+        if (drive != null && STICKER.equals(id(world, pos)) && drive.powered != (level > 0)) {
+            drive.powered = level > 0;
+            if (drive.powered) {
+                drive.held = !drive.held;
+                show(world, pos, drive.held);
+                sound(world, pos);
+            }
+            changed(world, pos);
+        }
+    }
+
+    private static SignalOutputs.Output contact(World world, int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        Direction face = facing(world, pos);
+        long ahead = BlockPos.offset(pos, face);
+        LinearDrive drive = LinearDrive.at(world, pos);
+        BlockType target = inBounds(world, ahead)
+            ? Blocks.type(world, BlockPos.x(ahead), BlockPos.y(ahead), BlockPos.z(ahead)) : null;
+        boolean active = drive != null && target != null && !target.isUnknown()
+            && (target.getMaterial() == BlockMaterial.Solid) != drive.reverse;
+        show(world, pos, active);
+        return new SignalOutputs.Output(active ? 15 : 0, face.opposite());
+    }
+
+    @Nullable
+    private static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
+        LinearDrive drive = LinearDrive.at(world, x, y, z);
+        if (kind != SignalReadings.Kind.ACTIVITY || drive == null) {
+            return null;
+        }
+        long pos = BlockPos.pack(x, y, z);
+        int range = Stroke.range(world, pos, id(world, pos), drive);
+        return new SignalReadings.Reading(kind, drive.length, Math.max(1, Math.max(range, drive.length)));
+    }
+
+    /** A wrench reverses a drive. Crouching selects a stop, or touch an extended section for an exact stop. */
+    @Nullable
+    public static Message adjust(World world, int x, int y, int z, boolean crouching) {
+        long pos = BlockPos.pack(x, y, z);
+        String name = id(world, pos);
+        LinearPart part = isPart(name) ? LinearPart.at(world, pos) : null;
+        if (part != null) {
+            pos = part.owner;
+            name = id(world, pos);
+        }
+        LinearDrive drive = LinearDrive.at(world, pos);
+        if (drive == null) {
+            return null;
+        }
+        String key;
+        if (STICKER.equals(name)) {
+            drive.held = !drive.held;
+            show(world, pos, drive.held);
+            key = drive.held ? "gripping" : "released";
+        } else if (CONTACT.equals(name)) {
+            drive.reverse = !drive.reverse;
+            key = drive.reverse ? "inverted" : "sensing";
+        } else if (GANTRY.equals(name)) {
+            key = Gantry.reverse(world, pos);
+        } else if (drive.tripped) {
+            drive.tripped = false;
+            drive.travel = 0;
+            key = "reset";
+        } else if (part != null && crouching && !PISTON.equals(name)) {
+            drive.release = !drive.release;
+            key = drive.release ? "leave" : "carry";
+        } else if (part != null || crouching) {
+            drive.limit = part != null ? Math.clamp(part.index, 1, LinearDrive.MAX)
+                : drive.limit >= LinearDrive.MAX ? 1 : Math.min(LinearDrive.MAX, drive.limit * 2);
+            key = "limit";
+        } else {
+            drive.reverse = !drive.reverse;
+            drive.travel = 0;
+            key = drive.reverse ? "reversed" : "normal";
+        }
+        changed(world, pos);
+        sound(world, pos);
+        Message message = Message.translation(MESSAGES + key);
+        return key.equals("limit") ? message.param("cells", drive.limit) : message;
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        long pos = BlockPos.pack(x, y, z);
+        String name = id(world, pos);
+        if (isPart(name)) {
+            LinearPart part = LinearPart.at(world, pos);
+            if (part != null) {
+                lines.add("Section " + part.index + " · wrench here to set travel stop");
+                pos = part.owner;
+                name = id(world, pos);
+            }
+        }
+        switch (name) {
+            case POLE -> lines.add("Extends piston travel by one · align behind the drive");
+            case CHASSIS -> lines.add("Carries up to " + MotionGroup.REACH + " blocks " + facing(world, pos) + " · joins parallel chassis");
+            case ADHESIVE -> lines.add("Bonds the load on all six sides");
+            case CARRIAGE -> {
+                Direction face = facing(world, pos);
+                long shaft = BlockPos.offset(pos, face.opposite());
+                lines.add("Load " + face + " · shaft " + face.opposite());
+                if (!GANTRY.equals(id(world, shaft)) || facing(world, shaft).axis() == face.axis()) {
+                    lines.add("Fit across a gantry shaft");
+                    return;
+                }
+                pos = shaft;
+                name = GANTRY;
+            }
+            default -> {}
+        }
+        LinearDrive drive = LinearDrive.at(world, pos);
+        if (drive == null) {
+            return;
+        }
+        if (isActuator(name)) {
+            lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));
+            if (PULLEY.equals(name)) {
+                lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches chassis or adhesive");
+            }
+            if (drive.length > 0 && !PISTON.equals(name)) {
+                lines.add(drive.release ? "Returning empty" : "Crouch and wrench a section to leave the load");
+            }
+            lines.add("Crouch with wrench to set stop · " + drive.limit);
+        } else if (STICKER.equals(name)) {
+            lines.add((drive.held ? "Gripping " : "Released ") + facing(world, pos) + " · pulse or wrench to toggle");
+            return;
+        } else if (CONTACT.equals(name)) {
+            int level = "On".equals(Blocks.state(world, x, y, z)) ? 15 : 0;
+            lines.add("Sensing " + facing(world, pos) + (drive.reverse ? " clear" : " occupied") + " · rear output " + level);
+            return;
+        }
+        lines.add(drive.status + " · " + (drive.reverse ? "reversed" : "normal") + " · wrench reverses");
+    }
+}

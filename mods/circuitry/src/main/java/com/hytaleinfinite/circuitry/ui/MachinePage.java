@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.ui;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import java.text.DecimalFormat;
@@ -66,18 +67,33 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         String capacity = Format.number(machine.fittedCapacity()) + " E";
         view.text("#Capacity", "/ " + capacity);
 
-        int speed = machine.speedModules(), efficiency = machine.efficiencyModules(), capacitors = machine.capacitors();
-        boolean fitted = speed > 0 || efficiency > 0 || capacitors > 0;
+        boolean expanded = machine.moduleLimit() > MachineModule.LIMIT || machine.processingModules() + machine.yieldModules()
+            + machine.inventoryModules() + machine.splicedModules() > 0;
+        boolean fitted = machine.moduleCount() > 0 || expanded;
         view.visible("#Upgrades", fitted);
         if (fitted) {
-            view.text("#SpeedModules", Integer.toString(speed));
-            view.text("#EfficiencyModules", Integer.toString(efficiency));
-            view.text("#Capacitors", Integer.toString(capacitors));
+            // Keep the rate and cost next to their active upgrades. Capacity is also on the main meter.
+            boolean parallel = machine.processingModules() > 0;
+            boolean spliced = machine.splicedModules() > 0 && machine.speedModules() == machine.splicedModules();
+            badge(view, "SpeedModules", parallel ? "extra" : spliced ? "spliced" : "speed",
+                parallel ? machine.processingModules() : machine.speedModules());
+            boolean recovery = machine.yieldModules() > 0;
+            badge(view, "EfficiencyModules", recovery ? "yield" : "efficiency",
+                recovery ? machine.yieldModules() : machine.efficiencyModules());
+            boolean ports = machine.inventoryModules() > 0;
+            badge(view, "Capacitors", ports ? "ports" : "capacitors",
+                ports ? machine.inventoryModules() : machine.capacitors());
             view.text("#SpeedFactor", multiplier.format(machine.speedFactor()));
             // The cost of a working tick includes speed upgrades even while the machine is idle.
             view.text("#WorkCost", Format.number(machine.workCost()) + " E/t");
-            view.text("#ModuleCapacity", capacity);
+            view.text("#ModuleCapacity", expanded ? machine.moduleCount() + "/" + machine.moduleLimit()
+                + " " + words("upgrades.slots") : capacity);
         }
+    }
+
+    private void badge(View view, String element, String label, int count) {
+        view.text("#" + element + "Label", words("upgrades." + label));
+        view.text("#" + element, Integer.toString(count));
     }
 
     @Override

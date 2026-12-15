@@ -1,0 +1,533 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.transport.ItemFilter;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.vault.ItemVault;
+import java.util.ArrayList;
+import java.util.List;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.kinetic.freight.Freight.*;
+
+/** A two-store order line, a full mail stop and two small dispatches consolidated into one. */
+final class FreightTests {
+    private static final String COPPER = "Ingredient_Bar_Copper";
+    private static final String IRON = "Ingredient_Bar_Iron";
+    private static final String SIGNAL = "Signals_Constant";
+    private static final int NETWORK = 11;
+    private static final int FILTERED_NETWORK = 15;
+    // The lab's preloaded top section. A normal ten-block flight would peak above y=320.
+    private static final int HIGH = 317;
+
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private final List<ItemStack> manifest = new ArrayList<>();
+    private ItemStack mail;
+    private ItemStack highMail;
+    private int frozen;
+    private ItemPort cached;
+    private int maximum;
+
+    FreightTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    int schedule() {
+        test.step(208, this::clear);
+        test.step(212, this::build);
+        test.step(220, this::stock);
+        test.step(220, this::stockFilteredChest);
+        test.step(225, this::request);
+        test.step(225, this::checkFilteredShortage);
+        test.step(235, this::packed);
+        test.step(235, this::checkFilteredDispatch);
+        test.step(265, this::loadMail);
+        test.step(272, this::stop);
+        test.step(279, this::paused);
+        test.step(294, this::resume);
+        test.step(314, this::replace);
+        test.step(348, this::redirected);
+        test.step(390, this::mailbox);
+        test.step(447, this::partial);
+        test.step(465, this::split);
+        test.step(476, this::twoShipments);
+        test.step(512, this::interrupt);
+        test.step(518, this::recover);
+        test.step(560, this::finish);
+        test.step(570, this::clear);
+        test.step(575, this::sweep);
+        return 576;
+    }
+
+    private void clear() {
+        Blocks.place(world, x + 4, HIGH, z + 4, "air", Direction.UP);
+        Blocks.place(world, x + 14, HIGH, z + 4, "air", Direction.UP);
+        Blocks.place(world, x + 8, y + 2, z + 8, "air", Direction.UP);
+        Blocks.place(world, x + 10, y + 2, z + 10, "air", Direction.UP);
+        for (int[] cell : new int[][] {
+            {2, 13}, {2, 12}, {2, 11}, {1, 11}, {3, 11}, {3, 14}, {4, 14},
+            {6, 13}, {6, 12}, {6, 11}, {12, 11}, {12, 10}, {12, 9},
+            {2, 6}, {2, 5}, {4, 4}, {6, 4}, {8, 6}, {8, 5}, {10, 6}, {10, 5},
+            {13, 6}, {13, 5}, {15, 5}, {15, 6},
+            {8, 10}, {8, 9}, {9, 10}, {8, 8}, {10, 10}, {9, 7},
+            {13, 13}, {13, 14}, {14, 13}, {14, 14}, {15, 13}, {14, 12}
+        }) {
+            int i = cell[0], k = cell[1];
+            if (k == 12 || i == 14) Blocks.place(world, x + i, y + 2, z + k, "air", Direction.UP);
+            ItemPort output = port(i, k);
+            if (output != null) {
+                for (int slot = 0; slot < 24 && output.extract(999, stack -> true, false) != null; slot++) {
+                    // Empty any interrupted job before removing its station.
+                }
+            }
+            Blocks.place(world, x + i, y + 1, z + k, "air", Direction.UP);
+        }
+        floor("air");
+    }
+
+    private void floor(String block) {
+        for (int i = 1; i <= 3; i++) {
+            for (int k = 10; k <= 12; k++) {
+                Blocks.place(world, x + i, y, z + k, block, Direction.UP);
+            }
+        }
+    }
+
+    private void sweep() {
+        DroppedItems.collect(world, new Vector3d(x, y, z + 3), new Vector3d(x + 17, y + 5, z + 16),
+            ContainerPort.of(new SimpleItemContainer((short) 64)));
+    }
+
+    private void put(int i, int k, String block) {
+        if (!Blocks.place(world, x + i, y + 1, z + k, block, RotationTuple.NONE)) {
+            test.fail("Could not place " + block + " in the shipping yard at " + i + ", " + k);
+        }
+    }
+
+    private void station(int i, int k, int kind) {
+        put(i, k, FreightSystem.BLOCKS.get(kind));
+    }
+
+    private Freight at(int i, int k) {
+        return Freight.at(world, x + i, y + 1, z + k);
+    }
+
+    private Freight link(int i) {
+        return Freight.at(world, x + i, y + 2, z + 12);
+    }
+
+    private ItemPort port(int i, int k) {
+        return ItemLookup.find(world, x + i, y + 1, z + k, null);
+    }
+
+    private String state(int i, int k) {
+        return Blocks.state(world, x + i, y + 1, z + k);
+    }
+
+    private ItemStack take(int i, int k) {
+        return port(i, k).extract(999, stack -> true, false);
+    }
+
+    private void supply(int i, int k, ItemStack stack) {
+        test.expect(port(i, k).insert(stack, false) == stack.getQuantity(), "stock the shipping yard at " + i + ", " + k);
+    }
+
+    private boolean press(int i, int k) {
+        return FreightSystem.trigger(world, x + i, y + 1, z + k);
+    }
+
+    private static ItemStack batch(int amount) {
+        return new ItemStack(COPPER, amount).withMetadata("ShippingLot", Codec.INTEGER, 37);
+    }
+
+    private List<Stock> ledger() {
+        return link(2).ledger(world, x + 2, y + 2, z + 12);
+    }
+
+    private Freight reload(Freight station) {
+        var encoded = Freight.CODEC.encode(station, new ExtraInfo());
+        Freight copy = Freight.CODEC.decode(encoded, new ExtraInfo());
+        test.expect(encoded.equals(Freight.CODEC.encode(station.clone(), new ExtraInfo()))
+            && copy.contents().equals(station.contents()), "freight saves and copies contain only their current load");
+        return copy;
+    }
+
+    private void build() {
+        sweep();
+        floor("Rock_Stone");
+        test.expect(Blocks.place(world, x + 4, HIGH, z + 4, FreightSystem.BLOCKS.get(PORT), RotationTuple.NONE)
+            && Blocks.place(world, x + 14, HIGH, z + 4, FreightSystem.BLOCKS.get(POSTBOX), RotationTuple.NONE),
+            "place the ceiling route in the uppermost lab section");
+        for (int i : new int[]{2, 6}) {
+            put(i, 13, ItemVault.BLOCK);
+            station(i, 12, PACKAGER);
+            test.place(x + i, y + 2, z + 12, FreightSystem.BLOCKS.get(LINK), Direction.UP);
+        }
+        station(3, 14, REQUESTER);
+        station(2, 11, PORT);
+        station(3, 11, POSTBOX);
+        station(12, 11, POSTBOX);
+        station(12, 10, REPACKAGER);
+        put(12, 9, "Kinetic_Depot");
+        put(6, 11, ItemVault.BLOCK);
+        for (int i : new int[]{2, 8, 10, 15}) {
+            station(i, 5, PACKAGER);
+            put(i, 6, ItemVault.BLOCK);
+        }
+        station(4, 4, PORT);
+        station(6, 4, POSTBOX);
+        station(13, 5, REPACKAGER);
+        put(13, 6, ItemVault.BLOCK);
+        // Two rotated packagers point into two sections of the same vault.
+        var east = java.util.Arrays.stream(RotationTuple.VALUES)
+            .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+                && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST)
+            .findFirst().orElseThrow();
+        for (int k : new int[]{13, 14}) {
+            put(13, k, ItemVault.BLOCK);
+            test.expect(Blocks.place(world, x + 14, y + 1, z + k, FreightSystem.BLOCKS.get(PACKAGER), east),
+                "turn a packager east toward its output");
+            test.place(x + 14, y + 2, z + k, FreightSystem.BLOCKS.get(LINK), Direction.UP);
+        }
+        put(15, 13, "Kinetic_Depot");
+
+        // The same chest is visible through two filters. Only the farther route admits copper.
+        put(8, 10, "Furniture_Crude_Chest_Small");
+        test.place(x + 8, y + 1, z + 9, "Circuitry_Item_Filter", Direction.SOUTH);
+        test.place(x + 9, y + 1, z + 10, "Circuitry_Item_Filter", Direction.WEST);
+        station(8, 8, PACKAGER);
+        test.expect(Blocks.place(world, x + 10, y + 1, z + 10, FreightSystem.BLOCKS.get(PACKAGER), east),
+            "the second filtered packager faces away from the chest");
+        test.place(x + 8, y + 2, z + 8, FreightSystem.BLOCKS.get(LINK), Direction.UP);
+        test.place(x + 10, y + 2, z + 10, FreightSystem.BLOCKS.get(LINK), Direction.UP);
+        station(9, 7, REQUESTER);
+    }
+
+    private void filteredCounts(int copper, String when) {
+        var visible = at(9, 7).ledger(world, x + 9, y + 1, z + 7);
+        var chest = port(8, 10);
+        test.expect(visible.equals(List.of(new Stock(COPPER, copper), new Stock(IRON, 8)))
+            && new ItemStack(IRON, 8).equals(chest.extract(64, stack -> IRON.equals(stack.getItemId()), true))
+            && batch(copper).equals(chest.extract(64, stack -> COPPER.equals(stack.getItemId()), true)),
+            "both filtered views count one chest exactly once " + when);
+    }
+
+    private void stockFilteredChest() {
+        Freight.at(world, x + 8, y + 2, z + 8).cycleNetwork(FILTERED_NETWORK - 1);
+        Freight.at(world, x + 10, y + 2, z + 10).cycleNetwork(FILTERED_NETWORK - 1);
+        at(9, 7).cycleNetwork(FILTERED_NETWORK - 1);
+        var near = ItemFilter.at(world, x + 8, y + 1, z + 9);
+        var far = ItemFilter.at(world, x + 9, y + 1, z + 10);
+        test.expect(near.remember(new ItemStack(IRON, 1)) && far.remember(new ItemStack(IRON, 1))
+            && far.remember(batch(1)), "filters overlap on iron but only the second exposes copper");
+        supply(8, 10, new ItemStack(IRON, 8));
+        supply(8, 10, batch(3));
+        filteredCounts(3, "before an oversized request");
+        test.expect(at(9, 7).order(new ItemStack(IRON, 12)) && press(9, 7), "ask for twelve of the eight shared bars");
+    }
+
+    private void checkFilteredShortage() {
+        filteredCounts(3, "after rejecting the request");
+        test.expect(at(9, 7).status().equals("Stock short or busy")
+            && at(8, 8).contents().isEmpty() && at(10, 10).contents().isEmpty(),
+            "reject the shortage before withdrawing or returning any shared stock");
+        test.expect(at(9, 7).order(batch(2)) && press(9, 7), "order copper through the more distant filter");
+    }
+
+    private void checkFilteredDispatch() {
+        filteredCounts(1, "after the compatible route dispatches");
+        var outgoing = at(10, 10).contents();
+        test.expect(at(8, 8).contents().isEmpty() && outgoing.size() == 1
+            && Parcel.contents(outgoing.getFirst()).equals(List.of(batch(2))),
+            "the nearer filter cannot hide a second view of the same inventory");
+    }
+
+    private void stock() {
+        for (int k : new int[]{13, 14}) {
+            Freight.at(world, x + 14, y + 2, z + k).cycleNetwork(12);
+        }
+        supply(13, 14, new ItemStack(IRON, 7));
+        var joined = Freight.at(world, x + 14, y + 2, z + 13);
+        test.expect(joined.ledger(world, x + 14, y + 2, z + 13).equals(List.of(new Stock(IRON, 7)))
+            && ItemVault.at(world, x + 13, y + 1, z + 13).length() == 2,
+            "two links on a joined vault advertise its stock only once");
+        put(14, 12, SIGNAL);
+        for (int i : new int[]{2, 6}) link(i).cycleNetwork(NETWORK - 1);
+        var order = at(3, 14);
+        order.cycleNetwork(NETWORK - 1);
+        order.address(11);
+        at(3, 11).address(12);
+        at(12, 11).address(11);
+        at(2, 11).address(11);
+        supply(2, 13, new ItemStack(COPPER, 3));
+        supply(2, 13, batch(6));
+        maximum = batch(1).getItem().getMaxStack();
+        supply(12, 9, batch(maximum - 2));
+        test.expect(ledger().equals(List.of(new Stock(COPPER, 9)))
+            && Inspector.inspect(world, x + 2, y + 2, z + 12).stream().anyMatch(line -> line.contains("9 ")),
+            "the Probe and the ledger count both variants without withdrawing them");
+        link(2).cycleNetwork(-1);
+        test.expect(order.ledger(world, x + 3, y + 1, z + 14).isEmpty(), "stock stays on the selected network");
+        link(2).cycleNetwork(1);
+        test.expect(!order.order(new ItemStack(Parcel.SMALL, 1)) && order.order(batch(7)) && press(3, 14),
+            "a sample describes an order and a shell cannot stand in for real stock");
+        test.expect(order.contents().isEmpty() && port(3, 14) == null && port(2, 11).insert(batch(1), true) == 0
+            && port(2, 11).insert(new ItemStack(Parcel.SMALL, 1), false) == 0,
+            "no sample inventory or creative shell can be collected as freight");
+
+        ItemStack fresh = new ItemStack(Parcel.TAG, 1);
+        ItemStack tag = Parcel.tune(fresh, 14);
+        test.expect(Parcel.address(fresh) == 1 && Parcel.address(tag) == 14, "tuning one address tag leaves other tags alone");
+        at(2, 5).address(Parcel.address(tag));
+        at(6, 4).address(14);
+        manifest.add(tag);
+        manifest.add(new ItemStack("Tool_Hatchet_Iron", 1).withMaxDurability(60).withDurability(23));
+        for (int i = 1; i <= 7; i++) {
+            manifest.add(new ItemStack(IRON, i).withMetadata("ShippingLot", Codec.INTEGER, i));
+        }
+        for (ItemStack stack : manifest) supply(2, 6, stack);
+        supply(2, 6, new ItemStack(COPPER, 1));
+        test.expect(press(2, 5) && !press(2, 5), "two presses cannot withdraw the same batch");
+        at(13, 5).address(15);
+        supply(8, 6, new ItemStack(IRON, 3));
+        supply(10, 6, batch(4));
+        test.expect(press(8, 5) && press(10, 5), "two independent dispatches can share one redirect station");
+    }
+
+    private void request() {
+        var order = at(3, 14);
+        test.expect(ledger().equals(List.of(new Stock(COPPER, 9))) && at(2, 12).contents().isEmpty()
+            && state(3, 14).equals("Blocked"), "too few matching lots leave all nine bars in storage");
+        test.expect(order.order(batch(5)), "choose the exact lot and batch size for the requester");
+        put(4, 14, SIGNAL);
+    }
+
+    private void packed() {
+        var packed = at(2, 12);
+        test.expect(at(3, 14).powered() && reload(at(3, 14)).powered() && reload(at(3, 14)).sample().equals(batch(5)),
+            "a maintained signal and its exact order survive saving");
+        test.expect(ledger().equals(List.of(new Stock(COPPER, 4))) && packed.activity() > 0
+            && state(2, 12).equals("Active") && state(2, 5).equals("Active"), "one signal edge starts one shipment");
+        if (test.expect(packed.contents().size() == 1, "the packager owns a single addressed item while sealing")) {
+            var box = packed.contents().getFirst();
+            test.expect(Parcel.SMALL.equals(box.getItemId()) && Parcel.address(box) == 11
+                && Parcel.contents(box).equals(List.of(batch(5))) && packed.address() == 1,
+                "a request overrides the destination for one package only");
+        }
+        var full = reload(at(2, 5));
+        test.expect(full.contents().size() == 1 && Parcel.contents(full.contents().getFirst()).equals(manifest)
+            && take(2, 5) == null && new ItemStack(COPPER, 1).equals(take(2, 6)),
+            "nine stacks travel together, a tenth stays behind and a moving press locks its output");
+    }
+
+    private void loadMail() {
+        var sideways = take(15, 13);
+        test.expect(SignalInputs.level(world, x + 14, y + 1, z + 13) == 15
+            && Parcel.contents(sideways).equals(List.of(new ItemStack(IRON, 7))),
+            "an east-facing press takes from the west and dispatches east on a pulse");
+        supply(13, 13, new ItemStack(IRON, 4));
+        ItemPort outgoing = port(2, 5);
+        var preview = outgoing.extract(1, Parcel::box, true);
+        if (!test.expect(preview != null && Parcel.LARGE.equals(preview.getItemId()), "a blocked large parcel can be inspected in place")) {
+            return;
+        }
+        test.expect(outgoing.extract(1, stack -> false, false) == null && preview.equals(take(2, 5)) && take(2, 5) == null,
+            "only one real extraction succeeds after a preview");
+        mail = ItemStack.CODEC.decode(ItemStack.CODEC.encode(preview, new ExtraInfo()), new ExtraInfo());
+        highMail = mail.withMetadata("ShippingTest", Codec.INTEGER, 23);
+        var ceilingBox = Freight.at(world, x + 14, HIGH, z + 4);
+        var ceilingPort = ItemLookup.find(world, x + 4, HIGH, z + 4, null);
+        if (ceilingBox != null) ceilingBox.address(Parcel.address(highMail));
+        test.expect(ceilingBox != null && ceilingPort != null && ceilingPort.insert(highMail, false) == 1,
+            "load one parcel for the flight under the build ceiling");
+        test.expect(Parcel.contents(mail).equals(manifest) && Parcel.address(mail) == 14,
+            "saving an item alone preserves the address, the tuned tag, tool wear and seven separate lots");
+        var fake = new ItemStack(Parcel.SMALL, 1).withMetadata("KineticDestination", Codec.INTEGER, 14)
+            .withMetadata("KineticFreightItems", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new), new ItemStack[]{mail});
+        var delivery = port(4, 4);
+        test.expect(delivery.insert(fake, false) == 0 && delivery.insert(mail.withQuantity(2), false) == 0
+            && port(3, 11).insert(mail, false) == 0, "nested parcels, stacked shells and the wrong address are refused");
+        at(4, 4).address(3);
+        test.expect(delivery.insert(mail, false) == 0, "the optional intake filter checks the destination");
+        at(4, 4).clearFilter();
+        var post = port(6, 4);
+        int count = 0;
+        for (int n = 0; n < MAIL_SLOTS; n++) {
+            count += post.insert(mail.withMetadata("ShippingTest", Codec.INTEGER, n), false);
+        }
+        test.expect(count == MAIL_SLOTS && post.insert(mail, true) == 0 && post.insert(mail, false) == 0,
+            "a full mailbox reserves no extra space");
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, mail);
+        test.expect(Containers.move(hand, (short) 0, post, 1) == 0 && mail.equals(hand.getItemStack((short) 0)),
+            "a full mailbox leaves the original package in the hand");
+        test.expect(delivery.insert(mail, true) == 1 && at(4, 4).contents().isEmpty()
+            && Containers.move(hand, (short) 0, delivery, 1) == 1 && ItemStack.isEmpty(hand.getItemStack((short) 0))
+            && Containers.move(hand, (short) 0, delivery, 1) == 0 && delivery.insert(mail, false) == 0 && take(4, 4) == null,
+            "delivery consumes one real item and keeps undelivered cargo out of extraction pipes");
+        for (int i : new int[]{8, 10}) {
+            var box = take(i, 5);
+            if (test.expect(Parcel.box(box), "retrieve a sealed shipment from packager " + i)) supply(13, 6, box);
+        }
+    }
+
+    private void stop() {
+        var port = at(2, 11);
+        test.expect(port.flight() > 0 && port.elapsed() > 0 && port.contents().size() == 1
+            && at(3, 11).contents().isEmpty(), "the dispatch skips a nearer postbox with the wrong address");
+        put(1, 11, SIGNAL);
+    }
+
+    private void paused() {
+        var port = at(2, 11);
+        frozen = port.elapsed();
+        Freight saved = reload(port);
+        test.expect(port.powered() && state(2, 11).equals("Paused") && saved.elapsed() == frozen
+            && saved.flight() == port.flight() && !port(2, 11).canInsert(),
+            "the signal freezes the actual shipment, including saved travel ticks");
+        test.expect(mail != null && at(4, 4).contents().equals(List.of(mail)) && state(4, 4).equals("Blocked")
+            && SignalReadings.read(world, x + 6, y + 1, z + 4, SignalReadings.Kind.ITEMS).level() == 15,
+            "mail stays at the origin when the addressed destination is full");
+    }
+
+    private void resume() {
+        test.expect(new ItemStack(IRON, 4).equals(take(13, 14)) && take(15, 13) == null,
+            "a steady signal cannot start a second shipment after the press is restocked");
+        test.expect(at(2, 11).elapsed() == frozen && DroppedItems.within(world, new Vector3d(x + 1, y + 2, z + 10),
+            new Vector3d(x + 14, y + 6, z + 13)).isEmpty(), "a paused flight neither advances nor drops a collectable duplicate");
+        cached = port(12, 11);
+        put(12, 11, "air");
+        put(1, 11, "air");
+        test.expect(Parcel.box(take(6, 4)), "free a single mail slot");
+    }
+
+    private void replace() {
+        test.expect(at(2, 11).contents().size() == 1 && at(2, 11).flight() == 0 && !cached.canInsert(),
+            "removing a destination returns ownership to the waiting port");
+        station(12, 11, POSTBOX);
+        at(12, 11).address(11);
+        test.expect(!cached.canInsert() && !cached.canExtract(), "a new postbox never revives a stale port");
+    }
+
+    private void redirected() {
+        var highSource = Freight.at(world, x + 4, HIGH, z + 4);
+        var highTarget = Freight.at(world, x + 14, HIGH, z + 4);
+        test.expect(highMail != null && highSource != null && highSource.contents().isEmpty() && highTarget != null
+            && highTarget.contents().equals(List.of(highMail)), "a ceiling-clamped arc delivers exactly once (sender "
+            + (highSource == null ? "missing" : highSource.status() + " at " + highSource.elapsed() + "/" + highSource.flight())
+            + ", receiver " + (highTarget == null ? "missing" : highTarget.status() + " with " + highTarget.contents().size())
+            + ", overhead section " + (Blocks.sectionRef(world, x + 4, HIGH + 3, z + 4) == null ? "absent" : "loaded") + ")");
+        var output = ItemLookup.find(world, x + 14, HIGH, z + 4, null);
+        test.expect(highMail != null && output != null && highMail.equals(output.extract(1, Parcel::box, false))
+            && output.extract(1, Parcel::box, false) == null, "the ceiling delivery can be collected once");
+        var redirected = take(13, 5);
+        test.expect(Parcel.address(redirected) == 15 && Parcel.contents(redirected).equals(List.of(new ItemStack(IRON, 3), batch(4)))
+            && take(13, 6) == null && take(13, 5) == null, "a redirect consolidates two shipments into one new addressed package");
+        if (redirected != null) {
+            supply(15, 5, redirected);
+        }
+        test.expect(at(4, 4).contents().isEmpty() && at(6, 4).contents().size() == MAIL_SLOTS,
+            "the waiting parcel uses exactly the one slot that opened");
+    }
+
+    private void mailbox() {
+        test.expect(state(6, 4).equals("Loaded") && at(6, 4).contents().size() == MAIL_SLOTS,
+            "the postbox flag stays raised after receipt");
+        int all = 0, originals = 0;
+        ItemStack original = null;
+        for (int n = 0; n <= MAIL_SLOTS; n++) {
+            var item = take(6, 4);
+            if (item != null) {
+                if (item.equals(mail)) {
+                    originals++;
+                    original = item;
+                }
+                if (Parcel.contents(item).equals(manifest)) all++;
+            }
+        }
+        test.expect(all == MAIL_SLOTS && originals == 1, "eighteen complete loads come out, including one original");
+        if (original != null) supply(13, 6, original.withMetadata("ShippingTest", Codec.INTEGER, 22));
+        test.expect(new ItemStack(IRON, 3).equals(take(15, 6)) && batch(4).equals(take(15, 6)) && take(15, 6) == null,
+            "a receiving packager opens the consolidated shipment into its rear storage");
+    }
+
+    private void partial() {
+        var opener = at(12, 10);
+        test.expect(reload(opener).contents().equals(List.of(batch(3))) && state(12, 10).equals("Blocked")
+            && batch(maximum).equals(take(12, 9)), "a partly full target takes two bars and the saved remainder is exactly three");
+        test.expect(at(12, 11).contents().isEmpty() && at(2, 11).contents().isEmpty()
+            && at(3, 11).contents().isEmpty() && ledger().equals(List.of(new Stock(COPPER, 4))),
+            "stock, mailboxes and delivery ports contain no second copy after a long high signal");
+        put(4, 14, "air");
+    }
+
+    private void split() {
+        var retagged = take(13, 5);
+        test.expect(Parcel.address(retagged) == 15 && Parcel.contents(retagged).equals(manifest)
+            && Integer.valueOf(22).equals(retagged.getFromMetadataOrNull("ShippingTest", Codec.INTEGER)),
+            "redirecting a single package preserves even custom marks on its wrapper");
+        test.expect(batch(3).equals(take(12, 9)) && take(12, 9) == null && at(12, 10).contents().isEmpty(),
+            "unloading resumes with only the three remaining bars");
+        supply(6, 13, batch(5));
+        test.expect(!at(3, 14).powered() && at(3, 14).order(batch(6)) && press(3, 14),
+            "one order can draw from two linked vaults");
+    }
+
+    private void twoShipments() {
+        var first = at(2, 12).contents();
+        var second = at(6, 12).contents();
+        test.expect(first.size() == 1 && second.size() == 1
+            && Parcel.contents(first.getFirst()).equals(List.of(batch(1)))
+            && Parcel.contents(second.getFirst()).equals(List.of(batch(5)))
+            && ledger().equals(List.of(new Stock(COPPER, 3))),
+            "the closest linked packager contributes one and the other supplies precisely five");
+    }
+
+    private void interrupt() {
+        cached = port(2, 11);
+        test.expect(at(2, 11).elapsed() > 14 && at(2, 11).flight() > at(2, 11).elapsed(),
+            "a second run has left the hood but has not reached the mailbox");
+        put(2, 11, "air");
+    }
+
+    private void recover() {
+        var drops = ContainerPort.of(new SimpleItemContainer((short) 4));
+        int found = DroppedItems.collect(world, new Vector3d(x, y, z + 9), new Vector3d(x + 5, y + 5, z + 14), drops);
+        ItemStack box = drops.extract(1, Parcel::box, false);
+        test.expect(found == 1 && Parcel.contents(box).equals(List.of(batch(1))) && !cached.canInsert(),
+            "breaking a delivery port mid-flight returns its one sealed package exactly once");
+        test.expect(Parcel.contents(take(6, 11)).equals(List.of(batch(5))) && take(6, 11) == null,
+            "the other supplier completes its dispatch independently");
+    }
+
+    private void finish() {
+        test.expect(take(12, 9) == null && at(12, 11).contents().isEmpty() && at(12, 10).contents().isEmpty(),
+            "an interrupted shipment cannot arrive after it was recovered");
+        test.expect(new ItemStack(COPPER, 3).equals(take(2, 13)) && take(2, 13) == null && ledger().isEmpty(),
+            "the three bars of a different lot remain untouched");
+    }
+}

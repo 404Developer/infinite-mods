@@ -22,7 +22,11 @@ public final class Tube implements Component<ChunkStore> {
     static ComponentType<ChunkStore, Tube> type;
     enum Kind { TUBE, FILTER, LOADER, DISTRIBUTOR, HOPPER, DROPPER }
     private static final Kind[] KINDS = Kind.values();
-    static final String[] COLORS = {"White", "Red", "Blue", "Yellow", "Green"};
+    // Ordinals 0–4 are already in saves. Only neutral may bridge different colors.
+    static final String[] COLORS = {
+        "Neutral", "Red", "Blue", "Yellow", "Green", "White", "Orange", "Magenta", "Light_Blue",
+        "Lime", "Pink", "Gray", "Light_Gray", "Cyan", "Purple", "Brown", "Black"
+    };
     static final int TRAVEL = 10;
     static final int CENTER = TRAVEL / 2;
     static final int INTERVAL = 8;
@@ -133,6 +137,7 @@ public final class Tube implements Component<ChunkStore> {
         return cargo == null ? List.of() : List.of(cargo);
     }
 
+    public String colorName() { return COLORS[color].replace('_', ' '); }
     public int progress() { return progress; }
     public boolean powered() { return powered; }
     @Nullable public ItemStack sample() { return sample; }

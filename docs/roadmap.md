@@ -86,6 +86,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] A shared 1,000 mB canister for water and lava
 - [ ] Heat standard for burners, boilers and furnaces
 - [x] Shared signal inputs and outputs so machines from different mods can control each other
+- [x] Whole-load checks, rotation and movement of solid building blocks on the world thread
+- [x] Shared storage identity for filtered ports and safe removal of machine ports
 - [x] Directional inputs with separate readings for the rear and each side
 - [ ] In-game guide scenes that show how each block works, built from real blocks
 - [x] A wrench that sets what the sides of a block do
@@ -133,7 +135,9 @@ Mechanical power.
 - [x] Crushing wheels
 - [x] Press
 - [x] Mixer and basin, burner
-- [x] Fan processing: washing, smoking, blasting
+- [x] Washing, smoking, blasting and haunting with sealed screens or a brazier
+- [x] Radial fan nozzles for moving and collecting loose items
+- [x] Crop milling, unheated pie mixing, baking and mineral recovery
 - [x] Drill
 - [x] Mechanical Saw for felling trees and cutting timber
 - [x] Saw filters, alternate cuts and stone cutting
@@ -141,36 +145,42 @@ Mechanical power.
 - [x] Stationary Harvester with a shared drive for a row of crops
 - [ ] Plough
 - [x] Deployer applies parts on depots and belts, including three assembly sequences with the press
-- [x] Mechanical Crafter with directional routing, blank covers and 65 layouts for 59 products
+- [x] Mechanical Crafter with directional routing, blank covers and 161 layouts
 - [ ] Deployer interaction with tools and the surrounding world
 
 **Logistics and fluids**
 - [x] Chutes, depots
 - [x] Smart Chute with a sample filter, batch size and signal control
 - [x] Creative Supply Crate for limitless test inputs
-- [ ] Slanted chutes
+- [x] Slanted chutes with a wrench-adjusted outlet and a closed end if the receiving chute is missing
 - [x] Belts
 - [x] Funnel and Filtered Funnel with signal control
 - [x] Belt Tunnel and Sorting Tunnel with side filters and linked belts
 - [x] Item Vault with 20 slots per block and storage through any connected section
-- [ ] Ejectors and robot arms
+- [x] Weighted Ejector, Mechanical Arm, Routing Wand and Item Hatch
+- [x] Item and attribute filters for the handling machines
 - [x] Mechanical pipes and gear-driven pumps, shaft-operated valves, stacking and creative tanks
 - [x] Filtered pipes with separate wrench controls for the filter and each joint
 - [x] Spouts and drains for filling and emptying canisters on a production line
 - [x] A shaft-driven hose pulley for drawing and placing fluid at the nozzle
 - [x] Encased pipe junctions, glass sections with animated fluid flow and a filter for six industrial liquids
 - [ ] Open ends, large area filling and portable connections
-- [ ] Addressed packages carried around a base, with a stock ledger
+- [x] Packager, Repackager, address tags, Delivery Ports, Postboxes and two sizes of package
+- [x] Stock Link with live ledger and a Stock Requester for orders by sample
+- [ ] Multiple items in one order, factory stock targets and shop counters
 
 **Moving builds**
-- [ ] Pistons, pulleys, bearings, gantries, carts, glue, chassis
+- [x] Mechanical and sticky pistons, extension poles, rope pulley and gantry carriage
+- [x] Mechanical and clockwork bearings, adhesive blocks, chassis, stickers and contacts
+- [x] Item Turntable with reversible spin and orbit
+- [ ] Cart assembly, couplings, passenger movement and continuous travel of attached blocks
 - [ ] Drills, saws, harvesters and storage that work while they move
 - [ ] Trains: track, stations, signals, schedules, trains built from blocks
 
 **Equipment and building**
 - [ ] Wrench, goggles, schematics and a printer that builds them, symmetry tool
 - [ ] Item cannon, diving gear, reach extender, toolboxes, clipboard
-- [x] Casings, windows, panes, walkways and structural pieces in three finishes
+- [x] Six workshop finishes with corner rails, braces, grates, strip lights, service shutters and floor hatches
 - [ ] Further alloys, parts and furnishings
 
 ## Circuitry
@@ -206,7 +216,8 @@ Electric industry.
 - [x] Lower a pump intake across an air gap to reach a pool
 - [x] Machine Reader with automatic selection and individual measurement modes
 - [ ] Windowed pipes that show moving items and framed pipes
-- [ ] Long-range transport by drone
+- [x] Transmission poles and terminals with individually removable links
+- [x] Linked drone stations with buffered deliveries, address selection and item filters
 
 **Machines**
 - [x] Powered furnace
@@ -224,19 +235,21 @@ Electric industry.
 - [x] Signal-controlled work lights, double-flashing warning beacons and three-colour status indicators
 - [x] Biomass, briquettes, plant resin, four alloys, electronics and improved machine parts
 - [x] Industrial doors roll up in groups up to six blocks wide and four high. Power any base to lift the shutter.
-- [x] Three sets of workshop building pieces
+- [x] Six factory finishes with automated production, duct fittings and rolling shutters
 - [ ] Atomic forge and further alloys
-- [x] Up to four side modules per processor for speed, efficiency and capacity
+- [x] Four base processor slots with up to six extra slots from higher-grade cores
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
-- [ ] Interchangeable machine core tiers with a quality rating for the assembled machine
-- [ ] Add-ons for extra yield
+- [x] Interchangeable machine core tiers with a quality rating for the assembled machine
+- [x] Processing, Yield, Spliced and Inventory Modules
 - [x] Tree cutting, planting, terrain placement, fertilizing and harvesting in front of powered machines
-- [ ] Larger work areas defined by frames
-- [ ] Deep drill on resource nodes, a mining laser, a particle accelerator, a pump that drains
-  lakes, mob spawner control
+- [x] Area Markers and Range Modules for field machines
+- [x] Prospector, natural ore seams, craftable nodes, Deep Drill and Mining Laser
+- [ ] Particle accelerator, lake drainage and creature spawner control
 
 **Equipment**
-- [ ] Powered armour with a jetpack, powered tools, player augments
+- [x] Charge Station for equipment, batteries and fluid containers
+- [x] Power Bank, Utility Pack, Electric Drill and Forestry Tool
+- [ ] Powered armour with a jetpack and player augments
 
 ## Signals
 
@@ -256,7 +269,8 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Time button pulses and lamp delays in whole steps. Test the clock across changes in server speed.
 - [x] Save button and lamp timers. Test a held button across a server restart.
 - [x] Evaluate logic components from the same state, then apply their outputs together.
-- [ ] Specify what happens when inputs conflict, two movers compete or a clock feeds itself.
+- [x] Resolve simultaneous piston moves in stable position order, with a retry when a blockage clears.
+- [ ] Specify what happens when inputs conflict or a clock feeds itself.
   Give feedback a defined delay and flag unstable loops without hanging the world.
 - [ ] Save pending events, latch state and clock phase. Pause incomplete circuits at unloaded
   chunk edges and resume without phantom pulses or lost actions.
@@ -275,11 +289,12 @@ step. This takes priority over reproducing quirks that depend on location or upd
   and subtract modes, including chest fullness
 - [x] Pressure plates for players and creatures
 - [x] Daylight sensors with darkness mode and observers with a directional pulse
-- [ ] Weather and partial light sensing, weighted plates, tripwires, targets and other sensors
+- [x] Weighted plates, tripwire hooks, vibration sensors and storage readers with selectable filters
+- [ ] Weather and partial light sensing, targets and other sensors
 - [x] Bell, 25 pitches and four voices for note blocks, sliding gates and trapdoors
 - [x] Signal-locked hoppers and one dropper action per rising edge
 - [ ] Other door types, rails and dispensers
-- [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
+- [x] Pistons and sticky pistons with a 12-block limit, two bonding materials and short pulses
 - [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
 
 **Wiring and compact logic**
@@ -289,7 +304,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Insulated wires in 16 colours, with independent channels in a bundled cable
 - [x] Select a channel for ordinary wiring or read four channels at once on a display
 - [x] Independent wire crossings and junctions with individually switchable ends
-- [ ] Wire spools, posts and relays
+- [x] Wire spools, posts and relays with adjustable delay and optional signal boost
 - [x] Soldering Bench with bulk recipes for cabling, logic and controls
 - [ ] Logic plates that turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
@@ -304,4 +319,5 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Pause and resume the powered furnace, pulverizer, grinder, assembler, foundry and centrifuge
 - [x] Circuitry readings for inventories, fluids, energy and machine activity
 - [x] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports
-- [ ] More tube colours and connections across gaps
+- [x] Sixteen colours of item tube plus a neutral connector
+- [ ] Item tube connections across gaps

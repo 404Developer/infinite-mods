@@ -18,6 +18,53 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Mechanical Piston**, **Rope Pulley** and **Gantry Carriage** (Kinetic). Drive the side of a
+  piston, with one Extension Pole behind it per block of travel. Reverse the drive to retract it.
+  The sticky version brings a platform back. Hang a chassis below a pulley or put a carriage
+  on a row of Gantry Shafts. Keep the load and destination clear of players and machinery.
+- **Mechanical Bearing** and **Clockwork Bearing** (Kinetic). Drive from below, fit a Radial
+  Chassis and build out from it. Press **F** on the bearing to attach the arm. Wrench it to
+  change the turn mode. The clock reads world time. Use a Turntable to spin an item.
+- **Mechanical Arm**, **Weighted Ejector** and **Item Hatch** (Kinetic). Place two depots on
+  either side of an arm and drive it from below. Mark a port with a Routing Wand. Press **F**
+  on the arm to add a pickup or crouch and press **F** to add a destination. Use the Item or
+  Attribute Filter for sorting. An ejector launches a stack to a depot three spaces ahead
+  by default. A hatch deposits held items in the container behind it.
+- **Packager** and **Delivery Port** (Kinetic). Face a Packager away from a supply chest and
+  into a Delivery Port. Within 64 blocks, aim a Postbox into a Repackager with a chest beyond
+  it. Match the Packager and Postbox with an Address Tag. Press **F** empty-handed on the
+  Packager to ship. Put a Stock Link above the Packager for a live ledger. Give a Stock
+  Requester an address and sample, then pulse it to place an order.
+- **Processing screens** (Kinetic). Blow a fan through a Mist Screen to wash, an Ember Screen
+  to cook, a Kiln Screen to smelt or a Veil Brazier to haunt. The kiln consumes unsuitable
+  items. Try milling four corn, washing the meal, mixing the crust with spices and three
+  apples, then smoking the unbaked pie. A Fan Nozzle gathers or disperses loose items.
+- **Machine cores** (Circuitry). A graded core fits a Machine Frame position. The Probe
+  shows average quality. Each whole grade above one adds a processor slot. Fit Processing
+  and Yield Modules for larger batches and extra output. Wrench an Inventory Module to
+  choose the slot it exposes. Splice a Speed and Efficiency Module in an Assembler.
+- **Deep Drill** and **Mining Laser** (Circuitry). Use a Prospector to find a seam or craft
+  a resource node. Place the drill at the bottom front centre of a three-block cube. Add
+  26 frames, a node below and continuous power. A laser takes one rear frame and looks
+  forward. Use a complete rectangle of Area Markers for an enclosed plot. Field machines
+  can also use markers. A Range Module extends their maximum outer edge from 16 to 64.
+- **Charge Station** (Circuitry). Power the pad and press **F** to charge a tool or battery,
+  or stand on it with gear. A Utility Pack worn on the chest or a Power Bank on the hotbar
+  charges tools on the move. Right-click the Electric Drill or Forestry Tool to change modes.
+- **Transmission Pole** and **Drone Station** (Circuitry). Fit two frames beside a pole or
+  eleven around a station. Right-click the two ends of a run with the Link Tool. Connect
+  poles to each other or to a terminal. For freight, link two stations, match the addresses,
+  supply power to the sender and fill Send. Keep both ends loaded and the receiving tray free.
+- **Piston** and **Sticky Piston** (Signals). Power the rear or side to move up to 12 blocks.
+  Bonding Blocks slide past Resin Blocks. A sticky piston leaves the load out after one or
+  two powered steps. Three or more powered steps engage the return grip.
+- **Wire Post**, **Wire Relay** and **Tripwire Hook** (Signals). Right-click the start and
+  end with a Wire Spool, up to 32 blocks apart. Repeat to disconnect. Press **F** on a relay
+  to set delay. Try weighted plates for counting items, a Vibration Sensor for movement
+  and a Trapped Storage Reader for concurrent viewers or inventory changes.
+- **Workshop fittings** (Kinetic and Circuitry). Use a signal to open a Service Shutter or
+  Floor Hatch or light a Strip Light. Wrench it without power to set or release a manual latch.
+  The Mechanical Crafter and Assembler each support 16 shapes in six finishes.
 - **Mechanical Pump** and **Mechanical Fluid Pipe** (Kinetic). Place a pipe on each
   side of the pump in a straight line between two tanks. Mesh a small Cogwheel with the
   pump's brass ring and drive the cog with a motor. The pump's sockets carry liquid.
@@ -190,6 +237,8 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   into petals, faster the faster it turns. A chute drops items from the block above it into the
   block below: chests, furnaces, machines or more chutes. It takes only what the block at the
   bottom has a use for, so one chest of odds and ends can feed a machine.
+  Wrench a side of an ordinary chute to feed a chute one space over and one down.
+  Wrench the same side again to return to a straight drop.
 - **Press**, **Depot** and **Plates** (Kinetic). A press flattens metal bars into plates, on a depot
   below it or on the ground, a bar at each stroke of its ram. Put bars on the depot by hand, or have
   chutes fill it and empty it. Plates save metal on chutes, dynamos and large cogwheels.
@@ -282,8 +331,8 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
   connect a source to the top and a load at the amber end. Press **F** to set the six
   sides or cap the output at up to 25,000 E per tick. The graph shows 30 seconds of net
   flow. Green means charging and amber means discharging.
-- **Speed Module**, **Efficiency Module** and **Capacitor** (Circuitry). Fit up to four in
-  total against the sides of a Powered Furnace, Pulverizer, Grinder, Assembler, Foundry
+- **Speed Module**, **Efficiency Module** and **Capacitor** (Circuitry). Start with four
+  slots on the sides of a Powered Furnace, Pulverizer, Grinder, Assembler, Foundry
   or Centrifuge. Finish assembling the machine first, then click the side where you
   want the module. You can also fit one underneath a Powered Furnace. Press **F** on
   the machine to see the upgrades. Each Speed Module adds half the base processing rate. An Efficiency

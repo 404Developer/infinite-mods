@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Mushroom_Cap_Brown",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Plant_Crop_Mushroom_Glowing_Orange",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Plant_Crop_Mushroom_Glowing_Orange",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Haunting"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

@@ -1,0 +1,115 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mechanical_Bearing.name",
+    "Description": "kinetic.items.Kinetic_Mechanical_Bearing.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mechanical_Bearing.png",
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mechanical_Bearing_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mechanical_Bearing_Held.png",
+  "Scale": 0.941176,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Bearings/Mechanical_Bearing.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Bearings/Mechanical_Bearing.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Mechanical_Bearing",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Back_Cog",
+          "Axis": "Y",
+          "Teeth": 8,
+          "Impact": 4,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34,
+          "Stroke": 0.2
+        },
+        "KineticBearing": {
+          "Kind": "Mechanical"
+        }
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Bearings/Index.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Bearings/Index_Reverse.blockyanim"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.bearing",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_UseBearing"
+          }
+        ]
+      }
+    }
+  }
+}

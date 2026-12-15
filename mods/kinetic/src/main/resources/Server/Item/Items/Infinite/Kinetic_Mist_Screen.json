@@ -1,0 +1,76 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mist_Screen.name",
+    "Description": "kinetic.items.Kinetic_Mist_Screen.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mist_Screen.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mist_Screen_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mist_Screen_Held.png",
+  "Scale": 1.011058,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Blue",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Air/Mist_Screen.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Air/Mist_Screen.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Mist_Screen",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Air/Mist_Screen.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": true
+  }
+}

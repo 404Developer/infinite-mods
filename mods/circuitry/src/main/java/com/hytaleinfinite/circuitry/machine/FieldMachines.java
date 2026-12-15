@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.FieldMachine.Kind;
 import com.hytaleinfinite.circuitry.machine.FieldMachine.Status;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -70,7 +71,9 @@ public final class FieldMachines {
         var machines = new BlockTracker(type) {};
         registry.registerSystem(machines);
         WorldTicks.register(world -> {
-            for (long pos : machines.positions(world)) {
+            long[] positions = machines.positions(world);
+            Arrays.sort(positions);
+            for (long pos : positions) {
                 tick(world, pos);
             }
         });
@@ -82,7 +85,7 @@ public final class FieldMachines {
         return type == null ? null : BlockEntities.get(type, world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
     }
 
-    private static Direction front(World world, int x, int y, int z) {
+    static Direction front(World world, int x, int y, int z) {
         return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
     }
 
@@ -94,11 +97,16 @@ public final class FieldMachines {
         }
         String idle = Assemblies.idleState(world, x, y, z);
         boolean changed = m.beginTick();
+        Direction facing = front(world, x, y, z);
         if (idle == null || SignalInputs.level(world, x, y, z) > 0) {
             m.status = Status.PAUSED;
             m.wait = 0;
+            m.frameWait = 0;
+        } else if (!plotReady(world, pos, facing, m, false)) {
+            m.status = Status.FRAME;
+            m.wait = 0;
         } else {
-            changed |= drive(world, pos, front(world, x, y, z), m);
+            changed |= drive(world, pos, facing, m);
         }
         if (changed) {
             BlockEntities.markChanged(world, x, y, z);
@@ -106,6 +114,44 @@ public final class FieldMachines {
         if (idle != null) {
             Blocks.setState(world, x, y, z, m.working() ? PoweredMachines.WORKING : idle);
         }
+    }
+
+    /** The player opts in with Area. Removing a marker never switches back to unmarked terrain work. */
+    private static boolean plotReady(World world, long pos, Direction front, FieldMachine m, boolean contact) {
+        if (m.kind() == Kind.CUTTER) {
+            return true;
+        }
+        int start = m.kind() == Kind.BREAKER ? 2 : 1;
+        var anchor = FieldWork.block(world, BlockPos.offset(pos, start * front.dx, 0, start * front.dz));
+        boolean marker = anchor != null && WorkArea.MARKER.equals(anchor.getId());
+        if (marker != m.marker) {
+            m.marker = marker;
+            m.frameWait = 0;
+        }
+        if (!m.framed()) {
+            return !m.marker;
+        }
+        // A large idle frame can have 252 markers. Check it five times a second and again at contact.
+        if (!contact && m.area != null && m.frameWait > 0) {
+            m.frameWait--;
+            return m.area.valid();
+        }
+        m.frameWait = Math.max(0, world.getTps() / 5 - 1);
+        m.extended = false;
+        for (Direction side : Direction.ALL) {
+            if (side.dy == 0 && side != front && MachineModule.attachment(world,
+                    BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), side) == MachineModule.Extra.RANGE) {
+                m.extended = true;
+                break;
+            }
+        }
+        var area = WorkArea.find(world, pos, front, start, m.extended ? WorkArea.LIMIT : 16);
+        m.area = area;
+        if (!area.valid()) {
+            return false;
+        }
+        m.cursor = Math.floorMod(m.cursor, area.count());
+        return true;
     }
 
     private static boolean drive(World world, long pos, Direction facing, FieldMachine m) {
@@ -132,7 +178,7 @@ public final class FieldMachines {
                 changed = !m.target.isEmpty();
                 m.clearJob();
                 m.status = Status.IDLE;
-                m.wait = m.kind() == Kind.CUTTER ? world.getTps() - 1 : 5;
+                m.wait = m.kind() == Kind.CUTTER ? world.getTps() - 1 : m.squares() > FieldWork.SEARCH ? 0 : 5;
                 return changed;
             }
             if (!m.target.equals(next.key())) {
@@ -165,6 +211,10 @@ public final class FieldMachines {
         }
         // Rebuild the same square immediately before contact. This also rechecks the entire tree,
         // permission settings, floor, occupants and supply after a pause, rotation or reload.
+        if (m.framed() && !plotReady(world, pos, facing, m, true)) {
+            m.status = Status.FRAME;
+            return true;
+        }
         if (!job.equals(FieldWork.plan(world, pos, facing, m, m.cursor))) {
             m.clearJob();
             m.status = Status.IDLE;
@@ -179,7 +229,7 @@ public final class FieldMachines {
         int spent = FieldWork.finish(world, m, job);
         if (spent > 0) {
             m.pay(spent);
-            m.cursor = (m.cursor + 1) % (m.size() * m.size());
+            m.cursor = (m.cursor + 1) % m.squares();
         } else {
             m.status = Status.IDLE;
         }
@@ -193,8 +243,17 @@ public final class FieldMachines {
             return;
         }
         String side = front(world, x, y, z).name().toLowerCase(Locale.ROOT);
-        lines.add(m.kind() == Kind.CUTTER ? "Tree directly " + side + " of the drum"
-            : "Plot " + m.size() + " × " + m.size() + " " + side + " of the head, at the same height");
+        if (m.kind() == Kind.CUTTER) {
+            lines.add("Tree directly " + side + " of the drum");
+        } else if (m.framed()) {
+            if (m.frameState() == WorkArea.State.READY) {
+                lines.add("Marked plot " + m.plotWidth() + " × " + m.plotDepth() + " " + side + " of the head");
+            }
+            lines.add("Outer border limit " + (m.extended ? WorkArea.LIMIT : 16) + " · press Area to leave frame mode");
+        } else {
+            lines.add("Plot " + m.size() + " × " + m.size() + " " + side + " of the head, at the same height");
+            lines.add("For a larger plot, touch a rectangle of Area Markers to the head and press Area");
+        }
         lines.add(switch (m.kind()) {
             case BREAKER -> (m.crops() ? "Ripe crops" : "Exposed stone and soil") + " · collect below";
             case CUTTER -> "Leafy trees on soil · collect below";
@@ -207,6 +266,11 @@ public final class FieldMachines {
             case NEED_ITEM -> "Load seeds, stone or soil";
             case NEED_WATER -> "Needs " + FieldMachine.DOSE + " mB water per crop";
             case PAUSED -> "Paused by a signal";
+            case FRAME -> !m.framed() ? "Choose Area to work inside the markers" : switch (m.frameState()) {
+                case TOO_LARGE -> m.extended ? "Reduce the border to 64 blocks per side" : "Fit a Range Module on the base";
+                case UNLOADED -> "Waiting for the entire marked plot to load";
+                default -> "Complete the rectangular border against the head";
+            };
             case FULL -> "Clear the output for the next harvest";
             case WORKING -> "Working " + Math.round(m.progressShare() * 100) + "%"
                 + (m.job == null ? "" : " · " + Format.number(m.job.cost()) + " E on completion");

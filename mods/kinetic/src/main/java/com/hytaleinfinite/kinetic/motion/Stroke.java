@@ -1,0 +1,191 @@
+package com.hytaleinfinite.kinetic.motion;
+
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongSet;
+
+import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
+
+/** A single telescoping drive. The rear rack sets piston travel. A rope winds without a rack. */
+record Stroke(World world, long base, String name, LinearDrive drive, Direction face) {
+    static void tick(World world, long base, String name, LinearDrive drive, LongSet claimed) {
+        new Stroke(world, base, name, drive, travel(world, base, name)).tick(claimed);
+    }
+
+    static int range(World world, long base, String name, LinearDrive drive) {
+        if (PULLEY.equals(name)) {
+            return drive.limit;
+        }
+        Direction back = facing(world, base).opposite();
+        int count = 0;
+        while (count < drive.limit) {
+            long pos = offset(base, back, count + 1);
+            if (!POLE.equals(id(world, pos)) || facing(world, pos).axis() != back.axis()) {
+                break;
+            }
+            count++;
+        }
+        return count;
+    }
+
+    private void tick(LongSet claimed) {
+        if (drive.tripped) {
+            drive.status = "Safety stop · wrench to reset";
+            return;
+        }
+        float speed = rpm(world, base);
+        boolean paused = signal(world, base);
+        // Check the entire line before a move, even if only the middle crosses a chunk boundary.
+        if (!intact()) {
+            return;
+        }
+        if (paused || speed == 0) {
+            drive.status = paused ? "Signal brake" : "Stopped";
+            return;
+        }
+        boolean outward = (speed > 0) != drive.reverse;
+        if (!outward && drive.length == 0) {
+            drive.status = "Home";
+            return;
+        }
+        if (outward) {
+            int range = range(world, base, name, drive);
+            if (drive.length >= range) {
+                drive.status = range == 0 ? "Fit poles behind the piston" : "Travel limit";
+                return;
+            }
+        }
+        int step = drive.advance(speed, world.getTps());
+        changed(world, base);
+        if (step == 0) {
+            return;
+        }
+        boolean moved = step > 0 ? extend(claimed) : retract(claimed);
+        if (moved) {
+            drive.length += step;
+            if (drive.length == 0) {
+                drive.release = false;
+            }
+            drive.status = PULLEY.equals(name) ? step > 0 ? "Lowering" : "Hoisting" : step > 0 ? "Extending" : "Retracting";
+            sound(world, offset(base, face, drive.length));
+        }
+    }
+
+    private boolean intact() {
+        for (int i = 1; i <= drive.length; i++) {
+            long pos = offset(base, face, i);
+            if (!loaded(world, pos)) {
+                return stop("Waiting for the full line to load");
+            }
+            String expected = section(name, i == drive.length);
+            if (!LinearPart.matches(world, pos, base, i, expected, face)) {
+                if (expected.equals(id(world, pos)) && LinearPart.at(world, pos) == null) {
+                    return stop("Waiting for the full line to load");
+                }
+                // Only owned generated parts are cleared by the orphan pass. Never replace a player's block.
+                drive.length = 0;
+                drive.travel = 0;
+                drive.tripped = true;
+                drive.loaded = false;
+                drive.release = false;
+                changed(world, base);
+                return stop("Safety stop · wrench to reset");
+            }
+        }
+        return true;
+    }
+
+    private boolean stop(String reason) {
+        drive.status = reason;
+        return false;
+    }
+
+    private boolean extend(LongSet claimed) {
+        int n = drive.length;
+        long next = offset(base, face, n + 1);
+        if (!loaded(world, next) || claimed.contains(next) || MotionGroup.swept(world, next) || BlockMotion.occupied(world, next)
+            || n > 0 && BlockMotion.occupied(world, offset(base, face, n))) {
+            return stop("Path obstructed or unloaded");
+        }
+        boolean rope = PULLEY.equals(name);
+        boolean cargo = !empty(world, next);
+        long[] payload = null;
+        if (cargo) {
+            if (rope && n > 0 && !drive.loaded) {
+                return stop("Landed · reverse to lift a chassis or adhesive");
+            }
+            payload = rope ? MotionGroup.discover(world, next, offset(base, face, n)) : MotionGroup.push(world, next, face);
+            if (payload.length == 0) {
+                return stop("Load fixed, too large or unloaded");
+            }
+        } else if (!BlockMotion.clear(world, next)) {
+            return stop("Path obstructed");
+        }
+        if (payload != null && !MotionGroup.move(world, payload, face, claimed)) {
+            return stop("Load blocked");
+        }
+        String head = section(name, true), stem = section(name, false);
+        boolean fitted = LinearPart.write(world, base, face, n + 1, null, head);
+        if (!fitted || n > 0 && !LinearPart.write(world, base, face, n, head, stem)) {
+            if (fitted) {
+                LinearPart.write(world, base, face, n + 1, head, null);
+            }
+            // A missing part asset or a refused write must never strand the cargo one step ahead.
+            if (payload != null) {
+                for (int i = 0; i < payload.length; i++) {
+                    payload[i] = BlockPos.offset(payload[i], face);
+                }
+                if (!BlockMotion.translate(world, payload, face.opposite())) {
+                    drive.tripped = true;
+                }
+            }
+            return stop("Head obstructed");
+        }
+        claimed.add(next);
+        drive.loaded = cargo && !PISTON.equals(name);
+        return true;
+    }
+
+    private boolean retract(LongSet claimed) {
+        int n = drive.length;
+        long tip = offset(base, face, n);
+        long front = BlockPos.offset(tip, face);
+        boolean rope = PULLEY.equals(name);
+        if (BlockMotion.occupied(world, tip) || n > 1 && BlockMotion.occupied(world, offset(base, face, n - 1))) {
+            return stop("Head obstructed");
+        }
+        if (!drive.release && !PISTON.equals(name) && inBounds(world, front) && !loaded(world, front)) {
+            return stop("Waiting for the load to come into view");
+        }
+        // An empty line landing on the floor only catches a marked pickup. It cannot mine the floor.
+        boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded || pickup(id(world, front))));
+        long[] payload = null;
+        if (pickup && inBounds(world, front) && !empty(world, front)) {
+            payload = MotionGroup.discover(world, front, tip);
+            if (payload.length == 0 || !MotionGroup.canRetract(world, payload, face.opposite(), tip, claimed)) {
+                return stop("Load fixed, too large or obstructed");
+            }
+        }
+        String head = section(name, true), stem = section(name, false);
+        if (claimed.contains(tip) || !LinearPart.write(world, base, face, n, head, null)) {
+            return stop("Head obstructed");
+        }
+        boolean fitted = n == 1 || LinearPart.write(world, base, face, n - 1, stem, head);
+        if (!fitted || payload != null && !MotionGroup.move(world, payload, face.opposite(), claimed)) {
+            if (fitted && n > 1) {
+                LinearPart.write(world, base, face, n - 1, head, stem);
+            }
+            LinearPart.write(world, base, face, n, null, head);
+            return stop("Load blocked");
+        }
+        claimed.add(tip);
+        drive.loaded = payload != null && n > 1;
+        return true;
+    }
+
+    private static boolean pickup(String name) {
+        return CHASSIS.equals(name) || RADIAL.equals(name) || ADHESIVE.equals(name);
+    }
+}

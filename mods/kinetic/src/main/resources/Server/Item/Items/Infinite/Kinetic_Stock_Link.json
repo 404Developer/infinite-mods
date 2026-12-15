@@ -1,0 +1,121 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Stock_Link.name",
+    "Description": "kinetic.items.Kinetic_Stock_Link.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Stock_Link.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Stock_Link_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Stock_Link_Held.png",
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Wireless_Link",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Item_Vault",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Freight/Stock_Link.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Freight/Stock_Link.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Stock_Link",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticFreight": {
+          "Kind": 4
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Active": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Stock_Link_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Stock_Link.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Stock_Link_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Stock_Link_Blocked.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.stockLedger",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Stock_Ledger"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

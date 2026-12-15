@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Core_Copper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Steel",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Piston",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Core_Steel",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Core_Steel",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 3.6
+}

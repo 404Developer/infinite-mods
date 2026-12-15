@@ -9,6 +9,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.player.ChunkTracker;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
@@ -122,6 +124,10 @@ final class ScreenTests {
     PulsePageTests pulsePages;
     PowerTests power;
     CasedPipeTests glass;
+    BlockMotionTests motion;
+    FreightScreenTests freight;
+    Vector3i drone;
+    Vector3i equipment;
     Vector3i upgraded;
     Vector3i towerDeck;
     Vector3i industrialChiller;
@@ -385,17 +391,40 @@ final class ScreenTests {
         test.when(player::hasJoined, 300, () -> {
             if (test.expect(player.hasJoined(), "a player joins")) {
                 player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
-                test.later(30, () -> glass.show(player, () -> logic.walk(player, () -> {
+                Runnable deliveries = () -> DroneScreenTests.use(test, world, player, drone.x, drone.y, drone.z,
+                    () -> freight.use(player, () -> EquipmentTests.use(test, world, player,
+                        equipment.x, equipment.y, equipment.z, then)));
+                Runnable walk = () -> logic.walk(player, () -> {
                     player.stand(x + 0.5, y + 1, z + 1.5);
-                    test.later(3, () -> use(player, then));
-                })));
+                    test.later(3, () -> use(player, deliveries));
+                });
+                test.later(30, () -> glass.show(player, () -> motion.show(player, walk)));
             } else {
                 then.run();
             }
         });
     }
 
+    // The scripted visitor has no client to breathe, eat or evade environmental
+    // damage over the long menu tour. End the fixture before physical tests.
+    private boolean visiting;
+
+    private void maintainVisitor(PretendPlayer player) {
+        if (!visiting) {
+            return;
+        }
+        var ref = player.ref().getReference();
+        EntityStatMap stats = ref.getStore().getComponent(ref, EntityStatMap.getComponentType());
+        if (stats != null) {
+            stats.maximizeStatValue(DefaultEntityStatTypes.getHealth());
+            stats.maximizeStatValue(DefaultEntityStatTypes.getOxygen());
+        }
+        test.later(world.getTps(), () -> maintainVisitor(player));
+    }
+
     private void use(PretendPlayer player, Runnable then) {
+        visiting = true;
+        maintainVisitor(player);
         Battery battery = Batteries.at(world, x, y, z + 2);
         Runnable open = () -> player.open(BatteryPage.open(player.ref(), BlockModule.getBlockEntity(world, x, y, z + 2)));
         battery.setEnergy(100);
@@ -1121,6 +1150,11 @@ final class ScreenTests {
         steps.then(() -> test.expect(player.seen().contains("#Coil4") && !player.seen().contains("#Coil6"), "half way through, half its coil glows"));
         steps.wait(80);
         steps.then(() -> {
+            var ref = player.ref().getReference();
+            var stats = ref.getStore().getComponent(ref, EntityStatMap.getComponentType());
+            var hp = stats == null ? null : stats.get(DefaultEntityStatTypes.getHealth());
+            test.expect(player.hasPage() && hp != null && hp.get() > 0,
+                "the visitor is still at the furnace after smelting, health " + (hp == null ? "unknown" : hp.get()));
             test.expect(player.slots("Output").equals(List.of("1 " + BAR)) && player.slots("Input").equals(List.of("4 " + ORE)),
                 "the bar's there when it's done " + player.slots("Input") + " " + player.slots("Output"));
             player.click("Output", 0, false);
@@ -1136,9 +1170,13 @@ final class ScreenTests {
         steps.wait(30);
         steps.then(() -> {
             test.expect(!player.hasPage(), "and the screen closes if the furnace goes");
+            visiting = false;
             pockets.clear();
             Blocks.place(world, x, y + 1, z + FURNACE, "air", Direction.UP);
-            assemblies.use(player, x + BUILT_X, y, z + BUILT_Z, () -> presses.use(player, x + BUILT_X, y, z + BUILT_Z, () -> belts.use(player, () -> fans.use(player, () -> drills.use(player, () -> crushers.use(player, then))))));
+            assemblies.use(player, x + BUILT_X, y, z + BUILT_Z,
+                () -> CoreTests.use(test, world, player, x + BUILT_X, y, z + BUILT_Z,
+                    () -> presses.use(player, x + BUILT_X, y, z + BUILT_Z,
+                        () -> belts.use(player, () -> fans.use(player, () -> drills.use(player, () -> crushers.use(player, then)))))));
         });
     }
 

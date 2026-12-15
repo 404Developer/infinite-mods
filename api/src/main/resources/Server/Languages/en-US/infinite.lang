@@ -51,3 +51,5 @@ wrench.nothing = This cable isn't joined to anything with sides to set.
 assembly.needs = Still needs: {parts}. They go where it glows.
 assembly.inTheWay = Something is in the way, where it glows red.
 assembly.standing = You're standing where that goes.
+
+assembly.changed = The part in your hand changed. Try again.

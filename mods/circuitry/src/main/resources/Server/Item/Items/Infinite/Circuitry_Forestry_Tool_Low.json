@@ -1,0 +1,60 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Forestry_Tool.name",
+    "Description": "circuitry.items.Circuitry_Forestry_Tool.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Forestry_Tool_Low.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Forestry_Tool_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Forestry_Tool_Low_Held.png",
+  "MaxStack": 1,
+  "Variant": true,
+  "PlayerAnimationsId": "Circuitry_Forestry_Tool",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0.6,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.6,
+            "Effects": {
+              "ItemAnimationId": "Cut",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0.2,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.2,
+            "Effects": {
+              "ItemAnimationId": "Toggle",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

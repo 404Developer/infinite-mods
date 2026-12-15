@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -29,10 +30,17 @@ import com.hytaleinfinite.circuitry.machine.FluidProcessors;
 import com.hytaleinfinite.circuitry.machine.IndustrialDoors;
 import com.hytaleinfinite.circuitry.machine.IndustrialLights;
 import com.hytaleinfinite.circuitry.machine.FieldMachines;
+import com.hytaleinfinite.circuitry.machine.Cores;
+import com.hytaleinfinite.circuitry.equipment.ChargeStations;
+import com.hytaleinfinite.circuitry.mining.MiningMachines;
+import com.hytaleinfinite.circuitry.transmission.Transmission;
 import com.hytaleinfinite.circuitry.machine.SteamTurbines;
 import com.hytaleinfinite.circuitry.ui.SteamTurbinePage;
 import com.hytaleinfinite.circuitry.ui.FieldPage;
 import com.hytaleinfinite.circuitry.ui.ProcessingPage;
+import com.hytaleinfinite.circuitry.ui.MiningPage;
+import com.hytaleinfinite.circuitry.ui.ChargeStationPage;
+import com.hytaleinfinite.circuitry.ui.DronePage;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
 import com.hytaleinfinite.circuitry.machine.MachineModule;
@@ -71,11 +79,16 @@ public final class CircuitryPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        SignalFittings.register("Circuitry", "Enamel", "Graphite", "Hazard", "Marine", "Violet", "Jade");
         Transport.setup(this);
         Pumps.setup(this);
         FluidAttachments.setup(this);
         FluidTransport.setup(this);
         MachineReaders.setup(this);
+        Cores.setup();
+        MiningMachines.setup(this);
+        ChargeStations.setup(this);
+        Transmission.register(this);
         SolarPanels.setup(this);
         CreativePower.setup(this);
         CompactGenerators.setup(this);
@@ -111,6 +124,10 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
         BlockScreen.register(ProcessingPage.REFINERY, ProcessingPage::refinery);
         BlockScreen.register(ProcessingPage.CHILLER, ProcessingPage::chiller);
+        BlockScreen.register(MiningPage.DRILL, MiningPage::drill);
+        BlockScreen.register(MiningPage.LASER, MiningPage::laser);
+        BlockScreen.register(DronePage.ID, DronePage::open);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, ChargeStationPage.class, ChargeStationPage.ID, ChargeStationPage::placed);
         BlockScreen.register(SteamTurbinePage.ID, SteamTurbinePage::open);
         BlockScreen.register(FieldPage.BREAKER, FieldPage::breaker);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.PLACER, FieldPage::placed);
@@ -135,6 +152,9 @@ public final class CircuitryPlugin extends JavaPlugin {
         FluidAttachments.start(this);
         FluidTransport.start(this);
         MachineReaders.start(this);
+        MiningMachines.start(this);
+        ChargeStations.start(this);
+        Transmission.start(this);
         SolarPanels.start(this);
         CreativePower.start(this);
         CompactGenerators.start(this);

@@ -67,6 +67,10 @@ final class SelfTest {
     // A second yard keeps the field machines away from the old crop, power and plumbing fixtures.
     private static final int YARD = OX + 64;
     private static final int[] YARD_HEIGHTS = {104, 136, 168};
+    // Each floor in the third yard has two clear rings at the chunk edges and room for
+    // travel above and below the machines. Keep both floors of every section awake.
+    private static final int LAB = OX + 128;
+    private static final int[] LAB_HEIGHTS = {40, 72, 104, 136, 168, 200, 232, 264, 296};
 
     private final World world;
     private final HytaleLogger logger;
@@ -86,6 +90,7 @@ final class SelfTest {
     private final CrushingTests crushers;
     private int passes;
     private int tick = -1;
+    private int scheduleOrigin;
     private long solvesBefore;
     private long solvesAtBuild;
     private long sendsBefore;
@@ -124,16 +129,18 @@ final class SelfTest {
 
     /** Keep every test section loaded before running the first step. */
     private void loadSection(int index) {
-        if (index == TEST_HEIGHTS.length + YARD_HEIGHTS.length) {
+        int yardIndex = index - TEST_HEIGHTS.length;
+        int labIndex = yardIndex - YARD_HEIGHTS.length;
+        if (labIndex == LAB_HEIGHTS.length) {
             schedule();
             tick = 0;
             return;
         }
-        int x = index < TEST_HEIGHTS.length ? OX : YARD;
-        int y = x == OX ? TEST_HEIGHTS[index] : YARD_HEIGHTS[index - TEST_HEIGHTS.length];
+        int x = yardIndex < 0 ? OX : labIndex < 0 ? YARD : LAB;
+        int y = x == OX ? TEST_HEIGHTS[index] : x == YARD ? YARD_HEIGHTS[yardIndex] : LAB_HEIGHTS[labIndex];
         world.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, OZ).whenComplete((ref, error) -> world.execute(() -> {
             if (error != null || ref == null) {
-                fail("the test section at y " + y + " did not load: " + error);
+                fail("the test section at " + x + ", " + y + " did not load: " + error);
                 finish();
                 return;
             }
@@ -296,6 +303,7 @@ final class SelfTest {
         last = Math.max(last, new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());
         last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
         last = Math.max(last, new FixtureTests(this, world, YARD + 2, 178, OZ + 2).schedule());
+        last = Math.max(last, scheduleLab(114));
         screens.towerDeck = new Vector3i(OX + 12, 48, OZ + 5);
         screens.industrialChiller = new Vector3i(OX + 4, 45, OZ + 10);
         screens.fedGenerator = new Vector3i(OX + 6, 39, OZ + 8);
@@ -319,9 +327,42 @@ final class SelfTest {
         })));
     }
 
+    /** The first fixtures count network walks in the entire world through tick 110.
+     * Register this second yard on its own timeline after that quiet period. */
+    private int scheduleLab(int start) {
+        scheduleOrigin = start;
+        int last = 0;
+        screens.motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
+        last = Math.max(last, screens.motion.schedule());
+        last = Math.max(last, new PistonTests(this, world, LAB + 2, 50, OZ + 2).schedule());
+        last = Math.max(last, new LinearMotionTests(this, world, LAB + 2, 66, OZ + 2).schedule());
+        last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
+        last = Math.max(last, new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule());
+        last = Math.max(last, new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule());
+        screens.freight = new FreightScreenTests(this, world, screens, LAB + 2, 114, OZ + 2);
+        last = Math.max(last, screens.freight.schedule());
+        last = Math.max(last, new TubeColourTests(this, world, LAB + 2, 130, OZ + 2).schedule());
+        last = Math.max(last, new SensorsTests(this, world, LAB + 2, 146, OZ + 2).schedule());
+        last = Math.max(last, new CoreTests(this, world, LAB + 2, 162, OZ + 2).schedule());
+        last = Math.max(last, new AdvancedUpgradeTests(this, world, LAB + 2, 178, OZ + 2).schedule());
+        last = Math.max(last, new MiningTests(this, world, LAB + 2, 194, OZ + 2).schedule());
+        last = Math.max(last, new MiningScreenTests(this, world, screens, LAB + 2, 194, OZ + 2).schedule());
+        last = Math.max(last, new EquipmentTests(this, world, LAB + 2, 210, OZ + 2).schedule());
+        screens.equipment = new Vector3i(LAB + 2, 210, OZ + 2);
+        last = Math.max(last, new ChargeScreenTests(this, world, screens, LAB + 2, 210, OZ + 2).schedule());
+        last = Math.max(last, new GridLinkTests(this, world, LAB + 2, 226, OZ + 2).schedule());
+        last = Math.max(last, new DroneScreenTests(this, world, screens, LAB + 2, 226, OZ + 2).schedule());
+        screens.drone = new Vector3i(LAB + 2, 226, OZ + 2);
+        last = Math.max(last, new FanProcessTests(this, world, LAB + 2, 242, OZ + 2).schedule());
+        last = Math.max(last, new SlopedChuteTests(this, world, LAB + 2, 258, OZ + 2).schedule());
+        last = Math.max(last, new FittingTests(this, world, LAB + 2, 274, OZ + 2).schedule());
+        scheduleOrigin = 0;
+        return start + last;
+    }
+
     /** Runs a step at a tick, after any that's already to run then. */
     void step(int at, Runnable step) {
-        steps.merge(at, step, (first, second) -> () -> {
+        steps.merge(scheduleOrigin + at, step, (first, second) -> () -> {
             first.run();
             second.run();
         });
@@ -350,7 +391,8 @@ final class SelfTest {
      */
     private boolean wake() {
         boolean first = wake(OX, TEST_HEIGHTS);
-        return wake(YARD, YARD_HEIGHTS) || first;
+        boolean second = wake(YARD, YARD_HEIGHTS);
+        return wake(LAB, LAB_HEIGHTS) || second || first;
     }
 
     private boolean wake(int x, int[] heights) {

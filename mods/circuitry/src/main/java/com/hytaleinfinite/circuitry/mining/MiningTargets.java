@@ -1,0 +1,107 @@
+package com.hytaleinfinite.circuitry.mining;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.machine.WorkArea;
+import com.hytaleinfinite.circuitry.mining.MiningMachine.Kind;
+import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
+import java.util.function.LongFunction;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
+
+/** A bounded, read-only search. The extraction path has no operation that can replace terrain. */
+final class MiningTargets {
+    static final int RANGE = 128;
+    static final int BORDER = 16;
+
+    record Site(long pos, String metal, boolean quarry, int index, int count, String product) {}
+    record Search(@Nullable Site site, Status status, boolean quarry) {}
+
+    private MiningTargets() {}
+
+    static Search find(World world, long controller, Direction front, MiningMachine machine) {
+        WorkArea area = machine.kind() == Kind.LASER ? WorkArea.find(world, controller, front, 1, BORDER) : null;
+        return select(controller, front, machine, area, p -> Deposits.read(world, p),
+            item -> machine.output().canAddItemStack(new ItemStack(item), false, true));
+    }
+
+    static Search select(long controller, Direction front, MiningMachine machine, @Nullable WorkArea area,
+                         LongFunction<String> read, Predicate<String> fits) {
+        boolean drill = machine.kind() == Kind.DRILL;
+        if (!drill && (area == null || !area.present())) {
+            return straight(controller, front, read, fits);
+        }
+        if (!drill && !area.valid()) {
+            return new Search(null, area.unloaded() ? Status.UNLOADED : Status.BLOCKED, true);
+        }
+        int count = drill ? 9 : area.count();
+        Status stop = Status.NO_NODE;
+        // Continue a partly paid stroke at the same site. Only advance the cursor on delivery.
+        for (int n = 0; n < count; n++) {
+            int index = (machine.cursor % count + n) % count;
+            long column = drill ? drillCell(controller, front, index) : area.cell(index);
+            for (int depth = drill ? 1 : 0; depth <= 3; depth++) {
+                long pos = BlockPos.offset(column, 0, -depth, 0);
+                String id = read.apply(pos);
+                if (id == null) {
+                    return new Search(null, Status.UNLOADED, !drill);
+                }
+                if (id.isEmpty()) {
+                    continue;
+                }
+                var match = Deposits.check(read, pos, id);
+                if (match == Deposits.Match.UNLOADED) {
+                    return new Search(null, Status.UNLOADED, !drill);
+                }
+                if (match == Deposits.Match.DEPOSIT) {
+                    String metal = Deposits.candidate(id);
+                    var product = product(metal, drill);
+                    if (fits.test(product)) {
+                        return new Search(new Site(pos, metal, !drill, index, count, product), Status.WORKING, !drill);
+                    }
+                    if (machine.paid() && machine.matches(pos, metal, !drill)) {
+                        return new Search(null, Status.FULL, !drill);
+                    }
+                    stop = Status.FULL;
+                }
+                break; // Only the first exposed block in each column can be worked.
+            }
+        }
+        return new Search(null, stop, !drill);
+    }
+
+    /** The controller is the middle of the front row. Its own column is included. */
+    private static long drillCell(long pos, Direction front, int index) {
+        int across = index % 3 - 1, back = index / 3;
+        return BlockPos.offset(pos, front.dz * across - front.dx * back, 0, -front.dx * across - front.dz * back);
+    }
+
+    private static Search straight(long pos, Direction front, LongFunction<String> read, Predicate<String> fits) {
+        for (int n = 1; n <= RANGE; n++) {
+            pos = BlockPos.offset(pos, front);
+            String id = read.apply(pos);
+            if (id == null) {
+                return new Search(null, Status.UNLOADED, false);
+            }
+            if (id.isEmpty()) {
+                continue;
+            }
+            var match = Deposits.check(read, pos, id);
+            if (match != Deposits.Match.DEPOSIT) {
+                return new Search(null, match == Deposits.Match.UNLOADED ? Status.UNLOADED : Status.BLOCKED, false);
+            }
+            String metal = Deposits.candidate(id);
+            var product = product(metal, false);
+            return fits.test(product)
+                ? new Search(new Site(pos, metal, false, 0, 1, product), Status.WORKING, false)
+                : new Search(null, Status.FULL, false);
+        }
+        return new Search(null, Status.NO_NODE, false);
+    }
+
+    private static String product(String metal, boolean drill) {
+        return (drill ? "Ore_" : "Circuitry_Dust_Small_") + metal;
+    }
+}

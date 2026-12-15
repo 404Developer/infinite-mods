@@ -1,0 +1,84 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Veil_Brazier.name",
+    "Description": "kinetic.items.Kinetic_Veil_Brazier.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Veil_Brazier.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Veil_Brazier_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Veil_Brazier_Held.png",
+  "Scale": 1.04918,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Charcoal",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Purple",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Air/Veil_Brazier.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Air/Veil_Brazier.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Veil_Brazier",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "Light": {
+      "Color": "#269"
+    },
+    "AmbientSoundEventId": "SFX_Kinetic_Veil_Flame",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Air/Veil_Brazier.blockyanim",
+    "CustomModelAnimationSpeed": 1,
+    "Looping": true
+  }
+}

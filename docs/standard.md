@@ -789,7 +789,12 @@ int insert(ItemStack stack, boolean simulate); // returns how many of the stack 
 ItemStack extract(int max, Predicate<ItemStack> filter, boolean simulate); // null if there's none
 default boolean canInsert();  // false if nothing can ever be put in
 default boolean canExtract(); // false if nothing can ever be taken out
+default long storageBase(long adjacentBase);
 ```
+
+Pass the adjacent block's resolved base to `storageBase` when counting stock. Ordinary ports
+return it unchanged. A filter can return the position of its backing inventory so a second
+connection to the same chest doesn't count its contents twice.
 
 To give a block ports, implement `ItemPorts` on one of its components:
 
@@ -944,12 +949,17 @@ bench, so any mod or pack can add some with no code. Put each in a file of its o
 | Foundry | `Circuitry_Foundry` | 0.8 or 2.5 seconds, set by `TimeSeconds` |
 | Centrifuge | `Circuitry_Centrifuge` | 1.25 or 2.5 seconds, set by `TimeSeconds` |
 | Powered Furnace | `Furnace`: the game's own recipes | Half of `TimeSeconds`, but at least a second |
-| Fan, through water, or over it in a hole | `Kinetic_Washing` | 7.5 seconds for up to 16 of a thing, whatever `TimeSeconds` says |
-| Fan, through fire, a lit campfire or a burning brazier | `Campfire`: the game's own recipes | The same |
-| Fan, through lava, or over it in a hole | `Furnace`: the game's own recipes; what has none burns away | The same |
+| Fan through water or a Mist Screen | `Kinetic_Washing` | 7.5 seconds for up to 16 items |
+| Fan through fire, a lit campfire, burning brazier or Ember Screen | `Kinetic_Smoking` with `Campfire` fallback | The same |
+| Fan through lava or a Kiln Screen | `Kinetic_Blasting` with `Furnace` fallback. Unsuitable items burn away. | The same |
+| Fan through a Veil Brazier | `Kinetic_Haunting` | The same |
 | Mixer | `Kinetic_Mixer` | 2.3 seconds at 64 RPM, 0.8 at 256, a little longer for each halving of its speed; a recipe's `TimeSeconds` makes that as many times longer as it's over 5 |
 | Mixer, besides | `Cookingbench` and `Alchemybench`: the game's own recipes that take two or more kinds of thing | As its own that don't say |
 | Crushing wheels | `Kinetic_Crushing`, or else `Kinetic_Millstone` | One thing alone, a twentieth of `TimeSeconds` at any speed; a stack, about `TimeSeconds` × 12.5 ÷ RPM for each doubling of its size, so 5 seconds for four of 12.5 seconds' work at 64 RPM |
+
+Air processing checks that a full input batch is present before starting. An output's
+`Metadata.Chance` applies separately to each completed batch. The nozzle switches the
+fan to radial item movement and takes the place of a processing screen.
 
 New in 0.4. A mixer's recipes can take several things at once, from the basin under it, and can
 need heat: give the bench requirement the category `Heated` or `Superheated`, and the basin has to
@@ -1261,6 +1271,12 @@ if (idle == null) {
 }
 Blocks.setState(world, x, y, z, works ? "Working" : idle);
 ```
+
+To offer several grades of a part, call `AssemblyPart.registerTiers(nameKey, blocks)` once
+with the block IDs in increasing order of quality. A plan asking for the first ID accepts any
+grade in the list. Plans specifying a higher grade require that exact ID. Call
+`Assemblies.quality(world, pos)` at the controller or any of its parts for the average installed
+grade. It returns zero until the machine has unfolded or if it has no graded parts.
 
 ## Tools for players and modders
 

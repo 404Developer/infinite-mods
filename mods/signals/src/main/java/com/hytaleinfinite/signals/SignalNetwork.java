@@ -176,6 +176,7 @@ public final class SignalNetwork {
                 }
             }
             dueLamps.clear();
+            Pistons.step(world);
             pulse.refresh(world, this);
             // See one committed picture, including lamps, wires and every control's latest state.
             // A pulse can only change a future step, independent of the order of the observers.

@@ -1,0 +1,218 @@
+package com.hytaleinfinite.circuitry.equipment;
+
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.KeepEnergy;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/** Service occupied pads on their world thread. No player, inventory or open transfer survives a tick. */
+public final class ChargeStations {
+    public static final String ID = "Circuitry_Charge_Station";
+    private static ComponentType<ChunkStore, ChargeStation> type;
+
+    private ChargeStations() {}
+
+    public static void setup(JavaPlugin plugin) {
+        type = plugin.getChunkStoreRegistry().registerComponent(ChargeStation.class, ChargeStation.ID, ChargeStation.CODEC);
+        EnergyLookup.registerComponent(type);
+        ItemLookup.registerComponent(type);
+        FluidLookup.registerComponent(type);
+        Inspector.register(ChargeStations::inspect);
+        SignalInputs.register(ID);
+        SignalReadings.register(ID, (world, x, y, z, kind) -> {
+            var station = at(world, x, y, z);
+            if (station == null) {
+                return null;
+            }
+            return switch (kind) {
+                case ACTIVITY -> new SignalReadings.Reading(kind, station.working() ? 1 : 0, 1);
+                case ITEMS -> SignalReadings.inventory(station.output());
+                default -> null;
+            };
+        });
+        EquipmentInteraction.setup(plugin);
+    }
+
+    public static void start(JavaPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        registry.registerSystem(new KeepEnergy<>(type, ID, ChargeStation::setEnergy) {});
+        registry.registerSystem(new ScatterOnBreak<>(type, ChargeStation::contents) {});
+        var stations = new BlockTracker(type) {};
+        registry.registerSystem(stations);
+        WorldTicks.register(world -> tick(world, stations.positions(world)));
+    }
+
+    @Nullable
+    public static ChargeStation at(World world, int x, int y, int z) {
+        return type == null || Blocks.sectionRef(world, x, y, z) == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    @Nullable
+    static Ref<EntityStore> live(World world, PlayerRef player) {
+        Ref<EntityStore> ref = player.getReference();
+        var store = world.getEntityStore().getStore();
+        return player.isValid() && ref != null && ref.isValid() && ref.getStore() == store
+            && store.getComponent(ref, PlayerRef.getComponentType()) == player
+            && store.getComponent(ref, Player.getComponentType()) != null
+            && store.getComponent(ref, DeathComponent.getComponentType()) == null ? ref : null;
+    }
+
+    /** Feet must be on the pad top. At a seam only the pad under the player's center is eligible. */
+    public static boolean onPad(double feetY, int blockY, boolean grounded, boolean flying) {
+        return grounded && !flying && Math.abs(feetY - (blockY + .5)) < .05;
+    }
+
+    private static void tick(World world, long[] stations) {
+        boolean pulse = world.getTick() % Math.max(1, world.getTps() / 2) == 0;
+        if (stations.length == 0 && !pulse) {
+            return;
+        }
+        Map<Long, List<PlayerRef>> occupants = new HashMap<>();
+        var store = world.getEntityStore().getStore();
+        for (var player : world.getPlayerRefs()) {
+            var ref = live(world, player);
+            if (ref == null) {
+                continue;
+            }
+            if (stations.length > 0) {
+                var body = store.getComponent(ref, TransformComponent.getComponentType());
+                var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+                var state = movement == null ? null : movement.getMovementStates();
+                if (body != null && state != null) {
+                    var p = body.getPosition();
+                    int y = (int) Math.floor(p.y);
+                    if (onPad(p.y, y, state.onGround, state.flying)) {
+                        int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z);
+                        var station = at(world, x, y, z);
+                        if (station != null) {
+                            occupants.computeIfAbsent(BlockPos.pack(x, y, z), key -> new ArrayList<>()).add(player);
+                            if (!pulse || station.getAmount() > 0 && SignalInputs.level(world, x, y, z) == 0) {
+                                continue;
+                            }
+                        }
+                    }
+                }
+            }
+            if (pulse) {
+                var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
+                var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                var storage = store.getComponent(ref, InventoryComponent.Storage.getComponentType());
+                if (armor != null && bar != null && storage != null) {
+                    Equipment.supply(armor.getInventory(), bar.getInventory(), storage.getInventory());
+                }
+            }
+        }
+        for (long pos : stations) {
+            tick(world, pos, occupants.getOrDefault(pos, List.of()));
+        }
+    }
+
+    private static void tick(World world, long pos, List<PlayerRef> people) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        ChargeStation station = at(world, x, y, z);
+        if (station == null) {
+            return;
+        }
+        boolean wasOccupied = station.occupied();
+        boolean socket = station.service(SignalInputs.level(world, x, y, z) > 0, !people.isEmpty());
+        if (wasOccupied != station.occupied()) {
+            sound(world, "Transfer", x + .5, y + .5, z + .5, .3f, station.occupied() ? .8f : .7f);
+        }
+        var entities = world.getEntityStore().getStore();
+        if (socket && station.working() && !world.getPlayerRefs().isEmpty()) {
+            ParticleUtil.spawnParticleEffect("Circuitry_Charge_Fleck", new Vector3d(x + .6, y + .6, z + .5), entities);
+        }
+        if (people.size() > 1) {
+            people.sort(Comparator.comparing(PlayerRef::getUuid));
+        }
+        boolean changed = socket;
+        for (int i = 0; i < people.size() && station.remaining() > 0; i++) {
+            // Rotate the first turn and divide the remaining budget, including the final few E.
+            var player = people.get(Math.floorMod(world.getTick() + i, people.size()));
+            var ref = live(world, player);
+            if (ref == null) {
+                continue;
+            }
+            long quota = Math.ceilDiv(station.remaining(), people.size() - i);
+            var inventory = InventoryComponent.getCombined(entities, ref, InventoryComponent.EVERYTHING);
+            if (station.chargeCarried(inventory, quota) > 0) {
+                changed = true;
+                var body = entities.getComponent(ref, TransformComponent.getComponentType());
+                if (body != null && world.getTick() % 4 == 0) {
+                    var at = body.getPosition();
+                    ParticleUtil.spawnParticleEffect("Circuitry_Charge_Spark", new Vector3d(at.x, y + .8, at.z), entities);
+                }
+            }
+        }
+        if (changed) {
+            BlockEntities.markChanged(world, x, y, z);
+        }
+        Blocks.setState(world, x, y, z, station.working() ? "Working" : Blocks.DEFAULT_STATE);
+    }
+
+    static void sound(World world, String effect, double x, double y, double z, float volume, float pitch) {
+        int index = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Circuitry_" + effect, -1);
+        if (index >= 0) {
+            SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x, y, z, volume, pitch, world.getEntityStore().getStore());
+        }
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        var station = at(world, x, y, z);
+        if (station == null) {
+            return;
+        }
+        lines.add(switch (station.status()) {
+            case IDLE -> station.occupied() ? "Pad occupied · equipment ready" : "Stand on the pad or load the socket";
+            case PAUSED -> "Paused by a signal";
+            case NO_ENERGY -> "Connect power to charge equipment";
+            case NEED_FLUID -> "Supply matching fluid for the container";
+            case BLOCKED -> "Clear the output";
+            case CHARGING -> "Charging" + (station.occupied() ? " · pad occupied" : " · socket");
+            case FILLING -> "Filling a container";
+        });
+        if (station.itemCapacity() > 0) {
+            lines.add("Equipment · " + Format.number(station.itemEnergy()) + " / " + Format.number(station.itemCapacity()) + " E");
+        }
+        var supply = station.inlet();
+        if (supply.amount() > 0) {
+            lines.add(FluidContainers.name(supply.fluid()) + " · " + Format.number(supply.amount()) + " / "
+                + Format.number(supply.capacity()) + " mB");
+        }
+        lines.add("Socket first · " + Format.number(station.transferLimit()) + " E/t shared");
+    }
+}

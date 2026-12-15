@@ -1,0 +1,293 @@
+package com.hytaleinfinite.kinetic.handling;
+
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockFrames;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.handling.HandlingUnit.Stage.*;
+
+/** Workshop handling runs on each world's thread, in a fixed order even when two arms share a chest. */
+public final class Handling extends BlockTracker {
+    public static final String ARM = "Kinetic_Mechanical_Arm";
+    public static final String EJECTOR = "Kinetic_Weighted_Ejector";
+    public static final String HATCH = "Kinetic_Item_Hatch";
+    public static final String FILTER = "Kinetic_Item_Filter";
+    public static final String ATTRIBUTE = "Kinetic_Attribute_Filter";
+    public static final String WAND = "Kinetic_Routing_Wand";
+
+    private static final ItemDisplays DISPLAYS = new ItemDisplays();
+
+    private Handling() { super(HandlingUnit.type); }
+
+    public static void setup(JavaPlugin plugin) {
+        HandlingUnit.type = plugin.getChunkStoreRegistry().registerComponent(
+            HandlingUnit.class, HandlingUnit.ID, HandlingUnit.CODEC);
+        HandlingUse.register(plugin);
+        WrenchInteraction.register(HandlingUse::wrench);
+        ItemLookup.registerProvider(Handling::port);
+        Inspector.register(Handling::inspect);
+        for (String id : List.of(ARM, EJECTOR, HATCH)) {
+            SignalInputs.register(id);
+            SignalReadings.register(id, Handling::reading);
+        }
+    }
+
+    public static void start(JavaPlugin plugin) {
+        Handling handling = new Handling();
+        var registry = plugin.getChunkStoreRegistry();
+        plugin.getEntityStoreRegistry().registerSystem(new ArmPlacement());
+        registry.registerSystem(handling);
+        registry.registerSystem(new ScatterOnBreak<>(HandlingUnit.type, HandlingUnit::contents) {});
+        WorldTicks.register(handling::tick);
+    }
+
+    @Override
+    public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+                               @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+        super.onEntityRemove(ref, reason, store, buffer);
+        var pos = BlockEntities.position(ref, buffer);
+        if (pos != null) {
+            BlockFrames.of(buffer.getExternalData().getWorld()).letGo(pos.x, pos.y, pos.z);
+        }
+    }
+
+    record Station(World world, int x, int y, int z, HandlingUnit unit, String id, Direction front) {
+        long pos() { return BlockPos.pack(x, y, z); }
+        boolean locked() { return SignalInputs.level(world, x, y, z) > 0; }
+        void save() { BlockEntities.markChanged(world, x, y, z); }
+        boolean due() { return Math.floorMod(world.getTick() + x * 3L + z, 5) == 0; }
+        float rpm() { return Math.abs(KineticNetworks.of(world).speed(x, y, z)); }
+        void state(String value) { Blocks.setState(world, x, y, z, value); }
+
+        void sound(String name) {
+            int index = SoundEvent.getAssetMap().getIndexOrDefault(name, -1);
+            if (index < 0) {
+                index = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Shift", -1);
+            }
+            if (index >= 0) {
+                SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x + .5, y + .5, z + .5,
+                    world.getEntityStore().getStore());
+            }
+        }
+    }
+
+    @Nullable
+    static Station station(World world, int x, int y, int z) {
+        if (Blocks.sectionRef(world, x, y, z) == null) {
+            return null;
+        }
+        var unit = HandlingUnit.at(world, x, y, z);
+        if (unit == null) {
+            return null;
+        }
+        var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+        var front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+        return block == null || front == null || front.dy != 0 ? null : new Station(world, x, y, z, unit, block.getId(), front);
+    }
+
+    @Nullable
+    static ItemPort target(World world, int x, int y, int z, Direction side) {
+        if (Blocks.sectionRef(world, x, y, z) == null) {
+            return null;
+        }
+        long base = Blocks.base(world, x, y, z);
+        return Blocks.sectionRef(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)) == null
+            ? null : ItemLookup.find(world, x, y, z, side);
+    }
+
+    private void tick(World world) {
+        long[] positions = positions(world);
+        DISPLAYS.keep(world, positions);
+        Arrays.sort(positions);
+        for (long pos : positions) {
+            Station at = station(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (at == null) {
+                DISPLAYS.show(world, pos);
+                continue;
+            }
+            var unit = at.unit;
+            boolean locked = at.locked();
+            if (locked) {
+                unit.status = "Paused by signal";
+            }
+            switch (at.id) {
+                case ARM -> MechanicalArm.tick(at, locked);
+                case EJECTOR -> Ejector.tick(at, locked);
+                case HATCH -> {
+                    if (!locked) {
+                        unit.status = unit.openTicks > 0 ? "Depositing" : "Ready";
+                    }
+                    at.state(unit.openTicks > 0 ? "Open" : Blocks.DEFAULT_STATE);
+                }
+            }
+            if (unit.openTicks > 0) {
+                unit.openTicks--;
+            }
+            var visible = unit.cargo == null ? null : display(at);
+            if (visible == null || Blocks.sectionRef(world, (int) Math.floor(visible.at().x()),
+                    (int) Math.floor(visible.at().y()), (int) Math.floor(visible.at().z())) == null) {
+                DISPLAYS.show(world, pos);
+            } else {
+                DISPLAYS.show(world, pos, visible);
+            }
+        }
+    }
+
+    private static ItemDisplays.Shown display(Station at) {
+        boolean arm = ARM.equals(at.id);
+        Vector3d pos = arm ? MechanicalArm.position(at) : Ejector.position(at);
+        float angle = at.unit.stage == FLIGHT ? (float) (at.unit.progress * Math.PI * 2) : 0;
+        return new ItemDisplays.Shown(at.unit.cargo, pos, angle, arm ? .48f : .8f);
+    }
+
+    public static List<ItemStack> shown(World world, int x, int y, int z) {
+        // A display slot survives the item leaving it, ready for the next trip.
+        return DISPLAYS.shown(world, x, y, z).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
+    }
+
+    @Nullable
+    public static Vector3d location(World world, int x, int y, int z) {
+        var at = station(world, x, y, z);
+        return at == null || at.unit.cargo == null ? null : display(at).at();
+    }
+
+    @Nullable
+    private static ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+        var at = station(world, x, y, z);
+        if (at == null) {
+            return null;
+        }
+        boolean accepts = switch (at.id) {
+            case EJECTOR -> side == null || side == UP || side == at.front.opposite();
+            case HATCH -> side == null || side == at.front;
+            default -> false;
+        };
+        return accepts ? new Inlet(at) : null;
+    }
+
+    /** Inlets bind to the loaded station so a stale port cannot write to a replacement block. */
+    record Inlet(Station at) implements ItemPort {
+        @Override
+        public boolean canInsert() {
+            return Blocks.sectionRef(at.world, at.x, at.y, at.z) != null
+                && HandlingUnit.at(at.world, at.x, at.y, at.z) == at.unit && !at.locked()
+                && (HATCH.equals(at.id) || at.unit.stage == IDLE);
+        }
+
+        @Override public boolean canExtract() { return false; }
+
+        @Override
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) { return null; }
+
+        @Override
+        public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            var h = at.unit;
+            if (!canInsert() || !h.accepts(stack)) {
+                return 0;
+            }
+            int accepted = EJECTOR.equals(at.id) ? Ejector.load(h, stack, simulate) : deposit(stack, simulate);
+            if (accepted > 0 && !simulate) {
+                at.save();
+            }
+            return accepted;
+        }
+
+        private int deposit(ItemStack stack, boolean simulate) {
+            Direction back = at.front.opposite();
+            int x = at.x + back.dx, z = at.z + back.dz;
+            var block = Blocks.withoutState(Blocks.type(at.world, x, at.y, z));
+            if (block == null || HATCH.equals(block.getId())) {
+                return 0; // Hatches face an inventory directly. Two back to back must never recurse.
+            }
+            var rear = target(at.world, x, at.y, z, at.front);
+            if (rear == null || !rear.canInsert()) {
+                return 0;
+            }
+            int amount = rear.insert(at.unit.single ? stack.withQuantity(1) : stack, simulate);
+            if (amount > 0 && !simulate) {
+                if (at.unit.openTicks == 0) {
+                    at.sound("SFX_Kinetic_Shift");
+                }
+                at.unit.openTicks = Math.max(1, Math.round(at.world.getTps() * .4f));
+                at.unit.record(amount);
+            }
+            return amount;
+        }
+    }
+
+    @Nullable
+    private static SignalReadings.Reading reading(World world, int x, int y, int z, SignalReadings.Kind kind) {
+        var h = HandlingUnit.at(world, x, y, z);
+        if (h == null) {
+            return null;
+        }
+        if (kind == SignalReadings.Kind.ITEMS) {
+            return new SignalReadings.Reading(kind, h.cargo == null ? 0 : h.cargo.getQuantity(), h.batchSize());
+        }
+        if (kind == SignalReadings.Kind.ACTIVITY) {
+            return new SignalReadings.Reading(kind, h.stage != IDLE || h.openTicks > 0 ? 1 : 0, 1);
+        }
+        return null;
+    }
+
+    static String settings(Station at) {
+        var h = at.unit;
+        return switch (at.id) {
+            case ARM -> h.order.label + " · Up to " + h.batchSize() + " per trip";
+            case EJECTOR -> "Landing " + BlockPos.toString(Ejector.landing(at)) + " · Load " + h.batchSize();
+            case HATCH -> (h.single ? "One per slot" : "Whole stacks") + " · Into " + at.front.opposite();
+            default -> "";
+        };
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        var at = station(world, x, y, z);
+        if (at == null) {
+            return;
+        }
+        var h = at.unit;
+        lines.add(h.status + (h.stage == IDLE ? "" : " · " + Math.round(h.progress * 100) + "%"));
+        lines.add(settings(at));
+        if (ARM.equals(at.id)) {
+            lines.add("Pickup · " + MechanicalArm.ports(at, h.inputs));
+            lines.add("Delivery · " + MechanicalArm.ports(at, h.outputs));
+        }
+        lines.add(h.filter == null ? "Any item" : h.filter.describe());
+        if (h.cargo != null) {
+            lines.add("Carrying " + Format.items(h.cargo) + " · Crouch + F empty to recover");
+        }
+        lines.add("Delivered · " + Format.number(h.delivered));
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Drill_Embers",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Drone_Wash"
+    },
+    {
+      "SpawnerId": "Circuitry_Drone_Cargo"
+    }
+  ],
+  "LifeSpan": 1,
+  "CullDistance": 60,
+  "BoundingRadius": 2
+}

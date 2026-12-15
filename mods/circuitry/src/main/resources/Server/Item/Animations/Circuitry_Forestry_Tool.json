@@ -1,0 +1,19 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Cut": {
+      "FirstPerson": "Characters/Animations/Infinite/Circuitry/Equipment_Cut_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Circuitry/Equipment_Cut.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Circuitry/Equipment_Cut.blockyanim",
+      "BlendingDuration": 0.03,
+      "Looping": false
+    },
+    "Toggle": {
+      "FirstPerson": "Characters/Animations/Infinite/Circuitry/Equipment_Toggle_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Circuitry/Equipment_Toggle.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Circuitry/Equipment_Toggle.blockyanim",
+      "BlendingDuration": 0.03,
+      "Looping": false
+    }
+  }
+}

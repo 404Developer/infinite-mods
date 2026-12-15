@@ -1,0 +1,123 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Weighted_Ejector.name",
+    "Description": "kinetic.items.Kinetic_Weighted_Ejector.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Weighted_Ejector.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Weighted_Ejector_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Weighted_Ejector_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Depot",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Handling/Weighted_Ejector.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Handling/Weighted_Ejector.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Weighted_Ejector",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticHandling": {},
+        "InfiniteKinetic": {
+          "Shape": "Shaft",
+          "Axis": "X",
+          "Impact": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Loaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Weighted_Ejector_Lit.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Launch": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Weighted_Ejector_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Weighted_Ejector_Launch.blockyanim",
+          "Looping": false,
+          "CustomModelAnimationSpeed": 1
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.handling",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticHandling"
+          }
+        ]
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

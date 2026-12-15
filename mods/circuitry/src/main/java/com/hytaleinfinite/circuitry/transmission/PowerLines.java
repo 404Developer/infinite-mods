@@ -1,0 +1,139 @@
+package com.hytaleinfinite.circuitry.transmission;
+
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static com.hytaleinfinite.circuitry.transmission.Transmission.*;
+
+/** Loaded, reciprocal links form a line. A paused relay splits it without moving any saved charge. */
+final class PowerLines {
+    private record Site(long position, TransmissionPole node, String idle) {}
+    private static final Comparator<Site> BY_CAPACITY = Comparator
+        .comparingLong((Site s) -> s.node.getCapacity()).thenComparingLong(Site::position);
+
+    private PowerLines() {}
+
+    static void tick(World world, long[] positions, TransmissionDisplays displays) {
+        if (positions.length == 0) {
+            return;
+        }
+        Map<Long, Site> sites = new HashMap<>();
+        for (long pos : positions) {
+            var node = pole(world, pos);
+            if (node == null) {
+                continue;
+            }
+            boolean ready = ready(world, pos);
+            node.beginTick(!ready || paused(world, pos));
+            if (ready) {
+                sites.put(pos, new Site(pos, node, Assemblies.idleState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))));
+            }
+        }
+        Set<Long> visited = new HashSet<>();
+        for (long pos : positions) {
+            var site = sites.get(pos);
+            if (site == null) {
+                continue;
+            }
+            if (site.node.paused) {
+                visit(world, site, sites, displays, visited, null);
+            } else if (visited.add(pos)) {
+                List<Site> line = new ArrayList<>();
+                line.add(site);
+                for (int i = 0; i < line.size(); i++) {
+                    visit(world, line.get(i), sites, displays, visited, line);
+                }
+                distribute(world, line);
+            }
+        }
+        for (long pos : positions) {
+            var site = sites.get(pos);
+            if (site == null) {
+                continue;
+            }
+            var p = site.node;
+            String state = p.paused ? "Paused" : p.working() ? "Working" : p.connected > 0 ? "Linked" : site.idle;
+            Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), state);
+        }
+    }
+
+    private static void visit(World world, Site site, Map<Long, Site> sites, TransmissionDisplays displays,
+                              Set<Long> visited, List<Site> line) {
+        var links = site.node.links;
+        for (int i = links.count() - 1; i >= 0; i--) {
+            long other = links.position(i);
+            var far = sites.get(other);
+            if (far == null) {
+                if (gone(world, other, false)) {
+                    links.forget(other);
+                    changed(world, site.position);
+                }
+                continue;
+            }
+            if (site.position == other || far.node.links.keyTo(site.position) != links.key(i) || distance(site.position, other) > RANGE) {
+                links.forget(other);
+                changed(world, site.position);
+                continue;
+            }
+            if (site.position < other) {
+                displays.span(world, site.position, site.node.terminal(), other, far.node.terminal(), links.key(i));
+            }
+            if (line != null && !far.node.paused) {
+                site.node.connected++;
+                if (visited.add(other)) {
+                    line.add(far);
+                }
+            }
+        }
+    }
+
+    private static void distribute(World world, List<Site> line) {
+        long available = 0;
+        long capacity = 0;
+        for (Site site : line) {
+            available += site.node.getAmount();
+            capacity += site.node.getCapacity();
+            site.node.distributing = true;
+        }
+        // An attached cable may offer energy straight back to another pole on this line.
+        // Keep the group closed to re-entry until every actual acceptance is accounted for.
+        long sent = 0;
+        try {
+            long limit = Math.min(available, 5_000_000);
+            int first = Math.floorMod(world.getTick(), line.size());
+            for (int i = 0; i < line.size() && sent < limit; i++) {
+                Site site = line.get((first + i) % line.size());
+                long pos = site.position;
+                long offer = Math.min(site.node.getCapacity(), limit - sent);
+                sent += EnergyLookup.pushToNeighbours(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), offer);
+            }
+        } finally {
+            // Fill small terminals first. Keeping the division remainder in the running balance
+            // preserves the very last unit when a line is split, extended or reloaded.
+            long left = available - sent;
+            line.sort(BY_CAPACITY);
+            for (int i = 0; i < line.size(); i++) {
+                Site site = line.get(i);
+                var node = site.node;
+                node.distributing = false;
+                long share = Math.min(node.getCapacity(), left / (line.size() - i));
+                boolean moved = node.getAmount() != share;
+                node.share(share, line.size(), available - sent, capacity, sent);
+                if (moved) {
+                    changed(world, site.position);
+                }
+                left -= share;
+            }
+        }
+    }
+}
