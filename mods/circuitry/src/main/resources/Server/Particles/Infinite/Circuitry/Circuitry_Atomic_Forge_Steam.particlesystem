@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Atomic_Forge_Steam",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 48,
+  "BoundingRadius": 2
+}

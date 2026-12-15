@@ -63,6 +63,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -100,6 +101,7 @@ final class ScreenTests {
     private static final String BAR = "Ingredient_Bar_Copper";
 
     private final SelfTest test;
+    private final List<BiConsumer<PretendPlayer, Runnable>> visits = new ArrayList<>();
     private final AssemblyTests assemblies;
     private final PressTests presses;
     private final BeltTests belts;
@@ -386,6 +388,18 @@ final class ScreenTests {
     // --- in use -------------------------------------------------------------------------------
 
     /** Has a player use a battery's screen; then goes on. */
+    void visit(BiConsumer<PretendPlayer, Runnable> check) {
+        visits.add(check);
+    }
+
+    private void nextVisit(PretendPlayer player, int index, Runnable then) {
+        if (index == visits.size()) {
+            then.run();
+        } else {
+            test.later(2, () -> visits.get(index).accept(player, () -> nextVisit(player, index + 1, then)));
+        }
+    }
+
     void use(LogicTests logic, Runnable then) {
         PretendPlayer player = new PretendPlayer();
         player.join();
@@ -394,7 +408,8 @@ final class ScreenTests {
                 player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
                 Runnable deliveries = () -> DroneScreenTests.use(test, world, player, drone.x, drone.y, drone.z,
                     () -> freight.use(player, () -> EquipmentTests.use(test, world, player,
-                        equipment.x, equipment.y, equipment.z, () -> laserContacts.use(player, then))));
+                        equipment.x, equipment.y, equipment.z,
+                        () -> laserContacts.use(player, () -> nextVisit(player, 0, then)))));
                 Runnable walk = () -> logic.walk(player, () -> {
                     player.stand(x + 0.5, y + 1, z + 1.5);
                     test.later(3, () -> use(player, deliveries));

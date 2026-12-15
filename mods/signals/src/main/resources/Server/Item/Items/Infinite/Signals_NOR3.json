@@ -208,7 +208,7 @@
       }
     },
     "HitboxType": "Signals_NOR3",
-    "VariantRotation": "NESW"
+    "VariantRotation": "All"
   },
   "Model": "Items/Infinite/Signals/NOR3_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/NOR3_Held.png"

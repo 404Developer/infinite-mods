@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Polish": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Polish_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Polish.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Workshop_Polish.blockyanim",
+      "Looping": false,
+      "BlendingDuration": 0.04
+    }
+  }
+}

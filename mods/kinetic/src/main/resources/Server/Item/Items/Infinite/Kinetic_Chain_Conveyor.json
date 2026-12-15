@@ -1,0 +1,141 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Chain_Conveyor.name",
+    "Description": "kinetic.items.Kinetic_Chain_Conveyor.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Chain_Conveyor.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Chain_Conveyor_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Chain_Conveyor_Held.png",
+  "Scale": 1.066667,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Large_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor.png",
+        "Weight": 1
+      }
+    ],
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "HitboxType": "Kinetic_Chain_Conveyor",
+    "InteractionHitboxType": "Kinetic_Chain_Conveyor",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticChainConveyor": {
+          "Kind": 0
+        },
+        "InfiniteKinetic": {
+          "Shape": "Face",
+          "Axis": "Y",
+          "Impact": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Running": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Running.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Running.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Running.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "AmbientSoundEventId": "SFX_Kinetic_Chain_Conveyor"
+        },
+        "RunningBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Running.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_RunningBack.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_RunningBack.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "AmbientSoundEventId": "SFX_Kinetic_Chain_Conveyor"
+        },
+        "Jammed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Running.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Jammed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Paused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Running.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Conveyor_Paused.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.chainConveyor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticChainUse"
+          }
+        ]
+      }
+    }
+  }
+}

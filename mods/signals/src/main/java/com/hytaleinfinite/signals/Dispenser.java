@@ -1,0 +1,299 @@
+package com.hytaleinfinite.signals;
+
+import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** One deliberate action per rising edge. Each program has exactly one kind of destination. */
+final class Dispenser {
+    enum Mode {
+        TRANSFER("Transfer to inventory"), DROP("Drop into open air"), PLANT("Plant on tilled soil"),
+        FILL("Fill canisters"), DRAIN("Empty canisters");
+
+        final String label;
+        Mode(String label) { this.label = label; }
+    }
+
+    private static final Mode[] MODES = Mode.values();
+    private static final String SEEDS = "Plant_Seeds_";
+    private static final int DOSE = FluidContainers.VOLUME;
+
+    private Dispenser() {}
+
+    static Mode mode(ControlDevice device) {
+        return MODES[device.setting];
+    }
+
+    static void adjust(ControlDevice d) {
+        d.setting = (d.setting + 1) % MODES.length;
+        d.blocked = null;
+    }
+
+    static void input(World world, int x, int y, int z, int previous, int level) {
+        long pos = pack(x, y, z);
+        var d = Controls.at(world, pos);
+        if (d != null && d.powered != (level > 0)) {
+            d.powered = level > 0;
+            if (d.powered) {
+                d.pending = Math.min(15, d.pending + 1);
+            }
+            Controls.save(world, pos);
+        }
+    }
+
+    @Nullable
+    static ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+        long pos = pack(x, y, z);
+        if (!Controls.DISPENSER.equals(Controls.id(world, pos)) || side == Controls.front(world, pos)) {
+            return null;
+        }
+        var d = Controls.at(world, pos);
+        return d == null ? null : new Port(world, pos, d, side);
+    }
+
+    /** Supply through the sides, rear or top. The bottom gives converted containers only. */
+    private record Port(World world, long pos, ControlDevice d, @Nullable Direction side) implements ItemPort {
+        private boolean live() {
+            return !d.dispensing && Controls.at(world, pos) == d;
+        }
+
+        @Override
+        public boolean canInsert() { return side != Direction.DOWN; }
+
+        @Override
+        public boolean canExtract() { return side == null || side == Direction.DOWN; }
+
+        @Override
+        public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            if (!canInsert() || !live() || !accepts(mode(d), stack)) {
+                return 0;
+            }
+            int n = ContainerPort.of(d.supply()).insert(stack, simulate);
+            if (n > 0 && !simulate) {
+                d.blocked = null;
+                Controls.save(world, pos);
+            }
+            return n;
+        }
+
+        @Override
+        @Nullable
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            if (!canExtract() || !live()) {
+                return null;
+            }
+            var result = ContainerPort.of(d.returns()).extract(max, filter, simulate);
+            if (side == null && ItemStack.isEmpty(result)) {
+                result = ContainerPort.of(d.supply()).extract(max, filter, simulate);
+            }
+            if (!ItemStack.isEmpty(result) && !simulate) {
+                d.blocked = null;
+                Controls.save(world, pos);
+            }
+            return result;
+        }
+    }
+
+    private static boolean accepts(Mode program, ItemStack stack) {
+        if (ItemStack.isEmpty(stack)) {
+            return false;
+        }
+        return switch (program) {
+            case TRANSFER, DROP -> true;
+            case PLANT -> crop(stack.getItemId()) != null;
+            case FILL -> FluidContainers.empty(stack) && plain(stack);
+            case DRAIN -> !FluidContainers.fluid(stack).isEmpty() && plain(stack);
+        };
+    }
+
+    /** Converting a named or modified canister would discard its metadata. */
+    private static boolean plain(ItemStack stack) {
+        return stack.isStackableWith(new ItemStack(stack.getItemId(), 1));
+    }
+
+    static void prepare(World world, long pos, ControlDevice d, double dt, List<Pulse> pulses) {
+        if (d.pending > 0) {
+            // Snapshot the available slots before any other dispenser moves an item this tick.
+            int slots = 0;
+            for (short i = 0; i < d.supply().getCapacity(); i++) {
+                if (accepts(mode(d), d.supply().getItemStack(i))) {
+                    slots |= 1 << i;
+                }
+            }
+            pulses.add(new Pulse(pos, d, slots));
+            return;
+        }
+        if (d.remaining > 0) {
+            d.remaining = Controls.countdown(d.remaining, dt);
+            Controls.save(world, pos);
+        }
+        display(world, pos, d);
+    }
+
+    private static void display(World world, long pos, ControlDevice d) {
+        Controls.show(world, pos, d.remaining > 0 ? "Pulse" : d.blocked != null ? "Blocked"
+            : d.supply().isEmpty() && d.returns().isEmpty() ? Blocks.DEFAULT_STATE : "Ready");
+    }
+
+    record Pulse(long pos, ControlDevice device, int slots) {
+        void perform(World world) {
+            if (Controls.at(world, pos) != device) {
+                return;
+            }
+            device.pending--;
+            Direction front = Controls.front(world, pos);
+            long dest = offset(pos, front);
+            device.dispensing = true;
+            try {
+                device.blocked = run(world, dest, front);
+            } finally {
+                device.dispensing = false;
+            }
+            device.remaining = device.blocked == null ? .2 : 0;
+            if (device.blocked == null) {
+                Controls.sound(world, pos, "Dispense");
+            }
+            Controls.save(world, pos);
+            display(world, pos, device);
+        }
+
+        @Nullable
+        private String run(World world, long dest, Direction front) {
+            if (slots == 0) {
+                return "Load matching supplies";
+            }
+            if (!Controls.awake(world, dest)) {
+                return "Outlet unloaded";
+            }
+            long base = Blocks.base(world, x(dest), y(dest), z(dest));
+            if (base == pos || !Controls.awake(world, base)) {
+                return "Outlet unavailable";
+            }
+            Mode program = mode(device);
+            if (program == Mode.TRANSFER) {
+                var target = ItemLookup.find(world, x(dest), y(dest), z(dest), front.opposite());
+                if (target == null || !target.canInsert() || target.storageBase(base) == pos) {
+                    return "Face an accepting inventory";
+                }
+                for (int mask = slots; mask != 0; mask &= mask - 1) {
+                    short slot = (short) Integer.numberOfTrailingZeros(mask);
+                    if (Containers.move(device.supply(), slot, target, 1) == 1) {
+                        return null;
+                    }
+                }
+                return "Inventory full or filtered";
+            }
+            if (program == Mode.FILL || program == Mode.DRAIN) {
+                return canister(world, dest, front, device, slots, program == Mode.FILL);
+            }
+            int x = x(dest), y = y(dest), z = z(dest);
+            if (Blocks.type(world, x, y, z) != BlockType.EMPTY || BlockModule.getBlockEntity(world, x, y, z) != null) {
+                return "Clear the outlet";
+            }
+            short slot = (short) Integer.numberOfTrailingZeros(slots);
+            var stock = device.supply();
+            var item = stock.getItemStack(slot);
+            if (!accepts(program, item)) {
+                return "Check supplies";
+            }
+            String crop = null;
+            if (program == Mode.PLANT) {
+                crop = crop(item.getItemId());
+                if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+                        || !Controls.awake(world, offset(dest, Direction.DOWN)) || Fluids.fluid(world, x, y, z) != null
+                        || BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y - 1, z) == null
+                        || !Creatures.touching(world, new Vector3d(x, y, z), new Vector3d(x + 1, y + 1, z + 1)).isEmpty()) {
+                    return "Needs clear, dry space above tilled soil";
+                }
+            }
+            if (!stock.removeItemStackFromSlot(slot, 1).succeeded()) {
+                return "Check supplies";
+            }
+            boolean placed = crop != null ? Blocks.place(world, x, y, z, crop, Direction.UP)
+                : DroppedItems.spawn(world, new Vector3d(x + .5 - .24 * front.dx, y + .55, z + .5 - .24 * front.dz),
+                    new Vector3d(3 * front.dx, 1, 3 * front.dz), item.withQuantity(1)) != null;
+            if (!placed) {
+                stock.setItemStackForSlot(slot, item, false);
+                return "Outlet refused";
+            }
+            return null;
+        }
+    }
+
+    /** Only native seed packets with a one-cell starting crop. Never place a held block directly. */
+    @Nullable
+    private static String crop(String id) {
+        if (!id.startsWith(SEEDS)) {
+            return null;
+        }
+        String name = id.substring(SEEDS.length());
+        String key = "Plant_Crop_" + (name.endsWith("_Eternal")
+            ? name.substring(0, name.length() - "_Eternal".length()) + "_Block_Eternal" : name + "_Block");
+        var type = BlockType.getAssetMap().getAsset(key);
+        if (type == null || type.getFarming() == null || type.getBlockForState("StageFinal") == null) {
+            return null;
+        }
+        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        return boxes != null && !boxes.protrudesUnitBox() ? key : null;
+    }
+
+    /** Reserve an entire measure and a place for the result before changing either inventory. */
+    @Nullable
+    private static String canister(World world, long dest, Direction front, ControlDevice d, int slots, boolean fill) {
+        var tank = FluidLookup.find(world, x(dest), y(dest), z(dest), front.opposite());
+        if (tank == null || (fill ? !tank.canExtract() : !tank.canInsert())) {
+            return "Face a suitable tank port";
+        }
+        var tray = ContainerPort.of(d.returns());
+        for (int mask = slots; mask != 0; mask &= mask - 1) {
+            short slot = (short) Integer.numberOfTrailingZeros(mask);
+            var stack = d.supply().getItemStack(slot);
+            if (ItemStack.isEmpty(stack)) {
+                continue;
+            }
+            String fluid = fill ? tank.fluid() : FluidContainers.fluid(stack);
+            ItemStack output = fill ? FluidContainers.fill(stack, fluid) : FluidContainers.drain(stack);
+            if (output == null || tray.insert(output, true) != 1) {
+                continue;
+            }
+            int allowed = fill ? tank.extract(fluid, DOSE, true) : tank.insert(fluid, DOSE, true);
+            if (allowed != DOSE || !d.supply().removeItemStackFromSlot(slot, 1).succeeded()) {
+                continue;
+            }
+            // The port guarantees the previewed amount until it changes. The tray is private
+            // throughout this operation and cannot be filled by a neighbouring transfer.
+            int moved = fill ? tank.extract(fluid, DOSE, false) : tank.insert(fluid, DOSE, false);
+            if (moved == 0) {
+                d.supply().setItemStackForSlot(slot, stack, false);
+                continue;
+            }
+            if (tray.insert(output, false) != 1) {
+                DroppedItems.scatter(world, x(dest) - front.dx, y(dest), z(dest) - front.dz, List.of(output));
+            }
+            return null;
+        }
+        return "Needs a full 1,000 mB transfer and room in the return tray";
+    }
+}

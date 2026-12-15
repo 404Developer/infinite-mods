@@ -1,0 +1,8 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Mobile_Harvester_Chips"
+    }
+  ],
+  "CullDistance": 36
+}

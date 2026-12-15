@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Tool_Steel",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Processor",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Processing_Module",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Processing_Module",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 4.8
+}

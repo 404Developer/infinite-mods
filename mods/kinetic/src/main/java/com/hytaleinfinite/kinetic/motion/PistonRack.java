@@ -81,7 +81,7 @@ final class PistonRack extends BlockTracker {
     }
 
     /** Never consume a pole supporting another build, containing fluid, or already being broken. */
-    private static boolean loose(World world, long pos) {
+    static boolean loose(World world, long pos) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var section = Blocks.sectionRef(world, x, y, z);
         if (section == null || BlockMotion.occupied(world, pos) || Fluids.fluid(world, x, y, z) != null

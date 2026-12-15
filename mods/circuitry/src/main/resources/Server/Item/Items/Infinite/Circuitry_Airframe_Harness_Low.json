@@ -1,0 +1,69 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Airframe_Harness.name",
+    "Description": "circuitry.items.Circuitry_Airframe_Harness.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Airframe_Harness_Low.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Airframe_Harness_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Airframe_Harness_Low_Held.png",
+  "MaxStack": 1,
+  "Variant": true,
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Chest",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Overtop",
+      "Cape"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.13,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.13,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment"
+        }
+      ]
+    }
+  }
+}

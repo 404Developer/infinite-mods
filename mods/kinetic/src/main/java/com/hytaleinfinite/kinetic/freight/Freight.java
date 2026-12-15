@@ -54,6 +54,8 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)), Freight::restore,
             f -> f.cargo.toArray(ItemStack[]::new))
         .documentation("Real packages or the remainder of a partly unloaded shipment.").add()
+        .append(new KeyedCodec<>("StockTicket", StockTicket.CODEC), (f, v) -> f.ticket = v, f -> f.ticket)
+        .documentation("The restocking order belonging to loose cargo in this unpacker.").add()
         .append(new KeyedCodec<>("Target", Codec.LONG), (f, v) -> f.target = v, f -> f.target)
         .documentation("Postbox chosen for the shipment.").add()
         .append(new KeyedCodec<>("Flight", Codec.INTEGER), (f, v) -> f.flight = Math.max(0, v), f -> f.flight)
@@ -72,6 +74,7 @@ public final class Freight implements Component<ChunkStore> {
     int activity;
     boolean incoming;
     final List<ItemStack> cargo = new ArrayList<>();
+    @Nullable StockTicket ticket;
     long target;
     int flight;
     int elapsed;
@@ -190,6 +193,7 @@ public final class Freight implements Component<ChunkStore> {
         if (cargo.isEmpty()) {
             if (flight > 0) activity = 0;
             incoming = false;
+            ticket = null;
             target = 0;
             flight = elapsed = 0;
             blocked = "";
@@ -210,6 +214,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.activity = activity;
         copy.incoming = incoming;
         copy.cargo.addAll(cargo);
+        copy.ticket = ticket;
         copy.target = target;
         copy.flight = flight;
         copy.elapsed = elapsed;

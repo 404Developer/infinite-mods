@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Quartzite_Gravel",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Silicon",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Silicon",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Soil_Sand_White",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Washing"
+    }
+  ],
+  "TimeSeconds": 4
+}

@@ -1,0 +1,69 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": false,
+  "LightInfluence": 0,
+  "SpawnBurst": true,
+  "SpawnRate": {
+    "Min": 3,
+    "Max": 3
+  },
+  "TotalParticles": {
+    "Min": 3,
+    "Max": 3
+  },
+  "MaxConcurrentParticles": 3,
+  "ParticleLifeSpan": {
+    "Min": 0.12,
+    "Max": 0.18
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.5,
+      "Max": 1.3
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 20,
+      "Max": 68
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Signals_Delivery.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.09,
+          "Max": 0.14
+        }
+      },
+      "Opacity": 1
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 1
+      },
+      "60": {
+        "Opacity": 0.95
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.2,
+            "Max": 0.4
+          }
+        }
+      }
+    }
+  }
+}

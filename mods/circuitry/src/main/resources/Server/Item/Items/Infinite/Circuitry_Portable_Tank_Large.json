@@ -1,0 +1,782 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Portable_Tank_Large.name",
+    "Description": "circuitry.items.Circuitry_Portable_Tank_Large.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Portable_Tank_Large.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Fibre",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Optic_Lens",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Portable_Tank_Large",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryPortableTank": {
+          "Capacity": 256000
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Water1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "Lava1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "Naphtha1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "Diesel1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "Biofuel1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "Steam1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index1.blockyanim",
+          "Looping": true
+        },
+        "Water2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "Lava2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "Naphtha2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "Diesel2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "Biofuel2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "Steam2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index2.blockyanim",
+          "Looping": true
+        },
+        "Water3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "Lava3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "Naphtha3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "Diesel3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "Biofuel3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "Steam3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index3.blockyanim",
+          "Looping": true
+        },
+        "Water4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "Lava4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "Naphtha4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "Diesel4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "Biofuel4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "Steam4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index4.blockyanim",
+          "Looping": true
+        },
+        "Water5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "Lava5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "Naphtha5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "Diesel5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "Biofuel5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "Steam5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index5.blockyanim",
+          "Looping": true
+        },
+        "Water6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "Lava6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "Naphtha6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "Diesel6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "Biofuel6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "Steam6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index6.blockyanim",
+          "Looping": true
+        },
+        "Water7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "Lava7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "Naphtha7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "Diesel7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "Biofuel7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "Steam7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index7.blockyanim",
+          "Looping": true
+        },
+        "Water8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Water8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        },
+        "Lava8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Lava8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#641"
+          }
+        },
+        "CrudeOil8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_CrudeOil8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        },
+        "HeavyOil8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_HeavyOil8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        },
+        "Naphtha8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Naphtha8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        },
+        "Diesel8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Diesel8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        },
+        "Biofuel8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Biofuel8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        },
+        "Steam8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Steam8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Portable_Tank_Large_Index8.blockyanim",
+          "Looping": true
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Portable_Tank_Large",
+    "InteractionHint": "circuitry.interactionHints.portableTank",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryStorageUse"
+          }
+        ]
+      }
+    }
+  },
+  "MaxStack": 1,
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "CircuitryTankPour"
+        }
+      ]
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Portable_Tank_Large_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Portable_Tank_Large_Held.png",
+  "Scale": 1.0
+}

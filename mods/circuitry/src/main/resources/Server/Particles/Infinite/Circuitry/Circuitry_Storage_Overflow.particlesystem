@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Storage_Overflow",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 24,
+  "BoundingRadius": 1
+}

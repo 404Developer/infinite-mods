@@ -1,0 +1,110 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "LightInfluence": 0.45,
+  "ParticleRotateWithSpawner": false,
+  "MaxConcurrentParticles": 7,
+  "ParticleLifeSpan": {
+    "Min": 0.27,
+    "Max": 0.44
+  },
+  "SpawnRate": {
+    "Min": 26,
+    "Max": 36
+  },
+  "TotalParticles": {
+    "Min": 7,
+    "Max": 7
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.4,
+      "Max": 0.7
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 60,
+      "Max": 90
+    }
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": -0.125,
+      "Max": 0.125
+    },
+    "Y": {
+      "Min": -0.125,
+      "Max": 0.125
+    },
+    "Z": {
+      "Min": -0.125,
+      "Max": 0.125
+    }
+  },
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": 0.8,
+        "Z": 0
+      }
+    }
+  ],
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Kinetic_Workshop_Air.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "UVOption": "RandomFlipU",
+    "Animation": {
+      "0": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Opacity": 1
+      },
+      "34": {
+        "FrameIndex": {
+          "Min": 1,
+          "Max": 1
+        }
+      },
+      "65": {
+        "FrameIndex": {
+          "Min": 2,
+          "Max": 2
+        },
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0,
+        "Scale": {
+          "X": {
+            "Min": 0.5,
+            "Max": 0.6
+          }
+        }
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.09100000000000001,
+          "Max": 0.14
+        }
+      },
+      "Opacity": 1,
+      "FrameIndex": {
+        "Min": 0,
+        "Max": 0
+      }
+    }
+  }
+}

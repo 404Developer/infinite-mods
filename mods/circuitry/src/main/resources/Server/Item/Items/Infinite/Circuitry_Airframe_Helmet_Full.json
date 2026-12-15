@@ -1,0 +1,71 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Airframe_Helmet.name",
+    "Description": "circuitry.items.Circuitry_Airframe_Helmet.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Airframe_Helmet_Full.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Airframe_Helmet_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Airframe_Helmet_Full_Held.png",
+  "MaxStack": 1,
+  "Variant": true,
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Ear",
+      "EarAccessory",
+      "Haircut",
+      "HeadAccessory"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.07,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.07,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment"
+        }
+      ]
+    }
+  }
+}

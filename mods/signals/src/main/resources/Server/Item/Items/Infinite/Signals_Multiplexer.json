@@ -212,7 +212,7 @@
       }
     },
     "HitboxType": "Signals_Multiplexer",
-    "VariantRotation": "NESW"
+    "VariantRotation": "All"
   },
   "Model": "Items/Infinite/Signals/Multiplexer_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/Multiplexer_Held.png"

@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Reach": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Reach_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Reach.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Workshop_Reach.blockyanim",
+      "Looping": false,
+      "BlendingDuration": 0.04
+    }
+  }
+}

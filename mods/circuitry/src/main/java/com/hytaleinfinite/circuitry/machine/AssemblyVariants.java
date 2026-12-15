@@ -21,7 +21,7 @@ public final class AssemblyVariants {
         for (String name : List.of("Assembler", "Centrifuge", "Powered_Furnace", "Foundry", "Grinder",
                 "Large_Generator", "Bio_Generator", "Lava_Generator", "Refinery", "Refinery_Chamber",
                 "Industrial_Chiller", "Steam_Turbine", "Block_Breaker", "Mining_Laser", "Solar_Panel",
-                "Drone_Station", "Large_Battery")) {
+                "Drone_Station", "Large_Battery", "Atomic_Forge", "Research_Station", "Augmentation_Station")) {
             AssemblyPart.registerBuiltState("Circuitry_" + name, (spot, controller, part) -> {
                 int turns = turns(controller, part);
                 if (turns < 0) {

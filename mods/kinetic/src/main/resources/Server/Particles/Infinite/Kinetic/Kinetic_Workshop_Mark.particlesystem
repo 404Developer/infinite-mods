@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Workshop_Mark",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 42
+}

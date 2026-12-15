@@ -92,7 +92,7 @@ public final class Parcel {
 
     /** Called only with stacks that have left an actual source. Failed encodes leave those stacks in the machine. */
     @Nullable
-    static ItemStack seal(List<ItemStack> stacks, int address) {
+    public static ItemStack seal(List<ItemStack> stacks, int address) {
         return seal(stacks, address, null);
     }
 

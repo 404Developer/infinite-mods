@@ -71,6 +71,13 @@ final class SelfTest {
     // travel above and below the machines. Keep both floors of every section awake.
     private static final int LAB = OX + 128;
     private static final int[] LAB_HEIGHTS = {18, 40, 72, 104, 136, 168, 200, 232, 264, 296};
+    private static final int WORKS = OX + 192;
+
+    private record Yard(int x, int[] heights) {}
+
+    // One entry per chunk. The lab and the works use two workshop floors in each section.
+    private static final List<Yard> YARDS = List.of(new Yard(OX, TEST_HEIGHTS), new Yard(YARD, YARD_HEIGHTS),
+        new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS));
 
     private final World world;
     private final HytaleLogger logger;
@@ -124,20 +131,23 @@ final class SelfTest {
 
     void begin() {
         log("starting in world " + world.getName());
-        loadSection(0);
+        loadSection(0, 0);
     }
 
     /** Keep every test section loaded before running the first step. */
-    private void loadSection(int index) {
-        int yardIndex = index - TEST_HEIGHTS.length;
-        int labIndex = yardIndex - YARD_HEIGHTS.length;
-        if (labIndex == LAB_HEIGHTS.length) {
+    private void loadSection(int yard, int index) {
+        if (yard == YARDS.size()) {
             schedule();
             tick = 0;
             return;
         }
-        int x = yardIndex < 0 ? OX : labIndex < 0 ? YARD : LAB;
-        int y = x == OX ? TEST_HEIGHTS[index] : x == YARD ? YARD_HEIGHTS[yardIndex] : LAB_HEIGHTS[labIndex];
+        Yard area = YARDS.get(yard);
+        if (index == area.heights.length) {
+            loadSection(yard + 1, 0);
+            return;
+        }
+        int x = area.x;
+        int y = area.heights[index];
         world.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, OZ).whenComplete((ref, error) -> world.execute(() -> {
             if (error != null || ref == null) {
                 fail("the test section at " + x + ", " + y + " did not load: " + error);
@@ -152,7 +162,7 @@ final class SelfTest {
             if (section != null) {
                 section.addKeepLoaded();
             }
-            loadSection(index + 1);
+            loadSection(yard, index + 1);
         }));
     }
 
@@ -304,6 +314,7 @@ final class SelfTest {
         last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
         last = Math.max(last, new FixtureTests(this, world, YARD + 2, 178, OZ + 2).schedule());
         last = Math.max(last, scheduleLab(114));
+        last = Math.max(last, scheduleWorkshops(114));
         screens.towerDeck = new Vector3i(OX + 12, 48, OZ + 5);
         screens.industrialChiller = new Vector3i(OX + 4, 45, OZ + 10);
         screens.fedGenerator = new Vector3i(OX + 6, 39, OZ + 8);
@@ -368,6 +379,56 @@ final class SelfTest {
         return start + last;
     }
 
+    /** Independent worksites stay assembled for the visitor after the machine checks. */
+    private int scheduleWorkshops(int start) {
+        scheduleOrigin = start;
+        int last = 0;
+        var elevator = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
+        last = Math.max(last, elevator.schedule());
+        screens.visit(elevator::use);
+        last = Math.max(last, new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule());
+        last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
+        var market = new StockMarketScreenTests(this, world, screens, WORKS + 2, 50, OZ + 2);
+        last = Math.max(last, market.schedule());
+        screens.visit(market::use);
+        last = Math.max(last, new RailTests(this, world, WORKS + 2, 66, OZ + 2).schedule());
+        var kit = new WorkshopKitTests(this, world, WORKS + 2, 82, OZ + 2);
+        last = Math.max(last, kit.schedule());
+        screens.visit(kit::use);
+        last = Math.max(last, new MobileWorkshopTests(this, world, WORKS + 2, 98, OZ + 2).schedule());
+        var printing = new BlueprintTests(this, world, WORKS + 2, 114, OZ + 2);
+        last = Math.max(last, printing.schedule());
+        screens.visit(printing::use);
+        var blueprints = new BlueprintScreenTests(this, world, screens, WORKS + 2, 130, OZ + 2);
+        last = Math.max(last, blueprints.schedule());
+        screens.visit(blueprints::use);
+        var calibrations = new AugmentationTests(this, world, WORKS + 2, 146, OZ + 2);
+        last = Math.max(last, calibrations.schedule());
+        var augment = new UpgradeLabScreenTests(this, world, screens, WORKS + 2, 162, OZ + 2);
+        last = Math.max(last, augment.schedule());
+        screens.visit(augment::use);
+        screens.visit(calibrations::use);
+        last = Math.max(last, new ForgeTests(this, world, WORKS + 2, 178, OZ + 2).schedule());
+        var forge = new ForgeScreenTests(this, world, screens, WORKS + 2, 194, OZ + 2);
+        last = Math.max(last, forge.schedule());
+        screens.visit(forge::use);
+        var stores = new IndustrialStorageTests(this, world, WORKS + 2, 210, OZ + 2);
+        last = Math.max(last, stores.schedule());
+        screens.visit(stores::use);
+        var storage = new StorageScreenTests(this, world, screens, WORKS + 2, 226, OZ + 2);
+        last = Math.max(last, storage.schedule());
+        screens.visit(storage::use);
+        var suit = new SuitTests(this, world, WORKS + 2, 242, OZ + 2);
+        last = Math.max(last, suit.schedule());
+        screens.visit(suit::use);
+        last = Math.max(last, new ProductionAddonTests(this, world, WORKS + 2, 258, OZ + 2).schedule());
+        last = Math.max(last, new SurfaceWireTests(this, world, WORKS + 2, 274, OZ + 2).schedule());
+        last = Math.max(last, new OutputDeviceTests(this, world, WORKS + 2, 290, OZ + 2).schedule());
+        last = Math.max(last, new DeterminismTests(this, world, WORKS + 2, 306, OZ + 2).schedule());
+        scheduleOrigin = 0;
+        return start + last;
+    }
+
     /** Runs a step at a tick, after any that's already to run then. */
     void step(int at, Runnable step) {
         steps.merge(scheduleOrigin + at, step, (first, second) -> () -> {
@@ -398,9 +459,11 @@ final class SelfTest {
      * beside the machines would.
      */
     private boolean wake() {
-        boolean first = wake(OX, TEST_HEIGHTS);
-        boolean second = wake(YARD, YARD_HEIGHTS);
-        return wake(LAB, LAB_HEIGHTS) || second || first;
+        boolean woke = false;
+        for (Yard area : YARDS) {
+            woke |= wake(area.x, area.heights);
+        }
+        return woke;
     }
 
     private boolean wake(int x, int[] heights) {

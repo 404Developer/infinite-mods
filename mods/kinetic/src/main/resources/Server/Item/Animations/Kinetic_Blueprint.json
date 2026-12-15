@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Survey": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Blueprint_Survey_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Blueprint_Survey.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Blueprint_Survey.blockyanim",
+      "BlendingDuration": 0.03,
+      "Looping": false
+    }
+  }
+}

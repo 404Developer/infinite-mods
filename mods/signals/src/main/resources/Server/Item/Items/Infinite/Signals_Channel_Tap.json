@@ -52,7 +52,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#3A4B60",

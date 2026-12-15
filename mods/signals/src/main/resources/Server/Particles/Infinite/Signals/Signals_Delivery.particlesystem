@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Signals_Delivery"
+    }
+  ],
+  "LifeSpan": 0.2,
+  "CullDistance": 32,
+  "BoundingRadius": 1
+}

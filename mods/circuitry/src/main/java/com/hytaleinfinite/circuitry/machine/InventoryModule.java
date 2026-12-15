@@ -28,6 +28,9 @@ public final class InventoryModule {
             }
             Message result = cycle(world, block.x, block.y, block.z);
             if (result == null) {
+                result = MachineModule.cycle(world, block.x, block.y, block.z);
+            }
+            if (result == null) {
                 return false;
             }
             ref.sendMessage(result);

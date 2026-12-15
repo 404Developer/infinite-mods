@@ -1,0 +1,62 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Shopping_List.name",
+    "Description": "kinetic.items.Kinetic_Shopping_List.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Shopping_List.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Shopping_List_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Shopping_List_Held.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticShoppingListUse"
+        }
+      ]
+    }
+  }
+}

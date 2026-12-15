@@ -24,6 +24,8 @@ FAMILIES = {
     "solar": ("Solar_Panel",),
     "hangar": ("Drone_Station",),
     "electrical": ("Large_Battery", "Transmission_Pole"),
+    "forge": ("Atomic_Forge",),
+    "augmentation": ("Research_Station", "Augmentation_Station"),
 }
 TRANSITIONS = {"Fit", "Unfold", "Fold"}
 

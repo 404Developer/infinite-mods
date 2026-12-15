@@ -1,0 +1,85 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Curved_Rail.name",
+    "Description": "kinetic.items.Kinetic_Curved_Rail.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Curved_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Curved_Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Curved_Rail_Held.png",
+  "Scale": 1.185185,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Rail",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Curved_Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Curved_Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Curved_Rail",
+    "InteractionHitboxType": "Kinetic_Curved_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 1
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    }
+  }
+}

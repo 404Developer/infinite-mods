@@ -4154,6 +4154,13 @@ def build_mechanical_fluids():
     from bearings import build_bearings
     from handling import build_handling
     from freight import build_freight
+    from elevators import build_elevators
+    from chain_conveyor import build_chain_conveyor
+    from stock_market import build_stock_market
+    from railway import build_railway
+    from mobile_workshop import build_mobile_workshop
+    from blueprints import build_blueprints
+    import workshop_kit
     from fan_parts import build_fan_parts
     from chute_slopes import build_slopes
 
@@ -4177,6 +4184,13 @@ def build_mechanical_fluids():
         build_bearings()
         build_handling()
         build_freight()
+        build_elevators()
+        build_chain_conveyor()
+        build_stock_market()
+        build_railway()
+        build_mobile_workshop()
+        build_blueprints()
+        workshop_kit.build()
         build_fan_parts()
         build_slopes()
     finally:
@@ -6597,6 +6611,14 @@ def build_generator_towers():
     from transmission import build_transmission
     from line_effects import build_line_effects
     from part_shapes import build_part_shapes
+    from augmentations import build_augmentations
+    from forge import build_forge
+    from industrial_storage import build_industrial_storage
+    from powered_suit import build_powered_suit
+    from production_addons import build_production_addons
+    from infinite_art.upgrade_lab_screen import build_upgrade_lab_screen
+    from infinite_art.forge_screen import build_forge_screen
+    from infinite_art.case_screen import build_case_screen
     from infinite_art import mining_screen, charger_screen, drone_screen
 
     build_fluid_generators()
@@ -6614,7 +6636,15 @@ def build_generator_towers():
     build_mining_beam()
     build_transmission()
     build_line_effects()
+    build_augmentations()
+    build_forge()
+    build_industrial_storage()
+    build_powered_suit()
+    build_production_addons()
     build_part_shapes()
+    build_upgrade_lab_screen()
+    build_forge_screen()
+    build_case_screen()
     for screen in (processing_screen, steam_screen, field_screen, mining_screen, charger_screen, drone_screen):
         screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
@@ -6916,6 +6946,8 @@ def build_signals():
     from signal_channels import build_channels
     from signal_tubes import build_signal_tubes
     from signal_motion import build_signal_motion
+    from surface_wire import build_surface_wire
+    from signal_output_devices import build_signal_output_devices
     from sensing import build_sensing
     from architecture import build_fixtures
     from soldering import build_soldering
@@ -6928,6 +6960,8 @@ def build_signals():
     build_fixtures()
     build_soldering()
     build_signal_motion()
+    build_surface_wire()
+    build_signal_output_devices()
     build_sensing()
     _made[0] = seed
 
@@ -8091,7 +8125,7 @@ def build_logic():
                 rest = info
         ingredients = [iron, copper, ("Signals_Torch", 2), red] if comparator else [copper, torch, red]
         logic_item(name, 2 if comparator else 1, model, [((-12, 0, -14), (12, 4, 14))],
-                   rest, states, ingredients, options[0][2], "NESW")
+                   rest, states, ingredients, options[0][2], "All")
     _made[0] = seed
 
 

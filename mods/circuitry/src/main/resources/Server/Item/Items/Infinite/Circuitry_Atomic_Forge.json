@@ -1,0 +1,218 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Atomic_Forge.name",
+    "Description": "circuitry.items.Circuitry_Atomic_Forge.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Atomic_Forge.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Capacitor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Plastic",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Logic_Array",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryAtomicForge": {},
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "FFF",
+              "F*F",
+              "FFF"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Atomic_Forge"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Up": "Import",
+            "Down": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Atomic_Forge",
+          "InteractionHitboxType": "Circuitry_Fitted_Atomic_Forge"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#951"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Atomic_Forge",
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Atomic_Forge_Sparks",
+              "TargetNodeName": "Focus"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Atomic_Forge",
+          "InteractionHitboxType": "Circuitry_Fitted_Atomic_Forge"
+        },
+        "Cooling": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Cooling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Cooling.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Forge/Atomic_Forge_Cooling.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#278"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Atomic_Forge_Cooling",
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Atomic_Forge_Steam",
+              "TargetNodeName": "Focus"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Atomic_Forge",
+          "InteractionHitboxType": "Circuitry_Fitted_Atomic_Forge"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Atomic_Forge_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Atomic_Forge_Held.png",
+  "Scale": 0.334029,
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "FluidPort",
+      "ItemPort"
+    ]
+  }
+}

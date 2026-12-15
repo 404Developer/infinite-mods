@@ -1,0 +1,481 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.side.SideMode;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.control.Controls;
+import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.power.Sequencer;
+import com.hytaleinfinite.kinetic.power.SpeedController;
+import com.hytaleinfinite.kinetic.power.ValveHandle;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.DepotTools;
+import com.hytaleinfinite.kinetic.workshop.Headgear;
+import com.hytaleinfinite.kinetic.workshop.Toolbox;
+import com.hytaleinfinite.kinetic.workshop.ToolboxUse;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
+import java.util.List;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+/** One independent workshop floor, plus a visitor who equips and uses the actual field kit. */
+record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String SHAFT = "Kinetic_Shaft";
+    private static final String CYAN = "Ingredient_Crystal_Cyan";
+    private static final String BOX = "Kinetic_Toolbox_";
+    private static final String[] PAINT = {"Red", "Blue", "Green", "Brass"};
+    private static final String[] CONTROLS = {"Kinetic_Analog_Lever", "Kinetic_Timer", "Kinetic_Pulse_Repeater",
+        "Kinetic_Pulse_Extender", "Kinetic_Rotation_Speed_Controller", "Kinetic_Valve_Handle",
+        "Kinetic_Threshold_Switch", "Kinetic_Sequenced_Gearshift", MOTOR};
+
+    int schedule() {
+        test.step(2, this::build);
+        test.step(10, this::checkBoxes);
+        test.step(15, this::checkNotes);
+        test.step(20, this::checkInstruments);
+        test.step(24, () -> {
+            for (int i = 0; i < CONTROLS.length; i++) {
+                clear(control(i, false));
+                clear(control(i, true));
+            }
+            clear(new Vector3i(x + 20, y, z + 2));
+            clear(new Vector3i(x + 21, y, z + 2));
+        });
+        return 30;
+    }
+
+    private Vector3i control(int i, boolean second) {
+        return new Vector3i(x + 2 + 3 * i, y, z + (second ? 9 : 6));
+    }
+
+    private void clear(Vector3i at) {
+        if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY) {
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+        }
+    }
+
+    private void put(Vector3i at, String id) {
+        clear(at);
+        test.place(at.x, at.y, at.z, id, Direction.EAST);
+    }
+
+    private void build() {
+        // The yard can start in terrain, and its section can also survive a previous run.
+        for (int i = 3; i <= 12; i++) {
+            empty(x + 21, y, z + i);
+        }
+        for (int h = 4; h <= 6; h++) {
+            for (int d = -10; d <= 10; d++) {
+                empty(x + 13, y + h, z + 16 + d);
+                empty(x + 13 + d, y + h, z + 16);
+            }
+            empty(x + 3, y + h, z + 23);
+        }
+        for (int i = 0; i < PAINT.length; i++) {
+            put(new Vector3i(x + 2 + 3 * i, y, z + 2), BOX + PAINT[i]);
+        }
+        for (int i = 0; i < CONTROLS.length; i++) {
+            for (boolean second : List.of(false, true)) {
+                var at = control(i, second);
+                clear(at);
+                test.place(at.x, at.y, at.z, CONTROLS[i], i == 4 ? Direction.UP : Direction.EAST);
+            }
+        }
+        put(new Vector3i(x + 20, y, z + 2), MOTOR);
+        put(new Vector3i(x + 21, y, z + 2), SHAFT);
+        KineticSource.set(world, x + 20, y, z + 2, 64);
+        put(new Vector3i(x + 11, y + 4, z + 16), BOX + "Red");
+        put(new Vector3i(x + 13, y + 3, z + 16), "Rock_Stone");
+        for (int level = 3; level <= 6; level++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (level == 3 || dx != 0 || dz != 0) {
+                        put(new Vector3i(x + 3 + dx, y + level, z + 23 + dz), "Rock_Stone");
+                    }
+                }
+            }
+        }
+    }
+
+    private void empty(int bx, int by, int bz) {
+        Blocks.place(world, bx, by, bz, "air", Direction.UP);
+        Fluids.set(world, bx, by, bz, null, 0);
+    }
+
+    private void checkBoxes() {
+        for (int i = 0; i < PAINT.length; i++) {
+            int bx = x + 2 + 3 * i;
+            test.expect(Toolbox.at(world, bx, y, z + 2) != null && ItemLookup.find(world, bx, y, z + 2, Direction.DOWN) != null,
+                PAINT[i] + " toolbox exposes automation");
+        }
+        var box = Toolbox.at(world, x + 2, y, z + 2);
+        var in = ItemLookup.find(world, x + 2, y, z + 2, Direction.UP);
+        var out = ItemLookup.find(world, x + 2, y, z + 2, Direction.WEST);
+        if (box == null || in == null || out == null) {
+            return;
+        }
+        var shaft = new ItemStack(SHAFT, 1);
+        int max = shaft.getItem().getMaxStack();
+        for (int n = 0; n < Toolbox.STACKS; n++) {
+            test.expect(in.insert(shaft.withQuantity(max), true) == max && box.count(0) == n * max
+                && in.insert(shaft.withQuantity(max), false) == max, "drawer simulates and stores stack " + n);
+        }
+        test.expect(in.insert(shaft, true) == 0 && in.insert(shaft, false) == 0 && box.count(0) == 4 * max,
+            "a full drawer never spills into the next");
+        for (int i = 1; i < Toolbox.DRAWERS; i++) {
+            var marked = shaft.withMetadata("WorkshopSample", Codec.INTEGER, i);
+            test.expect(in.insert(marked, false) == 1 && box.count(i) == 1, "drawer separates marked stack " + i);
+        }
+        test.expect(in.insert(new ItemStack(CYAN), false) == 0 && box.contents().size() == 11,
+            "the ninth type stays in the source inventory");
+        test.expect(Inspector.inspect(world, x + 2, y, z + 2).stream().anyMatch(s -> s.contains("Crouch + F")),
+            "the Probe explains restocking");
+        var before = out.extract(3, shaft::isStackableWith, true);
+        var taken = out.extract(3, shaft::isStackableWith, false);
+        test.expect(before != null && before.equals(taken) && box.count(0) == max * 4 - 3,
+            "an extraction simulation is side effect free");
+        var bar = new SimpleItemContainer((short) 2);
+        bar.setItemStackForSlot((short) 1, new ItemStack(CYAN));
+        test.expect(box.supply(0, bar, (short) 1, 4) == 0 && box.count(0) == max * 4 - 3,
+            "a different item in the hotbar is never displaced");
+        int half = Math.ceilDiv(max, 2);
+        test.expect(box.supply(0, bar, (short) 0, half) == half && box.supply(0, bar, (short) 0, half) == 0
+            && box.count(0) + bar.getItemStack((short) 0).getQuantity() == max * 4 - 3, "one top-up, no extra copies");
+        test.expect(box.cycle() == SideMode.OFF && in.insert(shaft, false) == 0 && out.extract(1, s -> true, false) == null,
+            "old ports respect automation off");
+        var data = Toolbox.CODEC.encode(box, new ExtraInfo());
+        var saved = Toolbox.CODEC.decode(data, new ExtraInfo());
+        test.expect(saved.contents().equals(box.contents()) && saved.mode() == SideMode.OFF
+            && Toolbox.CODEC.encode(box.clone(), new ExtraInfo()).equals(data), "save and clone retain drawer boundaries and mode");
+        test.expect(box.cycle() == SideMode.IMPORT && in.insert(shaft, false) == 1 && !out.canExtract()
+            && box.cycle() == SideMode.EXPORT && !in.canInsert() && out.canExtract() && box.cycle() == SideMode.BOTH,
+            "all four automation modes take effect live");
+        test.expect(saved.count(0) + 1 == box.count(0), "deserialized inventory is independent");
+        var portable = new Toolbox();
+        var helmet = Headgear.charged(new ItemStack(WorkshopKit.HELMET), 73);
+        var emptyBar = new SimpleItemContainer((short) 1);
+        test.expect(portable.insert(helmet, false) == 1 && portable.supply(0, emptyBar, (short) 0, 1) == 1
+            && Headgear.air(emptyBar.getItemStack((short) 0)) == 73 && portable.contents().isEmpty(),
+            "a unique tool keeps its air and description when transferred to the hotbar");
+        var old = ItemLookup.find(world, x + 5, y, z + 2, Direction.UP);
+        var at = new Vector3i(x + 5, y, z + 2);
+        if (old != null) {
+            test.expect(old.insert(new ItemStack(BOX + "Red"), false) == 0, "no nested toolboxes");
+            put(at, BOX + "Green");
+            test.expect(old.insert(shaft, false) == 0 && !old.canExtract(), "a replacement box invalidates old ports");
+        }
+    }
+
+    private void checkNotes() {
+        var board = new ItemStack(WorkshopKit.CLIPBOARD);
+        int[] settings = {12, 156, 97, 128};
+        for (int i = 0; i < settings.length; i++) {
+            var source = control(i, false);
+            Controls.configure(world, source.x, source.y, source.z, settings[i]);
+        }
+        var drive = control(4, false);
+        var handle = control(5, false);
+        var sensor = control(6, false);
+        var gear = control(7, false);
+        var motor = control(8, false);
+        KineticSource.set(world, motor.x, y, motor.z, -48);
+        SpeedController.set(world, drive.x, y, drive.z, -101);
+        ValveHandle.configure(world, handle.x, y, handle.z, 135);
+        ThresholdSwitch.at(world, sensor.x, y, sensor.z).configure(10, 88, true, SignalReadings.Kind.FLUID);
+        var program = List.of(new Sequencer.Step(Sequencer.Mode.MOVE, 11, -2), new Sequencer.Step(Sequencer.Mode.WAIT),
+            new Sequencer.Step(Sequencer.Mode.DELAY, 71, 0), new Sequencer.Step(Sequencer.Mode.TURN, 90, 1),
+            new Sequencer.Step(Sequencer.Mode.END));
+        for (int i = 0; i < program.size(); i++) {
+            Sequencer.set(world, gear.x, y, gear.z, i, program.get(i));
+        }
+        for (int i = 0; i < CONTROLS.length; i++) {
+            test.expect(!ControlNotes.paste(world, control(i, true), board), "no mismatched setting pasted on " + CONTROLS[i]);
+            board = ControlNotes.copy(world, control(i, false), board);
+            if (!test.expect(board != null, "record the settings of " + CONTROLS[i])) {
+                return;
+            }
+        }
+        board = saved(board);
+        for (int i = 0; i < CONTROLS.length; i++) {
+            var dest = control(i, true);
+            test.expect(ControlNotes.paste(world, dest, board), "paste one saved note onto " + CONTROLS[i]);
+            if (i < settings.length) {
+                test.expect(Controls.setting(world, dest.x, y, dest.z) == settings[i], "exact control value copied " + i);
+            }
+        }
+        int row = z + 9;
+        test.expect(SpeedController.get(world, drive.x, y, row).target() == -101
+                && ValveHandle.at(world, handle.x, y, row).angle() == 135, "direction and angle survive note transfer");
+        var threshold = ThresholdSwitch.at(world, sensor.x, y, row);
+        test.expect(Float.valueOf(-48).equals(KineticSource.get(world, motor.x, y, row)), "copied motor keeps signed speed");
+        test.expect(threshold.low() == 10 && threshold.high() == 88 && threshold.inverted()
+            && threshold.kind() == SignalReadings.Kind.FLUID, "copy both limits, measurement and polarity");
+        var copy = Sequencer.get(world, gear.x, y, row);
+        for (int i = 0; i < program.size(); i++) {
+            test.expect(copy.step(i).equals(program.get(i)) && copy.playing() == -1, "copy program without playing step " + i);
+        }
+        var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
+        test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),
+            "incomplete clipboard data never partly overwrites a program");
+    }
+
+    private void checkInstruments() {
+        var shaft = new Vector3i(x + 21, y, z + 2);
+        var reading = Headgear.read(world, shaft);
+        test.expect(reading != null && Math.abs(reading.rpm()) == 64 && reading.size() == 2 && reading.capacity() > 0,
+            "goggles read actual shaft speed, network size and stress budget");
+        var eye = new Vector3d(x + 21.5, y + .5, z + 11.5);
+        var look = new Vector3d(0, 0, -1);
+        // Verify the lane after placement and settling. A retained terrain cell is itself a valid ray target.
+        for (int dz = 11; dz >= 3; dz--) {
+            var cell = Blocks.type(world, shaft.x, shaft.y, z + dz);
+            test.expect(cell == BlockType.EMPTY, "grip lane clear at offset " + dz
+                + " (found " + (cell == null ? "unloaded" : cell.getId()) + ")");
+        }
+        var longHit = WorkshopAim.trace(world, eye, look, 10);
+        var shortHit = WorkshopAim.trace(world, eye, look, 6);
+        test.expect(shaft.equals(longHit) && shortHit == null,
+            "the grip reaches beyond ordinary tools (near " + shortHit + ", far " + longHit + ")");
+        var wall = new Vector3i(x + 21, y, z + 8);
+        put(wall, "Rock_Stone");
+        var blocked = WorkshopAim.trace(world, eye, look, 10);
+        test.expect(wall.equals(blocked)
+            && wall.equals(WorkshopAim.trace(world, eye, look, 6))
+            && WorkshopAim.trace(world, eye, new Vector3d(), 10) == null
+            && WorkshopAim.trace(world, eye, new Vector3d(Double.NaN, 0, 0), 10) == null, "walls and invalid aim stop the grip (" + blocked + ")");
+        clear(wall);
+        test.expect(shaft.equals(WorkshopAim.trace(world, eye, look, 10)),
+            "removing the wall restores the distant target on the same sight line");
+        var helmet = new ItemStack(WorkshopKit.HELMET);
+        test.expect(Headgear.air(helmet) == 0 && Headgear.air(saved(Headgear.charged(helmet, 1_000))) == 900
+            && Headgear.air(Headgear.charged(helmet, -3)) == 0, "helmet air is bounded and saved on the item");
+        for (var recipe : DepotTools.FINISHES.entrySet()) {
+            test.expect(Item.getAssetMap().getAsset(recipe.getKey()) != null && Item.getAssetMap().getAsset(recipe.getValue()) != null,
+                "polishing input and output are installed for " + recipe.getKey());
+        }
+    }
+
+    private static ItemStack saved(ItemStack stack) {
+        return ItemStack.CODEC.decode(ItemStack.CODEC.encode(stack, new ExtraInfo()), new ExtraInfo());
+    }
+
+    private static void restore(ItemContainer items, short slot, ItemStack before) {
+        if (ItemStack.isEmpty(before)) {
+            items.removeItemStackFromSlot(slot, false);
+        } else {
+            items.setItemStackForSlot(slot, before, false);
+        }
+    }
+
+    /** Run actions on the visitor's live hotbar and then put every touched slot and component back. */
+    void use(PretendPlayer visitor, Runnable then) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var worn = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
+        var stats = store.getComponent(ref, EntityStatMap.getComponentType());
+        int oxygen = DefaultEntityStatTypes.getOxygen();
+        if (!test.expect(head != null && motion != null && hotbar != null && worn != null && stats != null
+                && stats.get(oxygen) != null, "workshop visitor has a hotbar, armor slots and oxygen")) {
+            then.run();
+            return;
+        }
+        var before = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        var oldRotation = new Rotation3f(head.getRotation());
+        var oldMotion = motion.getMovementStates();
+        var oldMode = store.getComponent(ref, Player.getComponentType()).getGameMode();
+        float oldOxygen = stats.get(oxygen).get();
+        var bar = hotbar.getInventory();
+        var armor = worn.getInventory();
+        byte active = hotbar.getActiveSlot();
+        short slot = (short) Math.max(0, active);
+        short next = (short) ((slot + 1) % bar.getCapacity());
+        var oldHand = bar.getItemStack(slot);
+        var oldNext = bar.getItemStack(next);
+        var oldHat = armor.getItemStack(Headgear.HEAD);
+        var standing = new MovementStates();
+        standing.onGround = true;
+        motion.setMovementStates(standing);
+        if (oldMode != GameMode.Adventure) {
+            Player.setGameMode(ref, GameMode.Adventure, store);
+        }
+        if (active < 0) {
+            hotbar.setActiveSlot((byte) slot, ref, store);
+        }
+        head.setRotation(new Rotation3f());
+        visitor.stand(x + 13.5, y + 4, z + 16.5);
+        var boxAt = new Vector3i(x + 11, y + 4, z + 16);
+        var box = Toolbox.at(world, boxAt.x, boxAt.y, boxAt.z);
+        var water = new Vector3i(x + 3, y + 5, z + 23);
+        var near = new Vector3i();
+        var far = new Vector3i();
+        Runnable restore = () -> {
+            if (near.y != 0) {
+                clear(near);
+                clear(far);
+            }
+            Fluids.set(world, water.x, water.y, water.z, null, 0);
+            restore(bar, slot, oldHand);
+            restore(bar, next, oldNext);
+            restore(armor, Headgear.HEAD, oldHat);
+            if (active < 0) {
+                hotbar.setActiveSlot(active, ref, store);
+            }
+            if (oldMode != GameMode.Adventure) {
+                Player.setGameMode(ref, oldMode, store);
+            }
+            stats.setStatValue(oxygen, oldOxygen);
+            motion.setMovementStates(oldMotion);
+            head.setRotation(oldRotation);
+            visitor.stand(before.x, before.y, before.z);
+            then.run();
+        };
+        test.later(3, () -> {
+            var eye = BlockHit.eye(store, ref);
+            var aim = new Vector3d(head.getDirection()).normalize();
+            if (!test.expect(box != null && eye != null && aim.isFinite() && Math.abs(aim.y) < .01,
+                    "the visitor is looking across the workshop")) {
+                restore.run();
+                return;
+            }
+            var a = new Vector3d(eye).fma(3.5, aim);
+            var b = new Vector3d(eye).fma(8.5, aim);
+            if (!test.expect(b.x >= x + 2 && b.x < x + 26 && b.y >= y + 3 && b.y < y + 8 && b.z >= z + 1 && b.z < z + 27,
+                    "the grip ray stays on its own floor")) {
+                restore.run();
+                return;
+            }
+            near.set((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.floor(a.z));
+            far.set((int) Math.floor(b.x), (int) Math.floor(b.y), (int) Math.floor(b.z));
+            put(near, MOTOR);
+            put(far, "Kinetic_Depot");
+            KineticSource.set(world, near.x, near.y, near.z, 64);
+            var towardBox = new Vector3d(boxAt.x + .5, boxAt.y + .5, boxAt.z + .5).sub(eye);
+            var seenBox = WorkshopAim.trace(world, eye, towardBox, 6);
+            var seenMotor = WorkshopAim.trace(world, eye, aim, 6);
+            if (!test.expect(near.equals(seenMotor) && boxAt.equals(seenBox),
+                    "clear visitor lanes to motor " + near + " and toolbox " + boxAt + " (got " + seenMotor + " and " + seenBox + ")")) {
+                restore.run();
+                return;
+            }
+            armor.setItemStackForSlot(Headgear.HEAD, new ItemStack(WorkshopKit.GOGGLES), false);
+            bar.setItemStackForSlot(slot, new ItemStack(CYAN, 8), false);
+            boolean deposited = ToolboxUse.use(world, visitor.ref(), boxAt, false) && box.count(0) == 8
+                && ItemStack.isEmpty(bar.getItemStack(slot));
+            test.expect(deposited, "F deposits exactly the selected stack");
+            test.expect(ToolboxUse.use(world, visitor.ref(), boxAt, true), "link an empty slot to the chosen drawer");
+            int second = Math.max(1, world.getTps());
+            int refill = second * 2 / 3 + 2;
+            int polish = refill + second + 5;
+            int reach = polish + second + 3;
+            test.later(refill, () -> {
+                var stack = bar.getItemStack(slot);
+                test.expect(deposited && !ItemStack.isEmpty(stack) && CYAN.equals(stack.getItemId())
+                    && stack.getQuantity() + box.count(0) == 8 && box.count(0) == 0,
+                    "the linked hotbar draws stock once with no loss");
+                test.expect("Open".equals(Blocks.state(world, boxAt.x, boxAt.y, boxAt.z)), "restocking opens the lid");
+                test.expect(ToolboxUse.use(world, visitor.ref(), boxAt, true), "repeat to stop the automatic supply");
+                bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.HELMET), false);
+                test.expect(WorkshopUse.activate(world, visitor.ref()) && Headgear.air(bar.getItemStack(slot)) == 256
+                    && !WorkshopUse.activate(world, visitor.ref()), "a 64 RPM source fills the helmet once per second");
+                armor.setItemStackForSlot(Headgear.HEAD, bar.getItemStack(slot), false);
+                bar.removeItemStackFromSlot(slot, false);
+                clear(near);
+                put(near, "Kinetic_Depot");
+                var port = ItemLookup.find(world, near.x, near.y, near.z, null);
+                test.expect(port != null && port.insert(new ItemStack(CYAN, 2), false) == 2, "place two crystals for hand polishing");
+                visitor.stand(water.x + .5, y + 4, water.z + .5);
+                var submergedEye = BlockHit.eye(store, ref);
+                if (submergedEye != null) {
+                    water.y = Math.clamp((int) Math.floor(submergedEye.y), y + 4, y + 6);
+                }
+                test.expect(Fluids.set(world, water.x, water.y, water.z, "Water_Source", 1),
+                    "water fills the visitor's eye cell");
+                stats.setStatValue(oxygen, stats.get(oxygen).getMax() / 3);
+            });
+            test.later(polish, () -> {
+                int left = Headgear.air(armor.getItemStack(Headgear.HEAD));
+                test.expect(left > 0 && left < 256 && stats.get(oxygen).get() > stats.get(oxygen).getMax() / 2,
+                    "the equipped helmet pays for native oxygen while submerged");
+                Fluids.set(world, water.x, water.y, water.z, null, 0);
+                visitor.stand(x + 13.5, y + 4, z + 16.5);
+                head.setRotation(new Rotation3f());
+                bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLOTH), false);
+                var depot = Depots.at(world, near.x, near.y, near.z);
+                test.expect(WorkshopUse.activate(world, visitor.ref()) && DepotTools.remaining(saved(bar.getItemStack(slot))) == 7
+                    && depot != null && !ItemStack.isEmpty(depot.held()) && depot.held().getQuantity() == 1
+                    && depot.contents().stream().anyMatch(s -> WorkshopKit.LENS.equals(s.getItemId()) && s.getQuantity() == 1),
+                    "polish a single crystal, retain its neighbour and pay one use");
+                if (depot != null) {
+                    var bin = new SimpleItemContainer((short) 1);
+                    var lens = DepotTools.collect(world, near, bin);
+                    test.expect(lens != null && WorkshopKit.LENS.equals(lens.getItemId())
+                        && DepotTools.collect(world, near, bin) == ItemStack.EMPTY
+                        && !ItemStack.isEmpty(depot.held()) && depot.held().getQuantity() == 1,
+                        "the grip takes finished work first and leaves the input if inventory is full");
+                    bin.clear();
+                    depot.claim(true);
+                    test.expect(DepotTools.collect(world, near, bin) == null && bin.isEmpty(),
+                        "a machine's claim prevents the grip stealing an unfinished part");
+                    Depots.use(world, near.x, near.y, near.z, null, new java.util.ArrayList<>());
+                }
+                clear(near);
+            });
+            test.later(reach, () -> {
+                var crouched = new MovementStates();
+                crouched.crouching = true;
+                motion.setMovementStates(crouched);
+                bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.GRIP), false);
+                bar.setItemStackForSlot(next, new ItemStack(CYAN, 4), false);
+                var depot = Depots.at(world, far.x, far.y, far.z);
+                var seen = WorkshopAim.trace(world, BlockHit.eye(store, ref), new Vector3d(head.getDirection()), WorkshopAim.REACH);
+                test.expect(far.equals(seen) && WorkshopUse.activate(world, visitor.ref()) && ItemStack.isEmpty(bar.getItemStack(next))
+                    && depot != null && !ItemStack.isEmpty(depot.held()) && depot.held().getQuantity() == 4,
+                    "send the next hotbar slot to a visible depot beyond six blocks (saw " + seen + ")");
+                if (depot != null) {
+                    var bin = new SimpleItemContainer((short) 1);
+                    int max = new ItemStack(CYAN).getItem().getMaxStack();
+                    bin.setItemStackForSlot((short) 0, new ItemStack(CYAN, max - 2));
+                    var part = DepotTools.collect(world, far, bin);
+                    test.expect(part != null && part.getQuantity() == 2
+                        && !ItemStack.isEmpty(depot.held()) && depot.held().getQuantity() == 2
+                        && bin.getItemStack((short) 0).getQuantity() == max, "the grip only takes what fits");
+                    depot.port(null).extract(4, s -> true, false);
+                }
+                test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, boxAt.x, boxAt.y, boxAt.z)),
+                    "the lid returns to its idle pose");
+                restore.run();
+            });
+        });
+    }
+}

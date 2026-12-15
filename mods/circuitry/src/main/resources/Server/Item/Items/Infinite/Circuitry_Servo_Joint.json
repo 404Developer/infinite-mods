@@ -1,0 +1,62 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Servo_Joint.name",
+    "Description": "circuitry.items.Circuitry_Servo_Joint.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Servo_Joint.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Servo_Joint_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Servo_Joint_Held.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Spring_Steel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  }
+}

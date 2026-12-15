@@ -69,7 +69,9 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         return switch (MachineModule.kind(id)) {
             case MachineModule.Kind.CAPACITOR -> "circuitry.placement.capacitor";
             case MachineModule.Extra.RANGE -> "circuitry.placement.range";
-            case MachineModule.Extra.YIELD -> "circuitry.placement.yield";
+            case MachineModule.Extra.YIELD, MachineModule.Extra.RECOVERY -> "circuitry.placement.yield";
+            case MachineModule.Extra.HARVEST -> "circuitry.placement.harvest";
+            case MachineModule.Extra.FLUID -> "circuitry.placement.fluid";
             case MachineModule.Extra extra -> "circuitry.placement.processor";
             default -> "circuitry.placement.module";
         };
@@ -139,8 +141,16 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         if (extra == MachineModule.Extra.RANGE) {
             return field(world, x, y, z, side) != null;
         }
+        if (extra == MachineModule.Extra.HARVEST || extra == MachineModule.Extra.FLUID) {
+            var field = field(world, x, y, z, side);
+            if (field != null) {
+                return extra == MachineModule.Extra.HARVEST ? field.kind() == FieldMachine.Kind.BREAKER
+                    : field.kind() == FieldMachine.Kind.FERTILIZER;
+            }
+        }
         var machine = processor(world, x, y, z, side);
-        return machine != null && machine.accepts(extra);
+        return machine != null && machine.accepts(extra)
+            && (extra != MachineModule.Extra.CONTROL || machine.controlModules() == 0);
     }
 
     /** Keep the working face clear for the near edge of the frame. Only the controller owns range. */

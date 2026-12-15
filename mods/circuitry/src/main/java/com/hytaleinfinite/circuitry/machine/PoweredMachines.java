@@ -10,7 +10,6 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -58,11 +57,12 @@ public final class PoweredMachines {
             if (machine == null || idle == null) {
                 continue;
             }
-            if (SignalInputs.level(world, x, y, z) > 0) {
+            if (machine.gated() || SignalInputs.level(world, x, y, z) > 0) {
                 machine.pause();
             } else {
-                var feed = machine.isCentrifuge() && !machine.input().isEmpty() ? FluidAttachments.find(world, x, y, z) : null;
+                var feed = machine.isCentrifuge() && !machine.input().isEmpty() ? machine.feed(world, x, y, z) : null;
                 machine.work(seconds, feed);
+                machine.finishControl(world);
             }
             if (machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
@@ -77,7 +77,7 @@ public final class PoweredMachines {
         if (machine != null && Assemblies.isReady(world, x, y, z)) {
             machine.inspect(lines);
             if (machine.isCentrifuge()) {
-                var feed = FluidAttachments.find(world, x, y, z);
+                var feed = machine.feed(world, x, y, z);
                 String water = feed == null ? "No attachment" : Format.number(feed.inlet().amount()) + " mB of water";
                 lines.add((machine.washOnly() ? "Wash only" : "Auto") + " · " + water);
             }

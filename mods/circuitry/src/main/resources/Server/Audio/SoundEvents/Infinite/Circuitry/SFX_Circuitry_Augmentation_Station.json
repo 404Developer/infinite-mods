@@ -1,0 +1,17 @@
+{
+  "AudioCategory": "AudioCat_Ambient",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Circuitry/Augmentation_Station.ogg"
+      ],
+      "Looping": true,
+      "FadeIn": 0.025,
+      "Volume": 0
+    }
+  ],
+  "Volume": -3,
+  "MaxInstance": 6,
+  "Parent": "SFX_Attn_Quiet",
+  "SpatialBlend": 0.4
+}

@@ -31,6 +31,9 @@ final class FieldDrops extends RefSystem<EntityStore> {
 
     /** Reserve the maximum yield on a separate inventory, including rare seeds. Never reroll a full bin. */
     static boolean room(FieldMachine m, Job job) {
+        if (MachineModule.lifting(job)) {
+            return MachineModule.room(m, job);
+        }
         if (job.drops().isEmpty()) {
             return true;
         }

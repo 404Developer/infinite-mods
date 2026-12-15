@@ -1,0 +1,13 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Suit_Exhaust_Jet",
+      "FixedRotation": true
+    },
+    {
+      "SpawnerId": "Circuitry_Suit_Exhaust_Mist",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 44
+}

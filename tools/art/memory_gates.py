@@ -110,7 +110,7 @@ def build_memory_gates():
                     "CustomModelTexture": [{"Texture": gates.BASE + name + ".png", "Weight": 1}],
                 }
             rest = states.pop("Gate0")
-            b.logic_item(gate, kind, plate(gate, 0), gates.BOUNDS, rest, states, ingredients, rotation="NESW")
+            b.logic_item(gate, kind, plate(gate, 0), gates.BOUNDS, rest, states, ingredients, rotation="All")
     finally:
         b._made[0] = seed
 

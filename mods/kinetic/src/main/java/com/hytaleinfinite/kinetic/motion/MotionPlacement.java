@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.Set;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
@@ -28,7 +29,8 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
 /** Snap mechanical parts to one another. Crouching preserves the requested manual placement. */
 public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
-    private static final Set<String> PARTS = Set.of(PISTON, STICKY, GANTRY, CARRIAGE, POLE, CHASSIS, STICKER, CONTACT);
+    private static final Set<String> PARTS = Set.of(PISTON, STICKY, GANTRY, CARRIAGE, POLE, CHASSIS, STICKER, CONTACT,
+        MobileWorkshop.CAR);
 
     MotionPlacement() {
         super(PlaceBlockEvent.class);
@@ -53,7 +55,7 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
             return;
         }
         String name = item.getBlockKey();
-        if (name == null || !PARTS.contains(name)) {
+        if (name == null || !PARTS.contains(name) && !MobileWorkshop.tool(name)) {
             return;
         }
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
@@ -79,6 +81,15 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
     public static RotationTuple align(World world, Vector3i at, String name, Direction toward) {
         long pos = BlockPos.pack(at.x, at.y, at.z);
         Direction front = toward;
+        if (MobileWorkshop.socket(name)) {
+            for (Direction side : Direction.ALL) {
+                long other = offset(pos, side, 2);
+                if (name.equals(id(world, other)) && facing(world, other) == side.opposite()
+                    && empty(world, BlockPos.offset(pos, side))) {
+                    return turn(side);
+                }
+            }
+        }
         int axle = -1;
         boolean behind = false;
         for (Direction side : Direction.ALL) {
@@ -88,11 +99,11 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
                 continue;
             }
             Direction face = facing(world, near);
-            if ((CONTACT.equals(name) || STICKER.equals(name)) && (isPart(other) || CARRIAGE.equals(other)
+            if ((CONTACT.equals(name) || STICKER.equals(name)) && (isPart(other) || CARRIAGE.equals(other) || MobileWorkshop.CAR.equals(other)
                 || CHASSIS.equals(other) || ADHESIVE.equals(other))) {
                 return turn(side);
             }
-            if (CARRIAGE.equals(name) && GANTRY.equals(other) && face.axis() != side.axis()) {
+            if ((CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && GANTRY.equals(other) && face.axis() != side.axis()) {
                 return turn(side.opposite());
             }
             if (POLE.equals(name) && (POLE.equals(other) || PISTON.equals(other) || STICKY.equals(other))
@@ -103,7 +114,7 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
                 if (CHASSIS.equals(other) && face.axis() != side.axis()) {
                     return turn(face);
                 }
-                if (PULLEY.equals(other) && side == Direction.UP || (isPart(other) || CARRIAGE.equals(other)
+                if (PULLEY.equals(other) && side == Direction.UP || (isPart(other) || CARRIAGE.equals(other) || MobileWorkshop.CAR.equals(other)
                     || PISTON.equals(other) || STICKY.equals(other)) && face == side.opposite()) {
                     return turn(side.opposite());
                 }

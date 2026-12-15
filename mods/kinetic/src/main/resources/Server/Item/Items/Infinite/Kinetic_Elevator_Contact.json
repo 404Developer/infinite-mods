@@ -1,0 +1,131 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Contact.name",
+    "Description": "kinetic.items.Kinetic_Elevator_Contact.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Contact",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Contact.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Elevator_Contact_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Contact_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Contact.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Elevator/Contact.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Elevator_Contact",
+    "InteractionHitboxType": "Kinetic_Elevator_Contact",
+    "State": {
+      "Definitions": {
+        "Up": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Contact_Up.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Elevator/Contact_Up.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Travel_Up.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        },
+        "Down": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Contact_Up.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Elevator/Contact_Down.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Travel_Down.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        },
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Contact_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Elevator/Contact_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Press.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticElevatorStop": {}
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#174389",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "kinetic.interactionHints.elevatorCall",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_UseElevator"
+          }
+        ]
+      }
+    }
+  }
+}

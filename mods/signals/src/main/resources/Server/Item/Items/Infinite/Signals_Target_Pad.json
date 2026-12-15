@@ -1,0 +1,321 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Target_Pad.name",
+    "Description": "signals.items.Signals_Target_Pad.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Target_Pad.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Target_Pad_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Target_Pad_Held.png",
+  "Scale": 0.8522,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Pressure_Plate",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Target_Pad",
+    "InteractionHitboxType": "Signals_Target_Pad",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalControl": {}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.targetPad",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Control"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Power1": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_1.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#311"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power2": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_2.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#411"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power3": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_3.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#411"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power4": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_4.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power5": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_5.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#511"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power6": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_6.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#611"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power7": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_7.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#611"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power8": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_8.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#711"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power9": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_9.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#711"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power10": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_10.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#811"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power11": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_11.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#811"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power12": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_12.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#911"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power13": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_13.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#911"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power14": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_14.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#a11"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        },
+        "Power15": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Target_Pad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Target_Pad_15.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#a11"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Target_Pad.blockyanim",
+          "Looping": false
+        }
+      }
+    },
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ],
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    }
+  }
+}

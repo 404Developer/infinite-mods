@@ -1,0 +1,107 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Platform.name",
+    "Description": "kinetic.items.Kinetic_Elevator_Platform.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Linear_Chassis",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Platform.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Elevator_Platform_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Platform_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Platform.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Elevator/Platform.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Elevator_Platform",
+    "InteractionHitboxType": "Kinetic_Elevator_Platform",
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Platform",
+          "InteractionHitboxType": "Kinetic_Elevator_Platform"
+        },
+        "Sliding1": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Deck_1",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_1"
+        },
+        "Sliding2": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Deck_2",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_2"
+        },
+        "Sliding3": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Deck_3",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_3"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticElevatorStop": {}
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#174389",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  }
+}

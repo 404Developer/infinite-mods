@@ -1,0 +1,111 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Tank.name",
+    "Description": "kinetic.items.Kinetic_Mobile_Tank.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Tank.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mobile_Tank_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Tank_Held.png",
+  "Scale": 0.999999,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Mobile_Tank.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Mobile_Tank.blockymodel",
+    "HitboxType": "Kinetic_Mobile_Tank",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Full": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Mobile/Mobile_Tank_Full.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticMobileHold": {
+          "Tank": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.mobileTank",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Mobile_Access"
+          }
+        ],
+        "RequireNewClick": true
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Fluid_Tank",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Rugged_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "MaxStack": 1
+}

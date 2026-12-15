@@ -1,0 +1,332 @@
+package com.hytaleinfinite.kinetic.blueprint;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ItemPorts;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** A drafting bench with one reusable drawing and nine supply slots. */
+public final class BlueprintStation implements Component<ChunkStore>, ItemPorts {
+    static final String PRINTER = "Kinetic_Blueprint_Printer";
+    static final String MIRROR = "Kinetic_Symmetry_Mirror";
+    static final String ID = "KineticBlueprint";
+    static ComponentType<ChunkStore, BlueprintStation> type;
+    static final int REACH = 16;
+    private static final int INTERVAL = 15;
+
+    public static final BuilderCodec<BlueprintStation> CODEC = BuilderCodec.builder(BlueprintStation.class, BlueprintStation::new)
+        .documentation("A blueprint printer or paired symmetry mirror.")
+        .append(new KeyedCodec<>("Symmetry", Codec.BOOLEAN), (s, v) -> s.symmetry = v, s -> s.symmetry)
+        .documentation("Adds a reflected second half.").add()
+        .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), (s, v) -> Containers.copy(v, s.items), s -> s.items)
+        .documentation("The scroll and the stock available for the next placement.").add()
+        .append(new KeyedCodec<>("Turns", Codec.INTEGER), (s, v) -> s.turns = v & 3, s -> s.turns)
+        .documentation("Quarter turns about Y.").add()
+        .append(new KeyedCodec<>("Reflection", Codec.INTEGER), (s, v) -> s.mirror = Math.clamp(v, 0, 2), s -> s.mirror)
+        .documentation("None, X or Z.").add()
+        .append(new KeyedCodec<>("OffsetX", Codec.INTEGER), (s, v) -> s.dx = limit(v), s -> s.dx)
+        .documentation("Offset of the lowest X corner.").add()
+        .append(new KeyedCodec<>("OffsetY", Codec.INTEGER), (s, v) -> s.dy = limit(v), s -> s.dy)
+        .documentation("Height of the bottom layer relative to the machine.").add()
+        .append(new KeyedCodec<>("OffsetZ", Codec.INTEGER), (s, v) -> s.dz = limit(v), s -> s.dz)
+        .documentation("Offset of the lowest Z corner.").add()
+        .append(new KeyedCodec<>("Progress", Codec.INTEGER), (s, v) -> s.cursor = Math.clamp(v, 0, 2 * BlueprintPlan.MAX_BLOCKS),
+            s -> s.cursor)
+        .documentation("Cells checked in the last run. After loading, a new preview reconciles them against the world.").add()
+        .build();
+
+    public record Material(String item, int needed, int available) {}
+
+    private final SimpleItemContainer items = new SimpleItemContainer((short) 10);
+    private boolean symmetry;
+    private int turns, mirror;
+    private int dx = 1, dy, dz;
+    private int cursor;
+
+    // Drawings are immutable in use. No session, permission, player or timer survives an unload.
+    private boolean initialized;
+    @Nullable private ItemStack sheet;
+    @Nullable private BlueprintPlan layout;
+    @Nullable private BlueprintPreview preview;
+    private String status = "";
+    private boolean running;
+    private int delay, stroke, previewDelay;
+    private boolean refreshModel = true;
+
+    public BlueprintStation() {
+        for (short i = 0; i < items.getCapacity(); i++) {
+            items.setSlotFilter(FilterActionType.ADD, i, (action, inventory, slot, stack) -> accepts(slot, stack));
+        }
+        items.setSlotFilter(FilterActionType.REMOVE, (short) 0, (action, inventory, slot, stack) -> !running);
+    }
+
+    @Nullable
+    public static BlueprintStation at(World world, int x, int y, int z) {
+        return type == null || Blocks.sectionRef(world, x, y, z) == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    /** Capture a selection without altering either end or any contents in between. */
+    @Nullable
+    public static ItemStack survey(World world, Vector3i first, Vector3i second) {
+        var plan = BlueprintPlan.survey(world, first, second).plan();
+        return plan == null ? null : SurveyInteraction.finish(new ItemStack(BlueprintPlan.ITEM, 1), plan);
+    }
+
+    public boolean symmetry() { return symmetry; }
+    public boolean running() { return running; }
+    public boolean working() { return stroke > 0; }
+    public ItemContainer inventory() { return items; }
+    public List<ItemStack> contents() { return Containers.stacks(items); }
+
+    private static int limit(int value) { return Math.clamp(value, -REACH, REACH); }
+    private int axis() { return symmetry && mirror == 0 ? 1 : mirror; }
+
+    public boolean accepts(int slot, @Nullable ItemStack stack) {
+        if (slot == 0) return !running && BlueprintPlan.read(stack) != null;
+        return slot > 0 && slot < items.getCapacity() && supply(stack);
+    }
+
+    static boolean supply(@Nullable ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && stack.isValid() && BlueprintPlan.printable(stack.getItemId())
+            && stack.getQuantity() <= stack.getItem().getMaxStack()
+            && stack.equals(new ItemStack(stack.getItemId(), stack.getQuantity()));
+    }
+
+    /** Chutes may deliver building blocks. Inserting or removing the drawing requires the controls. */
+    @Override @Nonnull
+    public ItemPort port(@Nullable Direction side) {
+        return new ItemPort() {
+            private final ContainerPort input = new ContainerPort(List.of(items), List.of());
+
+            @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
+                return supply(stack) ? input.insert(stack, simulate) : 0;
+            }
+
+            @Override public boolean canExtract() { return false; }
+            @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+                return null;
+            }
+        };
+    }
+
+    private void readSheet() {
+        var current = items.getItemStack((short) 0);
+        if (initialized && Objects.equals(current, sheet)) return;
+        if (initialized) reset();
+        initialized = true;
+        sheet = current;
+        var plan = BlueprintPlan.read(current);
+        layout = plan == null ? null : plan.layout(turns, axis(), symmetry);
+        cursor = layout == null ? 0 : Math.min(cursor, layout.cells().size());
+    }
+
+    private void reset() {
+        stop("");
+        cursor = 0;
+        initialized = false;
+        layout = null;
+        sheet = null;
+    }
+
+    private void stop(String reason) {
+        preview = null;
+        running = false;
+        delay = 0;
+        status = reason;
+    }
+
+    public String status() {
+        readSheet();
+        if (layout == null) return ItemStack.isEmpty(sheet) ? "Insert a saved blueprint" : "Unreadable plan · Remove scroll";
+        if (!status.isEmpty()) return status;
+        if (cursor == layout.cells().size()) return "Complete · Move to print another";
+        return cursor == 0 ? "Preview before printing" : "Stopped · Preview to resume";
+    }
+
+    public String transform() {
+        String mode = switch (axis()) {
+            case 1 -> symmetry ? "Pair X" : "Mirror X";
+            case 2 -> symmetry ? "Pair Z" : "Mirror Z";
+            default -> "Original";
+        };
+        return turns * 90 + "° · " + mode;
+    }
+
+    public String offset() { return "X " + dx + "  Y " + dy + "  Z " + dz; }
+    public String dimensions() { readSheet(); return layout == null ? "—" : layout.dimensions(); }
+    public int progress() { readSheet(); return cursor; }
+    public int total() { readSheet(); return layout == null ? 0 : layout.cells().size(); }
+
+    /** Keep the rows stable while printing, even once the last of one material has been placed. */
+    public List<Material> materials() {
+        readSheet();
+        if (layout == null) return List.of();
+        var costs = new LinkedHashMap<String, Integer>();
+        for (int i = 0; i < layout.cells().size(); i++) {
+            int count = i < cursor || preview != null && preview.present.get(i) ? 0 : 1;
+            costs.merge(layout.cells().get(i).item(), count, Integer::sum);
+        }
+        var result = new ArrayList<Material>(costs.size());
+        costs.forEach((item, needed) -> {
+            int available = 0;
+            for (short slot = 1; slot < items.getCapacity(); slot++) {
+                var stack = items.getItemStack(slot);
+                if (!ItemStack.isEmpty(stack) && item.equals(stack.getItemId()) && supply(stack)) {
+                    available += stack.getQuantity();
+                }
+            }
+            result.add(new Material(item, needed, available));
+        });
+        return result;
+    }
+
+    public void click(World world, int x, int y, int z, PlayerRef player, String button) {
+        if (!world.isInThread() || at(world, x, y, z) != this || BlueprintPreview.nearby(world, player, x, y, z, 12) == null) return;
+        readSheet();
+        if (button.equals("Stop")) {
+            stop("Stopped · Preview to resume");
+            stroke = 0;
+            refreshModel = true;
+        } else if (running) {
+            return;
+        } else if (button.equals("Preview")) {
+            if (layout == null || previewDelay > 0) return;
+            previewDelay = 5;
+            preview = new BlueprintPreview(player, layout, x + dx, y + dy, z + dz);
+            String problem = preview.scan(world);
+            status = problem.isEmpty() ? "Preview · Print to confirm" : problem;
+            cursor = 0;
+        } else if (button.equals("Print")) {
+            if (preview == null || preview.viewer != player) {
+                if (preview == null) status = "Preview before printing";
+                return;
+            }
+            if (!preview.canRecheck()) return;
+            String problem = preview.scan(world);
+            if (!problem.isEmpty()) {
+                status = problem;
+                return;
+            }
+            running = true;
+            status = "Printing";
+            cursor = 0;
+            delay = 0;
+        } else {
+            switch (button) {
+                case "Rotate" -> turns = (turns + 1) & 3;
+                case "Mirror" -> mirror = symmetry ? 3 - axis() : (mirror + 1) % 3;
+                case "XMinus" -> dx = limit(dx - 1);
+                case "XPlus" -> dx = limit(dx + 1);
+                case "YMinus" -> dy = limit(dy - 1);
+                case "YPlus" -> dy = limit(dy + 1);
+                case "ZMinus" -> dz = limit(dz - 1);
+                case "ZPlus" -> dz = limit(dz + 1);
+                default -> { return; }
+            }
+            reset();
+        }
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    void tick(World world, int x, int y, int z) {
+        if (previewDelay > 0) previewDelay--;
+        if (stroke > 0 && --stroke == 0) refreshModel = true;
+        if (preview != null) {
+            readSheet();
+            var active = preview;
+            if (active != null) {
+                var player = BlueprintPreview.nearby(world, active.viewer, x, y, z, REACH);
+                if (player == null) {
+                    stop("Stay nearby · Preview to resume");
+                } else if (!running) {
+                    if (!active.show(world, player)) stop("Preview ended · Preview again");
+                } else if (delay == 0 || --delay == 0) {
+                    int before = cursor;
+                    advance(world, x, y, z, active);
+                    if (before != cursor) BlockEntities.markChanged(world, x, y, z);
+                }
+            }
+        }
+        if (refreshModel) {
+            refreshModel = false;
+            Blocks.setState(world, x, y, z, working() ? "Working" : Blocks.DEFAULT_STATE);
+        }
+    }
+
+    private void advance(World world, int x, int y, int z, BlueprintPreview job) {
+        delay = INTERVAL;
+        if (SignalInputs.level(world, x, y, z) > 0) {
+            status = "Paused by signal";
+            return;
+        }
+        var cells = job.layout.cells();
+        while (cursor < cells.size()) {
+            var target = job.target(cursor);
+            if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) {
+                stop("Site unloaded · Preview to resume");
+                return;
+            }
+            if (!job.matches(world, cursor, target)) {
+                job.present.clear(cursor);
+                var step = BlueprintPlacement.place(this, job, world, x, y, z, cursor, target);
+                if (preview != job) return;
+                if (step != BlueprintPlacement.Step.PLACED) {
+                    status = step.reason(cells.get(cursor), target);
+                    if (!step.retry) stop(status);
+                    return;
+                }
+                cursor++;
+                stroke = INTERVAL;
+                refreshModel = true;
+                status = "Printing";
+                BlueprintPlacement.sound(world, x, y, z);
+                break;
+            }
+            cursor++;
+        }
+        if (cursor == cells.size()) stop("Complete · Move to print another");
+    }
+
+    /** A placement listener may have removed this station, stopped work or changed the drawing. */
+    boolean stillPrinting(BlueprintPreview job) {
+        return running && preview == job && Objects.equals(sheet, items.getItemStack((short) 0));
+    }
+
+    @Override @Nonnull
+    public BlueprintStation clone() {
+        var copy = new BlueprintStation();
+        copy.symmetry = symmetry;
+        copy.turns = turns;
+        copy.mirror = mirror;
+        copy.dx = dx;
+        copy.dy = dy;
+        copy.dz = dz;
+        copy.cursor = cursor;
+        Containers.copy(items, copy.items);
+        return copy;
+    }
+}

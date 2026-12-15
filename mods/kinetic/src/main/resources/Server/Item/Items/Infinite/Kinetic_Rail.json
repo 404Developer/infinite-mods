@@ -1,0 +1,89 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Rail.name",
+    "Description": "kinetic.items.Kinetic_Rail.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Rail_Held.png",
+  "Scale": 1.0,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Rail",
+    "InteractionHitboxType": "Kinetic_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 0
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    }
+  }
+}

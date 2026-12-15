@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyRate;
@@ -24,6 +25,7 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.fluid.FluidAttachment;
 import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +96,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         .append(new KeyedCodec<>("Separated", FluidStore.CODEC),
             (m, v) -> m.separated.set(v.fluid(), v.amount()), m -> m.separated)
         .documentation("Uncollected centrifuge products. Only an outlet can drain this tank.").add()
+        .append(new KeyedCodec<>("WashWater", Codec.INTEGER),
+            (m, v) -> m.washWater.insert("Water", v, false), m -> m.washWater.amount())
+        .documentation("Water delivered by a Fluid Module belongs to the centrifuge.").add()
         .append(new KeyedCodec<>("WashOnly", Codec.BOOLEAN), (m, v) -> m.washOnly = v, PoweredMachine::washOnly)
         .documentation("Hold concentrates for water instead of starting a dry batch.")
         .add()
@@ -144,6 +149,12 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private int processingModules;
     private int splicedModules;
     private int inventoryModules;
+    private int recoveryModules;
+    private int tandemModules;
+    private int fluidModules;
+    private boolean controlled;
+    private boolean gated;
+    private long controlPos;
     private int moduleLimit = MachineModule.LIMIT;
     private int parallelWork;
     private int recoveryWork;
@@ -154,6 +165,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private String progressRecipe = "";
     private boolean washOnly;
     private final FluidStore separated = new FluidStore(16_000);
+    private final FluidAttachment washWater = new FluidAttachment();
     private boolean washing;
 
     /** What it's making, once it has made sure there's room for it. */
@@ -186,6 +198,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         processingModules = other.processingModules;
         splicedModules = other.splicedModules;
         inventoryModules = other.inventoryModules;
+        recoveryModules = other.recoveryModules;
+        tandemModules = other.tandemModules;
+        fluidModules = other.fluidModules;
         moduleLimit = other.moduleLimit;
         parallelWork = other.parallelWork;
         recoveryWork = other.recoveryWork;
@@ -195,6 +210,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         progressRecipe = other.progressRecipe;
         washOnly = other.washOnly;
         separated.set(other.separated.fluid(), other.separated.amount());
+        washWater.insert("Water", other.washWater.amount(), false);
     }
 
     @Override
@@ -216,14 +232,19 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     void clearModules(int bonusSlots) {
         speedModules = efficiencyModules = capacitors = 0;
         yieldModules = processingModules = splicedModules = inventoryModules = 0;
+        recoveryModules = tandemModules = fluidModules = 0;
+        controlled = gated = false;
         moduleLimit = MachineModule.LIMIT + bonusSlots;
     }
 
     boolean accepts(MachineModule.Upgrade kind) {
-        if (kind == MachineModule.Extra.YIELD) {
+        if (kind == MachineModule.Extra.YIELD || kind == MachineModule.Extra.RECOVERY) {
             return isCentrifuge() || recipes.equals("Circuitry_Pulverizer") || recipes.equals("Circuitry_Grinder");
         }
-        return kind != MachineModule.Extra.RANGE;
+        if (kind == MachineModule.Extra.FLUID) {
+            return isCentrifuge();
+        }
+        return kind != MachineModule.Extra.RANGE && kind != MachineModule.Extra.HARVEST;
     }
 
     boolean fit(MachineModule.Upgrade kind) {
@@ -238,23 +259,47 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case MachineModule.Extra.PROCESSING -> processingModules++;
             case MachineModule.Extra.SPLICED -> splicedModules++;
             case MachineModule.Extra.INVENTORY -> inventoryModules++;
-            case MachineModule.Extra.RANGE -> { return false; }
+            case MachineModule.Extra.TANDEM -> tandemModules++;
+            case MachineModule.Extra.RECOVERY -> recoveryModules++;
+            case MachineModule.Extra.FLUID -> fluidModules++;
+            case MachineModule.Extra.CONTROL -> {
+                if (controlled) {
+                    return false;
+                }
+                controlled = true;
+            }
+            case MachineModule.Extra.RANGE, MachineModule.Extra.HARVEST -> { return false; }
         }
         return true;
     }
 
     public int moduleCount() {
-        return speedModules + efficiencyModules + capacitors + yieldModules + processingModules + splicedModules + inventoryModules;
+        return speedModules + efficiencyModules + capacitors + yieldModules + processingModules + splicedModules
+            + inventoryModules + recoveryModules + tandemModules + fluidModules + controlModules();
     }
 
     public int moduleLimit() { return moduleLimit; }
     public int speedModules() { return speedModules + splicedModules; }
-    public int efficiencyModules() { return efficiencyModules + splicedModules; }
+    public int efficiencyModules() { return efficiencyModules + splicedModules + tandemModules; }
     public int capacitors() { return capacitors; }
-    public int yieldModules() { return yieldModules; }
-    public int processingModules() { return processingModules; }
+    public int yieldModules() { return yieldModules + recoveryModules; }
+    public int processingModules() { return processingModules + recoveryModules + tandemModules; }
     public int splicedModules() { return splicedModules; }
     public int inventoryModules() { return inventoryModules; }
+    public int fluidModules() { return fluidModules; }
+    public int controlModules() { return controlled ? 1 : 0; }
+    public boolean gated() { return gated; }
+
+    void control(long pos, boolean run) {
+        controlPos = pos;
+        gated = !run;
+    }
+
+    void finishControl(World world) {
+        if (controlled && status == Status.WORKING && progress == 0) {
+            MachineModule.completed(world, controlPos);
+        }
+    }
 
     /** Work is measured in ordinary, unboosted seconds, so fitting a module never jumps progress. */
     public float speedFactor() {
@@ -263,10 +308,10 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     /** One fifth per speed or efficiency module, one half per extra chamber. Spliced effects balance. */
     public long workCost() {
-        if (speedModules() == 0 && efficiencyModules() == 0 && processingModules == 0) {
+        if (speedModules() == 0 && efficiencyModules() == 0 && processingModules() == 0) {
             return energyPerTick;
         }
-        int balance = 2 * (speedModules - efficiencyModules) + 5 * processingModules;
+        int balance = 2 * (speedModules() - efficiencyModules()) + 5 * processingModules();
         long cost = energyPerTick * (2 + speedModules()) * (10 + Math.max(0, balance));
         return Math.max(1L, cost / (2 * (10 + Math.max(0, -balance))));
     }
@@ -298,6 +343,21 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         return CENTRIFUGE.equals(recipes);
     }
 
+    FluidAttachment washWater() {
+        return washWater;
+    }
+
+    /** Use a single complete inlet per bucket. Removing the pump leaves its water available. */
+    @Nullable
+    public FluidAttachments.Feed feed(World world, int x, int y, int z) {
+        var external = FluidAttachments.find(world, x, y, z);
+        if ((washWater.amount() == 0 && fluidModules == 0)
+                || (external != null && external.inlet().amount() >= washWater.amount())) {
+            return external;
+        }
+        return new FluidAttachments.Feed(world, x, y, z, washWater);
+    }
+
     @Override @Nullable
     public FluidPort fluidPort(@Nullable Direction side) {
         return isCentrifuge() ? separated.output() : null;
@@ -318,6 +378,11 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         java.util.Map.entry("Circuitry_Separation_Shale", new Separation("CrudeOil", 250)),
         java.util.Map.entry("Circuitry_Separation_Broken_Shale", new Separation("CrudeOil", 250)),
         java.util.Map.entry("Circuitry_Separation_Corn", new Separation("Biofuel", 250)),
+        java.util.Map.entry("Circuitry_Production_Carrot", new Separation("Biofuel", 300)),
+        java.util.Map.entry("Circuitry_Production_Pumpkin", new Separation("Biofuel", 400)),
+        java.util.Map.entry("Circuitry_Production_Potato", new Separation("Biofuel", 500)),
+        java.util.Map.entry("Circuitry_Production_Tomato", new Separation("Water", 500)),
+        java.util.Map.entry("Circuitry_Production_Rice", new Separation("Biofuel", 500)),
         java.util.Map.entry("Circuitry_Industry_Biofuel", new Separation("Biofuel", 400)),
         java.util.Map.entry("Circuitry_Separation_Hay", new Separation("Biofuel", 750)),
         java.util.Map.entry("Circuitry_Separation_Dough", new Separation("Biofuel", 1000)),
@@ -438,9 +503,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             clearBatch();
         }
         // A module moved here for just the last tick cannot claim a full cycle of work.
-        int parallel = progress == 0 ? processingModules : Math.min(parallelWork, processingModules);
-        int recovery = progress == 0 ? yieldModules : Math.min(recoveryWork, yieldModules);
-        if (making != recipe) {
+        int parallel = progress == 0 ? processingModules() : Math.min(parallelWork, processingModules());
+        int recovery = progress == 0 ? yieldModules() : Math.min(recoveryWork, yieldModules());
+        if (making != recipe || progress == 0 && recovery != recoveryWork) {
             making = null;
             if (preview(recipe, outputSlots(), recovery) == null) {
                 status = Status.FULL;
@@ -449,6 +514,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             making = recipe;
             washing = batch.wash;
             progressRecipe = recipe.getId();
+            recoveryWork = recovery;
         }
         if (batch.wash && !hasWater) {
             status = Status.NO_WATER;
@@ -569,23 +635,48 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private SimpleItemContainer preview(CraftingRecipe recipe, int slots, int recovery) {
         SimpleItemContainer after = new SimpleItemContainer((short) slots);
         Containers.copy(output, after);
-        // Recover only the first existing fine fraction of an ore job. Never multiply bars,
-        // recycled dust, whole machines, returned containers, assembly parts or separated fluids.
+        // Only raw deposits, harvested plants and dry concentrates carry a recoverable fraction.
+        // Exclude recycled products, returned containers and separated fluids.
         String source = recipe.getInput()[0].getItemId();
-        boolean recover = recovery > 0 && source != null && (source.startsWith("Ore_")
+        boolean ore = recovery > 0 && source != null && (source.startsWith("Ore_")
             || isCentrifuge() && source.startsWith("Circuitry_Concentrate_"));
+        boolean crop = recovery > 0 && source != null && (source.startsWith("Plant_Crop_") || source.startsWith("Plant_Flower_"));
+        ItemStack fines = null;
         for (ItemStack made : CraftingManager.getOutputItemStacks(recipe)) {
-            if (recover && (made.getItemId().startsWith("Circuitry_Dust_Small_")
-                    || made.getItemId().startsWith("Circuitry_Concentrate_Small_"))) {
+            String id = made.getItemId();
+            if (ore && fine(id)) {
                 made = made.withQuantity(made.getQuantity() + recovery);
-                recover = false;
+                ore = false;
+            } else if (ore && id.startsWith("Ore_") && source.startsWith(id + "_")) {
+                // Look up the loose ore's real fraction. A pack may change or omit it.
+                CraftingRecipe loose = MachineRecipes.find(recipes, made);
+                if (loose != null) {
+                    for (ItemStack product : CraftingManager.getOutputItemStacks(loose)) {
+                        if (fine(product.getItemId())) {
+                            fines = product.withQuantity(recovery);
+                            break;
+                        }
+                    }
+                }
+                ore = false;
+            } else if (crop && (id.equals("Circuitry_Biomass") || id.startsWith("Plant_Petals_"))) {
+                made = made.withQuantity(made.getQuantity() + Math.min(3, recovery));
+                crop = false;
             }
-            var added = after.addItemStack(made, false, false, true);
-            if (!added.succeeded() || !ItemStack.isEmpty(added.getRemainder())) {
+            if (!reserve(after, made)) {
                 return null;
             }
         }
-        return after;
+        return fines == null || reserve(after, fines) ? after : null;
+    }
+
+    private static boolean fine(String id) {
+        return id.startsWith("Circuitry_Dust_Small_") || id.startsWith("Circuitry_Concentrate_Small_");
+    }
+
+    private static boolean reserve(SimpleItemContainer tray, ItemStack made) {
+        var added = tray.addItemStack(made, false, false, true);
+        return added.succeeded() && ItemStack.isEmpty(added.getRemainder());
     }
 
     /** Only the second output feeds the first. The third keeps accumulating the secondary metal. */
@@ -737,9 +828,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case TOO_FEW -> inputSlots() > 1 ? "Waiting for matching ingredients. Holds " + items
                 : "Holds: " + items + ", of the " + worksOn() + " it works on at a time";
             case FULL -> "Full, with more to work on: " + items;
-            case PAUSED -> "Paused by a signal";
+            case PAUSED -> gated ? "Waiting for the Control Module" : "Paused by a signal";
             case NO_ENERGY -> "Needs energy, to work on: " + items;
-            case NO_WATER -> "Needs an attachment with 1,000 mB of water";
+            case NO_WATER -> "Needs 1,000 mB of water in one inlet";
             case DRAIN_OUTPUT -> "Drain " + outlet() + " before processing another batch";
             case WORKING -> "Working on: " + items + ", " + Math.round(100 * progressShare()) + "% through the next " + worksOn();
         });
@@ -751,14 +842,19 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             lines.add("Speed ×" + Format.number(speedFactor()) + " · " + Format.number(workCost()) + " E per tick");
             lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + splicedModules
                 + " spliced · " + capacitors + " capacitors");
-            if (processingModules + yieldModules + inventoryModules > 0) {
-                lines.add(processingModules + " processing · " + yieldModules + " yield · " + inventoryModules + " inventory");
+            if (processingModules() + yieldModules() + inventoryModules > 0) {
+                lines.add(processingModules() + " extra batches · " + yieldModules() + " yield · " + inventoryModules + " inventory");
             }
-            if (processingModules > 0) {
-                lines.add("Up to " + (1 + processingModules) + " batches per cycle with enough materials and room");
+            if (recoveryModules + tandemModules + fluidModules + controlModules() > 0) {
+                lines.add(recoveryModules + " recovery · " + tandemModules + " tandem · " + fluidModules
+                    + " fluid · " + controlModules() + " control");
             }
-            if (yieldModules > 0) {
-                lines.add("+" + yieldModules + " small pieces from " + (isCentrifuge() ? "dry concentrates" : "raw ore"));
+            if (processingModules() > 0) {
+                lines.add("Up to " + (1 + processingModules()) + " batches per cycle with enough materials and room");
+            }
+            if (yieldModules() > 0) {
+                lines.add("+" + yieldModules() + " small pieces from " + (isCentrifuge() ? "dry concentrates"
+                    : "ore or deposits · +" + Math.min(3, yieldModules()) + " biomass or petals from plants"));
             }
         }
         if (energy > fittedCapacity()) {

@@ -82,7 +82,53 @@ final class GateTests {
             test.step(at + t, this::trace);
         }
         test.step(at + 30, () -> test.expect(checked == INPUTS.length - 1, "complete gate trace"));
-        return at + 31;
+        // Reuse the same footprint after the trace. Clearing also prevents interference on replay.
+        test.step(at + 32, () -> {
+            for (int i = 0; i <= 24; i++) {
+                for (int j = 0; j <= 23; j++) {
+                    Blocks.place(world, x + i, y, z + j, "air", UP);
+                }
+            }
+        });
+        test.step(at + 35, () -> mounts(0));
+        test.step(at + 50, () -> mounts(1));
+        test.step(at + 65, () -> mounts(2));
+        test.step(at + 80, () -> mounts(3));
+        return at + 81;
+    }
+
+    /** A fixed source, adjustable repeater and output wire in each of the 24 orientations. */
+    private void mounts(int stage) {
+        for (Direction normal : ALL) {
+            int a = x + 2 + normal.ordinal() * 4;
+            int b = z + 2;
+            for (Direction front : ALL) {
+                if (front.axis() == normal.axis()) continue;
+                String label = "repeater on " + normal + " pointing " + front;
+                if (stage == 0) {
+                    var turn = SignalPlacement.mounted(normal, front.dx - 4 * normal.dx,
+                        front.dy - 4 * normal.dy, front.dz - 4 * normal.dz);
+                    test.expect(Blocks.place(world, a, y, b, "Signals_Repeater", turn)
+                        && LeverInteraction.use(world, a, y, b), "place and set " + label);
+                    test.place(a - front.dx, y - front.dy, b - front.dz, "Signals_Constant", normal);
+                    test.place(a + front.dx, y + front.dy, b + front.dz, WIRE, normal);
+                } else {
+                    var part = SignalLogic.at(world, a, y, b);
+                    var now = Blocks.rotation(world, a, y, b);
+                    boolean powered = stage != 2;
+                    int output = signals.strength(a + front.dx, y + front.dy, b + front.dz);
+                    test.expect(part != null && part.delay() == 2 && output == (powered ? 15 : 0)
+                        && Direction.of(Blocks.rotate(now, 0, 1, 0)) == normal
+                        && (Direction.of(Blocks.rotate(now, 0, 0, 1)) == front) == powered,
+                        label + " keeps its setting and powers its front only at stage " + stage + ", got " + output);
+                    int turns = stage == 1 ? 1 : stage == 2 ? 3 : 0;
+                    for (int i = 0; i < turns; i++) {
+                        test.expect(SignalPlacement.turn(world, a, y, b), "turn " + label + " in place");
+                    }
+                }
+                b += 5;
+            }
+        }
     }
 
     private void put(int i, int j, String id) { test.place(x + i, y, z + j, id, UP); }

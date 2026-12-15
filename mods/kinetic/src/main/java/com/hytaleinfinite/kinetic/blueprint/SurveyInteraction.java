@@ -1,0 +1,141 @@
+package com.hytaleinfinite.kinetic.blueprint;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.world.BlockPos;
+import java.util.List;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+/** A selection belongs to one scroll, so changing hotbar slots never completes the wrong drawing. */
+public final class SurveyInteraction extends BlockInteraction {
+    static final String ID = "Kinetic_Survey";
+    static final BuilderCodec<SurveyInteraction> CODEC = BuilderCodec
+        .builder(SurveyInteraction.class, SurveyInteraction::new, SimpleBlockInteraction.CODEC)
+        .documentation("Mark two opposite corners on a blueprint. Crouch to clear the scroll.").build();
+    private static final String CORNER = "KineticCorner";
+    private static final String WORLD = "KineticSurveyWorld";
+
+    private static Message message(String id) {
+        return Message.translation("kinetic.blueprint." + id);
+    }
+
+    @Override
+    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
+                               @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+        return use(world, buffer, context, held, block);
+    }
+
+    public static boolean use(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
+                              @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+        var ref = context.getEntity();
+        var hand = context.getHeldItemContainer();
+        short slot = context.getHeldItemSlot();
+        if (ref == null || hand == null || slot < 0 || slot >= hand.getCapacity()
+                || ItemStack.isEmpty(held) || !BlueprintPlan.ITEM.equals(held.getItemId()) || held.getQuantity() != 1
+                || !held.equals(hand.getItemStack(slot)) || !BlueprintPlan.loaded(world, block.x, block.y, block.z)) return false;
+        PlayerRef player = buffer.getComponent(ref, PlayerRef.getComponentType());
+        var transform = buffer.getComponent(ref, TransformComponent.getComponentType());
+        var center = new Vector3d(block.x + .5, block.y + .5, block.z + .5);
+        if (player == null || transform == null || !(transform.getPosition().distanceSquared(center) <= 144)) return false;
+        var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
+        boolean clear = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+        Selection choice = select(world, held, block, clear);
+        if (choice.stack != held) {
+            if (!hand.replaceItemStackInSlot(slot, held, choice.stack).succeeded()) return false;
+            context.setHeldItem(choice.stack);
+            if (!clear) {
+                ParticleUtil.spawnParticleEffect(BlueprintPreview.OUTLINE, center, List.of(ref), buffer);
+            }
+        }
+        player.sendMessage(choice.feedback);
+        return true;
+    }
+
+    record Selection(ItemStack stack, Message feedback) {}
+
+    static Selection select(World world, ItemStack held, Vector3i block, boolean clear) {
+        if (clear) {
+            ItemStack reset = clean(held);
+            return new Selection(reset.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(
+                reset.getItem().getTranslationMessage(), reset.getItem().getDescriptionTranslationMessage())), message("cleared"));
+        }
+        if (hasDrawing(held)) {
+            BlueprintPlan plan = BlueprintPlan.read(held);
+            return new Selection(held, plan == null ? message("invalid") : Message.raw(summary(plan)));
+        }
+        Long corner;
+        String dimension;
+        try {
+            corner = held.getFromMetadataOrNull(CORNER, Codec.LONG);
+            dimension = held.getFromMetadataOrNull(WORLD, Codec.STRING);
+        } catch (RuntimeException invalid) {
+            return new Selection(held, message("invalid"));
+        }
+        String here = world.getWorldConfig().getUuid().toString();
+        if (corner == null) {
+            long pos = BlockPos.pack(block.x, block.y, block.z);
+            ItemStack marked = held.withMetadata(CORNER, Codec.LONG, pos).withMetadata(WORLD, Codec.STRING, here);
+            var name = Message.join(held.getItem().getTranslationMessage(), Message.raw(" · " + BlockPos.toString(pos)));
+            var display = new ItemDisplayMetadata(name, message("selection"));
+            return new Selection(marked.withMetadata(ItemDisplayMetadata.KEYED_CODEC, display),
+                message("first").param("pos", BlockPos.toString(pos)));
+        }
+        if (!here.equals(dimension)) return new Selection(held, message("world"));
+        Vector3i first = new Vector3i(BlockPos.x(corner), BlockPos.y(corner), BlockPos.z(corner));
+        var result = BlueprintPlan.survey(world, first, block);
+        var plan = result.plan();
+        if (plan == null) {
+            var error = message(result.error());
+            if (result.error().equals("unsupported")) error = error.param("pos", BlockPos.toString(result.position()));
+            return new Selection(held, error);
+        }
+        return new Selection(finish(held, plan),
+            message("saved").param("size", plan.dimensions()).param("count", plan.cells().size()));
+    }
+
+    static ItemStack finish(ItemStack held, BlueprintPlan plan) {
+        var name = Message.join(held.getItem().getTranslationMessage(), Message.raw(" · " + plan.dimensions()));
+        var description = Message.join(Message.raw(summary(plan) + "\n"), message("instructions"));
+        return plan.write(clean(held)).withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(name, description));
+    }
+
+    private static String summary(BlueprintPlan plan) {
+        var text = new StringBuilder(plan.dimensions()).append(" · ").append(plan.cells().size());
+        plan.costs().forEach((item, count) -> text.append('\n').append(Format.items(new ItemStack(item, count))));
+        return text.toString();
+    }
+
+    @SuppressWarnings("deprecation") // Distinguish a damaged drawing from an unwritten scroll.
+    private static boolean hasDrawing(ItemStack stack) {
+        var data = stack.getMetadata();
+        return data != null && data.containsKey(BlueprintPlan.KEY);
+    }
+
+    @SuppressWarnings("deprecation") // Remove only the survey fields. Leave unrelated marks on this same item.
+    private static ItemStack clean(ItemStack stack) {
+        var data = stack.getMetadata();
+        if (data == null) return stack;
+        var copy = data.clone();
+        copy.remove(CORNER);
+        copy.remove(WORLD);
+        copy.remove(BlueprintPlan.KEY);
+        return stack.withMetadata(copy);
+    }
+}

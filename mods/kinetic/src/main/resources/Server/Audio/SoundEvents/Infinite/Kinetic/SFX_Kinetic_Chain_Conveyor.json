@@ -1,0 +1,20 @@
+{
+  "AudioCategory": "AudioCat_Ambient",
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Kinetic/Chain_Conveyor.ogg"
+      ],
+      "Looping": true,
+      "FadeIn": 0.025,
+      "Volume": 0,
+      "RandomSettings": {
+        "MaxStartOffset": 7
+      }
+    }
+  ],
+  "Volume": -5,
+  "MaxInstance": 4,
+  "Parent": "SFX_Attn_Quiet",
+  "SpatialBlend": 0.4
+}

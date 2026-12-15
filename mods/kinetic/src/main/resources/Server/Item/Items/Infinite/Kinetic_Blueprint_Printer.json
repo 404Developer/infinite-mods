@@ -1,0 +1,116 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Blueprint_Printer.name",
+    "Description": "kinetic.items.Kinetic_Blueprint_Printer.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Blueprint_Printer.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Blueprint_Printer_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Blueprint_Printer_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Item_Vault",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Blueprints/Blueprint_Printer.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Blueprints/Blueprint_Printer.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Blueprint_Printer",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBlueprint": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.blueprint",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Blueprint"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Blueprints/Blueprint_Printer_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Blueprints/Blueprint_Printer.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        }
+      }
+    }
+  }
+}

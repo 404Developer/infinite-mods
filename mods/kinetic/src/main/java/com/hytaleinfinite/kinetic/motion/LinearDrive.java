@@ -54,6 +54,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     boolean powered;
     // Recomputed observations, never a saved decision to move.
     String status = "Stopped";
+    int servicing;
 
     @Nullable
     public static LinearDrive at(World world, int x, int y, int z) {

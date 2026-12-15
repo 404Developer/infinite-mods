@@ -1,0 +1,103 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Airframe_Helmet.name",
+    "Description": "circuitry.items.Circuitry_Airframe_Helmet.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Airframe_Helmet.png",
+  "IconProperties": {
+    "Scale": 0.5,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Airframe_Helmet_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Airframe_Helmet_Held.png",
+  "MaxStack": 1,
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Optic_Lens",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Logic_Board",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Cell_Cartridge",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Carbon_Sheet",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "Ear",
+      "EarAccessory",
+      "Haircut",
+      "HeadAccessory"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.07,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.07,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "CircuitryEquipment"
+        }
+      ]
+    }
+  }
+}

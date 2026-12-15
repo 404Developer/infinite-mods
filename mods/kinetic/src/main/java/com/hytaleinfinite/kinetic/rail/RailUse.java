@@ -1,0 +1,78 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
+import java.util.Locale;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** Validate player reach and the actual hand before changing the track or a wagon. */
+public final class RailUse extends BlockInteraction {
+    public static final BuilderCodec<RailUse> CODEC = BuilderCodec
+        .builder(RailUse.class, RailUse::new, SimpleBlockInteraction.CODEC)
+        .documentation("Operate a freight railway.").build();
+
+    @Nullable
+    private static PlayerRef nearby(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+        var pose = entities.getComponent(entity, TransformComponent.getComponentType());
+        return pose == null || pose.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144
+            ? null : entities.getComponent(entity, PlayerRef.getComponentType());
+    }
+
+    private static boolean crouching(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity) {
+        var motion = entities.getComponent(entity, MovementStatesComponent.getComponentType());
+        return motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+    }
+
+    private static void report(PlayerRef player, Rail rail, RailOrders.Result result) {
+        int line = rail.occupied() ? rail.wagonLine() : rail.line();
+        player.sendMessage(Message.translation("kinetic.rail." + result.name().toLowerCase(Locale.ROOT))
+            .param("line", line).param("seconds", Format.number(rail.dwell() / 30f)));
+    }
+
+    static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+        Rail rail = Rail.at(world, at.x, at.y, at.z);
+        PlayerRef player = rail == null ? null : nearby(entities, entity, at);
+        if (player == null) return false;
+        report(player, rail, RailOrders.wrench(world, at.x, at.y, at.z, crouching(entities, entity)));
+        return true;
+    }
+
+    @Override
+    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                               @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i at) {
+        var entity = context.getEntity();
+        Rail rail = Rail.at(world, at.x, at.y, at.z);
+        PlayerRef player = entity == null || rail == null ? null : nearby(entities, entity, at);
+        if (player == null) return false;
+        var hand = context.getHeldItemContainer();
+        short slot = context.getHeldItemSlot();
+        if (ItemStack.isEmpty(held)) {
+            var hotbar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
+            if (hotbar == null) return false;
+            hand = hotbar.getInventory();
+            slot = hotbar.getActiveSlot();
+        }
+        if (hand == null || slot < 0 || slot >= hand.getCapacity()) return false;
+        ItemStack actual = hand.getItemStack(slot);
+        if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
+        var result = RailOrders.use(world, at.x, at.y, at.z, hand, slot, crouching(entities, entity));
+        context.setHeldItem(hand.getItemStack(slot));
+        report(player, rail, result);
+        return true;
+    }
+}

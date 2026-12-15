@@ -18,6 +18,36 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+- **Elevator** (Kinetic). Set the Elevator Controls in the floor below a powered Elevator Pulley.
+  Build the rest of the floor from Elevator Platforms. Place contacts just outside the car at
+  foot height, in line with its centre. Crouch and press **F** to choose a floor, then stand
+  on the controls and press **F** to ride.
+- **Chain Conveyor** and **Freight Rail** (Kinetic). Link level wheels with a Chain Spool, power
+  a wheel from above and fit stations directly below the wheels. Wrench a station to receive.
+  For rail freight, place storage beside each stop and set one to load and one to unload.
+  Put a Cargo Wagon on the loading stop. A signal holds the wagon at a stop.
+- **Factory Gauge** and **Sale Table** (Kinetic). Mount a gauge on the chest you want to keep
+  stocked. Set the target, stock network and delivery address. Unpack deliveries back into
+  the same chest. For a shop, place stock behind the table and choose the goods and payment
+  from your hotbar. Open the counter when the price is ready.
+- **Work Carriage** (Kinetic). Put the wheels against a Gantry Shaft. Attach mobile tools
+  and storage to the red pads. Drive the shaft to move and apply a signal to brake.
+  Fit portable interfaces at the end of a run to move items and fluids.
+- **Blueprint Printer** and **Symmetry Mirror** (Kinetic). Mark two opposite corners with
+  a Blueprint. Load the plan and its materials, check the preview, then print a single
+  build or a reflected pair. Equip Engineer Goggles to read speed and load on nearby drives.
+- **Atomic Forge** (Circuitry). Surround the controller with eight Machine Frames or cores
+  in one flat ring. Connect power and water. Choose a recipe with **F**, feed materials
+  from above and collect the result below.
+- **Research Station** and **Augmentation Station** (Circuitry). Follow the outlines to place
+  three and ten frames respectively. Power both stations. Research a chip using the three
+  ingredients shown, then stay near the second station while it fits the chip. Each player
+  can fit three. Charge Airframe equipment at a Charge Station before taking flight.
+- **Surface Wire** (Signals). Run a wire around a corner. Wrench a second supported face
+  with spare wire in your inventory to add a run in the same space. Crouch and wrench to
+  peel a face off. Wrench a logic plate to turn its output without changing the settings.
+- **Utility Dispenser** (Signals). Press **F** to load it. Wrench it to choose transfer,
+  dropping, planting or filling and emptying canisters. Each pulse handles one item.
 - **Mechanical Piston**, **Rope Pulley** and **Gantry Carriage** (Kinetic). Drive the side of a
   piston, with one Extension Pole behind it per block of travel. Reverse the drive to retract it.
   The sticky version brings a platform back. Hang a chassis below a pulley or put a carriage

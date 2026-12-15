@@ -1,0 +1,89 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "ParticleRotateWithSpawner": false,
+  "LightInfluence": 0,
+  "MaxConcurrentParticles": 12,
+  "ParticleLifeSpan": {
+    "Min": 0.24,
+    "Max": 0.43
+  },
+  "SpawnRate": {
+    "Min": 17,
+    "Max": 24
+  },
+  "TotalParticles": {
+    "Min": -1,
+    "Max": -1
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": -0.26,
+      "Max": 0.26
+    },
+    "Y": {
+      "Min": -0.05,
+      "Max": 0.03
+    },
+    "Z": {
+      "Min": -0.26,
+      "Max": 0.26
+    }
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 1.46,
+      "Max": 2.65
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 32,
+      "Max": 75
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Circuitry_Atomic_Forge_Sparks.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "UVOption": "RandomFlipUV",
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Opacity": 1,
+      "Scale": {
+        "X": {
+          "Min": 0.13,
+          "Max": 0.22
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 1
+      },
+      "25": {
+        "Opacity": 1
+      },
+      "60": {
+        "Opacity": 0.87
+      },
+      "100": {
+        "Opacity": 0
+      }
+    }
+  },
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -8,
+        "Z": 0
+      }
+    }
+  ]
+}

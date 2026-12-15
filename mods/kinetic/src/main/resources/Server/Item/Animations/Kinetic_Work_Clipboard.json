@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Record": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Record_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Record.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Workshop_Record.blockyanim",
+      "Looping": false,
+      "BlendingDuration": 0.04
+    }
+  }
+}

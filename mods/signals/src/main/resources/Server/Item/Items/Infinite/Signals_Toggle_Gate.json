@@ -100,7 +100,7 @@
       }
     },
     "HitboxType": "Signals_Toggle_Gate",
-    "VariantRotation": "NESW"
+    "VariantRotation": "All"
   },
   "Model": "Items/Infinite/Signals/Toggle_Gate_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/Toggle_Gate_Held.png"

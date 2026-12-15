@@ -1,0 +1,1 @@
+{"formatVersion":1,"duration":4,"holdLastKeyframe":true,"nodeAnimations":{"Plate":{"position":[{"time":0,"delta":{"x":0.0,"y":0.0,"z":0.0},"interpolationType":"linear"},{"time":4,"delta":{"x":0.0,"y":-0.75,"z":0.0},"interpolationType":"linear"}],"orientation":[],"shapeStretch":[],"shapeVisible":[],"shapeUvOffset":[]}}}

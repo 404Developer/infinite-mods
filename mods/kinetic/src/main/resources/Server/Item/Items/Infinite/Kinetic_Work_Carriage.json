@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Work_Carriage.name",
+    "Description": "kinetic.items.Kinetic_Work_Carriage.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Work_Carriage.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Work_Carriage_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Work_Carriage_Held.png",
+  "Scale": 0.999999,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Work_Carriage.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Work_Carriage.blockymodel",
+    "HitboxType": "Kinetic_Work_Carriage",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Gantry_Carriage",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Rugged_Frame",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ]
+}

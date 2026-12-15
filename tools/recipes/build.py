@@ -462,6 +462,7 @@ if __name__ == "__main__":
     from deploying import deploying
     from fan_processing import fan_processing, quarry_pulverizing
     from core_upgrades import core_upgrades
+    from advanced_production import advanced_production
     from fittings import fittings
     from industry_parts import industry_parts
     from saw_cuts import saw_cuts
@@ -469,4 +470,4 @@ if __name__ == "__main__":
     write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting() | deploying(recipe)
           | basin_work() | saw_cuts(recipe) | fan_processing(recipe))
     write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting() | industry_parts(recipe)
-          | core_upgrades(recipe) | fittings(recipe) | quarry_pulverizing(recipe))
+          | core_upgrades(recipe) | fittings(recipe) | quarry_pulverizing(recipe) | advanced_production(recipe))

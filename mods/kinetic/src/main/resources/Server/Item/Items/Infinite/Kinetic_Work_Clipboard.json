@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Work_Clipboard.name",
+    "Description": "kinetic.items.Kinetic_Work_Clipboard.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Work_Clipboard.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Kinetic_Work_Clipboard",
+  "Model": "Items/Infinite/Kinetic/Work_Clipboard_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Work_Clipboard_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.5
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.5,
+            "Effects": {
+              "ItemAnimationId": "Record",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

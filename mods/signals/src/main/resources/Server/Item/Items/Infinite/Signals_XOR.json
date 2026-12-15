@@ -136,7 +136,7 @@
       }
     },
     "HitboxType": "Signals_XOR",
-    "VariantRotation": "NESW"
+    "VariantRotation": "All"
   },
   "Model": "Items/Infinite/Signals/XOR_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/XOR_Held.png"

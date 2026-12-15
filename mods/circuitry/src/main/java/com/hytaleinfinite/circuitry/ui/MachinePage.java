@@ -75,7 +75,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         }
 
         boolean expanded = machine.moduleLimit() > MachineModule.LIMIT || machine.processingModules() + machine.yieldModules()
-            + machine.inventoryModules() + machine.splicedModules() > 0;
+            + machine.inventoryModules() + machine.splicedModules() + machine.controlModules() + machine.fluidModules() > 0;
         boolean fitted = machine.moduleCount() > 0 || expanded;
         view.visible("#Upgrades", fitted);
         if (fitted) {
@@ -87,9 +87,8 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             boolean recovery = machine.yieldModules() > 0;
             badge(view, "EfficiencyModules", recovery ? "yield" : "efficiency",
                 recovery ? machine.yieldModules() : machine.efficiencyModules());
-            boolean ports = machine.inventoryModules() > 0;
-            badge(view, "Capacitors", ports ? "ports" : "capacitors",
-                ports ? machine.inventoryModules() : machine.capacitors());
+            int ports = machine.inventoryModules() + machine.fluidModules() + machine.controlModules();
+            badge(view, "Capacitors", ports > 0 ? "ports" : "capacitors", ports > 0 ? ports : machine.capacitors());
             view.text("#SpeedFactor", multiplier.format(machine.speedFactor()));
             // The cost of a working tick includes speed upgrades even while the machine is idle.
             view.text("#WorkCost", Format.number(machine.workCost()) + " E/t");
@@ -124,7 +123,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             case NO_ENERGY -> words("machine.noEnergy");
             case NO_WATER -> words(texts + "noWater");
             case DRAIN_OUTPUT -> words("centrifuge.drain").replace("{fluid}", machine.outlet());
-            case PAUSED -> words("machine.paused");
+            case PAUSED -> words(machine.gated() ? "upgrades.waitControl" : "machine.paused");
             case WORKING -> words(texts + (machine.washing() ? "washing" : "working"))
                 .replace("{seconds}", Integer.toString((int) Math.ceil(machine.secondsLeft())));
         });

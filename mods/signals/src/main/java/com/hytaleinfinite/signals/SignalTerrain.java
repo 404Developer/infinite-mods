@@ -6,6 +6,8 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 /**
@@ -18,11 +20,64 @@ final class SignalTerrain {
 
     private final Long2ObjectOpenHashMap<Cell> watched = new Long2ObjectOpenHashMap<>();
 
-    void clear() {
-        watched.clear();
+    // A plate may rely on an individual face of a model. Shape and rotation matter here,
+    // even if its ability to conduct power through the block did not change.
+    private final Long2ObjectOpenHashMap<Backing> backings = new Long2ObjectOpenHashMap<>();
+
+    private static final class Backing {
+        final BlockType block;
+        final int rotation;
+        int neighbours;
+
+        Backing(World world, long pos) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            block = Blocks.type(world, x, y, z);
+            rotation = block == null || block.isCubeDrawType() ? -1 : Blocks.rotation(world, x, y, z).index();
+        }
+
+        boolean changed(World world, long pos) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            return Blocks.type(world, x, y, z) != block
+                || rotation >= 0 && Blocks.rotation(world, x, y, z).index() != rotation;
+        }
     }
 
-    boolean changed(World world) {
+    void watch(World world, long pos, Direction fromBacking) {
+        Backing backing = backings.get(pos);
+        if (backing == null) {
+            backing = new Backing(world, pos);
+            backings.put(pos, backing);
+        }
+        backing.neighbours |= SurfaceWires.bit(fromBacking);
+    }
+
+    boolean clearCorner(World world, long pos, Direction towardWire) {
+        watch(world, pos, towardWire);
+        return Blocks.isClear(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+    }
+
+    void clear() {
+        watched.clear();
+        backings.clear();
+    }
+
+    boolean changed(World world, LongOpenHashSet edits) {
+        boolean dirty = false;
+        var faces = backings.long2ObjectEntrySet().fastIterator();
+        while (faces.hasNext()) {
+            var entry = faces.next();
+            Backing backing = entry.getValue();
+            long pos = entry.getLongKey();
+            if (backing.changed(world, pos)) {
+                for (Direction normal : Direction.ALL) {
+                    if ((backing.neighbours & SurfaceWires.bit(normal)) != 0) {
+                        edits.add(BlockPos.offset(pos, normal));
+                    }
+                }
+                dirty = true;
+            }
+        }
+
         var it = watched.long2ObjectEntrySet().fastIterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -30,7 +85,7 @@ final class SignalTerrain {
                 return true;
             }
         }
-        return false;
+        return dirty;
     }
 
     boolean conducts(World world, long pos) {

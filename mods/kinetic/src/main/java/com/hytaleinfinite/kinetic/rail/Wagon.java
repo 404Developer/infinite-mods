@@ -1,0 +1,104 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.world.Direction;
+import javax.annotation.Nullable;
+
+/** A pair keeps separate manifests. Each half can be saved, broken or recovered independently. */
+public final class Wagon {
+    static final int HALF = 6;
+    static final int BOOST = 36;
+    static final int ARRIVING = -1;
+    static final int SERVED = -2;
+    static final int LIMIT = 64;
+
+    static final BuilderCodec<Wagon> CODEC = BuilderCodec.builder(Wagon.class, Wagon::new)
+        .documentation("One freight wagon in transit or at a stop.")
+        .append(new KeyedCodec<>("Frame", ItemStack.CODEC), (w, v) -> w.frame = v, w -> w.frame)
+        .documentation("The original wagon item.").add()
+        .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (w, v) -> w.cargo = ItemStack.isEmpty(v) ? null : v, w -> w.cargo)
+        .documentation("A single stack, retaining all its metadata.").add()
+        .append(new KeyedCodec<>("Line", Codec.INTEGER), (w, v) -> w.line = Math.clamp(v, 1, Rail.LINES), w -> w.line)
+        .documentation("Stops served on the repeating route.").add()
+        .append(new KeyedCodec<>("Entry", Codec.INTEGER), (w, v) -> w.in = face(v, Direction.SOUTH), w -> w.in.ordinal())
+        .documentation("Face the wagon arrived through.").add()
+        .append(new KeyedCodec<>("Exit", Codec.INTEGER), (w, v) -> w.out = face(v, Direction.NORTH), w -> w.out.ordinal())
+        .documentation("Locked route through the current track.").add()
+        .append(new KeyedCodec<>("Phase", Codec.INTEGER), (w, v) -> w.phase = Math.clamp(v, -HALF, HALF - 1), w -> w.phase)
+        .documentation("Twelfths of a tile from the centre.").add()
+        .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
+        .documentation("Remaining fast ticks.").add()
+        .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked)
+        .documentation("The manual brake.").add()
+        .append(new KeyedCodec<>("Dwell", Codec.INTEGER), (w, v) -> w.dwell = Math.clamp(v, SERVED, 150), w -> w.dwell)
+        .documentation("Arrival, service, or ticks before departure.").add()
+        .append(new KeyedCodec<>("Coupling", Codec.LONG), (w, v) -> w.link = v, w -> w.link)
+        .documentation("Opposite numbers on adjacent cars. The positive end leads.").add()
+        .build();
+
+    ItemStack frame = ItemStack.EMPTY;
+    @Nullable ItemStack cargo;
+    int line = 1;
+    Direction in = Direction.SOUTH, out = Direction.NORTH;
+    int phase, boost;
+    int dwell = ARRIVING;
+    boolean parked;
+    long link;
+
+    // World-local display and scheduling data. No clocks elapse while unloaded.
+    long display;
+    long lastTick = Long.MIN_VALUE;
+    int retry;
+    double wheel;
+    String status = "";
+
+    private static Direction face(int ordinal, Direction fallback) {
+        return ordinal >= 0 && ordinal < Direction.ALL.length && Direction.ALL[ordinal].dy == 0
+            ? Direction.ALL[ordinal] : fallback;
+    }
+
+    Wagon copy() {
+        var copy = new Wagon();
+        copy.frame = frame;
+        copy.cargo = cargo;
+        copy.line = line;
+        copy.in = in;
+        copy.out = out;
+        copy.phase = phase;
+        copy.boost = boost;
+        copy.parked = parked;
+        copy.dwell = dwell;
+        copy.link = link;
+        return copy;
+    }
+
+    void advance(int amount) {
+        double arc = in.axis() == out.axis() ? 1 : Math.PI / 4;
+        wheel = (wheel - 8 * arc * amount / (2 * HALF)) % (2 * Math.PI);
+        phase += amount;
+        if (boost > 0) boost--;
+    }
+
+    void enter(Direction from, Direction to) {
+        in = from;
+        out = to;
+        phase = -HALF;
+        dwell = ARRIVING;
+        retry = 0;
+        status = "";
+    }
+
+    void reverse() {
+        Direction previous = in;
+        in = out;
+        out = previous;
+        link = -link;
+        wheel = -wheel;
+        retry = boost = 0;
+        dwell = SERVED;
+        status = "";
+    }
+}

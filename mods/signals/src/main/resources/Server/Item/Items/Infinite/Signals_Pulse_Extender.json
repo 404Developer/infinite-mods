@@ -508,7 +508,7 @@
     },
     "InteractionHint": "signals.interactionHints.timing1",
     "HitboxType": "Signals_Pulse_Extender",
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "Interactions": {
       "Use": {
         "RequireNewClick": true,

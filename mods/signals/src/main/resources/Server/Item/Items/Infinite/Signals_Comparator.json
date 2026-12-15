@@ -391,7 +391,7 @@
       }
     },
     "HitboxType": "Signals_Comparator",
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "InteractionHint": "signals.interactionHints.compare",
     "Interactions": {
       "Use": {

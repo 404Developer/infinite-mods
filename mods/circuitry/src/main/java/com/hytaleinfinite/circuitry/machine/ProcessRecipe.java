@@ -22,7 +22,15 @@ public record ProcessRecipe(String id, String inputFluid, int inputAmount, Strin
         new ProcessRecipe("sheet", "Naphtha", 500, "Circuitry_Carbon_Fibre", "Circuitry_Carbon_Sheet", 1, 7.5, List.of()),
         new ProcessRecipe("silicon", "Water", 1000, "Soil_Sand", "Circuitry_Silicon", 4, 5, List.of()),
         new ProcessRecipe("ferment", "Water", 1000, "Plant_Crop_Wheat_Item", "", 0, 4,
-            List.of(new Product("Biofuel", 500)))
+            List.of(new Product("Biofuel", 500))),
+        new ProcessRecipe("resin", "HeavyOil", 500, "Circuitry_Biomass", "Circuitry_Plant_Resin", 2, 4,
+            List.of(new Product("Naphtha", 250))),
+        new ProcessRecipe("polymer", "Naphtha", 500, "Circuitry_Plant_Resin", "Circuitry_Plastic", 4, 5, List.of()),
+        new ProcessRecipe("leach", "Water", 1000, "Soil_Quartzite_Gravel", "Circuitry_Silicon", 3, 5, List.of()),
+        new ProcessRecipe("cure", "Steam", 1000, "Circuitry_Carbon_Sheet", "Circuitry_Carbon_Lattice", 1, 6,
+            List.of(new Product("Water", 500))),
+        new ProcessRecipe("shale", "Biofuel", 500, "Rock_Shale", "Circuitry_Carbon_Dust", 1, 4,
+            List.of(new Product("HeavyOil", 500)))
     );
 
     public static final List<ProcessRecipe> CHILLER = List.of(

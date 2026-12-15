@@ -28,6 +28,9 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SignalLogic.type = getChunkStoreRegistry().registerComponent(SignalLogic.class, SignalLogic.ID, SignalLogic.CODEC);
         SignalTimer.type = getChunkStoreRegistry().registerComponent(SignalTimer.class, SignalTimer.ID, SignalTimer.CODEC);
         WrenchInteraction.register((world, buffer, player, pos) -> {
+            if (SignalPlacement.turn(world, pos.x, pos.y, pos.z)) {
+                return true;
+            }
             SignalPart part = SignalPart.of(Blocks.type(world, pos.x, pos.y, pos.z));
             return part != null && part.junction && SignalPart.adjust(world, pos.x, pos.y, pos.z,
                 BlockHit.of(world, buffer, player, pos));
@@ -40,6 +43,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         Tubes.setup(this);
         Sensors.setup(this);
         Pistons.setup(this);
+        SurfaceWires.setup(this);
+        Controls.setup(this);
         SignalFixtures.setup();
         SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
@@ -56,6 +61,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         Tubes.start(this);
         Sensors.start(this);
         Pistons.start(this);
+        SurfaceWires.start(this);
+        Controls.start(this);
         Inspector.register(SignalNetwork::inspect);
     }
 

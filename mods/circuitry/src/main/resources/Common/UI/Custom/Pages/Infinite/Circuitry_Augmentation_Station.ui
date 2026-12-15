@@ -1,0 +1,457 @@
+// tools/art/infinite_art/instrument_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 854);
+    Background: "Circuitry_Augmentation_Station/Front.png";
+    Group #TopIdle {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/TopIdle.png";
+      Visible: false;
+    }
+    Group #Top1 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top1.png";
+      Visible: false;
+    }
+    Group #Top2 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top2.png";
+      Visible: false;
+    }
+    Group #Top3 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top3.png";
+      Visible: false;
+    }
+    Group #Top4 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top4.png";
+      Visible: false;
+    }
+    Group #Top5 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top5.png";
+      Visible: false;
+    }
+    Group #Top6 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top6.png";
+      Visible: false;
+    }
+    Group #Top7 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top7.png";
+      Visible: false;
+    }
+    Group #Top8 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top8.png";
+      Visible: false;
+    }
+    Group #Top9 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top9.png";
+      Visible: false;
+    }
+    Group #Top10 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top10.png";
+      Visible: false;
+    }
+    Group #Top11 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top11.png";
+      Visible: false;
+    }
+    Group #Top12 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top12.png";
+      Visible: false;
+    }
+    Group #Top13 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top13.png";
+      Visible: false;
+    }
+    Group #Top14 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top14.png";
+      Visible: false;
+    }
+    Group #Top15 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top15.png";
+      Visible: false;
+    }
+    Group #Top16 {
+      Anchor: (Left: 166, Top: 10, Width: 268, Height: 84);
+      Background: "Circuitry_Augmentation_Station/Top16.png";
+      Visible: false;
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 60, Width: 600, Height: 794);
+      $M.@Title { @Text = %circuitry.customUI.lab.fit.title; }
+      $M.@Close #Close {}
+      Button #Previous {
+        Anchor: (Left: 24, Top: 102, Width: 40, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Previous.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/PreviousHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/PreviousPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+      Button #Next {
+        Anchor: (Left: 536, Top: 102, Width: 40, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Next.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/NextHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/NextPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+      Label #Selection {
+        Anchor: (Left: 68, Top: 104, Width: 198, Height: 28);
+        Style: (FontSize: 19, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Personal {
+        Anchor: (Left: 268, Top: 104, Width: 264, Height: 28);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Effect {
+        Anchor: (Left: 28, Top: 136, Width: 544, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Pick1 {
+        Anchor: (Left: 18, Top: 168, Width: 94, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Tab.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/TabHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/TabPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Name1 {
+          Anchor: (Left: 2, Top: 2, Width: 90, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Chosen1 {
+          Anchor: (Left: 28, Top: 22, Width: 34, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Chosen.png";
+          Visible: false;
+        }
+        Group #Learned1 {
+          Anchor: (Left: 10, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Learned.png";
+          Visible: false;
+        }
+        Group #Mounted1 {
+          Anchor: (Left: 68, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Mounted.png";
+          Visible: false;
+        }
+      }
+      Button #Pick2 {
+        Anchor: (Left: 112, Top: 168, Width: 94, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Tab.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/TabHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/TabPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Name2 {
+          Anchor: (Left: 2, Top: 2, Width: 90, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Chosen2 {
+          Anchor: (Left: 28, Top: 22, Width: 34, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Chosen.png";
+          Visible: false;
+        }
+        Group #Learned2 {
+          Anchor: (Left: 10, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Learned.png";
+          Visible: false;
+        }
+        Group #Mounted2 {
+          Anchor: (Left: 68, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Mounted.png";
+          Visible: false;
+        }
+      }
+      Button #Pick3 {
+        Anchor: (Left: 206, Top: 168, Width: 94, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Tab.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/TabHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/TabPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Name3 {
+          Anchor: (Left: 2, Top: 2, Width: 90, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Chosen3 {
+          Anchor: (Left: 28, Top: 22, Width: 34, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Chosen.png";
+          Visible: false;
+        }
+        Group #Learned3 {
+          Anchor: (Left: 10, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Learned.png";
+          Visible: false;
+        }
+        Group #Mounted3 {
+          Anchor: (Left: 68, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Mounted.png";
+          Visible: false;
+        }
+      }
+      Button #Pick4 {
+        Anchor: (Left: 300, Top: 168, Width: 94, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Tab.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/TabHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/TabPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Name4 {
+          Anchor: (Left: 2, Top: 2, Width: 90, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Chosen4 {
+          Anchor: (Left: 28, Top: 22, Width: 34, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Chosen.png";
+          Visible: false;
+        }
+        Group #Learned4 {
+          Anchor: (Left: 10, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Learned.png";
+          Visible: false;
+        }
+        Group #Mounted4 {
+          Anchor: (Left: 68, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Mounted.png";
+          Visible: false;
+        }
+      }
+      Button #Pick5 {
+        Anchor: (Left: 394, Top: 168, Width: 94, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Tab.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/TabHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/TabPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Name5 {
+          Anchor: (Left: 2, Top: 2, Width: 90, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Chosen5 {
+          Anchor: (Left: 28, Top: 22, Width: 34, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Chosen.png";
+          Visible: false;
+        }
+        Group #Learned5 {
+          Anchor: (Left: 10, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Learned.png";
+          Visible: false;
+        }
+        Group #Mounted5 {
+          Anchor: (Left: 68, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Mounted.png";
+          Visible: false;
+        }
+      }
+      Button #Pick6 {
+        Anchor: (Left: 488, Top: 168, Width: 94, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Tab.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/TabHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/TabPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Name6 {
+          Anchor: (Left: 2, Top: 2, Width: 90, Height: 20);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+        Group #Chosen6 {
+          Anchor: (Left: 28, Top: 22, Width: 34, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Chosen.png";
+          Visible: false;
+        }
+        Group #Learned6 {
+          Anchor: (Left: 10, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Learned.png";
+          Visible: false;
+        }
+        Group #Mounted6 {
+          Anchor: (Left: 68, Top: 22, Width: 12, Height: 8);
+          Background: "Circuitry_Augmentation_Station/Mounted.png";
+          Visible: false;
+        }
+      }
+      Label #Socket {
+        Anchor: (Left: 26, Top: 210, Width: 130, Height: 24);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@MachineSlot #Input1 { @Left = 60; @Top = 242; }
+      Label #Out {
+        Anchor: (Left: 446, Top: 210, Width: 130, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.lab.output;
+      }
+      $M.@MachineSlot #Output { @Left = 480; @Top = 242; }
+      Label #Lesson {
+        Anchor: (Left: 172, Top: 222, Width: 258, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.lab.lesson;
+      }
+      Label #Unlock {
+        Anchor: (Left: 172, Top: 258, Width: 258, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Capacity {
+        Anchor: (Left: 26, Top: 314, Width: 230, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #In {
+        Anchor: (Left: 258, Top: 314, Width: 152, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Used {
+        Anchor: (Left: 412, Top: 314, Width: 162, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Cost {
+        Anchor: (Left: 26, Top: 338, Width: 230, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Progress1 {
+        Anchor: (Left: 298, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress2 {
+        Anchor: (Left: 316, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress3 {
+        Anchor: (Left: 334, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress4 {
+        Anchor: (Left: 352, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress5 {
+        Anchor: (Left: 370, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress6 {
+        Anchor: (Left: 388, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress7 {
+        Anchor: (Left: 406, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress8 {
+        Anchor: (Left: 424, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress9 {
+        Anchor: (Left: 442, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress10 {
+        Anchor: (Left: 460, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress11 {
+        Anchor: (Left: 478, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Group #Progress12 {
+        Anchor: (Left: 496, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Augmentation_Station/Progress.png";
+        Visible: false;
+      }
+      Label #Percent {
+        Anchor: (Left: 520, Top: 338, Width: 46, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Status {
+        Anchor: (Left: 24, Top: 376, Width: 552, Height: 26);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Advice {
+        Anchor: (Left: 24, Top: 406, Width: 336, Height: 42);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Fit {
+        Anchor: (Left: 362, Top: 410, Width: 106, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Fit.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/FitHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/FitPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #FitText {
+          Anchor: (Left: 2, Top: 4, Width: 102, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.lab.fit;
+        }
+      }
+      Button #Remove {
+        Anchor: (Left: 470, Top: 410, Width: 106, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Augmentation_Station/Remove.png"),
+          Hovered: (Background: "Circuitry_Augmentation_Station/RemoveHovered.png"),
+          Pressed: (Background: "Circuitry_Augmentation_Station/RemovePressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #RemoveText {
+          Anchor: (Left: 2, Top: 4, Width: 102, Height: 24);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.lab.remove;
+        }
+      }
+      $M.@Pockets #Storage { @Top = 458; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 702; @Height = 56; }
+    }
+  }
+}

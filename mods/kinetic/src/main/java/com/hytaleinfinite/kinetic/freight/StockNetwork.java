@@ -12,10 +12,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Predicate;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.freight.Freight.*;
@@ -25,7 +26,10 @@ final class StockNetwork {
     private StockNetwork() {}
 
     private record Store(long link, long machine, Freight packager, long inventory, ItemPort stock) {}
-    private record Pick(Store store, int amount) {}
+    private record Pick(ItemStack example, int amount) {}
+    record Dispatch(int items, int boxes, String problem) {
+        Dispatch(String problem) { this(0, 0, problem); }
+    }
 
     private static List<Store> stores(World world, long origin, int network, boolean ordering) {
         List<Store> stores = new ArrayList<>();
@@ -85,22 +89,67 @@ final class StockNetwork {
         return Math.clamp((long) a + b, 0, Integer.MAX_VALUE);
     }
 
-    /** At most nine source stacks can fit in one dispatch. Count the exact variant, including wear. */
-    private static int available(ItemPort stock, Predicate<ItemStack> matches) {
-        class Count implements Predicate<ItemStack> {
-            int slots, quantity;
+    /** Stack quantity is the only part of the sample that may differ. */
+    static boolean matches(ItemStack example, ItemStack held) {
+        return Parcel.packable(held) && example.getItemId().equals(held.getItemId())
+            && example.equals(held.withQuantity(example.getQuantity()));
+    }
 
-            @Override public boolean test(ItemStack stack) {
-                if (slots < Parcel.SLOTS && matches.test(stack)) {
+    static int count(ItemPort stock, ItemStack example) {
+        int[] count = {0};
+        stock.extract(1, held -> {
+            if (matches(example, held)) count[0] = sum(count[0], held.getQuantity());
+            return false;
+        }, true);
+        return count[0];
+    }
+
+    /** Two different faces, filters or vault sections may draw on the same stock. */
+    static boolean sameStore(World world, long a, long b) {
+        if (a == b) return true;
+        if (!FreightSystem.loaded(world, a) || !FreightSystem.loaded(world, b)) return false;
+        ItemVault first = ItemVault.at(world, x(a), y(a), z(a));
+        if (first == null) return false;
+        ItemVault second = ItemVault.at(world, x(b), y(b), z(b));
+        return second != null && first.reading() == second.reading();
+    }
+
+    /** Reserve room for each real stack, even when two stacks contain the same item. */
+    private static final class Batch {
+        final Store store;
+        final List<Pick> picks = new ArrayList<>();
+        int slots;
+
+        Batch(Store store) {
+            this.store = store;
+        }
+
+        int plan(ItemStack example, int needed) {
+            int[] count = {0};
+            store.stock.extract(1, stack -> {
+                if (slots < Parcel.SLOTS && count[0] < needed && matches(example, stack)) {
                     slots++;
-                    quantity += Math.min(Parcel.LIMIT, stack.getQuantity());
+                    count[0] += Math.min(needed - count[0], Math.min(Parcel.LIMIT, stack.getQuantity()));
                 }
                 return false;
-            }
+            }, true);
+            if (count[0] > 0) picks.add(new Pick(example, count[0]));
+            return count[0];
         }
-        var count = new Count();
-        stock.extract(1, count, true);
-        return count.quantity;
+
+        boolean take(World world) {
+            if (!store.packager.ready() || FreightSystem.at(world, store.machine) != store.packager) return false;
+            for (Pick pick : picks) {
+                int first = store.packager.cargo.size();
+                int taken = FreightSystem.collect(world, store.machine, store.packager, store.stock,
+                    stack -> matches(pick.example, stack), pick.amount);
+                if (taken != pick.amount) return false;
+                for (int i = first; i < store.packager.cargo.size(); i++) {
+                    if (!matches(pick.example, store.packager.cargo.get(i))) return false;
+                }
+            }
+            return true;
+        }
     }
 
     static void request(World world, long pos, Freight requester) {
@@ -109,52 +158,61 @@ final class StockNetwork {
             requester.blocked = "Choose an item";
             return;
         }
-        Predicate<ItemStack> matches = stack -> Parcel.packable(stack) && sample.getItemId().equals(stack.getItemId())
-            && sample.equals(stack.withQuantity(sample.getQuantity()));
-        int needed = sample.getQuantity();
-        var plan = new ArrayList<Pick>();
-        var used = new HashSet<Long>();
-        for (Store store : stores(world, pos, requester.network(), true)) {
-            if (used.contains(store.inventory)) {
-                continue;
+        Dispatch result = send(world, pos, requester.network(), requester.address(), List.of(sample), null);
+        if (result.items > 0) requester.start();
+        else requester.blocked = result.problem;
+    }
+
+    /**
+     * A shopping list and a Requester demand the entire order. A gauge can use a smaller
+     * shipment and request the next batch once the previous one has reached its store.
+     */
+    static Dispatch send(World world, long pos, int network, int address, List<ItemStack> lines,
+                         @Nullable StockTicket ticket) {
+        if (lines.isEmpty() || !ShoppingListUse.valid(lines)) return new Dispatch("Check the list");
+        var sources = stores(world, pos, network, true);
+        var batches = new LinkedHashMap<Long, Batch>();
+        int total = 0;
+        for (ItemStack line : lines) {
+            int needed = line.getQuantity();
+            var used = new HashSet<Long>();
+            for (Store store : sources) {
+                if (used.contains(store.inventory)
+                    || ticket != null && sameStore(world, store.inventory, ticket.destination())) continue;
+                Batch batch = batches.computeIfAbsent(store.machine, ignored -> new Batch(store));
+                if (batch.slots >= Parcel.SLOTS) continue;
+                int reserved = batch.plan(line, needed);
+                if (reserved > 0) {
+                    used.add(store.inventory);
+                    needed -= reserved;
+                    total += reserved;
+                }
+                if (needed == 0) break;
             }
-            int count = Math.min(needed, available(store.stock, matches));
-            if (count > 0) {
-                // A nearer filter that rejects this exact variant must not hide a valid route.
-                used.add(store.inventory);
-                plan.add(new Pick(store, count));
-                needed -= count;
-            }
-            if (needed == 0) {
-                break;
-            }
+            if (needed > 0 && (ticket == null || total == 0)) return new Dispatch("Stock short or busy");
         }
-        if (needed > 0) {
-            requester.blocked = "Stock short or busy";
-            return;
-        }
-        // Keep every withdrawal loose until the entire order has been verified. If a port supplies
-        // less than advertised, the packagers return the loose stacks through their rear outputs.
-        var boxes = new ArrayList<ItemStack>(plan.size());
-        for (Pick pick : plan) {
-            Store store = pick.store;
-            int held = FreightSystem.collect(world, store.machine, store.packager, store.stock, matches, pick.amount);
-            ItemStack sealed = held == pick.amount ? Parcel.seal(store.packager.cargo, requester.address()) : null;
-            if (sealed == null) {
-                requester.blocked = "Supply changed";
-                return;
+        // No source moves until every line fits. Leave withdrawals as saved loose cargo
+        // on any mismatch. The Packagers then return them through their rear faces.
+        var boxes = new LinkedHashMap<Store, ItemStack>();
+        for (Batch batch : batches.values()) {
+            if (batch.picks.isEmpty()) continue;
+            if (!batch.take(world)) return new Dispatch("Supply changed");
+            ItemStack box = Parcel.seal(batch.store.packager.cargo, address);
+            if (box == null) return new Dispatch("Cannot seal");
+            if (ticket != null) {
+                box = ticket.attach(box);
+                if (box == null) return new Dispatch("Cannot label");
             }
-            boxes.add(sealed);
+            boxes.put(batch.store, box);
         }
-        for (int i = 0; i < plan.size(); i++) {
-            Store store = plan.get(i).store;
-            FreightSystem.dispatch(world, store.machine, store.packager, boxes.get(i));
+        boxes.forEach((store, box) -> {
+            FreightSystem.dispatch(world, store.machine, store.packager, box);
             Freight link = FreightSystem.at(world, store.link);
             if (link != null) {
                 link.start();
                 FreightSystem.changed(world, store.link);
             }
-        }
-        requester.start();
+        });
+        return new Dispatch(total, boxes.size(), "");
     }
 }

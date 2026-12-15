@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Mud",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Clay",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Clay",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Soil_Sand",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Washing"
+    }
+  ],
+  "TimeSeconds": 3
+}

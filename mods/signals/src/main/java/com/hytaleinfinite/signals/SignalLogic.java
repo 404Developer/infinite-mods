@@ -52,10 +52,13 @@ public final class SignalLogic implements Component<ChunkStore> {
         .documentation("Sixteen independent digital outputs, white first.").add()
         .append(new KeyedCodec<>("NextChannels", Codec.INTEGER), (s, n) -> s.nextChannels = n & 0xffff, s -> s.nextChannels)
         .documentation("Bundled outputs scheduled for the next signal step.").add()
+        .append(new KeyedCodec<>("Boundary", Codec.INTEGER), (s, n) -> s.boundary = n & 0xffffff, s -> s.boundary)
+        .documentation("Connections across chunk sections that must resume together.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, 0, 81), s -> s.remaining)
         .documentation("Steps to the next switch, timer pulse or plate check.").add().build();
 
     Kind kind = Kind.TORCH;
+    int boundary;
     private int delay = 1;
     private boolean subtract;
     private boolean inverted;
@@ -72,6 +75,9 @@ public final class SignalLogic implements Component<ChunkStore> {
     private int channels;
     private int nextChannels;
     private boolean refreshMode;
+    // Recomputed from the loaded neighbourhood. Diagnostics never affect the circuit.
+    private boolean sleeping;
+    private int recentChanges;
 
     @Nullable
     public static SignalLogic at(World world, int x, int y, int z) {
@@ -104,6 +110,16 @@ public final class SignalLogic implements Component<ChunkStore> {
     public boolean locked() { return locked; }
     public boolean subtract() { return subtract; }
     public boolean inverted() { return inverted; }
+
+    boolean sleeping(SignalBoundary sections, long pos) {
+        sleeping = sections.sleeping(pos);
+        if (sleeping && kind == Kind.DAYLIGHT) {
+            refreshSky = true;
+        }
+        return sleeping;
+    }
+
+    public boolean sleeping() { return sleeping; }
 
     private boolean timed() { return kind == Kind.TIMER || kind == Kind.PULSE_EXTENDER; }
 
@@ -207,6 +223,11 @@ public final class SignalLogic implements Component<ChunkStore> {
             }
             return false;
         }
+        // Eight transitions in the last sixteen steps can indicate a fast feedback loop.
+        // Count committed changes only, including the second output of a muted latch.
+        boolean changes = remaining == 1 && (kind == Kind.BUNDLED_GATE
+            ? channels != nextChannels : output != target || muted != targetMuted);
+        recentChanges = (recentChanges << 1) | (changes ? 1 : 0);
         if (remaining == 0) {
             return false;
         }
@@ -402,6 +423,19 @@ public final class SignalLogic implements Component<ChunkStore> {
     }
 
     void inspect(List<String> lines, int rear, int left, int right) {
+        if (sleeping) {
+            lines.add(SignalBoundary.PAUSED);
+            if (remaining > 0) {
+                lines.add("Saved countdown · " + remaining + (remaining == 1 ? " step" : " steps"));
+            }
+            lines.add(kind == Kind.BUNDLED_GATE ? "Front · " + SignalCable.active(channels)
+                : kind == Kind.LATCH ? "Front " + output() + " / 15 · Back " + rearOutput() + " / 15"
+                : "Output " + output() + " / 15");
+            return;
+        }
+        if (Integer.bitCount(recentChanges & 0xffff) >= 8) {
+            lines.add("Rapid switching · Check feedback or add a repeater");
+        }
         if (kind == Kind.BUNDLED_GATE) {
             lines.add(OPERATIONS[operation - 1] + " · F to change · 1 step");
             lines.add("Left · " + SignalCable.active(left));
@@ -447,6 +481,9 @@ public final class SignalLogic implements Component<ChunkStore> {
             lines.add("Front " + output() + " / 15 · Back " + rearOutput() + " / 15");
             if (muted) {
                 lines.add(output > 0 ? "Both muted · Front stored" : "Both muted · Back stored");
+                lines.add("Release both sides together to restore the stored side");
+            } else if (remaining > 0 && targetMuted) {
+                lines.add("Both inputs high · Both outputs mute next step");
             }
             return;
         }
@@ -463,6 +500,7 @@ public final class SignalLogic implements Component<ChunkStore> {
     public SignalLogic clone() {
         SignalLogic copy = new SignalLogic();
         copy.kind = kind;
+        copy.boundary = boundary;
         copy.delay = delay;
         copy.subtract = subtract;
         copy.inverted = inverted;
@@ -477,6 +515,7 @@ public final class SignalLogic implements Component<ChunkStore> {
         copy.channels = channels;
         copy.nextChannels = nextChannels;
         copy.refreshMode = refreshMode;
+        copy.recentChanges = recentChanges;
         return copy;
     }
 }

@@ -1,0 +1,107 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Chest.name",
+    "Description": "kinetic.items.Kinetic_Mobile_Chest.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Chest.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mobile_Chest_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Chest_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Mobile_Chest.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Mobile_Chest.blockymodel",
+    "HitboxType": "Kinetic_Mobile_Chest",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Full": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Mobile/Mobile_Chest_Full.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticMobileHold": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.mobileChest",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Mobile_Access"
+          }
+        ],
+        "RequireNewClick": true
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Rugged_Frame",
+        "Quantity": 1
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  }
+}

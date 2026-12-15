@@ -4,7 +4,6 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.world.BlockEntities;
-import com.hytaleinfinite.circuitry.fluid.FluidAttachments;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
 import java.util.ArrayList;
@@ -73,7 +72,7 @@ public final class WorkshopPage extends MachinePage {
         super.showLive(view);
         showOne(view, "#Pass", FRAMES, (int) Math.ceil(block().progressShare() * FRAMES));
         if (centrifuge) {
-            var feed = FluidAttachments.find(world, x, y, z);
+            var feed = block().feed(world, x, y, z);
             view.text("#WashModeText", words(block().washOnly() ? "centrifuge.washOnly" : "centrifuge.auto"));
             view.text("#Water", feed == null ? words("centrifuge.noInlet")
                 : words("centrifuge.water").replace("{amount}", Format.number(feed.inlet().amount())));

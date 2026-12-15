@@ -93,7 +93,8 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] A wrench that sets what the sides of a block do
 - [x] Screens for blocks, each drawn as the front of its block, with slots for items
 - [x] Machines that players build from parts
-- [ ] More wrench actions (turn, pick up) and a goggles view of speed and stress
+- [x] Read drive speed and load through Engineer Goggles
+- [ ] Extend wrench actions for turning and collecting machines
 - [ ] Server config for balance values
 
 ## Kinetic
@@ -164,22 +165,27 @@ Mechanical power.
 - [x] Spouts and drains for filling and emptying canisters on a production line
 - [x] A shaft-driven hose pulley for drawing and placing fluid at the nozzle
 - [x] Encased pipe junctions, glass sections with animated fluid flow and a filter for six industrial liquids
-- [ ] Open ends, large area filling and portable connections
+- [x] Portable item and fluid interfaces for work carriages
+- [ ] Open pipe ends and large area filling
 - [x] Packager, Repackager, address tags, Delivery Ports, Postboxes and two sizes of package
 - [x] Stock Link with live ledger and a Stock Requester for orders by sample
-- [ ] Multiple items in one order, factory stock targets and shop counters
+- [x] Shopping lists, multi-item orders, Factory Gauges with stock targets and Sale Tables
+- [x] Overhead chain conveyors, junctions, stations and addressed parcel delivery
 
 **Moving builds**
 - [x] Mechanical and sticky pistons, extension poles, rope pulley and gantry carriage
 - [x] Mechanical and clockwork bearings, adhesive blocks, chassis, stickers and contacts
 - [x] Item Turntable with reversible spin and orbit
-- [ ] Cart assembly, couplings, passenger movement and continuous travel of attached blocks
-- [ ] Drills, saws, harvesters and storage that work while they move
-- [ ] Trains: track, stations, signals, schedules, trains built from blocks
+- [x] Elevator platforms, selectable floors, call contacts, gates and indicators
+- [x] Work Carriage with mobile drills, saws, harvesters, deployers, storage and tanks
+- [x] Coupled freight wagons, station stops, switch rails, powered rails and occupancy detectors
+- [ ] Cart assembly and continuous passenger travel on rail vehicles built from blocks
+- [ ] Train timetables, signals protecting occupied sections and route planning
 
 **Equipment and building**
-- [ ] Wrench, goggles, schematics and a printer that builds them, symmetry tool
-- [ ] Item cannon, diving gear, reach extender, toolboxes, clipboard
+- [x] Blueprint survey, printer and mirrored construction with material costs
+- [x] Engineer Goggles, Diving Helmet, Extension Grip, toolboxes, clipboard and polishing
+- [ ] Item cannon, underwater suit and extended reach for more interactions
 - [x] Six workshop finishes with corner rails, braces, grates, strip lights, service shutters and floor hatches
 - [ ] Further alloys, parts and furnishings
 
@@ -236,7 +242,9 @@ Electric industry.
 - [x] Biomass, briquettes, plant resin, four alloys, electronics and improved machine parts
 - [x] Industrial doors roll up in groups up to six blocks wide and four high. Power any base to lift the shutter.
 - [x] Six factory finishes with automated production, duct fittings and rolling shutters
-- [ ] Atomic forge and further alloys
+- [x] Atomic Forge, water quenching, advanced alloys, wafers and processors
+- [x] Bulk storage, portable tanks and Carry Cases
+- [x] Control, Fluid, Harvest, Recovery and Tandem Modules
 - [x] Four base processor slots with up to six extra slots from higher-grade cores
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
 - [x] Interchangeable machine core tiers with a quality rating for the assembled machine
@@ -249,7 +257,8 @@ Electric industry.
 **Equipment**
 - [x] Charge Station for equipment, batteries and fluid containers
 - [x] Power Bank, Utility Pack, Electric Drill and Forestry Tool
-- [ ] Powered armour with a jetpack and player augments
+- [x] Airframe armour with powered flight, hover and a helmet lamp
+- [x] Research Station and Augmentation Station with six chip designs and three personal slots
 
 ## Signals
 
@@ -270,10 +279,10 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Save button and lamp timers. Test a held button across a server restart.
 - [x] Evaluate logic components from the same state, then apply their outputs together.
 - [x] Resolve simultaneous piston moves in stable position order, with a retry when a blockage clears.
-- [ ] Specify what happens when inputs conflict or a clock feeds itself.
-  Give feedback a defined delay and flag unstable loops without hanging the world.
-- [ ] Save pending events, latch state and clock phase. Pause incomplete circuits at unloaded
-  chunk edges and resume without phantom pulses or lost actions.
+- [x] Mute both latch outputs while both inputs are high. Restore the saved choice when
+  both inputs release together. Delay feedback by at least one step and report rapid changes.
+- [x] Save pending logic changes, latch state and clock phase. Pause incomplete circuits at
+  unloaded chunk edges.
 - [ ] Repeat the full trace comparison across chunk borders, changes in server speed and reloads.
 
 **Basic circuits**
@@ -286,27 +295,29 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Strong power through the block holding a switch and weak power from a wire into a block
 - [ ] Directional updates and consistent update order for every component
 - [x] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
-  and subtract modes, including chest fullness
+  and subtract modes, including chest fullness and the input, fuel and output trays of furnaces
 - [x] Pressure plates for players and creatures
 - [x] Daylight sensors with darkness mode and observers with a directional pulse
 - [x] Weighted plates, tripwire hooks, vibration sensors and storage readers with selectable filters
-- [ ] Weather and partial light sensing, targets and other sensors
+- [x] Target Pads score hits from the centre to the edge
+- [ ] Weather and partial light sensing
 - [x] Bell, 25 pitches and four voices for note blocks, sliding gates and trapdoors
 - [x] Signal-locked hoppers and one dropper action per rising edge
-- [ ] Other door types, rails and dispensers
+- [x] Automatic doors, paired doors, gates and programmable dispensers
+- [ ] Additional rail controls
 - [x] Pistons and sticky pistons with a 12-block limit, two bonding materials and short pulses
-- [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
+- [x] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
 
 **Wiring and compact logic**
 
 - [x] Surface wires across floors, walls and ceilings and around outside corners
-- [ ] Multiple mounting faces in one space, inside corners and detachment when support is removed
+- [x] Multiple mounting faces in one space, inside corners and detachment when support is removed
 - [x] Insulated wires in 16 colours, with independent channels in a bundled cable
 - [x] Select a channel for ordinary wiring or read four channels at once on a display
 - [x] Independent wire crossings and junctions with individually switchable ends
 - [x] Wire spools, posts and relays with adjustable delay and optional signal boost
 - [x] Soldering Bench with bulk recipes for cabling, logic and controls
-- [ ] Logic plates that turn on every face
+- [x] Logic plates that mount and turn on every face
 - [x] Two-input AND, NAND, OR, NOR, XOR and XNOR gates
 - [x] Diode, NOT, pulse gate, multiplexer and three-input AND, NAND, OR and NOR
 - [x] Compact latches, pulse toggles and memory plates with a choice of continuous or timed sampling

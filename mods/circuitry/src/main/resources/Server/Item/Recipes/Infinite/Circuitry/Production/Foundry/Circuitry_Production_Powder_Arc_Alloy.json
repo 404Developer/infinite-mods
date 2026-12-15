@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Dust_Cobalt",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Green",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Ingot_Arc_Alloy",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Ingot_Arc_Alloy",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Foundry"
+    }
+  ],
+  "TimeSeconds": 4
+}

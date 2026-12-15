@@ -1,0 +1,176 @@
+package com.hytaleinfinite.kinetic.conveyor;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.ItemDisplays.Shown;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockAnimations;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.conveyor.ChainConveyors.Site;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import java.util.List;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.kinetic.conveyor.ChainNode.SIDES;
+
+/** Non-persistent views of a wheel's spans, tracer links and hook. No parcel data goes to these entities. */
+public final class ChainDisplays {
+    public static final String SPAN = "Kinetic_Conveyor_Span";
+    public static final String LINK = "Kinetic_Conveyor_Link";
+    public static final String HOOK = "Kinetic_Conveyor_Hook";
+    public static final String LARGE = "Kinetic_Conveyor_Large_Hook";
+    public static final String LOAD = "Kinetic_Conveyor_Load_Hook";
+    private static final ItemDisplays DISPLAYS = new ItemDisplays();
+    private static final double RADIUS = 10.0 / 32;
+    private static final double BEND = Math.PI * RADIUS;
+
+    private int layout = -1;
+    private long position;
+    private int spans;
+    private Shown[] parts;
+    private ItemStack marker, crate;
+    private double travel;
+    private float rate;
+    private String variant;
+    private long changed;
+    private KineticNetworks.Node drive;
+
+    static void keep(World world, long[] positions) {
+        DISPLAYS.keep(world, positions);
+    }
+
+    public static List<ItemStack> shown(World world, int x, int y, int z) {
+        return DISPLAYS.shown(world, x, y, z).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
+    }
+
+    static double step(World world, float rpm) {
+        return Math.abs(rpm) / (18.0 * Math.max(1, world.getTps()));
+    }
+
+    private static Vector3d point(Site at, Direction d, double along, double across) {
+        return new Vector3d(at.x() + .5 + d.dx * along - d.dz * across,
+            at.y() + 20.0 / 32 + (d.dx == 0 ? 0 : .005), at.z() + .5 + d.dz * along + d.dx * across);
+    }
+
+    private static float yaw(Direction d) {
+        return (float) Math.atan2(d.dx, d.dz);
+    }
+
+    /** Follow both tangent runs and the two semicircles around the wheels without jumping at a seam. */
+    private Shown tracer(Site at, int side, double offset) {
+        double length = at.node().length(side), half = length + BEND, lap = half * 2;
+        double position = (travel + offset) % lap;
+        if (position < 0) position += lap;
+        boolean returning = position >= half;
+        if (returning) position -= half;
+        double angle = Math.max(0, position - length) / RADIUS;
+        double along = Math.min(length, position) + RADIUS * Math.sin(angle);
+        double across = RADIUS * Math.cos(angle);
+        Direction d = SIDES[side];
+        Vector3d point = point(at, d, returning ? length - along : along, returning ? -across : across);
+        if (marker == null) marker = new ItemStack(LINK, 1);
+        return new Shown(marker, point, yaw(d) + (float) angle, 2f);
+    }
+
+    private void assemble(Site at, int mask, int shape) {
+        layout = shape;
+        position = at.pos();
+        int size = 0;
+        for (int i = 0; i < 4; i++) {
+            if ((mask & 1 << i) != 0) size += at.node().length(i);
+        }
+        parts = new Shown[size + Integer.bitCount(mask) * 2 + 1];
+        spans = 0;
+        ItemStack link = new ItemStack(SPAN, 1);
+        for (int i = 0; i < 4; i++) {
+            if ((mask & 1 << i) == 0) continue;
+            Direction d = SIDES[i];
+            for (int j = 0; j < at.node().length(i); j++) {
+                parts[spans++] = new Shown(link, point(at, d, j + .5, 0), yaw(d), 2f);
+            }
+        }
+    }
+
+    @Nullable
+    public static Vector3d hook(World world, int x, int y, int z) {
+        var c = ChainNode.at(world, x, y, z);
+        return c == null || c.station() || c.cargo == null ? null : attachment(new Site(world, BlockPos.pack(x, y, z), c));
+    }
+
+    private static Vector3d attachment(Site at) {
+        var c = at.node();
+        Direction d = c.exit < 0 ? Direction.EAST : c.exit();
+        double across = c.exit >= 0 && c.links[c.exit] < 0 ? -RADIUS : RADIUS;
+        return point(at, d, c.distance, across);
+    }
+
+    void draw(Site at, int visible, String state) {
+        var c = at.node();
+        boolean showHook = c.exit < 0 || (visible & 1 << c.exit) != 0;
+        int shape = 0;
+        for (int i = 0; i < 4; i++) {
+            if (c.links[i] <= 0) visible &= ~(1 << i);
+            if ((visible & 1 << i) != 0) shape |= c.length(i) << (6 * i);
+        }
+        boolean rebuilt = shape != layout || position != at.pos();
+        if (rebuilt) assemble(at, visible, shape);
+        if (c.rpm != 0) travel += Math.copySign(step(at.world(), c.rpm), c.rpm);
+        if (rebuilt || c.rpm != 0) {
+            int cursor = spans;
+            for (int i = 0; i < 4; i++) {
+                if ((visible & 1 << i) == 0) continue;
+                parts[cursor++] = tracer(at, i, 0);
+                parts[cursor++] = tracer(at, i, c.length(i) + BEND);
+            }
+        }
+        Shown hook = null;
+        if (c.cargo != null && showHook) {
+            Vector3d point = attachment(at);
+            if (Blocks.sectionRef(at.world(), (int) Math.floor(point.x), at.y(), (int) Math.floor(point.z)) != null) {
+                String id = Parcel.LARGE.equals(c.cargo.getItemId()) ? LARGE : Parcel.box(c.cargo) ? HOOK : LOAD;
+                if (crate == null || !id.equals(crate.getItemId())) crate = new ItemStack(id, 1);
+                hook = new Shown(crate, point, c.exit < 0 ? 0 : yaw(c.exit()), 2f);
+            }
+        }
+        parts[parts.length - 1] = hook;
+        DISPLAYS.show(at.world(), at.pos(), parts);
+        rotate(at, state);
+    }
+
+    private void rotate(Site at, String state) {
+        World world = at.world();
+        int x = at.x(), y = at.y(), z = at.z();
+        float speed = state.equals("Running") || state.equals("RunningBack") ? at.node().rpm : 0;
+        if (speed == 0) {
+            rate = 0;
+            drive = null;
+            return;
+        }
+        var shaft = KineticNetworks.of(world).node(x, y, z);
+        String current = Blocks.state(world, x, y, z);
+        if (speed != rate || drive != shaft || !current.equals(variant)) {
+            changed = world.getTick();
+            rate = speed;
+            drive = shaft;
+            variant = current;
+        }
+        long age = world.getTick() - changed;
+        if (age != 0 && age != 3 && age != 9 && age % 60 != 30) return;
+        var animations = BlockAnimationModule.get();
+        if (animations == null) return;
+        float phase = shaft != null && shaft.isTurning()
+            ? KineticAnimation.frame(shaft, Direction.UP, 0, speed < 0, false, KineticAnimation.seconds())
+            : (float) ((((speed > 0 ? travel : -travel) * 18) % 60 + 60) % 60);
+        if (animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, Math.abs(speed) / 60, phase)
+            && BlockAnimations.afterChange(world, x, y, z)) {
+            animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, phase);
+            BlockAnimations.afterChange(world, x, y, z);
+        }
+    }
+}

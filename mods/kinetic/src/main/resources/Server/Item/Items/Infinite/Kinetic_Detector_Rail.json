@@ -1,0 +1,105 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Detector_Rail.name",
+    "Description": "kinetic.items.Kinetic_Detector_Rail.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Detector_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Detector_Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Detector_Rail_Held.png",
+  "Scale": 1.0,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Rail",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Contact",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Detector_Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Detector_Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Detector_Rail",
+    "InteractionHitboxType": "Kinetic_Detector_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 4
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Active": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Detector_Rail_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Detector_Rail_Active.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Detector_Rail_Active.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    }
+  }
+}

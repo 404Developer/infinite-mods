@@ -1,0 +1,165 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Chain_Station.name",
+    "Description": "kinetic.items.Kinetic_Chain_Station.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Chain_Station.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Chain_Station_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Chain_Station_Held.png",
+  "Scale": 1.0,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Depot",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station.png",
+        "Weight": 1
+      }
+    ],
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "HitboxType": "Kinetic_Chain_Station",
+    "InteractionHitboxType": "Kinetic_Chain_Station",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticChainConveyor": {
+          "Kind": 2
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Sending": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Receiving": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Receiving.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Receiving.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Receiving.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Full": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Full.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Full.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Paused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadySend": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_ReadySend.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadyReceive": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_ReadyReceive.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.chainConveyor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticChainUse"
+          }
+        ]
+      }
+    }
+  }
+}

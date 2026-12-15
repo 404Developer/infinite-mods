@@ -1,0 +1,12 @@
+{
+  "Parent": "Block",
+  "Animations": {
+    "Fill": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Fill_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Workshop_Fill.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Workshop_Fill.blockyanim",
+      "Looping": false,
+      "BlendingDuration": 0.04
+    }
+  }
+}

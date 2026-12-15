@@ -1,0 +1,155 @@
+package com.hytaleinfinite.kinetic.workshop;
+
+import com.hypixel.hytale.component.ComponentAccessor;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import java.util.HashMap;
+import java.util.Map;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/** Field instruments, their supplies and their per-world player sessions. */
+public final class WorkshopKit {
+    public static final String GOGGLES = "Kinetic_Engineer_Goggles";
+    public static final String HELMET = "Kinetic_Diving_Helmet";
+    public static final String CLIPBOARD = "Kinetic_Work_Clipboard";
+    public static final String CLOTH = "Kinetic_Polishing_Cloth";
+    public static final String GRIP = "Kinetic_Extension_Grip";
+    public static final String LENS = "Kinetic_Polished_Lens";
+
+    private static ResourceType<EntityStore, Sessions> sessions;
+
+    private WorkshopKit() {}
+
+    public static void setup(JavaPlugin plugin) {
+        var chunks = plugin.getChunkStoreRegistry();
+        Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
+        sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
+        var interactions = plugin.getCodecRegistry(Interaction.CODEC);
+        interactions.register("KineticToolboxUse", ToolboxUse.class, ToolboxUse.CODEC);
+        interactions.register("KineticWorkshopUse", WorkshopUse.class, WorkshopUse.CODEC);
+        ItemLookup.registerComponent(Toolbox.type);
+        WrenchInteraction.register(ToolboxUse::wrench);
+        Inspector.register((world, x, y, z, lines) -> {
+            var box = Toolbox.at(world, x, y, z);
+            if (box != null) {
+                box.inspect(lines);
+            }
+        });
+    }
+
+    public static void start(JavaPlugin plugin) {
+        var tracker = new BlockTracker(Toolbox.type) {};
+        var chunks = plugin.getChunkStoreRegistry();
+        chunks.registerSystem(tracker);
+        chunks.registerSystem(new ScatterOnBreak<>(Toolbox.type, Toolbox::contents) {});
+        WorldTicks.register(world -> {
+            ToolboxUse.animate(world, tracker);
+            int period = Math.max(1, world.getTps() / 4);
+            if (world.getTick() % period == 0) {
+                tickPlayers(world);
+            }
+        });
+    }
+
+    /** Links are personal and last for this visit. Neither a save nor respawning creates an item claim. */
+    public static final class Sessions implements Resource<EntityStore> {
+        private final Map<Ref<EntityStore>, Session> players = new HashMap<>();
+
+        @Override
+        public Sessions clone() {
+            return new Sessions();
+        }
+    }
+
+    static final class Session {
+        final ToolboxUse.Selection selection = new ToolboxUse.Selection();
+        long nextUse;
+        long nextDraw;
+        long nextReading;
+        long nextBreath;
+        long lastSeen;
+        @Nullable Headgear.Reading reading;
+    }
+
+    static Session session(ComponentAccessor<EntityStore> entities, Ref<EntityStore> ref) {
+        return entities.getResource(sessions).players.computeIfAbsent(ref, ignored -> new Session());
+    }
+
+    private static void tickPlayers(World world) {
+        var store = world.getEntityStore().getStore();
+        var active = store.getResource(sessions).players;
+        long tick = world.getTick();
+        for (var player : world.getPlayerRefs()) {
+            var ref = live(world, player);
+            if (ref == null) {
+                continue;
+            }
+            var current = session(store, ref);
+            current.lastSeen = tick;
+            if (!current.selection.links.isEmpty() && current.nextDraw <= tick) {
+                current.nextDraw = tick + Math.max(1, world.getTps() / 2);
+                var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                if (bar != null) {
+                    current.selection.restock(world, ref, bar.getInventory());
+                }
+            }
+            Headgear.tick(world, ref, player, current);
+        }
+        active.values().removeIf(visit -> visit.lastSeen != tick);
+    }
+
+    @Nullable
+    static Ref<EntityStore> live(World world, PlayerRef player) {
+        var ref = player.getReference();
+        var store = world.getEntityStore().getStore();
+        return player.isValid() && ref != null && ref.isValid() && ref.getStore() == store
+            && store.getComponent(ref, PlayerRef.getComponentType()) == player
+            && store.getComponent(ref, Player.getComponentType()) != null
+            && store.getComponent(ref, DeathComponent.getComponentType()) == null ? ref : null;
+    }
+
+    static boolean crouching(ComponentAccessor<EntityStore> entities, Ref<EntityStore> ref) {
+        var motion = entities.getComponent(ref, MovementStatesComponent.getComponentType());
+        var states = motion == null ? null : motion.getMovementStates();
+        return states != null && states.crouching;
+    }
+
+    static boolean replace(ItemContainer items, short slot, ItemStack expected, ItemStack result) {
+        return slot >= 0 && slot < items.getCapacity() && expected.equals(items.getItemStack(slot))
+            && items.replaceItemStackInSlot(slot, expected, result).succeeded();
+    }
+
+    static void sound(World world, String name, double x, double y, double z) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_" + name, -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x, y, z, .8f, 1f, world.getEntityStore().getStore());
+        }
+    }
+
+    static void particles(World world, String name, Vector3d at) {
+        ParticleUtil.spawnParticleEffect("Kinetic_Workshop_" + name, at, world.getEntityStore().getStore());
+    }
+}

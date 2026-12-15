@@ -163,7 +163,7 @@ public final class EquipmentInteraction extends SimpleInstantInteraction {
         ItemStack held = hand.getItemStack(slot);
         Equipment kind = Equipment.of(held);
         boolean adjust = type == InteractionType.Secondary;
-        if (kind == null || !kind.tool() && !(adjust && kind == Equipment.BANK)) {
+        if (kind == null || !kind.tool() && !(adjust && (kind == Equipment.BANK || kind.suit()))) {
             return false;
         }
         if (!adjust && held.getMaxDurability() > 0 && held.isBroken()) {

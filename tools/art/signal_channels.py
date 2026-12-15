@@ -126,7 +126,7 @@ def make_item(part, held, ingredients, count, components, base, variants, hint=N
                        "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
                        "OutputQuantity": count},
             "BlockType": {"Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
-                          "VariantRotation": "NESW" if hint else "Pipe", "BlockSoundSetId": "Metal",
+                          "VariantRotation": "All" if hint else "Pipe", "BlockSoundSetId": "Metal",
                           "BlockParticleSetId": "Metal", "ParticleColor": "#3A4B60",
                           "Gathering": {"Breaking": {"GatherType": "Benches"}},
                           "BlockEntity": {"Components": components},

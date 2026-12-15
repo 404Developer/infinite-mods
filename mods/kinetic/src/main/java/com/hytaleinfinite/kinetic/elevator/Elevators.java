@@ -1,0 +1,328 @@
+package com.hytaleinfinite.kinetic.elevator;
+
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticPlugin;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+
+/** Lift discovery, landing devices and operator controls run only on the owning world's thread. */
+public final class Elevators {
+    public static final String PULLEY = "Kinetic_Elevator_Pulley";
+    public static final String CONTROLS = "Kinetic_Elevator_Controls";
+    public static final String PLATFORM = "Kinetic_Elevator_Platform";
+    public static final String GATE = "Kinetic_Elevator_Gate";
+    public static final String CONTACT = "Kinetic_Elevator_Contact";
+    public static final String INDICATOR = "Kinetic_Elevator_Indicator";
+    private static final String MESSAGES = "kinetic.elevator.";
+
+    private Elevators() {}
+
+    public static void setup(KineticPlugin plugin) {
+        var registry = plugin.getChunkStoreRegistry();
+        Elevator.type = registry.registerComponent(Elevator.class, Elevator.ID, Elevator.CODEC);
+        ElevatorStop.type = registry.registerComponent(ElevatorStop.class, ElevatorStop.ID, ElevatorStop.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC)
+            .register(ElevatorInteraction.ID, ElevatorInteraction.class, ElevatorInteraction.CODEC);
+        SignalInputs.register(PULLEY);
+        SignalInputs.register(CONTACT);
+        SignalOutputs.register(INDICATOR, (world, x, y, z) -> {
+            Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+            return new SignalOutputs.Output("On".equals(Blocks.state(world, x, y, z)) ? 15 : 0, front);
+        });
+        SignalReadings.register(PULLEY, (world, x, y, z, kind) -> {
+            Elevator lift = Elevator.at(world, x, y, z);
+            if (kind != SignalReadings.Kind.ACTIVITY || lift == null || !lift.connected || lift.stops() == 0) {
+                return null;
+            }
+            int low = lift.floors[0], high = lift.floors[lift.stops() - 1];
+            return new SignalReadings.Reading(kind, Math.clamp(lift.height(), low, high) - low, Math.max(1, high - low));
+        });
+        Inspector.register(Elevators::inspect);
+        WrenchInteraction.register((world, buffer, actor, block) -> {
+            var movement = buffer.getComponent(actor, MovementStatesComponent.getComponentType());
+            boolean crouch = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
+            Message message = adjust(world, block.x, block.y, block.z, crouch);
+            if (message == null) {
+                return false;
+            }
+            PlayerRef player = buffer.getComponent(actor, PlayerRef.getComponentType());
+            if (player != null) {
+                player.sendMessage(message);
+            }
+            return true;
+        });
+    }
+
+    public static void start(KineticPlugin plugin) {
+        BlockTracker pulleys = new BlockTracker(Elevator.type) {};
+        BlockTracker devices = new BlockTracker(ElevatorStop.type) {};
+        plugin.getChunkStoreRegistry().registerSystem(pulleys);
+        plugin.getChunkStoreRegistry().registerSystem(devices);
+        WorldTicks.register(world -> tick(world, pulleys.positions(world), devices.positions(world)));
+    }
+
+    /** Attach to the first overhead winding drum. Two equally close shafts cannot share a landing. */
+    @Nullable
+    private static ElevatorRoute resolve(Map<Long, List<ElevatorRoute>> columns, long pos, String name) {
+        int level = BlockPos.y(pos) + (CONTROLS.equals(name) ? 1 : INDICATOR.equals(name) ? -1 : 0);
+        for (int radius = CONTROLS.equals(name) ? 0 : 1; radius <= (CONTROLS.equals(name) ? 0 : 2); radius++) {
+            ElevatorRoute nearest = null;
+            for (Direction d : Direction.ALL) {
+                if (d.dy != 0 || radius == 0 && d != Direction.NORTH) {
+                    continue;
+                }
+                long key = BlockPos.pack(BlockPos.x(pos) + radius * d.dx, 0, BlockPos.z(pos) + radius * d.dz);
+                var column = columns.get(key);
+                if (column == null) {
+                    continue;
+                }
+                for (ElevatorRoute route : column) {
+                    int depth = BlockPos.y(route.pulley) - level;
+                    if (depth < 0) {
+                        continue;
+                    }
+                    if (depth >= 3 && depth <= Elevator.RANGE) {
+                        if (nearest != null) {
+                            return null;
+                        }
+                        nearest = route;
+                    }
+                    break;
+                }
+            }
+            if (nearest != null) {
+                return nearest;
+            }
+        }
+        return null;
+    }
+
+    private static void tick(World world, long[] pulleys, long[] parts) {
+        Arrays.sort(pulleys);
+        Arrays.sort(parts);
+        var routes = new ArrayList<ElevatorRoute>();
+        Map<Long, List<ElevatorRoute>> columns = new HashMap<>();
+        for (long pos : pulleys) {
+            Elevator lift = at(world, pos);
+            if (lift != null && PULLEY.equals(id(world, pos))) {
+                var route = new ElevatorRoute(world, pos, lift);
+                routes.add(route);
+                long key = BlockPos.pack(BlockPos.x(pos), 0, BlockPos.z(pos));
+                columns.computeIfAbsent(key, ignored -> new ArrayList<>()).add(route);
+            }
+        }
+        for (long pos : parts) {
+            ElevatorStop stop = ElevatorStop.at(world, pos);
+            if (stop == null) {
+                continue;
+            }
+            stop.link = ElevatorStop.NONE;
+            String name = id(world, pos);
+            if (PLATFORM.equals(name)) {
+                continue;
+            }
+            ElevatorRoute route = INDICATOR.equals(name) && !CONTACT.equals(id(world, BlockPos.offset(pos, Direction.DOWN)))
+                ? null : resolve(columns, pos, name);
+            if (route != null) {
+                route.add(pos, name);
+                stop.link = route.pulley;
+            } else if (GATE.equals(name) && "Open".equals(state(world, pos))) {
+                if (!BlockMotion.occupied(world, pos)) {
+                    showState(world, pos, Blocks.DEFAULT_STATE);
+                }
+            } else if (!state(world, pos).startsWith("Sliding")) {
+                showState(world, pos, Blocks.DEFAULT_STATE);
+            }
+        }
+        var view = new ElevatorView();
+        for (ElevatorRoute route : routes) {
+            route.tick(view);
+        }
+        view.finish(world, parts);
+    }
+
+    static void dirty(World world, long pos) {
+        BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    static void sound(World world, long pos, String id) {
+        int index = SoundEvent.getAssetMap().getIndexOrDefault(id, -1);
+        if (index >= 0) {
+            SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, BlockPos.x(pos) + .5, BlockPos.y(pos) + .5,
+                BlockPos.z(pos) + .5, world.getEntityStore().getStore());
+        }
+    }
+
+    @Nullable
+    static BlockType type(World world, long pos) {
+        return Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    static boolean air(World world, int x, int y, int z) {
+        BlockType type = Blocks.type(world, x, y, z);
+        return type == BlockType.EMPTY && Fluids.fluid(world, x, y, z) == null;
+    }
+
+    static String id(World world, long pos) {
+        BlockType type = Blocks.withoutState(type(world, pos));
+        return type == null ? "" : type.getId();
+    }
+
+    static String state(World world, long pos) {
+        return Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    static boolean showState(World world, long pos, String state) {
+        return Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), state);
+    }
+
+    @Nullable
+    static Elevator at(World world, long base) {
+        return base == ElevatorStop.NONE ? null : Elevator.at(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
+    }
+
+    private static long base(World world, long pos) {
+        if (PULLEY.equals(id(world, pos))) {
+            return pos;
+        }
+        ElevatorStop stop = ElevatorStop.at(world, pos);
+        return stop != null ? stop.link : ElevatorStop.NONE;
+    }
+
+    public static int displays(World world, int x, int y, int z) {
+        return ElevatorView.floors(world, x, y, z).size();
+    }
+
+    @Nullable
+    public static Message use(World world, int x, int y, int z, boolean crouch) {
+        long pos = BlockPos.pack(x, y, z);
+        String name = id(world, pos);
+        if (!PULLEY.equals(name) && !CONTROLS.equals(name) && !CONTACT.equals(name)) {
+            return null;
+        }
+        long base = base(world, pos);
+        Elevator lift = at(world, base);
+        if (lift == null) {
+            return Message.translation(MESSAGES + "unlinked");
+        }
+        if (PULLEY.equals(name)) {
+            lift.brake = !lift.brake;
+            dirty(world, base);
+            return Message.translation(MESSAGES + (lift.brake ? "brake" : "resume"));
+        }
+        if (!lift.connected) {
+            return Message.translation(MESSAGES + "missing");
+        }
+        if (CONTROLS.equals(name) && crouch) {
+            return select(world, base, lift);
+        }
+        int wanted = CONTACT.equals(name) ? y : lift.choice();
+        if (!lift.call(wanted)) {
+            return Message.translation(MESSAGES + "noFloor");
+        }
+        if (CONTROLS.equals(name)) {
+            lift.selected = -1;
+        }
+        dirty(world, base);
+        return Message.translation(MESSAGES + (lift.here(wanted) ? "here" : "queued")).param("floor", lift.number(wanted));
+    }
+
+    private static Message select(World world, long base, Elevator lift) {
+        int floor = lift.cycle();
+        dirty(world, base);
+        return floor == 0 ? Message.translation(MESSAGES + "noFloor")
+            : Message.translation(MESSAGES + "select").param("floor", floor);
+    }
+
+    @Nullable
+    public static Message adjust(World world, int x, int y, int z, boolean crouch) {
+        long pos = BlockPos.pack(x, y, z);
+        String name = id(world, pos);
+        long base = base(world, pos);
+        Elevator lift = at(world, base);
+        if (lift == null) {
+            return null;
+        }
+        if (CONTROLS.equals(name)) {
+            return select(world, base, lift);
+        }
+        if (!PULLEY.equals(name)) {
+            return null;
+        }
+        if (crouch) {
+            lift.requests.clear();
+            lift.selected = -1;
+            lift.locked = 0;
+            lift.velocity = 0;
+            lift.phase = 0;
+            dirty(world, base);
+            return Message.translation(MESSAGES + "reset");
+        }
+        lift.setting = (lift.setting + 1) % 3;
+        dirty(world, base);
+        return Message.translation(MESSAGES + "speed").param("speed", Double.toString(lift.speedLimit()));
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        long pos = BlockPos.pack(x, y, z);
+        String name = id(world, pos);
+        if (!PULLEY.equals(name) && !CONTROLS.equals(name) && !PLATFORM.equals(name)
+            && !CONTACT.equals(name) && !GATE.equals(name) && !INDICATOR.equals(name)) {
+            return;
+        }
+        Elevator lift = at(world, base(world, pos));
+        if (lift == null) {
+            lines.add(switch (name) {
+                case CONTROLS -> "Fit a pulley directly overhead · leave at least three clear blocks";
+                case PLATFORM -> "Join edge to edge with cabin controls · up to 3 × 3";
+                case INDICATOR -> "Place directly above a floor contact";
+                default -> "Place beside the shaft at passenger foot height · one or two blocks out";
+            });
+            return;
+        }
+        int level = lift.number(INDICATOR.equals(name) ? y - 1 : y);
+        if (CONTACT.equals(name) || INDICATOR.equals(name) || GATE.equals(name)) {
+            lines.add(level == 0 ? "Fit a call contact at this landing" : "Landing " + level + " · Y " + lift.floors[level - 1]);
+        }
+        lines.add(lift.status);
+        if (lift.connected) {
+            int chosen = lift.number(lift.choice());
+            lines.add((lift.floor() > 0 ? "Floor " + lift.floor() : "Between floors") + " · " + lift.stops() + " stops");
+            if (lift.destination() > 0) {
+                lines.add("Going to " + lift.destination() + " · " + lift.requests.size() + " calls");
+            }
+            if (chosen != 0 && CONTROLS.equals(name)) {
+                lines.add("F for floor " + chosen + " · crouch and use the controls to select");
+            }
+        }
+        if (PULLEY.equals(name)) {
+            lines.add("Limit " + lift.speedLimit() + " blocks/s · wrench to change");
+            lines.add("F toggles brake · crouch and wrench to clear calls");
+        }
+    }
+}

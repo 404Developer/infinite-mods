@@ -3,6 +3,8 @@ package com.hytaleinfinite.kinetic.motion;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongSet;
 
@@ -17,7 +19,8 @@ final class Gantry {
     }
 
     static boolean rides(World world, long pos, Direction side) {
-        return CARRIAGE.equals(id(world, pos)) && facing(world, pos) == side;
+        String name = id(world, pos);
+        return (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && facing(world, pos) == side;
     }
 
     private static Direction positive(World world, long pos) {
@@ -54,12 +57,14 @@ final class Gantry {
         }
         LinearDrive first = LinearDrive.at(world, base);
         float rate = rpm(world, base) * facing(world, base).sign();
-        boolean braked = false, ready = first != null;
+        boolean braked = false, ready = first != null, servicing = false;
         LongArrayList track = new LongArrayList();
         for (long pos = base; shaft(world, pos, axis); pos = BlockPos.offset(pos, axis)) {
             track.add(pos);
             braked |= signal(world, pos);
-            ready &= LinearDrive.at(world, pos) != null && rpm(world, pos) * facing(world, pos).sign() == rate;
+            LinearDrive drive = LinearDrive.at(world, pos);
+            ready &= drive != null && rpm(world, pos) * facing(world, pos).sign() == rate;
+            servicing |= drive != null && drive.servicing != 0;
         }
         if (!ready || braked || rate == 0) {
             for (long pos : track) {
@@ -72,22 +77,45 @@ final class Gantry {
         }
         int step = first.advance(rate, world.getTps());
         changed(world, base);
-        if (step == 0) {
+        if (step == 0 && !servicing) {
             return;
         }
-        Direction way = step > 0 ? axis : axis.opposite();
+        Direction way = first.distance(rate, world.getTps()) > 0 ? axis : axis.opposite();
         // Leading cars leave first. A moved car is never picked up again on this pass.
         for (int i = 0; i < track.size(); i++) {
-            long pos = track.getLong(step > 0 ? track.size() - 1 - i : i);
+            long pos = track.getLong(way == axis ? track.size() - 1 - i : i);
             LinearDrive drive = LinearDrive.at(world, pos);
+            int active = drive.servicing;
+            if (step == 0 && active == 0) {
+                continue;
+            }
+            drive.servicing = 0;
             drive.status = "Screw turning " + way;
             boolean moved = false, blocked = false;
             for (Direction side : Direction.ALL) {
-                if (side.axis() == axis.axis()) {
+                int bit = 1 << side.ordinal();
+                if (side.axis() == axis.axis() || step == 0 && (active & bit) == 0) {
                     continue;
                 }
                 long car = BlockPos.offset(pos, side);
                 if (!rides(world, car, side) || claimed.contains(car)) {
+                    continue;
+                }
+                if (MobileWorkshop.CAR.equals(id(world, car))) {
+                    long[] group = MotionGroup.workshop(world, car, pos);
+                    if (group.length == 0 || !supported(world, group, way, i == 0)) {
+                        drive.status = "Check load, anchors and track";
+                        continue;
+                    }
+                    var result = WorkshopStep.run(world, group, way, claimed, i == 0, step != 0);
+                    drive.status = result.status();
+                    if (result.servicing()) {
+                        drive.servicing |= bit;
+                    }
+                    moved |= result.moved();
+                    continue;
+                }
+                if (step == 0) {
                     continue;
                 }
                 if (i == 0) {
@@ -95,7 +123,7 @@ final class Gantry {
                     continue;
                 }
                 long[] load = MotionGroup.discover(world, car, pos);
-                if (load.length == 0 || !supported(world, load, way) || !MotionGroup.move(world, load, way, claimed)) {
+                if (load.length == 0 || !supported(world, load, way, false) || !MotionGroup.move(world, load, way, claimed)) {
                     blocked = true;
                     continue;
                 }
@@ -110,12 +138,16 @@ final class Gantry {
         }
     }
 
-    private static boolean supported(World world, long[] load, Direction way) {
+    private static boolean supported(World world, long[] load, Direction way, boolean stopped) {
         for (long part : load) {
-            if (CARRIAGE.equals(id(world, part))) {
+            String name = id(world, part);
+            if (MobileWorkshop.CAR.equals(name) && part != load[0]) {
+                return false;
+            }
+            if (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) {
                 Direction side = facing(world, part);
                 long socket = BlockPos.offset(part, side.opposite());
-                if (side.axis() == way.axis() || !shaft(world, socket, way) || !shaft(world, BlockPos.offset(socket, way), way)) {
+                if (side.axis() == way.axis() || !shaft(world, socket, way) || !stopped && !shaft(world, BlockPos.offset(socket, way), way)) {
                     return false;
                 }
             }

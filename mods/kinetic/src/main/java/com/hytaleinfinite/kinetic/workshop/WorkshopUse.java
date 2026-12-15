@@ -1,0 +1,145 @@
+package com.hytaleinfinite.kinetic.workshop;
+
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionState;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.WaitForDataFrom;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+/** A successful server transaction triggers the tool's hand animation. */
+public final class WorkshopUse extends SimpleInstantInteraction {
+    public static final BuilderCodec<WorkshopUse> CODEC = BuilderCodec
+        .builder(WorkshopUse.class, WorkshopUse::new, SimpleInstantInteraction.CODEC)
+        .documentation("Use the selected workshop tool along the player's line of sight.").build();
+
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+
+    record Hand(World world, PlayerRef player, ItemContainer bar, short slot, ItemStack item,
+                boolean creative, boolean crouch, @Nullable InteractionContext context) {
+        boolean fail(String key) {
+            player.sendMessage(Message.translation("kinetic.workshop." + key));
+            return false;
+        }
+
+        boolean replace(ItemStack next) {
+            boolean changed = ItemStack.isEmpty(next)
+                ? item.equals(bar.getItemStack(slot)) && bar.removeItemStackFromSlot(slot, item, 1, true, true).succeeded()
+                : WorkshopKit.replace(bar, slot, item, next);
+            if (!changed) {
+                return false;
+            }
+            sync();
+            return true;
+        }
+
+        void sync() {
+            if (context != null) {
+                context.setHeldItem(bar.getItemStack(slot));
+            }
+        }
+
+        void feedback(Vector3i target, String sound, @Nullable String particle, double height) {
+            double x = target.x + .5, y = target.y + height, z = target.z + .5;
+            WorkshopKit.sound(world, sound, x, y, z);
+            if (particle != null) {
+                WorkshopKit.particles(world, particle, new Vector3d(x, y, z));
+            }
+        }
+    }
+
+    @Override
+    public WaitForDataFrom getWaitForDataFrom() {
+        return WaitForDataFrom.Server;
+    }
+
+    @Override
+    protected void firstRun(@Nonnull InteractionType type, @Nonnull InteractionContext context, @Nonnull CooldownHandler cooldown) {
+        context.getState().state = InteractionState.Failed;
+        var entities = context.getCommandBuffer();
+        var ref = context.getEntity();
+        if (entities == null || ref == null || !ref.isValid() || type != InteractionType.Secondary) {
+            return;
+        }
+        try {
+            int grid = context.getTargetChunkGridNetworkId();
+            if (grid != InteractionContext.INVALID_TARGET_CHUNK_GRID && grid != ChunkGrid.MAIN_CHUNK_GRID_NETWORK_ID) {
+                return;
+            }
+            var player = entities.getComponent(ref, PlayerRef.getComponentType());
+            var world = entities.getExternalData().getWorld();
+            if (player != null && ref.equals(WorkshopKit.live(world, player)) && activate(world, player, context)) {
+                context.getState().state = InteractionState.Finished;
+            }
+        } catch (RuntimeException | LinkageError error) {
+            LOGGER.atSevere().withCause(error).log("Workshop tool failed");
+        }
+    }
+
+    public static boolean activate(World world, PlayerRef player) {
+        return activate(world, player, null);
+    }
+
+    private static boolean activate(World world, PlayerRef player, @Nullable InteractionContext context) {
+        var ref = world.isInThread() ? WorkshopKit.live(world, player) : null;
+        if (ref == null) {
+            return false;
+        }
+        var store = ref.getStore();
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar == null || hotbar.getActiveSlot() < 0 || hotbar.getActiveSlot() >= hotbar.getInventory().getCapacity()) {
+            return false;
+        }
+        short slot = hotbar.getActiveSlot();
+        var bar = hotbar.getInventory();
+        var held = bar.getItemStack(slot);
+        if (ItemStack.isEmpty(held) || held.getQuantity() != 1 || context != null && (context.getHeldItemSlot() != slot
+            || context.getHeldItemContainer() != bar || !held.equals(context.getHeldItem()))) {
+            return false;
+        }
+        String id = held.getItemId();
+        int span = switch (id) {
+            case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD -> world.getTps() / 2;
+            case WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
+            default -> -1;
+        };
+        var session = WorkshopKit.session(store, ref);
+        if (span < 0 || world.getTick() < session.nextUse) {
+            return false;
+        }
+        session.nextUse = world.getTick() + Math.max(1, span);
+        boolean creative = store.getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
+        var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
+        var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? WorkshopAim.REACH : 6);
+        if (target == null) {
+            return hand.fail(switch (id) {
+                case WorkshopKit.GRIP -> "reach";
+                case WorkshopKit.CLIPBOARD -> "control";
+                case WorkshopKit.HELMET -> "turn";
+                default -> "polish";
+            });
+        }
+        return switch (id) {
+            case WorkshopKit.HELMET -> Headgear.fill(hand, target);
+            case WorkshopKit.GRIP -> DepotTools.grip(hand, target);
+            case WorkshopKit.CLOTH -> DepotTools.polish(hand, target);
+            case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target);
+            default -> false;
+        };
+    }
+}

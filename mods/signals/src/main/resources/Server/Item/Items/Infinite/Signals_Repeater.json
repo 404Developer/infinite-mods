@@ -547,7 +547,7 @@
       }
     },
     "HitboxType": "Signals_Repeater",
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "InteractionHint": "signals.interactionHints.delay1",
     "Interactions": {
       "Use": {

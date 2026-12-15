@@ -121,7 +121,8 @@ final class FieldWork {
                     && here.getGathering().isHarvestable() && cropSpace(world, at, here)
                     && BlockEntities.get(FarmingBlock.getComponentType(), world, x, y, z) != null
                     : exposed(world, from, at, m.framed());
-                yield allowed ? new Job(at, "", 15 * 8 + 40 * 128, 2.75, List.of(at)) : null;
+                yield allowed ? MachineModule.harvest(world, from, front, m.crops(),
+                    new Job(at, "", 15 * 8 + 40 * 128, 2.75, List.of(at))) : null;
             }
         };
         // Trace the row only for a viable target. Empty beds in a large plot stay cheap to skip.
@@ -341,6 +342,9 @@ final class FieldWork {
     }
 
     static int finish(World world, FieldMachine m, Job job) {
+        if (MachineModule.lifting(job)) {
+            return MachineModule.lift(world, m, job);
+        }
         return switch (m.kind()) {
             case PLACER -> place(world, job.at, m, job.change) ? job.cost : 0;
             case FERTILIZER -> grow(world, job.at, m) ? job.cost : 0;

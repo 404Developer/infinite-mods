@@ -104,7 +104,7 @@ def build_timing_gates():
                     }
             rest = states.pop("Time1Dial0" if name == "Timer" else "Time1Ready")
             b.logic_item(name, kind, plate(name, 1, 0, 0), gates.BOUNDS, rest, states, ingredients,
-                         hint="timing1", rotation="NESW")
+                         hint="timing1", rotation="All")
     finally:
         b._made[0] = seed
 

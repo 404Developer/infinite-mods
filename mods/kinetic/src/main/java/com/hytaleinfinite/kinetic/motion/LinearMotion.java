@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
 import java.util.List;
@@ -303,7 +304,10 @@ public final class LinearMotion {
             case POLE -> lines.add("Extends piston travel by one · align behind the drive");
             case CHASSIS -> lines.add("Carries up to " + MotionGroup.REACH + " blocks " + facing(world, pos) + " · joins parallel chassis");
             case ADHESIVE -> lines.add("Bonds the load on all six sides");
-            case CARRIAGE -> {
+            case CARRIAGE, MobileWorkshop.CAR -> {
+                if (MobileWorkshop.CAR.equals(name)) {
+                    lines.add("Mount a Mobile Chest and tools on the load face · signal the screw to brake");
+                }
                 Direction face = facing(world, pos);
                 long shaft = BlockPos.offset(pos, face.opposite());
                 lines.add("Load " + face + " · shaft " + face.opposite());

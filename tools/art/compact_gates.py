@@ -137,7 +137,7 @@ def build_group(gates, mesh_name, masks):
                 "CustomModelTexture": [{"Texture": BASE + name + ".png", "Weight": 1}],
             }
         rest = states.pop("Gate0")
-        b.logic_item(gate, kind, plate(gate, 0), BOUNDS, rest, states, recipe, rotation="NESW")
+        b.logic_item(gate, kind, plate(gate, 0), BOUNDS, rest, states, recipe, rotation="All")
 
 
 def build_compact_gates():

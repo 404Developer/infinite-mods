@@ -534,6 +534,16 @@ At a step boundary the signal clock commits due outputs together, samples plate 
 settles wire levels. Controls read these levels to schedule a later output. A feedback path
 through a control always takes time. Placement order cannot give a control an extra step.
 Timers, the held output of a locked repeater and the selected settings live on the block.
+The Probe flags sustained rapid switching. A repeated feedback pattern can be intentional.
+When a previously observed connection crosses into an unloaded section, the affected
+signal line waits for the missing section. A wire near an unconnected border keeps running.
+
+Place a directional logic plate on a floor, wall or ceiling. Its local top faces away from
+the support, and the arrow follows the player's view projected onto that surface. The
+wrench rotates the plate a quarter turn around its normal and preserves settings. Surface
+Wire can occupy several supported faces of a cell. Wrench a second face to add wire from
+the inventory. Crouch and wrench to remove one face. Opposite faces stay separate unless
+another path joins them.
 
 The torch reads its mounting block and supplies its other faces after two steps. Repeaters
 read the rear and supply 15 in front after two, four, six or eight steps. An incoming pulse
@@ -547,7 +557,8 @@ that value, or subtract it and clamp at zero. Both modes take two steps. The fir
 receives the actual output level. A comparator reads a store directly behind it or through
 one conducting cube. It uses the automatic measurement. Empty gives zero. Other readings
 give one plus fourteen times the fraction filled, rounded down. For inventories, average
-the filled fraction across slots using each stack's own limit. Unopened loot stays sealed.
+the filled fraction across slots using each stack's own limit. A processing bench counts
+the slots in its input, fuel and output trays together. Unopened loot stays sealed.
 
 The six two-input logic gates read the left and right sides together. The arrow points
 to the output. A positive level counts as on. After one step a true result gives 15

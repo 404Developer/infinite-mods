@@ -1,0 +1,153 @@
+package com.hytaleinfinite.kinetic.mobile;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ItemPorts;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/** A sealed vessel or cargo box. Only the dedicated carriage can take either off its mounting. */
+public final class MobileHold implements Component<ChunkStore>, ItemPorts, FluidPorts {
+    static ComponentType<ChunkStore, MobileHold> type;
+    public static final int CAPACITY = 8_000;
+    public static final short SLOTS = 27;
+    static final KeyedCodec<FluidStore> VESSEL = new KeyedCodec<>("KineticMobileLiquid", FluidStore.CODEC);
+    public static final BuilderCodec<MobileHold> CODEC = BuilderCodec.builder(MobileHold.class, MobileHold::new)
+        .append(new KeyedCodec<>("Tank", Codec.BOOLEAN), (h, v) -> h.tank = v, h -> h.tank)
+        .documentation("Liquid vessel instead of an item chest.").add()
+        .append(new KeyedCodec<>("Loading", Codec.BOOLEAN), (h, v) -> h.loading = v, h -> h.loading)
+        .documentation("Take from the station when docking.").add()
+        .append(new KeyedCodec<>("Cargo", SimpleItemContainer.CODEC), (h, v) -> Containers.copy(v, h.items), h -> h.items)
+        .documentation("Cargo stacks with their original item data.").add()
+        .append(new KeyedCodec<>("Liquid", FluidStore.CODEC), MobileHold::fill, h -> h.liquid)
+        .documentation("Fluid type and exact volume.").add()
+        .build();
+
+    final SimpleItemContainer items = new SimpleItemContainer(SLOTS);
+    final FluidStore liquid = new FluidStore(CAPACITY);
+    boolean tank;
+    boolean loading;
+    boolean inTransit;
+    boolean retired;
+
+    @Nullable
+    public static MobileHold at(World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    @Nullable
+    static MobileHold at(World world, long pos) {
+        return at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    public boolean loading() { return loading; }
+    public boolean tank() { return tank; }
+    public int amount() { return liquid.amount(); }
+    public String fluid() { return liquid.fluid(); }
+    public List<ItemStack> contents() { return Containers.stacks(items); }
+
+    @Nullable
+    public static FluidStore stored(@Nullable ItemStack stack) {
+        return ItemStack.isEmpty(stack) || !MobileWorkshop.TANK.equals(stack.getItemId())
+            ? null : stack.getFromMetadataOrNull(VESSEL);
+    }
+
+    boolean filled() {
+        return tank ? amount() > 0 : !items.isEmpty();
+    }
+
+    void fill(FluidStore stored) {
+        liquid.set(stored.fluid(), stored.amount());
+    }
+
+    void restore(MobileHold source) {
+        loading = source.loading;
+        fill(source.liquid);
+        Containers.copy(source.items, items);
+    }
+
+    String gauge() {
+        return (amount() == 0 ? "Empty" : FluidContainers.name(fluid())) + " · "
+            + Format.number(amount()) + " / " + Format.number(CAPACITY) + " mB";
+    }
+
+    /** The tank has an empty native drop table. Its single replacement carries even a partial fill. */
+    ItemStack sealed() {
+        ItemStack stack = new ItemStack(MobileWorkshop.TANK, 1);
+        if (amount() == 0) {
+            return stack;
+        }
+        var label = new ItemDisplayMetadata(stack.getItem().getTranslationMessage(), Message.raw(gauge()));
+        return stack.withMetadata(VESSEL, liquid.copy()).withMetadata(ItemDisplayMetadata.KEYED_CODEC, label);
+    }
+
+    @Override
+    @Nullable
+    public ItemPort port(@Nullable Direction side) {
+        return tank || retired || inTransit ? null : new Hatch(this, ContainerPort.of(items));
+    }
+
+    @Override
+    @Nullable
+    public FluidPort fluidPort(@Nullable Direction side) {
+        return tank && !retired && !inTransit ? new Valve(this) : null;
+    }
+
+    private record Hatch(MobileHold hold, ContainerPort port) implements ItemPort {
+        @Override public boolean canInsert() { return !hold.retired && !hold.inTransit; }
+        @Override public boolean canExtract() { return canInsert(); }
+        @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            return canInsert() ? port.insert(stack, simulate) : 0;
+        }
+        @Override @Nullable
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            return canExtract() ? port.extract(max, filter, simulate) : null;
+        }
+    }
+
+    // A pipe can keep an old port for a tick. Never let it drain a departed tank a second time.
+    private record Valve(MobileHold hold) implements FluidPort {
+        private boolean available() { return !hold.retired && !hold.inTransit; }
+        @Override public boolean canInsert() { return available(); }
+        @Override public boolean canExtract() { return available(); }
+        @Override public int capacity() { return available() ? CAPACITY : 0; }
+        @Override public int amount() { return available() ? hold.amount() : 0; }
+        @Override @Nonnull public String fluid() { return available() ? hold.fluid() : ""; }
+        @Override public int insert(@Nonnull String id, int n, boolean simulate) {
+            return available() ? hold.liquid.insert(id, n, simulate) : 0;
+        }
+        @Override public int extract(@Nonnull String id, int n, boolean simulate) {
+            return available() ? hold.liquid.extract(id, n, simulate) : 0;
+        }
+    }
+
+    @Override
+    public MobileHold clone() {
+        var copy = new MobileHold();
+        copy.tank = tank;
+        copy.restore(this);
+        return copy;
+    }
+}

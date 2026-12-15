@@ -1,0 +1,70 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Blueprint.name",
+    "Description": "kinetic.items.Kinetic_Blueprint.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Blueprint.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "PlayerAnimationsId": "Kinetic_Blueprint",
+  "Model": "Items/Infinite/Kinetic/Blueprint_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Blueprint_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "MaxStack": 1,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Kinetic_Survey",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.3,
+            "Effects": {
+              "ItemAnimationId": "Survey",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

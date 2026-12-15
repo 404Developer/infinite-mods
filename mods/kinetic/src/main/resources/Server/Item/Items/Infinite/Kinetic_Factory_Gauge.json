@@ -1,0 +1,135 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Factory_Gauge.name",
+    "Description": "kinetic.items.Kinetic_Factory_Gauge.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Factory_Gauge.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Factory_Gauge_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Factory_Gauge_Held.png",
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Stock_Requester",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Factory_Gauge",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticStockMarket": {
+          "Kind": 0
+        }
+      }
+    },
+    "InteractionHitboxType": "Kinetic_Factory_Gauge",
+    "State": {
+      "Definitions": {
+        "Active": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Loaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Loaded.blockymodel"
+        },
+        "Blocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Blocked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Paused.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.stockMarket",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Stock_Market"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

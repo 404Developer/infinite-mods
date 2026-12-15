@@ -1,0 +1,146 @@
+package com.hytaleinfinite.kinetic.freight;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.kinetic.freight.StockMarket.*;
+
+/** A menu sends an action and a slot number only. Re-read its contents at the time of every click. */
+final class MarketControls {
+    private MarketControls() {}
+
+    static String apply(World world, long pos, StockMarket m, ItemContainer hand, short slot, UUID player,
+                        String action, int quote) {
+        if (m.kind() == TABLE && "Buy".equals(action)) {
+            return TradeCounter.buy(world, pos, m, hand, slot, quote);
+        }
+        ItemStack held = hand.getItemStack(slot);
+        if (m.kind() != FILTER && "Copy".equals(action)) {
+            if (!ShoppingListUse.paper(held)) return "Select a shopping list";
+            List<ItemStack> lines = m.lines;
+            if (lines.isEmpty() && m.kind() == TABLE && m.sample != null) lines = List.of(m.sample);
+            if (lines.isEmpty()) return "Add items first";
+            ItemStack written = ShoppingListUse.write(held, lines);
+            if (written == null || !hand.replaceItemStackInSlot(slot, held, written).succeeded()) {
+                return "Cannot write this list";
+            }
+            return "Copied " + lines.size() + " to list";
+        }
+        if (!m.editable(player)) return "Owner controls only";
+        if (m.kind() == TABLE && "Collect".equals(action)) {
+            return TradeCounter.collect(world, pos, m, hand, slot);
+        }
+        if (m.kind() == GAUGE && ("Order".equals(action) || "Request".equals(action))) {
+            if (m.owner == null) return "Set up the gauge first";
+            if (m.paused()) return "Signal pause";
+            if (m.pending > 0) return "Awaiting delivery";
+            if (m.activity > 0) return "Busy";
+            return StockMarketSystem.request(world, pos, m, "Order".equals(action));
+        }
+
+        int delta = switch (action) {
+            case "PrevAddress", "PrevNetwork", "Lower", "Less", "PrevMode" -> -1;
+            default -> 1;
+        };
+        String result;
+        switch (action) {
+            case "Sample", "Price" -> {
+                boolean price = "Price".equals(action);
+                if (m.kind() == FILTER || price && m.kind() != TABLE) return "Unavailable";
+                if (m.pending > 0) return "Awaiting delivery";
+                if (!sample(held)) return "Select a loose item";
+                if (m.kind() == TABLE && held.getQuantity() > Parcel.LIMIT) return "Choose up to 64 per lot";
+                ItemStack template = held.withQuantity(Math.min(held.getQuantity(), Parcel.LIMIT));
+                if (price) m.price = template;
+                else m.sample = template;
+                if (m.kind() == TABLE) m.switched = false;
+                m.current = 0;
+                result = price ? "Price set" : "Product set";
+            }
+            case "Lower", "Higher", "Less", "More" -> {
+                if (m.kind() != GAUGE) return "Unavailable";
+                int step = "Less".equals(action) || "More".equals(action) ? 16 : 1;
+                m.target = Math.clamp(m.target + delta * step, 1, MAX_TARGET);
+                result = "Target " + m.target;
+            }
+            case "NextNetwork", "PrevNetwork" -> {
+                if (m.kind() != GAUGE) return "Unavailable";
+                if (m.pending > 0) return "Awaiting delivery";
+                m.network = Freight.cycle(m.network, delta);
+                result = "Network " + m.network;
+            }
+            case "NextAddress", "PrevAddress" -> {
+                if (m.kind() == TABLE) return "Unavailable";
+                if (m.pending > 0 || !m.cargo.isEmpty()) return "Finish the delivery first";
+                m.address = Freight.cycle(m.address, delta);
+                result = "Address " + m.address;
+            }
+            case "Mode", "PrevMode" -> {
+                if (m.kind() == TABLE) return "Unavailable";
+                if (!m.cargo.isEmpty()) return "Finish the delivery first";
+                m.mode = Math.floorMod(m.mode + delta, m.kind() == GAUGE ? 3 : 2);
+                m.pulse = false;
+                result = m.mode();
+            }
+            case "Enable" -> {
+                if (!m.enabled() && m.kind() == TABLE && (m.sample == null || m.price == null)) {
+                    return "Set offer and price";
+                }
+                if (!m.enabled() && m.kind() == GAUGE && m.sample == null) return "Set a product";
+                m.switched = !m.switched;
+                m.pulse = false;
+                result = m.kind() == TABLE ? m.mode() : m.enabled() ? "Enabled" : "Off";
+            }
+            case "Reset" -> {
+                if (m.kind() != GAUGE || m.pending == 0) return "Nothing pending";
+                if (m.enabled()) return "Switch off to reset";
+                m.order = null;
+                m.pending = 0;
+                m.receipt = "Tracking cleared";
+                result = "Old orders may arrive";
+            }
+            case "Add" -> {
+                if (m.kind() == FILTER) return "Unavailable";
+                if (!sample(held)) return "Select a loose item";
+                if (held.getQuantity() > Parcel.LIMIT) return "Choose up to 64 per line";
+                int index = -1;
+                for (int i = 0; i < m.lines.size(); i++) {
+                    if (StockNetwork.matches(m.lines.get(i), held)) index = i;
+                }
+                if (index == -1 && m.lines.size() >= Parcel.SLOTS) return "List full";
+                if (index == -1) m.lines.add(held);
+                else m.lines.set(index, held);
+                result = index == -1 ? "Added to list" : "Quantity updated";
+            }
+            case "Clear" -> {
+                if (m.kind() == FILTER || m.lines.isEmpty()) return "List empty";
+                m.lines.clear();
+                result = "List cleared";
+            }
+            case "Read" -> {
+                if (m.kind() == FILTER) return "Unavailable";
+                List<ItemStack> lines = ShoppingListUse.read(held);
+                if (lines == null || lines.isEmpty()) return "Select a written list";
+                m.lines.clear();
+                m.lines.addAll(lines);
+                result = "Loaded " + lines.size() + " lines";
+            }
+            default -> { return "Unavailable"; }
+        }
+        m.owner = player;
+        if (m.kind() == TABLE) m.quote++;
+        m.retry = 0;
+        m.blocked = "";
+        FreightSystem.changed(world, pos);
+        FreightSystem.sound(world, pos, "Shift");
+        return result;
+    }
+
+    private static boolean sample(@Nullable ItemStack held) {
+        return Parcel.packable(held) && !ShoppingListUse.paper(held);
+    }
+}

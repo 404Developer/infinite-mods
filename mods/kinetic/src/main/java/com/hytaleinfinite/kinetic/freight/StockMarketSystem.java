@@ -1,0 +1,213 @@
+package com.hytaleinfinite.kinetic.freight;
+
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.Arrays;
+import java.util.List;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.kinetic.freight.StockMarket.*;
+
+/** Loaded stores only. Settle orders, port traffic and player transactions on the same world thread. */
+public final class StockMarketSystem {
+    public static final List<String> BLOCKS = List.of("Kinetic_Factory_Gauge", "Kinetic_Sale_Table", "Kinetic_Parcel_Filter");
+    private static final int PERIOD = 30;
+
+    private StockMarketSystem() {}
+
+    public static void setup(JavaPlugin plugin) {
+        StockMarket.type = plugin.getChunkStoreRegistry().registerComponent(StockMarket.class, StockMarket.ID, StockMarket.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register("KineticShoppingListUse", ShoppingListUse.class, ShoppingListUse.CODEC);
+        ItemLookup.registerProvider(ParcelFilter::find);
+        WrenchInteraction.register(StockMarketSystem::wrench);
+        Inspector.register(StockMarketSystem::inspect);
+        for (String block : BLOCKS) {
+            SignalInputs.register(block, StockMarketSystem::signal);
+            SignalReadings.register(block, StockMarketSystem::read);
+        }
+    }
+
+    public static void start(JavaPlugin plugin) {
+        var tracker = new BlockTracker(StockMarket.type) {};
+        plugin.getChunkStoreRegistry().registerSystem(tracker);
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(StockMarket.type, StockMarket::contents) {});
+        WorldTicks.register(world -> {
+            long[] positions = tracker.positions(world);
+            Arrays.sort(positions);
+            for (long pos : positions) {
+                StockMarket market = StockMarket.at(world, x(pos), y(pos), z(pos));
+                if (market != null) tick(world, pos, market);
+            }
+        });
+    }
+
+    private static void signal(World world, int x, int y, int z, int previous, int level) {
+        StockMarket m = StockMarket.at(world, x, y, z);
+        if (m == null || m.powered == (level > 0)) return;
+        m.powered = level > 0;
+        if (m.powered && m.enabled() && m.kind() == GAUGE && m.mode == PULSE && m.pending == 0) {
+            m.pulse = true;
+        }
+        m.retry = 0;
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    private static void tick(World world, long pos, StockMarket m) {
+        if (m.powered && !SignalInputs.hasDriver()) {
+            m.powered = false;
+            FreightSystem.changed(world, pos);
+        }
+        if (!m.paused()) {
+            if (m.activity > 0) {
+                m.activity--;
+                FreightSystem.changed(world, pos);
+            } else if (m.retry > 0) {
+                m.retry--;
+            } else if (m.kind() == FILTER) {
+                new ParcelFilter(world, pos, m, null).tick();
+            } else if (m.kind() == GAUGE && m.enabled() && m.pending == 0
+                && (m.mode == AUTO || m.mode == PULSE && m.pulse)) {
+                if (m.pulse) {
+                    m.pulse = false;
+                    FreightSystem.changed(world, pos);
+                }
+                request(world, pos, m, false);
+            } else {
+                measure(world, pos, m);
+            }
+        }
+        String state = m.paused() ? "Paused" : m.activity > 0 ? "Active"
+            : !m.blocked.isEmpty() || m.kind() == TABLE && m.cargo.size() >= DRAWER ? "Blocked"
+            : m.satisfied() ? "Loaded" : Blocks.DEFAULT_STATE;
+        Blocks.setState(world, x(pos), y(pos), z(pos), state);
+    }
+
+    @Nullable
+    static ItemPort rear(World world, long pos) {
+        return FreightSystem.adjacent(world, pos, FreightSystem.front(world, pos).opposite());
+    }
+
+    @Nullable
+    private static ItemPort measure(World world, long pos, StockMarket m) {
+        m.retry = PERIOD - 1;
+        m.current = 0;
+        m.blocked = "";
+        if (m.sample == null) return null;
+        ItemPort stock = rear(world, pos);
+        if (stock == null || !stock.canExtract()) {
+            m.blocked = "Check rear inventory";
+            return null;
+        }
+        m.current = StockNetwork.count(stock, m.sample);
+        return stock;
+    }
+
+    static String request(World world, long pos, StockMarket m, boolean shopping) {
+        StockTicket ticket = null;
+        List<ItemStack> lines;
+        if (shopping) {
+            if (m.lines.isEmpty()) return "List empty";
+            lines = m.list();
+        } else {
+            ItemPort stock = measure(world, pos, m);
+            if (m.sample == null) return "Set a product";
+            if (stock == null) return m.blocked;
+            if (m.current >= m.target) return "Target reached";
+            if (!Parcel.packable(m.sample)) return m.blocked = "Check the sample";
+            int limit = Math.min(m.sample.getItem().getMaxStack(), Parcel.LIMIT);
+            int deficit = Math.min(limit, m.target - m.current);
+            int room = stock.canInsert() ? stock.insert(m.sample.withQuantity(deficit), true) : 0;
+            if (room <= 0) return m.blocked = "No room in store";
+            long back = BlockPos.offset(pos, FreightSystem.front(world, pos).opposite());
+            long base = stock.storageBase(Blocks.base(world, x(back), y(back), z(back)));
+            ticket = new StockTicket(pos, base);
+            lines = List.of(m.sample.withQuantity(Math.min(room, deficit)));
+        }
+        StockNetwork.Dispatch result = StockNetwork.send(world, pos, m.network, m.address, lines, ticket);
+        if (result.items() == 0) return m.blocked = result.problem();
+        if (ticket != null) {
+            // A manual top-up can land between a rising edge and its scheduled tick.
+            m.pulse = false;
+            m.order = ticket.id();
+            m.pending = result.items();
+        }
+        m.start(result.items() + " sent · " + result.boxes() + " parcel" + (result.boxes() == 1 ? "" : "s")
+            + " · to " + m.address);
+        FreightSystem.changed(world, pos);
+        FreightSystem.sound(world, pos, "Order");
+        return m.receipt;
+    }
+
+    private static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+        StockMarket m = StockMarket.at(world, at.x, at.y, at.z);
+        if (m == null) return false;
+        var player = FreightUse.nearby(entities, entity, at);
+        var hotbar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
+        if (player == null || hotbar == null) return true;
+        boolean reverse = FreightUse.crouching(entities, entity);
+        String action = switch (m.kind()) {
+            case GAUGE -> reverse ? "PrevMode" : "Mode";
+            case FILTER -> reverse ? "PrevAddress" : "NextAddress";
+            default -> "Enable";
+        };
+        String setting = m.act(world, at.x, at.y, at.z, hotbar.getInventory(), hotbar.getActiveSlot(),
+            player.getUuid(), action, m.quote);
+        player.sendMessage(Message.translation("kinetic.market.setting").param("setting", setting));
+        return true;
+    }
+
+    @Nullable
+    private static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
+        StockMarket m = StockMarket.at(world, x, y, z);
+        if (m == null) return null;
+        if (kind == SignalReadings.Kind.ACTIVITY) return new SignalReadings.Reading(kind, m.activity > 0 ? 1 : 0, 1);
+        if (kind != SignalReadings.Kind.ITEMS) return null;
+        if (m.kind() == GAUGE) return new SignalReadings.Reading(kind, m.current, m.target);
+        return new SignalReadings.Reading(kind, m.cargo.size(), m.kind() == TABLE ? DRAWER : 1);
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        StockMarket m = StockMarket.at(world, x, y, z);
+        if (m == null) return;
+        var front = FreightSystem.front(world, BlockPos.pack(x, y, z));
+        lines.add(m.status() + " · " + m.mode());
+        if (m.kind() == FILTER) {
+            lines.add("Address " + m.address + " · In " + front.opposite() + " · Out " + front);
+        } else {
+            lines.add("Store " + front.opposite() + " · " + (m.sample == null ? "Select a product with F"
+                : Format.items(m.sample.withQuantity(1)) + " · " + m.current + " stocked"));
+            if (m.kind() == TABLE) {
+                if (m.sample != null && m.price != null) lines.add(Format.items(m.sample) + " for " + Format.items(m.price));
+                lines.add(m.sales + " sold · Drawer " + m.cargo.size() + " / " + DRAWER);
+            } else {
+                lines.add("Network " + m.network + " · Address " + m.address);
+                lines.add("Target " + m.target + " · " + m.pending + " due");
+                if (m.pending > 0) lines.add("Unpack directly into the store · Switch off to reset tracking");
+            }
+            if (!m.lines.isEmpty()) lines.add("Shopping list · " + m.lines.size() + " / " + Parcel.SLOTS);
+        }
+        if (!m.receipt.isBlank()) lines.add(m.receipt);
+    }
+}

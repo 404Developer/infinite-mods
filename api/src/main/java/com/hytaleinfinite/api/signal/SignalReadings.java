@@ -1,5 +1,6 @@
 package com.hytaleinfinite.api.signal;
 
+import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -88,7 +89,8 @@ public final class SignalReadings {
             case ITEMS -> {
                 ItemContainerBlock chest = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y, z);
                 if (chest == null) {
-                    yield null;
+                    var bench = BlockModule.getComponent(ProcessingBenchBlock.getComponentType(), world, x, y, z);
+                    yield bench == null ? null : benchInventory(bench);
                 }
                 if (chest.getDroplist() != null && !chest.getDroplist().isBlank()) {
                     yield new Reading(kind, 0, 1);
@@ -105,6 +107,24 @@ public final class SignalReadings {
             }
             default -> null;
         };
+    }
+
+    /** A furnace has three inventories. Weigh each slot equally, even when the trays differ in size. */
+    @Nullable
+    private static Reading benchInventory(ProcessingBenchBlock bench) {
+        var input = bench.getInputContainer();
+        var fuel = bench.getFuelContainer();
+        var output = bench.getOutputContainer();
+        int slots = capacity(input) + capacity(fuel) + capacity(output);
+        return slots == 0 ? null : new Reading(Kind.ITEMS, fill(input) + fill(fuel) + fill(output), slots);
+    }
+
+    private static int capacity(@Nullable ItemContainer items) {
+        return items == null ? 0 : items.getCapacity();
+    }
+
+    private static double fill(@Nullable ItemContainer items) {
+        return items == null ? 0 : filledSlots(items, items.getCapacity());
     }
 
     public static Reading inventory(@Nullable ItemContainer items) {

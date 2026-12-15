@@ -1,0 +1,586 @@
+// tools/art/infinite_art/stock_market_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 672, Height: 700);
+    Background: "Kinetic_Sale_Table/Front.png";
+
+    Group #TopIdle {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/TopIdle.png";
+      Visible: false;
+    }
+
+    Group #Top1 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 116, Top: 0, Width: 440, Height: 64);
+      Background: "Kinetic_Sale_Table/Top16.png";
+      Visible: false;
+    }
+
+    Label {
+      Anchor: (Left: 186, Top: 64, Width: 300, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.title.saleTable;
+    }
+
+    Label #Access {
+      Anchor: (Left: 18, Top: 64, Width: 144, Height: 32);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #State {
+      Anchor: (Left: 510, Top: 64, Width: 106, Height: 32);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 60, Top: 120, Width: 264, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.get;
+    }
+
+    ItemGrid #Product {
+      Anchor: (Left: 64, Top: 154, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Label #ItemName {
+      Anchor: (Left: 124, Top: 154, Width: 200, Height: 56);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Sample {
+      Anchor: (Left: 64, Top: 216, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.sample;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 346, Top: 120, Width: 264, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.pay;
+    }
+
+    ItemGrid #Cost {
+      Anchor: (Left: 350, Top: 154, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Label #PriceName {
+      Anchor: (Left: 410, Top: 154, Width: 200, Height: 56);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Price {
+      Anchor: (Left: 350, Top: 216, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.price;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 164, Top: 210, Width: 80, Height: 46);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.stock;
+    }
+
+    Label #Current {
+      Anchor: (Left: 244, Top: 210, Width: 80, Height: 46);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 450, Top: 210, Width: 80, Height: 46);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.sales;
+    }
+
+    Label #Sales {
+      Anchor: (Left: 530, Top: 210, Width: 80, Height: 46);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #BuyerGuide {
+      Anchor: (Left: 58, Top: 260, Width: 438, Height: 42);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Enable {
+      Anchor: (Left: 64, Top: 260, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #EnableText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Collect {
+      Anchor: (Left: 180, Top: 260, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.collect;
+    }
+    }
+
+    Label #Drawer {
+      Anchor: (Left: 296, Top: 260, Width: 198, Height: 42);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Buy {
+      Anchor: (Left: 502, Top: 260, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.buy;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 62, Top: 318, Width: 182, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.list;
+    }
+
+    Label #LineCount {
+      Anchor: (Left: 250, Top: 318, Width: 86, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Paper {
+      Anchor: (Left: 338, Top: 318, Width: 268, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    ItemGrid #Lines {
+      Anchor: (Left: 68, Top: 354, Width: 536, Height: 56);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    Button #Add {
+      Anchor: (Left: 68, Top: 418, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.add;
+    }
+    }
+
+    Button #Clear {
+      Anchor: (Left: 176, Top: 418, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.clear;
+    }
+    }
+
+    Button #Copy {
+      Anchor: (Left: 284, Top: 418, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.copy;
+    }
+    }
+
+    Button #Read {
+      Anchor: (Left: 392, Top: 418, Width: 98, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.read;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 64, Top: 474, Width: 232, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.market.slot;
+    }
+
+    Label #Chosen {
+      Anchor: (Left: 300, Top: 474, Width: 304, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    ItemGrid #Bar {
+      Anchor: (Left: 68, Top: 512, Width: 536, Height: 56);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    Group #Selected0 {
+      Anchor: (Left: 66, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick0 {
+      Anchor: (Left: 66, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected1 {
+      Anchor: (Left: 126, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick1 {
+      Anchor: (Left: 126, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected2 {
+      Anchor: (Left: 186, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick2 {
+      Anchor: (Left: 186, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected3 {
+      Anchor: (Left: 246, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick3 {
+      Anchor: (Left: 246, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected4 {
+      Anchor: (Left: 306, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick4 {
+      Anchor: (Left: 306, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected5 {
+      Anchor: (Left: 366, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick5 {
+      Anchor: (Left: 366, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected6 {
+      Anchor: (Left: 426, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick6 {
+      Anchor: (Left: 426, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected7 {
+      Anchor: (Left: 486, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick7 {
+      Anchor: (Left: 486, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Selected8 {
+      Anchor: (Left: 546, Top: 510, Width: 60, Height: 60);
+      Background: "Kinetic_Stock_Market/Selected.png";
+      Visible: false;
+    }
+    Button #Pick8 {
+      Anchor: (Left: 546, Top: 510, Width: 60, Height: 60);
+      Style: (
+        Default: (Background: "Kinetic_Stock_Market/Pick.png"),
+        Hovered: (Background: "Kinetic_Stock_Market/Hover.png"),
+        Pressed: (Background: "Kinetic_Stock_Market/Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Label #Status {
+      Anchor: (Left: 58, Top: 598, Width: 234, Height: 30);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Receipt {
+      Anchor: (Left: 296, Top: 598, Width: 316, Height: 30);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Help {
+      Anchor: (Left: 58, Top: 628, Width: 554, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Close {
+      Anchor: (Left: 622, Top: 64, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

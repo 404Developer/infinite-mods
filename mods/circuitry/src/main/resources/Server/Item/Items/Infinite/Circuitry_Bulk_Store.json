@@ -1,0 +1,216 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Bulk_Store.name",
+    "Description": "circuitry.items.Circuitry_Bulk_Store.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Bulk_Store.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Circuitry_Item_Pipe",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Logic_Board",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Bulk_Store",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryBulkStore": {
+          "Capacity": 8192
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Low": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Low.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Low.blockyanim",
+          "Looping": true
+        },
+        "Half": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Half.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Half.blockyanim",
+          "Looping": true
+        },
+        "Full": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Full.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Full.blockyanim",
+          "Looping": true
+        },
+        "Overflow": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Overflow.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Overflow.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#541"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Storage_Overflow",
+              "TargetNodeName": "Overflow"
+            }
+          ]
+        },
+        "Locked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Locked.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_Locked.blockyanim",
+          "Looping": true
+        },
+        "LockedLow": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedLow.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedLow.blockyanim",
+          "Looping": true
+        },
+        "LockedHalf": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedHalf.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedHalf.blockyanim",
+          "Looping": true
+        },
+        "LockedFull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedFull.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedFull.blockyanim",
+          "Looping": true
+        },
+        "LockedOverflow": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedOverflow.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/IndustrialStorage/Bulk_Store_LockedOverflow.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#541"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Storage_Overflow",
+              "TargetNodeName": "Overflow"
+            }
+          ]
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Bulk_Store",
+    "InteractionHint": "circuitry.interactionHints.bulkStore",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "CircuitryStorageUse"
+          }
+        ]
+      }
+    }
+  },
+  "MaxStack": 1,
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Bulk_Store_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Bulk_Store_Held.png",
+  "Scale": 1.103448
+}

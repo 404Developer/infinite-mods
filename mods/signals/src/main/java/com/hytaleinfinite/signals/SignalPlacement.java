@@ -11,9 +11,13 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
@@ -45,14 +49,6 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         BlockType type = BlockType.getAssetMap().getAsset(key);
         SignalLogic logic = Blocks.template(type, SignalLogic.type);
         SignalPart part = SignalPart.of(type);
-        if (logic != null && logic.directional() || part != null && part.selector()) {
-            HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
-            if (head != null) {
-                var look = head.getDirection();
-                event.setRotation(along(look.x(), look.z()));
-            }
-            return;
-        }
         if (logic != null && (logic.kind == SignalLogic.Kind.PLATE || logic.kind == SignalLogic.Kind.DAYLIGHT)) {
             event.setRotation(RotationTuple.NONE);
             return;
@@ -62,7 +58,14 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         }
         World world = store.getExternalData().getWorld();
         Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
-        if (logic != null && logic.kind == SignalLogic.Kind.OBSERVER) {
+        if (logic != null && logic.directional() || part != null && part.selector()) {
+            HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
+            if (head != null) {
+                var look = head.getDirection();
+                var mount = hit == null ? RotationTuple.NONE : facing(world, target, hit);
+                event.setRotation(mounted(Direction.of(Blocks.rotate(mount, 0, 1, 0)), look.x(), look.y(), look.z()));
+            }
+        } else if (logic != null && logic.kind == SignalLogic.Kind.OBSERVER) {
             Direction watch = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
             if (watch == null) {
                 HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
@@ -85,20 +88,66 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
 
     /** The tip marked on the top points away from the player, along local +Z. */
     public static RotationTuple along(double x, double z) {
-        Direction forward = Math.abs(x) > Math.abs(z) ? (x > 0 ? Direction.EAST : Direction.WEST)
-            : (z > 0 ? Direction.SOUTH : Direction.NORTH);
+        return mounted(Direction.UP, x, 0, z);
+    }
+
+    /** Project the player's look into the mounting plane. Face straight up on a head-on wall click. */
+    public static RotationTuple mounted(Direction normal, double x, double y, double z) {
+        if (normal.dx != 0) x = 0;
+        if (normal.dy != 0) y = 0;
+        if (normal.dz != 0) z = 0;
+        Direction forward;
+        if (normal.dy == 0 && Math.max(Math.abs(x), Math.abs(z)) <= Math.abs(y)) {
+            forward = y < 0 ? Direction.DOWN : Direction.UP;
+        } else if (Math.abs(x) > Math.abs(z)) {
+            forward = x > 0 ? Direction.EAST : Direction.WEST;
+        } else {
+            forward = z > 0 ? Direction.SOUTH : Direction.NORTH;
+        }
         for (RotationTuple r : RotationTuple.VALUES) {
-            if (Blocks.rotate(r, 0, 1, 0).y == 1 && Direction.of(Blocks.rotate(r, 0, 0, 1)) == forward) {
+            if (Direction.of(Blocks.rotate(r, 0, 1, 0)) == normal && Direction.of(Blocks.rotate(r, 0, 0, 1)) == forward) {
                 return r;
             }
         }
         return RotationTuple.NONE;
     }
 
+    private static boolean plate(BlockType type) {
+        SignalLogic logic = Blocks.template(type, SignalLogic.type);
+        SignalPart part = SignalPart.of(type);
+        return logic != null && logic.directional() || part != null && part.selector();
+    }
+
+    /** Turn around the face normal, keeping the programmed delay, mode and stored bits. */
+    public static boolean turn(World world, int x, int y, int z) {
+        var type = Blocks.type(world, x, y, z);
+        if (type == null || !plate(type)) {
+            return false;
+        }
+        var ref = Blocks.sectionRef(world, x, y, z);
+        var section = Blocks.section(world, x, y, z);
+        if (ref == null || section == null) {
+            return false;
+        }
+        var before = Blocks.rotation(world, x, y, z);
+        var across = Blocks.rotate(before, 1, 0, 0);
+        var normal = Direction.of(Blocks.rotate(before, 0, 1, 0));
+        var after = mounted(normal, across.x, across.y, across.z);
+        int flags = SetBlockSettings.NO_UPDATE_STATE | SetBlockSettings.NO_DROP_ITEMS
+            | SetBlockSettings.NO_FIRE_ON_BREAK | SetBlockSettings.NO_SEND_PARTICLES | SetBlockSettings.NO_SEND_AUDIO;
+        if (!BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, section.get(x, y, z), type,
+                after.index(), FillerBlockUtil.NO_FILLER, flags)) {
+            return false;
+        }
+        SignalNetwork.of(world).changed(BlockPos.pack(x, y, z));
+        LeverInteraction.sound(world, x, y, z, "Press");
+        return true;
+    }
+
     public static RotationTuple facing(World world, Vector3i target, Vector3i hit) {
         Direction face = Direction.of(target.x - hit.x, target.y - hit.y, target.z - hit.z);
         BlockType base = Blocks.type(world, hit.x, hit.y, hit.z);
-        if (face != null && SignalPart.of(base) != null) {
+        if (face != null && base != null && (SignalPart.of(base) != null || plate(base))) {
             RotationTuple rotation = Blocks.rotation(world, hit.x, hit.y, hit.z);
             Direction normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
             if (normal != null && normal.axis() != face.axis()) {

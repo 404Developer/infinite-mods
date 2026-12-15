@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Platform.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Platform.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Elevator/Platform.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Platform_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

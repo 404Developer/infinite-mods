@@ -40,7 +40,9 @@ public final class SignalPart implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Ribbon", Codec.BOOLEAN), (s, v) -> s.ribbon = v, s -> s.ribbon)
         .documentation("Read-only indicator for four consecutive channels.").add()
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (s, v) -> s.closed = v & 15, s -> s.closed)
-        .documentation("Disconnected junction ends, in local north, east, south, west order.")
+        .documentation("Disconnected junction ends, in local north, east, south, west order.").add()
+        .append(new KeyedCodec<>("Boundary", Codec.INTEGER), (s, v) -> s.boundary = v & 0xffffff, s -> s.boundary)
+        .documentation("Links across chunk boundaries last observed while the neighbours were loaded.")
         .add().build();
 
     static final Direction[] LOCAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
@@ -54,6 +56,7 @@ public final class SignalPart implements Component<ChunkStore> {
     boolean tap;
     boolean ribbon;
     int closed;
+    int boundary;
 
     boolean routed() {
         return crossing || junction;
@@ -119,6 +122,7 @@ public final class SignalPart implements Component<ChunkStore> {
         copy.tap = tap;
         copy.ribbon = ribbon;
         copy.closed = closed;
+        copy.boundary = boundary;
         return copy;
     }
 }

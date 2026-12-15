@@ -1,0 +1,169 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.List;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.kinetic.rail.Rail.*;
+
+/** World-thread freight service and its public connections to factory controls. */
+public final class Railways {
+    public static final String WAGON = "Kinetic_Cargo_Wagon";
+    public static final List<String> TRACK = List.of("Kinetic_Rail", "Kinetic_Curved_Rail", "Kinetic_Switch_Rail",
+        "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop");
+    private static RailTraffic traffic;
+
+    private Railways() {}
+
+    public static void setup(JavaPlugin plugin) {
+        Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
+        WrenchInteraction.register(RailUse::wrench);
+        Inspector.register(Railways::inspect);
+        for (String id : TRACK) SignalReadings.register(id, Railways::read);
+        for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(TRACK.get(kind), Railways::signal);
+        SignalOutputs.register(TRACK.get(DETECTOR), (world, x, y, z) -> {
+            Rail rail = Rail.at(world, x, y, z);
+            return new SignalOutputs.Output(rail != null && rail.detects() ? SignalInputs.MAX : 0, null);
+        });
+    }
+
+    public static void start(JavaPlugin plugin) {
+        traffic = new RailTraffic();
+        plugin.getChunkStoreRegistry().registerSystem(traffic);
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Rail.type, Rail::contents) {});
+        WorldTicks.register(traffic::tick);
+    }
+
+    @Nullable
+    static Rail at(World world, long pos) {
+        return Rail.at(world, x(pos), y(pos), z(pos));
+    }
+
+    static boolean loaded(World world, long pos) {
+        return Blocks.sectionRef(world, x(pos), y(pos), z(pos)) != null;
+    }
+
+    /** A wall can close a platform just like open air. A missing section is never an end stop. */
+    static boolean endOfLine(World world, long pos) {
+        var block = Blocks.type(world, x(pos), y(pos), z(pos));
+        // A section can briefly have the saved block before its entity has joined the world.
+        return block != null && Blocks.template(block, Rail.type) == null && at(world, pos) == null;
+    }
+
+    static void changed(World world, long pos, Rail rail) {
+        BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+        traffic.changed(world, pos, rail);
+    }
+
+    static boolean high(World world, long pos) {
+        return SignalInputs.level(world, x(pos), y(pos), z(pos)) > 0;
+    }
+
+    static boolean on(World world, long pos, Rail rail) {
+        return rail.mode || high(world, pos);
+    }
+
+    private static void signal(World world, int x, int y, int z, int previous, int level) {
+        Rail rail = Rail.at(world, x, y, z);
+        if (rail != null && traffic != null) traffic.changed(world, pack(x, y, z), rail);
+    }
+
+    @Nullable
+    private static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
+        Rail rail = Rail.at(world, x, y, z);
+        if (rail == null) return null;
+        return switch (kind) {
+            case ACTIVITY -> new SignalReadings.Reading(kind, rail.occupied() ? 1 : 0, 1);
+            case ITEMS -> {
+                var stack = rail.cargo();
+                int limit = stack == null || stack.getItem() == null ? Wagon.LIMIT
+                    : Math.clamp(stack.getItem().getMaxStack(), 1, Wagon.LIMIT);
+                yield new SignalReadings.Reading(kind, stack == null ? 0 : stack.getQuantity(), limit);
+            }
+            default -> null;
+        };
+    }
+
+    private static boolean diverted(World world, long pos, Rail rail) {
+        return rail.car == null ? on(world, pos, rail) : rail.car.in.axis() != rail.car.out.axis();
+    }
+
+    private static String station(World world, long pos, Rail rail) {
+        Wagon w = rail.car;
+        if (w == null) return high(world, pos) ? "Waiting" : rail.mode ? "Unload" : "Load";
+        if (w.parked || high(world, pos) || Train.NO_SUPPLY.equals(w.status)) return "Waiting";
+        return w.status.isEmpty() ? "Active" : "Blocked";
+    }
+
+    static void refresh(World world, long pos) {
+        Rail rail = at(world, pos);
+        if (rail == null) return;
+        String state = switch (rail.kind()) {
+            case SWITCH -> diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE;
+            case DETECTOR -> rail.detects() ? "Active" : Blocks.DEFAULT_STATE;
+            case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;
+            case STOP -> station(world, pos, rail);
+            default -> null;
+        };
+        if (state == null || state.equals(Blocks.state(world, x(pos), y(pos), z(pos)))) return;
+        if (Blocks.setState(world, x(pos), y(pos), z(pos), state) && rail.kind() == SWITCH) {
+            sound(world, pos, "Switch");
+        }
+    }
+
+    static void sound(World world, long pos, String event) {
+        int index = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Rail_" + event, -1);
+        if (index >= 0) {
+            SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x(pos) + .5, y(pos) + .25, z(pos) + .5,
+                world.getEntityStore().getStore());
+        }
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        Rail rail = Rail.at(world, x, y, z);
+        if (rail == null) return;
+        long pos = pack(x, y, z);
+        TrackPath path = TrackPath.at(world, pos);
+        lines.add(switch (rail.kind()) {
+            case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
+                + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
+            case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.right() : path.front())
+                + (rail.line() == 0 ? " · Manual or signal" : " · Divert line " + rail.line());
+            case DETECTOR -> (rail.mode ? "Laden only" : "All wagons") + " · Output " + (rail.detects() ? 15 : 0);
+            case POWERED -> on(world, pos, rail) ? "Boost · 5 blocks/s" : "Brake · Apply signal or use F";
+            case CURVE -> path.front() + " to " + path.right();
+            default -> path.front() + " to " + path.front().opposite();
+        });
+        Wagon w = rail.car;
+        if (w == null) {
+            lines.add("F with a wagon to place it · Crouch to park");
+            if (rail.kind() == STOP) lines.add("F to swap load and unload · Crouch-F for delay · Wrench for line");
+            if (rail.kind() == SWITCH) lines.add("F to throw switch · Wrench for automatic line");
+            return;
+        }
+        lines.add((w.link > 0 ? "Lead" : w.link < 0 ? "Trailer" : "Wagon") + " · Line " + w.line + " · " + w.out
+            + " · " + (w.cargo == null ? "Empty" : Format.items(w.cargo)));
+        if (!w.status.isEmpty()) lines.add(w.status);
+        else if (w.parked) lines.add("Parked · F to release");
+        else if (w.dwell > 0) lines.add("Departure in " + Format.number(w.dwell / 30f) + " s");
+        else lines.add(w.boost > 0 ? "Boosted" : "In service");
+        lines.add("F for brake · Crouch-F to collect · Wrench to reverse · Crouch-wrench for line");
+    }
+}

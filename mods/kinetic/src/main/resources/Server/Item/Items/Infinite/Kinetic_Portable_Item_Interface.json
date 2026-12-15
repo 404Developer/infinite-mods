@@ -1,0 +1,100 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Portable_Item_Interface.name",
+    "Description": "kinetic.items.Kinetic_Portable_Item_Interface.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Portable_Item_Interface.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Portable_Item_Interface_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Portable_Item_Interface_Held.png",
+  "Scale": 0.999999,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface.blockymodel",
+    "HitboxType": "Kinetic_Portable_Item_Interface",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Linked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface_Linked.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface_Linked.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Portable_Item_Interface.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Kinetic_Portable_Item_Interface_Linked"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticMobileTool": {}
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Chute",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Extension_Pole",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Funnel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ]
+}

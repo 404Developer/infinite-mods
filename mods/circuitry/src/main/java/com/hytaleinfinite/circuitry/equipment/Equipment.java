@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.ItemEnergy;
+import com.hytaleinfinite.circuitry.suit.SuitMode;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -17,6 +18,10 @@ public enum Equipment {
     FORESTRY("Circuitry_Forestry_Tool", 10_000, 512),
     BANK("Circuitry_Power_Bank", 1_000_000, 10_000),
     PACK("Circuitry_Utility_Pack", 5_000_000, 10_000),
+    HELMET("Circuitry_Airframe_Helmet", 100_000, 1_024),
+    HARNESS("Circuitry_Airframe_Harness", 5_000_000, 10_000),
+    GLOVES("Circuitry_Airframe_Gloves", 100_000, 1_024),
+    GREAVES("Circuitry_Airframe_Greaves", 100_000, 1_024),
     BATTERY("Circuitry_Battery", 100_000, 1_000),
     HIGH_CAPACITY("Circuitry_High_Capacity_Battery", 1_000_000, 10_000);
 
@@ -48,7 +53,8 @@ public enum Equipment {
     public long capacity() { return capacity; }
     public long rate() { return rate; }
     public boolean tool() { return this == DRILL || this == FORESTRY; }
-    boolean portable() { return tool() || this == BANK || this == PACK; }
+    public boolean suit() { return this == HELMET || this == HARNESS || this == GLOVES || this == GREAVES; }
+    boolean portable() { return tool() || suit() || this == BANK || this == PACK; }
 
     @Nullable
     public static Equipment of(@Nullable ItemStack stack) {
@@ -66,6 +72,9 @@ public enum Equipment {
 
     public static ItemStack toggle(ItemStack stack) {
         var kind = of(stack);
+        if (kind != null && kind.suit()) {
+            return SuitMode.cycle(stack);
+        }
         if (kind == null || !kind.tool() && kind != BANK) {
             return stack;
         }
@@ -80,6 +89,7 @@ public enum Equipment {
             case FORESTRY -> other ? "tree" : "single";
             case BANK -> other ? "off" : "on";
             case PACK -> "worn";
+            case HELMET, HARNESS, GLOVES, GREAVES -> SuitMode.of(stack).key();
             default -> throw new IllegalArgumentException("Use the battery meter for a placeable battery");
         };
         return Message.translation("circuitry.equipment.readout")
@@ -137,47 +147,76 @@ public enum Equipment {
     }
 
     /** A compare-and-replace guard for both hands and unattended inventory transfers. */
-    static boolean replace(ItemContainer items, short slot, ItemStack expected, ItemStack next) {
+    public static boolean replace(ItemContainer items, short slot, ItemStack expected, ItemStack next) {
         return slot >= 0 && slot < items.getCapacity() && expected.equals(items.getItemStack(slot))
             && items.replaceItemStackInSlot(slot, expected, next).succeeded();
     }
 
-    /** The pack supplies the whole tool belt first. A bank works only from the quick bar. */
+    /** One source per pulse. Gloves feed the tool belt, then the pack or bank can recharge worn gear. */
     public static long supply(ItemContainer armor, ItemContainer bar, ItemContainer storage) {
-        long moved = feed(armor, PACK, bar, storage);
-        return moved > 0 ? moved : feed(bar, BANK, bar, storage);
+        long moved = feed(armor, GLOVES, armor, bar, storage);
+        if (moved == 0) {
+            moved = feed(armor, PACK, armor, bar, storage);
+        }
+        return moved > 0 ? moved : feed(bar, BANK, armor, bar, storage);
     }
 
-    private static long feed(ItemContainer source, Equipment kind, ItemContainer bar, ItemContainer storage) {
+    private static long feed(ItemContainer source, Equipment kind, ItemContainer armor, ItemContainer bar, ItemContainer storage) {
         for (short slot = 0; slot < source.getCapacity(); slot++) {
             ItemStack cell = source.getItemStack(slot);
             if (of(cell) != kind || kind == BANK && alternate(cell) || energy(cell) == 0) {
                 continue;
             }
+            if (kind == GLOVES) {
+                if (slot != SuitMode.slot(GLOVES) || SuitMode.of(cell) != SuitMode.FEED
+                        || cell.getMaxDurability() > 0 && cell.isBroken()) {
+                    continue;
+                }
+                return distribute(source, slot, kind, bar, 512, false);
+            }
             long limit = kind == BANK ? 1_024 : 10_000;
-            long moved = distribute(source, slot, bar, limit);
-            return moved + distribute(source, slot, storage, limit - moved);
+            long moved = distribute(source, slot, kind, armor, limit, true);
+            moved += distribute(source, slot, kind, bar, limit - moved, false);
+            return moved + distribute(source, slot, kind, storage, limit - moved, false);
         }
         return 0;
     }
 
-    /** One world-thread transaction per tool. Never debit for charge the tool refused. */
-    private static long distribute(ItemContainer supply, short source, ItemContainer tools, long limit) {
+    /** Share a refill across worn pieces so a large empty harness cannot starve the other slots. */
+    private static long distribute(ItemContainer supply, short source, Equipment provider,
+                                   ItemContainer tools, long limit, boolean worn) {
+        int recipients = 0;
+        if (worn) {
+            for (short i = 0; i < tools.getCapacity(); i++) {
+                var stack = tools.getItemStack(i);
+                var kind = of(stack);
+                if (kind != null && kind.suit() && energy(stack) < kind.capacity) {
+                    recipients++;
+                }
+            }
+        }
         long moved = 0;
         for (short slot = 0; slot < tools.getCapacity() && moved < limit; slot++) {
             var tool = tools.getItemStack(slot);
             var kind = of(tool);
-            if (kind == null || !kind.tool()) {
+            if (kind == null || !(kind.tool() && !worn || kind.suit() && provider != GLOVES)) {
                 continue;
             }
             var cell = supply.getItemStack(source);
-            var provider = of(cell);
-            if (provider != PACK && provider != BANK || provider == BANK && alternate(cell)) {
+            if (of(cell) != provider || provider == BANK && alternate(cell)
+                    || provider == GLOVES && SuitMode.of(cell) != SuitMode.FEED) {
                 break;
             }
-            long available = energy(cell);
             long stored = energy(tool);
-            long amount = Math.min(Math.min(limit - moved, kind.rate), Math.min(available, kind.capacity - stored));
+            if (stored >= kind.capacity) {
+                continue;
+            }
+            long available = energy(cell);
+            long share = Math.min(limit - moved, available);
+            if (recipients > 0) {
+                share = Math.ceilDiv(share, recipients--);
+            }
+            long amount = Math.min(share, Math.min(kind.rate, kind.capacity - stored));
             if (amount <= 0) {
                 continue;
             }

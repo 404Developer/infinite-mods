@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Shale_Cobble",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Gravel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Gravel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Dust",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Grinder"
+    }
+  ],
+  "TimeSeconds": 1.5
+}

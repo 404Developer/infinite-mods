@@ -54,7 +54,13 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         new Plan("Drone_Station", 11, hit(0, 10, 5), hit(0, 31, -32), gap(0, 40, -32), hit(-34, 60, 4), hit(36, 60, -42)),
         new Plan("Large_Battery", 3, hit(0, 16, 15), hit(32, 48, 15), gap(0, 31, 14), gap(32, 33, 14)),
         new Plan("Transmission_Pole", 2, hit(0, 8, 14), gap(0, 22, 12), hit(12, 17, 0), gap(12, 20, 0), hit(-32, 22, 0)),
-        new Plan("Deep_Drill", 26, hit(0, 23, 0), gap(0, 25, 0), hit(-32, 39, -32), gap(-32, 39, -18), hit(0, 73, -32))
+        new Plan("Deep_Drill", 26, hit(0, 23, 0), gap(0, 25, 0), hit(-32, 39, -32), gap(-32, 39, -18), hit(0, 73, -32)),
+        new Plan("Research_Station", 3, hit(0, 10, 14), hit(40, 42, 2), hit(17, 42, 0),
+            gap(44, 56, 1), gap(9, 45, 12), gap(27, 28, -12)),
+        new Plan("Augmentation_Station", 10, hit(0, 8, 2), hit(32, 29, 0), hit(-32, 37, -31),
+            gap(0, 15, 2), gap(11, 25, -10), gap(44, 57, 2)),
+        new Plan("Atomic_Forge", 8, hit(0, 24, 0), hit(0, 20, 30), hit(30, 16, 30),
+            gap(13, 27, 13), gap(24, 26, 26), gap(43, 6, 43))
     );
 
     int schedule() {
@@ -78,7 +84,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
     private void clear() {
         for (int dy : new int[]{8, 7, 6, 3, 2, 1}) {
             for (int dx = 1; dx <= 25; dx++) {
-                for (int dz = 1; dz <= 23; dz++) {
+                for (int dz = 1; dz <= 28; dz++) {
                     var type = Blocks.type(world, x + dx, y + dy, z + dz);
                     if (type != null && type != BlockType.EMPTY) {
                         Blocks.place(world, x + dx, y + dy, z + dz, "air", UP);
@@ -97,6 +103,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         private final int index, yaw;
         private final List<Cell> parts = new ArrayList<>();
         private Cell removed;
+        private Box[] resting;
 
         Fixture(int index, int yaw) {
             this.index = index;
@@ -120,6 +127,8 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
 
         void place() {
             put(controller);
+            // The bare lab stations already have shaped feet and cutouts before any frames are fitted.
+            resting = boxes(controller);
         }
 
         void fit() {
@@ -274,9 +283,23 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
             if (cell == removed) {
                 return block == BlockType.EMPTY && boxes(cell).length == 0;
             }
+            if (block == null || !cell.id.equals(block.getId())
+                    || !Blocks.DEFAULT_STATE.equals(Blocks.state(world, p.x, p.y, p.z))) {
+                return false;
+            }
             Box[] boxes = boxes(cell);
-            return block != null && cell.id.equals(block.getId()) && Blocks.DEFAULT_STATE.equals(Blocks.state(world, p.x, p.y, p.z))
-                && boxes.length == 1 && Math.abs(boxes[0].getVolume() - 1) < 1e-6;
+            if (cell != controller) {
+                return boxes.length == 1 && Math.abs(boxes[0].getVolume() - 1) < 1e-6;
+            }
+            if (boxes.length == 0 || boxes.length != resting.length) {
+                return false;
+            }
+            for (int i = 0; i < resting.length; i++) {
+                if (!inside(boxes[i]) || !boxes[i].min.equals(resting[i].min) || !boxes[i].max.equals(resting[i].max)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private void remove(Cell cell) {

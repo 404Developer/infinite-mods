@@ -1,0 +1,152 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Utility_Dispenser.name",
+    "Description": "signals.items.Signals_Utility_Dispenser.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Utility_Dispenser.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Utility_Dispenser_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Utility_Dispenser_Held.png",
+  "Scale": 0.8656,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Dropper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Button",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Utility_Dispenser",
+    "InteractionHitboxType": "Signals_Utility_Dispenser",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalControl": {}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.dispenser",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Control"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Ready": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Ready.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pulse": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Pulse.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#921"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockyanim",
+          "Looping": false,
+          "Particles": [
+            {
+              "SystemId": "Signals_Delivery",
+              "TargetNodeName": "Status"
+            }
+          ]
+        },
+        "Blocked": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#531"
+          }
+        }
+      }
+    },
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ],
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    }
+  }
+}

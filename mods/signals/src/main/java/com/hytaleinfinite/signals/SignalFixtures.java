@@ -3,6 +3,8 @@ package com.hytaleinfinite.signals;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.List;
 
@@ -39,7 +41,7 @@ final class SignalFixtures {
             }
             case BELL -> LeverInteraction.sound(world, x, y, z, "Bell");
             case GATE, HATCH -> {
-                if (SignalInputs.level(world, x, y, z) == 0) {
+                if (SignalInputs.level(world, x, y, z) == 0 && !sleeping(world, x, y, z)) {
                     move(world, x, y, z, current, "Manual".equals(current) ? "Closed" : "Manual");
                 }
             }
@@ -77,19 +79,36 @@ final class SignalFixtures {
 
     private static void tone(World world, int x, int y, int z, int previous, int level) {
         String state = Blocks.state(world, x, y, z);
-        if ((level > 0) != state.startsWith("Lit")) {
-            int pitch = note(state);
-            if (Blocks.setState(world, x, y, z, key(pitch, level > 0)) && level > 0) {
-                play(world, x, y, z, pitch);
-            }
+        int pitch = note(state);
+        if (strike(world, x, y, z, state.startsWith("Lit"), level > 0, key(pitch, level > 0))) {
+            play(world, x, y, z, pitch);
         }
     }
 
     private static void bell(World world, int x, int y, int z, int previous, int level) {
         boolean struck = "Ring".equals(Blocks.state(world, x, y, z));
-        if (struck != (level > 0) && Blocks.setState(world, x, y, z, struck ? Blocks.DEFAULT_STATE : "Ring") && !struck) {
+        if (strike(world, x, y, z, struck, level > 0, level > 0 ? "Ring" : Blocks.DEFAULT_STATE)) {
             LeverInteraction.sound(world, x, y, z, "Bell");
         }
+    }
+
+    /** Reconcile a restored picture silently. Older saves only have the picture to go by. */
+    private static boolean strike(World world, int x, int y, int z, boolean lit, boolean high, String state) {
+        if (lit != high && !Blocks.setState(world, x, y, z, state)) {
+            return false;
+        }
+        SignalTimer timer = SignalTimer.at(world, x, y, z);
+        if (timer != null) {
+            if (!timer.input(high)) {
+                return false;
+            }
+            BlockEntities.markChanged(world, x, y, z);
+        }
+        return high && !lit;
+    }
+
+    private static boolean sleeping(World world, int x, int y, int z) {
+        return SignalNetwork.of(world).boundary.sleeping(BlockPos.pack(x, y, z));
     }
 
     private static void door(World world, int x, int y, int z, int previous, int level) {
@@ -112,6 +131,12 @@ final class SignalFixtures {
         var base = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (base == null) {
             return;
+        }
+        if ((SignalPart.of(base) != null || Blocks.template(base, SignalTimer.type) != null) && sleeping(world, x, y, z)) {
+            lines.add(SignalBoundary.PAUSED);
+            if (GATE.equals(base.getId()) || HATCH.equals(base.getId())) {
+                return;
+            }
         }
         switch (base.getId()) {
             case NOTES -> {

@@ -1,0 +1,8 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Mobile_Saw_Chips"
+    }
+  ],
+  "CullDistance": 36
+}

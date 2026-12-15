@@ -12,22 +12,30 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import javax.annotation.Nullable;
 
-/** Time left on a placed button or lamp, in whole simulation steps. Pauses while unloaded. */
+/** Remaining whole steps and the last accepted input travel with the fixture. */
 public final class SignalTimer implements Component<ChunkStore> {
     static final String ID = "InfiniteSignalTimer";
     static final int PULSE = 20;
     static final int AFTERGLOW = 4;
     static ComponentType<ChunkStore, SignalTimer> type;
     public static final BuilderCodec<SignalTimer> CODEC = BuilderCodec.builder(SignalTimer.class, SignalTimer::new)
+        .append(new KeyedCodec<>("Boundary", Codec.INTEGER), (t, n) -> t.boundary = n & 0xffffff, t -> t.boundary)
+        .documentation("Connections across chunk sections that must resume together.").add()
+        .append(new KeyedCodec<>("InputHigh", Codec.BOOLEAN), (t, v) -> t.inputHigh = v, t -> t.inputHigh)
+        .documentation("Whether the fixture last received power, including before a reload.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (t, n) -> t.remaining = Math.clamp(n, 0, PULSE + 1), t -> t.remaining)
         .documentation("Remaining steps of a button pulse or a lamp's turn-off delay.").add().build();
 
     int remaining;
+    int boundary;
+    private boolean inputHigh;
 
     @Override
     public SignalTimer clone() {
         SignalTimer timer = new SignalTimer();
         timer.remaining = remaining;
+        timer.boundary = boundary;
+        timer.inputHigh = inputHigh;
         return timer;
     }
 
@@ -38,6 +46,31 @@ public final class SignalTimer implements Component<ChunkStore> {
 
     public int remaining() {
         return remaining;
+    }
+
+    /** A restored component may arrive after its initial placement notification. Enrol it
+     * before releases so even a one-step countdown expires on its original boundary. */
+    static void rejoin(World world, long pos) {
+        SignalTimer timer = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        if (timer != null && timer.remaining > 0) {
+            SignalNetwork.of(world).track(pos, timer);
+        }
+    }
+
+    /** Remember the state even when a load or a picture refresh supplies the same level again. */
+    boolean input(boolean high) {
+        boolean changed = high != inputHigh;
+        inputHigh = high;
+        return changed;
+    }
+
+    int afterglow(boolean lit, int before, int level) {
+        if (!lit || level > 0) {
+            return 0;
+        }
+        // A button can expire before the very first solve. The new network has no prior
+        // reading then. A lamp already counting down must keep its exact remaining time.
+        return inputHigh || before > 0 ? AFTERGLOW : Math.min(AFTERGLOW, remaining);
     }
 
     static boolean press(World world, int x, int y, int z) {
@@ -71,14 +104,12 @@ public final class SignalTimer implements Component<ChunkStore> {
         if (lamp == null) {
             return;
         }
-        int delay = 0;
-        if (lit && level == 0) {
-            delay = before > 0 ? AFTERGLOW : Math.min(AFTERGLOW, lamp.remaining);
-            if (delay == 0) {
-                Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
-            }
+        int delay = lamp.afterglow(lit, before, level);
+        if (lit && level == 0 && delay == 0) {
+            Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
         }
-        if (lamp.remaining != delay) {
+        boolean changed = lamp.input(level > 0);
+        if (changed || lamp.remaining != delay) {
             lamp.remaining = delay;
             BlockEntities.markChanged(world, x, y, z);
         }

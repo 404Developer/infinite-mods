@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Chain_Spool.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Chain_Spool.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/ChainConveyor/Link.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/ChainConveyor/Link.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

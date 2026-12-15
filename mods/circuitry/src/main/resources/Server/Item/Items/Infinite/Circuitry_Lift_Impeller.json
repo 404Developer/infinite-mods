@@ -1,0 +1,66 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Lift_Impeller.name",
+    "Description": "circuitry.items.Circuitry_Lift_Impeller.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Lift_Impeller.png",
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Lift_Impeller_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Lift_Impeller_Held.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Induction_Motor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Duct_Fan",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Arc_Alloy",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Superconductor",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  }
+}

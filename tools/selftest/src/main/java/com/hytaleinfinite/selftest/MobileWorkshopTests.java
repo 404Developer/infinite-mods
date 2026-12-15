@@ -1,0 +1,388 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.MotionPlacement;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
+
+/** Powered work trains with independent cargo, real obstructions and an interrupted docking cycle. */
+final class MobileWorkshopTests {
+    private static final String MOTOR = "Kinetic_Creative_Motor";
+    private static final String BAR = "Ingredient_Bar_Iron";
+    private static final String COPPER = "Ingredient_Bar_Copper";
+    private static final String DIRT = "Soil_Dirt";
+    private static final String STONE = "Rock_Stone";
+    private static final String LOG = "Wood_Oak_Trunk";
+    private static final String WHEAT = "Plant_Crop_Wheat_Block";
+    private static final String ANNUAL = "Plant_Crop_SelfTest_Block";
+    private static final String SEED = "Plant_Seeds_Wheat";
+    private static final String DEPOT = "Kinetic_Depot";
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private ItemPort departedBox;
+    private FluidPort departedTank;
+    private boolean linked;
+    private boolean working;
+    private int interrupted;
+
+    MobileWorkshopTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(8, this::collectOldCargo);
+        test.step(10, this::build);
+        test.step(17, this::supply);
+        test.step(39, this::release);
+        for (int tick = 25; tick <= 125; tick += 2) {
+            test.step(tick, this::observe);
+        }
+        test.step(235, this::out);
+        test.step(290, this::returnTrip);
+        test.step(520, this::home);
+        test.step(529, this::recovered);
+        return 530;
+    }
+
+    private void clear() {
+        for (int i = 0; i <= 26; i++) {
+            for (int j = 0; j <= 24; j++) {
+                for (int h = 8; h >= 1; h--) {
+                    if (Blocks.type(world, x + i, y + h, z + j) != BlockType.EMPTY) {
+                        remove(i, h, j);
+                    }
+                    if (Fluids.fluid(world, x + i, y + h, z + j) != null) {
+                        Fluids.set(world, x + i, y + h, z + j, null, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    private void put(int i, int h, int j, String name, Direction face) {
+        test.place(x + i, y + h, z + j, name, face);
+    }
+
+    private void remove(int i, int h, int j) {
+        Blocks.place(world, x + i, y + h, z + j, "air", UP);
+    }
+
+    private boolean is(int i, int h, int j, String name) {
+        var type = Blocks.withoutState(Blocks.type(world, x + i, y + h, z + j));
+        return type != null && name.equals(type.getId());
+    }
+
+    private String state(int i, int h, int j) {
+        return Blocks.state(world, x + i, y + h, z + j);
+    }
+
+    private MobileHold hold(int i, int h, int j) {
+        return MobileHold.at(world, x + i, y + h, z + j);
+    }
+
+    private int count(int i, int j, String item) {
+        var chest = hold(i, 4, j);
+        return chest == null ? -1 : chest.contents().stream().filter(s -> item.equals(s.getItemId()))
+            .mapToInt(ItemStack::getQuantity).sum();
+    }
+
+    private int amount(int i, int h, int j) {
+        var tank = hold(i, h, j);
+        return tank == null ? -1 : tank.amount();
+    }
+
+    private FluidPort tank(int i, int h, int j) {
+        return FluidLookup.find(world, x + i, y + h, z + j, UP);
+    }
+
+    private ItemPort box(int i, int j) {
+        return ItemLookup.find(world, x + i, y + 4, z + j, DOWN);
+    }
+
+    private void drive(int start, int lane, int rpm) {
+        test.expect(KineticSource.set(world, x + start - 1, y + 2, z + lane, rpm),
+            "workshop motor on lane " + lane + " set to " + rpm);
+    }
+
+    private void rail(int start, int finish, int lane) {
+        put(start - 1, 2, lane, MOTOR, EAST);
+        for (int i = start; i <= finish; i++) {
+            put(i, 2, lane, LinearMotion.GANTRY, EAST);
+        }
+        var fitted = MotionPlacement.align(world, new Vector3i(x + start, y + 3, z + lane), CAR, NORTH);
+        test.expect(Direction.of(Blocks.rotate(fitted, 0, 1, 0)) == UP, "work carriage aligns across shaft on " + lane);
+        put(start, 3, lane, CAR, UP);
+        put(start, 4, lane, CHEST, UP);
+    }
+
+    private void coupling(int start, int dock, int h, String name) {
+        put(start, h, 4, name, NORTH);
+        put(dock, h, 2, name, SOUTH);
+    }
+
+    private void build() {
+        rail(2, 12, 5);
+        put(2, 5, 5, TANK, UP);
+        coupling(2, 5, 4, ITEMS);
+        coupling(2, 5, 5, FLUID);
+        put(5, 4, 1, CHEST, UP);
+        put(5, 5, 1, TANK, UP);
+        put(2, 2, 6, "Signals_Constant", UP);
+
+        rail(2, 10, 10);
+        put(3, 4, 10, DRILL, EAST);
+        put(4, 4, 10, STONE, UP);
+        put(5, 4, 10, "Ore_Iron_Slate", UP);
+        put(9, 4, 10, DEPOT, UP);
+        put(2, 4, 11, SAW, SOUTH);
+        put(6, 3, 12, DIRT, UP);
+        for (int h = 4; h <= 6; h++) {
+            put(6, h, 12, LOG, UP);
+        }
+        put(6, 7, 12, "Plant_Leaves_Oak", UP);
+
+        rail(2, 9, 16);
+        put(2, 4, 17, HARVESTER, SOUTH);
+        put(2, 4, 15, DEPLOYER, DOWN);
+        put(2, 4, 14, DEPLOYER, DOWN);
+        put(4, 3, 18, DIRT, UP);
+        put(5, 3, 18, DIRT, UP);
+        put(4, 4, 18, WHEAT + "_Eternal", UP);
+        put(5, 4, 18, WHEAT, UP);
+        put(7, 3, 18, DIRT, UP);
+        put(7, 4, 18, ANNUAL, UP);
+        put(5, 2, 14, "Soil_Dirt_Tilled", UP);
+        put(3, 2, 15, DIRT, UP);
+        put(4, 2, 15, DIRT, UP);
+        put(4, 3, 15, DEPOT, UP);
+
+        rail(2, 8, 22);
+        put(3, 4, 22, CHEST, UP);
+        put(2, 5, 22, TANK, UP);
+        put(4, 5, 22, STONE, UP);
+
+        rail(16, 25, 5);
+        put(16, 5, 5, TANK, UP);
+        coupling(16, 19, 5, FLUID);
+        put(19, 5, 1, TANK, UP);
+
+        rail(16, 23, 12);
+        put(16, 4, 11, ITEMS, NORTH);
+        put(18, 4, 9, ITEMS, SOUTH);
+        put(17, 4, 9, "Signals_Constant", UP);
+        put(18, 4, 8, CHEST, UP);
+
+        rail(16, 22, 21);
+        put(17, 4, 21, DRILL, EAST);
+        put(18, 4, 21, STONE, UP);
+        for (int i = 0; i <= 4; i++) {
+            for (int j = 3; j <= 7; j++) {
+                put(i, 1, j, DIRT, UP);
+            }
+        }
+    }
+
+    private void insert(int i, int lane, String id, int quantity) {
+        var box = box(i, lane);
+        test.expect(box != null && box.insert(new ItemStack(id, quantity), false) == quantity,
+            "feed " + quantity + " " + id + " on lane " + lane);
+    }
+
+    private void fill(int i, int lane, String id, int n) {
+        var tank = tank(i, 5, lane);
+        test.expect(tank != null && tank.insert(id, n, false) == n, "fill workshop tank with " + n + " mB " + id);
+    }
+
+    private void supply() {
+        test.expect(!BlockMotion.movable(world, BlockPos.pack(x + 2, y + 4, z + 5))
+            && !BlockMotion.movable(world, BlockPos.pack(x + 2, y + 5, z + 5)),
+            "general block motion refuses both fitted storage types");
+        test.expect(BlockMotion.movable(world, BlockPos.pack(x + 3, y + 4, z + 10))
+            && BlockMotion.movable(world, BlockPos.pack(x + 2, y + 4, z + 4)),
+            "rebuildable mobile drill and coupling travel with a workshop");
+        insert(2, 5, BAR, 7);
+        fill(2, 5, "Water", 1375);
+        fill(5, 1, "Water", 7000);
+        departedBox = box(2, 5);
+        departedTank = tank(2, 5, 5);
+        test.expect(departedTank != null && departedTank.insert("Lava", 1, false) == 0
+            && departedTank.extract("Water", 1000, true) == 1000 && departedTank.amount() == 1375,
+            "tank refuses mixing and its preview leaves an exact partial canister");
+        insert(9, 10, BAR, 3);
+        insert(2, 16, STONE, 3);
+        insert(2, 16, SEED, 2);
+        test.expect(Blocks.setState(world, x + 4, y + 4, z + 18, "StageFinal"), "ripen one perennial row");
+        test.expect(Blocks.setState(world, x + 7, y + 4, z + 18, "StageFinal"), "ripen a crop giving three seeds");
+        insert(2, 22, COPPER, 4);
+        insert(3, 22, BAR, 8);
+        fill(2, 22, "Lava", 73);
+        fill(16, 5, "Water", 8000);
+        insert(18, 8, COPPER, 11);
+        var full = box(16, 21);
+        int filled = 0;
+        for (int i = 0; full != null && i < MobileHold.SLOTS; i++) {
+            filled += full.insert(new ItemStack(TANK, 1), false);
+        }
+        test.expect(filled == MobileHold.SLOTS && full.insert(new ItemStack(STONE), true) == 0,
+            "a full mobile chest rejects additional work products");
+        for (int lane : new int[]{5, 10, 16, 22}) {
+            drive(2, lane, 128);
+        }
+        drive(16, 5, 128);
+        drive(16, 12, 128);
+        drive(16, 21, 128);
+    }
+
+    private void release() {
+        test.expect(is(2, 3, 5, CAR) && count(2, 5, BAR) == 7 && amount(2, 5, 5) == 1375,
+            "a powered shaft holds the entire loaded workshop under the brake");
+        test.expect("Full".equals(state(2, 4, 5)) && "Full".equals(state(2, 5, 5)), "both loaded indicators light");
+        var reading = SignalReadings.read(world, x + 2, y + 4, z + 5, SignalReadings.Kind.ITEMS);
+        test.expect(reading != null && reading.level() > 0 && Inspector.inspect(world, x + 2, y + 5, z + 5)
+            .stream().anyMatch(line -> line.contains("1,375")), "meter and Probe see stored supplies");
+        remove(2, 2, 6);
+    }
+
+    private void observe() {
+        linked |= "Linked".equals(state(5, 4, 4)) && "Linked".equals(state(5, 4, 2))
+            && "Linked".equals(state(5, 5, 4)) && "Linked".equals(state(5, 5, 2)) && is(5, 3, 5, CAR);
+        working |= "Working".equals(state(3, 4, 10)) || "Working".equals(state(4, 4, 10));
+        int landed = amount(19, 5, 1);
+        if (interrupted == 0 && landed > 0 && landed < 8000) {
+            interrupted = landed;
+            test.expect(LinearMotion.adjust(world, x + 19, y + 2, z + 5, false) != null,
+                "reverse a second line during a live fluid transfer");
+        }
+    }
+
+    private void out() {
+        test.expect(linked && working, "both pairs extend across one air gap and the moving drill spins");
+        test.expect(is(12, 3, 5, CAR) && count(5, 1, BAR) == 7 && count(12, 5, BAR) == 0,
+            "station receives the exact cargo and releases the car");
+        test.expect(amount(5, 5, 1) == 8000 && amount(12, 5, 5) == 375 && "default".equals(state(5, 5, 2)),
+            "full dock tank leaves the unaccepted fraction aboard and retracts");
+        test.expect(departedBox != null && departedBox.extract(1, s -> true, false) == null
+            && departedBox.insert(new ItemStack(BAR), false) == 0 && departedTank != null
+            && departedTank.extract("Water", 100, false) == 0 && departedTank.insert("Water", 100, false) == 0,
+            "automation cannot reuse the old cargo ports");
+        test.expect(interrupted > 0 && amount(19, 5, 1) == interrupted && amount(16, 5, 5) == 8000 - interrupted,
+            "mid-transfer reversal conserves the entire 8000 mB");
+        var depot = box(9, 10);
+        var protectedItems = depot == null ? null : depot.extract(3, s -> true, true);
+        test.expect(is(7, 3, 10, CAR) && is(8, 4, 10, DRILL) && is(9, 4, 10, DEPOT)
+            && protectedItems != null && protectedItems.getQuantity() == 3,
+            "a loaded machine stops the drill before its inventory can be touched");
+        test.expect(count(7, 10, "Rock_Stone_Cobble") == 1 && count(7, 10, "Ore_Iron") == 1,
+            "natural stone and ore reach the travelling chest");
+        test.expect(count(7, 10, LOG) == 3 && is(6, 4, 12, BlockType.EMPTY_KEY),
+            "the saw cuts an upright oak without pulling the soil");
+        test.expect(count(9, 16, "Plant_Crop_Wheat_Item") >= 1 && "Stage1".equals(state(4, 4, 18))
+            && is(5, 4, 18, WHEAT), "perennial crop regrows and immature wheat is untouched");
+        test.expect(is(7, 4, 18, ANNUAL) && !"StageFinal".equals(state(7, 4, 18))
+            && count(9, 16, "Plant_Seeds_SelfTest") == 2, "one newly harvested seed replants an annual and two ride home");
+        test.expect(is(3, 3, 15, STONE) && is(4, 3, 15, DEPOT) && count(9, 16, STONE) == 2,
+            "the paver spends one block and skips an occupied site");
+        test.expect(is(5, 3, 14, WHEAT) && count(9, 16, SEED) == 1, "the planting head charges exactly one seed");
+        test.expect(is(3, 3, 22, CAR) && count(3, 22, COPPER) == 4 && count(4, 22, BAR) == 8 && amount(3, 5, 22) == 73,
+            "overlapping destinations preserve distinct boxes and a blocked wing holds the whole frame");
+        remove(4, 5, 22);
+        test.expect(count(23, 12, COPPER) == 11 && count(18, 8, COPPER) == 0,
+            "power on the fixed port reverses the default transfer for that visit");
+        var full = box(16, 21);
+        test.expect(is(16, 3, 21, CAR) && is(18, 4, 21, STONE) && count(16, 21, TANK) == MobileHold.SLOTS
+            && full != null && full.extract(1, s -> true, false) != null,
+            "a full chest holds the cutter without breaking rock until space is made");
+    }
+
+    private void returnTrip() {
+        test.expect(is(8, 3, 22, CAR) && count(8, 22, COPPER) == 4 && count(9, 22, BAR) == 8 && amount(8, 5, 22) == 73,
+            "a cleared obstruction permits the next paid step without replaying transfers");
+        for (int h : new int[]{4, 5}) {
+            var current = hold(12, h, 5);
+            if (test.expect(current != null && MobileWorkshop.adjust(world, x + 12, y + h, z + 5) != null,
+                "wrench selects loading on the travelling store at " + h)) {
+                var copy = MobileHold.CODEC.decode(MobileHold.CODEC.encode(current, new ExtraInfo()), new ExtraInfo()).clone();
+                test.expect(copy.loading() && copy.amount() == current.amount() && copy.fluid().equals(current.fluid())
+                    && copy.tank() == current.tank(), "loading choice, type and liquid survive save and clone");
+            }
+        }
+        test.expect(LinearMotion.adjust(world, x + 8, y + 2, z + 5, false) != null, "return to the first station");
+        for (int lane : new int[]{10, 16, 22}) {
+            drive(2, lane, 0);
+        }
+        drive(16, 5, 0);
+        drive(16, 12, 0);
+        drive(16, 21, 0);
+        test.expect(count(22, 21, "Rock_Stone_Cobble") == 1 && count(22, 21, TANK) == MobileHold.SLOTS - 1,
+            "clearing one slot collects one cut and releases the blocked carriage");
+    }
+
+    private void home() {
+        drive(2, 5, 0);
+        test.expect(is(2, 3, 5, CAR) && count(2, 5, BAR) == 7 && count(5, 1, BAR) == 0,
+            "reverse run reloads exactly the seven bars");
+        test.expect(amount(2, 5, 5) == 8000 && amount(5, 5, 1) == 375, "reverse run leaves the excess at the dock");
+        remove(2, 5, 5);
+        remove(2, 4, 5);
+    }
+
+    private void collectOldCargo() {
+        DroppedItems.collect(world, new Vector3d(x, y, z + 3), new Vector3d(x + 5, y + 8, z + 8),
+            ContainerPort.of(new SimpleItemContainer((short) 64)));
+    }
+
+    private void recovered() {
+        int bars = 0, fluid = 0, tanks = 0;
+        var store = world.getEntityStore().getStore();
+        for (var ref : DroppedItems.within(world, new Vector3d(x, y, z + 3), new Vector3d(x + 5, y + 8, z + 8))) {
+            var item = store.getComponent(ref, ItemComponent.getComponentType());
+            if (item == null || ItemStack.isEmpty(item.getItemStack())) {
+                continue;
+            }
+            var stack = item.getItemStack();
+            if (BAR.equals(stack.getItemId())) {
+                bars += stack.getQuantity();
+            } else if (TANK.equals(stack.getItemId())) {
+                tanks += stack.getQuantity();
+                var contents = MobileHold.stored(stack);
+                if (contents != null && "Water".equals(contents.fluid())) {
+                    fluid += contents.amount();
+                }
+            }
+        }
+        test.expect(bars == 7 && tanks == 1 && fluid == 8000, "removal returns one sealed tank and the exact chest cargo · "
+            + bars + " bars, " + tanks + " tanks, " + fluid + " mB");
+        collectOldCargo();
+    }
+}

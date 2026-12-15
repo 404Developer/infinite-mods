@@ -1,0 +1,307 @@
+"""Surface wire, with a two-texel profile that turns through a block edge.
+
+All masks are local to the placed block. A single occupied plane has four directed
+ports. At a shared corner the planes join at the bend. Only parallel planes
+without a connecting side can carry separate signals.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+import build as b
+from infinite_art import pixel as px, shapes as sh, wire_flow
+from infinite_art.model import Box, Model, hitbox_json, qmatrix, quat, save_png, write_json
+from infinite_art.render import render_icon
+
+
+ITEM = "Signals_Surface_Wire"
+ICON = f"Icons/ItemsGenerated/{ITEM}.png"
+FOLDER = "Blocks/Infinite/Signals/Surface_Wire"
+RISES = "Items/Infinite/Signals/Surface_Wire"
+
+# Down, up, north, south, west, east, in the same order as the runtime directions.
+SUPPORTS = ((0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0))
+MOUNTS = (quat("x", 0), quat("x", 180), quat("x", 90), quat("x", -90), quat("z", -90), quat("z", 90))
+CENTRE = np.array((0, 16, 0))
+
+
+def _patterns():
+    """Pack a library in floor coordinates. Only one length per arm reaches a placed model."""
+    skin = b.cable_skin(2)
+    patterns = {}
+    for mask in range(16):
+        nodes = [Box("Centre", (0, 1, 0), size=(6, 2, 6), shading="fullbright",
+                     paint={**skin, "top": b.cable_trace(2, mask)})]
+        for i, (name, x, z) in enumerate(b.SIGNAL_SIDES):
+            if not mask & (1 << i):
+                continue
+            # Continue the conductor over the end. At an outside bend this face
+            # meets the end of the next arm exactly along the supporting edge.
+            cap = ("back", "right", "front", "left")[i]
+            for length in (13, 11):
+                part = "Lead" if length == 13 else "Fold"
+                r = 3 + length / 2
+                size = (length, 2, 6) if x else (6, 2, length)
+                nodes.append(Box(f"{part}_{name}", (x * r, 1, z * r), size=size, shading="fullbright",
+                                 paint={**skin, cap: skin["top"]}))
+        model = Model(nodes)
+        model.pack()
+        patterns[mask, 0] = model
+    return patterns
+
+
+def _plane(patterns, sheet, support, occupied, links, inputs, static=False):
+    """Rotate the floor pattern onto one support, remapping directed ports with it."""
+    q = MOUNTS[support.bit_length() - 1]
+    rotation = np.rint(qmatrix(q)).astype(int)
+    assert tuple(rotation @ SUPPORTS[0]) == SUPPORTS[support.bit_length() - 1]
+    ports = [1 << SUPPORTS.index(tuple(rotation @ (x, 0, z))) for _, x, z in b.SIGNAL_SIDES]
+    # The runtime numbers the four tangent directions by ascending direction ordinal.
+    order = sorted(ports)
+
+    def remap(bits):
+        return sum(1 << i for i, port in enumerate(ports) if bits & (1 << order.index(port)))
+
+    mask = remap(links)
+    mesh = sheet.mesh(patterns[mask, 0], mask, 0, remap(inputs))
+    for node in mesh["nodes"]:
+        name = node["name"]
+        if name != "Centre":
+            port = ports[wire_flow.SIDES.index(name[-1])]
+            # At an inside corner the strip with the larger support bit owns
+            # the two-texel seam. The other stops flush against its top.
+            folded = bool(occupied & port) and support < port
+            if name.startswith("Fold") != folded:
+                continue
+        position = np.array(list(node["position"].values()))
+        node["position"] = dict(zip("xyz", (CENTRE + rotation @ (position - CENTRE)).tolist()))
+        node["orientation"] = dict(zip("xyzw", q))
+        if static:
+            # A separate, unanimated dark tile below the bright atlas lets one
+            # face of an opposing pair stay dark without a third texture.
+            for layout in node["shape"]["textureLayout"].values():
+                layout["offset"]["x"] -= (wire_flow.COLUMNS - 1) * sheet.width
+                layout["offset"]["y"] += wire_flow.ROWS * sheet.height
+        yield node
+
+
+def _bend_links(support, other, extend):
+    """The two in-line ends of an elbow can connect independently of one another."""
+    # Removing the support axis from the local direction order deletes two entries.
+    port = other.bit_length() - 1 - (2 if other > support else 0)
+    return (1 << port) | (1 << (port ^ 1) if extend else 0)
+
+
+def _collision(nodes):
+    """Coalesce adjacent strips sharing a cross section, preserving every open gap."""
+    boxes = []
+    for node in nodes:
+        centre = np.array(list(node["position"].values()))
+        axes = np.abs(np.rint(qmatrix(tuple(node["orientation"].values()))))
+        half = axes @ list(node["shape"]["settings"]["size"].values()) / 2
+        lo, hi = centre - half, centre + half
+        for box_lo, box_hi in boxes:
+            same = (lo == box_lo) & (hi == box_hi)
+            if same.sum() == 2 and ((lo == box_hi) | (hi == box_lo)).any():
+                box_lo[:] = np.minimum(box_lo, lo)
+                box_hi[:] = np.maximum(box_hi, hi)
+                break
+        else:
+            boxes.append((lo, hi))
+    return hitbox_json([(lo.tolist(), hi.tolist()) for lo, hi in boxes])
+
+
+def _wire_states():
+    out = b.SIGNALS / "Common" / FOLDER
+    boxes = b.SIGNALS / "Server/Item/Block/Hitboxes/Infinite"
+    patterns = _patterns()
+    sheet = wire_flow.Sheet(patterns)
+    save_png(sheet.texture(0), out / "Dark.png")
+    live = np.pad(sheet.texture(3), ((0, sheet.height), (0, 0), (0, 0)))
+    live[-sheet.height:, :sheet.width] = sheet.base
+    assert not px.off_palette(live, px.SIGNALS)
+    save_png(live, out / "Pulse.png")
+
+    # All strips use the same UV shift. The actual direction is baked into
+    # each arm's UVs, so a single clip per node count covers all orientations.
+    clip = sheet.clip(patterns[0, 0])
+    track = clip["nodeAnimations"]["Centre"]
+    states = {}
+    animations = set()
+
+    def model(name, nodes):
+        for i, node in enumerate(nodes, 1):
+            node.update(id=str(i), name=f"Strip{i}")
+        b.write_small_json(out / f"{name}.blockymodel", {"nodes": nodes, "format": "prop", "lod": "auto"})
+
+    def appearance(name, shape, moving=0):
+        texture = "Pulse" if moving else "Dark"
+        hitbox = f"{ITEM}_{shape}"
+        state = {"CustomModel": f"{FOLDER}/{name}.blockymodel",
+                 "CustomModelTexture": [{"Texture": f"{FOLDER}/{texture}.png", "Weight": 1}],
+                 "HitboxType": hitbox, "InteractionHitboxType": hitbox}
+        if moving:
+            file = f"Pulse_{moving}.blockyanim"
+            state.update(CustomModelAnimation=f"{FOLDER}/{file}", Looping=True)
+            if moving not in animations:
+                tracks = {f"Strip{i}": track for i in range(1, moving + 1)}
+                b.write_small_json(out / file, {**clip, "nodeAnimations": tracks})
+                animations.add(moving)
+        return state
+
+    for occupied in range(1, 64):
+        faces = [1 << i for i in range(6) if occupied & (1 << i)]
+        if len(faces) == 1:
+            # Each trit means absent, outgoing or incoming. Dark states share
+            # the all-outgoing mesh of the same shape.
+            for code in range(81):
+                ports = [code // (3 ** i) % 3 for i in range(4)]
+                links = sum(1 << i for i, trit in enumerate(ports) if trit)
+                inputs = sum(1 << i for i, trit in enumerate(ports) if trit == 2)
+                nodes = list(_plane(patterns, sheet, occupied, occupied, links, inputs))
+                shape = f"F{occupied}_{links}"
+                name = f"L{occupied}_{code}"
+                model(name, nodes)
+                states[name] = appearance(name, shape, len(nodes))
+                if not inputs:
+                    b.write_small_json(boxes / f"{ITEM}_{shape}.json", _collision(nodes))
+                    states[shape] = appearance(name, shape)
+            continue
+
+        # In-line bends draw just the connected ends. Side branches and larger
+        # junctions use complete crosses, keeping the total under 800 states.
+        elbow = len(faces) == 2 and occupied not in (3, 12, 48)
+        for ends in ([None, 0, 1, 2, 3] if elbow else [None]):
+            suffix = str(occupied) if ends is None else f"{occupied}_{ends}"
+            shape = f"D{suffix}"
+            nodes = []
+            for i, face in enumerate(faces):
+                links = 15 if ends is None else _bend_links(face, occupied ^ face, ends & (1 << i))
+                nodes.extend(_plane(patterns, sheet, face, occupied, links, 0))
+            model(shape, nodes)
+            b.write_small_json(boxes / f"{ITEM}_{shape}.json", _collision(nodes))
+            states[shape] = appearance(shape, shape)
+            states[f"P{suffix}"] = appearance(shape, shape, len(nodes))
+        if occupied in (3, 12, 48):
+            for lit in faces:
+                name = f"P{occupied}_{lit}"
+                nodes = list(_plane(patterns, sheet, lit, occupied, 15, 0))
+                moving = len(nodes)
+                nodes.extend(_plane(patterns, sheet, occupied ^ lit, occupied, 15, 0, static=True))
+                model(name, nodes)
+                states[name] = appearance(name, shape, moving)
+    assert len(states) == 798
+    return states
+
+
+def _ribbon(axis, normal, tone):
+    """Four-texel conductor on broad surfaces and the two ends, navy on the edges."""
+    skin = {"*": b.solid(px.CARBON, 2)}
+    for dim, faces in zip("XYZ", (("left", "right"), ("top", "bottom"), ("front", "back"))):
+        if dim in (axis, normal):
+            skin.update(dict.fromkeys(faces, b.cable_trace(tone)))
+    return skin
+
+
+def _risers():
+    """The separate vertical strip on a step uses a centred, item-only model."""
+    out = b.SIGNALS / "Common" / RISES
+    items = b.SIGNALS / "Server/Item/Items/Infinite"
+    for axis in "XYZ":
+        for normal in "XYZ":
+            if axis == normal:
+                continue
+            name = f"Rise_{axis}_{normal}"
+            size = tuple(32 if a == axis else 2 if a == normal else 6 for a in "XYZ")
+            for power, tone in (("Off", 2), ("On", 5)):
+                mesh = Model([Box("Riser", (0, 0, 0), size=size, shading="fullbright",
+                                  paint=_ribbon(axis, normal, tone))])
+                mesh.pack()
+                if power == "Off":
+                    layout = mesh.to_json()
+                    b.write_small_json(out / f"{name}.blockymodel", layout)
+                else:
+                    assert mesh.to_json() == layout
+                assert not px.off_palette(mesh.texture, px.SIGNALS)
+                save_png(mesh.texture, out / f"{name}_{power}.png")
+                write_json(items / f"Signals_Surface_{name}_{power}.json", {
+                    "TranslationProperties": {"Name": f"signals.items.{ITEM}.name"},
+                    "Icon": ICON, "Variant": True, "Model": f"{RISES}/{name}.blockymodel",
+                    "Texture": f"{RISES}/{name}_{power}.png",
+                    "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
+                })
+
+
+@b.spatial
+def _cheek(face, w, h, where, seed):
+    """Two red elbow marks on a ceramic inlay distinguish this flat reel in the hotbar."""
+    x, y, z = where.transpose(2, 0, 1)
+    r = np.hypot(x, z)
+    if face not in ("top", "bottom"):
+        img = px.image(px.CARBON, np.where((y > 18) | (y < 2), 4, 2))
+        img[r < 5, :3] = px.CARBON(1)
+        return img
+    img = px.image(px.CARBON, np.where(r > 11, 4, 2))
+    ring = (r >= 5) & (r < 11)
+    img[ring, :3] = px.CERAMIC(3)
+    img[ring & (r < 6), :3] = px.CERAMIC(1)
+    for u, v in ((x, z), (-x, -z)):
+        bend = ((u >= -1) & (u < 7) & (v >= 5) & (v < 8)) | ((v >= -1) & (v < 7) & (u >= 5) & (u < 8))
+        img[bend, :3] = px.SCARLET(3)
+    return img
+
+
+def _reel():
+    rim = sh.ring(24, 8)
+    cheek = _cheek()
+    liner = b.solid(px.CARBON, 1)
+    parts = sh.slab("Lower", rim, 1, 3, cheek)
+    parts += sh.slab("LinerLow", rim, 3, 4, liner)
+    parts += sh.slab("Coil", sh.ring(20, 8), 4, 16, b.reel_winding())
+    parts += sh.slab("LinerHigh", rim, 16, 17, liner)
+    parts += sh.slab("Upper", rim, 17, 19, cheek)
+    parts += [
+        Box("Ribbon", (11, 10, 7), size=(2, 6, 10), paint=_ribbon("Z", "X", 5)),
+        Box("Turn", (8, 10, 13), size=(8, 6, 2), paint=_ribbon("X", "Z", 5)),
+        Box("Socket", (2.5, 10, 13), size=(3, 8, 4), paint=b.shell(px.CARBON, 2)),
+        Box("Plug", (0, 10, 13), size=(2, 6, 4), paint=b.shell(px.CERAMIC, 3)),
+        Box("Contact", (-1.5, 10, 13), size=(1, 4, 2), paint=b.solid(px.SCARLET, 4)),
+    ]
+    reel = Model(parts)
+    reel.pack()
+    b.write_report("Surface_Wire_Held", reel, px.SIGNALS)
+    save_png(render_icon(reel, yaw=-28, pitch=29), b.SIGNALS / "Common" / ICON)
+    return b.held_item(b.SIGNALS, ITEM, reel)
+
+
+def build_surface_wire():
+    """Generate the made-to-fit block, its carried reel and the six pairs of risers."""
+    seed = b._made[0]
+    try:
+        held = _reel()
+        _risers()
+        states = _wire_states()
+        write_json(b.SIGNALS / f"Server/Item/Items/Infinite/{ITEM}.json", {
+            "TranslationProperties": {"Name": f"signals.items.{ITEM}.name",
+                                      "Description": f"signals.items.{ITEM}.description"},
+            "Categories": ["Infinite.Signals"], "Icon": ICON, **held,
+            "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
+            "PlayerAnimationsId": "Block", "MaxStack": 100,
+            "Recipe": {"Input": [{"ItemId": "Signals_Wire", "Quantity": 1}],
+                       "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench",
+                                             "Categories": ["Workbench_Tinkering"]}],
+                       "OutputQuantity": 1},
+            "BlockType": {
+                "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", **states["F1_0"],
+                "VariantRotation": "Pipe", "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal",
+                "ParticleColor": "#E91030", "Gathering": {"Breaking": {"GatherType": "Benches"}},
+                "BlockEntity": {"Components": {"InfiniteSignalPart": {}, "SignalsSurfaceWire": {}}},
+            },
+        })
+        b.edit_item_of_many_states(b.SIGNALS, ITEM, lambda block: block.update(State={"Definitions": states}))
+    finally:
+        b._made[0] = seed
+
+
+if __name__ == "__main__":
+    build_surface_wire()

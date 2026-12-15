@@ -99,7 +99,12 @@ public final class FreightSystem {
         if (base == pos || !loaded(world, base) || SupplyCrate.at(world, x(base), y(base), z(base)) != null) {
             return null;
         }
-        return ItemLookup.find(world, x(next), y(next), z(next), face.opposite());
+        ItemPort port = ItemLookup.find(world, x(next), y(next), z(next), face.opposite());
+        if (port == null) return null;
+        long storage = port.storageBase(base);
+        if (storage == pos || !loaded(world, storage)
+            || storage != base && SupplyCrate.at(world, x(storage), y(storage), z(storage)) != null) return null;
+        return port;
     }
 
     static boolean loaded(World world, long pos) {
@@ -272,9 +277,11 @@ public final class FreightSystem {
         if (machine.kind() == REPACKAGER && machine.addressed()) {
             var batch = new ArrayList<>(contents);
             ItemPort source = adjacent(world, pos, front(world, pos).opposite());
-            while (source != null && source.canExtract() && batch.size() < Parcel.SLOTS) {
+            // A tracked parcel keeps its receipt through a redirect. Never combine two receipts.
+            boolean combine = StockTicket.read(first) == null;
+            while (combine && source != null && source.canExtract() && batch.size() < Parcel.SLOTS) {
                 ItemStack next = source.extract(1, box -> {
-                    if (Parcel.address(box) != Parcel.address(first)) return false;
+                    if (Parcel.address(box) != Parcel.address(first) || StockTicket.read(box) != null) return false;
                     var extra = Parcel.contents(box);
                     return !extra.isEmpty() && batch.size() + extra.size() <= Parcel.SLOTS;
                 }, false);
@@ -298,6 +305,7 @@ public final class FreightSystem {
         } else {
             machine.cargo.clear();
             machine.cargo.addAll(contents);
+            machine.ticket = StockTicket.read(first);
         }
         machine.incoming = false;
         changed(world, pos);
@@ -310,10 +318,20 @@ public final class FreightSystem {
         }
         ItemPort destination = adjacent(world, pos, output);
         if (destination != null && destination.canInsert()) {
+            StockTicket ticket = machine.ticket;
+            long next = BlockPos.offset(pos, output);
+            long store = ticket == null ? 0 : destination.storageBase(Blocks.base(world, x(next), y(next), z(next)));
+            if (ticket != null && ticket.waitForGauge(world, store)) {
+                machine.blocked = "Gauge unloaded";
+                machine.retry = RETRY;
+                return;
+            }
             for (int i = 0; i < machine.cargo.size(); i++) {
-                int taken = destination.insert(machine.cargo.get(i), false);
+                ItemStack goods = machine.cargo.get(i);
+                int taken = destination.insert(goods, false);
                 if (taken > 0) {
                     machine.give(i, taken);
+                    if (ticket != null) ticket.received(world, store, goods, taken);
                     machine.blocked = "";
                     changed(world, pos);
                     return;

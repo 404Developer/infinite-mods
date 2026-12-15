@@ -1,0 +1,99 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Control_Module.name",
+    "Description": "circuitry.items.Circuitry_Control_Module.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Control_Module.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Logic_Board",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Power_Switch",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Cable",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Control_Module.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Control_Module.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Control_Module",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryModule": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Control_Module_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Control_Module_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Control_Module_On.blockyanim",
+          "Looping": true
+        }
+      }
+    },
+    "VariantRotation": "Pipe",
+    "InteractionHitboxType": "Circuitry_Control_Module"
+  },
+  "Model": "Items/Infinite/Circuitry/Control_Module_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Control_Module_Held.png",
+  "Scale": 1.333333
+}

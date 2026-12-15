@@ -208,7 +208,7 @@
       }
     },
     "HitboxType": "Signals_NAND3",
-    "VariantRotation": "NESW"
+    "VariantRotation": "All"
   },
   "Model": "Items/Infinite/Signals/NAND3_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/NAND3_Held.png"

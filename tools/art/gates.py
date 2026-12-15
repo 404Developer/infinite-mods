@@ -90,7 +90,7 @@ def build_gates():
             }
         rest = states.pop("Gate0")
         logic_item(gate, kind, gate_model(gate, 0), bounds, rest, states,
-                   [("Ingredient_Bar_Iron", 1), ("Signals_Wire", wires)], rotation="NESW")
+                   [("Ingredient_Bar_Iron", 1), ("Signals_Wire", wires)], rotation="All")
 
 
 if __name__ == "__main__":

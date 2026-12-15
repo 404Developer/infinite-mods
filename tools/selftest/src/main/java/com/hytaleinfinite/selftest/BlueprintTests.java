@@ -1,0 +1,366 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.blueprint.SurveyInteraction;
+import java.util.List;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** Draw a two-material base with a stair on one end, then build a rotated copy and a matching pair. */
+record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String SCROLL = "Kinetic_Blueprint";
+    private static final String PRINTER = "Kinetic_Blueprint_Printer";
+    private static final String MIRROR = "Kinetic_Symmetry_Mirror";
+    private static final String STONE = "Rock_Stone";
+    private static final String PLANK = "Wood_Hardwood_Planks";
+    private static final String STAIR = "Kinetic_Riveted_Stairs";
+    private static final String CHEST = "Furniture_Crude_Chest_Small";
+    private static final int SINGLE = 11;
+    private static final int PAIR = 15;
+    private static final int GUARD = 19;
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(3, this::build);
+        test.step(9, this::survey);
+        test.step(14, this::stock);
+        test.step(17, this::breakLoaded);
+        test.step(23, this::collect);
+        return 24;
+    }
+
+    private void clear() {
+        for (int i = 2; i <= 14; i++) {
+            for (int j = 2; j <= 21; j++) {
+                for (int dy = 3; dy >= 0; dy--) {
+                    int bx = x + i, by = y + dy, bz = z + j;
+                    if (Blocks.type(world, bx, by, bz) != BlockType.EMPTY) Blocks.place(world, bx, by, bz, "air", UP);
+                    if (Fluids.fluid(world, bx, by, bz) != null) Fluids.set(world, bx, by, bz, null, 0);
+                }
+            }
+        }
+    }
+
+    private void build() {
+        for (int i = 7; i <= 13; i++) {
+            for (int j = 10; j <= 20; j++) test.place(x + i, y, z + j, STONE, UP);
+        }
+        test.place(x + 3, y + 1, z + 3, STONE, UP);
+        test.place(x + 4, y + 1, z + 3, PLANK, UP);
+        test.place(x + 4, y + 2, z + 3, STAIR, UP);
+        test.place(x + 6, y, z + 3, STONE, UP);
+        test.place(x + 6, y + 1, z + 3, CHEST, UP);
+        for (int i = 8; i <= 12; i++) {
+            for (int j = 5; j <= 9; j++) test.place(x + i, y, z + j, STONE, UP);
+        }
+        test.place(x + 10, y + 1, z + 7, PRINTER, UP);
+        test.place(x + 10, y + 1, z + SINGLE, PRINTER, UP);
+        test.place(x + 10, y + 1, z + PAIR, MIRROR, UP);
+        test.place(x + 10, y + 1, z + GUARD, PRINTER, UP);
+        test.place(x + 11, y + 1, z + GUARD, PLANK, UP);
+    }
+
+    private BlueprintStation station(int row) {
+        return BlueprintStation.at(world, x + 10, y + 1, z + row);
+    }
+
+    private boolean is(int i, int dy, int j, String id) {
+        var type = Blocks.type(world, x + i, y + dy, z + j);
+        return type != null && type.getId().equals(id);
+    }
+
+    private static int stock(BlueprintStation station, String id) {
+        return station.contents().stream().filter(s -> id.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum();
+    }
+
+    private static ItemStack save(ItemStack item) {
+        return ItemStack.CODEC.decode(ItemStack.CODEC.encode(item, new ExtraInfo()), new ExtraInfo());
+    }
+
+    private BlueprintStation reload(BlueprintStation station) {
+        var encoded = BlueprintStation.CODEC.encode(station, new ExtraInfo());
+        var restored = BlueprintStation.CODEC.decode(encoded, new ExtraInfo());
+        test.expect(encoded.equals(BlueprintStation.CODEC.encode(station.clone(), new ExtraInfo()))
+                && !restored.running() && restored.contents().equals(station.contents())
+                && restored.progress() == station.progress() && restored.transform().equals(station.transform())
+                && restored.offset().equals(station.offset()) && restored.total() == station.total(),
+            "drawings, progress and stock survive a save without reusing permission to print");
+        return restored;
+    }
+
+    private void survey() {
+        var scroll = Item.getAssetMap().getAsset(SCROLL);
+        var root = RootInteraction.getAssetMap().getAsset(scroll.getInteractions().get(InteractionType.Secondary));
+        test.expect(scroll.getMaxStack() == 1 && root != null && root.toPacket().requireNewClick
+                && Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]) instanceof SurveyInteraction,
+            "the drawing tool records one corner per secondary click");
+        var start = new Vector3i(x + 3, y + 1, z + 3);
+        var end = new Vector3i(x + 4, y + 2, z + 3);
+        var complete = BlueprintStation.survey(world, end, start);
+        var base = BlueprintStation.survey(world, start, new Vector3i(x + 4, y + 1, z + 3));
+        var single = BlueprintStation.survey(world, start, start);
+        var printer = station(SINGLE);
+        var mirror = station(PAIR);
+        if (!test.expect(printer != null && mirror != null && station(GUARD) != null && complete != null
+                && base != null && single != null, "both drafting benches accept a real selection in either corner order")) return;
+        printer.inventory().setItemStackForSlot((short) 0, save(complete));
+        mirror.inventory().setItemStackForSlot((short) 0, save(base));
+        station(GUARD).inventory().setItemStackForSlot((short) 0, single);
+        test.expect(printer.total() == 3 && printer.dimensions().equals("2 × 2 × 1")
+                && printer.materials().size() == 3 && printer.materials().stream().allMatch(m -> m.needed() == 1)
+                && is(3, 1, 3, STONE) && is(4, 1, 3, PLANK) && is(4, 2, 3, STAIR),
+            "a sparse drawing preserves all three source blocks and omits the gap");
+        test.expect(mirror.symmetry() && mirror.dimensions().equals("4 × 1 × 1") && mirror.total() == 4
+                && mirror.materials().stream().allMatch(m -> m.needed() == 2),
+            "the X mirror adds the reflected half to the cost");
+        var chest = new Vector3i(x + 6, y + 1, z + 3);
+        var machine = new Vector3i(x + 10, y + 1, z + SINGLE);
+        var air = new Vector3i(x + 5, y + 1, z + 3);
+        test.expect(BlueprintStation.survey(world, chest, chest) == null && BlueprintStation.survey(world, machine, machine) == null
+                && BlueprintStation.survey(world, air, air) == null && stock(printer, SCROLL) == 1,
+            "storage, machines and empty areas cannot be copied");
+        test.expect(BlueprintStation.survey(world, start, new Vector3i(start).add(16, 0, 0)) == null
+                && BlueprintStation.survey(world, start, new Vector3i(start).add(15, 15, 15)) == null
+                && BlueprintStation.survey(world, start, new Vector3i(Integer.MIN_VALUE, y + 1, z)) == null
+                && BlueprintStation.survey(world, new Vector3i(x, -1, z), new Vector3i(x, -1, z)) == null,
+            "bounds are checked before scanning, including oversized, overflowing and off-world corners");
+        Fluids.set(world, air.x, air.y, air.z, "Water_Source", 8);
+        test.expect(BlueprintStation.survey(world, start, air) == null, "a survey rejects fluids even in otherwise empty cells");
+        Fluids.set(world, air.x, air.y, air.z, null, 0);
+        test.expect(!printer.accepts(0, new ItemStack(SCROLL)) && !printer.accepts(1, complete)
+                && !printer.accepts(0, complete.withMetadata("KineticDrawing", Codec.STRING, "invalid"))
+                && !printer.accepts(0, complete.withQuantity(2)),
+            "an empty, damaged or stacked scroll cannot authorize printing or enter stock");
+    }
+
+    private void stock() {
+        for (int row : List.of(SINGLE, PAIR, GUARD)) {
+            var station = station(row);
+            var port = ItemLookup.find(world, x + 10, y + 1, z + row, UP);
+            if (!test.expect(station != null && station.total() > 0 && port != null && !port.canExtract(),
+                    "a station exposes only its supply input at row " + row)) continue;
+            int amount = row == PAIR ? 2 : 1;
+            var stone = new ItemStack(STONE, amount);
+            test.expect(port.insert(station.inventory().getItemStack((short) 0), false) == 0
+                    && port.insert(stone.withMetadata("Marked", Codec.INTEGER, 1), false) == 0
+                    && port.insert(new ItemStack(CHEST), false) == 0 && port.insert(stone, true) == amount
+                    && stock(station, STONE) == 0 && port.insert(stone, false) == amount
+                    && port.extract(1, stack -> true, false) == null && stock(station, STONE) == amount,
+                "only an actual plain block delivery changes supply at row " + row);
+            if (row == PAIR) port.insert(new ItemStack(PLANK, 2), false);
+            if (row == SINGLE) port.insert(new ItemStack(STAIR), false);
+            var saved = reload(station);
+            test.expect(saved.materials().equals(station.materials()) && saved.inventory() != station.inventory()
+                    && SignalInputs.receiver(Blocks.type(world, x + 10, y + 1, z + row)) != null
+                    && SignalReadings.read(world, x + 10, y + 1, z + row, SignalReadings.Kind.ITEMS).level() > 0,
+                "copies keep a separate inventory and support material and signal readings");
+        }
+        test.expect(Inspector.inspect(world, x + 10, y + 1, z + SINGLE).stream().anyMatch(line -> line.startsWith("Need ")),
+            "the Probe identifies the missing plank");
+    }
+
+    private void breakLoaded() {
+        var station = station(7);
+        var input = ItemLookup.find(world, x + 10, y + 1, z + 7, UP);
+        var source = new Vector3i(x + 3, y + 1, z + 3);
+        var scroll = BlueprintStation.survey(world, source, source);
+        if (!test.expect(station != null && input != null && scroll != null, "a spare printer is ready to dismantle")) return;
+        var full = new ItemStack(STONE, Item.getAssetMap().getAsset(STONE).getMaxStack());
+        for (short slot = 1; slot <= 9; slot++) station.inventory().setItemStackForSlot(slot, full);
+        test.expect(input.insert(new ItemStack(STONE), true) == 0 && input.insert(new ItemStack(STONE), false) == 0
+                && stock(station, STONE) == 9 * full.getQuantity() && ItemStack.isEmpty(station.inventory().getItemStack((short) 0)),
+            "full supply slots leave the drawing slot free and reject another block");
+        station.inventory().clear();
+        station.inventory().setItemStackForSlot((short) 0, scroll);
+        test.expect(input.insert(new ItemStack(STONE, 5), false) == 5, "load five blocks before dismantling");
+        Blocks.place(world, x + 10, y + 1, z + 7, "air", UP);
+        test.expect(input.insert(new ItemStack(STONE), false) == 0, "a detached supply port cannot take a delivery");
+    }
+
+    private void collect() {
+        var items = new SimpleItemContainer((short) 12);
+        DroppedItems.collect(world, new Vector3d(x + 7, y - 1, z + 4), new Vector3d(x + 14, y + 5, z + 10),
+            ContainerPort.of(items));
+        var drops = Containers.stacks(items);
+        test.expect(drops.stream().filter(s -> station(SINGLE).accepts(0, s)).count() == 1
+                && drops.stream().filter(s -> STONE.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum() == 5,
+            "dismantling a printer returns the one reusable drawing and all five unspent blocks once");
+    }
+
+    private void click(PretendPlayer visitor, int row, String button) {
+        station(row).click(world, x + 10, y + 1, z + row, visitor.ref(), button);
+    }
+
+    private void useScroll(PretendPlayer visitor, Vector3i target) {
+        var ref = visitor.ref().getReference();
+        ref.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                if (!chunk.getReferenceTo(i).equals(ref)) continue;
+                var manager = chunk.getComponent(i, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, ref, InteractionType.Secondary, buffer);
+                SurveyInteraction.use(world, buffer, context, context.getHeldItem(), target);
+            }
+        });
+    }
+
+    private void draw(PretendPlayer visitor) {
+        var ref = visitor.ref().getReference();
+        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var motion = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
+        byte selected = bar.getActiveSlot();
+        short slot = selected < 0 ? 0 : selected;
+        var before = bar.getInventory().getItemStack(slot);
+        var states = motion.getMovementStates();
+        try {
+            if (selected < 0) bar.setActiveSlot((byte) slot, ref, ref.getStore());
+            var movement = new MovementStates();
+            movement.onGround = true;
+            motion.setMovementStates(movement);
+            visitor.stand(x + 5.5, y + 1, z + 4.5);
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack(SCROLL), false);
+            var corner = new Vector3i(x + 3, y + 1, z + 3);
+            useScroll(visitor, corner);
+            var marked = bar.getInventory().getItemStack(slot);
+            test.expect(!station(SINGLE).accepts(0, marked) && marked.getFromMetadataOrNull("KineticCorner", Codec.LONG) != null,
+                "the first click records a corner on this particular scroll");
+            bar.getInventory().setItemStackForSlot(slot, save(marked), false);
+            useScroll(visitor, new Vector3i(x + 4, y + 2, z + 3));
+            var filled = bar.getInventory().getItemStack(slot);
+            test.expect(station(SINGLE).accepts(0, filled) && filled.getFromMetadataOrNull("KineticCorner", Codec.LONG) == null,
+                "a second click after saving creates a reusable drawing without a world anchor");
+            useScroll(visitor, corner);
+            test.expect(filled.equals(bar.getInventory().getItemStack(slot)), "reading a finished plan leaves it unchanged");
+            movement.crouching = true;
+            motion.setMovementStates(movement);
+            useScroll(visitor, corner);
+            test.expect(!station(SINGLE).accepts(0, bar.getInventory().getItemStack(slot)),
+                "crouching clears the scroll without erasing any source blocks");
+        } finally {
+            motion.setMovementStates(states);
+            if (ItemStack.isEmpty(before)) bar.getInventory().removeItemStackFromSlot(slot, false);
+            else bar.getInventory().setItemStackForSlot(slot, before, false);
+            if (selected < 0) bar.setActiveSlot(selected, ref, ref.getStore());
+        }
+    }
+
+    void use(PretendPlayer visitor, Runnable then) {
+        var printer = station(SINGLE);
+        var mirror = station(PAIR);
+        var guard = station(GUARD);
+        if (!test.expect(printer != null && mirror != null && guard != null && printer.total() == 3
+                && mirror.total() == 4 && guard.total() == 1, "the stocked construction yard is ready for a visitor")) {
+            then.run();
+            return;
+        }
+        var ref = visitor.ref().getReference();
+        var from = new Vector3d(ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        draw(visitor);
+        visitor.stand(x + 8.5, y + 1, z + 14.5);
+        visitor.forgetParticles();
+        test.place(x + 9, y + 1, z + PAIR, "Signals_Constant", UP);
+        click(visitor, SINGLE, "Print");
+        test.expect(!printer.running(), "a print requires this viewer's preview");
+        click(visitor, SINGLE, "Rotate");
+        click(visitor, SINGLE, "Mirror");
+        click(visitor, PAIR, "Mirror");
+        test.expect(printer.dimensions().equals("1 × 2 × 2") && mirror.dimensions().equals("2 × 1 × 2"),
+            "a quarter turn swaps the footprint and the mirror changes axes");
+        for (int row : List.of(SINGLE, PAIR, GUARD)) click(visitor, row, "Preview");
+
+        test.later(6, () -> {
+            test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Blueprint_Outline "))
+                    && visitor.particles().stream().anyMatch(s -> s.startsWith("Infinite_Outline_In_The_Way ")),
+                "the viewer sees clear and obstructed sites in different colours");
+            for (int row : List.of(SINGLE, PAIR, GUARD)) click(visitor, row, "Print");
+            test.expect(!guard.running() && is(11, 1, GUARD, PLANK) && stock(guard, STONE) == 1,
+                "a different block at the destination prevents printing without a charge");
+            click(visitor, SINGLE, "Rotate");
+            test.expect(printer.running() && printer.dimensions().equals("1 × 2 × 2")
+                    && !printer.accepts(0, guard.inventory().getItemStack((short) 0)),
+                "layout and scroll stay locked after a confirmed print");
+            Blocks.place(world, x + 11, y + 1, z + GUARD, "air", UP);
+            visitor.stand(x + 11.5, y + 1, z + GUARD + .5);
+            click(visitor, GUARD, "Preview");
+            click(visitor, GUARD, "Print");
+        });
+        test.later(12, () -> {
+            test.expect(printer.progress() == 1 && printer.working() && is(11, 1, SINGLE + 1, STONE)
+                    && stock(printer, STONE) == 0 && stock(printer, STAIR) == 1,
+                "the first stroke pays for exactly one rotated block");
+            test.expect(mirror.running() && mirror.progress() == 0 && stock(mirror, STONE) == 2
+                    && SignalInputs.level(world, x + 10, y + 1, z + PAIR) > 0,
+                "the mirror holds both halves while the signal is on");
+            test.expect(guard.running() && guard.progress() == 0 && stock(guard, STONE) == 1
+                    && Blocks.type(world, x + 11, y + 1, z + GUARD) == BlockType.EMPTY,
+                "the printer never builds through its operator");
+            click(visitor, GUARD, "Stop");
+            visitor.stand(x + 8.5, y + 1, z + 14.5);
+            Blocks.place(world, x + 9, y + 1, z + PAIR, "air", UP);
+            reload(printer);
+        });
+        test.later(27, () -> {
+            test.expect(printer.progress() == 1 && printer.running() && !printer.working() && printer.status().startsWith("Need "),
+                "running out of planks pauses before the stair");
+            click(visitor, SINGLE, "Stop");
+            click(visitor, SINGLE, "Preview");
+            test.expect(printer.materials().stream().anyMatch(row -> row.item().equals(STONE) && row.needed() == 0),
+                "the resumed bill excludes the stone already in place");
+            var port = ItemLookup.find(world, x + 10, y + 1, z + SINGLE, UP);
+            test.expect(port != null && port.insert(new ItemStack(PLANK), false) == 1, "a chute can provide the missing plank");
+            click(visitor, SINGLE, "Print");
+            click(visitor, GUARD, "Preview");
+            click(visitor, GUARD, "ZMinus");
+            click(visitor, GUARD, "Print");
+            test.expect(!guard.running() && stock(guard, STONE) == 1, "an offset change invalidates the previous preview");
+        });
+        test.later(76, () -> {
+            test.expect(!printer.running() && printer.progress() == 3 && printer.contents().size() == 1
+                    && stock(printer, SCROLL) == 1 && is(11, 1, SINGLE, PLANK) && is(11, 2, SINGLE, STAIR)
+                    && Blocks.rotate(Blocks.rotation(world, x + 11, y + 2, z + SINGLE), 0, 0, 1).x == -1,
+                "the reflected stair faces west and the reusable scroll is the only thing left");
+            test.expect(!mirror.running() && mirror.progress() == 4 && mirror.contents().size() == 1
+                    && is(11, 1, PAIR, STONE) && is(12, 1, PAIR, PLANK)
+                    && is(11, 1, PAIR + 1, STONE) && is(12, 1, PAIR + 1, PLANK),
+                "both halves use their own materials and finish after the signal clears");
+            click(visitor, GUARD, "Preview");
+            click(visitor, GUARD, "Print");
+            visitor.stand(x + 26.5, y + 1, z + 1.5);
+        });
+        test.later(82, () -> {
+            test.expect(!guard.running() && stock(guard, STONE) == 1
+                    && Blocks.type(world, x + 11, y + 1, z + GUARD - 1) == BlockType.EMPTY,
+                "leaving the site disarms the printer and preserves the supply");
+            visitor.stand(from.x, from.y, from.z);
+            visitor.forgetParticles();
+            then.run();
+        });
+    }
+}

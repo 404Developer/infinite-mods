@@ -1,0 +1,76 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "ParticleRotateWithSpawner": false,
+  "LinearFiltering": false,
+  "LightInfluence": 0,
+  "ParticleLifeSpan": {
+    "Min": 0.32,
+    "Max": 0.65
+  },
+  "SpawnRate": {
+    "Min": 5,
+    "Max": 8
+  },
+  "TotalParticles": {
+    "Min": -1,
+    "Max": -1
+  },
+  "MaxConcurrentParticles": 6,
+  "EmitOffset": {
+    "X": {
+      "Min": -0.14,
+      "Max": 0.14
+    },
+    "Y": {
+      "Min": 0,
+      "Max": 0.12
+    },
+    "Z": {
+      "Min": -0.05,
+      "Max": 0.05
+    }
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.35,
+      "Max": 0.68
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 68,
+      "Max": 90
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Circuitry_Spectrum.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "Animation": {
+      "0": {
+        "Opacity": 0
+      },
+      "24": {
+        "Opacity": 1
+      },
+      "100": {
+        "Opacity": 0
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.09,
+          "Max": 0.17
+        }
+      },
+      "Opacity": 1
+    }
+  }
+}

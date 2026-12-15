@@ -1,0 +1,100 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Saw.name",
+    "Description": "kinetic.items.Kinetic_Mobile_Saw.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Saw.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mobile_Saw_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Saw_Held.png",
+  "Scale": 0.999999,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Mobile_Saw.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Mobile_Saw.blockymodel",
+    "HitboxType": "Kinetic_Mobile_Saw",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Mobile_Saw.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Mobile_Saw_Chips",
+              "TargetNodeName": "Cut",
+              "Scale": 1
+            }
+          ]
+        },
+        "Moving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Mobile_Saw.blockyanim",
+          "CustomModelAnimationSpeed": 0.5,
+          "Looping": true
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticMobileTool": {}
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Mechanical_Saw",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Belt",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ]
+}

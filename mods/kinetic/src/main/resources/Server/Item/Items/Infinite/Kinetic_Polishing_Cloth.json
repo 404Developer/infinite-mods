@@ -1,0 +1,70 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Polishing_Cloth.name",
+    "Description": "kinetic.items.Kinetic_Polishing_Cloth.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Polishing_Cloth.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Kinetic_Polishing_Cloth",
+  "Model": "Items/Infinite/Kinetic/Polishing_Cloth_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Polishing_Cloth_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Soil_Sand",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 1.0
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 1.0,
+            "Effects": {
+              "ItemAnimationId": "Polish",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

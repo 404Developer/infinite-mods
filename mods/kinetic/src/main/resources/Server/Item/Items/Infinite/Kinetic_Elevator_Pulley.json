@@ -1,0 +1,113 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Pulley.name",
+    "Description": "kinetic.items.Kinetic_Elevator_Pulley.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Rope_Pulley",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Precision_Drive",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Pulley.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Elevator_Pulley_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Pulley_Held.png",
+  "Scale": 0.999999,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Pulley.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Elevator/Pulley.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Elevator_Pulley",
+    "InteractionHitboxType": "Kinetic_Elevator_Pulley",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Wind.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Unwind.blockyanim"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticElevator": {},
+        "InfiniteKinetic": {
+          "Shape": "Shaft",
+          "Axis": "X",
+          "Impact": 8,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#174389",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHint": "kinetic.interactionHints.elevatorBrake",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_UseElevator"
+          }
+        ]
+      }
+    }
+  }
+}

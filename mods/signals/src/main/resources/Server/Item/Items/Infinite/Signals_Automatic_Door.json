@@ -1,0 +1,183 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Automatic_Door.name",
+    "Description": "signals.items.Signals_Automatic_Door.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Automatic_Door.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Signals/Automatic_Door_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Automatic_Door_Held.png",
+  "Scale": 0.4629,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Gate",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Button",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_Door.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Controls/Automatic_Door.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Signals_Automatic_Door",
+    "InteractionHitboxType": "Signals_Automatic_Door",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalControl": {}
+      }
+    },
+    "InteractionHint": "signals.interactionHints.autoDoor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Control"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Closed": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_Door.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Automatic_Door.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Signals_Automatic_Door",
+          "InteractionHitboxType": "Signals_Automatic_Door"
+        },
+        "Moving": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_Door.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Automatic_Door_Open.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Signals_Automatic_Door",
+          "InteractionHitboxType": "Signals_Automatic_Door",
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Automatic_Door.blockyanim",
+          "Looping": false,
+          "CustomModelAnimationSpeed": 0,
+          "Light": {
+            "Color": "#811"
+          }
+        },
+        "Open": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_Door_Open.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Automatic_Door_Open.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#411"
+          },
+          "HitboxType": "Signals_Automatic_Door_Open",
+          "InteractionHitboxType": "Signals_Automatic_Door_Open"
+        },
+        "ClosedRight": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Signals_Automatic_DoorRight",
+          "InteractionHitboxType": "Signals_Automatic_DoorRight"
+        },
+        "MovingRight": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight_Open.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Signals_Automatic_DoorRight",
+          "InteractionHitboxType": "Signals_Automatic_DoorRight",
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight.blockyanim",
+          "Looping": false,
+          "CustomModelAnimationSpeed": 0,
+          "Light": {
+            "Color": "#811"
+          }
+        },
+        "OpenRight": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight_Open.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Automatic_DoorRight_Open.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#411"
+          },
+          "HitboxType": "Signals_Automatic_DoorRight_Open",
+          "InteractionHitboxType": "Signals_Automatic_DoorRight_Open"
+        }
+      }
+    }
+  }
+}

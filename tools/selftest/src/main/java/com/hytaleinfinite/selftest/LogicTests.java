@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -8,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.signals.LeverInteraction;
@@ -82,6 +84,27 @@ final class LogicTests {
         return BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + 16, y, z + 4).getItemContainer();
     }
 
+    private ProcessingBenchBlock furnace() {
+        return BlockModule.getComponent(ProcessingBenchBlock.getComponentType(), world, x + 21, y, z + 4);
+    }
+
+    private void loadTrays(int count) {
+        var bench = furnace();
+        if (bench == null) {
+            test.fail("the comparator needs a processing bench");
+            return;
+        }
+        for (var tray : new ItemContainer[]{bench.getInputContainer(), bench.getFuelContainer(), bench.getOutputContainer()}) {
+            for (short i = 0; i < tray.getCapacity(); i++) {
+                if (count == 0) {
+                    tray.removeItemStackFromSlot(i, false);
+                } else {
+                    tray.setItemStackForSlot(i, new ItemStack(STICK, count), false);
+                }
+            }
+        }
+    }
+
     private void build() {
         for (Direction d : new Direction[]{NORTH, EAST, SOUTH, WEST}) {
             var r = SignalPlacement.along(d.dx, d.dz);
@@ -118,6 +141,9 @@ final class LogicTests {
         put(17, 5, LEVER);
         put(18, 4, WIRE);
         put(19, 4, LAMP);
+        put(21, 4, "Bench_Furnace");
+        diode(21, 3, COMPARATOR, NORTH);
+        put(21, 2, WIRE);
         put(12, 14, LEVER);
         put(13, 14, WIRE);
         diode(14, 14, COMPARATOR, EAST);
@@ -154,6 +180,14 @@ final class LogicTests {
     private void enable() {
         test.expect(signals.strength(x + 5, y + 1, z + 11) == 15, "an unpowered mount leaves the torch on");
         test.expect(level(18, 4) == 0, "empty chest starts at zero");
+        var bench = furnace();
+        var empty = SignalReadings.read(world, x + 21, y, z + 4, SignalReadings.Kind.AUTO);
+        if (test.expect(bench != null && empty != null && empty.kind() == SignalReadings.Kind.ITEMS
+                && empty.capacity() == bench.getInputContainer().getCapacity() + bench.getFuelContainer().getCapacity()
+                    + bench.getOutputContainer().getCapacity()
+                && empty.amount() == 0 && level(21, 2) == 0, "an empty furnace counts input, fuel and output slots")) {
+            bench.getOutputContainer().setItemStackForSlot((short) 0, new ItemStack(STICK, 1), false);
+        }
         for (int j : new int[]{1, 5}) {
             for (int n = 0; n < 3; n++) {
                 use(3, j);
@@ -233,6 +267,8 @@ final class LogicTests {
         use(11, 4);
         use(14, 14);
         int full = new ItemStack(STICK, 1).getItem().getMaxStack();
+        test.expect(level(21, 2) == 1, "the comparator detects one item in the furnace output");
+        loadTrays(full);
         for (short i = 0; i < chest().getCapacity(); i++) {
             chest().setItemStackForSlot(i, new ItemStack(STICK, full));
         }
@@ -244,6 +280,8 @@ final class LogicTests {
         test.expect(control(11, 4).subtract() && level(12, 4) == 1 && level(13, 4) == 0,
             "subtract mode gives 14 minus 13 and drops off after the first wire");
         test.expect(level(18, 4) == 15 && level(16, 1) == 15, "a full chest sends fifteen in both directions");
+        test.expect(level(21, 2) == 15, "all three full furnace trays send fifteen");
+        loadTrays(new ItemStack(STICK, 1).getItem().getMaxStack() / 2);
         test.expect(level(15, 14) == 0, "subtracting an equal side signal gives zero");
         int half = new ItemStack(STICK, 1).getItem().getMaxStack() / 2;
         for (short i = 0; i < chest().getCapacity(); i++) {
@@ -259,10 +297,13 @@ final class LogicTests {
 
     private void halfFull() {
         test.expect(level(18, 4) == 8 && level(16, 1) == 8, "half-full slots send eight even when every slot is occupied");
+        test.expect(level(21, 2) == 8, "half-full furnace slots send eight");
+        loadTrays(0);
         chest().clear();
     }
 
     private void unlock() {
+        test.expect(level(21, 2) == 0, "emptying all furnace trays drops the signal back to zero");
         test.expect(level(4, 1) == 0 && level(4, 5) == 15, "only the locked repeater stays high when both inputs fall");
         test.expect(level(18, 4) == 0 && level(12, 4) == 0 && level(11, 3) == 13, "emptying the chest and a stronger side both give zero");
         test.expect(level(11, 11) == 0 && level(9, 10) == 15, "the side cable cannot supply forward power");

@@ -7,6 +7,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -22,6 +24,7 @@ public final class MotionGroup {
 
     private final World world;
     private final long[] excluded;
+    private boolean workshop;
     private final LongLinkedOpenHashSet blocks = new LongLinkedOpenHashSet();
     private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
 
@@ -34,6 +37,13 @@ public final class MotionGroup {
     public static long[] discover(World world, long root, long... excluded) {
         MotionGroup group = new MotionGroup(world, excluded);
         return group.add(root) ? group.collect() : NONE;
+    }
+
+    /** Only a working lead screw is allowed to pick up fitted cargo boxes. */
+    static long[] workshop(World world, long car, long shaft) {
+        MotionGroup group = new MotionGroup(world, shaft);
+        group.workshop = true;
+        return group.add(car) ? group.collect() : NONE;
     }
 
     /** Only the piston nose can pick up an unconnected row. A wing hitting terrain stops the whole load. */
@@ -65,7 +75,15 @@ public final class MotionGroup {
         if (blocks.contains(pos)) {
             return true;
         }
-        if (excluded(pos) || blocks.size() >= BlockMotion.MAX_BLOCKS || !BlockMotion.movable(world, pos)) {
+        if (excluded(pos) || blocks.size() >= BlockMotion.MAX_BLOCKS) {
+            return false;
+        }
+        if (workshop && MobileWorkshop.cargo(id(world, pos))) {
+            MobileHold hold = MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (hold == null || hold.tank() != MobileWorkshop.TANK.equals(id(world, pos)) || !PistonRack.loose(world, pos)) {
+                return false;
+            }
+        } else if (!BlockMotion.movable(world, pos)) {
             return false;
         }
         blocks.add(pos);
@@ -107,7 +125,10 @@ public final class MotionGroup {
                 }
                 boolean joins = ADHESIVE.equals(name) || ADHESIVE.equals(neighbour)
                     || (radial || RADIAL.equals(neighbour)) && side.dy == 0
-                    || CARRIAGE.equals(name) && forward == side;
+                    || (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && forward == side
+                    || workshop && MobileWorkshop.attachment(name) && MobileWorkshop.attachment(neighbour)
+                        && (!MobileWorkshop.tool(name) || forward != side)
+                        && (!MobileWorkshop.tool(neighbour) || facing(world, near) != side.opposite());
                 if (CHASSIS.equals(neighbour)) {
                     Direction axle = facing(world, near);
                     joins |= axle == side.opposite() || chassis && axle.axis() == forward.axis() && side.axis() != axle.axis();
@@ -128,6 +149,10 @@ public final class MotionGroup {
             }
             if (!add(pos)) {
                 return false;
+            }
+            // A drill caps its mounting row. The rock touching its tip is a job, never cargo.
+            if (workshop && MobileWorkshop.attachment(id(world, pos))) {
+                break;
             }
         }
         return true;

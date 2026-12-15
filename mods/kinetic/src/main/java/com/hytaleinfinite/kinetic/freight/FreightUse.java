@@ -36,7 +36,7 @@ public final class FreightUse extends BlockInteraction {
     }
 
     @Nullable
-    private static PlayerRef nearby(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+    static PlayerRef nearby(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
         var transform = entities.getComponent(entity, TransformComponent.getComponentType());
         return transform == null || transform.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144
             ? null : entities.getComponent(entity, PlayerRef.getComponentType());

@@ -1,0 +1,114 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Symmetry_Mirror.name",
+    "Description": "kinetic.items.Kinetic_Symmetry_Mirror.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Symmetry_Mirror.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Symmetry_Mirror_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Symmetry_Mirror_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Blueprint_Printer",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Blueprints/Symmetry_Mirror.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Blueprints/Symmetry_Mirror.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Symmetry_Mirror",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBlueprint": {
+          "Symmetry": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.blueprint",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Blueprint"
+            }
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Blueprints/Symmetry_Mirror_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Blueprints/Symmetry_Mirror.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        }
+      }
+    }
+  }
+}

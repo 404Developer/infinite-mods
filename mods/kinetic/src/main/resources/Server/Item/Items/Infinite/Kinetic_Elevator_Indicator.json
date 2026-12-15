@@ -1,0 +1,117 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Indicator.name",
+    "Description": "kinetic.items.Kinetic_Elevator_Indicator.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Indicator.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Elevator_Indicator_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Indicator_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Indicator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Elevator/Indicator.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Elevator_Indicator",
+    "InteractionHitboxType": "Kinetic_Elevator_Indicator",
+    "State": {
+      "Definitions": {
+        "Up": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Indicator_Up.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Elevator/Indicator_Up.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Travel_Up.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        },
+        "Down": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Indicator_Up.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Elevator/Indicator_Down.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Elevator/Travel_Down.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        },
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Indicator_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Elevator/Indicator_On.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticElevatorStop": {}
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#174389",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW"
+  }
+}

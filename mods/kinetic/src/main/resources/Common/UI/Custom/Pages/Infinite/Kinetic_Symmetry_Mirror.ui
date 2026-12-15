@@ -1,0 +1,922 @@
+// tools/art/infinite_art/blueprint_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 1072, Height: 700);
+    Background: "Kinetic_Symmetry_Mirror/Front.png";
+
+    Group #TopIdle {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/TopIdle.png";
+    }
+
+    Group #Top1 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top1.png";
+    }
+
+    Group #Top2 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top2.png";
+    }
+
+    Group #Top3 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top3.png";
+    }
+
+    Group #Top4 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top4.png";
+    }
+
+    Group #Top5 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top5.png";
+    }
+
+    Group #Top6 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top6.png";
+    }
+
+    Group #Top7 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top7.png";
+    }
+
+    Group #Top8 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top8.png";
+    }
+
+    Group #Top9 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top9.png";
+    }
+
+    Group #Top10 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top10.png";
+    }
+
+    Group #Top11 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top11.png";
+    }
+
+    Group #Top12 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top12.png";
+    }
+
+    Group #Top13 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top13.png";
+    }
+
+    Group #Top14 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top14.png";
+    }
+
+    Group #Top15 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top15.png";
+    }
+
+    Group #Top16 {
+      LayoutMode: Full;
+      Anchor: (Left: 280, Top: 0, Width: 512, Height: 56);
+      Visible: false;
+      Background: "Kinetic_Symmetry_Mirror/Top16.png";
+    }
+
+    Label {
+      Anchor: (Left: 386, Top: 60, Width: 300, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.mirrorTitle;
+    }
+
+    Label {
+      Anchor: (Left: 44, Top: 122, Width: 64, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.plan;
+    }
+
+    ItemGrid #Plan {
+      Anchor: (Left: 48, Top: 146, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Label #Dimensions {
+      Anchor: (Left: 110, Top: 124, Width: 156, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Transform {
+      Anchor: (Left: 266, Top: 124, Width: 178, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rotate {
+      Anchor: (Left: 140, Top: 162, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.rotate;
+    }
+    }
+
+    Button #Mirror {
+      Anchor: (Left: 304, Top: 162, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.mirror;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 44, Top: 212, Width: 116, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.offset;
+    }
+
+    Label #Offset {
+      Anchor: (Left: 164, Top: 212, Width: 276, Height: 34);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #XMinus {
+      Anchor: (Left: 50, Top: 254, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Label {
+      Anchor: (Left: 92, Top: 254, Width: 34, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "X";
+    }
+
+    Button #XPlus {
+      Anchor: (Left: 126, Top: 254, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
+    Button #YMinus {
+      Anchor: (Left: 182, Top: 254, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Label {
+      Anchor: (Left: 224, Top: 254, Width: 34, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Y";
+    }
+
+    Button #YPlus {
+      Anchor: (Left: 258, Top: 254, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
+    Button #ZMinus {
+      Anchor: (Left: 314, Top: 254, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Label {
+      Anchor: (Left: 356, Top: 254, Width: 34, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Z";
+    }
+
+    Button #ZPlus {
+      Anchor: (Left: 390, Top: 254, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
+    Group #Materials {
+      LayoutMode: Full;
+      Anchor: (Left: 36, Top: 320, Width: 416, Height: 348);
+      Visible: false;
+      Label {
+      Anchor: (Left: 8, Top: 6, Width: 262, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.material;
+    }
+      Label {
+      Anchor: (Left: 274, Top: 6, Width: 136, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.counts;
+    }
+      Group #Row0 {
+      LayoutMode: Full;
+      Anchor: (Left: 10, Top: 36, Width: 396, Height: 56);
+      Visible: false;
+      ItemGrid #Icon0 {
+      Anchor: (Left: 0, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Item0 {
+      Anchor: (Left: 58, Top: 0, Width: 202, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Count0 {
+      Anchor: (Left: 268, Top: 0, Width: 106, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Group #Short0 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Short.png";
+    }
+      Group #Enough0 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Enough.png";
+    }
+    }
+      Group #Row1 {
+      LayoutMode: Full;
+      Anchor: (Left: 10, Top: 98, Width: 396, Height: 56);
+      Visible: false;
+      ItemGrid #Icon1 {
+      Anchor: (Left: 0, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Item1 {
+      Anchor: (Left: 58, Top: 0, Width: 202, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Count1 {
+      Anchor: (Left: 268, Top: 0, Width: 106, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Group #Short1 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Short.png";
+    }
+      Group #Enough1 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Enough.png";
+    }
+    }
+      Group #Row2 {
+      LayoutMode: Full;
+      Anchor: (Left: 10, Top: 160, Width: 396, Height: 56);
+      Visible: false;
+      ItemGrid #Icon2 {
+      Anchor: (Left: 0, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Item2 {
+      Anchor: (Left: 58, Top: 0, Width: 202, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Count2 {
+      Anchor: (Left: 268, Top: 0, Width: 106, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Group #Short2 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Short.png";
+    }
+      Group #Enough2 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Enough.png";
+    }
+    }
+      Group #Row3 {
+      LayoutMode: Full;
+      Anchor: (Left: 10, Top: 222, Width: 396, Height: 56);
+      Visible: false;
+      ItemGrid #Icon3 {
+      Anchor: (Left: 0, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Item3 {
+      Anchor: (Left: 58, Top: 0, Width: 202, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Count3 {
+      Anchor: (Left: 268, Top: 0, Width: 106, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Group #Short3 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Short.png";
+    }
+      Group #Enough3 {
+      LayoutMode: Full;
+      Anchor: (Left: 378, Top: 20, Width: 16, Height: 16);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Enough.png";
+    }
+    }
+      Button #Previous {
+      Anchor: (Left: 82, Top: 296, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+      Label #Page {
+      Anchor: (Left: 124, Top: 296, Width: 164, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Next {
+      Anchor: (Left: 288, Top: 296, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+    }
+
+    Group #Empty {
+      LayoutMode: Full;
+      Anchor: (Left: 46, Top: 330, Width: 396, Height: 328);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Empty.png";
+      Label {
+      Anchor: (Left: 12, Top: 26, Width: 372, Height: 30);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.empty;
+    }
+      Label {
+      Anchor: (Left: 12, Top: 220, Width: 372, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.corners;
+    }
+      Label {
+      Anchor: (Left: 12, Top: 258, Width: 372, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.insert;
+    }
+    }
+
+    Label {
+      Anchor: (Left: 492, Top: 122, Width: 158, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.stock;
+    }
+
+    Label {
+      Anchor: (Left: 652, Top: 122, Width: 378, Height: 26);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.previewTip;
+    }
+
+    ItemGrid #Supply0 {
+      Anchor: (Left: 492, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply1 {
+      Anchor: (Left: 552, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply2 {
+      Anchor: (Left: 612, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply3 {
+      Anchor: (Left: 672, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply4 {
+      Anchor: (Left: 732, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply5 {
+      Anchor: (Left: 792, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply6 {
+      Anchor: (Left: 852, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply7 {
+      Anchor: (Left: 912, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    ItemGrid #Supply8 {
+      Anchor: (Left: 972, Top: 150, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+    Label #Status {
+      Anchor: (Left: 490, Top: 216, Width: 540, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Preview {
+      Anchor: (Left: 484, Top: 260, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.preview;
+    }
+    }
+
+    Button #Print {
+      Anchor: (Left: 596, Top: 260, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.print;
+    }
+    }
+
+    Button #Stop {
+      Anchor: (Left: 708, Top: 260, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.stop;
+    }
+    }
+
+    Label #Progress {
+      Anchor: (Left: 826, Top: 258, Width: 204, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #Fill0 {
+      LayoutMode: Full;
+      Anchor: (Left: 832, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill1 {
+      LayoutMode: Full;
+      Anchor: (Left: 844, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill2 {
+      LayoutMode: Full;
+      Anchor: (Left: 856, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill3 {
+      LayoutMode: Full;
+      Anchor: (Left: 868, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill4 {
+      LayoutMode: Full;
+      Anchor: (Left: 880, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill5 {
+      LayoutMode: Full;
+      Anchor: (Left: 892, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill6 {
+      LayoutMode: Full;
+      Anchor: (Left: 904, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill7 {
+      LayoutMode: Full;
+      Anchor: (Left: 916, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill8 {
+      LayoutMode: Full;
+      Anchor: (Left: 928, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill9 {
+      LayoutMode: Full;
+      Anchor: (Left: 940, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill10 {
+      LayoutMode: Full;
+      Anchor: (Left: 952, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill11 {
+      LayoutMode: Full;
+      Anchor: (Left: 964, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill12 {
+      LayoutMode: Full;
+      Anchor: (Left: 976, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill13 {
+      LayoutMode: Full;
+      Anchor: (Left: 988, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill14 {
+      LayoutMode: Full;
+      Anchor: (Left: 1000, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Group #Fill15 {
+      LayoutMode: Full;
+      Anchor: (Left: 1012, Top: 290, Width: 10, Height: 8);
+      Visible: false;
+      Background: "Kinetic_Blueprint/Fill.png";
+    }
+
+    Label {
+      Anchor: (Left: 492, Top: 330, Width: 158, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.inventory;
+    }
+
+    Label {
+      Anchor: (Left: 652, Top: 330, Width: 378, Height: 26);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.transfer;
+    }
+
+    ItemGrid #Storage {
+      Anchor: (Left: 492, Top: 360, Width: 536, Height: 236);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    ItemGrid #Hotbar {
+      Anchor: (Left: 492, Top: 610, Width: 536, Height: 56);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+    Button #Close {
+      Anchor: (Left: 1012, Top: 62, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

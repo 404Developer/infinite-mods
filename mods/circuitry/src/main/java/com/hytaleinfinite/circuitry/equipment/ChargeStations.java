@@ -82,7 +82,7 @@ public final class ChargeStations {
     }
 
     @Nullable
-    static Ref<EntityStore> live(World world, PlayerRef player) {
+    public static Ref<EntityStore> live(World world, PlayerRef player) {
         Ref<EntityStore> ref = player.getReference();
         var store = world.getEntityStore().getStore();
         return player.isValid() && ref != null && ref.isValid() && ref.getStore() == store
@@ -188,7 +188,7 @@ public final class ChargeStations {
         Blocks.setState(world, x, y, z, station.working() ? "Working" : Blocks.DEFAULT_STATE);
     }
 
-    static void sound(World world, String effect, double x, double y, double z, float volume, float pitch) {
+    public static void sound(World world, String effect, double x, double y, double z, float volume, float pitch) {
         int index = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Circuitry_" + effect, -1);
         if (index >= 0) {
             SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x, y, z, volume, pitch, world.getEntityStore().getStore());

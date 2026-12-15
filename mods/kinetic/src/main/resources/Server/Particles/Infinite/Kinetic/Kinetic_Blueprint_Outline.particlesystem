@@ -1,0 +1,53 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Blueprint_Outline",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": -0.51
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Blueprint_Outline",
+      "PositionOffset": {
+        "X": -0.51,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Blueprint_Outline",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0.51
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Blueprint_Outline",
+      "PositionOffset": {
+        "X": 0.51,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Blueprint_Outline_Flat",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0.51,
+        "Z": 0
+      }
+    }
+  ],
+  "LifeSpan": 1.9,
+  "BoundingRadius": 2,
+  "IsImportant": true
+}

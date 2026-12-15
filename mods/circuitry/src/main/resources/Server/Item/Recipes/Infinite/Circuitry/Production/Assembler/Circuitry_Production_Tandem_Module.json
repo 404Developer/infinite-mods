@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Processing_Module",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Efficiency_Module",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Rose_Gold",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Tandem_Module",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Tandem_Module",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 4.8
+}
