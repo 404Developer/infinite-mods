@@ -255,6 +255,38 @@
       "shapeStretch": [],
       "shapeVisible": [],
       "shapeUvOffset": []
+    },
+    "TipLit": {
+      "position": [],
+      "orientation": [],
+      "shapeStretch": [],
+      "shapeVisible": [
+        {
+          "time": 0,
+          "delta": false
+        },
+        {
+          "time": 3,
+          "delta": false
+        },
+        {
+          "time": 4,
+          "delta": true
+        },
+        {
+          "time": 6,
+          "delta": true
+        },
+        {
+          "time": 7,
+          "delta": false
+        },
+        {
+          "time": 12,
+          "delta": false
+        }
+      ],
+      "shapeUvOffset": []
     }
   }
 }

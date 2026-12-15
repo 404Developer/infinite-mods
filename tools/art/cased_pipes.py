@@ -171,14 +171,14 @@ def neutral_tile():
     return tile
 
 
-def fluid_core(lava=False):
+def fluid_core(shading="standard"):
     """One 8 × 20 × 8 column. The sleeve closes the two open ends at the collars."""
     core = Model([])
     # The fallback is also our 32 × 32 layout template. Named fluids bind their own tile at runtime.
     core.texture = neutral_tile()
     for row in range(HEIGHT):
         box = Box(f"Row{row}", (0, TILE - EDGE - row - .5, 0), size=(8, 1, 8),
-                  faces=SIDES, shading="fullbright" if lava else "standard")
+                  faces=SIDES, shading=shading)
         core.nodes.append(box)
         for i, side in enumerate(SIDES):
             corners = face_corners(box.size, side) + box.pos
@@ -223,7 +223,8 @@ def build_glass():
         states[key] = texture(key)
     core = fluid_core()
     flow = save_model("Flow", core)
-    molten = save_model("LavaFlow", fluid_core(lava=True))
+    molten = save_model("LavaFlow", fluid_core("fullbright"))
+    water = save_model("WaterFlow", fluid_core("flat"))
     unknown = fallback(core)
     other = save_model("OtherFlow", unknown)
     for direction in ("Forward", "Reverse"):
@@ -233,11 +234,14 @@ def build_glass():
         for fluid, (effect, speed) in {**STOCK, **INDUSTRIAL}.items():
             folder = "BlockTextures" if fluid in STOCK else "BlockTextures/Infinite"
             path = f"{folder}/Fluid_{fluid}.png"
-            model = molten if fluid == "Lava" else flow
+            model = {"Water": water, "Lava": molten}.get(fluid, flow)
             state = {**model, "CustomModelTexture": [{"Texture": path, "Weight": 1}],
                      "Textures": [{"All": path, "Weight": 1}], **moving, "CustomModelAnimationSpeed": speed}
             if effect:
                 state["Effect"] = [effect]
+            if fluid == "Water":
+                # Custom models sample the pale water tile without the world's water colour.
+                state.update(Tint=["#1983D9"], BiomeTint=0)
             states[fluid + direction] = state
         key = "Other" + direction
         save_png(unknown.texture, OUT / f"{key}.png")

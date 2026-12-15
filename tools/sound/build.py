@@ -1110,8 +1110,18 @@ def fixture_sounds() -> None:
         put(name, once(.38, [(0, thud(rng, hz), .85), (.09, thud(rng, hz * 1.85), .5)]), -6)
     for name, pitch in (("Open", (150, 290)), ("Close", (210, 108))):
         put(name, once(.73, [(0, slide(rng, .39, pitch), .32), (.335, thud(rng, pitch[0]), .66)]))
-    make_once("Door", lambda r: once(.87, [(0, slide(r, .45, (154, 196)), .38),
-                                          (.42, thud(r, 130), .75)]), -3, 243, "SFX_Attn_Quiet")
+    door_sounds()
+
+
+def door_sounds() -> None:
+    """One motor per curtain. The seal seats as the last slat reaches the end of its stroke."""
+    def roller(rng, frames):
+        travel = frames / 60
+        return once(travel + .42, [(0, slide(rng, travel, (154, 196)), .38),
+                                  (travel - .02, thud(rng, 130), .75)])
+
+    make_once("Door", lambda r: roller(r, 32), -3, 243, "SFX_Attn_Quiet")
+    make_once("Door_Tall", lambda r: roller(r, 64), -3, 244, "SFX_Attn_Quiet")
 
 
 def production_sounds() -> None:

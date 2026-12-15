@@ -34,18 +34,15 @@
     "HitboxType": "Circuitry_Industrial_Door",
     "State": {
       "Definitions": {
-        "Open": {
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Open.blockyanim",
-          "Looping": false,
-          "InteractionSoundEventId": "SFX_Circuitry_Door",
-          "HitboxType": "Circuitry_Industrial_Door_Open"
-        },
         "Closed": {
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Closed.blockyanim",
-          "Looping": false,
-          "InteractionSoundEventId": "SFX_Circuitry_Door"
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
         },
         "WestClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
           "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_WestClosed.blockymodel",
           "CustomModelTexture": [
             {
@@ -53,11 +50,12 @@
               "Weight": 1
             }
           ],
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
-          "Looping": false,
           "HitboxType": "Circuitry_Industrial_Door_West_Closed"
         },
         "MiddleClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
           "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_MiddleClosed.blockymodel",
           "CustomModelTexture": [
             {
@@ -65,11 +63,12 @@
               "Weight": 1
             }
           ],
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
-          "Looping": false,
           "HitboxType": "Circuitry_Industrial_Door_Middle_Closed"
         },
         "EastClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
           "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_EastClosed.blockymodel",
           "CustomModelTexture": [
             {
@@ -77,11 +76,19 @@
               "Weight": 1
             }
           ],
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Closed.blockyanim",
-          "Looping": false,
           "HitboxType": "Circuitry_Industrial_Door_East_Closed"
         },
+        "Open": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Open.blockymodel",
+          "HitboxType": "Circuitry_Industrial_Door_Open"
+        },
         "WestOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
           "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_WestOpen.blockymodel",
           "CustomModelTexture": [
             {
@@ -89,11 +96,12 @@
               "Weight": 1
             }
           ],
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
-          "Looping": false,
           "HitboxType": "Circuitry_Industrial_Door_West_Open"
         },
         "MiddleOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
           "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_MiddleOpen.blockymodel",
           "CustomModelTexture": [
             {
@@ -101,11 +109,12 @@
               "Weight": 1
             }
           ],
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
-          "Looping": false,
           "HitboxType": "Circuitry_Industrial_Door_Middle_Open"
         },
         "EastOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
           "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_EastOpen.blockymodel",
           "CustomModelTexture": [
             {
@@ -113,9 +122,216 @@
               "Weight": 1
             }
           ],
-          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Open.blockyanim",
-          "Looping": false,
           "HitboxType": "Circuitry_Industrial_Door_East_Open"
+        },
+        "LowerSoloClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerSoloClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerSolo.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerSolo_Closed"
+        },
+        "LowerWestClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerWestClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerWest.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerWest_Closed"
+        },
+        "LowerMiddleClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerMiddleClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerMiddle.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerMiddle_Closed"
+        },
+        "LowerEastClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerEastClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerEast.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerEast_Closed"
+        },
+        "LowerSoloOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerSoloOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerSolo.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerSolo_Open"
+        },
+        "LowerWestOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerWestOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerWest.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerWest_Open"
+        },
+        "LowerMiddleOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerMiddleOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerMiddle.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerMiddle_Open",
+          "Material": "Empty"
+        },
+        "LowerEastOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerEastOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_LowerEast.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_LowerEast_Open"
+        },
+        "UpperSoloClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperSoloClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperSolo.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperSolo_Closed"
+        },
+        "UpperWestClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperWestClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperWest.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperWest_Closed"
+        },
+        "UpperMiddleClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperMiddleClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperMiddle.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperMiddle_Closed"
+        },
+        "UpperEastClosed": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Closed.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperEastClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperEast.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperEast_Closed"
+        },
+        "UpperSoloOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperSoloOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperSolo.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperSolo_Open"
+        },
+        "UpperWestOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperWestOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperWest.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperWest_Open"
+        },
+        "UpperMiddleOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperMiddleOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperMiddle.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperMiddle_Open"
+        },
+        "UpperEastOpen": {
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Upper_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperEastOpen.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_UpperEast.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Industrial_Door_UpperEast_Open"
         }
       }
     },

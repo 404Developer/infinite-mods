@@ -9,12 +9,15 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -88,13 +91,16 @@ public final class GlassSleeve {
         }
 
         // No item, physical body or interaction target. Only the block owns the hitbox.
-        Model model = Model.createUnitScaleModel(asset, new Box(Box.ZERO));
+        Model model = Model.createUnitScaleModel(asset);
         var holder = EntityStore.REGISTRY.newHolder();
         var uuid = UUIDComponent.randomUUID();
         holder.addComponent(UUIDComponent.getComponentType(), uuid);
         holder.addComponent(TransformComponent.getComponentType(), new TransformComponent(center(pos), Rotation3f.ZERO));
         holder.addComponent(HeadRotation.getComponentType(), new HeadRotation(Rotation3f.ZERO));
         holder.addComponent(ModelComponent.getComponentType(), new ModelComponent(model));
+        holder.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(1));
+        holder.addComponent(BoundingBox.getComponentType(), new BoundingBox(new Box(model.getBoundingBox())));
+        holder.addComponent(NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
         holder.addComponent(PropComponent.getComponentType(), PropComponent.get());
         holder.addComponent(Intangible.getComponentType(), Intangible.INSTANCE);
         holder.addComponent(PreventPickup.getComponentType(), PreventPickup.INSTANCE);

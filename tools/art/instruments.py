@@ -27,6 +27,8 @@ CLOCK = "Clock"
 PRESS_FRAMES = 12
 PRESS_SECONDS = PRESS_FRAMES / 60
 KEY_TRAVEL = 1.35
+KEY_DOWN = 4
+KEY_RELEASE = 7
 PRESS_PATH = "Characters/Animations/Infinite/Kinetic/Remote_Press"
 
 
@@ -166,9 +168,21 @@ def rotation(pitch, yaw, roll):
     return qmul(quat("z", roll), qmul(quat("y", yaw), quat("x", pitch)))
 
 
+@b.painter
+def transmitting(face, w, h, seed):
+    img = px.fill(w, h, CABLE_RED, 4)
+    px.rect(img, CABLE_RED, 5, 1, 0, w - 2, h - 2)
+    px.rect(img, CABLE_RED, 3, 0, h - 1, w - 1, h - 1)
+    px.put(img, IVORY, 2, 1, 1)
+    return img
+
+
 def handset(parts):
     """Seat the fluted grip in the right palm, with the thumb key facing the player."""
-    handle = Node("Handle", (0, -6, 0), children=parts)
+    # A half-texel halo clears the enamel on every face and stays out of the inventory icon.
+    tip = next(part for part in parts if part.name == "Tip")
+    flash = Box("TipLit", tip.pos, size=(4, 3, 4), paint=transmitting(), shading="fullbright", hidden=True)
+    handle = Node("Handle", (0, -6, 0), children=[*parts, flash])
     origin = Node("Origin_Item", rot=rotation(-20, 150, 0), children=[handle])
     return Model([Node("R-Attachment", children=[origin])], fmt="character")
 
@@ -195,13 +209,15 @@ def press(first_person):
         wrist = turn((-2, 0, 4), (-15, -8, 6), (9, -4, 2), (-7, -3, 4))
         reach = []
         grip = (1, -1, 2)
-    travel = [(0, 0), (2, 0), (4, KEY_TRAVEL), (6, KEY_TRAVEL), (9, 0), (PRESS_FRAMES, 0)]
+    travel = [(0, 0), (2, 0), (KEY_DOWN, KEY_TRAVEL), (KEY_RELEASE - 1, KEY_TRAVEL), (9, 0), (PRESS_FRAMES, 0)]
+    light = [(0, False), (KEY_DOWN, True), (KEY_RELEASE, False)]
     tracks = {
         "R-Arm": anim._track(position=reach, orientation=shoulder),
         "R-Forearm": anim._track(orientation=elbow),
         "R-Hand": anim._track(orientation=wrist),
         "R-Attachment": anim._track(position=[anim._offset(0, grip)]),
         "Key": anim._track(position=[anim._offset(t, (0, 0, -depth)) for t, depth in travel]),
+        "TipLit": anim._track(visible=anim._seen(light, PRESS_FRAMES + 1)),
     }
     return {"formatVersion": 1, "duration": PRESS_FRAMES, "holdLastKeyframe": False, "nodeAnimations": tracks}
 

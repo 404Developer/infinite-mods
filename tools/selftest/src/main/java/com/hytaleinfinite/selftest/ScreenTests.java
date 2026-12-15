@@ -121,6 +121,7 @@ final class ScreenTests {
     SensorSettingsTests sensors;
     PulsePageTests pulsePages;
     PowerTests power;
+    CasedPipeTests glass;
     Vector3i upgraded;
     Vector3i towerDeck;
     Vector3i industrialChiller;
@@ -384,10 +385,10 @@ final class ScreenTests {
         test.when(player::hasJoined, 300, () -> {
             if (test.expect(player.hasJoined(), "a player joins")) {
                 player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
-                test.later(30, () -> logic.walk(player, () -> {
+                test.later(30, () -> glass.show(player, () -> logic.walk(player, () -> {
                     player.stand(x + 0.5, y + 1, z + 1.5);
                     test.later(3, () -> use(player, then));
-                }));
+                })));
             } else {
                 then.run();
             }

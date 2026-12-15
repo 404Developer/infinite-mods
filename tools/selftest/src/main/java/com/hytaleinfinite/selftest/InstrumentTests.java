@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.SimpleInteraction;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
+import com.hypixel.hytale.server.core.asset.common.CommonAssetRegistry;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.itemanimation.config.ItemPlayerAnimations;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
@@ -29,7 +30,9 @@ import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
 import com.hytaleinfinite.signals.SignalPlacement;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import org.bson.BsonDocument;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
@@ -165,8 +168,11 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(item != null && item.getMaxStack() == 1, "each remote has its own slot and channel")) {
             return;
         }
-        test.expect(singleClick(item, InteractionType.Secondary) instanceof RemoteControl.Tune,
-            "right click tunes the remote once per press");
+        var tune = singleClick(item, InteractionType.Secondary);
+        test.expect(tune instanceof RemoteControl.Tune && tune.toPacket() instanceof SimpleInteraction tuning
+            && tuning.next < 0 && tuning.failed < 0 && tune.getEffects().getItemAnimationId() == null
+            && tune.getEffects().getLocalSoundEventId() == null && tune.getEffects().getWorldSoundEventId() == null,
+            "right click only tunes the remote, with no flash or extra click");
         var press = singleClick(item, InteractionType.Primary);
         if (press == null || press.getClass() != RemoteControl.class || !(press.toPacket() instanceof SimpleInteraction packet)) {
             test.fail("left click must send exactly one remote pulse per press");
@@ -186,13 +192,53 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         var animations = ItemPlayerAnimations.getAssetMap().getAsset(item.getPlayerAnimationsId());
         var clip = animations == null || effects.getItemAnimationId() == null ? null
             : animations.getAnimations().get(effects.getItemAnimationId());
-        test.expect(clip != null && !clip.looping && effects.isClearAnimationOnFinish()
-            && clip.firstPerson != null && clip.thirdPerson != null
-            && clip.thirdPersonMoving != null, "the button moves once in the player's hand and for others, even while walking");
+        String pressPath = "Characters/Animations/Infinite/Kinetic/Remote_Press";
+        if (test.expect(clip != null && !clip.looping && effects.isClearAnimationOnFinish()
+            && (pressPath + "_FPS.blockyanim").equals(clip.firstPerson)
+            && (pressPath + ".blockyanim").equals(clip.thirdPerson)
+            && clip.thirdPerson.equals(clip.thirdPersonMoving),
+            "the remote uses its button and light animation in hand, from outside and while walking")) {
+            checkLight(clip.firstPerson);
+            checkLight(clip.thirdPerson);
+        }
         test.expect(SoundEvent.getAssetMap().getAsset("SFX_Kinetic_Shift") != null
             && press.getEffects().getLocalSoundEventId() == null && press.getEffects().getWorldSoundEventId() == null
             && effects.getLocalSoundEventId() == null && effects.getWorldSoundEventId() == null,
             "the remote has a click sound and its gesture adds no echo");
+    }
+
+    private void checkLight(String path) {
+        var asset = CommonAssetRegistry.getByName(path);
+        if (asset == null) {
+            test.fail("missing remote animation " + path);
+            return;
+        }
+        // Loading a clip can require file I/O. Let the world keep ticking while it loads.
+        var data = asset.getBlob();
+        test.when(data::isDone, 30, () -> test.expect(data.isDone() && !data.isCompletedExceptionally()
+            && flashesOnce(data.resultNow()),
+            "the remote tip lights only while the key is down in " + path));
+    }
+
+    static boolean flashesOnce(byte[] data) {
+        var clip = BsonDocument.parse(new String(data, StandardCharsets.UTF_8));
+        var tracks = clip.getDocument("nodeAnimations");
+        if (!tracks.containsKey("TipLit") || clip.getInt32("duration").getValue() != 12
+            || clip.getBoolean("holdLastKeyframe").getValue()) {
+            return false;
+        }
+        var light = tracks.getDocument("TipLit").getArray("shapeVisible");
+        boolean lit = false;
+        int key = 0;
+        for (int frame = 0; frame <= 12; frame++) {
+            if (key < light.size() && light.get(key).asDocument().getInt32("time").getValue() == frame) {
+                lit = light.get(key++).asDocument().getBoolean("delta").getValue();
+            }
+            if (lit != (frame >= 4 && frame <= 6)) {
+                return false;
+            }
+        }
+        return key == light.size();
     }
 
     private void filter(String item) {
@@ -293,6 +339,9 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         put(15, 6, CONSTANT);
         var original = new ItemStack(RemoteControl.ITEM, 1);
         var remote = RemoteControl.tuned(original, 2);
+        test.expect(RemoteControl.ITEM.equals(remote.getItemId()) && remote.getQuantity() == 1
+            && Double.compare(remote.getDurability(), original.getDurability()) == 0,
+            "tuning keeps the handset without using durability");
         var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(remote, new ExtraInfo()), new ExtraInfo());
         test.expect(RemoteControl.channel(saved) == 2 && RemoteControl.channel(original) == 1,
             "each remote keeps its own frequency after saving");

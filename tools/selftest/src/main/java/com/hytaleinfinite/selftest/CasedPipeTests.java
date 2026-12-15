@@ -4,17 +4,24 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockTextures;
+import com.hypixel.hytale.protocol.Color;
 import com.hypixel.hytale.protocol.ShaderType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.EnvironmentSection;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -115,6 +122,20 @@ final class CasedPipeTests {
     /** Include every textured fluid installed on this server, even ones added after these tests. */
     private void registeredSurfaces() {
         var glass = BlockType.getAssetMap().getAsset(FluidPipe.GLASS);
+        var colours = new java.util.HashSet<String>();
+        for (Environment area : Environment.getAssetMap().getAssetMap().values()) {
+            Color tint = area.getWaterTint();
+            String name = waterName(tint);
+            if (!colours.add(name)) {
+                continue;
+            }
+            for (String direction : new String[]{"Forward", "Reverse"}) {
+                var water = glass.getBlockForState(name + direction);
+                test.expect(water != null && tinted(water, tint) && water.getCustomModelTexture()[0]
+                    .getTexture().equals("BlockTextures/Fluid_Water.png") && effect(water.getEffect(), ShaderType.Water),
+                    name + " keeps the game's water tile, local tint and effect " + direction);
+            }
+        }
         Fluid.getAssetMap().getAssetMap().forEach((id, asset) -> {
             var fluid = asset.toPacket();
             if (fluid.cubeTextures == null || fluid.cubeTextures.length == 0) {
@@ -136,6 +157,33 @@ final class CasedPipeTests {
                     "registered fluid " + id + " has its own " + direction + " surface");
             }
         });
+    }
+
+    private static String waterName(Color tint) {
+        return tint == null || (tint.red == tint.green && tint.green == tint.blue) ? "Water"
+            : "WaterTint_%02X%02X%02X".formatted(tint.red & 255, tint.green & 255, tint.blue & 255);
+    }
+
+    private static boolean tinted(BlockType type, Color tint) {
+        boolean fallback = waterName(tint).equals("Water");
+        for (Color[] side : new Color[][]{type.getTintUp(), type.getTintDown(), type.getTintEast(), type.getTintWest(),
+                                         type.getTintNorth(), type.getTintSouth()}) {
+            if (side == null || side.length != 1 || (fallback ? (side[0].blue & 255) <= (side[0].red & 255)
+                : !side[0].equals(tint))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String localWater(int x, int y, int z) {
+        var section = Blocks.sectionRef(world, x, y, z);
+        var areas = world.getChunkStore().getStore().getComponent(section, EnvironmentSection.getComponentType());
+        if (areas == null) return "Water";
+        int mask = ChunkUtil.SIZE_MASK;
+        int index = areas.get(x & mask, y & mask, z & mask);
+        var env = index < 0 ? null : Environment.getAssetMap().getAsset(index);
+        return env == null ? "Water" : waterName(env.getWaterTint());
     }
 
     private void clear() {
@@ -364,6 +412,17 @@ final class CasedPipeTests {
             && block.modelTexture != null && block.modelTexture.length == 1
             && packet.cubeTextures[0].front.equals(block.modelTexture[0].texture)
             && path.equals(type.getCustomModelTexture()[0].getTexture()), state + " uses the loaded tile of " + source);
+        if (base.equals("Water")) {
+            var colours = type.getTintUp();
+            test.expect(type.getCustomModel().endsWith("/WaterFlow.blockymodel")
+                && colours != null && colours.length == 1 && !colours[0].equals(new Color((byte) -1, (byte) -1, (byte) -1))
+                && block.tint != null && block.tint.top == block.tint.front && block.tint.top == block.tint.bottom,
+                state + " receives the area water tint on the moving model");
+        } else {
+            test.expect(!type.getCustomModel().endsWith("/WaterFlow.blockymodel")
+                && (type.getTintUp() == null || type.getTintUp().length == 0),
+                state + " keeps the source surface without a water colour override");
+        }
         test.expect(effect(packet.shaderEffect, shader) && effect(block.shaderEffect, shader) && effect(type.getEffect(), shader),
             state + " matches the " + shader + " effect of " + source);
     }
@@ -371,6 +430,49 @@ final class CasedPipeTests {
     private void pair(String fluid, Direction travel, int rate) {
         moving(2, 2, fluid, travel, rate);
         moving(4, 2, fluid, travel, rate);
+    }
+
+    /** Check the client-facing updates separately. A correctly configured entity can still be invisible. */
+    void show(PretendPlayer player, Runnable then) {
+        player.stand(x + 3.5, y + 2.0, z + 4.5);
+        charge("Water", EAST);
+        test.later(15, () -> {
+            int first = checkView(player, 2);
+            int last = checkView(player, 4);
+            KineticSource.set(world, x + 2, y + 1, z + 3, 0);
+            test.later(12, () -> {
+                test.expect(player.model(first) == null && player.model(last) == null,
+                    "the viewer removes both temporary models when flow stops");
+                then.run();
+            });
+        });
+    }
+
+    private int checkView(PretendPlayer player, int i) {
+        var ref = GlassSleeve.at(world, x + i, y + 1, z + 2);
+        if (!test.expect(ref != null, "glass is active when viewed at " + i)) {
+            return -1;
+        }
+        var id = ref.getStore().getComponent(ref, NetworkId.getComponentType()).getId();
+        var viewer = ref.getStore().getComponent(player.ref().getReference(), EntityTrackerSystems.EntityViewer.getComponentType());
+        test.expect(viewer != null && viewer.sent.containsKey(ref), "tracker sent glass at " + i
+            + (viewer == null ? " (no viewer)" : " (visible " + viewer.visible.contains(ref)
+                + ", sent " + viewer.sent.size() + ", view " + viewer.viewRadiusBlocks + ")"));
+        var update = player.model(id);
+        var at = player.position(id);
+        var visual = update == null ? null : update.model;
+        test.expect(visual != null && "Kinetic_Glass_Sleeve_X".equals(visual.assetId)
+                && visual.path != null && visual.path.endsWith("/Sleeve_X.blockymodel")
+                && visual.texture != null && visual.texture.endsWith("/Glass_Fluid_Pipe_Held.png")
+                && visual.scale == 1 && update.entityScale == 1 && visual.hitbox != null
+                && visual.hitbox.maxX - visual.hitbox.minX == 1f,
+            "viewer receives the full-size glass and fittings at " + i + " ("
+                + (visual == null ? "no model" : visual.assetId + " " + visual.path + " " + visual.scale + " x "
+                    + update.entityScale + " " + visual.hitbox) + ")");
+        test.expect(at != null && Math.abs(at.x - x - i - .5) < .01 && Math.abs(at.y - y - 1.5) < .01
+                && Math.abs(at.z - z - 2.5) < .01,
+            "viewer receives the pipe centre at " + i + " (" + at + ")");
+        return id;
     }
 
     private void noPair() {
@@ -425,6 +527,12 @@ final class CasedPipeTests {
         var model = store.getComponent(current, ModelComponent.getComponentType()).getModel();
         String axis = "Kinetic_Glass_Sleeve_" + "XYZ".charAt(expected.axis());
         var rotation = transform.getRotation();
+        var network = store.getComponent(current, NetworkId.getComponentType());
+        var bounds = store.getComponent(current, BoundingBox.getComponentType());
+        test.expect(network != null && current.equals(world.getEntityStore().getRefFromNetworkId(network.getId())),
+            axis + " has a live network identity for clients");
+        test.expect(bounds != null && bounds.getBoundingBox().hasVolume() && model.getBoundingBox().hasVolume()
+            && model.toPacket().hitbox != null, axis + " has visible model and tracking bounds");
         test.expect(axis.equals(model.getModelAssetId()) && model.getScale() == 1
             && transform.getPosition().distanceSquared(bx + .5, by + .5, bz + .5) < 1e-8
             && rotation.pitch() == 0 && rotation.yaw() == 0 && rotation.roll() == 0
@@ -454,7 +562,7 @@ final class CasedPipeTests {
         Direction front = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
         String clip = front == travel ? "Forward" : "Reverse";
         String base = stem(fluid);
-        String expected = base + clip;
+        String expected = (base.equals("Water") ? localWater(x + i, y + 1, z + j) : base) + clip;
         String actual = Blocks.state(world, x + i, y + 1, z + j);
         var lines = Inspector.inspect(world, x + i, y + 1, z + j);
         test.expect(base.equals(PipeFluids.label(fluid)) && front.axis() == travel.axis() && expected.equals(actual) && type != null

@@ -30,10 +30,11 @@ def build_glass_shells():
     # The empty glass is the one source of the shell for every named liquid.
     source = b.KINETIC / "Common/Blocks/Infinite/Kinetic/Fluids/Cased"
     glass = json.loads((source / "Glass.blockymodel").read_text(encoding="utf-8"))
-    # Entity models need their own item path, even for a texture shared with a block.
+    # The carried glass has the same UVs and whole 32-pixel tiles for the entity texture atlas.
+    texture = "Items/Infinite/Kinetic/Glass_Fluid_Pipe_Held.png"
+    assert (b.KINETIC / "Common" / texture).is_file()
     out = b.KINETIC / "Common" / FOLDER
     out.mkdir(parents=True, exist_ok=True)
-    (out / "Glass.png").write_bytes((source / "Glass.png").read_bytes())
     assert all(node["name"].split("_")[0] in {"Glass", "Mouth", "Lip", "Trim", "Ferrule"} for node in glass["nodes"])
     for axis in "XYZ":
         mesh = f"Sleeve_{axis}.blockymodel"
@@ -42,7 +43,7 @@ def build_glass_shells():
         half = {key: (16 if key == axis else 7) / 32 for key in "XYZ"}
         write_json(b.KINETIC / f"Server/Models/Infinite/Kinetic_Glass_Sleeve_{axis}.json", {
             "Model": f"{FOLDER}/{mesh}",
-            "Texture": f"{FOLDER}/Glass.png",
+            "Texture": texture,
             "MinScale": 1, "MaxScale": 1, "EyeHeight": 0,
             "HitBox": {"Min": {key: -value for key, value in half.items()}, "Max": half},
         })

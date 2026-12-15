@@ -163,14 +163,20 @@ def shutter(face, w, h, seed, shell, rim, stripe):
 
 
 def shutter_door(key):
-    """Two telescoping leaves. Each slat rides in a separate physical channel."""
+    """Industrial roller shutters and the two telescoping signal gates."""
     b._made[0] = 30310
+    if key == "Circuitry_Industrial_Door":
+        from industrial_door import roller_door
+        model, bounds, states = roller_door()
+        block(key, model, [(IRON, 4), ("Circuitry_Servo_Motor", 1)], bounds=bounds,
+              states=states, component="CircuitryLight")
+        return
+
     mod, name = key.split("_", 1)
-    industrial = mod == "Circuitry"
     floor = name == "Trapdoor"
-    root = b.CIRCUITRY if industrial else b.SIGNALS
-    shell, rim, stripe = (PEARL, FRAME, AMBER) if industrial else (CERAMIC, CARBON, SCARLET)
-    h = 64 if industrial else 32
+    root = b.SIGNALS
+    shell, rim, stripe = CERAMIC, CARBON, SCARLET
+    h = 32
     parts, open_bounds = [], []
     paths = {}
     for sign in (-1, 1):
@@ -201,22 +207,15 @@ def shutter_door(key):
         motion = {}
         for tag, end in paths.items():
             start, stop = (BASE, end) if action == "Open" else (end, BASE)
-            motion[tag] = [(0, 24 if industrial else 18, start, stop)]
+            motion[tag] = [(0, 18, start, stop)]
         path = directory + name + "_" + action + ".blockyanim"
-        write_json(root / "Common" / path, anim.unfolding(motion, {}, 26 if industrial else 20))
+        write_json(root / "Common" / path, anim.unfolding(motion, {}, 20))
         state[action] = {"CustomModelAnimation": path, "Looping": False}
-        if industrial:
-            state[action]["InteractionSoundEventId"] = "SFX_Circuitry_Door"
     state["Open"]["HitboxType"] = collision
-    if industrial:
-        from industrial_door import joined_states
-        state.update(joined_states())
-    else:
-        state["Manual"] = state["Open"]
-    ingredients = [(IRON, 3), (WIRE, 2)] if not industrial else [(IRON, 4), ("Circuitry_Servo_Motor", 1)]
+    state["Manual"] = state["Open"]
     box = ((-16, 26, -16), (16, 32, 16)) if floor else ((-16, 0, -3), (16, h, 3))
-    block(key, Model(parts), ingredients, bounds=[box], states=state, interact=None if industrial else "slide",
-          component="CircuitryLight" if industrial else "InfiniteSignalTimer")
+    block(key, Model(parts), [(IRON, 3), (WIRE, 2)], bounds=[box], states=state, interact="slide",
+          component="InfiniteSignalTimer")
 
 
 def build_fixtures():

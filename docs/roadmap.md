@@ -223,7 +223,7 @@ Electric industry.
 - [x] Plastic, silicon and carbon sheets for cables, power components, modules and pipe accessories
 - [x] Signal-controlled work lights, double-flashing warning beacons and three-colour status indicators
 - [x] Biomass, briquettes, plant resin, four alloys, electronics and improved machine parts
-- [x] Industrial doors join into one wide shutter. Power any base to raise the whole row.
+- [x] Industrial doors roll up in groups up to six blocks wide and four high. Power any base to lift the shutter.
 - [x] Three sets of workshop building pieces
 - [ ] Atomic forge and further alloys
 - [x] Up to four side modules per processor for speed, efficiency and capacity

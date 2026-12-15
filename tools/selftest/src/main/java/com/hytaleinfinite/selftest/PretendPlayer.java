@@ -6,6 +6,7 @@ import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.ComponentUpdate;
 import com.hypixel.hytale.protocol.EntityUpdate;
 import com.hypixel.hytale.protocol.ItemUpdate;
+import com.hypixel.hytale.protocol.ModelUpdate;
 import com.hypixel.hytale.protocol.NetworkChannel;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.Position;
@@ -93,6 +94,17 @@ final class PretendPlayer {
     private final List<Vector3d> moves = new CopyOnWriteArrayList<>();
     /** Items they see in the world, and where each is, by the game's number for it. */
     private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
+    private final Map<Integer, ModelUpdate> models = new ConcurrentHashMap<>();
+
+    @Nullable
+    ModelUpdate model(int number) {
+        return models.get(number);
+    }
+
+    @Nullable
+    Position position(int number) {
+        return places.get(number);
+    }
     private final Map<Integer, Position> places = new ConcurrentHashMap<>();
     private boolean keepsUp;
     private int confirmed;
@@ -290,6 +302,8 @@ final class PretendPlayer {
                 for (ComponentUpdate update : entity.updates == null ? new ComponentUpdate[0] : entity.updates) {
                     if (update instanceof ItemUpdate item) {
                         items.put(entity.networkId, item);
+                    } else if (update instanceof ModelUpdate model) {
+                        models.put(entity.networkId, model);
                     } else if (update instanceof TransformUpdate place && place.transform.position != null) {
                         places.put(entity.networkId, place.transform.position);
                     }
@@ -297,6 +311,7 @@ final class PretendPlayer {
             }
             for (int number : entities.removed == null ? new int[0] : entities.removed) {
                 items.remove(number);
+                models.remove(number);
                 places.remove(number);
             }
         } else if (packet instanceof ChangeVelocity push && push.changeType == ChangeVelocityType.Add) {

@@ -241,8 +241,6 @@ final class SelfTest {
         screens.smartChutes = new SmartChuteTests(this, world, OX + 4, SY - 20, OZ + 25);
         last = Math.max(last, screens.smartChutes.schedule(118));
         LogicTests logic = new LogicTests(this, world, OX + 3, OY - 16, OZ + 4);
-        // Finish the world-wide idle check before the stair circuit begins switching at tick 215.
-        last = Math.max(last, logic.schedule(118));
         last = Math.max(last, new GateTests(this, world, OX + 2, OY - 10, OZ + 2).schedule(280));
         last = Math.max(last, new MonitorTests(this, world, OX + 1, MY - 16, OZ + 1).schedule(60));
         screens.sensors = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
@@ -283,7 +281,8 @@ final class SelfTest {
         last = Math.max(last, new LiquidFuelTests(this, world, OX + 2, 39, OZ + 2).schedule());
         last = Math.max(last, new FluidProcessorTests(this, world, OX + 1, 45, OZ + 1).schedule());
         last = Math.max(last, new ItemVaultTests(this, world, OX + 2, 51, OZ + 2).schedule());
-        last = Math.max(last, new CasedPipeTests(this, world, OX + 2, 58, OZ + 2).schedule());
+        screens.glass = new CasedPipeTests(this, world, OX + 2, 58, OZ + 2);
+        last = Math.max(last, screens.glass.schedule());
         last = Math.max(last, new IndustrialLightTests(this, world, OX + 3, 58, OZ + 20).schedule());
         last = Math.max(last, new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule());
         last = Math.max(last, new IndustryPartTests(this, world, YARD + 2, 111, OZ + 2).schedule());
@@ -309,6 +308,7 @@ final class SelfTest {
         screens.pulsePages = new PulsePageTests(this, world, OX + 15, MY - 6, OZ + 29);
         // These two tests count world-wide idle solves. Run their measurements after the last
         // fixture (including the six orientations of wire crossings) has stopped switching.
+        last = logic.schedule(last + 5);
         last = signals.schedule(last + 5);
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);

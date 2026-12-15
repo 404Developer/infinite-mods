@@ -30,12 +30,10 @@ final class PipeWindow {
     void sample(String id, Direction heading, int amount) {
         if (amount > largest) {
             largest = amount;
-            if (moving == null || !id.equals(fluid) || heading != direction) {
+            if (!id.equals(fluid) || heading != direction) {
                 fluid = id;
                 direction = heading;
-                String label = PipeFluids.label(id);
-                needsSleeve = !"Other".equals(label);
-                moving = label + (heading == front ? "Forward" : "Reverse");
+                moving = null;
             }
         }
     }
@@ -66,6 +64,13 @@ final class PipeWindow {
         }
         if (!flowing) {
             fluid = null;
+        } else if (moving == null) {
+            String label = PipeFluids.label(fluid);
+            if ("Water".equals(label)) {
+                label = PipeFluids.water(world, x, y, z);
+            }
+            needsSleeve = !"Other".equals(label);
+            moving = label + (direction == front ? "Forward" : "Reverse");
         }
         String state = flowing ? moving : idle;
         if (flowing && needsSleeve) {

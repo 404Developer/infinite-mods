@@ -1,6 +1,6 @@
 {
   "Model": "Items/Infinite/Kinetic/GlassSleeves/Sleeve_Z.blockymodel",
-  "Texture": "Items/Infinite/Kinetic/GlassSleeves/Glass.png",
+  "Texture": "Items/Infinite/Kinetic/Glass_Fluid_Pipe_Held.png",
   "MinScale": 1,
   "MaxScale": 1,
   "EyeHeight": 0,

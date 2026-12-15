@@ -109,9 +109,18 @@ tasks.register("checkItemVisuals") {
             val paths = fileTree(common).files.map { it.relativeTo(common).invariantSeparatorsPath }.toSet()
             // A miniature can move the root nodes to centre a machine whose controller sits
             // at one edge. All of its parts and their texture coordinates must still match.
-            fun pieces(path: String): List<Any> {
+            fun pieces(path: String, carried: Boolean = false): List<Any> {
                 val mesh = groovy.json.JsonSlurper().parse(common.resolve(path)) as Map<*, *>
-                return (mesh["nodes"] as List<*>).map { (it as Map<*, *>).filterKeys { k -> k != "position" } }
+                val nodes = mesh["nodes"] as List<*>
+                // A flat assembly can tilt as one piece in the hand. Verify every part inside
+                // the empty pivot against its assembled counterpart, including all child poses.
+                val pivot = nodes.singleOrNull() as? Map<*, *>
+                val shape = pivot?.get("shape") as? Map<*, *>
+                val parts = if (carried && pivot != null && pivot["name"] == "Carry"
+                    && shape?.get("type") == "none" && shape["visible"] == true) {
+                    pivot["children"] as List<*>
+                } else nodes
+                return parts.map { (it as Map<*, *>).filterKeys { k -> k != "position" } }
             }
             fun showsAssembly(item: Map<*, *>, block: Map<*, *>): Boolean {
                 val model = item["Model"] as? String ?: return false
@@ -119,7 +128,7 @@ tasks.register("checkItemVisuals") {
                 val scale = (item["Scale"] as? Number)?.toDouble() ?: return false
                 if (model !in paths || texture !in paths || scale <= 0 || scale > 1 || "Animation" in item) return false
                 val states = (block["State"] as Map<*, *>)["Definitions"] as Map<*, *>
-                val held = pieces(model)
+                val held = pieces(model, carried = true)
                 return listOf("Built", "On").any { name ->
                     val state = states[name] as? Map<*, *> ?: return@any false
                     val complete = state["CustomModel"] as? String ?: return@any false
@@ -129,6 +138,18 @@ tasks.register("checkItemVisuals") {
                         path in paths && sameArtwork(common.resolve(path), common.resolve(texture))
                     }
                 }
+            }
+            fun checkAtlasTexture(file: File, texture: String) {
+                val image = ImageIO.read(common.resolve(texture))
+                if (image == null || image.width % 32 != 0 || image.height % 32 != 0) {
+                    problems += "${file.name} needs a texture in whole 32-pixel tiles ($texture)"
+                }
+            }
+            // Model props share the item texture atlas, including the glass around flowing pipes.
+            fileTree(root) { include("Server/Models/Infinite/**/*.json") }.forEach { file ->
+                val definition = groovy.json.JsonSlurper().parse(file) as Map<*, *>
+                val texture = definition["Texture"] as? String
+                if (texture != null && texture in paths) checkAtlasTexture(file, texture)
             }
             fileTree(root) { include("Server/Item/Items/**/*.json") }.forEach { file ->
                 val item = groovy.json.JsonSlurper().parse(file) as Map<*, *>
@@ -143,12 +164,7 @@ tasks.register("checkItemVisuals") {
                     asset("a carried model", item["Model"], "Items/")
                     asset("a carried texture", item["Texture"], "Items/")
                     val texture = item["Texture"] as? String
-                    if (texture != null && texture in paths) {
-                        val image = ImageIO.read(common.resolve(texture))
-                        if (image == null || image.width % 32 != 0 || image.height % 32 != 0) {
-                            problems += "${file.name} needs a carried texture in whole 32-pixel tiles ($texture)"
-                        }
-                    }
+                    if (texture != null && texture in paths) checkAtlasTexture(file, texture)
                 }
                 if (block != null && block["DrawType"] == "Model") {
                     asset("a block model", block["CustomModel"], "Blocks/")

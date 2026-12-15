@@ -8,7 +8,7 @@ import numpy as np
 
 import build as b
 from infinite_art import anim, pixel as px, shapes as sh
-from infinite_art.model import Box, FACES, Model, Node, quat, save_png, write_json
+from infinite_art.model import Box, FACES, Model, Node, qmatrix, qmul, quat, save_png, write_json
 from infinite_art.pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL, TEAL
 from oil_products import build_oil_products
 
@@ -674,6 +674,36 @@ def appearance(model, animation=None):
     return result
 
 
+def carry(name, full):
+    """Tip a shallow assembly up as a single rigid object over the hand."""
+    # Turn the long chamber across the palm before tipping up the collector.
+    # The chiller is already wide, so roll it up and expose the cooling drum.
+    if name == CHAMBER:
+        turn = qmul(quat("z", -45), quat("y", -90))
+    else:
+        turn = qmul(quat("y", -10), quat("z", -52))
+    rotation = qmatrix(turn)
+    corners = np.concatenate([f.corners for f in full.placed if not f.box.hidden]) @ rotation.T
+    lo, hi = corners.min(axis=0), corners.max(axis=0)
+    span = float(max(hi - lo))
+    # Centre the turned bounds in the block grip. Transform the common offset
+    # back into child space to keep the carry pivot exactly at the origin.
+    shift = np.linalg.solve(rotation, np.array((0, span / 2, 0)) - (lo + hi) / 2)
+    held = copy.copy(full)
+    held.nodes = [Node("Carry", rot=turn)]
+    mesh = held.to_json()
+    root = mesh["nodes"][0]
+    root["id"] = str(1 + sum(1 for _ in full._walk()))
+    root["children"] = full.to_json()["nodes"]
+    for part in root["children"]:
+        for axis, delta in zip("xyz", shift):
+            part["position"][axis] = round(part["position"][axis] + float(delta), 6)
+    base = f"Items/Infinite/Circuitry/{name}_Held"
+    b.write_small_json(COMMON / f"{base}.blockymodel", mesh)
+    save_png(full.texture, COMMON / f"{base}.png")
+    return {"Model": f"{base}.blockymodel", "Texture": f"{base}.png", "Scale": round(32 / span, 6)}
+
+
 def item(name, full):
     """Use standard per-part collision and assembly interactions, with a full held miniature."""
     key = "Circuitry_" + name
@@ -722,7 +752,7 @@ def item(name, full):
     for state, properties in states.items():
         properties["InteractionHint"] = "circuitry.interactionHints." + ("unbuilt" if state == "Fold" else "machine")
     block["State"] = {"Definitions": states}
-    data.update(b.held_item(b.CIRCUITRY, key, full, miniature=True, center_height=name in (CHAMBER, COLD)))
+    data.update(carry(name, full) if name in (CHAMBER, COLD) else b.held_item(b.CIRCUITRY, key, full, miniature=True))
     save_png(b.render_icon(full, yaw=-33, pitch=24, margin=.04), COMMON / data["Icon"])
     write_json(ITEMS / f"{key}.json", data)
 
