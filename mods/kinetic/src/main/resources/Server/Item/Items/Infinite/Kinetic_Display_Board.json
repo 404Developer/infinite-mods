@@ -1,0 +1,902 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Display_Board.name",
+    "Description": "kinetic.items.Kinetic_Display_Board.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Display_Board.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Display_Board_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Display_Board_Held.png",
+  "Scale": 0.941175,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Control_Circuit",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Display_Board.blockymodel",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "HitboxType": "Kinetic_Display_Board",
+    "State": {
+      "Definitions": {
+        "Value00": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value00.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value01": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value01.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value02": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value02.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value03": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value03.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value04": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value04.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value05": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value05.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value06": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value06.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value07": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value07.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value08": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value08.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value09": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value09.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value16": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value17": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value18": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value19": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value20": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value21": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value22": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value23": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value24": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value25": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value26": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value27": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value28": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value29": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value30": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value31": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value32": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value33": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value34": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value35": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value36": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value37": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value38": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value39": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value40": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value41": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value42": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value43": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value44": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value45": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value46": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value47": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value48": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value49": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value50": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value51": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value52": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value53": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value54": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value55": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value56": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value57": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value58": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value59": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value60": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value61": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value62": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value63": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value64": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value65": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value66": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value67": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value68": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value69": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value70": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value71": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value72": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value73": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value74": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value75": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value76": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value77": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value78": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value79": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value80": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value81": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value82": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value83": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value84": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value85": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value86": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value87": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value88": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value89": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value90": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value91": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value92": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value93": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value94": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value95": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value96": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value97": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value98": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value99": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Value99.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {},
+        "InfiniteKinetic": {
+          "Shape": "Back_Cog",
+          "Axis": "Z",
+          "Teeth": 8
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.instrument",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    }
+  }
+}

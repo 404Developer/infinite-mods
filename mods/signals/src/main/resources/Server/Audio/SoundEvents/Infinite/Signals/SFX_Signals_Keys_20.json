@@ -1,0 +1,20 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Infinite/Signals/Keys_20.ogg"
+      ],
+      "Volume": 0,
+      "RoundRobinHistorySize": 0,
+      "RandomSettings": {
+        "MinPitch": 0,
+        "MaxPitch": 0,
+        "MinVolume": 0,
+        "MaxVolume": 0
+      }
+    }
+  ],
+  "Volume": -4,
+  "MaxInstance": 8,
+  "Parent": "SFX_Attn_Quiet"
+}

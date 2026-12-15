@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Servo_Motor",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Silicon",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Machine_Frame",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Fluid_Pump",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Fluid_Pump",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

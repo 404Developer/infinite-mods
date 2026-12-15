@@ -27,11 +27,23 @@ public final class Saw implements Component<ChunkStore> {
         .documentation("Whether the blade has already processed the item.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, v) -> s.remaining = v, s -> s.remaining)
         .documentation("Steps to the blade or the discharge edge.").add()
+        .append(new KeyedCodec<>("Filter", Codec.STRING), Saw::setSampleId, Saw::filter)
+        .documentation("Desired product. An empty filter cycles through all matching cuts.").add()
+        .append(new KeyedCodec<>("Selection", Codec.INTEGER), (s, v) -> s.selection = v, s -> s.selection)
+        .documentation("Last choice in the ordered list of matching recipes.").add()
+        .append(new KeyedCodec<>("Job", Codec.STRING), (s, v) -> s.job = v, s -> s.job)
+        .documentation("Recipe chosen at entry. Empty means pass through unchanged.").add()
+        .append(new KeyedCodec<>("Duration", Codec.INTEGER), (s, v) -> s.duration = v, s -> s.duration)
+        .documentation("Length of the current trip to the blade in steps.").add()
         .build();
 
     final Drill drive = new Drill();
     final SimpleItemContainer load = new SimpleItemContainer((short) 9);
     private final ContainerPort products = new ContainerPort(List.of(), List.of(load));
+    @Nullable ItemStack sample;
+    private int selection;
+    @Nullable private String job;
+    private int duration;
     boolean cut;
     int remaining;
 
@@ -41,6 +53,10 @@ public final class Saw implements Component<ChunkStore> {
     public Saw clone() {
         Saw copy = new Saw();
         Containers.copy(load, copy.load);
+        copy.sample = sample;
+        copy.selection = selection;
+        copy.job = job;
+        copy.duration = duration;
         copy.cut = cut;
         copy.remaining = remaining;
         return copy;
@@ -61,27 +77,62 @@ public final class Saw implements Component<ChunkStore> {
         return null;
     }
 
-    @Nullable
-    private static CraftingRecipe singleCut(@Nullable ItemStack item) {
-        CraftingRecipe recipe = MachineRecipes.find(RECIPES, item);
-        return recipe != null && recipe.getInput()[0].getQuantity() == 1 ? recipe : null;
+    /** The filter saves only the product id, never an item to extract or drop. */
+    public String filter() {
+        return sample == null ? "" : sample.getItemId();
     }
 
-    private static int duration(ItemStack item) {
-        CraftingRecipe recipe = singleCut(item);
+    private void setSampleId(String id) {
+        sample = id.isEmpty() ? null : new ItemStack(id, 1);
+    }
+
+    boolean setFilter(@Nullable ItemStack held) {
+        String next = ItemStack.isEmpty(held) ? "" : held.getItemId();
+        if (!next.isEmpty() && SawCuts.making(next).isEmpty()) {
+            return false;
+        }
+        setSampleId(next);
+        return true;
+    }
+
+    private static int stepsToBlade(@Nullable CraftingRecipe recipe) {
         return recipe == null ? 10 : Math.max(1, Math.round(recipe.getTimeSeconds() * 20));
     }
 
-    int insert(ItemStack stack, boolean simulate) {
+    /** The output that's due at the blade. Looking never advances the next selection or rolls a yield. */
+    @Nullable
+    public ItemStack planned() {
+        CraftingRecipe recipe = cut ? null : SawCuts.resume(first(), job);
+        return recipe == null ? null : SawCuts.product(recipe).toItemStack();
+    }
+
+    int insert(@Nullable ItemStack stack, boolean simulate) {
         if (!load.isEmpty() || ItemStack.isEmpty(stack)) {
             return 0;
         }
         if (!simulate) {
-            load.setItemStackForSlot((short) 0, stack.withQuantity(1), false);
-            remaining = duration(stack);
+            ItemStack one = stack.withQuantity(1);
+            List<CraftingRecipe> choices = SawCuts.matching(one, filter());
+            CraftingRecipe recipe = null;
+            if (!choices.isEmpty()) {
+                // Only a real intake advances the selection. Filter edits affect the following item.
+                selection = selection < 0 || selection >= choices.size() - 1 ? 0 : selection + 1;
+                recipe = choices.get(selection);
+            }
+            load.setItemStackForSlot((short) 0, one, false);
+            job = recipe == null ? "" : recipe.getId();
+            duration = stepsToBlade(recipe);
+            remaining = duration;
             cut = false;
         }
         return 1;
+    }
+
+    void clear() {
+        load.clear();
+        job = null;
+        cut = false;
+        duration = remaining = 0;
     }
 
     ContainerPort products() {
@@ -90,7 +141,11 @@ public final class Saw implements Component<ChunkStore> {
 
     /** From half a block before the centre to half a block beyond it. */
     double offset(ItemStack stack) {
-        return cut ? .5 * (1 - remaining / (double) EXIT) : -.5 * remaining / duration(stack);
+        if (cut) {
+            return .5 * (1 - remaining / (double) EXIT);
+        }
+        int steps = duration > 0 ? duration : stepsToBlade(SawCuts.resume(stack, job));
+        return -.5 * remaining / steps;
     }
 
     /** One twentieth of a second. Use integral time left on both sides of the cut. */
@@ -99,7 +154,7 @@ public final class Saw implements Component<ChunkStore> {
         if (cut || remaining >= 5) {
             return false;
         }
-        CraftingRecipe recipe = singleCut(first());
+        CraftingRecipe recipe = SawCuts.resume(first(), job);
         boolean processed = false;
         if (recipe != null) {
             List<ItemStack> result = MachineRecipes.made(recipe, ThreadLocalRandom.current());
@@ -110,6 +165,7 @@ public final class Saw implements Component<ChunkStore> {
             }
         }
         cut = true;
+        job = null;
         remaining = EXIT;
         return processed;
     }

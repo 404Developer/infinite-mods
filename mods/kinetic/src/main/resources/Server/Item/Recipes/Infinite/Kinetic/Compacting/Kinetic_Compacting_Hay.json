@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Hay",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Plant_Hay_Bundle",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Plant_Hay_Bundle",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

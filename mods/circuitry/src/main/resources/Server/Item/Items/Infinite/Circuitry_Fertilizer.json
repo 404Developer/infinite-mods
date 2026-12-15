@@ -1,0 +1,134 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Fertilizer.name",
+    "Description": "circuitry.items.Circuitry_Fertilizer.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Fertilizer.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Silicon",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Fertilizer.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Fertilizer.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Fertilizer",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFieldMachine": {
+          "Kind": "FERTILIZER"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Fertilizer_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Fertilizer_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Fertilizer_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#154"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Fertilizer"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Fertilizer"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort",
+      "FluidPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Fertilizer_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Fertilizer_Held.png"
+}

@@ -1,0 +1,43 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Kinetic_Plate_Copper",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Steam",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

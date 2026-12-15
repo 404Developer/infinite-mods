@@ -4,11 +4,14 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -16,6 +19,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.machine.Presses;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -40,6 +44,18 @@ public final class Basins {
     private static ComponentType<ChunkStore, Basin> type;
 
     private final BlockTracker basins;
+
+    public static void setup(@Nonnull ComponentType<ChunkStore, Basin> component) {
+        FluidLookup.registerComponent(component);
+        SignalInputs.register("Kinetic_Basin");
+        SignalInputs.register("Kinetic_Mixer");
+        SignalInputs.register("Kinetic_Press");
+    }
+
+    /** Either machine can be stopped at its drive or at the basin below it. */
+    public static boolean paused(World world, int x, int y, int z) {
+        return SignalInputs.level(world, x, y, z) > 0 || SignalInputs.level(world, x, y + 2, z) > 0;
+    }
 
     public Basins(@Nonnull ComponentType<ChunkStore, Basin> componentType, @Nonnull BlockTracker basins) {
         type = componentType;
@@ -73,7 +89,10 @@ public final class Basins {
                 changed |= DroppedItems.collect(world, min, new Vector3d(x + 0.9, y + 1.3, z + 0.9), basin.port(null)) > 0;
             }
             Blocks.setState(world, x, y, z, state(isUnderMachine(world, x, y, z), spout));
-            DISPLAYS.show(world, pos, basin.look(x, y, z, 0));
+            DISPLAYS.show(world, pos, basin.look(x, y, z));
+            if (basin.fluids.amount() > 0 && Math.floorMod(tick + pos, Math.max(1, world.getTps() / 4)) == 0) {
+                BasinSurface.show(world, x, y, z, basin);
+            }
             if (changed) {
                 BlockEntities.markChanged(world, x, y, z);
             }
@@ -118,10 +137,7 @@ public final class Basins {
         return over != null && over.overhead() && Blocks.isClear(Blocks.type(world, x, y + 1, z));
     }
 
-    /**
-     * Uses the basin at a block, holding {@code held}: puts in as much of it as fits, and returns how
-     * many that was; or with nothing in hand, takes out all it holds, adding it to {@code taken}.
-     */
+    /** Deposit a stack, exchange one canister or collect all solid items with an empty hand. */
     public static int use(@Nonnull World world, int x, int y, int z, @Nullable ItemStack held, @Nonnull List<ItemStack> taken) {
         Basin basin = at(world, x, y, z);
         if (basin == null) {
@@ -130,6 +146,12 @@ public final class Basins {
         int put = 0;
         if (ItemStack.isEmpty(held)) {
             taken.addAll(basin.takeAll());
+        } else if (FluidContainers.empty(held) || !FluidContainers.fluid(held).isEmpty()) {
+            ItemStack result = basin.fluids.exchange(held);
+            if (result != null) {
+                taken.add(result);
+                put = 1;
+            }
         } else {
             put = basin.insert(held, false);
         }
@@ -137,6 +159,17 @@ public final class Basins {
             BlockEntities.markChanged(world, x, y, z);
         }
         return put;
+    }
+
+    /** Choose a product without surrendering the sample. An empty hand clears the choice. */
+    public static boolean filter(World world, int x, int y, int z, @Nullable ItemStack sample) {
+        Basin basin = at(world, x, y, z);
+        if (basin == null) {
+            return false;
+        }
+        basin.filter(sample);
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
     }
 
     /** What's seen in the basin at a block, in its places: null for nothing in one. */
@@ -155,6 +188,13 @@ public final class Basins {
         Burner.Heat heat = Burners.heat(world, x, y - 1, z);
         if (heat != Burner.Heat.COLD) {
             lines.add(heat == Burner.Heat.HOT ? "Heated fiercely from below" : "Heated from below");
+        }
+        if (Mixers.at(world, x, y + 2, z) != null) {
+            Mixers.inspect(world, x, y + 2, z, lines);
+        } else if (Presses.at(world, x, y + 2, z) != null) {
+            Presses.inspect(world, x, y + 2, z, lines);
+        } else if (SignalInputs.level(world, x, y, z) > 0) {
+            lines.add("Paused by signal");
         }
     }
 }

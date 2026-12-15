@@ -1,0 +1,65 @@
+{
+  "Model": "Items/Infinite/Kinetic/Steel_Stairs_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Steel_Stairs_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Steel_Stairs.name",
+    "Description": "kinetic.items.Kinetic_Steel_Stairs.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Steel_Stairs.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Steel_Stairs.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Steel_Stairs.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Steel_Stairs"
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Steel_Casing",
+        "Quantity": 3
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

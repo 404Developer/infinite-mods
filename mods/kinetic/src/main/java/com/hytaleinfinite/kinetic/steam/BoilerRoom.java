@@ -1,0 +1,155 @@
+package com.hytaleinfinite.kinetic.steam;
+
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.tick.BlockTracker;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.steam.SteamPart.Engine;
+import com.hytaleinfinite.kinetic.steam.SteamPart.Gauge;
+import com.hytaleinfinite.kinetic.steam.SteamPart.Whistle;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** All work for one boiler settles together on the owning world's thread. */
+record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gauges) {
+    void tick(World world) {
+        int rate = Math.max(1, world.getTps());
+        int tick = Math.floorMod(world.getTick(), rate);
+        int steps = (tick + 1) * Boiler.STEPS / rate - tick * Boiler.STEPS / rate;
+        for (int step = 0; step < steps; step++) {
+            Map<FluidPort, List<Fitting>> groups = new IdentityHashMap<>();
+            collect(world, engines, Engine.type, groups);
+            collect(world, whistles, Whistle.type, groups);
+            collect(world, gauges, Gauge.type, groups);
+            for (List<Fitting> group : groups.values()) {
+                fire(world, group);
+            }
+        }
+    }
+
+    private static <T extends SteamPart> void collect(World world, BlockTracker tracker, ComponentType<ChunkStore, T> type,
+                                                      Map<FluidPort, List<Fitting>> groups) {
+        for (long pos : tracker.positions(world)) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            SteamPart part = BlockEntities.get(type, world, x, y, z);
+            if (part == null) {
+                continue;
+            }
+            part.vessel = Vessel.behind(world, x, y, z, SteamPower.front(world, x, y, z), part.vessel);
+            int signal = part instanceof Gauge ? 0 : SignalInputs.level(world, x, y, z);
+            if (part instanceof Whistle whistle && whistle.triggered) {
+                signal = Math.max(1, signal);
+                whistle.triggered = false;
+                whistle.soundDelay = 0;
+            }
+            Fitting fitting = new Fitting(pos, part, signal);
+            if (part.vessel == null) {
+                part.load = null;
+                fitting.apply(world, Boiler.DETACHED, 0, 0, false);
+            } else {
+                groups.computeIfAbsent(part.vessel.port(), ignored -> new ArrayList<>()).add(fitting);
+            }
+        }
+    }
+
+    private static void fire(World world, List<Fitting> group) {
+        // Stable rounding prevents the last fraction of a drop bouncing between chunks.
+        group.sort(Comparator.comparingLong(Fitting::pos));
+        Vessel vessel = group.getFirst().part.vessel;
+        int saved = 0, signals = 0, engines = 0;
+        boolean active = false;
+        for (Fitting fitting : group) {
+            saved += fitting.part.share;
+            if (fitting.part instanceof Engine) {
+                engines++;
+            }
+            if (fitting.part instanceof Whistle && fitting.signal > 0) {
+                signals++;
+            }
+            active |= !(fitting.part instanceof Gauge);
+        }
+        Boiler boiler = Boiler.charge(vessel.port(), vessel.heat(world), saved, active);
+        int blowing = boiler.whistles(signals);
+        int requested = 0;
+        for (Fitting fitting : group) {
+            requested += fitting.request(boiler);
+        }
+        int allocated = Math.min(requested, boiler.budget(blowing));
+        Boiler.Load load = active ? new Boiler.Load(engines, allocated, blowing) : null;
+        int remaining = load == null ? boiler.pressure() : boiler.remaining(load);
+        float ratio = requested == 0 ? 0 : (float) allocated / requested;
+        for (int i = 0; i < group.size(); i++) {
+            Fitting fitting = group.get(i);
+            fitting.part.load = load;
+            int share = remaining / group.size() + (i < remaining % group.size() ? 1 : 0);
+            boolean sounds = fitting.part instanceof Whistle && fitting.signal > 0 && blowing > 0;
+            if (sounds) {
+                blowing--;
+            }
+            fitting.apply(world, boiler, share, fitting.request(boiler) * ratio, sounds);
+        }
+    }
+
+    private record Fitting(long pos, SteamPart part, int signal) {
+        int request(Boiler boiler) {
+            return part instanceof Engine ? Math.min(boiler.speed(), Boiler.throttle(signal)) : 0;
+        }
+
+        void apply(World world, Boiler boiler, int share, float rpm, boolean blowing) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            part.boiler = boiler;
+            if (part.share != share) {
+                part.share = share;
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            if (part instanceof Engine engine) {
+                KineticSource.set(world, x, y, z, engine.reversed ? -rpm : rpm);
+                float speed = Math.abs(KineticNetworks.of(world).speed(x, y, z));
+                if (rpm > 0 && speed > 0) {
+                    // Keep the exhaust beat in step with the crank through pressure and throttle changes.
+                    engine.exhaust -= speed;
+                    if (engine.exhaust <= 0) {
+                        play(world, x, y, z, "SFX_Kinetic_Steam");
+                        engine.exhaust += 60 * Boiler.STEPS;
+                    }
+                } else {
+                    engine.exhaust = 0;
+                }
+            } else if (part instanceof Whistle whistle) {
+                whistle.blowing = blowing;
+                Blocks.setState(world, x, y, z, whistle.state());
+                if (!blowing) {
+                    whistle.soundDelay = 0;
+                } else if (whistle.soundDelay == 0) {
+                    play(world, x, y, z, "SFX_Kinetic_Whistle_" + whistle.note);
+                    whistle.soundDelay = 7;
+                } else {
+                    whistle.soundDelay--;
+                }
+            } else if (part instanceof Gauge gauge) {
+                Blocks.setState(world, x, y, z, gauge.state());
+            }
+        }
+
+        private static void play(World world, int x, int y, int z, String id) {
+            int sound = SoundEvent.getAssetMap().getIndexOrDefault(id, -1);
+            if (sound >= 0) {
+                SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + .5, y + .5, z + .5,
+                    world.getEntityStore().getStore());
+            }
+        }
+    }
+}

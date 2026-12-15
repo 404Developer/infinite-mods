@@ -73,10 +73,13 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.place(x + 2, y + 4, z, "Plant_Leaves_Oak", Direction.UP);
         test.place(x + 2, y, z + 3, "Rock_Stone", Direction.UP);
-        for (int a = 1; a <= 5; a++) {
-            for (int b = 7; b <= 9; b++) {
+        // Harvested stacks scatter. Leave a margin around the beds for them to land on.
+        for (int a = 0; a <= 6; a++) {
+            for (int b = 6; b <= 10; b++) {
                 test.place(x + a, y - 1, z + b, "Soil_Dirt", Direction.UP);
             }
+        }
+        for (int a = 1; a <= 5; a++) {
             test.place(x + a, y, z + 7, HEAD, Direction.UP);
             test.place(x + a, y, z + 8, a == 2 ? ETERNAL : a >= 4 ? SEED_CROP : WHEAT, Direction.UP);
         }
@@ -111,7 +114,8 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
             new Vector3i(x + 7, y, z), null, null, new Vector3d(0, -1, 0), false);
         test.expect(table.rotation() != null && Direction.of(Blocks.rotate(table.rotation(), 0, 1, 0)) == Direction.UP,
             "looking down beside a motor gives the upright saw");
-        test.expect(MachineRecipes.of(SAW).size() == 22, "two saw passes for eleven wood families");
+        test.expect(MachineRecipes.of(SAW).stream().filter(r -> r.getId().startsWith("Kinetic_Stripping_")
+            || r.getId().startsWith("Kinetic_Sawing_")).count() == 22, "two saw passes for eleven wood families");
         ItemStack logs = new ItemStack(OAK, 8);
         test.expect(port(0) != null && port(0).insert(logs, true) == 1 && table(0).contents().isEmpty(),
             "the feeder will take just one log, without taking it in a simulation");
@@ -128,7 +132,7 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
     private int drops(String id, int a, int b) {
         int total = 0;
         var store = world.getEntityStore().getStore();
-        for (var ref : DroppedItems.within(world, new Vector3d(x - 1, y - 1, z + a), new Vector3d(x + 6, y + 6, z + b))) {
+        for (var ref : DroppedItems.within(world, new Vector3d(x - 1, y - 1, z + a), new Vector3d(x + 7, y + 6, z + b + 1))) {
             ItemComponent item = store.getComponent(ref, ItemComponent.getComponentType());
             ItemStack stack = item == null ? null : item.getItemStack();
             if (stack != null && stack.getItemId().equals(id)) {
@@ -144,7 +148,8 @@ record FieldTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Blocks.withoutState(Blocks.type(world, x + 2, y, z + 8)).getId().equals(ETERNAL)
             && Blocks.state(world, x + 2, y, z + 8).equals("Stage1"), "eternal wheat keeps its own regrowth stage");
         test.expect(Blocks.type(world, x + 3, y, z + 8).getId().equals(WHEAT), "young grain is left alone");
-        test.expect(drops("Plant_Crop_Wheat_Item", 6, 10) >= 3, "the ripe plants give their produce");
+        int grain = drops("Plant_Crop_Wheat_Item", 6, 10);
+        test.expect(grain >= 3, "the ripe plants give their produce, gathered " + grain);
         test.expect(Blocks.type(world, x + 4, y, z + 8).getId().equals(SEED_CROP), "the seed-bearing crop is replanted");
         int left = drops("Plant_Seeds_SelfTest", 6, 10);
         test.expect(Blocks.type(world, x + 5, y, z + 8).getId().equals(SEED_CROP), "the single seed crop restarts too");

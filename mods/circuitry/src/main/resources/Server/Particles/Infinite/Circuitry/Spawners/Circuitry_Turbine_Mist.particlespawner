@@ -1,0 +1,105 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "LightInfluence": 1,
+  "ParticleRotateWithSpawner": false,
+  "MaxConcurrentParticles": 10,
+  "ParticleLifeSpan": {
+    "Min": 0.45,
+    "Max": 0.83
+  },
+  "SpawnRate": {
+    "Min": 8,
+    "Max": 10
+  },
+  "TotalParticles": {
+    "Min": -1,
+    "Max": -1
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.41,
+      "Max": 0.76
+    },
+    "Yaw": {
+      "Min": -12,
+      "Max": 12
+    },
+    "Pitch": {
+      "Min": 78,
+      "Max": 102
+    }
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": -0.24,
+      "Max": 0.24
+    },
+    "Y": {
+      "Min": 0.08,
+      "Max": 0.16
+    },
+    "Z": {
+      "Min": -0.12,
+      "Max": 0.12
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Circuitry_Smoke.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "OneToOne",
+    "UVOption": "RandomFlipU",
+    "Animation": {
+      "0": {
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 3
+        },
+        "Opacity": 0.0,
+        "Color": "#c8e7ef",
+        "Scale": {
+          "X": {
+            "Min": 1,
+            "Max": 1
+          }
+        }
+      },
+      "12": {
+        "Opacity": 0.442,
+        "Color": "#c8e7ef"
+      },
+      "50": {
+        "Opacity": 0.364,
+        "Color": "#f6fcff"
+      },
+      "100": {
+        "Opacity": 0.0,
+        "Color": "#f6fcff",
+        "Scale": {
+          "X": {
+            "Min": 1.9,
+            "Max": 2.3
+          }
+        }
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 0.18,
+          "Max": 0.25
+        }
+      },
+      "Opacity": 1,
+      "Color": "#d0edf3",
+      "FrameIndex": {
+        "Min": 0,
+        "Max": 3
+      }
+    }
+  }
+}

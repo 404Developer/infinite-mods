@@ -1,0 +1,165 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Distributor.name",
+    "Description": "signals.items.Signals_Distributor.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Distributor.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Distributor_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Distributor_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Item_Tube",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Rock_Stone_Cobble",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Signals_Junction",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor0.blockymodel",
+    "HitboxType": "Signals_Distributor_0",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Tubes/Distributor.png",
+        "Weight": 1
+      }
+    ],
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteTube": {
+          "Kind": 3,
+          "Color": 0
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.tube",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Tube_Use"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Link1": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor1.blockymodel", "HitboxType": "Signals_Distributor_1"},
+        "Link2": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor2.blockymodel", "HitboxType": "Signals_Distributor_2"},
+        "Link3": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor3.blockymodel", "HitboxType": "Signals_Distributor_3"},
+        "Link4": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor4.blockymodel", "HitboxType": "Signals_Distributor_4"},
+        "Link5": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor5.blockymodel", "HitboxType": "Signals_Distributor_5"},
+        "Link6": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor6.blockymodel", "HitboxType": "Signals_Distributor_6"},
+        "Link7": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor7.blockymodel", "HitboxType": "Signals_Distributor_7"},
+        "Link8": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor8.blockymodel", "HitboxType": "Signals_Distributor_8"},
+        "Link9": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor9.blockymodel", "HitboxType": "Signals_Distributor_9"},
+        "Link10": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor10.blockymodel", "HitboxType": "Signals_Distributor_10"},
+        "Link11": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor11.blockymodel", "HitboxType": "Signals_Distributor_11"},
+        "Link12": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor12.blockymodel", "HitboxType": "Signals_Distributor_12"},
+        "Link13": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor13.blockymodel", "HitboxType": "Signals_Distributor_13"},
+        "Link14": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor14.blockymodel", "HitboxType": "Signals_Distributor_14"},
+        "Link15": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor15.blockymodel", "HitboxType": "Signals_Distributor_15"},
+        "Link16": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor16.blockymodel", "HitboxType": "Signals_Distributor_16"},
+        "Link17": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor17.blockymodel", "HitboxType": "Signals_Distributor_17"},
+        "Link18": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor18.blockymodel", "HitboxType": "Signals_Distributor_18"},
+        "Link19": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor19.blockymodel", "HitboxType": "Signals_Distributor_19"},
+        "Link20": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor20.blockymodel", "HitboxType": "Signals_Distributor_20"},
+        "Link21": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor21.blockymodel", "HitboxType": "Signals_Distributor_21"},
+        "Link22": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor22.blockymodel", "HitboxType": "Signals_Distributor_22"},
+        "Link23": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor23.blockymodel", "HitboxType": "Signals_Distributor_23"},
+        "Link24": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor24.blockymodel", "HitboxType": "Signals_Distributor_24"},
+        "Link25": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor25.blockymodel", "HitboxType": "Signals_Distributor_25"},
+        "Link26": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor26.blockymodel", "HitboxType": "Signals_Distributor_26"},
+        "Link27": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor27.blockymodel", "HitboxType": "Signals_Distributor_27"},
+        "Link28": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor28.blockymodel", "HitboxType": "Signals_Distributor_28"},
+        "Link29": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor29.blockymodel", "HitboxType": "Signals_Distributor_29"},
+        "Link30": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor30.blockymodel", "HitboxType": "Signals_Distributor_30"},
+        "Link31": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor31.blockymodel", "HitboxType": "Signals_Distributor_31"},
+        "Link32": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor32.blockymodel", "HitboxType": "Signals_Distributor_32"},
+        "Link33": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor33.blockymodel", "HitboxType": "Signals_Distributor_33"},
+        "Link34": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor34.blockymodel", "HitboxType": "Signals_Distributor_34"},
+        "Link35": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor35.blockymodel", "HitboxType": "Signals_Distributor_35"},
+        "Link36": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor36.blockymodel", "HitboxType": "Signals_Distributor_36"},
+        "Link37": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor37.blockymodel", "HitboxType": "Signals_Distributor_37"},
+        "Link38": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor38.blockymodel", "HitboxType": "Signals_Distributor_38"},
+        "Link39": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor39.blockymodel", "HitboxType": "Signals_Distributor_39"},
+        "Link40": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor40.blockymodel", "HitboxType": "Signals_Distributor_40"},
+        "Link41": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor41.blockymodel", "HitboxType": "Signals_Distributor_41"},
+        "Link42": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor42.blockymodel", "HitboxType": "Signals_Distributor_42"},
+        "Link43": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor43.blockymodel", "HitboxType": "Signals_Distributor_43"},
+        "Link44": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor44.blockymodel", "HitboxType": "Signals_Distributor_44"},
+        "Link45": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor45.blockymodel", "HitboxType": "Signals_Distributor_45"},
+        "Link46": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor46.blockymodel", "HitboxType": "Signals_Distributor_46"},
+        "Link47": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor47.blockymodel", "HitboxType": "Signals_Distributor_47"},
+        "Link48": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor48.blockymodel", "HitboxType": "Signals_Distributor_48"},
+        "Link49": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor49.blockymodel", "HitboxType": "Signals_Distributor_49"},
+        "Link50": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor50.blockymodel", "HitboxType": "Signals_Distributor_50"},
+        "Link51": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor51.blockymodel", "HitboxType": "Signals_Distributor_51"},
+        "Link52": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor52.blockymodel", "HitboxType": "Signals_Distributor_52"},
+        "Link53": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor53.blockymodel", "HitboxType": "Signals_Distributor_53"},
+        "Link54": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor54.blockymodel", "HitboxType": "Signals_Distributor_54"},
+        "Link55": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor55.blockymodel", "HitboxType": "Signals_Distributor_55"},
+        "Link56": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor56.blockymodel", "HitboxType": "Signals_Distributor_56"},
+        "Link57": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor57.blockymodel", "HitboxType": "Signals_Distributor_57"},
+        "Link58": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor58.blockymodel", "HitboxType": "Signals_Distributor_58"},
+        "Link59": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor59.blockymodel", "HitboxType": "Signals_Distributor_59"},
+        "Link60": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor60.blockymodel", "HitboxType": "Signals_Distributor_60"},
+        "Link61": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor61.blockymodel", "HitboxType": "Signals_Distributor_61"},
+        "Link62": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor62.blockymodel", "HitboxType": "Signals_Distributor_62"},
+        "Link63": {"CustomModel": "Blocks/Infinite/Signals/Tubes/Distributor63.blockymodel", "HitboxType": "Signals_Distributor_63"}
+      }
+    }
+  }
+}

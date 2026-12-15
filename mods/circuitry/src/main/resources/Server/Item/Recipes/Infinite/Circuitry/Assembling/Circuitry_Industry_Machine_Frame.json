@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Spring_Steel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Iron",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Machine_Frame",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Machine_Frame",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

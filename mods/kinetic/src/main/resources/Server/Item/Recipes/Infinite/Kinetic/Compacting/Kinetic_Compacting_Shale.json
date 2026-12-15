@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Shale",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Gravel",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Gravel",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Infinite_Canister_CrudeOil",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 2
+}

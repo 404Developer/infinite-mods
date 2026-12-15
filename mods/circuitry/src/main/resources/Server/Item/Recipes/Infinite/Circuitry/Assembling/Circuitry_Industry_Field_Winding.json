@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Steel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Cobalt",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Circuitry_Dust_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Field_Winding",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 1.2
+}

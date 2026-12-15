@@ -1,0 +1,113 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Loading_Tube.name",
+    "Description": "signals.items.Signals_Loading_Tube.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Loading_Tube.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Loading_Tube_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Loading_Tube_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Signals_Item_Tube",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Rock_Stone_Cobble",
+        "Quantity": 6
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Signals_Diode",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Tubes/Loading_Tube.blockymodel",
+    "HitboxType": "Signals_Loading_Tube",
+    "VariantRotation": "DoublePipe",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Tubes/Loading_Tube.png",
+        "Weight": 1
+      }
+    ],
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ],
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteTube": {
+          "Kind": 2,
+          "Color": 0
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.tube",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Tube_Use"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Tubes/Loading_Tube_On.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Signals/Tubes/Loading_Tube.blockyanim", "Looping": true}
+      }
+    }
+  }
+}

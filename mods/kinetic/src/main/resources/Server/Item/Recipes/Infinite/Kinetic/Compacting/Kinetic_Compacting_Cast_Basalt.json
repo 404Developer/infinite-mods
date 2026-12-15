@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Pebbles",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Soil_Gravel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Lava",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 100
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Basalt",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Basalt",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

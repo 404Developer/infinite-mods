@@ -1,0 +1,103 @@
+{
+  "Model": "Items/Infinite/Signals/Trapdoor_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Trapdoor_Held.png",
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Trapdoor.name",
+    "Description": "signals.items.Signals_Trapdoor.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Trapdoor.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Fittings/Trapdoor.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Fittings/Trapdoor.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Signals_Trapdoor",
+    "State": {
+      "Definitions": {
+        "Open": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Fittings/Trapdoor_Open.blockyanim",
+          "Looping": false,
+          "HitboxType": "Signals_Trapdoor_Open"
+        },
+        "Closed": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Fittings/Trapdoor_Closed.blockyanim",
+          "Looping": false
+        },
+        "Manual": {
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Fittings/Trapdoor_Open.blockyanim",
+          "Looping": false,
+          "HitboxType": "Signals_Trapdoor_Open"
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.slide",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalTimer": {}
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

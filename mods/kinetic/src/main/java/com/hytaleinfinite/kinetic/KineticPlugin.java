@@ -30,6 +30,8 @@ import com.hytaleinfinite.kinetic.fluid.FillingStations;
 import com.hytaleinfinite.kinetic.fluid.FluidValves;
 import com.hytaleinfinite.kinetic.fluid.HosePulleys;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.vault.ItemVaults;
@@ -171,6 +173,9 @@ public final class KineticPlugin extends JavaPlugin {
         mixerType = getChunkStoreRegistry().registerComponent(Mixer.class, Mixer.ID, Mixer.CODEC);
         basinType = getChunkStoreRegistry().registerComponent(Basin.class, Basin.ID, Basin.CODEC);
         ItemLookup.registerComponent(basinType);
+        Basins.setup(basinType);
+        SteamPower.setup(this);
+        Instruments.setup(this);
         burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
@@ -305,6 +310,8 @@ public final class KineticPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(burnerType) {});
         Burners burning = new Burners(burnerType, burners);
         WorldTicks.register(burning::tick);
+        SteamPower.start(this);
+        Instruments.start(this);
         Inspector.register(Burners::inspect);
 
         BlockTracker basins = new BlockTracker(basinType) {};

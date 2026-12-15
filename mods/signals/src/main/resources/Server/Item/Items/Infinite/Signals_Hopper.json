@@ -1,0 +1,105 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Hopper.name",
+    "Description": "signals.items.Signals_Hopper.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Hopper.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Hopper_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Hopper_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Furniture_Crude_Chest_Small",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Tubes/Hopper.blockymodel",
+    "HitboxType": "Signals_Hopper",
+    "VariantRotation": "DoublePipe",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Tubes/Hopper.png",
+        "Weight": 1
+      }
+    ],
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ],
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteTube": {
+          "Kind": 4,
+          "Color": 0
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.tube",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Tube_Use"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Tubes/Hopper_On.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Signals/Tubes/Hopper.blockyanim", "Looping": false}
+      }
+    }
+  }
+}

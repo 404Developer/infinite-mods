@@ -1,0 +1,101 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Steam_Engine.name",
+    "Description": "kinetic.items.Kinetic_Steam_Engine.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Steam_Engine.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Steam_Engine_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Steam_Engine_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Precision_Drive",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Engine.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Engine.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Steam_Engine",
+    "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Engine_Spin.blockyanim",
+    "CustomModelAnimationSpeed": 0,
+    "Looping": true,
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C08922",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticSteamEngine": {},
+        "InfiniteKinetic": {
+          "Shape": "Face",
+          "Axis": "Z",
+          "Capacity": 128
+        },
+        "InfiniteKineticSource": {
+          "Speed": 0
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Reverse": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Engine_Reverse.blockyanim"
+        }
+      }
+    }
+  }
+}

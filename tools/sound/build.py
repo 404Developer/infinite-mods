@@ -1028,6 +1028,92 @@ def refinery_sounds() -> None:
             })
 
 
+def factory_sounds() -> None:
+    """Turbine bearings, independent field cycles and twelve air-column lengths."""
+    def turbine(rng):
+        t = seconds(int(RATE * ROUND))
+        drive = round_hum(rng, ((78, 0), (156, -5), (312, -10), (624, -18)))
+        hiss = round_noise(rng, 560, 2920) * (.65 + .2 * round_sway(rng, 2))
+        bearings = round_noise(rng, 120, 720) * (1 + .4 * np.sin(2 * np.pi * 18 * t))
+        return at_rms(at_rms(drive, -6) + at_rms(hiss, -14) + at_rms(bearings, -11), -23)
+
+    def field(rng, tool):
+        t = seconds(int(RATE * ROUND))
+        base = (80, 122, 90, 72)[tool]
+        out = at_rms(round_hum(rng, ((base, 0), (base * 2, -4), (base * 3, -9))), -16)
+        times = (12, 6, 7, 9)[tool]
+        bed = round_noise(rng, 330, 1800)
+        for step in range(times):
+            at = step * ROUND / times
+            if tool == 0:
+                for dt, hz in ((0, 122), (.084, 181), (.113, 211)):
+                    round_add(out, at + dt, thud(rng, hz), .6 if dt else 1.1)
+                round_add(out, at + .26, slide(rng, .38, (244, 120)), .19)
+            elif tool == 1:
+                round_add(out, at, slide(rng, .5, (128, 256)), .42)
+                round_add(out, at + .45, thud(rng, 133), 1.2)
+                round_add(out, at + .63, slide(rng, .6, (195, 115)), .24)
+            elif tool == 2:
+                round_add(out, at, slide(rng, .85, (240, 173), (310, 2700)), .26)
+                round_add(out, at + .78, thud(rng, 103), 1.1)
+            else:
+                round_add(out, at, steam(rng, .73), .62)
+                round_add(out, at + .82, thud(rng, 255), .32)
+        pulse = np.sin(np.pi * t * times / ROUND) ** 2
+        out += at_rms(bed, -13) * pulse * (.6 + .4 * np.cos(2 * np.pi * (8, 4, 39, 3)[tool] * t))
+        return at_rms(round_low(out, 3200), -23)
+
+    def exhaust(rng):
+        return once(.68, [(0, thud(rng, 106), .83), (.03, steam(rng, .42), .4),
+                          (.22, thud(rng, 168), .39), (.26, steam(rng, .25), .15)])
+
+    def whistle(rng, note):
+        t = seconds(int(.52 * RATE))
+        f = 261.625565 * 2 ** (note / 12)
+        angle = 2 * np.pi * f * (t + .0012 * np.exp(-t * 46)) + .09 * np.sin(2 * np.pi * 5 * t)
+        pipe = np.sin(angle) + .21 * np.sin(2 * angle) + .1 * np.sin(3 * angle)
+        breath = at_rms(band(rng.standard_normal(len(t)), 500, 4800), -19)
+        return peak(faded(pipe + breath * (1 + 3 * np.exp(-t * 22)), .042, .11), -10 - note * .32)
+
+    make_round("Steam_Turbine", turbine, -2, seed=201)
+    for tool, machine in enumerate(("Block_Breaker", "Block_Placer", "Tree_Cutter", "Fertilizer")):
+        make_round(machine, lambda rng: field(rng, tool), -3, seed=202 + tool)
+    make("Steam", exhaust, 3, "SFX_Attn_Quiet", -3, seed=207, pitch=.15, max_instance=4)
+    for i in range(12):
+        make(f"Whistle_{i + 1}", lambda rng: whistle(rng, i), 1, "SFX_Attn_Quiet", -4, seed=210 + i,
+             pitch=0, wobble_db=0, max_instance=4)
+
+
+def fixture_sounds() -> None:
+    """Fixed pitch across two octaves. Overtones depend on the supporting material."""
+    def put(name, sound, db=-4):
+        path = f"Sounds/Infinite/Signals/{name}.ogg"
+        write_ogg(SIGNALS / "Common" / path, sound)
+        write_event("SFX_Signals_" + name, [path], "SFX_Attn_Quiet", db, pitch=0, max_instance=8,
+                    wobble_db=0, folder=SIGNALS / "Server/Audio/SoundEvents/Infinite/Signals")
+
+    for timbre, ratios, decay in (("Keys", (1, 2, 3, 4.01), .3), ("Bass", (.5, 1, 1.5, 2), .22),
+                                  ("Glass", (1, 2.76, 4.06, 6.77), .4), ("Wood", (1, 3.98, 6, 8), .105)):
+        t = seconds(int(RATE * min(1.45, decay * 4)))
+        for note in range(25):
+            f = 184.99721 * 2 ** (note / 12)
+            chord = sum(np.exp(-t * (i + 1) / decay) * np.sin(2 * np.pi * f * ratio * t) / (1 + i)
+                        for i, ratio in enumerate(ratios))
+            put(f"{timbre}_{note}", peak(faded(chord, .004, .085), -5))
+
+    t = seconds(2 * RATE)
+    bell = sum(np.exp(-t * d) * np.sin(t * 2 * np.pi * 493.88 * ratio) / (1 + .45 * i)
+               for i, (ratio, d) in enumerate(((1, 2), (1.003, 2.2), (2.43, 3), (3.87, 5), (5.2, 7))))
+    put("Bell", peak(faded(bell, .003, .22), -5))
+    rng = np.random.default_rng(239)
+    for name, hz in (("Load", 230), ("Drop", 148)):
+        put(name, once(.38, [(0, thud(rng, hz), .85), (.09, thud(rng, hz * 1.85), .5)]), -6)
+    for name, pitch in (("Open", (150, 290)), ("Close", (210, 108))):
+        put(name, once(.73, [(0, slide(rng, .39, pitch), .32), (.335, thud(rng, pitch[0]), .66)]))
+    make_once("Door", lambda r: once(.87, [(0, slide(r, .45, (154, 196)), .38),
+                                          (.42, thud(r, 130), .75)]), -3, 243, "SFX_Attn_Quiet")
+
+
 def production_sounds() -> None:
     """Geared grippers, a spring-loaded tray and steady pumps with different rhythms."""
     def hand(rng, tray=False):
@@ -1153,6 +1239,8 @@ def main() -> None:
     refinery_sounds()
     pump_sound()
     production_sounds()
+    factory_sounds()
+    fixture_sounds()
     filling_sounds()
     flap_sound()
     route_sound()

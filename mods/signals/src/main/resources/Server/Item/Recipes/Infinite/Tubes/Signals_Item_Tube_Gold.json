@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Bar_Gold",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Ingredient_Crystal_White",
+      "Quantity": 1
+    }
+  ],
+  "OutputQuantity": 8,
+  "BenchRequirement": [
+    {
+      "Type": "Crafting",
+      "Id": "Workbench",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Signals_Item_Tube",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Signals_Item_Tube",
+      "Quantity": 8
+    }
+  ]
+}

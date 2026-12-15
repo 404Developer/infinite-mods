@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Deco_Tankard",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "*Deco_Tankard_State_Filled_Water",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "*Deco_Tankard_State_Filled_Water",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 2
+}

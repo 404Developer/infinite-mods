@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Volcanic",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Volcanic_Beam",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Volcanic_Beam",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Saw"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

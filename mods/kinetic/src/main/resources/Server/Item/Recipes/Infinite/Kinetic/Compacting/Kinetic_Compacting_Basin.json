@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Infinite_Canister_Lava",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 100
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Basin",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Basin",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

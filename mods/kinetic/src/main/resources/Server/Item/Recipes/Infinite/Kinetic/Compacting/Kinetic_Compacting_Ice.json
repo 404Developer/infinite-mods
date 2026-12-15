@@ -1,0 +1,34 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Ice",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Water",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 250
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 2
+}

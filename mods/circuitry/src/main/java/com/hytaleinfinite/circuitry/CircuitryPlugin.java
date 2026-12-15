@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.circuitry.energy.Batteries;
 import com.hytaleinfinite.circuitry.energy.Battery;
 import com.hytaleinfinite.circuitry.energy.CreativePower;
@@ -27,6 +28,10 @@ import com.hytaleinfinite.circuitry.fluid.Pumps;
 import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import com.hytaleinfinite.circuitry.machine.FluidProcessors;
 import com.hytaleinfinite.circuitry.machine.IndustrialLights;
+import com.hytaleinfinite.circuitry.machine.FieldMachines;
+import com.hytaleinfinite.circuitry.machine.SteamTurbines;
+import com.hytaleinfinite.circuitry.ui.SteamTurbinePage;
+import com.hytaleinfinite.circuitry.ui.FieldPage;
 import com.hytaleinfinite.circuitry.ui.ProcessingPage;
 import com.hytaleinfinite.circuitry.machine.Generator;
 import com.hytaleinfinite.circuitry.machine.Generators;
@@ -74,8 +79,16 @@ public final class CircuitryPlugin extends JavaPlugin {
         SolarPanels.setup(this);
         CreativePower.setup(this);
         CompactGenerators.setup(this);
+        SteamTurbines.setup(this);
+        FieldMachines.setup(this);
         FluidProcessors.setup(this);
         IndustrialLights.setup(this);
+        SignalInputs.register("Circuitry_Industrial_Door", (world, x, y, z, before, after) -> {
+            boolean open = "Open".equals(Blocks.state(world, x, y, z));
+            if (open != (after > 0)) {
+                Blocks.setState(world, x, y, z, open ? "Closed" : "Open");
+            }
+        });
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -103,6 +116,11 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, PulverizerPage.class, PulverizerPage.ID, PulverizerPage::open);
         BlockScreen.register(ProcessingPage.REFINERY, ProcessingPage::refinery);
         BlockScreen.register(ProcessingPage.CHILLER, ProcessingPage::chiller);
+        BlockScreen.register(SteamTurbinePage.ID, SteamTurbinePage::open);
+        BlockScreen.register(FieldPage.BREAKER, FieldPage::breaker);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.PLACER, FieldPage::placed);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.CUTTER, FieldPage::placed);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.FERTILIZER, FieldPage::placed);
         BlockScreen.register(SolarPage.ID, SolarPage::open);
         BlockScreen.register(LargeBatteryPage.ID, LargeBatteryPage::open);
         BlockScreen.register(LargeGeneratorPage.ID, LargeGeneratorPage::open);
@@ -125,6 +143,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         SolarPanels.start(this);
         CreativePower.start(this);
         CompactGenerators.start(this);
+        FieldMachines.start(this);
         FluidProcessors.start(this);
         IndustrialLights.start(this);
         // One subclass per system: the server registers systems by class.
@@ -148,6 +167,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(generatorTracker);
         Generators generators = new Generators(generatorType, generatorTracker);
         WorldTicks.register(generators::tick);
+        SteamTurbines.start(this);
 
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(machineType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(machineType,

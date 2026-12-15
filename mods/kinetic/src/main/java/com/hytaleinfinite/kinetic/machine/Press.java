@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.kinetic.mixing.Mixes;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -26,6 +27,9 @@ public final class Press implements Component<ChunkStore>, BlockConfigSync.Confi
     private String recipes = "Kinetic_Press";
     /** Whether its ram is on its way down at something. */
     boolean falling;
+    /** Chosen before the ram falls. A changed basin must never turn this into a ground hit. */
+    @Nullable
+    Mixes.Mix compacting;
 
     public Press() {}
 

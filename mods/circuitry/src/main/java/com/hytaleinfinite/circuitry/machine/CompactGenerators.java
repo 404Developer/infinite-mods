@@ -97,14 +97,14 @@ public final class CompactGenerators {
             String idle = Assemblies.idleState(world, x, y, z);
             if (idle == null) {
                 generator.modules(null, null);
-                generator.tick(seconds, true);
+                generator.tick(seconds, true, null);
                 continue;
             }
             Direction face = socketFace(world, x, y, z);
             generator.modules(MachineModule.mounted(world, x, y, z, face), MachineModule.mounted(world, x, y + 1, z, face));
             boolean disabled = SignalInputs.level(world, x, y, z) > 0;
             boolean changed = generator.unloadCanister();
-            changed |= generator.tick(seconds, disabled);
+            changed |= generator.tick(seconds, disabled, SteamTurbines.jackets(world, x, y, z, face, false));
             if (!disabled && generator.available() > 0) {
                 long sent = EnergyLookup.pushToNeighbours(world, x, y, z, generator.available());
                 if (sent > 0) {

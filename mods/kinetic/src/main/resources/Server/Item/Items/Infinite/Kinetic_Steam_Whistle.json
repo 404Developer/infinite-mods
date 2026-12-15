@@ -1,0 +1,429 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Steam_Whistle.name",
+    "Description": "kinetic.items.Kinetic_Steam_Whistle.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Steam_Whistle.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Steam_Whistle_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Steam_Whistle_Held.png",
+  "Scale": 1.032258,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.blockymodel",
+    "HitboxType": "Kinetic_Steam_Whistle",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C08922",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticSteamWhistle": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Blowing1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note2.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note2",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note2.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note2",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note3.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note3",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note3.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note3",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note4.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note4",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note4.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note4",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note5.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note5",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note5.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note5",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note6.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note6",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note6.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note6",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note7.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note7",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note7.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note7",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note8.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note8",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note8.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note8",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note9.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note9",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note9.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note9",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note10.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note10",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note10.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note10",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note11.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note11",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note11.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note11",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        },
+        "Note12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note12.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note12",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note12.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note12",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -43,7 +43,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         var held = event.getItemInHand();
         String id = held == null ? null : held.getBlockKey();
         Vector3i target = event.getTargetBlock();
-        if (target == null || MachineModule.kind(id) == null) {
+        if (target == null || MachineModule.kind(id) == null && !SteamTurbines.BOILER.equals(id)) {
             return;
         }
         World world = store.getExternalData().getWorld();
@@ -55,7 +55,8 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             Blocks.resend(world, target.x, target.y, target.z);
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null) {
-                player.sendMessage(Message.translation(Batteries.CAPACITOR.equals(id)
+                player.sendMessage(Message.translation(SteamTurbines.BOILER.equals(id)
+                    ? "circuitry.placement.boiler" : Batteries.CAPACITOR.equals(id)
                     ? "circuitry.placement.capacitor" : "circuitry.placement.module"));
             }
             return;
@@ -78,6 +79,17 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
     /** Prefer the face actually clicked. Aiming at the floor beside a machine also snaps to its side. */
     @Nullable
     public static Direction support(World world, int x, int y, int z, String id, @Nullable Direction clicked) {
+        if (SteamTurbines.BOILER.equals(id)) {
+            if (clicked != null && burner(world, x, y, z, clicked)) {
+                return clicked;
+            }
+            for (Direction side : SIDES) {
+                if (burner(world, x, y, z, side)) {
+                    return side;
+                }
+            }
+            return null;
+        }
         boolean capacitor = Batteries.CAPACITOR.equals(id);
         if (clicked != null && (processor(world, x, y, z, clicked) != null || generator(world, x, y, z, clicked) != null
                 || largeGenerator(world, x, y, z, clicked) != null || chiller(world, x, y, z, clicked) != null
@@ -98,6 +110,10 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         }
         return null;
+    }
+
+    static boolean burner(World world, int x, int y, int z, Direction side) {
+        return generator(world, x, y, z, side) != null || largeGenerator(world, x, y, z, side) != null;
     }
 
     @Nullable

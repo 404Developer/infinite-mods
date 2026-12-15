@@ -1,0 +1,44 @@
+{
+  "Input": [
+    {
+      "ItemId": "Infinite_Canister_Biofuel",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Naphtha",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Diesel",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 750
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Diesel",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 750
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Superheated"
+      ]
+    }
+  ],
+  "TimeSeconds": 8
+}

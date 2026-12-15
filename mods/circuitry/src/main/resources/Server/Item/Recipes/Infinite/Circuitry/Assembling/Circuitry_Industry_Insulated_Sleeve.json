@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Plastic",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Carbide",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Crystal_Cyan",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Insulated_Sleeve",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Insulated_Sleeve",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

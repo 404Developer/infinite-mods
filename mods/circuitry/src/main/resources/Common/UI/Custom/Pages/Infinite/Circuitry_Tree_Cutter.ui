@@ -1,0 +1,223 @@
+// tools/art/infinite_art/instrument_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 792);
+    Background: "Circuitry_Tree_Cutter/Front.png";
+    Group #TopIdle {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/TopIdle.png";
+      Visible: false;
+    }
+    Group #Top1 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top1.png";
+      Visible: false;
+    }
+    Group #Top2 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top2.png";
+      Visible: false;
+    }
+    Group #Top3 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top3.png";
+      Visible: false;
+    }
+    Group #Top4 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top4.png";
+      Visible: false;
+    }
+    Group #Top5 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top5.png";
+      Visible: false;
+    }
+    Group #Top6 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top6.png";
+      Visible: false;
+    }
+    Group #Top7 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top7.png";
+      Visible: false;
+    }
+    Group #Top8 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top8.png";
+      Visible: false;
+    }
+    Group #Top9 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top9.png";
+      Visible: false;
+    }
+    Group #Top10 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top10.png";
+      Visible: false;
+    }
+    Group #Top11 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top11.png";
+      Visible: false;
+    }
+    Group #Top12 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top12.png";
+      Visible: false;
+    }
+    Group #Top13 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top13.png";
+      Visible: false;
+    }
+    Group #Top14 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top14.png";
+      Visible: false;
+    }
+    Group #Top15 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top15.png";
+      Visible: false;
+    }
+    Group #Top16 {
+      Anchor: (Left: 100, Top: 6, Width: 398, Height: 72);
+      Background: "Circuitry_Tree_Cutter/Top16.png";
+      Visible: false;
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 48, Width: 600, Height: 744);
+      $M.@Title { @Text = %circuitry.customUI.cutter.title; }
+      $M.@Close #Close {}
+      $M.@Digit #Digit1 { @Left = 340; }
+      $M.@Digit #Digit2 { @Left = 368; }
+      $M.@Digit #Digit3 { @Left = 396; }
+      $M.@Digit #Digit4 { @Left = 432; }
+      $M.@Digit #Digit5 { @Left = 460; }
+      $M.@Digit #Digit6 { @Left = 488; }
+      $M.@Comma #Comma {}
+      $M.@Capacity #Capacity {}
+      $M.@Rate { @Left = 332; @Top = 188; @Color = #8aeea8; @Text = %circuitry.customUI.machine.in; }
+      Label #In {
+        Anchor: (Left: 396, Top: 188, Width: 126, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d3dee3, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@Rate { @Left = 332; @Top = 212; @Color = #ffb02e; @Text = %circuitry.customUI.machine.used; }
+      Label #Used {
+        Anchor: (Left: 396, Top: 212, Width: 126, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d3dee3, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@Status #Status {}
+      $M.@Side #TopSide { @Name = %circuitry.customUI.sides.top; @Left = 68; }
+      $M.@Side #BottomSide { @Name = %circuitry.customUI.sides.bottom; @Left = 146; }
+      $M.@Side #LeftSide { @Name = %circuitry.customUI.sides.left; @Left = 224; }
+      $M.@Side #RightSide { @Name = %circuitry.customUI.sides.right; @Left = 302; }
+      $M.@Side #FrontSide { @Name = %circuitry.customUI.sides.front; @Left = 380; }
+      $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 458; }
+      $M.@MachineSlot #Output1 { @Left = 98; @Top = 116; }
+      $M.@MachineSlot #Output2 { @Left = 160; @Top = 116; }
+      $M.@MachineSlot #Output3 { @Left = 222; @Top = 116; }
+      $M.@MachineSlot #Output4 { @Left = 98; @Top = 178; }
+      $M.@MachineSlot #Output5 { @Left = 160; @Top = 178; }
+      $M.@MachineSlot #Output6 { @Left = 222; @Top = 178; }
+      Label #Port {
+        Anchor: (Left: 20, Top: 376, Width: 120, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.field.output;
+      }
+      Label #ProgressLabel {
+        Anchor: (Left: 150, Top: 376, Width: 76, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.field.progress;
+      }
+      Group #Progress1 {
+        Anchor: (Left: 234, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress2 {
+        Anchor: (Left: 244, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress3 {
+        Anchor: (Left: 254, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress4 {
+        Anchor: (Left: 264, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress5 {
+        Anchor: (Left: 274, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress6 {
+        Anchor: (Left: 284, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress7 {
+        Anchor: (Left: 294, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress8 {
+        Anchor: (Left: 304, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress9 {
+        Anchor: (Left: 314, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress10 {
+        Anchor: (Left: 324, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress11 {
+        Anchor: (Left: 334, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Group #Progress12 {
+        Anchor: (Left: 344, Top: 382, Width: 8, Height: 12);
+        Background: "Circuitry_Tree_Cutter/Progress.png";
+        Visible: false;
+      }
+      Label #Percent {
+        Anchor: (Left: 360, Top: 376, Width: 42, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #ItemsLabel {
+        Anchor: (Left: 416, Top: 376, Width: 76, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #d6d8da, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.field.stored;
+      }
+      Label #Items {
+        Anchor: (Left: 492, Top: 376, Width: 84, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@Pockets #Storage { @Top = 408; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 652; @Height = 56; }
+    }
+  }
+}

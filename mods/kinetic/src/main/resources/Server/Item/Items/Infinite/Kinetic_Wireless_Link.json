@@ -1,0 +1,125 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Wireless_Link.name",
+    "Description": "kinetic.items.Kinetic_Wireless_Link.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Wireless_Link.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Wireless_Link_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Wireless_Link_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link.blockymodel",
+    "HitboxType": "Kinetic_Wireless_Link",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_Spin.blockyanim",
+          "Looping": true
+        },
+        "Receive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_Receive.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_Receive.blockymodel",
+          "HitboxType": "Kinetic_Wireless_Link_Receive"
+        },
+        "ReceiveOn": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_ReceiveOn.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_Receive.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Wireless_Link_Spin.blockyanim",
+          "Looping": true,
+          "HitboxType": "Kinetic_Wireless_Link_Receive"
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.instrument",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    }
+  }
+}

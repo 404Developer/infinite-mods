@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Mud",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Dirt",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Dirt",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

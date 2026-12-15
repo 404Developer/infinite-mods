@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Clay_Raw_Brick",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Clay_Brick",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Clay_Brick",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 2
+}

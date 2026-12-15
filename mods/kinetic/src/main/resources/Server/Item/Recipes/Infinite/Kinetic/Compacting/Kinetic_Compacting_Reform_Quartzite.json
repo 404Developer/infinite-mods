@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Quartzite_Cobble",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Quartzite",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Quartzite",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

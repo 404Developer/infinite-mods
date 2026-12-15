@@ -1,0 +1,119 @@
+package com.hytaleinfinite.kinetic.instruments;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.EnumCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockEntities;
+import javax.annotation.Nullable;
+
+/** Only the settings, counter and latch travel with a saved block. Radio reception is always live. */
+public final class Instrument implements Component<ChunkStore> {
+    public enum Mode {
+        AUTO("Automatic"), ITEMS("Item count"), FLUID("Fluid amount"), ENERGY("Energy"),
+        RPM("Speed"), STRESS("Stress load"), ACTIVITY("Machine activity"), FILL("Fullness"),
+        SIGNAL("Signal strength"), PULSES("Pulse count");
+
+        final String label;
+
+        Mode(String label) { this.label = label; }
+
+        Mode next(boolean observer) {
+            int count = observer ? PULSES.ordinal() : values().length;
+            return values()[(ordinal() + 1) % count];
+        }
+    }
+
+    enum Colour { Auto, Red, Amber, Green, Blue, Latch }
+
+    static final int[] LIMITS = {1, 5, 10, 15, 25, 50, 75, 100, 500, 1000, 10000};
+    static final int CHANNELS = 16;
+    static ComponentType<ChunkStore, Instrument> type;
+    static final String ID = "KineticInstrument";
+
+    public static final BuilderCodec<Instrument> CODEC = BuilderCodec.builder(Instrument.class, Instrument::new)
+        .documentation("Settings of one wireless control, sensor, display, lamp or clock.")
+        .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 1, CHANNELS), s -> s.channel)
+        .documentation("Wireless or display channel. The two networks are separate.").add()
+        .append(new KeyedCodec<>("Receiving", Codec.BOOLEAN), (s, v) -> s.receiving = v, s -> s.receiving)
+        .documentation("A receiving link emits a signal from the front.").add()
+        .append(new KeyedCodec<>("Mode", new EnumCodec<>(Mode.class, EnumCodec.EnumStyle.CAMEL_CASE)),
+            (s, v) -> s.mode = v, s -> s.mode)
+        .documentation("Quantity measured by an observer or display link.").add()
+        .append(new KeyedCodec<>("Filter", Codec.STRING), (s, v) -> s.filter = v, s -> s.filter)
+        .documentation("Observed item or block ID. No copies of the item are stored.").add()
+        .append(new KeyedCodec<>("Limit", Codec.INTEGER), (s, v) -> s.limit = Math.clamp(v, 0, LIMITS.length - 1), s -> s.limit)
+        .documentation("Index of the lamp's minimum reading.").add()
+        .append(new KeyedCodec<>("Colour", new EnumCodec<>(Colour.class, EnumCodec.EnumStyle.CAMEL_CASE)),
+            (s, v) -> s.colour = v, s -> s.colour)
+        .documentation("Lamp colour, automatic range or latching bank.").add()
+        .append(new KeyedCodec<>("Alarm", Codec.INTEGER), (s, v) -> s.alarm = Math.clamp(v, 0, 23), s -> s.alarm)
+        .documentation("World hour during which the clock supplies a signal.").add()
+        .append(new KeyedCodec<>("Count", Codec.LONG), (s, v) -> s.count = Math.max(0, v), s -> s.count)
+        .documentation("Total rising edges counted by the link.").add()
+        .append(new KeyedCodec<>("High", Codec.BOOLEAN), (s, v) -> s.high = v, s -> s.high)
+        .documentation("Last sampled level to prevent a second count on reload.").add()
+        .append(new KeyedCodec<>("Latched", Codec.BOOLEAN), (s, v) -> s.latched = v, s -> s.latched)
+        .documentation("Whether this lamp is selected in its bank.").add()
+        .build();
+
+    int channel = 1;
+    boolean receiving;
+    Mode mode = Mode.AUTO;
+    String filter = "";
+    int limit;
+    Colour colour = Colour.Auto;
+    int alarm = 12;
+    long count;
+    boolean high;
+    boolean latched;
+
+    // Rebuilt on the world thread. Probe reads these without ever stepping the circuit.
+    int output;
+    long holdUntil;
+    @Nullable Reading reading;
+    @Nullable Long source;
+    int digits;
+
+    @Nullable
+    public static Instrument at(World world, int x, int y, int z) {
+        return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public int channel() { return channel; }
+    public int output() { return output; }
+    public long value() { return reading == null ? -1 : reading.value(); }
+    public Mode mode() { return mode; }
+    public long count() { return count; }
+    public int alarm() { return alarm; }
+    public String filter() { return filter; }
+
+    static int tune(int channel, boolean previous) {
+        return 1 + Math.floorMod(channel - 1 + (previous ? -1 : 1), CHANNELS);
+    }
+
+    @Override
+    public Instrument clone() {
+        Instrument copy = new Instrument();
+        copy.channel = channel;
+        copy.receiving = receiving;
+        copy.mode = mode;
+        copy.filter = filter;
+        copy.limit = limit;
+        copy.colour = colour;
+        copy.alarm = alarm;
+        copy.count = count;
+        copy.high = high;
+        copy.latched = latched;
+        copy.output = output;
+        copy.holdUntil = holdUntil;
+        copy.reading = reading;
+        copy.source = source;
+        copy.digits = digits;
+        return copy;
+    }
+}

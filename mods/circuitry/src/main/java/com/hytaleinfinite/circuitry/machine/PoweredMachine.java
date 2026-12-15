@@ -241,7 +241,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     /** Whether there's something it makes of this, however many of it that takes. */
     public boolean takes(@Nullable ItemStack stack) {
         if (inputSlots() == 1) {
-            return MachineRecipes.find(washOnly() ? WASHING : recipes, stack) != null;
+            return MachineRecipes.find(washOnly() ? WASHING : recipes, stack) != null
+                || isCentrifuge() && MachineRecipes.find(WASHING, stack) != null;
         }
         return !ItemStack.isEmpty(stack) && MachineRecipes.of(recipes).stream()
             .flatMap(r -> MachineRecipes.ingredients(r).stream())
@@ -276,6 +277,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         java.util.Map.entry("Circuitry_Separation_Shale", new Separation("CrudeOil", 250)),
         java.util.Map.entry("Circuitry_Separation_Broken_Shale", new Separation("CrudeOil", 250)),
         java.util.Map.entry("Circuitry_Separation_Corn", new Separation("Biofuel", 250)),
+        java.util.Map.entry("Circuitry_Industry_Biofuel", new Separation("Biofuel", 400)),
         java.util.Map.entry("Circuitry_Separation_Hay", new Separation("Biofuel", 750)),
         java.util.Map.entry("Circuitry_Separation_Dough", new Separation("Biofuel", 1000)),
         java.util.Map.entry("Circuitry_Separation_Tar", new Separation("HeavyOil", 750)),
@@ -315,7 +317,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             // Only pick a new route between batches. Keep paid work across mode changes and reloads.
             if (isCentrifuge() && !inProgress(recipe)) {
                 CraftingRecipe wet = MachineRecipes.find(WASHING, stack);
-                if (washOnly || inProgress(wet) || wet != null && hasWater) {
+                if (washOnly || inProgress(wet) || wet != null && (hasWater || recipe == null)) {
                     recipe = wet;
                     wash = true;
                 }
@@ -526,6 +528,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         }
         CraftingRecipe recipe = making != null ? making
             : MachineRecipes.find(washOnly() ? WASHING : recipes, input.getItemStack((short) 0));
+        if (recipe == null && isCentrifuge()) {
+            recipe = MachineRecipes.find(WASHING, input.getItemStack((short) 0));
+        }
         return recipe == null ? 0 : needed(recipe);
     }
 

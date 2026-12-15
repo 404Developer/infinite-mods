@@ -31,6 +31,9 @@ public final class LeverInteraction extends BlockInteraction {
     }
 
     public static boolean use(World world, int x, int y, int z) {
+        if (SignalFixtures.use(world, x, y, z)) {
+            return true;
+        }
         SignalLogic logic = SignalLogic.at(world, x, y, z);
         if (logic != null) {
             return logic.configure(world, x, y, z);

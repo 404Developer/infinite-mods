@@ -1,0 +1,137 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Indicator_Lamp.name",
+    "Description": "kinetic.items.Kinetic_Indicator_Lamp.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Indicator_Lamp.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Indicator_Lamp_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Indicator_Lamp_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Red",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Indicator_Lamp.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Indicator_Lamp.blockymodel",
+    "HitboxType": "Kinetic_Indicator_Lamp",
+    "State": {
+      "Definitions": {
+        "Red": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Indicator_Lamp_Red.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#F32"
+          }
+        },
+        "Amber": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Indicator_Lamp_Amber.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#FB4"
+          }
+        },
+        "Green": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Indicator_Lamp_Green.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#3E7"
+          }
+        },
+        "Blue": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Indicator_Lamp_Blue.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#48F"
+          }
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.instrument",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    }
+  }
+}

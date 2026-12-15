@@ -1,0 +1,8 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Whistle_Steam"
+    }
+  ],
+  "CullDistance": 48
+}

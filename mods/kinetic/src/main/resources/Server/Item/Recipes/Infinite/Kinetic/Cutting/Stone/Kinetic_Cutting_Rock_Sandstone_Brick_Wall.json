@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Sandstone_Brick",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Sandstone_Brick_Wall",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Sandstone_Brick_Wall",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Saw"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

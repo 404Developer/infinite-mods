@@ -1,0 +1,234 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.machine.Saw;
+import com.hytaleinfinite.kinetic.machine.Saws;
+import java.util.ArrayList;
+import java.util.List;
+import org.bson.BsonDocument;
+import org.bson.BsonString;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.EAST;
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** A blocked stone saw, a cycling plank saw, two masonry passes and a slow table for mismatches. */
+record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String SAW = "Kinetic_Mechanical_Saw";
+    private static final String STONE = "Rock_Stone";
+    private static final String SLAB = "Rock_Stone_Half";
+    private static final String STAIRS = "Rock_Stone_Stairs";
+    private static final String PLANKS = "Wood_Hardwood_Planks";
+    private static final String IRON = "Ingredient_Bar_Iron";
+    private static final String MARBLE = "Rock_Marble_Cobble";
+    private static final String BRICK = "Rock_Marble_Brick";
+    private static final String PILLAR = "Rock_Marble_Brick_Pillar_Middle";
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(220, this::build);
+        test.step(229, this::power);
+        test.step(240, this::load);
+        test.step(267, this::startStone);
+        test.step(307, this::blocked);
+        test.step(338, this::released);
+        test.step(365, this::reverse);
+        test.step(420, this::finished);
+        test.step(431, this::cleared);
+        String[] cuts = {"Fence", "Planks_Half", "Stairs", "Beam", "Fence"};
+        for (int i = 0; i < cuts.length; i++) {
+            int t = 242 + 40 * i;
+            ItemStack expected = new ItemStack("Wood_Hardwood_" + cuts[i], cuts[i].equals("Stairs") ? 1 : 2);
+            test.step(t, () -> cycle(expected));
+            test.step(t + 32, () -> test.expect(expected.equals(take(4, 2)),
+                "plank saw delivers " + Format.items(expected)));
+        }
+        test.step(452, this::clear);
+        return 453;
+    }
+
+    private void clear() {
+        for (int i = 0; i <= 11; i++) {
+            for (int j = 0; j <= 6; j++) {
+                for (int h = 2; h >= 0; h--) {
+                    Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                }
+            }
+        }
+    }
+
+    private void table(int i, int j) {
+        test.place(x + i - 1, y, z + j, "Kinetic_Creative_Motor", EAST);
+        test.place(x + i, y, z + j, SAW, UP);
+    }
+
+    private void build() {
+        for (int i : new int[]{1, 4, 7, 10}) {
+            table(i, 3);
+            test.place(x + i, y, z + (i == 7 ? 1 : 2), "Kinetic_Depot", UP);
+        }
+        table(7, 2);
+        test.place(x + 1, y, z + 4, "Kinetic_Depot", UP);
+        test.place(x + 10, y, z + 6, SAW, EAST);
+    }
+
+    private void power() {
+        KineticSource.set(world, x, y, z + 3, 0);
+        KineticSource.set(world, x + 3, y, z + 3, 128);
+        KineticSource.set(world, x + 6, y, z + 3, 128);
+        KineticSource.set(world, x + 6, y, z + 2, 128);
+        KineticSource.set(world, x + 9, y, z + 3, 16);
+        var cuts = MachineRecipes.of(SAW).stream().filter(r -> r.getId().startsWith("Kinetic_Cutting_")).toList();
+        test.expect(cuts.stream().filter(r -> r.getId().startsWith("Kinetic_Cutting_Wood_")).count() == 44
+            && cuts.stream().filter(r -> r.getId().startsWith("Kinetic_Cutting_Rock_")).count() == 198
+            && cuts.stream().allMatch(r -> r.getInput().length == 1
+                && r.getInput()[0].getQuantity() == 1 && r.getOutputs().length == 1 && r.getTimeSeconds() == 2.5f
+                && Item.getAssetMap().getAsset(r.getInput()[0].getItemId()) != null
+                && Item.getAssetMap().getAsset(r.getOutputs()[0].getItemId()) != null),
+            "44 wood and 198 masonry cuts use real blocks and run for 50 steps");
+        test.expect(cuts.stream().filter(r -> r.getOutputs()[0].getQuantity() > 1).allMatch(r ->
+            MachineRecipes.find(SAW, r.getOutputs()[0].toItemStack()) == null),
+            "no doubled piece feeds another cutting recipe");
+    }
+
+    private Vector3i at(int i, int j) {
+        return new Vector3i(x + i, y, z + j);
+    }
+
+    private Saw saw(int i) {
+        return Saws.at(world, x + i, y, z + 3);
+    }
+
+    private ItemPort port(int i, int j) {
+        return ItemLookup.find(world, x + i, y, z + j, UP);
+    }
+
+    private ItemStack take(int i, int j) {
+        return port(i, j).extract(64, s -> true, false);
+    }
+
+    private boolean choose(int i, int j, String product) {
+        return Saws.filter(world, at(i, j), new ItemStack(product, 1));
+    }
+
+    private static ItemStack markedBoard() {
+        return new ItemStack(PLANKS, 1, new BsonDocument("Lot", new BsonString("Oak")));
+    }
+
+    private void load() {
+        ItemStack sample = new ItemStack(SLAB, 7);
+        test.expect(!choose(10, 6, SLAB), "a tree saw has no recipe filter");
+        test.expect(Saws.filter(world, at(1, 3), sample) && sample.getQuantity() == 7 && saw(1).contents().isEmpty(),
+            "choosing an output spends no sample and puts nothing on the table");
+        test.expect(!choose(1, 3, IRON) && SLAB.equals(saw(1).filter()), "a bad sample leaves the filter alone");
+        test.expect(port(1, 2).insert(new ItemStack(IRON, 1), false) == 1, "obstruct the north stone depot");
+        test.expect(Saws.use(world, at(1, 3), new ItemStack(STONE, 3), new ArrayList<>()) == 1
+            && new ItemStack(SLAB, 2).equals(saw(1).planned()), "one hand-fed stone selects two half slabs");
+        test.expect(choose(1, 3, STAIRS), "change the next cut while this one waits for power");
+        test.expect(choose(7, 3, BRICK) && choose(7, 2, PILLAR) && port(7, 3).insert(new ItemStack(MARBLE, 1), false) == 1,
+            "a cobble saw feeds a pillar saw");
+        test.expect(choose(10, 3, STAIRS) && port(10, 3).insert(markedBoard(), false) == 1
+            && saw(10).planned() == null, "a cut from the wrong material takes the short pass");
+        test.expect(Inspector.inspect(world, x + 10, y, z + 3).stream().anyMatch(s -> s.contains("unchanged")),
+            "the Probe explains a mismatch before the blade");
+    }
+
+    private void startStone() {
+        test.expectSpeed(x + 1, y, z + 3, 0, "the filtered saw waits for its drive");
+        var data = Saw.CODEC.encode(saw(1), new ExtraInfo());
+        Saw saved = Saw.CODEC.decode(data, new ExtraInfo());
+        test.expect(STAIRS.equals(saved.filter()) && new ItemStack(SLAB, 2).equals(saved.planned())
+            && Saw.CODEC.encode(saved.clone(), new ExtraInfo()).equals(data),
+            "save, load and clone keep both the pending cut and the next filter");
+        data.asDocument().put("Job", new BsonString("Kinetic_Milling_Stone"));
+        test.expect(Saw.CODEC.decode(data, new ExtraInfo()).planned() == null, "a changed pack cannot substitute a mill recipe");
+        for (String key : List.of("Job", "Filter", "Duration", "Selection")) {
+            data.asDocument().remove(key);
+        }
+        Saw old = Saw.CODEC.decode(data, new ExtraInfo());
+        test.expect(old.filter().isEmpty() && old.planned() == null && new ItemStack(STONE, 1).equals(old.contents().getFirst()),
+            "a stone travelling in an older world stays uncut");
+        var displayed = Saws.shown(world, x + 1, y, z + 3);
+        test.expect(displayed.size() == 2 && displayed.get(0) != null && STONE.equals(displayed.get(0).getItemId())
+            && displayed.get(1) != null && STAIRS.equals(displayed.get(1).getItemId())
+            && saw(1).contents().size() == 1 && take(1, 3) == null,
+            "the table shows stock and a sample separately, with neither available to extract");
+        var lines = Inspector.inspect(world, x + 1, y, z + 3);
+        test.expect(lines.stream().anyMatch(s -> s.contains(Format.items(new ItemStack(SLAB, 2))))
+            && lines.stream().anyMatch(s -> s.startsWith("Filter set to ")) && lines.stream().anyMatch(s -> s.startsWith("Feed ")),
+            "the Probe distinguishes the current cut, desired product and matching stock");
+        KineticSource.set(world, x, y, z + 3, 128);
+    }
+
+    private void cycle(ItemStack expected) {
+        ItemStack boards = new ItemStack(PLANKS, 5);
+        var input = port(4, 3);
+        test.expect(input.insert(boards, true) == 1 && input.insert(boards, true) == 1
+            && saw(4).contents().isEmpty() && input.insert(boards, false) == 1 && input.insert(boards, false) == 0,
+            "the cycling saw reserves just one board");
+        var data = Saw.CODEC.encode(saw(4), new ExtraInfo());
+        Saw saved = Saw.CODEC.decode(data, new ExtraInfo());
+        test.expect(expected.equals(saw(4).planned()) && expected.equals(saved.planned())
+            && Saw.CODEC.encode(saved, new ExtraInfo()).equals(data), "only a real intake advances to " + Format.items(expected));
+    }
+
+    private void blocked() {
+        var blocked = port(1, 3);
+        test.expect(new ItemStack(SLAB, 2).equals(blocked.extract(8, s -> true, true))
+            && blocked.insert(new ItemStack(STONE, 1), false) == 0, "the first cut waits intact at the obstructed exit");
+        test.expect(new ItemStack(SLAB, 1).equals(blocked.extract(1, s -> true, false))
+            && new ItemStack(IRON, 1).equals(take(1, 2)), "take one slab and unblock the depot");
+        test.expect(new ItemStack(PILLAR, 1).equals(take(7, 1)), "two filtered tables make one matching marble pillar");
+        DroppedItems.drop(world, x + 7.5, y + .95, z + 3.5, new ItemStack("Rock_Stone_Cobble", 1));
+        test.expect(markedBoard().equals(take(10, 2)), "the wrong wood passes through with its original metadata");
+        test.expect(port(10, 3).insert(new ItemStack(STONE, 1), false) == 1, "now feed matching stone");
+    }
+
+    private void released() {
+        test.expect(new ItemStack(SLAB, 1).equals(take(1, 2)) && saw(1).contents().isEmpty(),
+            "the last slab leaves exactly once");
+        test.expect(port(1, 3).insert(new ItemStack(STONE, 1), false) == 1, "feed the changed filter");
+        test.expect(new ItemStack(STAIRS, 1).equals(saw(10).planned()) && take(10, 2) == null,
+            "the matching stone takes the longer trip to the blade");
+    }
+
+    private void reverse() {
+        test.expect(new ItemStack(STAIRS, 1).equals(take(1, 2)), "the edited filter applies on the next intake");
+        test.expect(new ItemStack("Rock_Stone_Cobble", 1).equals(take(7, 1)), "a loose mismatched block gets past both tables");
+        KineticSource.set(world, x, y, z + 3, -128);
+        test.expect(port(1, 3).insert(new ItemStack(STONE, 1), false) == 1, "send the next piece back the other way");
+    }
+
+    private void finished() {
+        test.expect(new ItemStack(STAIRS, 1).equals(take(1, 4)) && STAIRS.equals(saw(1).filter()),
+            "reversing the shaft preserves the filter");
+        test.expect(new ItemStack(STAIRS, 1).equals(take(10, 2)), "the slow saw finishes one stair");
+        ItemStack board = new ItemStack(PLANKS, 1);
+        test.expect(port(1, 3).insert(board, false) == 1 && Saws.filter(world, at(1, 3), null)
+            && saw(1).filter().isEmpty() && saw(1).planned() == null && saw(1).contents().equals(List.of(board)),
+            "clearing the filter neither steals nor upgrades a passing item");
+        List<ItemStack> hand = new ArrayList<>();
+        Saws.use(world, at(1, 3), null, hand);
+        test.expect(hand.equals(List.of(board)) && port(1, 3).insert(board, false) == 1 && saw(1).planned() != null,
+            "an empty hand retrieves the load and the cleared table cycles again");
+        test.expect(Inspector.inspect(world, x + 1, y, z + 3).stream().anyMatch(s -> s.startsWith("Other cuts")),
+            "the Probe offers alternate products for an unfiltered load");
+        Saws.use(world, at(1, 3), null, hand);
+    }
+
+    private void cleared() {
+        test.expect(Saws.shown(world, x + 1, y, z + 3).stream().allMatch(item -> item == null)
+            && saw(1).contents().isEmpty() && take(1, 3) == null, "clearing the sample leaves no display or loose product");
+    }
+}

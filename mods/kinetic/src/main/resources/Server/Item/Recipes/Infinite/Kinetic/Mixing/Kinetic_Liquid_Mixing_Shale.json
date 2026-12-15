@@ -1,0 +1,49 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Shale",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Steam",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Gravel",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Gravel",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_CrudeOil",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 7
+}

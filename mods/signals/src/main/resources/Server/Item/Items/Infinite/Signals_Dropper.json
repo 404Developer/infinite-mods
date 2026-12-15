@@ -1,0 +1,109 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Dropper.name",
+    "Description": "signals.items.Signals_Dropper.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Dropper.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Signals/Dropper_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Dropper_Held.png",
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Rock_Stone_Cobble",
+        "Quantity": 7
+      },
+      {
+        "ItemId": "Signals_Item_Tube",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Tubes/Dropper.blockymodel",
+    "HitboxType": "Signals_Dropper",
+    "VariantRotation": "DoublePipe",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Tubes/Dropper.png",
+        "Weight": 1
+      }
+    ],
+    "Supporting": {
+      "Up": [
+        {
+          "FaceType": "Full"
+        }
+      ],
+      "Down": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4B60",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteTube": {
+          "Kind": 5,
+          "Color": 0
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.tube",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Tube_Use"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Tubes/Dropper_On.png", "Weight": 1}], "CustomModelAnimation": "Blocks/Infinite/Signals/Tubes/Dropper.blockyanim", "Looping": false}
+      }
+    }
+  }
+}

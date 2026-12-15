@@ -94,6 +94,7 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     private double burnTime;
     private boolean large;
     private boolean paused;
+    private int boilerCount;
     private String burningFluid = "";
     private int speedModules;
     private int efficiencyModules;
@@ -183,19 +184,20 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     }
 
     /** Burns for a tick of so many seconds, if it has room for what that makes. Returns whether it did. */
-    boolean burn(double seconds, boolean disabled) {
+    boolean burn(double seconds, boolean disabled, @Nullable SteamBoiler.Jackets boilers) {
         ticks++;
         sent = 0;
+        boilerCount = boilers == null ? 0 : boilers.second() == null ? 1 : 2;
         paused = disabled;
         if (paused) {
             burned = Long.MIN_VALUE / 2;
             return false;
         }
         long rate = generationRate();
-        if (isFull() || rate <= 0 || burning <= 0 && !light()) {
+        long room = boilers == null ? fittedCapacity() - energy : boilers.room();
+        if (room <= 0 || rate <= 0 || burning <= 0 && !light()) {
             return false;
         }
-        long room = fittedCapacity() - energy;
         long amount = Math.min(rate, room);
         double spent = seconds * (burningFluid.isEmpty() ? burnSpeed : 1) / burnFactor();
         if (large) {
@@ -208,8 +210,12 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
             burning = 0;
             burningFluid = "";
         }
-        energy += amount;
-        made.add(ticks, amount);
+        if (boilers == null) {
+            energy += amount;
+            made.add(ticks, amount);
+        } else {
+            boilers.boil(amount);
+        }
         burned = ticks;
         return true;
     }
@@ -251,8 +257,11 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
         return energy >= fittedCapacity();
     }
 
+    public boolean boiling() { return boilerCount > 0; }
+    public int boilerCount() { return boilerCount; }
+
     /** A full generator can still have fuel in the burner and light in the model. */
-    boolean generatedLastTick() {
+    public boolean generatedLastTick() {
         return burned == ticks;
     }
 
@@ -385,6 +394,8 @@ public final class Generator implements Component<ChunkStore>, EnergyStorage, It
     void inspect(@Nonnull List<String> lines) {
         if (paused) {
             lines.add("Paused by a signal");
+        } else if (boiling()) {
+            lines.add(generatedLastTick() ? "Sending heat to the Steam Boiler" : "Steam Boiler fitted, check water, steam and fuel");
         } else if (isFull()) {
             lines.add("Full, so it burns nothing");
         } else if (burning > 0) {

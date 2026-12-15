@@ -1,0 +1,167 @@
+package com.hytaleinfinite.signals;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.signals.Tube.Kind;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** Active ends of a line. Ordinary tubes never take items from a neighbouring stockpile on their own. */
+final class TubeDevices {
+    private TubeDevices() {}
+
+    static void signal(World world, int x, int y, int z, int previous, int level) {
+        Tube tube = Tube.at(world, x, y, z);
+        if (tube == null || tube.powered == (level != 0)) {
+            return;
+        }
+        tube.powered = level != 0;
+        tube.retry = 0;
+        long pos = pack(x, y, z);
+        Tubes.changed(world, pos);
+        // A new receiver can be sent a steady high input on load. Use the persisted latch above.
+        if (tube.kind == Kind.DROPPER && tube.powered) {
+            pulse(world, pos, tube);
+        }
+    }
+
+    static void load(World world, long pos, Tube tube) {
+        Direction rear = tube.output(world, pos).opposite();
+        long input = offset(pos, rear);
+        tube.retry = 4;
+        tube.blocked = false;
+        if (Tube.at(world, input) != null) {
+            return; // Another device has its own output cadence.
+        }
+        ItemPort source = TubeRoutes.port(world, input, rear.opposite());
+        if (source == null || !source.canExtract()) {
+            return;
+        }
+        long origin = TubeRoutes.base(world, input);
+        // Scan past an unroutable first slot. The port calls the predicate on its full stacks.
+        ItemStack item = source.extract(1, stack -> {
+            String route = TubeRoutes.find(world, pos, tube, rear, origin, stack.withQuantity(1));
+            if (route.isEmpty()) {
+                tube.blocked = true;
+                return false;
+            }
+            tube.route = route;
+            return true;
+        }, false);
+        if (ItemStack.isEmpty(item)) {
+            tube.route = "";
+            return;
+        }
+        tube.receive(item, origin, rear, tube.route);
+        Tubes.changed(world, pos);
+        LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Load");
+    }
+
+    static void hopper(World world, long pos, Tube hopper) {
+        if (hopper.receivedAt == SignalNetwork.of(world).stepCount()) {
+            return; // This step may have already visited the hopper on the opposite run.
+        }
+        if (hopper.cooldown > 0) {
+            hopper.cooldown--;
+            Tubes.changed(world, pos);
+            if (hopper.cooldown != 0) {
+                return;
+            }
+        }
+        Direction out = hopper.output(world, pos);
+        boolean moved = send(world, pos, hopper, out);
+        hopper.blocked = !moved && !hopper.inventory().isEmpty();
+        boolean filled = fill(world, pos, hopper, out.opposite());
+        if (moved || filled) {
+            hopper.cooldown = Tube.INTERVAL;
+            Tubes.changed(world, pos);
+            if (moved) {
+                LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Load");
+            }
+        } else {
+            hopper.retry = 4;
+        }
+    }
+
+    private static void pulse(World world, long pos, Tube dropper) {
+        Direction out = dropper.output(world, pos);
+        if (dropper.inventory().isEmpty()) {
+            fill(world, pos, dropper, out.opposite());
+        }
+        if (dropper.inventory().isEmpty()) {
+            dropper.blocked = false;
+            return;
+        }
+        dropper.blocked = !send(world, pos, dropper, out);
+        if (!dropper.blocked) {
+            LeverInteraction.sound(world, x(pos), y(pos), z(pos), "Drop");
+        }
+    }
+
+    /** Pull one from a real port. A hopper may also catch loose stacks crossing its clear mouth. */
+    private static boolean fill(World world, long pos, Tube device, Direction rear) {
+        long input = offset(pos, rear);
+        if (Tube.at(world, input) != null) {
+            return false;
+        }
+        ContainerPort storage = ContainerPort.of(device.inventory());
+        ItemPort source = TubeRoutes.port(world, input, rear.opposite());
+        if (source != null && source.canExtract()) {
+            ItemStack item = source.extract(1, s -> storage.insert(s.withQuantity(1), true) == 1, false);
+            if (!ItemStack.isEmpty(item)) {
+                if (storage.insert(item, false) == 0) {
+                    DroppedItems.scatter(world, x(pos), y(pos), z(pos), java.util.List.of(item));
+                }
+                return true;
+            }
+        }
+        if (device.kind != Kind.HOPPER || !Blocks.isClear(Blocks.type(world, x(input), y(input), z(input)))) {
+            return false;
+        }
+        Vector3d mouth = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5)
+            .add(.65 * rear.dx, .65 * rear.dy, .65 * rear.dz);
+        return DroppedItems.collect(world, new Vector3d(mouth).sub(.47, .47, .47),
+            new Vector3d(mouth).add(.47, .47, .47), storage) > 0;
+    }
+
+    /** A blocked outlet retains the item. Only a dropper facing loaded air can create a loose stack. */
+    private static boolean send(World world, long pos, Tube device, Direction out) {
+        var stock = device.inventory();
+        if (stock.isEmpty()) {
+            return false;
+        }
+        long destination = offset(pos, out);
+        ItemPort target = TubeRoutes.port(world, destination, out.opposite());
+        boolean air = device.kind == Kind.DROPPER && target == null
+            && Blocks.isClear(Blocks.type(world, x(destination), y(destination), z(destination)));
+        for (short slot = 0; slot < stock.getCapacity(); slot++) {
+            ItemStack held = stock.getItemStack(slot);
+            if (ItemStack.isEmpty(held)) {
+                continue;
+            }
+            if (!air) {
+                if (target != null && target.canInsert() && Containers.move(stock, slot, target, 1) == 1) {
+                    return true;
+                }
+                continue;
+            }
+            if (!stock.removeItemStackFromSlot(slot, 1).succeeded()) {
+                return false;
+            }
+            Vector3d mouth = new Vector3d(x(pos) + .5 + out.dx * .9, y(pos) + .5 + out.dy * .9, z(pos) + .5 + out.dz * .9);
+            if (DroppedItems.spawn(world, mouth, new Vector3d(), held.withQuantity(1)) == null) {
+                stock.setItemStackForSlot(slot, held, false);
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+}

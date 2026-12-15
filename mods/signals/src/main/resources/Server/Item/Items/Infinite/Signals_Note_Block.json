@@ -1,0 +1,560 @@
+{
+  "Model": "Items/Infinite/Signals/Note_Block_Held.blockymodel",
+  "Texture": "Items/Infinite/Signals/Note_Block_Held.png",
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Note_Block.name",
+    "Description": "signals.items.Signals_Note_Block.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Signals_Note_Block.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Signals/Fittings/Note_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Signals/Fittings/Note_Block.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Signals_Note_Block",
+    "State": {
+      "Definitions": {
+        "Pitch1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch16": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch17": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch18": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch19": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch20": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch21": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch22": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch23": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Pitch24": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Pitch24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lit0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit0.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit1.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit2.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit3.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit4.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit5.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit6.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit7.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit8.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit9.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit10.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit11.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit12.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit13.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit14.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit15.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit16": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit16.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit17": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit17.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit18": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit18.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit19": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit19.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit20": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit20.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit21": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit21.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit22": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit22.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit23": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit23.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        },
+        "Lit24": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Fittings/Note_Lit24.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          }
+        }
+      }
+    },
+    "InteractionHint": "signals.interactionHints.tune",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_Switch"
+          }
+        ]
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteSignalTimer": {}
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Signals_Wire",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

@@ -58,11 +58,12 @@ public final class LargeGeneratorPage extends EnergyScreen<Generator> {
         view.text("#Capacity", "/ " + Format.number(generator.fittedCapacity()) + " E");
         showRate(view, "#Made", generator.madePerTick());
         showRate(view, "#Out", generator.outPerTick());
-        view.text("#Rate", Format.number(generator.generationRate()) + " E/t");
+        view.text("#Rate", Format.number(generator.boiling() ? 0 : generator.generationRate()) + " E/t");
         view.text("#Transfer", Format.number(generator.outputLimit()) + " E/t");
         showModules(view, generator);
         showFuel(view, generator);
-        boolean runs = generator.isLit() && !generator.paused() && !generator.isFull();
+        boolean runs = generator.boiling() ? generator.generatedLastTick()
+            : generator.isLit() && !generator.paused() && !generator.isFull();
         long now = world.getTick();
         showOne(view, "#Stroke", STROKES, runs ? (int) (now / STROKE_TICKS % STROKES) + 1 : 1);
         showOne(view, "#Fire", FIRES, runs ? (int) (now / FIRE_TICKS % FIRES) + 1 : 0);
@@ -79,7 +80,8 @@ public final class LargeGeneratorPage extends EnergyScreen<Generator> {
             view.visible("#Efficiency" + i, i > speed && i <= efficiency);
             view.visible("#Capacitor" + i, i > efficiency && i <= fitted);
             view.text("#Upgrade" + i, words(i <= speed ? "upgrades.speed" : i <= efficiency ? "upgrades.efficiency"
-                : i <= fitted ? "generator.capacitor" : "generator.vacant"));
+                : i <= fitted ? "generator.capacitor"
+                : i <= fitted + generator.boilerCount() ? "generator.boiler" : "generator.vacant"));
         }
     }
 
@@ -112,12 +114,15 @@ public final class LargeGeneratorPage extends EnergyScreen<Generator> {
         if (generator.paused()) {
             return words("machine.paused");
         }
-        if (generator.isFull()) {
+        if (!generator.boiling() && generator.isFull()) {
             return words("generator.full");
         }
         double seconds = generator.fuelLeft();
         if (seconds <= 0) {
             return words("largeGenerator.empty").replace("{amount}", Integer.toString(Generator.LIQUID_BATCH));
+        }
+        if (generator.boiling()) {
+            return words(generator.generatedLastTick() ? "generator.steam" : "generator.dry");
         }
         return words("largeGenerator.running").replace("{time}", time((int) Math.ceil(seconds)));
     }

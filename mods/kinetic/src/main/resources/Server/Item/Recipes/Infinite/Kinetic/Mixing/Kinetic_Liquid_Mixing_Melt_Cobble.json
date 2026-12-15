@@ -1,0 +1,34 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Stone_Cobble",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Lava",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 50
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Lava",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 50
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Superheated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

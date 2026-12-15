@@ -95,6 +95,7 @@ public final class CompactGenerator implements BlockConfigSync.Configurable<Comp
     private long sent;
     private boolean generating;
     private boolean paused;
+    private int boilerCount;
     private final EnergyRate made = new EnergyRate();
     private final EnergyRate out = new EnergyRate();
 
@@ -137,7 +138,9 @@ public final class CompactGenerator implements BlockConfigSync.Configurable<Comp
 
     static int fuelSeconds(String id) {
         return switch (id) {
-            case "Plant_Hay_Bundle" -> 25;
+            case "Plant_Hay_Bundle", "Circuitry_Biomass" -> 25;
+            case "Circuitry_Bio_Briquette" -> 160;
+            case "Circuitry_Plant_Resin" -> 300;
             case "Ingredient_Flour" -> 160;
             case "Ingredient_Hay" -> 200;
             case "Ingredient_Dough" -> DOUGH_SECONDS;
@@ -193,12 +196,14 @@ public final class CompactGenerator implements BlockConfigSync.Configurable<Comp
     }
 
     /** A stopped machine keeps both the remaining burn and the next charge of fuel. */
-    boolean tick(double seconds, boolean disabled) {
+    boolean tick(double seconds, boolean disabled, @Nullable SteamBoiler.Jackets boilers) {
         ticks++;
         sent = 0;
         paused = disabled;
         generating = false;
-        if (disabled || isFull() || energyPerTick == 0) {
+        boilerCount = boilers == null ? 0 : boilers.second() == null ? 1 : 2;
+        long room = boilers == null ? fittedCapacity() - energy : boilers.room();
+        if (disabled || room <= 0 || energyPerTick == 0) {
             return false;
         }
         if (remaining == 0) {
@@ -209,13 +214,18 @@ public final class CompactGenerator implements BlockConfigSync.Configurable<Comp
         }
         // Keep progress in base seconds. Changing sockets only affects subsequent work.
         double spent = seconds / burnFactor();
-        long produced = Math.min(fittedCapacity() - energy, Math.round(generationRate() * Math.min(1, remaining / spent)));
+        long produced = Math.min(room, Math.round(generationRate() * Math.min(1, remaining / spent)));
+        if (boilers != null) {
+            spent *= Math.min(1, room / (double) generationRate());
+            boilers.boil(produced);
+        } else {
+            energy += produced;
+            made.add(ticks, produced);
+        }
         remaining -= spent;
         if (remaining < 1e-6) {
             remaining = 0;
         }
-        energy += produced;
-        made.add(ticks, produced);
         generating = true;
         return true;
     }
@@ -223,6 +233,8 @@ public final class CompactGenerator implements BlockConfigSync.Configurable<Comp
     public boolean lava() { return lava; }
     public boolean isFull() { return energy >= fittedCapacity(); }
     public boolean generating() { return generating; }
+    public boolean boiling() { return boilerCount > 0; }
+    public int boilerCount() { return boilerCount; }
     public boolean paused() { return paused; }
     public double burning() { return remaining * burnFactor(); }
     public double burningShare() { return remaining / duration; }
@@ -315,6 +327,8 @@ public final class CompactGenerator implements BlockConfigSync.Configurable<Comp
     void inspect(List<String> lines) {
         if (paused) {
             lines.add("Paused by a signal");
+        } else if (boiling()) {
+            lines.add(generating ? "Sending heat to the Steam Boiler" : "Steam Boiler fitted, check water, steam and fuel");
         } else if (isFull()) {
             lines.add("Full, saving fuel");
         } else if (generating) {

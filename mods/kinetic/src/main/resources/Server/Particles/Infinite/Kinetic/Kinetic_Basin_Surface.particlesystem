@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Basin_Surface"
+    }
+  ],
+  "LifeSpan": 0.5,
+  "BoundingRadius": 1
+}

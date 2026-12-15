@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Corn_Item",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Ingredient_Fibre",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Biofuel",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 125
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

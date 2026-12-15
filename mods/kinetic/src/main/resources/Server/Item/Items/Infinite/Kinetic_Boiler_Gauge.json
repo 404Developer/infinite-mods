@@ -1,0 +1,533 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Boiler_Gauge.name",
+    "Description": "kinetic.items.Kinetic_Boiler_Gauge.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Boiler_Gauge.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Boiler_Gauge_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Boiler_Gauge_Held.png",
+  "Scale": 1.032258,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Boiler_Gauge",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C08922",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBoilerGauge": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Water0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Level16": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level16.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water16": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level16.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Water.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Heat16": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Level16.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Boiler_Gauge_Heat.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

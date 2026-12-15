@@ -1,0 +1,129 @@
+package com.hytaleinfinite.signals;
+
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.List;
+
+/** Persist pitch and the last input on the block so loading an active bank never strikes it again. */
+final class SignalFixtures {
+    static final String NOTES = "Signals_Note_Block";
+    static final String BELL = "Signals_Bell";
+    static final String GATE = "Signals_Gate";
+    static final String HATCH = "Signals_Trapdoor";
+    private static final String[] NOTES_IN_OCTAVE = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+
+    private SignalFixtures() {}
+
+    static void setup() {
+        SignalInputs.register(NOTES, SignalFixtures::tone);
+        SignalInputs.register(BELL, SignalFixtures::bell);
+        SignalInputs.register(GATE, SignalFixtures::door);
+        SignalInputs.register(HATCH, SignalFixtures::door);
+        Inspector.register(SignalFixtures::inspect);
+    }
+
+    static boolean use(World world, int x, int y, int z) {
+        var type = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (type == null) {
+            return false;
+        }
+        String current = Blocks.state(world, x, y, z);
+        switch (type.getId()) {
+            case NOTES -> {
+                int next = (note(current) + 1) % 25;
+                if (Blocks.setState(world, x, y, z, key(next, current.startsWith("Lit")))) {
+                    play(world, x, y, z, next);
+                }
+            }
+            case BELL -> LeverInteraction.sound(world, x, y, z, "Bell");
+            case GATE, HATCH -> {
+                if (SignalInputs.level(world, x, y, z) == 0) {
+                    move(world, x, y, z, current, "Manual".equals(current) ? "Closed" : "Manual");
+                }
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    private static String key(int note, boolean high) {
+        return high ? "Lit" + note : note == 0 ? Blocks.DEFAULT_STATE : "Pitch" + note;
+    }
+
+    private static int note(String state) {
+        return state.startsWith("Lit") ? Integer.parseInt(state.substring(3))
+            : state.startsWith("Pitch") ? Integer.parseInt(state.substring(5)) : 0;
+    }
+
+    private static String instrument(World world, int x, int y, int z) {
+        var base = Blocks.withoutState(Blocks.type(world, x, y - 1, z));
+        String id = base == null ? "" : base.getId();
+        if (id.contains("Glass") || id.contains("Crystal")) {
+            return "Glass";
+        }
+        if (id.startsWith("Wood_") || id.contains("Trunk")) {
+            return "Bass";
+        }
+        return id.startsWith("Rock_") || id.startsWith("Soil_") ? "Wood" : "Keys";
+    }
+
+    private static void play(World world, int x, int y, int z, int pitch) {
+        if (Blocks.isClear(Blocks.type(world, x, y + 1, z))) {
+            LeverInteraction.sound(world, x, y, z, instrument(world, x, y, z) + "_" + pitch);
+        }
+    }
+
+    private static void tone(World world, int x, int y, int z, int previous, int level) {
+        String state = Blocks.state(world, x, y, z);
+        if ((level > 0) != state.startsWith("Lit")) {
+            int pitch = note(state);
+            if (Blocks.setState(world, x, y, z, key(pitch, level > 0)) && level > 0) {
+                play(world, x, y, z, pitch);
+            }
+        }
+    }
+
+    private static void bell(World world, int x, int y, int z, int previous, int level) {
+        boolean struck = "Ring".equals(Blocks.state(world, x, y, z));
+        if (struck != (level > 0) && Blocks.setState(world, x, y, z, struck ? Blocks.DEFAULT_STATE : "Ring") && !struck) {
+            LeverInteraction.sound(world, x, y, z, "Bell");
+        }
+    }
+
+    private static void door(World world, int x, int y, int z, int previous, int level) {
+        String current = Blocks.state(world, x, y, z);
+        if (level > 0) {
+            move(world, x, y, z, current, "Open");
+        } else if (current.equals("Open")) {
+            move(world, x, y, z, current, "Closed");
+        }
+    }
+
+    private static void move(World world, int x, int y, int z, String from, String to) {
+        if (!from.equals(to) && Blocks.setState(world, x, y, z, to)
+                && !(from.equals("Manual") && to.equals("Open"))) {
+            LeverInteraction.sound(world, x, y, z, to.equals("Closed") ? "Close" : "Open");
+        }
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        var base = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (base == null) {
+            return;
+        }
+        switch (base.getId()) {
+            case NOTES -> {
+                int pitch = note(Blocks.state(world, x, y, z));
+                int midi = 54 + pitch;
+                lines.add(instrument(world, x, y, z) + " · " + NOTES_IN_OCTAVE[midi % 12] + (midi / 12 - 1)
+                    + " · " + (pitch + 1) + "/25");
+                lines.add(Blocks.isClear(Blocks.type(world, x, y + 1, z)) ? "F to tune" : "Muted · clear the space above");
+            }
+            case BELL -> lines.add("Rings once per pulse · F to ring now");
+            case GATE, HATCH -> lines.add(SignalInputs.level(world, x, y, z) > 0 ? "Held open by signal" : "F to open or close");
+            default -> { }
+        }
+    }
+}

@@ -55,6 +55,16 @@ order changes as play-testing shows what matters. Ticked items are done.
 - [x] **Insulated Wire**, **Bundled Wire**, **Channel Tap**, **Ribbon Display** and **Bundled Logic Gate**
   carry and read independent signals. The **Soldering Bench** makes cables and logic components in batches.
 - [x] **Industrial Light**, **Warning Beacon** and **Status Beacon** respond to signals.
+- [x] **Steam Engine**, **Boiler Gauge** and **Steam Whistle** use water in heated tank columns.
+- [x] The **Mechanical Saw** gains 242 cuts. The **Basin** gains 47 liquid mixing recipes and 36 press recipes.
+- [x] **Wireless Link**, **Remote Control**, **Smart Observer** and **Display Link** send signals and readings.
+- [x] **Display Board**, **Number Tube**, **Indicator Lamp** and **Clock** show factory conditions.
+- [x] **Steam Boiler** attachments and linked **Steam Turbines** convert generator fuel into steam and power.
+- [x] **Block Placer**, **Fertilizer**, **Block Breaker** and **Tree Cutter** tend small plots and collect materials.
+- [x] Seventeen new materials and 70 machine recipes connect farming with fuel, plastics, alloys and electronics.
+- [x] **Item Tubes**, **Filter Tube**, **Loading Tube**, **Distributor**, **Hopper** and **Dropper** route items.
+- [x] **Note Block**, **Signal Bell**, **Sliding Gate**, **Sliding Trapdoor** and **Industrial Door** respond to signals.
+- [x] The **Building** category adds ten workshop shapes in six finishes.
 
 ## Infinite API
 
@@ -95,7 +105,7 @@ Mechanical power.
 - [x] Water wheel
 - [x] Large water wheel with a 5 by 5 sweep at 4 RPM and 512 SU
 - [x] Windmill: a bearing that turns a sail build
-- [ ] Steam engine on a heated boiler
+- [x] Steam engine on a heated boiler, pressure gauge and tunable whistle
 
 **Energy**
 - [x] Dynamo: rotation to energy, for any mod's batteries and machines
@@ -114,6 +124,9 @@ Mechanical power.
 - [x] Threshold switch with separate high and low limits and optional inverted output
 - [x] Adjustable analog lever, delayed pulses, extended pulses and periodic timing
 - [x] Set and reset memory and a latch that toggles on each pulse
+- [x] Wireless signals on 16 channels and a handheld pulse transmitter
+- [x] Filtered block and inventory sensing, numeric displays, indicator lamps and timed alarms
+- [ ] Multi-button remotes and text displays
 
 **Processing**
 - [x] Millstone
@@ -123,7 +136,8 @@ Mechanical power.
 - [x] Fan processing: washing, smoking, blasting
 - [x] Drill
 - [x] Mechanical Saw for felling trees and cutting timber
-- [ ] Saw filters, alternate cuts and stone cutting
+- [x] Saw filters, alternate cuts and stone cutting
+- [x] Mixing and compacting in a Basin with two liquid inputs, two outputs and a product filter
 - [x] Stationary Harvester with a shared drive for a row of crops
 - [ ] Plough
 - [x] Deployer applies parts on depots and belts, including three assembly sequences with the press
@@ -156,7 +170,8 @@ Mechanical power.
 **Equipment and building**
 - [ ] Wrench, goggles, schematics and a printer that builds them, symmetry tool
 - [ ] Item cannon, diving gear, reach extender, toolboxes, clipboard
-- [ ] Alloys and parts, casings, windows and decorative blocks
+- [x] Casings, windows, panes, walkways and structural pieces in three finishes
+- [ ] Further alloys, parts and furnishings
 
 ## Circuitry
 
@@ -173,7 +188,8 @@ Electric industry.
 - [x] Folding Solar Panel with a 3 by 3 footprint and two layers. Assemble a controller,
   four frames, two pistons and nine cells. The wings follow daylight and shade.
   The screen shows movement, generation, stored energy and output.
-- [ ] Steam turbine
+- [x] Steam Boiler attachments divert fuel heat from the Large, Bio and Lava Generators
+- [x] Four-block Steam Turbine with shared fluid tanks along connected axles and water return
 - [ ] Reactor: a multiblock with fuel rods, heat and cooling
 
 **Storage and transport**
@@ -206,11 +222,14 @@ Electric industry.
 - [x] Six new canisters for crude oil, heavy oil, naphtha, diesel, biofuel and steam
 - [x] Plastic, silicon and carbon sheets for cables, power components, modules and pipe accessories
 - [x] Signal-controlled work lights, double-flashing warning beacons and three-colour status indicators
+- [x] Biomass, briquettes, plant resin, four alloys, electronics and improved machine parts
+- [x] Signal-operated industrial door and three sets of workshop building pieces
 - [ ] Atomic forge and further alloys
 - [x] Up to four side modules per processor for speed, efficiency and capacity
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
 - [ ] Add-ons for extra yield
-- [ ] Frame machines that work across a framed area: tree cutter, placer, breaker, fertiliser
+- [x] Tree cutting, planting, terrain placement, fertilizing and harvesting in front of powered machines
+- [ ] Larger work areas defined by frames
 - [ ] Deep drill on resource nodes, a mining laser, a particle accelerator, a pump that drains
   lakes, mob spawner control
 
@@ -255,7 +274,9 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Pressure plates for players and creatures
 - [x] Daylight sensors with darkness mode and observers with a directional pulse
 - [ ] Weather and partial light sensing, weighted plates, tripwires, targets and other sensors
-- [ ] Bells, doors, trapdoors, gates, rails, dispensers, droppers and hoppers
+- [x] Bell, 25 pitches and four voices for note blocks, sliding gates and trapdoors
+- [x] Signal-locked hoppers and one dropper action per rising edge
+- [ ] Other door types, rails and dispensers
 - [ ] Pistons, sticky pistons, blocks that move together, push limits and short pulses
 - [ ] Test circuits for gates, clocks, memory, sorters, moving builds and short pulses
 
@@ -280,4 +301,5 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Kinetic controls for clutches, gearshifts and programmed motion
 - [x] Pause and resume the powered furnace, pulverizer, grinder, assembler, foundry and centrifuge
 - [x] Circuitry readings for inventories, fluids, energy and machine activity
-- [ ] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports
+- [x] Signal-controlled item tubes, filters, loaders and distributors using the shared item ports
+- [ ] More tube colours and connections across gaps

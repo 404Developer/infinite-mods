@@ -1,0 +1,297 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.control.Controls;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
+import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.steam.SteamPart;
+import com.hytaleinfinite.kinetic.steam.SteamPlacement;
+import com.hytaleinfinite.kinetic.steam.SteamPower;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.SOUTH;
+import static com.hytaleinfinite.api.world.Direction.UP;
+import static com.hytaleinfinite.kinetic.steam.SteamPower.ENGINE;
+import static com.hytaleinfinite.kinetic.steam.SteamPower.GAUGE;
+import static com.hytaleinfinite.kinetic.steam.SteamPower.WHISTLE;
+
+/** A working column, a two-engine boiler and separate control rigs for heat, size and fluid. */
+record SteamTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String TANK = "Kinetic_Fluid_Tank";
+    private static final String BURNER = "Kinetic_Burner";
+    private static final String CONSTANT = "Signals_Constant";
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(225, this::build);
+        test.step(232, this::prime);
+        test.step(370, this::running);
+        test.step(388, this::throttled);
+        test.step(405, this::closed);
+        test.step(438, this::blowing);
+        test.step(456, this::retuned);
+        test.step(490, this::expanded);
+        test.step(520, this::cut);
+        test.step(650, this::finish);
+        return 651;
+    }
+
+    private void clear() {
+        clearRow(21, 1, 6);
+        clearRow(21, 9, 12);
+        clearRow(4, 16, 21);
+    }
+
+    private void clearRow(int lastX, int firstZ, int lastZ) {
+        for (int i = 0; i <= lastX; i++) {
+            for (int j = firstZ; j <= lastZ; j++) {
+                for (int h = 0; h <= 5; h++) {
+                    Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                }
+            }
+        }
+    }
+
+    private void put(int i, int h, int j, String block) {
+        test.expect(Blocks.place(world, x + i, y + h, z + j, block, RotationTuple.NONE), "steam rig places " + block);
+    }
+
+    private void column(int i, int j, int height, String tank) {
+        put(i, 0, j, BURNER);
+        for (int h = 1; h <= height; h++) {
+            put(i, h, j, tank);
+        }
+        put(i, 2, j + 1, ENGINE);
+    }
+
+    private void build() {
+        column(2, 3, 4, TANK);
+        put(2, 3, 4, GAUGE);
+        put(2, 4, 4, WHISTLE);
+        put(2, 3, 5, "Signals_Display");
+        put(3, 1, 4, "Rock_Stone");
+        put(3, 2, 4, "Kinetic_Analog_Lever");
+        test.place(x + 2, y + 2, z + 5, "Kinetic_Shaft", SOUTH);
+
+        // A square footprint. The first fire is under the far corner from the second engine.
+        for (int i = 8; i <= 9; i++) {
+            for (int j = 2; j <= 3; j++) {
+                put(i, 1, j, TANK);
+                put(i, 2, j, TANK);
+            }
+            put(i, 2, 4, ENGINE);
+        }
+        put(8, 0, 2, BURNER);
+        put(9, 0, 3, BURNER);
+        column(14, 3, 4, TANK);
+        column(20, 3, 3, TANK);
+        column(2, 10, 4, TANK);
+        column(8, 10, 4, "Kinetic_Creative_Fluid_Tank");
+        column(14, 10, 4, TANK);
+        put(14, 3, 11, GAUGE);
+        column(20, 10, 4, TANK);
+        put(20, 3, 11, GAUGE);
+
+        // The crank's cog turns the feed pump backwards, from a finite supply through an elbow.
+        column(2, 17, 4, TANK);
+        test.place(x + 2, y + 2, z + 19, "Kinetic_Cogwheel", SOUTH);
+        test.place(x + 3, y + 2, z + 19, MechanicalPump.BLOCK, SOUTH);
+        put(3, 2, 17, FluidPipe.BLOCK);
+        put(3, 2, 18, FluidPipe.BLOCK);
+        put(3, 1, 20, TANK);
+        put(3, 2, 20, TANK);
+    }
+
+    private FluidPort port(int i, int j) {
+        return FluidLookup.find(world, x + i, y + 1, z + j, UP);
+    }
+
+    private void fill(int i, int j, String fluid, int amount) {
+        test.expect(port(i, j).insert(fluid, amount, false) == amount, "supply the boiler with " + fluid);
+    }
+
+    private void fuel(int i, int j, boolean fierce) {
+        var fuel = new ItemStack(fierce ? "Ingredient_Fire_Essence" : "Ingredient_Charcoal", 1);
+        test.expect(Burners.use(world, x + i, y, z + j, fuel) == 1, "a real Burner accepts fuel under a tank");
+    }
+
+    private void prime() {
+        test.expect(port(2, 3).capacity() == 32_000 && port(9, 3).capacity() == 64_000, "joined tank volumes");
+        var turn = SteamPlacement.align(world, new Vector3i(x + 1, y + 2, z + 3));
+        test.expect(turn != null && Direction.of(Blocks.rotate(turn, 0, 0, 1)) == Direction.WEST,
+            "placement turns the steam outlet away from the tank wall");
+        for (int i : new int[]{2, 8, 20}) {
+            fill(i, 3, "Water", 16_000);
+        }
+        fill(14, 3, "Lava", 4_000);
+        fill(2, 10, "Water", 4_000);
+        fill(14, 10, "Water", 90);
+        fill(20, 10, "Water", 8_000);
+        fill(2, 17, "Water", 300);
+        fill(3, 20, "Water", 8_000);
+        fuel(2, 17, false);
+        for (int i : new int[]{2, 14, 20}) {
+            fuel(i, 3, false);
+        }
+        for (int i : new int[]{8, 14, 20}) {
+            fuel(i, 10, false);
+        }
+        fuel(8, 2, false);
+        test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Steam", -1) >= 0, "steam exhaust sound");
+        for (int note = 1; note <= 12; note++) {
+            test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Whistle_" + note, -1) >= 0,
+                "whistle sound for note " + note);
+        }
+    }
+
+    private void speed(int i, int j, int rpm, String what) {
+        test.expectSpeed(x + i, y + 2, z + j, rpm, what);
+    }
+
+    private void state(int height, String expected) {
+        String state = Blocks.state(world, x + 2, y + height, z + 4);
+        test.expect(state.equals(expected), "steam fitting shows " + expected + " (got " + state + ")");
+    }
+
+    private void adjust(int height, boolean backwards) {
+        test.expect(SteamPower.adjust(world, x + 2, y + height, z + 4, backwards) != null, "wrench adjusts the fitting");
+    }
+
+    private void gauge(int signal, String state) {
+        state(3, state);
+        var source = SignalOutputs.source(Blocks.type(world, x + 2, y + 3, z + 4));
+        var out = source == null ? null : source.sample(world, x + 2, y + 3, z + 4);
+        test.expect(out != null && out.face() == SOUTH && out.level() == signal
+            && SignalInputs.level(world, x + 2, y + 3, z + 5) == signal, "front display receives gauge level " + signal);
+    }
+
+    private void running() {
+        speed(2, 4, 64, "the integrated crank turns");
+        speed(2, 5, 64, "a shaft on the exposed face carries steam power");
+        var node = KineticNetworks.of(world).node(x + 2, y + 2, z + 5);
+        test.expect(node != null && node.network().capacity() == 8192, "the boiler provides 128 SU per RPM");
+        test.expect(test.animationRate(x + 2, y + 2, z + 4) > 0, "the crank animation runs");
+        gauge(15, "Level16");
+        var reading = SignalReadings.read(world, x + 2, y + 2, z + 4, SignalReadings.Kind.ACTIVITY);
+        test.expect(reading != null && reading.percent() == 100, "an activity reader sees full pressure");
+        test.expect(port(2, 3).amount() < 16_000 && port(2, 3).amount() == port(9, 3).amount(),
+            "a second engine on one heat shares the same water bill");
+        speed(8, 4, 32, "half the rating reaches the first engine");
+        speed(9, 4, 32, "the far engine gets an equal share");
+        speed(14, 4, 0, "lava cannot boil");
+        speed(20, 4, 0, "three sections are too small");
+        speed(2, 11, 0, "an unlit burner supplies no heat");
+        speed(8, 11, 0, "creative tanks supply no free power");
+        speed(14, 11, 0, "the last paid steam runs out");
+        speed(3, 19, -64, "the boiler drives its own feed pump");
+        test.expect(port(2, 17).amount() > 300 && port(3, 20).amount() < 8_000
+            && 8_300 - port(2, 17).amount() - port(3, 20).amount() == 16_000 - port(2, 3).amount(),
+            "the pump replenishes the boiler and the water bill matches the isolated engine");
+        test.expect(port(14, 3).amount() == 4_000 && port(20, 3).amount() == 16_000
+            && port(2, 10).amount() == 4_000 && port(14, 10).amount() == 0, "only operating boilers draw water");
+        test.expect(Inspector.inspect(world, x + 14, y + 2, z + 4).stream().anyMatch(s -> s.contains("Drain this tank")),
+            "the Probe explains an incompatible fill");
+        adjust(2, false);
+        adjust(3, false);
+        adjust(4, true);
+        Controls.configure(world, x + 3, y + 2, z + 4, 8);
+        put(7, 2, 4, CONSTANT);
+    }
+
+    private void throttled() {
+        speed(2, 5, -30, "signal eight partly closes the reversed engine");
+        speed(8, 4, 0, "a full signal shuts one engine");
+        speed(9, 4, 64, "its share is now available to its neighbour");
+        state(2, "Reverse");
+        state(4, "Note12");
+        double water = port(2, 3).amount() / 32_000.0;
+        gauge(1 + (int) (water * 14), "Water" + (1 + (int) (water * 15)));
+        save(2, SteamPart.Engine.CODEC, "Reversed");
+        save(3, SteamPart.Gauge.CODEC, "Mode");
+        save(4, SteamPart.Whistle.CODEC, "Note");
+        adjust(3, false);
+        Controls.configure(world, x + 3, y + 2, z + 4, 15);
+        put(7, 2, 4, "air");
+        fuel(9, 3, false);
+    }
+
+    private <T extends SteamPart> void save(int h, BuilderCodec<T> codec, String setting) {
+        SteamPart part = SteamPower.at(world, x + 2, y + h, z + 4);
+        var data = codec.encode(codec.getInnerClass().cast(part), new ExtraInfo());
+        T copy = codec.decode(data, new ExtraInfo());
+        test.expect(data.asDocument().containsKey(setting) && data.asDocument().getNumber("Steam").intValue() > 0
+            && data.equals(codec.encode(copy, new ExtraInfo())), "save and reload steam with " + setting);
+    }
+
+    private void closed() {
+        speed(2, 5, 0, "the closed throttle stops the shaft");
+        gauge(15, "Heat16");
+        int before = port(2, 3).amount();
+        test.later(10, () -> {
+            test.expect(before == port(2, 3).amount(), "a sealed boiler at pressure takes no more water");
+            put(3, 4, 4, CONSTANT);
+        });
+    }
+
+    private void blowing() {
+        state(4, "Blowing12");
+        int before = port(2, 3).amount();
+        adjust(4, false);
+        test.later(12, () -> test.expect(before > port(2, 3).amount(), "a sounding whistle alone costs steam"));
+    }
+
+    private void retuned() {
+        state(4, "Blowing1");
+        put(3, 4, 4, "air");
+        adjust(3, false);
+        Controls.configure(world, x + 3, y + 2, z + 4, 0);
+    }
+
+    private void expanded() {
+        state(4, Blocks.DEFAULT_STATE);
+        speed(2, 5, -64, "removing the signal reopens the reversed engine");
+        speed(8, 4, 64, "two fires support two full engines");
+        speed(9, 4, 64, "the second engine also receives full pressure");
+        gauge(15, "Level16");
+        put(2, 0, 3, "air");
+        put(20, 4, 10, "air");
+        put(8, 0, 2, "air");
+        put(9, 0, 3, "air");
+    }
+
+    private void cut() {
+        speed(2, 5, 0, "removing the fire stops the shaft");
+        gauge(0, Blocks.DEFAULT_STATE);
+        speed(20, 11, 0, "shrinking below four sections invalidates pressure");
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 14, y + 3, z + 11)),
+            "residual pressure vents from the dry boiler");
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 20, y + 3, z + 11)),
+            "the gauge follows the resized tank");
+        put(20, 4, 10, TANK);
+        put(8, 0, 2, BURNER);
+        test.later(4, () -> fuel(8, 2, true));
+    }
+
+    private void finish() {
+        speed(8, 4, 64, "one fierce Burner replaces two ordinary fires");
+        speed(9, 4, 64, "both engines recover after a cold start");
+        speed(20, 11, 64, "a repaired boiler raises fresh steam");
+        // Remove the live pressure sender before the idle-network checks in the other yard.
+        clear();
+    }
+}

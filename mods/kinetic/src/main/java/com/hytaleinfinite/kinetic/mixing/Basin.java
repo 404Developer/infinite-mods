@@ -1,12 +1,18 @@
 package com.hytaleinfinite.kinetic.mixing;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -22,11 +28,10 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /**
- * "KineticBasin": holds what a mixer over it mixes, one stack of each kind of thing, and what it
- * makes of them; see {@link Basins}. What's made stays in it, or pours out of its spout onto a
- * belt or depot a block lower beside it.
+ * Holds ingredients and products for the mixer or press overhead. The two pairs of liquid tanks
+ * are independent of the item slots and the spout to a belt or depot a block lower beside it.
  */
-public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace {
+public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts, Workplace {
     public static final String ID = "KineticBasin";
     /** How many kinds of thing it holds to mix, and how many stacks of what's made. */
     public static final short SLOTS = 9;
@@ -40,7 +45,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
     private static final float SHOWN_PITCH = 1.1f;
 
     public static final BuilderCodec<Basin> CODEC = BuilderCodec.builder(Basin.class, Basin::new)
-        .documentation("Holds what a mixer over it mixes, and what's made of it.")
+        .documentation("Holds ingredients and products under a mixer or press.")
         .append(new KeyedCodec<>("Input", SimpleItemContainer.CODEC), (b, v) -> Containers.copy(v, b.input), b -> b.input)
         .documentation("What's in it to be mixed: a stack of each kind of thing.")
         .add()
@@ -50,11 +55,18 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
         .append(new KeyedCodec<>("Pouring", SimpleItemContainer.CODEC), (b, v) -> Containers.copy(v, b.pouring), b -> b.pouring)
         .documentation("What's been made in it, on its way out of its spout.")
         .add()
+        .append(new KeyedCodec<>("Liquids", BasinFluids.CODEC), (b, v) -> b.fluids.copyFrom(v), b -> b.fluids)
+        .documentation("Two liquid inputs and two liquid products.").add()
+        .append(new KeyedCodec<>("Filter", Codec.STRING), (b, v) -> b.filter = v, Basin::filter)
+        .documentation("Only make recipes with this item or its liquid among the products.").add()
         .build();
 
     private final SimpleItemContainer input = new SimpleItemContainer(SLOTS);
     private final SimpleItemContainer output = new SimpleItemContainer(SLOTS);
     private final SimpleItemContainer pouring = new SimpleItemContainer(SLOTS);
+    final BasinFluids fluids = new BasinFluids();
+    private String filter = "";
+    double turn;
     /** Which way its spout points, if it has one out: toward a belt or depot a block lower beside it. */
     @Nullable
     private Direction spout;
@@ -65,6 +77,23 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
         Containers.copy(other.input, input);
         Containers.copy(other.output, output);
         Containers.copy(other.pouring, pouring);
+        fluids.copyFrom(other.fluids);
+        filter = other.filter;
+    }
+
+    @Override
+    @Nonnull
+    public FluidPort fluidPort(@Nullable Direction side) {
+        return fluids.port(side);
+    }
+
+    @Nonnull
+    public String filter() {
+        return filter;
+    }
+
+    void filter(@Nullable ItemStack sample) {
+        filter = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
     }
 
     /** Which way its spout points; null if it has none out, and keeps what's made. */
@@ -122,7 +151,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
 
     /** Whether it holds anything to mix. */
     boolean hasInputs() {
-        return !input.isEmpty();
+        return !input.isEmpty() || fluids.hasFeed();
     }
 
     /** Takes away so many of what it holds to mix, a count for each place (see {@link #inputs}). */
@@ -136,12 +165,14 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
 
     /** Whether there's room for these things being made: among what's been made, or to pour out. */
     boolean hasRoomFor(@Nonnull List<ItemStack> made) {
-        return (spout == null ? output : pouring).canAddItemStacks(made);
+        return made.isEmpty() || (spout == null ? output : pouring).canAddItemStacks(made);
     }
 
     /** Takes in what's been made: to keep, or to pour out. */
     void made(@Nonnull List<ItemStack> made) {
-        (spout == null ? output : pouring).addItemStacks(made);
+        if (!made.isEmpty()) {
+            (spout == null ? output : pouring).addItemStacks(made);
+        }
     }
 
     /** Whether what it last made has all poured out, so that more can be made. */
@@ -177,13 +208,15 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
         return poured;
     }
 
-    /** Takes out all it holds, both to mix and made, but not what's pouring out. */
+    /** Recover even a blocked spout. A hand never spills the liquids. */
     @Nonnull
     List<ItemStack> takeAll() {
         List<ItemStack> all = Containers.stacks(output);
         all.addAll(Containers.stacks(input));
+        all.addAll(Containers.stacks(pouring));
         input.clear();
         output.clear();
+        pouring.clear();
         return all;
     }
 
@@ -214,9 +247,14 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
         };
     }
 
-    /** What's seen in it: what it holds, in a ring on its floor, as it's stirred. */
+    /** The usable bowl is between the floor at 6 texels and the lip at 24. */
+    double level() {
+        return FLOOR + fluids.amount() * (14.0 / 32 / (4 * FluidContainers.VOLUME));
+    }
+
+    /** The ingredients float on any liquid and turn while the whisk is down. */
     @Nonnull
-    ItemDisplays.Shown[] look(int x, int y, int z, double turn) {
+    ItemDisplays.Shown[] look(int x, int y, int z) {
         ItemDisplays.Shown[] look = new ItemDisplays.Shown[2 * SLOTS];
         List<ItemStack> all = new ArrayList<>(2 * SLOTS);
         for (short slot = 0; slot < SLOTS; slot++) {
@@ -233,7 +271,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
                 continue;
             }
             double angle = turn + 2 * Math.PI * at++ / count;
-            Vector3d where = new Vector3d(x + 0.5 + RING * Math.cos(angle), y + FLOOR, z + 0.5 - RING * Math.sin(angle));
+            Vector3d where = new Vector3d(x + 0.5 + RING * Math.cos(angle), y + level(), z + 0.5 - RING * Math.sin(angle));
             look[i] = new ItemDisplays.Shown(stack, where, (float) (angle + Math.PI / 2), SHOWN_PITCH, SHOWN_SCALE);
         }
         return look;
@@ -242,7 +280,14 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, Workplace 
     /** What the probe says of it. */
     void inspect(@Nonnull List<String> lines) {
         List<ItemStack> held = Containers.stacks(input);
-        lines.add(held.isEmpty() ? "Nothing in it to mix" : "To mix: " + list(held));
+        if (!filter.isEmpty()) {
+            var sample = Item.getAssetMap().getAsset(filter);
+            lines.add("Product filter · " + (sample == null ? filter : Format.name(sample, I18nModule.DEFAULT_LANGUAGE)));
+        }
+        if (!held.isEmpty()) {
+            lines.add("Ingredients · " + list(held));
+        }
+        fluids.inspect(lines);
         List<ItemStack> made = Containers.stacks(output);
         if (!made.isEmpty()) {
             lines.add("Made: " + list(made));

@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Magma_Cooled_Brick",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Magma_Cooled_Brick_Stairs",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Magma_Cooled_Brick_Stairs",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Saw"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

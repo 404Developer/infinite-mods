@@ -1,0 +1,199 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Steam_Turbine.name",
+    "Description": "circuitry.items.Circuitry_Steam_Turbine.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Steam_Turbine.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Piston",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Machine_Part",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitrySteamTurbine": {},
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Export",
+            "North": "Export",
+            "South": "Export",
+            "West": "Export",
+            "East": "Export"
+          }
+        },
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame"
+          },
+          "Layers": [
+            [
+              "F",
+              "*"
+            ],
+            [
+              "F",
+              "F"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam",
+          "Screen": "Circuitry_Steam_Turbine"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Fold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_Fold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.unbuilt"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Steam_Turbine_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#154"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Steam_Turbine",
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Turbine_Mist",
+              "TargetNodeName": "Collector"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt"
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "FluidPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Steam_Turbine_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Steam_Turbine_Held.png",
+  "Scale": 0.5
+}

@@ -2,9 +2,12 @@ package com.hytaleinfinite.kinetic.machine;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -18,7 +21,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -26,9 +31,9 @@ import org.joml.Vector3i;
 
 /** A sideways saw cuts only the tree at its face. Hytale handles the unsupported crown and its drops. */
 public final class Saws {
+    private static final ItemDisplays DISPLAYS = new ItemDisplays();
     private static ComponentType<ChunkStore, Saw> type;
     private final BlockTracker saws;
-    private final ItemDisplays displays = new ItemDisplays();
 
     public Saws(ComponentType<ChunkStore, Saw> component, BlockTracker saws) {
         type = component;
@@ -52,12 +57,13 @@ public final class Saws {
 
     public void tick(World world) {
         long[] positions = saws.positions(world);
-        displays.keep(world, positions);
+        DISPLAYS.keep(world, positions);
         for (long pos : positions) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             Saw saw = at(world, x, y, z);
             Direction face = Drills.front(world, x, y, z);
             if (saw == null || face == null) {
+                DISPLAYS.show(world, pos);
                 continue;
             }
             float signed = KineticNetworks.of(world).speed(x, y, z);
@@ -95,15 +101,34 @@ public final class Saws {
             if (changed) {
                 BlockEntities.markChanged(world, x, y, z);
             }
-            ItemStack item = saw.first();
-            if (item != null && out != null) {
-                double offset = saw.offset(item);
-                Vector3d at = new Vector3d(x + .5 + offset * out.dx, y + .85, z + .5 + offset * out.dz);
-                displays.show(world, pos, new ItemDisplays.Shown(item, at, 0, .55f));
-            } else {
-                displays.show(world, pos);
+            if (out == null) {
+                DISPLAYS.show(world, pos);
+                continue;
             }
+            show(world, pos, saw, x, y, z, out);
         }
+    }
+
+    /** Keep the small sample on the outer slide, clear of the moving load even in reverse. */
+    private static void show(World world, long pos, Saw saw, int x, int y, int z, Direction out) {
+        ItemDisplays.Shown load = null, sample = null;
+        ItemStack item = saw.first();
+        if (item != null) {
+            double offset = saw.offset(item);
+            Vector3d at = new Vector3d(x + .5 + offset * out.dx, y + .85, z + .5 + offset * out.dz);
+            load = new ItemDisplays.Shown(item, at, 0, .55f);
+        }
+        if (saw.sample != null && saw.sample.getItem() != null) {
+            Vector3i side = Blocks.rotate(Blocks.rotation(world, x, y, z), 1, 0, 0);
+            Vector3d at = new Vector3d(x + .5 + side.x * 9 / 32.0, y + 25 / 32.0, z + .5 + side.z * 9 / 32.0);
+            sample = new ItemDisplays.Shown(saw.sample, at, 0, .31f);
+        }
+        DISPLAYS.show(world, pos, load, sample);
+    }
+
+    /** The travelling load and the stationary sample, each absent when its spot is empty. */
+    public static List<ItemStack> shown(World world, int x, int y, int z) {
+        return DISPLAYS.shown(world, x, y, z);
     }
 
     private static Direction exit(World world, int x, int y, int z, float rpm) {
@@ -116,7 +141,7 @@ public final class Saws {
         }
         ItemStack entering = saw.first();
         if (saw.advance(rpm)) {
-            Bits.spawn(world, "Kinetic_Saw", new Vector3d(x + .5, y + .86, z + .5), entering);
+            Bits.spawn(world, "Kinetic_Saw", new Vector3d(x + .5, y + .8125, z + .5), entering);
         }
         KineticSounds.of(world).working(x, y, z);
         if (saw.cut && saw.remaining == 0) {
@@ -158,12 +183,15 @@ public final class Saws {
     }
 
     @Nullable
-    public static ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+    private static Saw table(World world, int x, int y, int z) {
         Saw saw = at(world, x, y, z);
-        if (saw == null || Drills.front(world, x, y, z) != Direction.UP) {
-            return null;
-        }
-        return new Feed(world, x, y, z, saw);
+        return saw != null && Drills.front(world, x, y, z) == Direction.UP ? saw : null;
+    }
+
+    @Nullable
+    public static ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+        Saw saw = table(world, x, y, z);
+        return saw == null ? null : new Feed(world, x, y, z, saw);
     }
 
     private record Feed(World world, int x, int y, int z, Saw saw) implements ItemPort {
@@ -189,20 +217,72 @@ public final class Saws {
         }
     }
 
+    /** Copy a sample's identity without moving either the sample or the current load. */
+    public static boolean filter(World world, Vector3i p, @Nullable ItemStack sample) {
+        Saw saw = table(world, p.x, p.y, p.z);
+        if (saw == null || !saw.setFilter(sample)) {
+            return false;
+        }
+        BlockEntities.markChanged(world, p.x, p.y, p.z);
+        return true;
+    }
+
     public static int use(World world, Vector3i p, @Nullable ItemStack held, List<ItemStack> taken) {
-        Saw saw = at(world, p.x, p.y, p.z);
-        if (saw == null || Drills.front(world, p.x, p.y, p.z) != Direction.UP) {
+        Saw saw = table(world, p.x, p.y, p.z);
+        if (saw == null) {
             return 0;
         }
         int put = saw.insert(held, false);
         if (put == 0 && ItemStack.isEmpty(held)) {
             taken.addAll(saw.contents());
-            saw.load.clear();
+            saw.clear();
         }
         if (put > 0 || !taken.isEmpty()) {
             BlockEntities.markChanged(world, p.x, p.y, p.z);
         }
         return put;
+    }
+
+    private static String name(String id) {
+        Item item = Item.getAssetMap().getAsset(id);
+        return item == null ? id : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
+    }
+
+    private static void inspectTable(Saw saw, List<String> lines) {
+        if (saw.filter().isEmpty()) {
+            lines.add("Cuts cycle. Crouch + F with a finished piece to choose one.");
+        } else {
+            var recipes = SawCuts.making(saw.filter());
+            String stock = recipes.stream().map(r -> r.getInput()[0].getItemId()).filter(Objects::nonNull)
+                .distinct().limit(3).map(Saws::name).collect(Collectors.joining(" or "));
+            lines.add("Filter set to " + name(saw.filter()) + " · Crouch + F empty-handed to clear");
+            if (recipes.isEmpty()) {
+                lines.add("Recipe unavailable. Items pass through unchanged.");
+            } else if (!stock.isEmpty()) {
+                lines.add("Feed " + stock);
+            } else if (saw.filter().startsWith("Kinetic_Stripped_")) {
+                lines.add("Feed a matching tree trunk");
+            }
+        }
+        ItemStack load = saw.first();
+        if (load == null) {
+            return;
+        }
+        if (saw.cut) {
+            lines.add((saw.remaining == 0 ? "Waiting at exit · " : "Leaving · ") + Format.items(load));
+        } else {
+            ItemStack planned = saw.planned();
+            lines.add(planned == null ? Format.items(load) + " passes through unchanged"
+                : "Cutting " + Format.items(load) + " into " + Format.items(planned));
+            if (planned != null && saw.filter().isEmpty()) {
+                String others = SawCuts.matching(load, "").stream().map(r -> SawCuts.product(r).getItemId())
+                    .filter(id -> !planned.getItemId().equals(id)).distinct().limit(4)
+                    .map(Saws::name).collect(Collectors.joining(" · "));
+                if (!others.isEmpty()) {
+                    lines.add("Other cuts · " + others);
+                }
+            }
+        }
     }
 
     public static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -215,6 +295,7 @@ public final class Saws {
             float rpm = KineticNetworks.of(world).speed(x, y, z);
             lines.add("Saw table: " + (saw.load.isEmpty() ? "ready" : saw.cut ? "unloading" : "feeding")
                 + ", output " + exit(world, x, y, z, rpm));
+            inspectTable(saw, lines);
         } else if (face == Direction.DOWN) {
             lines.add("Saw: turn it sideways for trees or face up to cut items");
         } else {

@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Container_Bucket",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "*Container_Bucket_State_Filled_Water",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "*Container_Bucket_State_Filled_Water",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 2
+}

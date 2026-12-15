@@ -100,7 +100,7 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
         }
         // A removed capacitor can leave more stored energy than the remaining modules can hold.
         view.text("#Capacity", "/ " + Format.number(generator.fittedCapacity()) + " E");
-        view.text("#Rate", Format.number(generator.generationRate()) + " E/t");
+        view.text("#Rate", Format.number(generator.boiling() ? 0 : generator.generationRate()) + " E/t");
         view.text("#Transfer", Format.number(generator.outputLimit()) + " E/t");
     }
 
@@ -117,7 +117,8 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
             view.visible("#Efficiency" + slot, efficiency);
             view.visible("#Capacitor" + slot, capacitor);
             String key = speed ? "upgrades.speed" : efficiency ? "upgrades.efficiency"
-                : capacitor ? "generator.capacitor" : "generator.vacant";
+                : capacitor ? "generator.capacitor"
+                : slot <= fitted + generator.boilerCount() ? "generator.boiler" : "generator.vacant";
             view.text("#Upgrade" + slot, words(key));
         }
     }
@@ -126,7 +127,7 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
         if (generator.paused()) {
             return words("machine.paused");
         }
-        if (generator.isFull()) {
+        if (!generator.boiling() && generator.isFull()) {
             return words("generator.full");
         }
         if (generator.lava()) {
@@ -144,6 +145,9 @@ public final class FuelGeneratorPage extends EnergyScreen<CompactGenerator> {
         double remaining = generator.fuelLeft();
         if (remaining <= 0) {
             return words(generator.lava() ? "lavaGenerator.empty" : "bioGenerator.empty");
+        }
+        if (generator.boiling()) {
+            return words(generator.generating() ? "generator.steam" : "generator.dry");
         }
         return words("largeGenerator.running").replace("{time}", time(remaining));
     }

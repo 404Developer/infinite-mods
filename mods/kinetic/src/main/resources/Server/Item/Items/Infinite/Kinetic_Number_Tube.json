@@ -1,0 +1,169 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Number_Tube.name",
+    "Description": "kinetic.items.Kinetic_Number_Tube.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Number_Tube.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Number_Tube_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Number_Tube_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Crystal_Yellow",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube.blockymodel",
+    "HitboxType": "Kinetic_Number_Tube",
+    "State": {
+      "Definitions": {
+        "Value0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value9.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.instrument",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    }
+  }
+}

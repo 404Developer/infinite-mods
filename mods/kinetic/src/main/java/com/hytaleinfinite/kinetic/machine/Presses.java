@@ -19,10 +19,16 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mixing.Basin;
+import com.hytaleinfinite.kinetic.mixing.BasinSurface;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.Mixes;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -31,7 +37,7 @@ import org.joml.Vector3d;
 
 /**
  * Presses, each tick. A press that turns brings its ram down when there's something under it to
- * press: on a depot (or any {@link Worktop}) two blocks below it, or lying on the ground in the
+ * press: in a basin, on a depot (or any {@link Worktop}) two blocks below it, or lying on the ground in the
  * block below it. Each stroke presses one thing, the faster the faster it turns: see
  * {@link KineticBlock#stroke()}. The block below it must be clear, for its ram to reach through.
  */
@@ -78,7 +84,10 @@ public final class Presses {
             // A stroke so quick that it's over within a tick has hit too.
             if (press.falling && (atRest || stroke >= HIT)) {
                 press.falling = false;
-                hit(world, x, y, z, press);
+                if (networks.speed(x, y, z) != 0 && SignalInputs.level(world, x, y, z) == 0) {
+                    hit(world, x, y, z, press);
+                }
+                press.compacting = null;
             }
             boolean lookNow = Math.floorMod(tick + (pos ^ (pos >>> 32)), LOOK_EVERY) == 0;
             if (work(world, x, y, z, press, networks, atRest, lookNow)) {
@@ -92,16 +101,30 @@ public final class Presses {
         if (!isClearUnder(world, x, y, z)) {
             return false;
         }
+        boolean running = atRest && networks.speed(x, y, z) != 0 && SignalInputs.level(world, x, y, z) == 0;
+        Basin basin = Basins.at(world, x, y - 2, z);
+        if (basin != null) {
+            if (!running || !lookNow || SignalInputs.level(world, x, y - 2, z) > 0) {
+                return false;
+            }
+            var heat = Burners.heat(world, x, y - 3, z).forRecipes();
+            var mix = Mixes.find(Mixes.compacting(), basin, heat);
+            if (mix == null || !networks.strike(x, y, z)) {
+                return false;
+            }
+            press.compacting = mix;
+            return true;
+        }
         Worktop top = ItemLookup.worktop(world, x, y - 2, z);
         if (top == null) {
-            return atRest && lookNow && networks.speed(x, y, z) != 0
+            return running && lookNow
                 && pressLying(world, x, y, z, press, true) && networks.strike(x, y, z);
         }
         CraftingRecipe recipe = press.recipe(top.held());
         if (recipe == null) {
             return false;
         }
-        boolean starts = atRest && networks.speed(x, y, z) != 0
+        boolean starts = running
             && top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), true) && networks.strike(x, y, z);
         top.claim(starts);
         return starts;
@@ -111,7 +134,19 @@ public final class Presses {
     private static void hit(World world, int x, int y, int z, Press press) {
         boolean pressed = false;
         double under = y - 1; // how high what it comes down on is
-        if (isClearUnder(world, x, y, z)) {
+        if (press.compacting != null) {
+            Basin basin = Basins.at(world, x, y - 2, z);
+            if (basin == null || !isClearUnder(world, x, y, z) || SignalInputs.level(world, x, y - 2, z) > 0) {
+                return;
+            }
+            under -= 0.2;
+            var heat = Burners.heat(world, x, y - 3, z).forRecipes();
+            if (Mixes.make(press.compacting, basin, heat)) {
+                pressed = true;
+                BlockEntities.markChanged(world, x, y - 2, z);
+                BasinSurface.splash(world, x, y - 2, z, basin);
+            }
+        } else if (isClearUnder(world, x, y, z) && Basins.at(world, x, y - 2, z) == null) {
             Worktop top = ItemLookup.worktop(world, x, y - 2, z);
             if (top != null) {
                 under -= 0.2;
@@ -193,11 +228,25 @@ public final class Presses {
             lines.add("Blocked: the block under it has to be clear");
             return;
         }
+        Basin basin = Basins.at(world, x, y - 2, z);
+        if (SignalInputs.level(world, x, y, z) > 0 || basin != null && SignalInputs.level(world, x, y - 2, z) > 0) {
+            lines.add("Paused by signal");
+            return;
+        }
+        if (basin != null) {
+            var heat = Burners.heat(world, x, y - 3, z).forRecipes();
+            if (KineticNetworks.of(world).speed(x, y, z) == 0) {
+                lines.add("Connect a turning shaft to compact");
+            }
+            lines.add(press.compacting == null ? Mixes.status(Mixes.compacting(), basin, heat, true)
+                : "Compacting: " + press.compacting.describe());
+            return;
+        }
         Worktop top = ItemLookup.worktop(world, x, y - 2, z);
         ItemStack held = top == null ? null : top.held();
         CraftingRecipe recipe = press.recipe(held);
         if (recipe == null) {
-            lines.add(top == null ? "No depot two blocks under it" : "Nothing to press");
+            lines.add(top == null ? "No depot or basin two blocks under it" : "Nothing to press");
             return;
         }
         boolean full = !top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), true)

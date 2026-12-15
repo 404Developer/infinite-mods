@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Wood_Deadwood_Planks",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Wood_Deadwood_Stairs",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Wood_Deadwood_Stairs",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Saw"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

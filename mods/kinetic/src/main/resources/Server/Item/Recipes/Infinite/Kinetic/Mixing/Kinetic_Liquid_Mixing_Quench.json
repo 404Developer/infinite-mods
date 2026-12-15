@@ -1,0 +1,42 @@
+{
+  "Input": [
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Lava",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Magma_Cooled",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Magma_Cooled",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Steam",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 6
+}

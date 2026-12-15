@@ -1,0 +1,106 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Steam_Boiler.name",
+    "Description": "circuitry.items.Circuitry_Steam_Boiler.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Steam_Boiler.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Heating_Coil",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Tank",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Boiler.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Boiler.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Steam_Boiler",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitrySteamBoiler": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Steam_Boiler_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Steam_Boiler_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Steam_Boiler_On.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#148"
+          }
+        }
+      }
+    },
+    "VariantRotation": "Pipe"
+  },
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Steam_Boiler_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Steam_Boiler_Held.png",
+  "Scale": 1.19932
+}

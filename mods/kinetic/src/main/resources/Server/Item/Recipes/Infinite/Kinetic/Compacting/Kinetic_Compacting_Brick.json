@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Mud",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Clay_Raw_Brick",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Clay_Raw_Brick",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

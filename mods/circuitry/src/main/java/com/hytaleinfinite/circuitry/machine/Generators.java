@@ -56,16 +56,18 @@ public final class Generators {
             if (idle == null) {
                 if (generator.large()) {
                     generator.modules(null, null);
-                    generator.burn(seconds, true);
+                    generator.burn(seconds, true, null);
                 }
                 continue;
             }
+            SteamBoiler.Jackets boilers = null;
             if (generator.large()) {
                 Direction face = front(world, x, y, z);
+                boilers = SteamTurbines.jackets(world, x, y, z, face, true);
                 generator.modules(MachineModule.mounted(world, x, y, z, face),
                     MachineModule.mounted(world, x - face.dx * 2, y, z - face.dz * 2, face.opposite()));
             }
-            boolean changed = generator.burn(seconds, generator.large() && SignalInputs.level(world, x, y, z) > 0);
+            boolean changed = generator.burn(seconds, generator.large() && SignalInputs.level(world, x, y, z) > 0, boilers);
             long given = generator.available() > 0 ? EnergyLookup.pushToNeighbours(world, x, y, z, generator.available()) : 0;
             if (given > 0) {
                 generator.extract(given, false);

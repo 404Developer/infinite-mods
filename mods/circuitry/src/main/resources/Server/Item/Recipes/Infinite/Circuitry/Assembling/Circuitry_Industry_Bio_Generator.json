@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Fuel_Generator",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Field_Winding",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Power_Switch",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Spring_Steel",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Bio_Generator",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Bio_Generator",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 3.6
+}

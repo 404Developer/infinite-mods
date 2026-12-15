@@ -64,6 +64,9 @@ final class SelfTest {
     private static final int NY = MY + 12;
     private static final int PIPE_Y = NY + 36;
     private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY, PIPE_Y, 16, 48};
+    // A second yard keeps the field machines away from the old crop, power and plumbing fixtures.
+    private static final int YARD = OX + 64;
+    private static final int[] YARD_HEIGHTS = {104, 136, 168};
 
     private final World world;
     private final HytaleLogger logger;
@@ -121,19 +124,20 @@ final class SelfTest {
 
     /** Keep every test section loaded before running the first step. */
     private void loadSection(int index) {
-        if (index == TEST_HEIGHTS.length) {
+        if (index == TEST_HEIGHTS.length + YARD_HEIGHTS.length) {
             schedule();
             tick = 0;
             return;
         }
-        int y = TEST_HEIGHTS[index];
-        world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, y, OZ).whenComplete((ref, error) -> world.execute(() -> {
+        int x = index < TEST_HEIGHTS.length ? OX : YARD;
+        int y = x == OX ? TEST_HEIGHTS[index] : YARD_HEIGHTS[index - TEST_HEIGHTS.length];
+        world.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, OZ).whenComplete((ref, error) -> world.execute(() -> {
             if (error != null || ref == null) {
                 fail("the test section at y " + y + " did not load: " + error);
                 finish();
                 return;
             }
-            WorldChunk chunk = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
+            WorldChunk chunk = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(x, OZ), WorldChunk.getComponentType());
             if (chunk != null) {
                 chunk.addKeepLoaded();
             }
@@ -231,7 +235,6 @@ final class SelfTest {
         last = Math.max(last, new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(268));
         SignalTests signals = new SignalTests(this, world, OX + 1, DY - 21, OZ + 2);
         last = Math.max(last, new StepTests(this, world, OX + 2, SY - 16, OZ + 3).schedule(215));
-        last = Math.max(last, signals.schedule(350));
         last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
         last = Math.max(last, new TransportTests(this, world, screens, OX + 3, DY - 23, OZ + 4).schedule(75));
         last = Math.max(last, new RoutingTests(this, world, screens, OX + 3, SY - 21, OZ + 5).schedule(118));
@@ -282,6 +285,17 @@ final class SelfTest {
         last = Math.max(last, new ItemVaultTests(this, world, OX + 2, 51, OZ + 2).schedule());
         last = Math.max(last, new CasedPipeTests(this, world, OX + 2, 58, OZ + 2).schedule());
         last = Math.max(last, new IndustrialLightTests(this, world, OX + 3, 58, OZ + 20).schedule());
+        last = Math.max(last, new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule());
+        last = Math.max(last, new IndustryPartTests(this, world, YARD + 2, 111, OZ + 2).schedule());
+        last = Math.max(last, new SawFilterTests(this, world, YARD + 2, 117, OZ + 20).schedule());
+        last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());
+        last = Math.max(last, new FieldMachineTests(this, world, YARD + 3, 130, OZ + 3).schedule());
+        last = Math.max(last, new FieldScreenTests(this, world, screens, YARD + 3, 130, OZ + 3).schedule());
+        last = Math.max(last, new SteamTurbineTests(this, world, YARD + 2, 141, OZ + 2).schedule());
+        last = Math.max(last, new SteamScreenTests(this, world, screens, YARD + 2, 141, OZ + 2).schedule());
+        last = Math.max(last, new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());
+        last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
+        last = Math.max(last, new FixtureTests(this, world, YARD + 2, 178, OZ + 2).schedule());
         screens.towerDeck = new Vector3i(OX + 12, 48, OZ + 5);
         screens.industrialChiller = new Vector3i(OX + 4, 45, OZ + 10);
         screens.fedGenerator = new Vector3i(OX + 6, 39, OZ + 8);
@@ -292,6 +306,9 @@ final class SelfTest {
         screens.power = new PowerTests(this, world, OX + 14, MY - 6, OZ + 18);
         screens.power.schedule();
         screens.pulsePages = new PulsePageTests(this, world, OX + 15, MY - 6, OZ + 29);
+        // These two tests count world-wide idle solves. Run their measurements after the last
+        // fixture (including the six orientations of wire crossings) has stopped switching.
+        last = signals.schedule(last + 5);
         // The second grinder can keep working while the player visits the other machines.
         int visit = Math.max(201, last);
         int stackDone = workshop.grindStack(visit);
@@ -331,9 +348,14 @@ final class SelfTest {
      * beside the machines would.
      */
     private boolean wake() {
+        boolean first = wake(OX, TEST_HEIGHTS);
+        return wake(YARD, YARD_HEIGHTS) || first;
+    }
+
+    private boolean wake(int x, int[] heights) {
         boolean woke = false;
-        for (int y : TEST_HEIGHTS) {
-            var ref = Blocks.sectionRef(world, OX, y, OZ);
+        for (int y : heights) {
+            var ref = Blocks.sectionRef(world, x, y, OZ);
             if (ref == null || !ref.isValid()) {
                 continue;
             }

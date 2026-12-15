@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Infinite_Canister",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Diesel",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Diesel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Diesel",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 2
+}

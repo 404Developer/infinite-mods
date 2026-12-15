@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Turbine_Mist",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 60
+}

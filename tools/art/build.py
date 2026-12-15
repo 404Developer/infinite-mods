@@ -1125,6 +1125,7 @@ def build_api():
     save_png(glyph.crate(), icons / "Infinite-Logistics.png")
     save_png(glyph.ingot(), icons / "Infinite-Materials.png")
     save_png(glyph.probe(), icons / "Infinite-Tools.png")
+    save_png(glyph.building(), icons / "Infinite-Building.png")
 
     hand_tool(
         "Probe",
@@ -4128,11 +4129,19 @@ def build_mechanical_fluids():
     from fluid_valve import build_valve
     from hose_pulley import build as hose_pulley
     from kinetic_pipes import build_kinetic_pipes
+    from steam_power import build_steam_power
+    from basin_surface import build_basin_surface
+    from architecture import build_workshop
+    from instruments import build_instruments
     from kinetic_tanks import tank
 
     seed = shared_seed[0]
     try:
         build_kinetic_pipes()
+        build_steam_power()
+        build_basin_surface()
+        build_workshop()
+        build_instruments()
         build_valve()
         tank()
         tank(creative=True)
@@ -6544,14 +6553,23 @@ def build_generator_towers():
     from fluid_generators import build_fluid_generators
     from oil_processing import build_oil_processing
     from industrial_lights import build_industrial_lights
-    from infinite_art import processing_screen
+    from infinite_art import processing_screen, steam_screen, field_screen
+    from steam_devices import build_steam_devices
+    from field_devices import build_field_devices
+    from industry_parts import build_industry_parts
+    from architecture import build_factory
     from infinite_art import fuel_generator_screen
 
     build_fluid_generators()
     fuel_generator_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
     build_oil_processing()
+    build_steam_devices()
+    build_field_devices()
+    build_industry_parts()
+    build_factory()
     build_industrial_lights()
-    processing_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+    for screen in (processing_screen, steam_screen, field_screen):
+        screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
 
 
 # --- Signals -------------------------------------------------------------------------------------
@@ -6849,12 +6867,16 @@ def build_signals():
     from timing_gates import build_timing_gates
     from signal_routes import build_routes
     from signal_channels import build_channels
+    from signal_tubes import build_signal_tubes
+    from architecture import build_fixtures
     from soldering import build_soldering
     build_compact_gates()
     build_memory_gates()
     build_timing_gates()
     build_routes()
     build_channels()
+    build_signal_tubes()
+    build_fixtures()
     build_soldering()
     _made[0] = seed
 

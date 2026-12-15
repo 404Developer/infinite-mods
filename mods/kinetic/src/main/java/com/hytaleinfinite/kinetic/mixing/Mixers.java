@@ -87,7 +87,8 @@ public final class Mixers {
             case UP -> {
                 mixer.mixing = null;
                 mixer.left = -1;
-                if (lookNow && speed >= mixer.leastSpeed() && basin != null && basin.isPoured()) {
+                if (lookNow && speed >= mixer.leastSpeed() && basin != null && basin.hasInputs()
+                        && basin.isPoured() && !Basins.paused(world, x, y - 2, z)) {
                     Mixes.Mix mix = Mixes.find(Mixes.of(mixer), basin, heat);
                     if (mix != null && networks.lower(x, y, z)) {
                         mixer.mixing = mix;
@@ -103,14 +104,17 @@ public final class Mixers {
                 if (mixer.mixing == null && basin != null) {
                     mixer.mixing = Mixes.find(Mixes.of(mixer), basin, heat);
                 }
-                if (basin == null || mixer.mixing == null) {
+                if (basin == null || mixer.mixing == null || !Mixes.ready(mixer.mixing, basin)) {
                     mixer.mixing = null;
+                    mixer.left = -1;
                     networks.raise(x, y, z);
                     return;
                 }
-                if (speed == 0) {
-                    return; // stopped: it waits, down in the basin, till it turns again
+                if (speed == 0 || speed < mixer.leastSpeed() || !heat.suffices(mixer.mixing.heat())
+                        || Basins.paused(world, x, y - 2, z)) {
+                    return; // Keep unfinished work while waiting for heat, rotation or a signal to clear.
                 }
+                basin.turn = (basin.turn + networks.speed(x, y, z) * seconds * Math.PI / 60) % (2 * Math.PI);
                 KineticSounds.of(world).working(x, y, z);
                 if (++mixer.sinceBits >= BITS_EVERY) {
                     mixer.sinceBits = 0;
@@ -125,12 +129,11 @@ public final class Mixers {
                 }
                 mixer.left = -1;
                 Mixes.Mix mix = mixer.mixing;
-                boolean wasPoured = basin.isPoured();
-                if (Mixes.make(mix, basin)) {
+                if (Mixes.make(mix, basin, heat)) {
                     BlockEntities.markChanged(world, x, y - 2, z);
                 }
                 // The same again, if there's enough for it; otherwise up it comes.
-                if (!wasPoured || !Mixes.matches(mix, basin, heat)) {
+                if (!Mixes.matches(mix, basin, heat)) {
                     mixer.mixing = null;
                     networks.raise(x, y, z);
                 }
@@ -149,13 +152,12 @@ public final class Mixers {
     private static void throwBits(World world, int x, int y, int z, Basin basin) {
         List<ItemStack> held = new ArrayList<>(basin.inputs());
         held.removeIf(stack -> ItemStack.isEmpty(stack));
-        if (held.isEmpty()) {
-            return;
-        }
         Vector3d at = new Vector3d(x + 0.5, y + BITS_FROM, z + 0.5);
-        if (Bits.near(world, at).isEmpty()) {
+        var near = Bits.near(world, at);
+        if (near.isEmpty()) {
             return;
         }
+        BasinSurface.splash(world, at, basin, near);
         Collections.shuffle(held, ThreadLocalRandom.current());
         for (ItemStack stack : held.subList(0, Math.min(BITS_KINDS, held.size()))) {
             Bits.spawn(world, BITS, at, stack);
@@ -179,8 +181,8 @@ public final class Mixers {
             lines.add("No basin two blocks under it");
             return;
         }
-        if (mixer.mixing != null) {
-            lines.add("Mixing: " + String.join(", ", mixer.mixing.made().stream().map(Format::items).toList()));
+        if (Basins.paused(world, x, y - 2, z)) {
+            lines.add("Paused by signal");
             return;
         }
         if (speed < mixer.leastSpeed()) {
@@ -188,15 +190,13 @@ public final class Mixers {
             return;
         }
         MachineRecipes.Heat heat = Burners.heat(world, x, y - 3, z).forRecipes();
-        Mixes.Mix hotter = Mixes.find(Mixes.of(mixer), basin, MachineRecipes.Heat.SUPERHEATED);
-        if (hotter != null && !heat.suffices(hotter.heat())) {
-            lines.add(hotter.heat() == MachineRecipes.Heat.SUPERHEATED
-                ? "The basin needs heating fiercely, to mix what's in it"
-                : "The basin needs heating, to mix what's in it");
-        } else if (!basin.isPoured()) {
-            lines.add("Waiting for room to pour out what it made");
+        if (mixer.mixing != null && Mixes.matches(mixer.mixing, basin, heat)) {
+            lines.add("Mixing: " + mixer.mixing.describe());
+            if (mixer.left > 0) {
+                lines.add(Format.number(mixer.left) + " s left");
+            }
         } else {
-            lines.add("Nothing to mix");
+            lines.add(Mixes.status(mixer.mixing == null ? Mixes.of(mixer) : List.of(mixer.mixing), basin, heat, false));
         }
     }
 }

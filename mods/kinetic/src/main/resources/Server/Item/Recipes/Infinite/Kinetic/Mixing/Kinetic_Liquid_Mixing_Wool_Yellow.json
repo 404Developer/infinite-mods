@@ -1,0 +1,36 @@
+{
+  "Input": [
+    {
+      "ItemId": "Cloth_Block_Wool_White",
+      "Quantity": 8
+    },
+    {
+      "ItemId": "Plant_Petals_Yellow",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Cloth_Block_Wool_Yellow",
+    "Quantity": 8
+  },
+  "Output": [
+    {
+      "ItemId": "Cloth_Block_Wool_Yellow",
+      "Quantity": 8
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 5
+}

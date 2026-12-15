@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Cable",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Circuitry_Insulated_Sleeve",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Advanced_Cable",
+    "Quantity": 24
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Advanced_Cable",
+      "Quantity": 24
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 2.4
+}

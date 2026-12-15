@@ -32,6 +32,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
                 BlockHit.of(world, buffer, player, pos));
         });
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
+        Tubes.setup(this);
+        SignalFixtures.setup();
         SignalOutputs.register("Signals_Constant", (world, x, y, z) -> CONSTANT);
         SignalInputs.register(DISPLAY, (world, x, y, z, before, level) ->
             Blocks.setState(world, x, y, z, level == 0 ? Blocks.DEFAULT_STATE : "Level" + level));
@@ -44,6 +46,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         getChunkStoreRegistry().registerSystem(new WirePulse.ChunkSync());
         getEntityStoreRegistry().registerSystem(new SignalPlacement());
         SignalInputs.install(this);
+        Tubes.start(this);
         Inspector.register(SignalNetwork::inspect);
     }
 

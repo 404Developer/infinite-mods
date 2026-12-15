@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Wood_Softwood_Planks",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Wood_Softwood_Planks_Half",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Wood_Softwood_Planks_Half",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Mechanical_Saw"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

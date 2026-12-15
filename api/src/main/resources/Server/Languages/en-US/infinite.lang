@@ -1,4 +1,5 @@
 # Infinite API: shared names for the whole family of Infinite mods.
+ui.itemcategory.building = Building
 
 ui.itemcategory.power = Power
 ui.itemcategory.transmission = Transmission

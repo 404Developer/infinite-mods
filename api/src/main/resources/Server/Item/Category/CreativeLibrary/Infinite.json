@@ -36,6 +36,11 @@
       "Id": "Tools",
       "Name": "infinite.ui.itemcategory.tools",
       "Icon": "Icons/ItemCategories/Infinite-Tools.png"
+    },
+    {
+      "Id": "Building",
+      "Name": "infinite.ui.itemcategory.building",
+      "Icon": "Icons/ItemCategories/Infinite-Building.png"
     }
   ]
 }

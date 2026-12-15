@@ -28,6 +28,17 @@ def _s(v: float) -> float:
     return v * SCALE
 
 
+def building() -> np.ndarray:
+    img, d = _canvas()
+    for row in range(3):
+        left = 5
+        for right in ((13, 33, 43) if row == 1 else (23, 43)):
+            top = 8 + 11 * row
+            d.rounded_rectangle((_s(left), _s(top), _s(right), _s(top + 9)), radius=_s(1), fill=255)
+            left = right + 2
+    return _finish(img)
+
+
 def infinity() -> np.ndarray:
     img, d = _canvas()
     w = _s(5.5)
