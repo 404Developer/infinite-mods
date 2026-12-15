@@ -12,7 +12,7 @@ from . import machine_screen as machine, pixel as px
 from .bank_screen import label
 from .fuel_generator_screen import BIO, MODULES, finish, picture
 from .pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL, VIOLET
-from .screen import box, clear, disc, ink, paste, relief, save, symbol, well
+from .screen import box, clear, paste, relief, save, symbol, well
 from .solar_screen import anchor, glass, lamp, plate
 
 REFINERY = "Circuitry_Refinery"
@@ -91,76 +91,87 @@ def column(frame, index, colour):
     return tank
 
 
-def gauge(frame, phase):
-    dial = relief(disc(23), PEARL, 2, light=4, dark=0, rim=(FRAME, 0))
-    ink(dial, np.pad(disc(17), 3), (FRAME, 0))
-    for i in range(9):
-        angle = (i - 4) * .39
-        px.put(dial, AMBER if i > 6 else PEARL, 3, 11.5 + 7 * math.sin(angle), 12.5 - 7 * math.cos(angle))
-    needle = .4 + .6 * math.sin(frame * math.tau / FRAMES + phase) if frame else -1.5
-    for d in np.arange(0, 6.5, .5):
-        px.put(dial, AMBER, 3, 11.5 + d * math.sin(needle), 12.5 - d * math.cos(needle))
-    paste(dial, lamp(5, 5, EMERALD if frame else FRAME), 9, 10)
-    return dial
-
-
 def refinery_top(frame):
+    """The equalizer pivots over two lift pumps beside the moving sight glass."""
     top = manifold(frame, AMBER)
-    for x, phase in ((69, 0), (164, math.pi)):
-        paste(top, gauge(frame, phase), x, 19)
-    for i, colour in ((-1, AMBER), (0, EMERALD), (1, VIOLET)):
-        part = column(frame, i, colour)
-        paste(top, part, 105 + i * 77, HEIGHT - len(part))
+    angle = math.sin((frame - 1) * math.tau / FRAMES) * .16 if frame else 0
+    paste(top, plate(143, 20, DEEP_TEAL, 1, 4), 56, 24)
+    paste(top, plate(140, 13, FRAME, 2, 3), 58, 31)
+    paste(top, plate(115, 7, PEARL, 2, 2), 70, 35)
+    for x in (82, 174):
+        y = round(14 + (x - 128) * angle)
+        paste(top, plate(11, 22, PEARL, 2), x - 5, y)
+        paste(top, plate(33, 13, PEARL, 3, 2), x - 16, 28)
+        paste(top, plate(36, 5, cut=1), x - 18, 26)
+        paste(top, lamp(19, 5, EMERALD if frame else FRAME), x - 9, 33)
+    # Draw the edges of the moving beam on the pixel grid.
+    for x in range(75, 182):
+        y = round(14 + (x - 128) * angle)
+        for a, b, metal, k in ((-5, 4, FRAME, 0), (-4, -2, PEARL, 2), (-4, -4, PEARL, 4),
+                              (-1, 2, FRAME, 2), (0, 1, DEEP_TEAL, 3)):
+            px.rect(top, metal, k, x, y + a, x, y + b)
+    for x in (82, 174):
+        y = round(14 + (x - 128) * angle)
+        paste(top, plate(15, 12, AMBER, 2, 2), x - 7, y - 6)
+        paste(top, plate(7, 6), x - 3, y - 3)
+    paste(top, plate(21, 29, PEARL, 2, 3), 118, 10)
+    paste(top, plate(26, 20, DEEP_TEAL, 2, 4), 115, 5)
+    paste(top, plate(14, 12, AMBER, 2, 2), 121, 9)
+    paste(top, plate(6, 5), 125, 12)
+    paste(top, lamp(11, 6, EMERALD if frame else FRAME), 123, 29)
+    paste(top, column(frame, 0, AMBER), 15, 0)
+    paste(top, plate(45, 38, PEARL, 3, 3), 196, 6)
+    paste(top, plate(49, 9, cut=2), 194, 5)
+    for x in (202, 215, 228):
+        paste(top, plate(8, 8), x, 0)
+    paste(top, plate(33, 28, DEEP_TEAL, 1, 2), 202, 14)
+    for index in range(3):
+        x = 206 + 9 * index
+        paste(top, lamp(7, 21, EMERALD if frame else FRAME), x, 17)
+        if frame:
+            y = 34 - (frame + 3 * index) % FRAMES
+            px.rect(top, PEARL, 4, x + 1, y, x + 5, y + 1)
     return top
 
 
-def fan(frame, direction):
-    """A swept five-blade impeller with a stationary rim and bearing."""
-    guard = plate(46, 44, PEARL, 3, 6)
-    for x in (5, 39):
-        for y in (5, 37):
-            px.rivet(guard, x, y, FRAME)
-    paste(guard, relief(disc(42), FRAME, 2, light=4, dark=0, rim=(FRAME, 0)), 2, 1)
-    xx, yy = px.grid(36, 36)
-    r = np.hypot(xx - 17.5, yy - 17.5)
-    rotor = clear(36, 36)
-    ink(rotor, disc(36), (DEEP_TEAL if frame else FRAME, 0))
-    angle = np.arctan2(yy - 17.5, xx - 17.5) * direction - math.tau * frame / FRAMES
-    phase = (angle + .038 * r) % (math.tau / 5)
-    blade = (r < 16.5) & (phase < .76) & (r < 15.5 + 2 * np.sin(phase * 4))
-    paste(rotor, relief(blade, DEEP_TEAL if frame else FRAME, 3, light=4, dark=1), 0, 0)
-    ink(rotor, blade & (phase < .12), (EMERALD if frame else PEARL, 3))
-    ink(rotor, blade & (r > 14.5), (PEARL, 3 if frame else 0))
-    paste(guard, rotor, 5, 4)
-    paste(guard, relief(disc(12), PEARL, 2, light=4, dark=0, rim=(FRAME, 0)), 17, 16)
-    paste(guard, lamp(6, 6, EMERALD if frame else FRAME), 20, 19)
-    return guard
-
-
 def chiller_top(frame):
-    top = manifold(frame, EMERALD)
-    for x, direction in ((26, 1), (184, -1)):
-        paste(top, fan(frame, direction), x, 0)
-    paste(top, plate(62, 40, DEEP_TEAL, 2, 6), 97, 4)
-    paste(top, plate(54, 36, PEARL, 3, 5), 101, 8)
-    paste(top, well(46, 30, DEEP_TEAL, 0, (FRAME, 0), (FRAME, 4), 4), 105, 11)
-    for x in (109, 143):
-        for i in range(6):
-            step = (i * 3 - frame) % FRAMES
-            tone = max(0, 4 - step // 2) if frame else 2
-            px.rect(top, EMERALD if frame else FRAME, tone, x, 15 + 4*i, x + 3, 16 + 4*i)
-    # A six-point frost crystal with light travelling down the branches.
-    for spoke in range(6):
-        angle = spoke * math.tau / 6
-        for reach in (0, 7):
-            for fork in ((0,) if reach == 0 else (-1, 1)):
-                for d in np.arange(0, 11.6 if reach == 0 else 5, .5):
-                    x = 127 + reach * math.sin(angle) + d * math.sin(angle + fork)
-                    y = 25 - reach * math.cos(angle) - d * math.cos(angle + fork)
-                    glow = (frame - round(d + reach)) % FRAMES
-                    tone = 4 if glow < 5 else 3
-                    px.rect(top, EMERALD if frame else FRAME, tone, round(x), round(y), round(x)+1, round(y)+1)
-    paste(top, lamp(8, 8, VIOLET if frame else FRAME), 124, 22)
+    """The drum rolls under the collector, which follows its full stroke across the guide."""
+    top = clear(SPAN, HEIGHT)
+    phase = (frame - 1) * math.tau / FRAMES if frame else 0
+    paste(top, plate(252, 10, cut=2), 2, 34)
+    paste(top, plate(190, 31, FRAME, 1, 4), 33, 5)
+    paste(top, plate(177, 27, DEEP_TEAL, 1, 3), 40, 7)
+    for i in range(6):
+        angle = phase + math.tau * i / 6
+        if math.cos(angle) <= 0:
+            continue
+        y = 20 + round(12 * math.sin(angle))
+        height = max(1, round(9 * math.cos(angle)))
+        paste(top, plate(154, height + 2, DEEP_TEAL, 3 if frame else 2, 1), 51, y - height // 2 - 1)
+        if height >= 3:
+            px.rect(top, PEARL if frame else FRAME, 3, 57, y - 1, 198, y)
+            for x in range(59, 198, 12):
+                px.put(top, DEEP_TEAL, 4, x, y)
+    for x in (42, 205):
+        paste(top, plate(9, 28, PEARL, 2), x, 7)
+    for x in (8, 211):
+        paste(top, plate(37, 34, PEARL, 3, 4), x, 9)
+        paste(top, plate(41, 9, DEEP_TEAL, 2, 2), x - 2, 7)
+        paste(top, plate(35, 7, cut=2), x + 1, 3)
+        paste(top, plate(25, 20, DEEP_TEAL, 1, 3), x + 6, 18)
+        for i in (3, 32):
+            px.rivet(top, x + i, 21, FRAME)
+        paste(top, plate(16, 13, AMBER, 2, 2), x + 11, 21)
+        paste(top, plate(7, 6), x + 15, 24)
+    for x in (13, 23, 33):
+        paste(top, plate(7, 7), x, 0)
+    paste(top, lamp(24, 7, EMERALD if frame else FRAME), 218, 0)
+    paste(top, plate(164, 8, PEARL, 2), 46, 34)
+    paste(top, plate(157, 4), 49, 37)
+    x = 128 + round(60 * math.sin(phase))
+    paste(top, plate(33, 12, cut=3), x - 16, 32)
+    paste(top, plate(24, 8, PEARL, 3, 2), x - 12, 29)
+    paste(top, lamp(14, 6, EMERALD if frame else FRAME), x - 7, 35)
     return top
 
 
