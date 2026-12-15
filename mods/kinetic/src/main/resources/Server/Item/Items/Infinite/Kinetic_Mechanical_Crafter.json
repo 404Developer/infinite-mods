@@ -87,7 +87,10 @@
           "Shape": "Back_Cog",
           "Axis": "Z",
           "Teeth": 8,
-          "Impact": 2
+          "Impact": 2,
+          "Sound": "SFX_Kinetic_Gears",
+          "SoundBySpeed": "Bands",
+          "SoundEvery": 0.34
         },
         "KineticMechanicalCrafter": {}
       }

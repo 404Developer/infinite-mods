@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
@@ -139,6 +140,11 @@ final class MechanicalCrafterTests {
     private void moving() {
         test.expect(Math.abs(KineticNetworks.of(world).speed(wheel.bx(4), wheel.by(0), wheel.bz(4))) == 128,
             "a drive behind one corner reaches the far side of a five by five wall");
+        int cx = wheel.bx(2), cy = wheel.by(2), cz = wheel.bz(2);
+        var gears = test.heardAt(cx, cy, cz, "SFX_Kinetic_Gears_4");
+        test.expect(gears != null && gears.pos() == BlockPos.pack(cx, cy, cz) && gears.count() >= 25,
+            "a five by five wall shares one turning sound at the nearest crafter");
+        sideways.speed(-32);
         test.expect(cog.root().progress() > 0 && MechanicalCrafters.shown(world, cog.bx(0), cog.by(0), cog.bz(0))
             .stream().anyMatch(i -> one(i, "Ingredient_Bar_Bronze", 1)), "moving ingredients remain visible on a powered wall");
         test.expect(row.face(0, 0).status().contains("loop") && one(row.face(1, 0).item(), IRON, 1),
@@ -152,6 +158,12 @@ final class MechanicalCrafterTests {
     }
 
     private void fix() {
+        int sx = sideways.bx(0), sy = sideways.by(0), sz = sideways.bz(0);
+        var gears = test.heardAt(sx, sy, sz, "SFX_Kinetic_Gears_2");
+        test.expect(gears != null && gears.pos() == BlockPos.pack(sx, sy, sz)
+            && "ActiveRight".equals(Blocks.state(world, sx, sy, sz)) && sideways.face(0, 0).arrow() == Arrow.RIGHT,
+            "reversing a running crafter changes the gear sound with speed and preserves its arrow");
+        sideways.speed(128);
         row.route();
         row.put(2, 0, 'C');
         MechanicalCrafter root = wheel.root();

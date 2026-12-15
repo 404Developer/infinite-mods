@@ -430,12 +430,12 @@ def machine(wall):
         inputs = [{"ItemId": "Kinetic_Cogwheel", "Quantity": 1}, {"ItemId": "Kinetic_Plate_Copper", "Quantity": 2},
                   {"ItemId": "Ingredient_Bar_Bronze", "Quantity": 1}, {"ResourceTypeId": "Wood_Planks", "Quantity": 4}]
     else:
-        drive_data.update(Overhead=True, Stroke=b.STROKE_FRAMES / 60, Sound="SFX_Kinetic_Gears",
-                          SoundBySpeed="Bands", SoundEvery=b.MACHINE_SOUND_EVERY)
+        drive_data.update(Overhead=True, Stroke=b.STROKE_FRAMES / 60)
         default = animate("Spin", arm_animation(False))
         states["Reverse"] = {"CustomModelAnimation": animate("Reverse", arm_animation(True))}
         inputs = [{"ItemId": "Kinetic_Cogwheel", "Quantity": 1}, {"ItemId": "Kinetic_Shaft", "Quantity": 1},
                   {"ItemId": "Kinetic_Plate_Bronze", "Quantity": 2}, {"ItemId": "Kinetic_Plate_Iron", "Quantity": 2}]
+    drive_data.update(Sound="SFX_Kinetic_Gears", SoundBySpeed="Bands", SoundEvery=b.MACHINE_SOUND_EVERY)
     action = "Crafter" if wall else "Deployer"
     item = {
         **labels(key), "Categories": ["Infinite.Machines"], "Tags": {"Infinite": ["ItemPort"]},
