@@ -43,7 +43,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         boolean save = piston.queued();
         if (!available(used)) {
             piston.stop(Stop.BUSY);
-        } else if (extend ? push(world, tip) : retract(world, tip)) {
+        } else if (extend ? push(world, tip, used) : retract(world, tip, used)) {
             save = true;
             used.add(tip);
             for (long p : load.blocks()) {
@@ -57,7 +57,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         }
     }
 
-    private boolean push(World world, long tip) {
+    private boolean push(World world, long tip, LongOpenHashSet used) {
         if (BlockType.getAssetMap().getAsset(headId) == null || !canShow(world, Pistons.EXTENDED)) {
             piston.stop(Stop.BLOCKED);
             return false;
@@ -65,6 +65,16 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         long[] blocks = load.blocks();
         if (BlockMotion.occupied(world, tip)) {
             piston.stop(Stop.OCCUPIED);
+            return false;
+        }
+        if (!load.keepsSwitches(world, front)) {
+            piston.stop(Stop.BLOCKED);
+            return false;
+        }
+        var drops = new PistonDrops();
+        Stop room = drops.prepare(world, tip, true, load, front, used);
+        if (room != Stop.NONE) {
+            piston.stop(room);
             return false;
         }
         if (blocks.length != 0 && !BlockMotion.translate(world, blocks, front)) {
@@ -77,6 +87,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
                 && matches(world, tip, headId, front) && show(world, Pistons.EXTENDED);
             if (installed) {
                 piston.moved(true, powered, blocks.length);
+                drops.apply(used);
             }
             return installed;
         } finally {
@@ -103,7 +114,7 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         piston.stop(Stop.BLOCKED);
     }
 
-    private boolean retract(World world, long tip) {
+    private boolean retract(World world, long tip, LongOpenHashSet used) {
         if (!canShow(world, Pistons.RETRACTED) || !removeHead(world, tip, headId, front)) {
             piston.stop(Stop.BLOCKED);
             return false;
@@ -117,8 +128,17 @@ record PistonStroke(long base, Direction front, String headId, boolean extend, b
         }
         // A failed pull still retracts. The entire load is left in its original position.
         int count = load.blocks().length;
-        boolean returned = load.stop() == Stop.NONE
-            && (count == 0 || BlockMotion.translate(world, load.blocks(), front.opposite()));
+        boolean returned = load.stop() == Stop.NONE;
+        if (returned && count != 0) {
+            var drops = new PistonDrops();
+            Direction back = front.opposite();
+            returned = load.keepsSwitches(world, back)
+                && drops.prepare(world, tip, false, load, back, used) == Stop.NONE
+                && BlockMotion.translate(world, load.blocks(), back);
+            if (returned) {
+                drops.apply(used);
+            }
+        }
         piston.moved(false, false, returned ? count : 0);
         if (!returned) {
             piston.stop = Stop.LEFT;

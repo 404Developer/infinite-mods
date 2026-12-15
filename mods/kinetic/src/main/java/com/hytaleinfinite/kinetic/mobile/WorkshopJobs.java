@@ -198,8 +198,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             tool.next = tick + Math.max(2, Math.round(world.getTps() * (placing || farming ? .15
                 : Math.clamp(BlockBreaking.hardness(target) / 8, .15, .8))));
             tool.status = "Working";
-            tool.until = tool.next + 4;
-            state(world, head, "Working");
+            tool.show("Working", tool.next + 4);
             return true;
         }
         if (tick < tool.next) {
@@ -219,9 +218,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         if (worked) {
             tool.done = true;
-            tool.until = tick + Math.max(3, world.getTps() / 4);
             tool.status = "Stroke complete";
-            state(world, head, "Working");
+            tool.show("Working", tick + Math.max(3, world.getTps() / 4));
             play(world, head, "SFX_Kinetic_Mobile_Work");
         }
         return false;

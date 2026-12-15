@@ -3,10 +3,14 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventItemMerging;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -22,6 +26,10 @@ import com.hytaleinfinite.signals.SignalNetwork;
 import com.hytaleinfinite.signals.SignalPlacement;
 import com.hytaleinfinite.signals.SurfacePlacement;
 import com.hytaleinfinite.signals.SurfaceWires;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.UUID;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -36,6 +44,7 @@ final class SurfaceWireTests {
     private final World world;
     private final SignalNetwork network;
     private final ItemPort stock = ContainerPort.of(new SimpleItemContainer((short) 4));
+    private Map<Vector3d, UUID> bendIds = Map.of();
     private final int x;
     private final int y;
     private final int z;
@@ -63,6 +72,7 @@ final class SurfaceWireTests {
         test.step(245, () -> {
             collect();
             strips(0, false);
+            checkCaps(new HashMap<>(), false);
         });
         return 246;
     }
@@ -114,6 +124,7 @@ final class SurfaceWireTests {
         test.place(x + 7, y + 5, z + 2, "Signals_Wire", DOWN);
         put(8, 5, 2, DISPLAY);
 
+        wraps();
         // The three outer pieces rest on one cube.
         put(3, 5, 7, SOURCE);
         wire(4, 5, 7, DOWN);
@@ -221,6 +232,9 @@ final class SurfaceWireTests {
         state(5, 3, 2, "P5");
         test.expect(test.animationRate(x + 5, y + 3, z + 2) == 1, "inside bend carries a running pulse");
         level(5, 4, 7, WEST, 14);
+        test.expect(test.animationRate(x + 4, y + 5, z + 7) == 1 && test.animationRate(x + 5, y + 4, z + 7) == 1,
+            "both strips carry the pulse into the shared outer edge");
+        bends(false, Supply.TOP);
         input(4, 3, 8, 13);
         level(6, 4, 11, DOWN, 13);
         level(6, 4, 11, UP, 0);
@@ -262,6 +276,7 @@ final class SurfaceWireTests {
         put(5, 4, 1, "air");
         put(16, 3, 14, "air");
         put(5, 5, 7, ROCK);
+        put(23, 6, 5, SOURCE); // Occupy one edge and light the other eleven.
         put(9, 4, 11, SOURCE);
         put(2, 3, 16, ROCK);
     }
@@ -272,6 +287,7 @@ final class SurfaceWireTests {
         state(16, 3, 12, "D5_3");
         level(5, 3, 2, NORTH, 13);
         input(4, 3, 8, 0);
+        bends(true, Supply.TOP);
         input(6, 2, 16, 0);
         strips(1, false);
         state(6, 4, 11, "P3");
@@ -282,6 +298,7 @@ final class SurfaceWireTests {
         test.expect(collect() == 1, "one loose wall trace falls once");
         wire(5, 4, 2, NORTH);
         put(5, 5, 7, "air");
+        put(23, 6, 5, "air");
         put(3, 4, 11, "air");
         put(2, 3, 16, "air");
         put(1, 2, 16, DISPLAY);
@@ -292,6 +309,10 @@ final class SurfaceWireTests {
         input(8, 5, 2, 9);
         input(4, 3, 8, 13);
         input(1, 2, 16, 12);
+        bends(false, Supply.TOP);
+        for (Run run : RUNS) {
+            put(run.source, 5, run.row, "air");
+        }
         state(3, 3, 16, "L1_63");
         strips(2, true);
         state(6, 4, 11, "P3_2");
@@ -302,6 +323,10 @@ final class SurfaceWireTests {
     }
 
     private void bridge() {
+        bends(false, Supply.OFF);
+        for (Run run : RUNS) {
+            put(run.edge, 3, run.row - 1, SOURCE);
+        }
         state(6, 4, 11, "P7");
         input(5, 4, 9, 15);
         input(7, 4, 9, 15);
@@ -317,6 +342,10 @@ final class SurfaceWireTests {
     }
 
     private void separate() {
+        bends(false, Supply.BOTTOM);
+        for (Run run : RUNS) {
+            put(run.edge + 1, 4, run.row, "air");
+        }
         level(4, 4, 11, DOWN, 0);
         state(6, 4, 11, "P3_2");
         level(5, 4, 11, UP, 12);
@@ -331,6 +360,7 @@ final class SurfaceWireTests {
     }
 
     private void cut() {
+        bends(false, Supply.GAP);
         state(16, 5, 5, "D42");
         test.expect(collect() == 3, "three simultaneous support failures return exactly three items");
         for (Direction side : new Direction[]{UP, SOUTH, EAST}) {
@@ -373,6 +403,116 @@ final class SurfaceWireTests {
         var drops = ContainerPort.of(new SimpleItemContainer((short) 32));
         DroppedItems.collect(world, new Vector3d(x, y - 1, z), new Vector3d(x + 27, y + 9, z + 27), drops);
         return count(drops);
+    }
+
+    /** The three runs reach an outside turn at 13, 10 and 5. The last transitions to Surface Wire. */
+    private record Run(int source, int edge, int row, boolean mixed) {}
+    private static final Run[] RUNS = {new Run(19, 22, 10, false), new Run(12, 18, 15, false), new Run(8, 19, 18, true)};
+    private enum Supply { TOP, OFF, BOTTOM, GAP }
+
+    private void wraps() {
+        // Six thin plates on one solid cube produce twelve separate external joins.
+        put(22, 5, 5, ROCK);
+        for (Direction normal : ALL) {
+            test.place(x + 22 + normal.dx, y + 5 + normal.dy, z + 5 + normal.dz, SurfaceWires.ITEM, normal);
+        }
+        for (Run run : RUNS) {
+            put(run.source, 5, run.row, SOURCE);
+            for (int i = run.source + 1; i <= run.edge; i++) {
+                put(i, 4, run.row, ROCK);
+                put(i, 5, run.row, "Signals_Wire");
+            }
+            test.place(x + run.edge + 1, y + 4, z + run.row, "Signals_Wire", EAST);
+            test.place(x + run.edge, y + 3, z + run.row, run.mixed ? SurfaceWires.ITEM : "Signals_Wire", DOWN);
+        }
+    }
+
+    /** The two faces meet just outside the cube. Its eight corners and the entire inside stay clear. */
+    private static void edge(Map<Vector3d, String> wanted, int i, int h, int j,
+                             Direction a, Direction b, String color) {
+        String width = a.dx == 0 && b.dx == 0 ? "X" : a.dy == 0 && b.dy == 0 ? "Y" : "Z";
+        Vector3d at = new Vector3d(i + .5, h + .5, j + .5)
+            .add((a.dx + b.dx) * .53125, (a.dy + b.dy) * .53125, (a.dz + b.dz) * .53125);
+        wanted.put(at, "Signals_Surface_Bend_" + width + "_" + color);
+    }
+
+    private void bends(boolean blocked, Supply supply) {
+        var wanted = new HashMap<Vector3d, String>();
+        if (!blocked) {
+            edge(wanted, 4, 4, 7, UP, EAST, "");
+        }
+        edge(wanted, 4, 4, 7, DOWN, EAST, blocked ? "Off" : "");
+        for (Direction a : ALL) {
+            for (Direction b : ALL) {
+                if (a.axis() >= b.axis() || blocked && a == EAST && b == UP) {
+                    continue;
+                }
+                edge(wanted, 22, 5, 5, a, b, blocked ? "" : "Off");
+            }
+        }
+        for (Run run : RUNS) {
+            int strength = network.strength(x + run.edge, y + 5, z + run.row);
+            int target = switch (supply) {
+                case TOP -> 16 - (run.edge - run.source);
+                case BOTTOM -> 13;
+                case OFF, GAP -> 0;
+            };
+            test.expect(strength == target, "outer wire row " + run.row + " expected " + target + ", got " + strength);
+            if (supply == Supply.GAP) {
+                continue;
+            }
+            String band = target == 0 ? "Off" : target <= 5 ? "Low_" : target <= 10 ? "Warm_" : "";
+            edge(wanted, run.edge, 4, run.row, UP, EAST, band);
+            edge(wanted, run.edge, 4, run.row, DOWN, EAST, run.mixed && target > 0 ? "" : band);
+        }
+        checkCaps(wanted, !blocked && supply == Supply.TOP);
+    }
+
+    /** Inspect real item entities, independently of the wire system's records of which ones exist. */
+    private void checkCaps(Map<Vector3d, String> wanted, boolean allPhases) {
+        var found = new HashMap<Vector3d, UUID>();
+        var shades = new HashSet<String>();
+        Query<EntityStore> query = Query.and(ItemComponent.getComponentType(), TransformComponent.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var item = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack();
+                if (item == null || !item.getItemId().startsWith("Signals_Surface_Bend_")) {
+                    continue;
+                }
+                var at = new Vector3d(chunk.getComponent(i, TransformComponent.getComponentType()).getPosition()).sub(x, y, z);
+                if (at.x < 0 || at.x > 27 || at.y < 0 || at.y > 8 || at.z < 0 || at.z > 27) {
+                    continue;
+                }
+                String expected = wanted.remove(at);
+                String name = item.getItemId();
+                if (expected == null) {
+                    test.expect(false, "extra or misplaced outside bend " + name + " at " + at);
+                    continue;
+                }
+                String shade = name.substring(name.lastIndexOf('_') + 1);
+                boolean lit = shade.equals("Base") || shade.equals("On") || shade.equals("Crest");
+                test.expect(expected.endsWith("_Off") ? name.equals(expected) : lit && name.equals(expected + shade),
+                    "bend at " + at + " expected " + expected + ", got " + name);
+                if (lit) {
+                    shades.add(shade);
+                }
+                var type = chunk.getArchetype();
+                var scale = chunk.getComponent(i, EntityScaleComponent.getComponentType());
+                test.expect(scale != null && scale.getScale() == 2 && item.getOverrideDroppedItemAnimation()
+                    && type.contains(PreventPickup.getComponentType()) && type.contains(PreventItemMerging.getComponentType())
+                    && type.contains(Intangible.getComponentType()) && type.contains(EntityStore.REGISTRY.getNonSerializedComponentType()),
+                    "bend at " + at + " fills one square edge and is display-only");
+                var id = chunk.getComponent(i, UUIDComponent.getComponentType()).getUuid();
+                test.expect(!bendIds.containsKey(at) || id.equals(bendIds.get(at)), "bend keeps its entity at " + at);
+                found.put(at, id);
+            }
+        });
+        bendIds = found;
+        test.expect(wanted.isEmpty(), "missing outside bends " + wanted);
+        if (allPhases) {
+            // The six phases are present simultaneously, independent of elapsed time or world speed.
+            test.expect(shades.size() == 3, "the red crest moves across the square joins, saw " + shades);
+        }
     }
 
     private void strips(int expected, boolean lit) {

@@ -52,6 +52,9 @@
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Mobile_Deployer_Moving.blockyanim",
           "CustomModelAnimationSpeed": 1,
           "Looping": true
+        },
+        "Sliding": {
+          "DrawType": "Empty"
         }
       }
     },

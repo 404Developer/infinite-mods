@@ -40,6 +40,13 @@
       "Breaking": {
         "GatherType": "Benches"
       }
+    },
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty"
+        }
+      }
     }
   },
   "Recipe": {

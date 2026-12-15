@@ -1,50 +1,52 @@
 package com.hytaleinfinite.kinetic.elevator;
 
-import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
-import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
-import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
-import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
-import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
 
+import static com.hytaleinfinite.kinetic.elevator.Elevator.STEPS;
+import static com.hytaleinfinite.kinetic.elevator.ElevatorCabin.carries;
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
 
-/** Only connected, purpose-built floor panels travel. The rest of the shaft stays untouched. */
+/** The connected floor defines both the riding surface and the boundary for cabin glue. */
 record ElevatorDeck(World world, long pulley, long center, int mask) {
-    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
-    private static final int FLAGS = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
-        | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER
-        | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES;
+    static final String ANCHOR = "Kinetic_Elevator_Anchor";
     private static final int CORE = 1 << 4;
+    private static final String[] SLIDING = new String[STEPS];
+    private static final Map<String, Integer> HEIGHTS = new HashMap<>();
 
-    static int cell(int quarter) {
-        return (quarter - 1) / 4;
+    static {
+        // Preserve the full and three fractional shapes already present in saved shafts.
+        for (int i = 1; i <= STEPS; i++) {
+            String state = i == STEPS ? "Sliding"
+                : i % (STEPS / 4) == 0 ? "Sliding" + i / (STEPS / 4) : "SlidingStep" + i;
+            SLIDING[i % STEPS] = state;
+            HEIGHTS.put(state, i);
+        }
+    }
+
+    static int cell(int step) {
+        return Math.floorDiv(step - 1, STEPS);
     }
 
     static int height(String state) {
-        return switch (state) {
-            case "Sliding1" -> 1;
-            case "Sliding2" -> 2;
-            case "Sliding3" -> 3;
-            default -> 4;
-        };
+        return HEIGHTS.getOrDefault(state, STEPS);
     }
 
-    static String sliding(int quarter) {
-        return (quarter & 3) == 0 ? "Sliding" : "Sliding" + (quarter & 3);
+    static String sliding(int step) {
+        return SLIDING[step % STEPS];
     }
 
     static int connected(int panels) {
@@ -92,40 +94,86 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
         return new ElevatorDeck(world, pulley, center, mask);
     }
 
-    /** Check a whole quarter step, including the headroom above the tallest passenger. */
+    /** Check the swept floor, two blocks for passengers and every wall and roof cell before writing. */
     @Nullable
-    String advance(int quarter, int next, boolean commit) {
-        int dy = cell(next) - cell(quarter);
-        int low = (Math.min(quarter, next) - 4) / 4;
-        int high = (Math.max(quarter, next) + 7) / 4;
+    String advance(int step, int next, boolean commit) {
+        if (!world.isInThread()) {
+            return "Waiting for the elevator shaft to load";
+        }
+        int y = BlockPos.y(center);
+        int dy = cell(next) - y;
+        Elevator lift = at(world, pulley);
+        ElevatorStop controls = ElevatorStop.at(world, center);
+        if (lift == null || controls == null || step <= 0 || next <= 0 || cell(step) != y
+            || Math.abs(next - step) > STEPS || Math.abs(dy) > 1) {
+            return "Check the elevator controls and pulley";
+        }
+        int load = ElevatorCabin.scan(this, controls.glue);
+        if (load == ElevatorCabin.UNLOADED) {
+            return "Waiting for the cabin to load";
+        }
+        if (load == ElevatorCabin.DISCONNECTED) {
+            return "Glue the walls and roof to the deck and centre the anchor above the controls";
+        }
+        if (lift.bonded >= 0 && lift.bonded != load) {
+            return "Restore the glued cabin or reset with a crouching wrench";
+        }
+
+        int low = Math.min(step, next) / STEPS - 1 - y;
+        int high = Math.ceilDiv(Math.max(step, next), STEPS) + 1 - y;
         for (int bit = 0; bit < 9; bit++) {
             if ((mask & 1 << bit) == 0) {
                 continue;
             }
             long pos = panel(center, bit);
             String expected = bit == 4 ? CONTROLS : PLATFORM;
-            if (height(state(world, pos)) != quarter - cell(quarter) * 4) {
+            if (height(state(world, pos)) != step - y * STEPS) {
                 return "Remove new panels and reset with a crouching wrench";
             }
-            if (!expected.equals(id(world, pos)) || !usable(pos, false) || attached(pos)) {
+            if (!expected.equals(id(world, pos)) || !usable(pos, false) || attached(pos, dy)) {
                 return "Clear attachments or repair the platform";
             }
-            int y = BlockPos.y(pos);
             for (int h = low; h <= high; h++) {
-                if (h != y && !usable(BlockPos.offset(pos, 0, h - y, 0), true)) {
-                    return "Clear the shaft and leave two blocks of headroom";
+                if (h != 0 && !carries(load, bit, h) && !usable(BlockPos.offset(pos, 0, h, 0), true)) {
+                    return "Glue the cabin or clear the shaft and leave two blocks of headroom";
+                }
+            }
+            // Reserve the full standing column even under a high window or a suspended sill.
+            if ((carries(load, bit, 1) || carries(load, bit, 2))
+                && BlockMotion.occupied(world, BlockPos.offset(pos, 0, 1, 0))) {
+                return "Stand clear of the cabin walls";
+            }
+            for (int h = 1; h <= 3; h++) {
+                if (!carries(load, bit, h)) {
+                    continue;
+                }
+                long from = BlockPos.offset(pos, 0, h, 0);
+                if (!ElevatorCabin.movable(world, from) || attached(from, 0)) {
+                    return "Use intact building blocks for the cabin and remove attachments";
+                }
+                if (dy == 0) {
+                    continue;
+                }
+                long to = BlockPos.offset(from, 0, dy, 0);
+                if (h + dy != 0 && !carries(load, bit, h + dy) && !usable(to, true)) {
+                    return "Clear the shaft above the cabin roof";
+                }
+                // Passenger preflight owns the space under a descending roof. It may still
+                // contain the rider's head until the rider moves with the floor this tick.
+                if (h > 1 && BlockMotion.occupied(world, from)
+                    || !carries(load, bit, h + 1) && BlockMotion.occupied(world, BlockPos.offset(from, 0, 1, 0))
+                    || dy < 0 && h == 1 && BlockMotion.occupied(world, to)) {
+                    return "Clear the cabin walls and roof";
                 }
             }
         }
-        Passengers passengers = new Passengers();
-        String wait = passengers.collect(this, quarter, next);
-        if (wait != null || !commit) {
-            return wait;
+        if (commit) {
+            if (!ElevatorShift.apply(this, load, dy, next, controls.glue & load)) {
+                return "Could not move the whole cabin";
+            }
+            // Freeze the footprint even when the first fraction of a trip stays in the same cell.
+            lift.bonded = load;
         }
-        if (!relocate(dy, next)) {
-            return "Could not move the whole platform";
-        }
-        passengers.carry(world);
         return null;
     }
 
@@ -151,7 +199,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
         return !empty || data == null || !data.hasBlockComponents(index);
     }
 
-    private boolean attached(long pos) {
+    private boolean attached(long pos, int floorShift) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         BlockType moving = Blocks.type(world, x, y, z);
         for (BlockFace face : BlockFace.VALUES) {
@@ -161,101 +209,28 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
                 continue;
             }
             BlockType near = Blocks.type(world, bx, by, bz);
-            if (near == null || near.isUnknown() || BlockMotion.dependsOn(near, Blocks.rotation(world, bx, by, bz).index(), face, moving)) {
+            if (near == null || near.isUnknown()
+                || near.hasSupport() && BlockMotion.dependsOn(near, Blocks.rotation(world, bx, by, bz).index(), face, moving)) {
                 return true;
             }
             if (by == y && !contains(bx - BlockPos.x(center), bz - BlockPos.z(center))) {
-                String neighbour = Blocks.withoutState(near).getId();
-                if (PLATFORM.equals(neighbour) || CONTROLS.equals(neighbour)) {
+                if (isPanel(near)) {
                     return true;
                 }
+                // Don't arrive alongside a loose panel and accidentally annex it to the deck.
+                if (floorShift != 0) {
+                    BlockType beside = Blocks.type(world, bx, by + floorShift, bz);
+                    if (beside == null || beside.isUnknown() || isPanel(beside)) {
+                        return true;
+                    }
+                }
             }
         }
         return false;
     }
 
-    private record Edit(long pos, BlockType before, BlockType after, long carrier) {}
-
-    /** Write the new row before removing the old one. Restore exactly the touched cells on refusal. */
-    private boolean relocate(int dy, int next) {
-        var edits = new ArrayList<Edit>();
-        for (int pass = 0; pass <= (dy == 0 ? 0 : 1); pass++) {
-            for (int bit = 0; bit < 9; bit++) {
-                if ((mask & 1 << bit) == 0) {
-                    continue;
-                }
-                long from = panel(center, bit);
-                long pos = pass == 0 ? BlockPos.offset(from, 0, dy, 0) : from;
-                BlockType original = type(world, pos);
-                BlockType source = Blocks.withoutState(type(world, from));
-                BlockType target = pass == 0 ? source.getBlockForState(sliding(next)) : BlockType.EMPTY;
-                if (original == null || target == null) {
-                    return false;
-                }
-                ElevatorStop stop = ElevatorStop.at(world, pos);
-                edits.add(new Edit(pos, original, target, stop == null ? ElevatorStop.NONE : stop.carrier));
-            }
-        }
-        int touched = 0;
-        try {
-            for (Edit edit : edits) {
-                if (type(world, edit.pos) != edit.before) {
-                    break;
-                }
-                touched++;
-                if (!write(edit.pos, edit.after, pulley)) {
-                    break;
-                }
-            }
-            if (touched == edits.size() && edits.stream().allMatch(e -> type(world, e.pos) == e.after
-                && (e.after == BlockType.EMPTY || ElevatorStop.at(world, e.pos) != null))) {
-                return true;
-            }
-        } catch (RuntimeException failure) {
-            LOGGER.atWarning().withCause(failure).log("Elevator travel stopped in %s", world.getName());
-        }
-        while (touched > 0) {
-            Edit edit = edits.get(--touched);
-            if (type(world, edit.pos) == edit.after && !write(edit.pos, edit.before, edit.carrier)) {
-                LOGGER.atSevere().log("Could not restore elevator panel at %s", BlockPos.toString(edit.pos));
-            }
-        }
-        return false;
-    }
-
-    private boolean write(long pos, BlockType target, long carrier) {
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        BlockType before = type(world, pos);
-        if (before == null) {
-            return false;
-        }
-        if (Blocks.withoutState(before) == Blocks.withoutState(target)) {
-            if (!Blocks.setState(world, x, y, z, target.isState() ? target.getCurrentInteractionState() : Blocks.DEFAULT_STATE)) {
-                return false;
-            }
-        } else {
-            var ref = Blocks.sectionRef(world, x, y, z);
-            int index = target == BlockType.EMPTY ? BlockType.EMPTY_ID : BlockType.getAssetMap().getIndex(target.getId());
-            if (ref == null || index < 0) {
-                return false;
-            }
-            BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, index, target, 0, FillerBlockUtil.NO_FILLER, FLAGS);
-        }
-        if (type(world, pos) != target) {
-            return false;
-        }
-        if (target == BlockType.EMPTY) {
-            return true;
-        }
-        ElevatorStop stop = ElevatorStop.at(world, pos);
-        if (stop == null) {
-            return false;
-        }
-        stop.link = pulley;
-        if (stop.carrier != carrier) {
-            stop.carrier = carrier;
-            BlockEntities.markChanged(world, x, y, z);
-        }
-        return true;
+    private static boolean isPanel(BlockType type) {
+        String name = Blocks.withoutState(type).getId();
+        return PLATFORM.equals(name) || CONTROLS.equals(name);
     }
 }

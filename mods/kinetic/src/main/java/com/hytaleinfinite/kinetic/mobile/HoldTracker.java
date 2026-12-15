@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Collections;
 import java.util.List;
@@ -135,8 +136,10 @@ final class HoldTracker extends BlockTracker {
         placing.remove(world);
         for (long pos : positions(world)) {
             var hold = MobileHold.at(world, pos);
-            if (hold != null && !hold.inTransit && !hold.retired) {
-                state(world, pos, hold.filled() ? "Full" : Blocks.DEFAULT_STATE);
+            if (hold != null && !hold.inTransit && !hold.retired && !GantryDisplays.hidden(world, pos)) {
+                WorkshopStep.collect(world, pos, hold);
+                Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos),
+                    hold.filled() ? "Full" : Blocks.DEFAULT_STATE);
             }
         }
     }

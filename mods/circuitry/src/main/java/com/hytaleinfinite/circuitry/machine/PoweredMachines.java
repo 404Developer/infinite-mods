@@ -57,8 +57,9 @@ public final class PoweredMachines {
             if (machine == null || idle == null) {
                 continue;
             }
-            if (machine.gated() || SignalInputs.level(world, x, y, z) > 0) {
-                machine.pause();
+            boolean direct = SignalInputs.level(world, x, y, z) > 0;
+            if (machine.gated() || direct) {
+                machine.pause(direct);
             } else {
                 var feed = machine.isCentrifuge() && !machine.input().isEmpty() ? machine.feed(world, x, y, z) : null;
                 machine.work(seconds, feed);

@@ -436,12 +436,7 @@ def build_powered_suit():
             model = model_for(name, level)
             b.write_report(key, model, gear.RAMPS)
             assert len(list(model._walk())) <= 143, key
-            encoded = model.to_json()
-            if name in ARMOR:
-                # Only the actual skeleton sockets are attachment pieces, never their trim.
-                for socket in encoded["nodes"]:
-                    socket["shape"]["settings"]["isPiece"] = True
-                    socket["shape"]["stretch"] = {"x": 1, "y": 1, "z": 1}
+            encoded = gear.item_mesh(model, data)
             if mesh is None:
                 mesh = encoded
                 b.write_small_json(common / data["Model"], mesh)

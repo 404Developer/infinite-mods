@@ -1,0 +1,363 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.protocol.DrawType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
+
+/** Follow the real carriage and its display entities on the same ticks, including each cell crossing. */
+record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
+    private static final int END = 4, RPM = 128, RETURN_RPM = 100;
+    private static final double EPS = 1e-5;
+    private static final String IRON = "Ingredient_Bar_Iron";
+    private static final String STONE = "Rock_Stone";
+    private static final RotationTuple BOX_TURN = RotationTuple.of(Rotation.ofDegrees(90), Rotation.None, Rotation.None);
+    private static final List<Part> PARTS = List.of(
+        new Part(CAR, 1, 0, UP), new Part(CHEST, 2, 0, UP), new Part(TANK, 3, 0, UP),
+        new Part(DRILL, 2, -1, NORTH), new Part(SAW, 2, 1, SOUTH),
+        new Part(FLUID, 3, -1, NORTH), new Part(HARVESTER, 3, 1, SOUTH));
+
+    private record Part(String id, int h, int lane, Direction face) {
+        String model(boolean full) {
+            String suffix = face.name().charAt(0) + face.name().substring(1).toLowerCase(Locale.ROOT);
+            return "Kinetic_Sliding_" + id.substring("Kinetic_".length())
+                + (full && cargo(id) ? "_Full_" : "_") + suffix;
+        }
+    }
+
+    void schedule() {
+        test.step(8, this::collectShell); // A previously interrupted run can return a tank during clear().
+        test.step(18, this::build);
+        test.step(25, this::fill);
+        watch(33, 84, 1);
+        test.step(84, () -> {
+            drain(END);
+            // The return step does not divide a cell evenly. Fractional travel must survive crossings.
+            speed(RETURN_RPM);
+        });
+        watch(94, 145, -1);
+        test.step(146, () -> {
+            speed(RPM);
+            fill();
+            test.place(x + 3, y + 3, z, STONE, UP);
+        });
+        watch(156, 305, 0);
+        test.step(184, () -> {
+            test.expect(SignalInputs.level(world, x + 2, y, z) > 0, "gantry brake reaches the middle shaft");
+            seated(1, true, "signal brake catches the first committed move");
+        });
+        test.step(197, () -> {
+            seated(1, true, "brake holds the load and does not store up travel");
+            remove(2, 0, 1);
+        });
+        test.step(229, () -> {
+            seated(2, true, "blocked tank stops the whole frame");
+            test.expect(is(3, 3, 0, STONE), "workshop leaves the obstruction intact");
+            remove(3, 3, 0);
+        });
+        test.step(306, () -> {
+            reverse();
+            test.when(() -> {
+                double offset = LinearMotion.gantryOffset(world, car(1));
+                return offset < -.1 && offset > -.9;
+            }, 20, () -> reloadDrive(ChunkStore.REGISTRY.getData().getComponentType("KineticLinearDrive")));
+        });
+        test.step(337, () -> {
+            seated(1, true, "reload restores the committed load without replaying its move");
+            reverse();
+            speed(RPM);
+        });
+        test.step(366, () -> {
+            seated(0, true, "reloaded drive returns the same cargo");
+            speed(0);
+            drain(0);
+            remove(0, 3, 0);
+        });
+        test.step(374, () -> {
+            var bag = collectShell();
+            var shell = bag.extract(2, s -> TANK.equals(s.getItemId()), false);
+            test.expect(shell != null && shell.getQuantity() == 1 && MobileHold.stored(shell) == null
+                && bag.extract(1, s -> true, true) == null, "dismantling returns just the empty tank shell");
+        });
+    }
+
+    private void build() {
+        test.place(x - 1, y, z, "Kinetic_Creative_Motor", EAST);
+        speed(0);
+        for (int i = 0; i <= END; i++) {
+            test.place(x + i, y, z, LinearMotion.GANTRY, i == 2 ? WEST : EAST);
+        }
+        for (Part p : PARTS) {
+            if (CHEST.equals(p.id)) {
+                test.expect(Blocks.place(world, x, y + p.h, z + p.lane, p.id, BOX_TURN), "mount the chest a quarter-turn sideways");
+            } else {
+                test.place(x, y + p.h, z + p.lane, p.id, p.face);
+            }
+        }
+    }
+
+    private void speed(int rpm) {
+        test.expect(KineticSource.set(world, x - 1, y, z, rpm), "work carriage motor accepts " + rpm + " RPM");
+    }
+
+    private void reverse() {
+        test.expect(LinearMotion.adjust(world, x + 2, y, z, false) != null, "wrench reverses the mixed-facing screw");
+    }
+
+    // Round-trip only the lead drive. Other tests run in the same section, so never unload the chunk.
+    private <T extends Component<ChunkStore>> void reloadDrive(ComponentType<ChunkStore, T> type) {
+        speed(0);
+        var props = GantryDisplays.entities(world, car(1));
+        var entity = BlockModule.getBlockEntity(world, x, y, z);
+        var drive = type == null || entity == null || !entity.isValid() ? null : entity.getStore().getComponent(entity, type);
+        if (test.expect(drive instanceof LinearDrive
+            && props.size() == PARTS.size() && cargoAt(1, true), "save a loaded gantry while all seven parts are sliding")) {
+            var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
+            var copy = codec.decode(codec.encode(drive, new ExtraInfo()), new ExtraInfo());
+            entity.getStore().replaceComponent(entity, type, copy);
+            test.later(5, () -> test.expect(props.stream().noneMatch(Ref::isValid),
+                "replacing the lead drive retires every transient display"));
+        }
+    }
+
+    private boolean is(int i, int h, int lane, String id) {
+        var block = Blocks.withoutState(Blocks.type(world, x + i, y + h, z + lane));
+        return block != null && id.equals(block.getId());
+    }
+
+    private void remove(int i, int h, int lane) {
+        Blocks.place(world, x + i, y + h, z + lane, "air", UP);
+    }
+
+    private ContainerPort collectShell() {
+        var bag = ContainerPort.of(new SimpleItemContainer((short) 8));
+        DroppedItems.collect(world, new Vector3d(x - 1, y - 1, z - 1), new Vector3d(x + END + 2, y + 5, z + 2), bag);
+        return bag;
+    }
+
+    private void fill() {
+        var box = ItemLookup.find(world, x, y + 2, z, DOWN);
+        var tank = FluidLookup.find(world, x, y + 3, z, UP);
+        test.expect(box != null && box.insert(new ItemStack(IRON, 7), false) == 7
+            && tank != null && tank.insert("Water", 1375, false) == 1375, "stock a mixed load on the gantry");
+    }
+
+    private void drain(int i) {
+        var box = ItemLookup.find(world, x + i, y + 2, z, DOWN);
+        var tank = FluidLookup.find(world, x + i, y + 3, z, UP);
+        test.expect(box != null && new ItemStack(IRON, 7).equals(box.extract(64, s -> true, false))
+            && tank != null && tank.extract("Water", MobileHold.CAPACITY, false) == 1375 && cargoAt(i, false),
+            "both ports yield exactly the load once at stop " + i);
+    }
+
+    private boolean cargoAt(int i, boolean full) {
+        var box = MobileHold.at(world, x + i, y + 2, z);
+        var tank = MobileHold.at(world, x + i, y + 3, z);
+        return box != null && !box.tank() && tank != null && tank.tank()
+            && (full ? box.contents().equals(List.of(new ItemStack(IRON, 7))) && tank.amount() == 1375
+                && "Water".equals(tank.fluid()) : box.contents().isEmpty() && tank.amount() == 0);
+    }
+
+    private long car(int i) {
+        return BlockPos.pack(x + i, y + 1, z);
+    }
+
+    private boolean partAt(int i, Part p, boolean full, boolean sliding) {
+        int a = x + i, b = y + p.h, c = z + p.lane;
+        var type = Blocks.type(world, a, b, c);
+        var turn = Blocks.rotation(world, a, b, c);
+        String state = sliding ? "Sliding" : full && cargo(p.id) ? "Full" : Blocks.DEFAULT_STATE;
+        return is(i, p.h, p.lane, p.id) && state.equals(Blocks.state(world, a, b, c))
+            && Direction.of(Blocks.rotate(turn, 0, 1, 0)) == p.face && (!CHEST.equals(p.id) || BOX_TURN.equals(turn))
+            && type.getDrawType() == (sliding ? DrawType.Empty : DrawType.Model)
+            && type.getHitboxTypeIndex() == Blocks.withoutState(type).getHitboxTypeIndex();
+    }
+
+    private void seated(int stop, boolean full, String reason) {
+        var faults = new ArrayList<String>();
+        if (!cargoAt(stop, full)) faults.add("cargo");
+        for (int i = 0; i <= END; i++) {
+            if (LinearMotion.gantryOffset(world, car(i)) != 0 || !GantryDisplays.entities(world, car(i)).isEmpty()) {
+                faults.add("live display at " + i);
+            }
+            for (Part p : PARTS) {
+                if (i == stop ? !partAt(i, p, full, false) : is(i, p.h, p.lane, p.id)) {
+                    faults.add(p.id + " at " + i + " in state " + Blocks.state(world, x + i, y + p.h, z + p.lane));
+                }
+            }
+        }
+        // Check the entity store independently. An orphan no longer has an entry in the renderer.
+        Query<EntityStore> query = Query.and(ItemComponent.getComponentType(), TransformComponent.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
+            for (int n = 0; n < chunk.size(); n++) {
+                var at = chunk.getComponent(n, TransformComponent.getComponentType()).getPosition();
+                if (at.x >= x && at.x < x + END + 1 && at.y >= y + 1 && at.y < y + 4 && at.z >= z - 1 && at.z < z + 2) {
+                    var stack = chunk.getComponent(n, ItemComponent.getComponentType()).getItemStack();
+                    faults.add("stray " + (ItemStack.isEmpty(stack) ? "empty display" : stack.getItemId()));
+                }
+            }
+        });
+        test.expect(faults.isEmpty(), reason + " at " + stop + (faults.isEmpty() ? "" : ", " + faults));
+    }
+
+    /** Positive travels loaded, negative returns empty, zero interrupts a second loaded run. */
+    private void watch(int start, int end, int sign) {
+        var run = new Run(sign);
+        test.step(start, () -> {
+            seated(sign < 0 ? END : 0, run.full, "ready for the next trip");
+            run.tick = world.getTick();
+            if (sign > 0) speed(RPM);
+            else reverse();
+        });
+        for (int t = start + 1; t <= end; t++) {
+            test.step(t, run::observe);
+        }
+        test.step(end, run::finish);
+    }
+
+    private final class Run {
+        final int sign;
+        final boolean full;
+        final Map<String, Ref<EntityStore>> props = new HashMap<>();
+        long tick;
+        double previous, furthest;
+        int halves;
+        boolean braked, turned;
+        String fault;
+
+        Run(int sign) {
+            this.sign = sign;
+            full = sign >= 0;
+            previous = sign < 0 ? END : 0;
+        }
+
+        void observe() {
+            long now = world.getTick();
+            if (now == tick || sign != 0 && fault != null) return;
+            int i = 0;
+            while (i <= END && !is(i, 1, 0, CAR)) i++;
+            if (i > END) {
+                if (fault == null) fault = "missing carriage";
+                return;
+            }
+            double offset = LinearMotion.gantryOffset(world, car(i));
+            double position = i + offset;
+            // Keep operating the controls after a rendering failure so the later checks still run.
+            if (sign == 0 && !braked && position > .1 && position < .5) {
+                braked = true;
+                test.place(x + 2, y, z + 1, "Signals_Constant", UP);
+            }
+            if (sign == 0 && !turned && position > 2.1 && position < 2.5) {
+                turned = true;
+                reverse();
+            }
+            if (fault != null) return;
+            if (!cargoAt(i, full)) {
+                fault = "changed cargo at " + i;
+                return;
+            }
+            double step = (sign < 0 ? RETURN_RPM : RPM) / 25.6 / world.getTps();
+            double delta = position - previous;
+            boolean between = position > EPS && position < END - EPS;
+            if (!Double.isFinite(offset) || Math.abs(offset) > 1 + EPS || position < -EPS || position > END + EPS
+                || Math.abs(delta) > step * (now - tick) + EPS || sign * delta < -EPS
+                || sign != 0 && between && previous > EPS && previous < END - EPS && now == tick + 1
+                    && Math.abs(sign * delta - step) > EPS) {
+                fault = "uneven step " + previous + " to " + position + " over " + (now - tick) + " ticks";
+                return;
+            }
+            var refs = GantryDisplays.entities(world, car(i));
+            if (Math.abs(offset) > EPS || !refs.isEmpty() || sign != 0 && between) {
+                fault = pose(i, position, refs);
+                if (fault != null) return;
+                if (now == tick + 1 && between && Math.abs(Math.abs(delta) - step) < EPS) {
+                    halves |= 1 << (int) (2 * position);
+                }
+            }
+            furthest = Math.max(furthest, position);
+            previous = position;
+            tick = now;
+        }
+
+        String pose(int i, double position, List<Ref<EntityStore>> refs) {
+            if (refs.size() != PARTS.size()) return refs.size() + " props at " + position;
+            var store = world.getEntityStore().getStore();
+            Map<String, Ref<EntityStore>> frame = new HashMap<>();
+            for (var ref : refs) {
+                if (!ref.isValid() || ref.getStore() != store || store.getComponent(ref, PreventPickup.getComponentType()) == null
+                    || store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null) {
+                    return "missing, collectible or saveable gantry prop";
+                }
+                var item = store.getComponent(ref, ItemComponent.getComponentType());
+                if (item == null || ItemStack.isEmpty(item.getItemStack())) return "empty display at " + position;
+                frame.put(item.getItemStack().getItemId(), ref);
+            }
+            for (Part p : PARTS) {
+                String model = p.model(full);
+                var ref = frame.get(model);
+                if (ref == null || !partAt(i, p, full, true)) return "missing prop or mask for " + model + " at " + i;
+                var transform = store.getComponent(ref, TransformComponent.getComponentType());
+                var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
+                var center = new Vector3d(x + position + .5, y + p.h + .5, z + p.lane + .5);
+                if (transform == null || !transform.getPosition().equals(center, EPS)
+                    || scale == null || Math.abs(scale.getScale() - 2) > EPS) {
+                    return "expected full-size " + model + " at " + center;
+                }
+                // The Up, North and South meshes all retain local +X before any extra model turn.
+                var right = Blocks.rotate(Blocks.rotation(world, x + i, y + p.h, z + p.lane), 1, 0, 0);
+                if (transform.getRotation().transform(new Vector3d(1, 0, 0)).distanceSquared(right.x, right.y, right.z) > EPS * EPS) {
+                    return "wrong orientation for " + model + " at " + position;
+                }
+                var old = props.put(model, ref);
+                if (sign != 0 && old != null && !old.equals(ref)) return "respawned " + model + " at " + position;
+            }
+            return null;
+        }
+
+        void finish() {
+            boolean covered = sign == 0 ? braked && turned && Math.abs(furthest - 3) < EPS : halves == (1 << (2 * END)) - 1;
+            String detail = sign == 0 ? "brake and mid-cell reversal, furthest " + furthest
+                : (full ? "loaded" : "empty") + " crossing, " + Integer.bitCount(halves) + " half-blocks";
+            test.expect(fault == null && covered && props.size() == PARTS.size() && props.values().stream().noneMatch(Ref::isValid),
+                "continuous gantry travel through " + detail + (fault == null ? "" : ", " + fault));
+            seated(sign > 0 ? END : 0, full, "gantry stops and retires all seven displays");
+        }
+    }
+}

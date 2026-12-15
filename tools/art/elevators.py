@@ -52,18 +52,111 @@ def line(name, pos, length):
 
 
 def cable(end):
-    # The lower ferrule is part of the last visible link. Both variants
-    # are exactly one cell high and have the same braid phase at the top.
-    pieces = [line("Line", (0, 20, 0), 24) if end else line("Line", (0, 16, 0), 32)]
+    # Each link finishes on the same braid phase. The ferrule keys into
+    # the socket of the physical roof anchor or its open-car counterpart.
+    pieces = sh.slab("Line", sh.rounded(6, 6, (1,)), 20 if end else 0, 32,
+                     {**b.metal(STEEL), "*": wire_rope()})
     if end:
         pieces += [
-            *plate("Ferrule", 8, 1, 7, COBALT),
-            *plate("Collar", 10, 7, 9, BRASS),
-            *plate("Buffer", 9, 0, 1, RED),
+            *plate("Pin", 6, 10, 12, STEEL),
+            *plate("Foot", 12, 12, 14, RED),
+            *plate("Ferrule", 10, 14, 19, COBALT),
+            *plate("Collar", 12, 19, 21, BRASS),
+            *plate("Sleeve", 8, 21, 23, STEEL),
         ]
         for s in SIDES:
-            pieces += [part("Pin", (0, 4, s * 4.5), (4, 2, 1), COPPER),
-                       part("Pin", (s * 4.5, 4, 0), (1, 2, 4), COPPER)]
+            pieces += [part("Stud", (0, 16.5, s * 5.5), (4, 3, 1), BRASS),
+                       part("Stud", (s * 5.5, 16.5, 0), (1, 3, 4), BRASS)]
+    return model(pieces)
+
+
+@b.spatial
+def grip(face, w, h, where, seed):
+    """A flush brass grip with raised steel ridges under a passenger's boots."""
+    x, _, z = b.MODEL.local(where)
+    radius = np.hypot(x, z)
+    ridge = (x + z) % 4
+    img = px.image(BRASS, np.where(z < 0, 4, 2))
+    img[radius < 8, :3] = BRASS(0)
+    inside = radius < 7
+    img[inside, :3] = STEEL.map(np.choose(ridge[inside].astype(int), [0, 2, 4, 2]))
+    return img
+
+
+def footing():
+    # At item scale one, 0.2 model units leave 3 mm above foot level.
+    return model(sh.slab("Tread", sh.disc(19), -.8, .2, {**b.metal(BRASS), "top": grip()}))
+
+
+@b.spatial
+def soffit(face, w, h, where, seed):
+    """The face seen from the deck has a recessed bearing and four tie bars."""
+    x, _, z = b.MODEL.local(where)
+    u, v = np.abs(x), np.abs(z)
+    radius = np.hypot(x, z)
+    img = px.image(COBALT, 2 + px.tiles(u, v, seed))
+    img[np.maximum(u, v) > 15, :3] = COBALT(0)
+    img[(np.abs(u - v) < 2) & (u + v < 28), :3] = STEEL(1)
+    img[(np.abs(u - v) < 1) & (u + v < 28), :3] = BRASS(3)
+    img[radius < 10, :3] = COBALT(0)
+    img[radius < 9, :3] = BRASS.map(2 + (z[radius < 9] < 0))
+    img[radius < 7, :3] = GRAPHITE(0)
+    img[radius < 6, :3] = RED.map(2 + (x[radius < 6] > 0))
+    img[radius < 4, :3] = STEEL(3)
+    img[(radius < 4) & (v < 1), :3] = GRAPHITE(1)
+    return img
+
+
+def anchor():
+    """A cross-bolted roof plate and a tapered brass socket for the cable end."""
+    pieces = [
+        *sh.slab("Bed", sh.rounded(32, 32, (3, 2, 1)), 0, 3, {**b.metal(COBALT), "bottom": soffit()}),
+        *plate("Plinth", 22, 3, 5, STEEL, (5, 3, 2, 1)),
+        *plate("Keeper", 20, 5, 8, RED, (5, 3, 2, 1)),
+        *sh.slab("Socket", sh.disc(16), 8, 10, b.metal(BRASS)),
+        *sh.slab("Collet", sh.disc(12), 10, 12, b.metal(GRAPHITE)),
+    ]
+    for x, z in CORNERS:
+        pieces += [
+            part("Clamp", (x * 12, 4.5, z * 12), (6, 3, 6), BRASS),
+            part("Pin", (x * 12, 6.5, z * 12), (4, 1, 4), STEEL),
+        ]
+    for s in SIDES:
+        pieces += [
+            part("Rail", (s * 13.5, 4.5, 0), (5, 3, 10), COBALT),
+            part("Rail", (0, 4.5, s * 13.5), (10, 3, 5), COBALT),
+            part("Band", (s * 14.5, 6.5, 0), (3, 1, 8), BRASS),
+            part("Band", (0, 6.5, s * 14.5), (8, 1, 3), BRASS),
+        ]
+    return model(pieces)
+
+
+def sling(wide):
+    """Four slim tension rods join the walking plate to the overhead socket."""
+    pieces = []
+    # Put the rods on the outer brass corner studs whenever a full car is present.
+    span = 44 if wide else 13
+    for x, z in CORNERS:
+        a, c = x * span, z * span
+        pieces += [
+            part("Shoe", (a, 1, c), (6, 2, 6), STEEL),
+            part("Cuff", (a, 3.5, c), (5, 3, 5), COBALT),
+            part("Lock", (a, 6, c), (4, 2, 4), BRASS),
+            part("Rod", (a, 32, c), (2, 50, 2), STEEL),
+            part("Lock", (a, 58, c), (4, 2, 4), BRASS),
+            part("Cap", (a, 60.5, c), (5, 3, 5), COBALT),
+            part("Head", (a, 63, c), (6, 2, 6), STEEL),
+        ]
+        if wide:
+            # A diagonal spar over each corner leaves the doorways open.
+            pieces += [
+                Box("Spar", (29 * x, 66.5, 29 * z), rot=quat("y", -45 * x * z),
+                    size=(44, 4, 4), paint=b.metal(COBALT)),
+                Box("Spine", (29 * x, 69, 29 * z), rot=quat("y", -45 * x * z),
+                    size=(35, 1, 2), paint=b.metal(BRASS)),
+                part("Joint", (a, 65, c), (5, 2, 5), COPPER),
+                part("Stud", (a, 69, c), (4, 1, 4), BRASS),
+            ]
     return model(pieces)
 
 
@@ -230,6 +323,7 @@ def pulley():
         drum(),
         *plate("Skirt", 30, 2, 4, COBALT, (4, 2, 1, 1)),
         *sh.slab("Fairlead", sh.disc(12), 0, 2, b.metal(BRASS)),
+        *plate("Throat", 10, 4, 8, GRAPHITE),
         part("Guide", (0, 5, 10), (17, 2, 6), COPPER),
         *plate("Canopy", 30, 28, 30, COBALT, (4, 2, 1, 1)),
         *plate("Hood", 20, 30, 32, RED, (3, 1), depth=14),
@@ -430,7 +524,11 @@ def collision(name, bounds):
 
 def emit(name, body, skin, states, craft, *, pitch=20, yaw=-31):
     key = PREFIX + name
-    components = {"KineticElevatorStop": {}}
+    structure = name in ("Anchor", "Post", "Girder")
+    components = {} if structure else {"KineticElevatorStop": {}}
+    if structure:
+        states["Sliding"] = {"DrawType": "Empty", "Material": "Solid",
+                             "HitboxType": key, "InteractionHitboxType": key}
     if name == "Pulley":
         components = {
             "KineticElevator": {},
@@ -439,11 +537,17 @@ def emit(name, body, skin, states, craft, *, pitch=20, yaw=-31):
         }
     block = {
         "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
-        **skin, "State": {"Definitions": states}, "BlockEntity": {"Components": components},
+        **skin,
+    }
+    if states:
+        block["State"] = {"Definitions": states}
+    if components:
+        block["BlockEntity"] = {"Components": components}
+    block.update({
         "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#174389",
         "Gathering": {"Breaking": {"GatherType": "Benches"}},
-    }
-    if name not in ("Controls", "Platform"):
+    })
+    if not structure and name not in ("Controls", "Platform"):
         block["VariantRotation"] = "NESW"
     hint = {"Pulley": "Brake", "Controls": "Ride", "Contact": "Call"}.get(name)
     if hint:
@@ -462,17 +566,17 @@ def emit(name, body, skin, states, craft, *, pitch=20, yaw=-31):
     return item
 
 
-def display(name, body, item=None, moving=False):
+def display(name, body, item=None, moving=False, *, pivot=16):
     """An origin-centred item display can cross a block boundary without a visual jump."""
     prop = copy(body)
-    prop.nodes = [Node("Slide", (0, -16, 0), children=body.nodes)]
+    prop.nodes = [Node("Slide", (0, -pivot, 0), children=body.nodes)]
     key = ("Kinetic_Sliding_Elevator_" if item is not None else PREFIX) + name
     path = f"Items/Infinite/Kinetic/Elevator/{name}"
     b.write_small_json(COMMON / (path + ".blockymodel"), prop.to_json())
     if item is None:
         icon = f"Icons/ItemsGenerated/{key}.png"
-        save_png(b.render_icon(body, yaw=-27, pitch=16), COMMON / icon)
-        label = "kinetic.items.Kinetic_Elevator_Cable.name"
+        save_png(b.render_icon(body, yaw=-27, pitch=56 if name == "Footing" else 16), COMMON / icon)
+        label = "kinetic.items." + (key if name == "Footing" else PREFIX + "Cable") + ".name"
     else:
         icon, label = item["Icon"], item["TranslationProperties"]["Name"]
     if item is not None and not moving:
@@ -523,6 +627,71 @@ def rigging():
         display(name, body)
 
 
+def cabin_parts():
+    """Columns meet the low brass rail on the underside of the cable socket."""
+    b._made[0] = 64000
+    post = [
+        *plate("Foot", 20, 0, 2, COBALT), *plate("Shoe", 16, 2, 4, BRASS),
+        *plate("Column", 12, 4, 28, GRAPHITE), *plate("Crown", 16, 28, 30, BRASS),
+        *plate("Capital", 20, 30, 32, COBALT),
+    ]
+    for s in SIDES:
+        for x, z in ((s, 0), (0, s)):
+            def stripe(tag, y, out, w, h, metal, lit=False):
+                size = (1, h, w) if x else (w, h, 1)
+                post.append(part(tag, (x * out, y, z * out), size, metal, lit=lit))
+            stripe("Runner", 16, 6.5, 6, 24, BRASS)
+            stripe("Channel", 16, 7.5, 4, 19, COBALT)
+            stripe("Light", 16, 8.5, 2, 11, AMBER, True)
+    girder = [*plate("Rail", 32, 0, 3, COBALT, (3, 2, 1)),
+              *plate("Gilt", 29, 3, 4, BRASS), *plate("Casing", 26, 4, 6, GRAPHITE)]
+    for x, z in CORNERS:
+        girder += [part("Strap", (x * 10, 6.5, z * 10), (5, 1, 5), COBALT),
+                   part("Stud", (x * 10, 7.5, z * 10), (3, 1, 3), BRASS)]
+    for s in SIDES:
+        girder += [part("Clip", (s * 15, 4.5, 0), (2, 3, 10), BRASS),
+                   part("Clip", (0, 4.5, s * 15), (10, 3, 2), BRASS)]
+    for name, pieces, bounds, craft in (
+        ("Post", post, [box(20, 0, 4), box(18, 4, 28), box(20, 28, 32)],
+         recipe(4, Ingredient_Bar_Iron=3, Kinetic_Plate_Bronze=1)),
+        ("Girder", girder, [box(32, 0, 6), box(26, 6, 8)],
+         recipe(3, Kinetic_Plate_Iron=2, Ingredient_Bar_Bronze=1)),
+    ):
+        body = model(pieces)
+        skin = shell(name, body)
+        skin.update(collision(name, bounds))
+        item = emit(name, body, skin, {}, craft, pitch=22 if name == "Post" else 42)
+        display(name, body, item)
+
+
+def suspension():
+    b._made[0] = 64100
+    body = anchor()
+    skin = shell("Anchor", body)
+    # No block entity or support dependency. The glued roof transports the
+    # real plate just like its building blocks, even on a partial trip.
+    bounds = [box(32, 0, 3), box(22, 3, 8), box(16, 8, 10), box(12, 10, 12),
+              box(32, 3, 7, 10), box(10, 3, 7, 32)]
+    for a, c in CORNERS:
+        bounds.append(((a * 12 - 3, 3, c * 12 - 3), (a * 12 + 3, 7, c * 12 + 3)))
+    skin.update(collision("Anchor", bounds))
+    item = emit("Anchor", body, skin, {},
+                recipe(1, Kinetic_Linear_Chassis=1, Kinetic_Plate_Bronze=2, Ingredient_Bar_Iron=2), pitch=28)
+    display("Anchor", body, item)
+    for wide in (False, True):
+        b._made[0] = 64200
+        name = "Sling_Wide" if wide else "Sling"
+        frame = sling(wide)
+        frame.pack()
+        b.write_report(PREFIX + name, frame, METALS)
+        display(name, frame, item, moving=True, pivot=32)
+    b._made[0] = 64300
+    disc = footing()
+    disc.pack()
+    b.write_report(PREFIX + "Footing", disc, METALS)
+    display("Footing", disc, pivot=0)
+
+
 def gates():
     states = {}
     for opened in (False, True):
@@ -543,12 +712,18 @@ def gates():
 
 
 def landings():
-    # The last fraction of the physical cell follows the walking surface.
-    # The full panel is drawn by an origin-centred display during travel.
-    partial = {
-        f"Sliding{i}": {"DrawType": "Empty", "Material": "Solid", **collision(f"Deck_{i}", [box(32, 0, 8 * i)])}
-        for i in (1, 2, 3)
-    }
+    # The collision surface follows the rider to the nearest lower texel.
+    # Keep the old quarter states intact for elevators saved in transit.
+    partial = {}
+    for height in range(1, 32):
+        legacy = height % 8 == 0
+        state = f"Sliding{height // 8}" if legacy else f"SlidingStep{height}"
+        key = PREFIX + (f"Deck_{height // 8}" if legacy else f"Deck_Step_{height}")
+        hit = hitbox_json([box(32, 0, height)])
+        # A 1/32 boundary is exact and may need five decimal places.
+        hit["Boxes"][0]["Max"]["Y"] = height / 32
+        write_json(ITEMS / f"Block/Hitboxes/Infinite/{key}.json", hit)
+        partial[state] = {"DrawType": "Empty", "Material": "Solid", "HitboxType": key, "InteractionHitboxType": key}
     lights = {}
     for state, travel in (("Up", -20), ("Down", 20)):
         tracks = anim.sliding({k: (travel, 10) for k in ("RailLightL", "RailLightR")}, {})
@@ -606,6 +781,8 @@ def build_elevators():
     seed = b._made[0]
     try:
         rigging()
+        cabin_parts()
+        suspension()
         landings()
         gates()
     finally:

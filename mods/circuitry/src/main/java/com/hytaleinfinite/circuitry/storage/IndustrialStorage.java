@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -128,13 +129,20 @@ public final class IndustrialStorage {
         var storage = at(world, x, y, z);
         if (storage == null) return;
         lines.addAll(storage.describe().lines().toList());
+        lines.add(storage.flowHint());
         switch (storage) {
-            case PortableTank tank -> lines.add("Use a canister for 1,000 mB · Wrench changes flow");
-            case CarryCase tray -> lines.add("Use to open both trays · Wrench changes automation");
+            case PortableTank tank -> lines.add(switch (tank.valve()) {
+                case BOTH -> "F with a full or empty canister transfers 1,000 mB";
+                case EXPORT -> "F with an empty canister draws 1,000 mB";
+                case IMPORT -> "F with a full canister adds 1,000 mB";
+                case OFF -> "The seal also blocks canisters and held tanks";
+            });
+            case CarryCase tray -> lines.add("F opens both trays even while automation is sealed");
             case BulkStore store -> {
-                lines.add("Use with item to deposit · Empty hand takes a stack · Crouch to toggle lock");
-                lines.add("Wrench toggles overflow to the inventory below");
-                if (store.queued() > 0) {
+                lines.add("F deposits the held item or takes a stack with an empty hand");
+                lines.add("Crouch + F toggles the type lock");
+                lines.add("Crouch + Wrench toggles overflow to the inventory below");
+                if (store.queued() > 0 && store.automation() != SideMode.OFF) {
                     lines.add(store.overflow() ? "Check the outlet below for space" : "Enable overflow or withdraw the surplus");
                 }
             }

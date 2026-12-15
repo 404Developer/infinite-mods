@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Work_Carriage.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Work_Carriage.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Work_Carriage_Up.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Work_Carriage_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

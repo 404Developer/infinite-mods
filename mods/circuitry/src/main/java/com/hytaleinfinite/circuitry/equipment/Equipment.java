@@ -26,6 +26,10 @@ public enum Equipment {
     HIGH_CAPACITY("Circuitry_High_Capacity_Battery", 1_000_000, 10_000);
 
     private static final String MODE = "CircuitryAlternate";
+    private static final String READOUT = "circuitry.equipment.readout";
+    private static final String CHARGE = "circuitry.equipment.charge";
+    private static final String GOLD = "#f4c56a";
+    private static final String TEAL = "#72e4d2";
     private static final Map<String, Equipment> BY_ID = new HashMap<>();
 
     static {
@@ -81,10 +85,9 @@ public enum Equipment {
         return charged(stack.withMetadata(MODE, Codec.BOOLEAN, !alternate(stack)), energy(stack));
     }
 
-    static Message readout(ItemStack stack) {
-        var kind = of(stack);
+    private Message mode(ItemStack stack) {
         boolean other = alternate(stack);
-        String mode = switch (kind) {
+        String key = switch (this) {
             case DRILL -> other ? "seam" : "single";
             case FORESTRY -> other ? "tree" : "single";
             case BANK -> other ? "off" : "on";
@@ -92,8 +95,13 @@ public enum Equipment {
             case HELMET, HARNESS, GLOVES, GREAVES -> SuitMode.of(stack).key();
             default -> throw new IllegalArgumentException("Use the battery meter for a placeable battery");
         };
-        return Message.translation("circuitry.equipment.readout")
-            .param("mode", Message.translation("circuitry.equipment." + mode))
+        return Message.translation("circuitry.equipment." + key);
+    }
+
+    /** The short confirmation on a mode change stays on one line in chat. */
+    static Message readout(ItemStack stack) {
+        var kind = of(stack);
+        return Message.translation(READOUT).param("mode", kind.mode(stack))
             .param("energy", Format.number(energy(stack))).param("capacity", Format.number(kind.capacity));
     }
 
@@ -121,12 +129,46 @@ public enum Equipment {
         long percent = next * 100 / kind.capacity;
         String suffix = next == 0 ? "" : percent <= 33 ? "_Low" : percent <= 66 ? "_Half" : "_Full";
         var result = model(stack, kind.id + suffix).withMetadata(ItemEnergy.KEY, next);
-        var details = Message.join(readout(result), Message.raw("\n"), result.getItem().getDescriptionTranslationMessage());
-        return result.withMetadata(ItemDisplayMetadata.KEYED_CODEC,
-            new ItemDisplayMetadata(result.getItem().getTranslationMessage(), details));
+        return result.withMetadata(ItemDisplayMetadata.KEYED_CODEC, kind.display(result, next));
     }
 
-    /** Add a meter to new tools and relocate the old title meter when a saved item reaches a player. */
+    /** The first meter followed the item name. Later versions put it above the controls. */
+    private static boolean meteredTitle(@Nullable Message title) {
+        var parts = title == null ? null : title.getFormattedMessage().children;
+        return parts != null && parts.length == 3 && " · ".equals(parts[1].rawText) && READOUT.equals(parts[2].messageId);
+    }
+
+    private static boolean startsWith(@Nullable Message message, String key) {
+        var parts = message == null ? null : message.getFormattedMessage().children;
+        return parts != null && parts.length >= 3 && key.equals(parts[0].messageId);
+    }
+
+    private ItemDisplayMetadata display(ItemStack stack, long amount) {
+        var previous = stack.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        var title = previous == null ? null : previous.getName();
+        if (title == null) {
+            title = stack.getItem().getTranslationMessage();
+        } else if (meteredTitle(title)) {
+            title = title.getChildren().getFirst();
+        }
+        var instructions = previous == null ? null : previous.getDescription();
+        if (instructions == null) {
+            instructions = stack.getItem().getDescriptionTranslationMessage();
+        } else if (startsWith(instructions, READOUT) || startsWith(instructions, CHARGE)) {
+            // Retain the original paragraph, including custom text, across repeated charges.
+            instructions = instructions.getChildren().getLast();
+        }
+        var details = Message.join(
+            Message.translation(CHARGE).color(GOLD), Message.raw("  "),
+            Message.translation("circuitry.equipment.amount").color(TEAL)
+                .param("energy", Format.number(amount)).param("capacity", Format.number(capacity)),
+            Message.raw("\n"),
+            Message.translation("circuitry.equipment.mode").color(GOLD), Message.raw("  "), mode(stack).color(TEAL),
+            Message.raw("\n\n"), instructions);
+        return new ItemDisplayMetadata(title, details);
+    }
+
+    /** Only write fresh equipment or an old generated meter, leaving player labels alone. */
     public static void updateMeters(ItemContainer items) {
         for (short slot = 0; slot < items.getCapacity(); slot++) {
             var stack = items.getItemStack(slot);
@@ -135,12 +177,8 @@ public enum Equipment {
                 continue;
             }
             var display = stack.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
-            if (display != null) {
-                var name = display.getName();
-                if (name == null || name.getChildren() == null || name.getChildren().stream()
-                        .noneMatch(part -> "circuitry.equipment.readout".equals(part.getMessageId()))) {
-                    continue;
-                }
+            if (display != null && !meteredTitle(display.getName()) && !startsWith(display.getDescription(), READOUT)) {
+                continue;
             }
             replace(items, slot, stack, charged(stack, energy(stack)));
         }

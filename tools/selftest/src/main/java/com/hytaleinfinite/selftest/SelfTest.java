@@ -66,7 +66,7 @@ final class SelfTest {
     private static final int[] TEST_HEIGHTS = {OY, SY, CY, FY, DY, MY, NY, PIPE_Y, 16, 48};
     // A second yard keeps the field machines away from the old crop, power and plumbing fixtures.
     private static final int YARD = OX + 64;
-    private static final int[] YARD_HEIGHTS = {104, 136, 168, 200};
+    private static final int[] YARD_HEIGHTS = {104, 136, 168, 200, 232};
     // Each floor in the third yard has two clear rings at the chunk edges and room for
     // travel above and below the machines. Keep both floors of every section awake.
     private static final int LAB = OX + 128;
@@ -386,6 +386,8 @@ final class SelfTest {
         var elevator = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
         last = Math.max(last, elevator.schedule());
         screens.visit(elevator::use);
+        last = Math.max(last, new CabinGlueTests(this, world, YARD + 12, 226, OZ + 12).schedule());
+        last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
         last = Math.max(last, new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule());
         last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
         var market = new StockMarketScreenTests(this, world, screens, WORKS + 2, 50, OZ + 2);

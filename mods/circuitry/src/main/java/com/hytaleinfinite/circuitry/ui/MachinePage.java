@@ -88,7 +88,16 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             badge(view, "EfficiencyModules", recovery ? "yield" : "efficiency",
                 recovery ? machine.yieldModules() : machine.efficiencyModules());
             int ports = machine.inventoryModules() + machine.fluidModules() + machine.controlModules();
-            badge(view, "Capacitors", ports > 0 ? "ports" : "capacitors", ports > 0 ? ports : machine.capacitors());
+            String label = ports > 0 ? "ports" : "capacitors";
+            if (ports == 1 && machine.control() != null) {
+                label = switch (machine.control()) {
+                    case HIGH -> "high";
+                    case LOW -> "low";
+                    case PULSE_ON, PULSE_OFF -> "pulse";
+                    case METER -> "meter";
+                };
+            }
+            badge(view, "Capacitors", label, ports > 0 ? ports : machine.capacitors());
             view.text("#SpeedFactor", multiplier.format(machine.speedFactor()));
             // The cost of a working tick includes speed upgrades even while the machine is idle.
             view.text("#WorkCost", Format.number(machine.workCost()) + " E/t");
@@ -123,9 +132,21 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             case NO_ENERGY -> words("machine.noEnergy");
             case NO_WATER -> words(texts + "noWater");
             case DRAIN_OUTPUT -> words("centrifuge.drain").replace("{fluid}", machine.outlet());
-            case PAUSED -> words(machine.gated() ? "upgrades.waitControl" : "machine.paused");
+            case PAUSED -> pauseHint(machine);
             case WORKING -> words(texts + (machine.washing() ? "washing" : "working"))
                 .replace("{seconds}", Integer.toString((int) Math.ceil(machine.secondsLeft())));
         });
+    }
+
+    private String pauseHint(PoweredMachine machine) {
+        String key = machine.pausedBySignal() ? "direct" : switch (machine.control()) {
+            case HIGH -> "high";
+            case LOW -> "low";
+            case PULSE_ON -> "pulseOn";
+            case PULSE_OFF -> "pulseOff";
+            case null, default -> "direct";
+        };
+        // The Centrifuge has its mode controls on the same line as the status.
+        return words((machine.isCentrifuge() ? "machine.control.short." : "machine.control.") + key);
     }
 }

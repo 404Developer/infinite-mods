@@ -13,12 +13,14 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -126,6 +128,19 @@ public final class FluidTransport {
         of(world).refresh(BlockPos.pack(x, y, z));
     }
 
+    /** Change the reported direction now and rebuild the route and model together next tick. */
+    public static void storageChanged(World world, int x, int y, int z, SideMode flow) {
+        FluidTransport transport = of(world);
+        for (Direction face : Direction.ALL) {
+            int nx = x + face.dx, ny = y + face.dy, nz = z + face.dz;
+            FluidPipe pipe = FluidPipe.at(world, nx, ny, nz);
+            if (pipe != null) {
+                pipe.follow(face.opposite(), flow);
+                transport.edits.add(BlockPos.pack(nx, ny, nz));
+            }
+        }
+    }
+
     private void refresh(long pos) {
         if (pipes.isEmpty()) {
             return;
@@ -145,6 +160,18 @@ public final class FluidTransport {
         LongOpenHashSet pending = edits;
         if (!pending.isEmpty()) {
             edits = new LongOpenHashSet();
+            // Loading or replacing either neighbour also changes the owner of the direction.
+            for (var it = pending.iterator(); it.hasNext();) {
+                long pos = it.nextLong();
+                FluidPipe pipe = FluidPipe.at(world, x(pos), y(pos), z(pos));
+                if (pipe == null) {
+                    continue;
+                }
+                for (Direction face : Direction.ALL) {
+                    PortableTank tank = PortableTank.at(world, x(pos) + face.dx, y(pos) + face.dy, z(pos) + face.dz);
+                    pipe.follow(face, tank == null ? null : tank.valve());
+                }
+            }
         }
         routes = FluidRoute.build(world, pipes.toLongArray(), pending);
     }
@@ -201,15 +228,28 @@ public final class FluidTransport {
         }
         List<String> pulling = new ArrayList<>();
         List<String> closed = new ArrayList<>();
+        List<String> controlled = new ArrayList<>();
         for (Direction face : Direction.ALL) {
             FluidPipe other = FluidPipe.at(world, x + face.dx, y + face.dy, z + face.dz);
             if (!pipe.open(face) || other != null && !other.open(face.opposite())) {
                 closed.add(face.name());
-            } else if (other == null && pipe.pulls(face)) {
-                pulling.add(face.name());
+            } else if (other == null) {
+                if (pipe.pulls(face)) {
+                    pulling.add(face.name());
+                }
+                if (pipe.storageControls(face)) {
+                    controlled.add(face.name());
+                }
             }
         }
-        lines.add(pulling.isEmpty() ? "Right-click an end with the Infinite Wrench to set fluid flow." : "Set to pull fluid from " + String.join(", ", pulling));
+        if (!pulling.isEmpty()) {
+            lines.add("Set to pull fluid from " + String.join(", ", pulling));
+        } else if (controlled.isEmpty()) {
+            lines.add("Use the Infinite Wrench on a portable tank or the pipe end to draw fluid.");
+        }
+        if (!controlled.isEmpty()) {
+            lines.add("Storage controls " + String.join(", ", controlled) + ". Wrench the tank to change flow.");
+        }
         if (!closed.isEmpty()) {
             lines.add("Disconnected on " + String.join(", ", closed));
         }

@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Chest.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Chest.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Mobile_Chest_North.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Sliding/Mobile_Chest_Full.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

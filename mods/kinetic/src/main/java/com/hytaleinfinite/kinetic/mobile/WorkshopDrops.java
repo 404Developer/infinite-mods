@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -123,7 +124,8 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
         boolean planting = !seed.isEmpty() && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
             && BlockMotion.clear(world, pos) && Blocks.type(world, x, y - 1, z) != BlockType.EMPTY;
         for (var ref : drops) {
-            if (!ref.isValid() || ref.getStore() != store) {
+            if (!ref.isValid() || ref.getStore() != store
+                || store.getComponent(ref, PreventPickup.getComponentType()) != null) {
                 continue;
             }
             var entity = store.getComponent(ref, ItemComponent.getComponentType());

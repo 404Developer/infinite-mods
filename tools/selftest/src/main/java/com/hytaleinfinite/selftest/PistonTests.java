@@ -1,12 +1,22 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -14,9 +24,14 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.signals.Controls;
+import com.hytaleinfinite.signals.LeverInteraction;
 import com.hytaleinfinite.signals.Pistons;
 import com.hytaleinfinite.signals.SignalNetwork;
 import com.hytaleinfinite.signals.SignalPiston;
+import com.hytaleinfinite.signals.SignalPlacement;
+import com.hytaleinfinite.signals.SignalTimer;
+import java.util.List;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -30,6 +45,8 @@ final class PistonTests {
     private static final String STICK = "Ingredient_Stick";
     private static final String POWER = "Signals_Constant";
     private static final String EYE = "Signals_Observer";
+    private static final String BUTTON = "Signals_Button";
+    private static final String LEVER = "Signals_Lever";
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
@@ -38,6 +55,7 @@ final class PistonTests {
     private long triggered;
     private int basePulse;
     private int headPulse;
+    private Ref<EntityStore> outlet, adjacent, cargo, trapped, display;
 
     PistonTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -69,7 +87,13 @@ final class PistonTests {
         test.step(138, this::reverseOrder);
         test.step(152, this::finish);
         test.step(160, this::clear);
-        return 161;
+        test.step(168, this::buildOutlets);
+        test.step(180, this::activateOutlets);
+        test.step(192, this::checkOutlets);
+        test.step(207, this::retryOutlet);
+        test.step(223, this::collectOutlets);
+        test.step(231, this::clear);
+        return 232;
     }
 
     private void clear() {
@@ -410,5 +434,137 @@ final class PistonTests {
         test.expect(air(21, 3, 25) && air(19, 7, 20), "both contested spaces are clear on release");
         test.expect(DroppedItems.within(world, new Vector3d(x + 1, y + 1, z + 1),
             new Vector3d(x + 27, y + 9, z + 27)).isEmpty(), "piston heads and moved blocks never turn into dropped items");
+    }
+
+    private ItemStack sample(int count) {
+        return new ItemStack(STICK, count).withMetadata("PistonLane", Codec.STRING, "Sample" + count);
+    }
+
+    private Ref<EntityStore> drop(double i, double k, int count) {
+        return DroppedItems.spawn(world, new Vector3d(x + i, y + 3.25, z + k), new Vector3d(), sample(count));
+    }
+
+    private boolean at(Ref<EntityStore> ref, double i, double k, int count) {
+        if (ref == null || !ref.isValid()) {
+            return false;
+        }
+        var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+        var item = ref.getStore().getComponent(ref, ItemComponent.getComponentType());
+        return body != null && item != null && sample(count).equals(item.getItemStack())
+            && Math.abs(body.getPosition().x - x - i) < .03 && Math.abs(body.getPosition().z - z - k) < .03;
+    }
+
+    private boolean fixture(int i, int h, int k, String id, Direction face) {
+        var block = Blocks.withoutState(type(i, h, k));
+        return block != null && id.equals(block.getId()) && facing(i, h, k) == face;
+    }
+
+    private void buildOutlets() {
+        // A stop crosses the dispenser outlet. Only one stack is in its path.
+        for (int i = 2; i <= 5; i++) {
+            for (int k = 8; k <= 11; k++) {
+                put(i, 2, k, ROCK);
+            }
+        }
+        put(4, 3, 8, Pistons.NORMAL, SOUTH);
+        put(5, 3, 8, LEVER);
+        test.expect(Blocks.place(world, x + 3, y + 3, z + 9, Controls.DISPENSER, SignalPlacement.along(1, 0)),
+            "place the outlet beside the piston");
+        put(2, 3, 9, BUTTON);
+        outlet = drop(4.34, 9.46, 3);
+        adjacent = drop(5.5, 9.5, 2);
+
+        for (int i = 9; i <= 15; i++) {
+            put(i, 2, 4, ROCK);
+            put(i, 2, 9, ROCK);
+        }
+        put(11, 3, 4, Pistons.STICKY, EAST);
+        put(12, 3, 4, ROCK);
+        cargo = drop(13.5, 4.61, 4);
+        put(11, 3, 9, Pistons.NORMAL, WEST);
+        put(9, 3, 9, WALL);
+        trapped = drop(10.48, 9.33, 5);
+
+        // The same plate can sit on the load, on a neighbouring wall or on a separate support.
+        for (int k : new int[]{4, 9, 14, 19, 24}) {
+            put(17, 3, k, k == 19 ? Pistons.STICKY : Pistons.NORMAL, EAST);
+            put(18, 3, k, ROCK);
+        }
+        put(18, 4, 4, BUTTON);
+        put(18, 3, 11, ROCK);
+        put(18, 3, 10, BUTTON, NORTH);
+        put(18, 3, 15, LEVER, SOUTH);
+        put(19, 3, 24, ROCK);
+        put(19, 4, 24, BUTTON);
+        put(4, 3, 16, Pistons.NORMAL, NORTH);
+        put(4, 3, 14, WALL);
+        display = ItemDisplays.spawn(world.getEntityStore().getStore(), new ItemDisplays.Shown(new ItemStack(STICK, 1),
+            new Vector3d(x + 4.5, y + 3.25, z + 15.5), 0, 1));
+    }
+
+    private void activateOutlets() {
+        test.expect(LeverInteraction.use(world, x + 2, y + 3, z + 9)
+            && LeverInteraction.use(world, x + 5, y + 3, z + 8), "press the dispenser button and piston lever");
+        put(10, 3, 4, POWER);
+        put(12, 3, 9, POWER);
+        for (int k : new int[]{4, 9, 14, 19, 24}) {
+            put(16, 3, k, POWER);
+        }
+        put(4, 3, 17, POWER);
+    }
+
+    private void checkOutlets() {
+        var pulse = SignalTimer.at(world, x + 2, y + 3, z + 9);
+        test.expect(is(4, 3, 9, Pistons.HEAD) && at(outlet, 4.34, 10.46, 3) && at(adjacent, 5.5, 9.5, 2),
+            "the stop slides only the stack ahead, preserving its lateral offset, tag and entity");
+        test.expect(fixture(2, 3, 9, BUTTON, UP) && pulse != null && pulse.remaining() > 0
+            && fixture(5, 3, 8, LEVER, UP), "both nearby controls stay mounted and the button keeps its pulse");
+        test.expect(is(13, 3, 4, ROCK) && at(cargo, 14.5, 4.61, 4), "the moving stone pushes its own front stack east");
+        test.expect(air(10, 3, 9) && hint(11, 9, "loose item") && at(trapped, 10.48, 9.33, 5),
+            "no sideways escape or buried item when the forward landing is blocked");
+        test.expect(is(18, 3, 4, ROCK) && fixture(18, 4, 4, BUTTON, UP) && is(18, 3, 14, ROCK)
+            && fixture(18, 3, 15, LEVER, SOUTH), "floor and wall switches keep their supports");
+        test.expect(is(19, 3, 9, ROCK) && fixture(18, 3, 10, BUTTON, NORTH),
+            "a button mounted on the opposite wall leaves the lane free");
+        test.expect(is(20, 3, 24, ROCK) && is(19, 3, 24, ROCK) && fixture(19, 4, 24, BUTTON, UP),
+            "identical full blocks can slide underneath a button while keeping it supported");
+        test.expect(is(19, 3, 19, ROCK), "a free support can move out before a button is fitted");
+        put(19, 4, 19, BUTTON);
+        put(16, 3, 19, "air");
+        var body = display != null && display.isValid()
+            ? display.getStore().getComponent(display, TransformComponent.getComponentType()) : null;
+        test.expect(is(4, 3, 15, Pistons.HEAD) && body != null && body.getPosition().z == z + 15.5,
+            "an uncollectible display in the swept space neither moves nor blocks the head");
+        test.expect(LeverInteraction.use(world, x + 5, y + 3, z + 8), "the lever can release the stop");
+        put(9, 3, 9, "air");
+        put(10, 3, 4, "air");
+    }
+
+    private void retryOutlet() {
+        test.expect(air(4, 3, 9) && at(outlet, 4.34, 10.46, 3) && at(adjacent, 5.5, 9.5, 2),
+            "the returning head leaves the original two stacks in place");
+        test.expect(is(12, 3, 4, ROCK) && at(cargo, 14.5, 4.61, 4), "sticky return pulls only the stone");
+        test.expect(air(18, 3, 19) && is(19, 3, 19, ROCK) && fixture(19, 4, 19, BUTTON, UP),
+            "a sticky head retracts without pulling a newly installed button off its mount");
+        test.expect(is(10, 3, 9, Pistons.HEAD) && at(trapped, 9.48, 9.33, 5), "clearing the exit releases one westward slide");
+        put(12, 3, 9, "air");
+        for (int k : new int[]{4, 9, 14, 24}) {
+            put(16, 3, k, "air");
+        }
+        put(4, 3, 17, "air");
+    }
+
+    private void collectOutlets() {
+        if (display != null && display.isValid()) {
+            display.getStore().removeEntity(display, RemoveReason.REMOVE);
+        }
+        var pulse = SignalTimer.at(world, x + 2, y + 3, z + 9);
+        test.expect(pulse != null && pulse.remaining() == 0 && fixture(2, 3, 9, BUTTON, UP)
+            && fixture(5, 3, 8, LEVER, UP), "the mounted button finishes its pulse after retraction");
+        var tray = new SimpleItemContainer((short) 16);
+        int amount = DroppedItems.collect(world, new Vector3d(x + 1, y + 1, z + 1),
+            new Vector3d(x + 27, y + 9, z + 27), ContainerPort.of(tray));
+        test.expect(amount == 14 && Containers.stacks(tray).containsAll(List.of(sample(2), sample(3), sample(4), sample(5))),
+            "recover all four tagged stacks with no spare fixtures or extra drops, got " + amount);
     }
 }

@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Portable_Item_Interface.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Portable_Item_Interface.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Portable_Item_Interface_East.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Portable_Item_Interface_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

@@ -218,6 +218,21 @@ def lens():
     return Model([port(0, 9, -1, 14, 0, two_sided=True)])
 
 
+class Headgear(Model):
+    """The grip positions the item in hand. When worn, its children follow the player's Head."""
+
+    def __init__(self, parts):
+        super().__init__([Node("Head", (0, 16, 1), children=parts)], fmt="character")
+
+    def to_json(self):
+        mesh = super().to_json()
+        # A regular group named Head would also pull the player's hair onto the item.
+        head, = mesh["nodes"]
+        head["shape"]["settings"]["isPiece"] = True
+        head["shape"]["stretch"] = {"x": 1, "y": 1, "z": 1}
+        return mesh
+
+
 def goggles():
     """Lens centres align to the two eye sockets. The head socket replaces the carrying offset."""
     parts = [part("Bridge", (0, -1, 16.75), (6, 3, 3), BRASS),
@@ -239,7 +254,7 @@ def goggles():
             port(7.5 * s, -2, 16.5, 10, 16),
             part("Rivet", (7.5 * s, 5, 18), (3, 2, 2), BRASS),
         ])
-    return Model([Node("Head", (0, 16, 1), children=parts)], fmt="character")
+    return Headgear(parts)
 
 
 @b.painter
@@ -286,7 +301,8 @@ def helmet():
             part("Rivet", (s * 10, 9, 18.5), (2, 2, 1), STEEL),
             part("Rivet", (s * 10, -11, 18.5), (2, 2, 1), STEEL),
         ])
-    return Model([Node("Head", (0, 16, 1), children=parts)], fmt="character")
+    return Headgear(parts)
+
 
 def carried(parts):
     return Model([Node("R-Attachment", children=[Node("Origin_Item", (0, -3, 0), children=parts)])],

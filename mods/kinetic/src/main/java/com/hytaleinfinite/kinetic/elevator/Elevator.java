@@ -15,6 +15,8 @@ import javax.annotation.Nullable;
 /** The pulley owns the dispatch queue. Calls use landing heights so adding a floor cannot redirect a ride. */
 public final class Elevator implements Component<ChunkStore> {
     static final String ID = "KineticElevator";
+    /** The visible floor and passengers move continuously over this supporting surface. */
+    public static final int STEPS = 32;
     static final int RANGE = 64;
     static final double DOOR_TIME = .25;
     static final double DWELL = 1.5;
@@ -32,10 +34,16 @@ public final class Elevator implements Component<ChunkStore> {
         .documentation("Maximum speed setting.").add()
         .append(new KeyedCodec<>("Deck", Codec.INTEGER), (e, v) -> e.locked = v & 511, e -> e.locked)
         .documentation("Floor panels fitted when departing, with the cabin panel at bit four.").add()
-        .append(new KeyedCodec<>("Quarter", Codec.INTEGER), (e, v) -> e.quarter = v, e -> e.quarter)
-        .documentation("Passenger surface height in quarter blocks.").add()
-        .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (e, v) -> e.phase = Double.isFinite(v) ? Math.clamp(v, -.25, .25) : 0, e -> e.phase)
-        .documentation("Signed travel between physical steps.").add()
+        .append(new KeyedCodec<>("Bonded", Codec.INTEGER), (e, v) -> e.bonded = v < 0 ? -1 : v & 0x7ffffff, e -> e.bonded)
+        .documentation("Cabin blocks secured at departure in three layers of nine.").add()
+        .append(new KeyedCodec<>("Quarter", Codec.INTEGER), (e, v) -> {
+            if (e.step == -1 && v > 0) e.step = v * (STEPS / 4);
+        }, e -> e.step / (STEPS / 4))
+        .documentation("Physical contact in older worlds that only stored quarter blocks.").add()
+        .append(new KeyedCodec<>("SurfaceStep", Codec.INTEGER), (e, v) -> e.step = v, e -> e.step)
+        .documentation("Supporting surface height in thirty-seconds of a block.").add()
+        .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (e, v) -> e.phase = v >= 0 && v < 1.0 / STEPS ? v : 0, e -> e.phase)
+        .documentation("Continuous distance past the supporting surface.").add()
         .append(new KeyedCodec<>("Wait", Codec.DOUBLE), (e, v) -> e.dwell = Double.isFinite(v) ? Math.clamp(v, 0, DWELL) : 0, e -> e.dwell)
         .documentation("Remaining time for riders to step off.").add()
         .build();
@@ -46,7 +54,8 @@ public final class Elevator implements Component<ChunkStore> {
     boolean brake;
     int setting = 2;
     int locked;
-    int quarter = -1;
+    int bonded = -1;
+    int step = -1;
     double phase;
     double dwell;
 
@@ -81,10 +90,11 @@ public final class Elevator implements Component<ChunkStore> {
     public int[] calls() { return requests.stream().mapToInt(Integer::intValue).toArray(); }
     public int stops() { return floors.length; }
     public boolean braked() { return brake; }
-    public double height() { return quarter * .25 + phase; }
+    public int step() { return step; }
+    public double height() { return step / (double) STEPS + phase; }
     public double speedLimit() { return 1.25 * (1 << setting); }
     public String status() { return status; }
-    public int floor() { return connected && (quarter & 3) == 0 && phase == 0 ? number(quarter / 4) : 0; }
+    public int floor() { return connected && locked == 0 && step % STEPS == 0 && phase == 0 ? number(step / STEPS) : 0; }
     public int destination() { return requests.isEmpty() ? 0 : number(requests.getFirst()); }
 
     int number(int y) {
@@ -92,14 +102,18 @@ public final class Elevator implements Component<ChunkStore> {
     }
 
     boolean here(int y) {
-        return connected && quarter == y * 4 && phase == 0;
+        return connected && step == y * STEPS && phase == 0;
+    }
+
+    boolean docked(int y) {
+        return locked == 0 && here(y) && number(y) > 0;
     }
 
     boolean call(int y) {
         if (number(y) == 0) {
             return false;
         }
-        if (here(y)) {
+        if (docked(y)) {
             dwell = DWELL;
         } else if (!requests.contains(y)) {
             if (requests.size() >= RANGE) {
@@ -138,10 +152,33 @@ public final class Elevator implements Component<ChunkStore> {
         return 0;
     }
 
+    record Move(int step, double phase, double speed) {
+        double feet() { return step / (double) STEPS + phase; }
+    }
+
+    static int supportAt(double feet) {
+        return (int) Math.floor(feet * STEPS + 1e-7);
+    }
+
     /** The shaft supplies speed in either direction. Ease in and brake before the selected landing. */
-    double nextSpeed(double rpm, double dt, double distance) {
+    Move plan(int target, double rpm, double dt) {
+        double from = height();
+        double distance = Math.abs(target - from);
         double cap = Math.min(speedLimit(), Math.abs(rpm) / 12.8);
-        return Math.min(Math.min(cap, velocity + 5 * dt), Math.sqrt(10 * distance));
+        double speed = Math.min(Math.min(cap, velocity + 5 * dt), Math.sqrt(10 * distance));
+        double travel = Math.min(.25, speed * dt);
+        if (travel >= distance - 1e-9) {
+            return new Move(target * STEPS, 0, 0);
+        }
+        double feet = from + Math.copySign(travel, target - from);
+        int support = supportAt(feet);
+        return new Move(support, Math.max(0, feet - support / (double) STEPS), speed);
+    }
+
+    void unlock() {
+        locked = 0;
+        bonded = -1;
+        velocity = 0;
     }
 
     @Override
@@ -153,7 +190,8 @@ public final class Elevator implements Component<ChunkStore> {
         e.brake = brake;
         e.setting = setting;
         e.locked = locked;
-        e.quarter = quarter;
+        e.step = step;
+        e.bonded = bonded;
         e.phase = phase;
         e.dwell = dwell;
         return e;

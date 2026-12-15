@@ -43,6 +43,9 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("Cargo stacks with their original item data.").add()
         .append(new KeyedCodec<>("Liquid", FluidStore.CODEC), MobileHold::fill, h -> h.liquid)
         .documentation("Fluid type and exact volume.").add()
+        .append(new KeyedCodec<>("CollectOnArrival", Codec.BOOLEAN), (h, v) -> h.collectOnArrival = v,
+            h -> h.collectOnArrival)
+        .documentation("One pending pickup at the committed destination of a moving chest.").add()
         .build();
 
     final SimpleItemContainer items = new SimpleItemContainer(SLOTS);
@@ -51,6 +54,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     boolean loading;
     boolean inTransit;
     boolean retired;
+    boolean collectOnArrival;
 
     @Nullable
     public static MobileHold at(World world, int x, int y, int z) {
@@ -74,7 +78,8 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
             ? null : stack.getFromMetadataOrNull(VESSEL);
     }
 
-    boolean filled() {
+    /** The load indicator on the block and on its moving model use the same live cargo. */
+    public boolean filled() {
         return tank ? amount() > 0 : !items.isEmpty();
     }
 
@@ -147,6 +152,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     public MobileHold clone() {
         var copy = new MobileHold();
         copy.tank = tank;
+        copy.collectOnArrival = collectOnArrival;
         copy.restore(this);
         return copy;
     }

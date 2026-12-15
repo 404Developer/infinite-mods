@@ -54,6 +54,7 @@ public final class LinearMotion {
     private LinearMotion() {}
 
     public static void setup(KineticPlugin plugin) {
+        GantryDisplays.setup();
         var registry = plugin.getChunkStoreRegistry();
         LinearDrive.type = registry.registerComponent(LinearDrive.class, LinearDrive.ID, LinearDrive.CODEC);
         LinearPart.type = registry.registerComponent(LinearPart.class, LinearPart.ID, LinearPart.CODEC);
@@ -81,6 +82,7 @@ public final class LinearMotion {
     }
 
     public static void start(KineticPlugin plugin) {
+        GantryDisplays.start(plugin);
         BlockTracker drives = new PistonRack();
         BlockTracker parts = new BlockTracker(LinearPart.type) {};
         plugin.getChunkStoreRegistry().registerSystem(drives);
@@ -93,22 +95,28 @@ public final class LinearMotion {
         Arrays.sort(drives);
         PistonDisplays displays = PistonDisplays.of(world);
         displays.begin();
+        GantryDisplays carriages = GantryDisplays.of(world);
+        carriages.begin();
         LongOpenHashSet claimed = new LongOpenHashSet();
-        for (long pos : drives) {
-            LinearDrive drive = LinearDrive.at(world, pos);
-            if (drive == null) {
-                continue;
+        try {
+            for (long pos : drives) {
+                LinearDrive drive = LinearDrive.at(world, pos);
+                if (drive == null) {
+                    continue;
+                }
+                String name = id(world, pos);
+                if (isActuator(name)) {
+                    Stroke.tick(world, pos, name, drive, claimed);
+                } else if (GANTRY.equals(name)) {
+                    Gantry.tick(world, pos, drive, claimed);
+                } else if (STICKER.equals(name)) {
+                    show(world, pos, drive.held);
+                } else if (CONTACT.equals(name) && !SignalInputs.hasDriver()) {
+                    contact(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                }
             }
-            String name = id(world, pos);
-            if (isActuator(name)) {
-                Stroke.tick(world, pos, name, drive, claimed);
-            } else if (GANTRY.equals(name)) {
-                Gantry.tick(world, pos, claimed);
-            } else if (STICKER.equals(name)) {
-                show(world, pos, drive.held);
-            } else if (CONTACT.equals(name) && !SignalInputs.hasDriver()) {
-                contact(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            }
+        } finally {
+            carriages.finish(world);
         }
         // A dormant drive might have been removed outright while its far end was unloaded.
         long[] sections = parts.positions(world);
@@ -128,6 +136,11 @@ public final class LinearMotion {
     /** Moving cap first, then the rack back to its tail. Empty at rest. */
     public static List<Ref<EntityStore>> displays(World world, int x, int y, int z) {
         return PistonDisplays.of(world).entities(world, BlockPos.pack(x, y, z));
+    }
+
+    /** Signed distance from the placed carriage along positive X, Y or Z. Zero at rest. */
+    public static double gantryOffset(World world, long car) {
+        return Gantry.displacement(world, car);
     }
 
     static boolean isActuator(String name) {

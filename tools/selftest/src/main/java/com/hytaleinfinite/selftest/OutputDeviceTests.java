@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -29,8 +30,10 @@ import com.hytaleinfinite.signals.ControlDevice;
 import com.hytaleinfinite.signals.ControlInteraction;
 import com.hytaleinfinite.signals.Controls;
 import com.hytaleinfinite.signals.LeverInteraction;
+import com.hytaleinfinite.signals.Pistons;
 import com.hytaleinfinite.signals.SignalNetwork;
 import com.hytaleinfinite.signals.SignalPlacement;
+import java.util.EnumSet;
 import java.util.List;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -48,6 +51,14 @@ final class OutputDeviceTests {
     private static final String CHEST = "Furniture_Crude_Chest_Small";
     private static final Direction[] FACES = {SOUTH, EAST, NORTH, WEST};
     private static final int[] LEVELS = {15, 13, 8, 1};
+    private static final List<Outlet> OUTLETS = List.of(new Outlet(3, 20, SOUTH), new Outlet(8, 22, EAST),
+        new Outlet(13, 24, NORTH), new Outlet(18, 22, WEST));
+
+    private record Outlet(int i, int k, Direction front) {
+        ItemStack sample(int count) {
+            return new ItemStack(STICK, count).withMetadata("ControlSample", Codec.STRING, front.name());
+        }
+    }
 
     private final SelfTest test;
     private final World world;
@@ -58,6 +69,8 @@ final class OutputDeviceTests {
     private int pulses;
     private boolean high;
     private final StringBuilder flight = new StringBuilder();
+    private final EnumSet<Direction> advanced = EnumSet.noneOf(Direction.class);
+    private final EnumSet<Direction> offAxis = EnumSet.noneOf(Direction.class);
 
     OutputDeviceTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -70,14 +83,33 @@ final class OutputDeviceTests {
     int schedule() {
         test.step(0, () -> clear(-1));
         test.step(6, this::build);
+        test.step(11, () -> {
+            for (int i = 1; i <= 3; i++) key(16, 14, "program" + i);
+        });
+        test.step(15, () -> {
+            test.expect("EmptyIntake".equals(state(16, 14)), "empty canister filler faces inward");
+            feed(16, 14, new ItemStack(FluidContainers.EMPTY, 2));
+        });
         test.step(18, this::start);
         test.step(23, this::moving);
+        test.step(30, this::blockOutlets);
         test.step(36, this::open);
+        test.step(42, this::clearOutlets);
         test.step(46, this::next);
+        test.step(50, () -> {
+            test.expect("Intake".equals(state(16, 14)), "drawing fluid animates toward the canister");
+            key(16, 14, "program4");
+            test.expect(device(16, 14).remaining() == 0, "changing programs cancels the previous animation");
+        });
+        test.step(54, this::releaseInputs);
         test.step(55, this::checkTransfers);
         test.step(64, this::drain);
+        test.step(66, this::switchOutlets);
+        for (int t = 67; t <= 84; t++) test.step(t, this::trackOutlets);
+        test.step(68, () -> test.expect("Pulse".equals(state(16, 14)), "emptying a canister animates toward the tank"));
         test.step(72, this::checkDrain);
         test.step(86, this::closed);
+        test.step(91, this::collectOutlets);
         test.step(97, this::reverse);
         test.step(114, this::released);
         test.step(119, () -> test.expect(DroppedItems.spawn(world,
@@ -187,11 +219,19 @@ final class OutputDeviceTests {
         put(17, 14, "Circuitry_Fluid_Tank", SOUTH);
         put(21, 14, DISPENSER, EAST);
         put(22, 14, STONE, SOUTH);
-        for (int i = 20; i <= 26; i++) {
-            for (int k = 19; k <= 23; k++) {
+        for (int i = 1; i <= 26; i++) {
+            for (int k = 19; k <= 25; k++) {
                 Blocks.place(world, x + i, y - 1, z + k, STONE, UP);
             }
         }
+        for (var o : OUTLETS) {
+            put(o.i, o.k, DISPENSER, o.front);
+            put(o.i - o.front.dx, o.k - o.front.dz, "Signals_Lever", SOUTH);
+            if (o.front != SOUTH) put(o.i + o.front.dx, o.k + o.front.dz, STONE, SOUTH);
+        }
+        // A sideways stop can close the south lane, just as in the workshop.
+        test.place(x + 4, y, z + 21, Pistons.NORMAL, WEST);
+        put(5, 21, "Signals_Lever", SOUTH);
         put(22, 21, DISPENSER, EAST);
         put(24, 21, PAD, WEST);
         for (long p : new long[]{pos(2, 3), pos(2, 14), pos(6, 14), pos(10, 13), pos(11, 13),
@@ -208,6 +248,70 @@ final class OutputDeviceTests {
         int start = amount(i, k);
         test.expect(port != null && port.insert(stack, true) == stack.getQuantity() && amount(i, k) == start
             && port.insert(stack, false) == stack.getQuantity(), "stock supply at " + i + ", " + k);
+    }
+
+    private void switchOutlets() {
+        for (var o : OUTLETS) lever(o.i - o.front.dx, o.k - o.front.dz);
+    }
+
+    private void blockOutlets() {
+        var stop = Blocks.type(world, x + 3, y, z + 21);
+        test.expect(stop != null && Pistons.HEAD.equals(stop.getId()),
+            "the west-facing stop has closed the south outlet");
+        switchOutlets();
+    }
+
+    private void clearOutlets() {
+        for (var o : OUTLETS) {
+            test.expect("Blocked".equals(state(o.i, o.k)) && device(o.i, o.k).contents().equals(List.of(o.sample(2))),
+                "a blocked " + o.front + " outlet retains both tagged items");
+            if (o.front == SOUTH) lever(5, 21);
+            else put(o.i + o.front.dx, o.k + o.front.dz, "air", SOUTH);
+        }
+    }
+
+    private void releaseInputs() {
+        for (var o : OUTLETS) {
+            test.expect(Blocks.type(world, x + o.i + o.front.dx, y, z + o.k + o.front.dz) == BlockType.EMPTY
+                    && device(o.i, o.k).powered() && amount(o.i, o.k) == 2,
+                "clearing the " + o.front + " outlet under a held input never ejects stock");
+        }
+        switchOutlets();
+    }
+
+    /** Inspect real dropped items during the flight, before they have settled or been picked up. */
+    private void trackOutlets() {
+        for (var ref : DroppedItems.within(world, new Vector3d(x + 1, y - .1, z + 19),
+                new Vector3d(x + 20, y + 2, z + 26))) {
+            var item = ref.getStore().getComponent(ref, ItemComponent.getComponentType());
+            var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            if (body == null || item == null || ItemStack.isEmpty(item.getItemStack())) continue;
+            var label = item.getItemStack().getFromMetadataOrNull("ControlSample", Codec.STRING);
+            var p = body.getPosition();
+            for (var o : OUTLETS) {
+                if (!o.front.name().equals(label)) continue;
+                double dx = p.x - (x + o.i + .5), dz = p.z - (z + o.k + .5);
+                double along = dx * o.front.dx + dz * o.front.dz;
+                double across = dx * o.front.dz - dz * o.front.dx;
+                if (Math.abs(across) > .02 || along < .75 || p.y > y + .52) offAxis.add(o.front);
+                if (along > 1.1) advanced.add(o.front);
+            }
+        }
+    }
+
+    private void collectOutlets() {
+        var bin = new SimpleItemContainer((short) 8);
+        int total = DroppedItems.collect(world, new Vector3d(x + 1, y - .1, z + 19),
+            new Vector3d(x + 20, y + 2, z + 26), ContainerPort.of(bin));
+        var received = Containers.stacks(bin);
+        test.expect(total == OUTLETS.size(), "one loose item per unblocked edge, got " + total);
+        for (var o : OUTLETS) {
+            test.expect(advanced.contains(o.front) && !offAxis.contains(o.front)
+                    && received.contains(o.sample(1)) && device(o.i, o.k).contents().equals(List.of(o.sample(1))),
+                o.front + " release stays centered, carries its tag and leaves the spare, advanced "
+                    + advanced.contains(o.front) + ", drift " + offAxis.contains(o.front));
+        }
+        switchOutlets();
     }
 
     private int aim(int n, double distance) {
@@ -248,13 +352,18 @@ final class OutputDeviceTests {
         feed(10, 14, new ItemStack(STICK, 1).withMetadata("ControlSample", Codec.STRING, "Copper"));
         test.expect(port(3, 14, EAST) == null && !port(3, 14, DOWN).canInsert()
             && !port(3, 14, WEST).canExtract(), "separate delivery, return and supply faces");
-        for (int i = 1; i <= 3; i++) {
-            key(16, 14, "program" + i);
+        for (var o : OUTLETS) {
+            key(o.i, o.k, "program1");
+            var rear = port(o.i, o.k, o.front.opposite());
+            test.expect(port(o.i, o.k, o.front) == null && rear != null && rear.canInsert(),
+                "supply port stays behind the " + o.front + " outlet");
+            feed(o.i, o.k, o.sample(2));
         }
+        lever(5, 21);
+        test.expect("ReadyIntake".equals(state(16, 14)), "loaded canister filler keeps the intake arrows");
         test.expect(tank().insert("Water", 999, false) == 999, "just short of a dose");
         var special = new ItemStack(FluidContainers.EMPTY, 1).withMetadata("ControlSample", Codec.STRING, "Copper");
         test.expect(port(16, 14, UP).insert(special, true) == 0, "canister conversion protects tagged items");
-        feed(16, 14, new ItemStack(FluidContainers.EMPTY, 2));
         key(21, 14, "program1");
         key(21, 14, "program2");
         test.expect(port(21, 14, UP).insert(new ItemStack(STONE, 1), false) == 0, "planter rejects building material");
@@ -322,7 +431,8 @@ final class OutputDeviceTests {
         saved = roundTrip(device(3, 14));
         test.expect(saved.powered() && amount(10, 14) == 0 && amount(11, 14) == 1 && chest(12).isEmpty(),
             "a simultaneous second dispenser cannot forward newly arrived stock");
-        test.expect(device(16, 14).blocked() && amount(16, 14) == 2 && tank().amount() == 999,
+        test.expect(device(16, 14).blocked() && "BlockedIntake".equals(state(16, 14))
+            && amount(16, 14) == 2 && tank().amount() == 999,
             "short tank keeps the entire partial dose");
         test.expect(state(21, 14).equals("Blocked") && amount(21, 14) == 2
             && Blocks.type(world, x + 22, y, z + 14).getId().equals(STONE), "planting never replaces a solid block");
@@ -362,7 +472,7 @@ final class OutputDeviceTests {
         var can = bottom.extract(1, any -> true, false);
         test.expect(can != null && can.equals(preview) && amount(16, 14) == 1
             && recovered.contents().size() == 2, "separate return inventory, preview and saved stacks");
-        key(16, 14, "program4");
+        test.expect("Ready".equals(state(16, 14)), "emptying program restores the outward arrows at rest");
         if (can != null) {
             feed(16, 14, can);
         }

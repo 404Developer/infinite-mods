@@ -6,28 +6,55 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
+import com.hytaleinfinite.circuitry.storage.StorageUse;
+import java.util.function.LongPredicate;
 
 /** Fluid settings for the Infinite Wrench. */
 public final class FluidPipeInteraction {
     private FluidPipeInteraction() {}
 
     public static String adjust(World world, int x, int y, int z, FluidPipe pipe, BlockHit hit) {
+        return adjust(world, x, y, z, pipe, hit, pos -> true);
+    }
+
+    public static String adjust(World world, int x, int y, int z, FluidPipe pipe, BlockHit hit, LongPredicate inReach) {
+        if (!world.isInThread() || pipe == null || pipe != FluidPipe.at(world, x, y, z)) {
+            return "circuitry.fluidRouting.none";
+        }
         Direction side = WrenchInteraction.nearestEnd(hit, d ->
             FluidPipe.at(world, x + d.dx, y + d.dy, z + d.dz) != null
+                || PortableTank.at(world, x + d.dx, y + d.dy, z + d.dz) != null
                 || FluidLookup.find(world, x + d.dx, y + d.dy, z + d.dz, d.opposite()) != null);
         if (side == null) {
             return "circuitry.fluidRouting.none";
         }
-        FluidPort port = FluidLookup.find(world, x + side.dx, y + side.dy, z + side.dz, side.opposite());
+        int nx = x + side.dx, ny = y + side.dy, nz = z + side.dz;
+        PortableTank tank = PortableTank.at(world, nx, ny, nz);
+        SideMode flow = tank == null ? null : tank.valve();
+        pipe.follow(side, flow);
+        if (flow == SideMode.OFF) {
+            return "circuitry.routing.sealed";
+        }
+        FluidPort port = FluidLookup.find(world, nx, ny, nz, side.opposite());
         if (port == null) {
             return toggleConnection(world, x, y, z, pipe, side) ? "circuitry.routing.open" : "circuitry.routing.closed";
         }
 
         SideMode current = !pipe.open(side) ? SideMode.OFF : pipe.pulls(side) ? SideMode.EXPORT : SideMode.IMPORT;
-        SideMode next = current.next(port.canInsert(), port.canExtract(), false);
+        boolean switchStorage = flow == SideMode.IMPORT && current == SideMode.IMPORT;
+        if (switchStorage && (!inReach.test(BlockPos.pack(nx, ny, nz))
+                || !StorageUse.setFlow(world, nx, ny, nz, SideMode.BOTH))) {
+            return "circuitry.routing.unavailable";
+        }
+        SideMode next = switchStorage ? SideMode.EXPORT : current.next(port.canInsert(), port.canExtract(), false);
         pipe.setMode(side, next);
         FluidTransport.changed(world, x, y, z);
+        if (switchStorage) {
+            return "circuitry.routing.storagePull";
+        }
         if (next == SideMode.OFF) {
             return "circuitry.routing.closed";
         }

@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Adhesive_Block.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Adhesive_Block.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Adhesive_Block_Up.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Adhesive_Block_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

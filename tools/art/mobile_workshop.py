@@ -10,7 +10,7 @@ import build as b
 from infinite_art import anim, particles, pixel as px, shapes as sh
 from infinite_art.model import Box, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
-from linear_motion import CORNERS, SIGNS, box, loading_face, model, part, plate, recipe
+from linear_motion import CORNERS, SIGNS, box, loading_face, model, part, plate, recipe, sliding_items
 
 FOLDER = "Blocks/Infinite/Kinetic/Mobile"
 COMMON = b.KINETIC / "Common"
@@ -478,7 +478,7 @@ def motion(name, clip, body):
             "Looping": not clip["holdLastKeyframe"]}
 
 
-def emit(name, body, hit, craft, *, poses=(), states=None, rotation=None, yaw=-40, pitch=25):
+def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation=None, yaw=-40, pitch=25):
     key = "Kinetic_" + name
     gather = {"GatherType": "Benches"}
     block = {
@@ -513,6 +513,7 @@ def emit(name, body, hit, craft, *, poses=(), states=None, rotation=None, yaw=-4
             block["BlockEntity"] = {"Components": {"KineticMobileTool": {}}}
         if "Working" not in states:
             item["Categories"] = ["Infinite.Logistics"]
+    sliding_items(name, body, item, loaded=loaded)
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
 
 
@@ -536,19 +537,17 @@ def carriage_and_holds():
             craft = recipe(1, Kinetic_Fluid_Tank=1, Kinetic_Rugged_Frame=1, Kinetic_Plate_Copper=1)
         else:
             name, maker = "Mobile_Chest", chest
-            hit = [box(28, 0, 2, 24), box(30, 2, 25, 26), box(8, 12.5, 23.5, 32), box(31, 10, 16, 12),
-                   box(28, 25, 27, 22), box(26, 27, 29, 16), box(13, 29, 32, 3)]
-            for x in (-9, 9):
-                hit += [((x - 1.5, y0, -depth), (x + 1.5, y1, depth))
-                        for y0, y1, depth in ((5, 26, 14), (26, 28, 13), (28, 30, 10))]
+            # A drop can fall between stacked collision boxes as the chest moves.
+            # Keep one continuous support from the base to the handle in every pose.
+            hit = [box(30, 0, 32, 28)]
             craft = recipe(1, Kinetic_Rugged_Frame=1, Wood_Planks=6, Kinetic_Plate_Iron=2)
         b._made[0] = 62500
         empty = maker(False)
         b._made[0] = 62500
         full = maker(True)
         empty.pack()
-        loaded = mesh(name + "_Full", full, same_as=empty)
-        emit(name, empty, hit, craft, states={"Full": loaded})
+        full_look = mesh(name + "_Full", full, same_as=empty)
+        emit(name, empty, hit, craft, states={"Full": full_look}, loaded=full)
 
 
 def ports():

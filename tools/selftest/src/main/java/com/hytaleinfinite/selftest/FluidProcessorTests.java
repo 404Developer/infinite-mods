@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
@@ -10,6 +11,7 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -41,11 +43,11 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
     private static final List<Run> RUNS = List.of(
         new Run(3, 14, "oil", "CrudeOil", 1000, "", "", 0, "HeavyOil", 1000, 2.5),
         new Run(9, 14, "catalyst", "CrudeOil", 1000, "Soil_Clay", "", 0, "Diesel", 1000, 6.4),
-        new Run(15, 14, "cracking", "HeavyOil", 1000, "Soil_Sand", "", 0, "Diesel", 2000, 2.5),
+        new Run(15, 14, "cracking", "HeavyOil", 1000, "Soil_Sand_Red", "", 0, "Diesel", 2000, 2.5),
         new Run(21, 14, "biodiesel", "Biofuel", 1000, "Soil_Clay", "", 0, "Diesel", 1000, 2.5),
         new Run(3, 19, "steam", "Lava", 1000, "", "Rock_Magma_Cooled", 1, "Steam", 4000, 4),
         new Run(9, 19, "sheet", "Naphtha", 500, "Circuitry_Carbon_Fibre", "Circuitry_Carbon_Sheet", 1, "", 0, 7.5),
-        new Run(15, 19, "silicon", "Water", 1000, "Soil_Sand", "Circuitry_Silicon", 4, "", 0, 5),
+        new Run(15, 19, "silicon", "Water", 1000, "Soil_Sand_White", "Circuitry_Silicon", 4, "", 0, 5),
         new Run(21, 19, "ferment", "Water", 1000, "Plant_Crop_Wheat_Item", "", 0, "Biofuel", 500, 4),
         new Run(3, 24, "ice", "Water", 1000, "", "Rock_Ice", 3, "", 0, 10),
         new Run(7, 24, "magma", "Lava", 1000, "", "Rock_Magma_Cooled", 2, "", 0, 10),
@@ -181,7 +183,37 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             "fit " + id + " against the rotated chiller frame");
     }
 
+    private void sandInputs() {
+        for (String id : List.of("Soil_Sand", "Soil_Sand_White", "Soil_Sand_Red", "Soil_Sand_Ashen")) {
+            var sand = new ItemStack(id);
+            var water = new FluidProcessor();
+            var pocket = new SimpleItemContainer((short) 1);
+            pocket.setItemStackForSlot((short) 0, sand);
+            // The F menu checks takes() and then moves from the player's slot into the filtered input.
+            test.expect(water.inlet().insert("Water", 8000, false) == 8000 && water.takes(sand)
+                && Containers.move(pocket, (short) 0, water.input(), (short) 0, 1) == 1 && pocket.isEmpty()
+                && water.recipe() != null && water.recipe().id().equals("silicon")
+                && water.select("silicon") && !water.select("leach"),
+                "a full automatic water refinery accepts " + id + " for silicon through the menu slot");
+
+            var oil = new FluidProcessor();
+            var items = oil.port(UP);
+            test.expect(items.insert(sand, true) == 1 && oil.input().isEmpty() && items.insert(sand, false) == 1
+                && oil.inlet().insert("CrudeOil", 1000, true) == 0 && oil.inlet().insert("HeavyOil", 1000, false) == 1000
+                && oil.recipe() != null && oil.recipe().id().equals("cracking") && oil.select("cracking"),
+                "piping " + id + " first permits heavy oil cracking");
+        }
+        var locked = new FluidProcessor();
+        test.expect(locked.select("silicon") && !locked.takes(new ItemStack("Soil_Sand_White_Path_Half"))
+            && !locked.takes(new ItemStack("Soil_Gravel_Sand_White")) && !locked.takes(new ItemStack("Rock_Sandstone"))
+            && !locked.takes(new ItemStack("Soil_Quartzite_Gravel")) && locked.select("leach")
+            && locked.takes(new ItemStack("Soil_Quartzite_Gravel"))
+            && locked.port(UP).insert(new ItemStack("Soil_Sand_White"), false) == 0 && locked.input().isEmpty(),
+            "paths, gravel and sandstone do not count as sand, and leaching stays quartzite-only");
+    }
+
     private void supply() {
+        sandInputs();
         for (var run : RUNS) {
             var p = at(run.dx, run.dz);
             test.expect(p.chiller() == run.cold() && p.select(run.id) && !p.select("missing"),
@@ -258,6 +290,12 @@ record FluidProcessorTests(SelfTest test, World world, int x, int y, int z) {
             && saved.inlet().amount() == 1000 && !saved.input().isEmpty()
             && "catalyst".equals(saved.selection()) && !saved.select("oil"),
             "save and load a partially paid batch with its catalyst");
+        var silicon = reload(at(15, 19));
+        var sand = silicon.input().getItemStack((short) 0);
+        test.expect(silicon.progressShare() > 0 && silicon.inlet().amount() == 1000
+            && sand != null && "Soil_Sand_White".equals(sand.getItemId()) && sand.getQuantity() == 1
+            && silicon.select("silicon") && !silicon.select("leach"),
+            "a partially paid silicon batch keeps the original white sand through a reload");
         var storage = at(13, 9);
         test.expect(storage.capacitors() == 0 && storage.getAmount() == 1_000_000 && storage.insert(1, false) == 0
             && reload(storage).getAmount() == storage.getAmount(), "retain surplus charge after removing a capacitor");

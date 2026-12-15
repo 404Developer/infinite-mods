@@ -19,6 +19,7 @@ record PistonLoad(long[] blocks, Stop stop) {
         LIMIT("Over the 12-block limit"),
         BLOCKED("Clear the path and check for attached fixtures"),
         OCCUPIED("Waiting for the path to clear"),
+        ITEM("Leave a clear space ahead for the loose item"),
         UNLOADED("Waiting for terrain to load"),
         BUSY("Another piston moved here"),
         LEFT("The load could not return safely");
@@ -52,6 +53,34 @@ record PistonLoad(long[] blocks, Stop stop) {
 
     private static PistonLoad blocked(Stop reason) {
         return new PistonLoad(EMPTY.blocks, reason);
+    }
+
+    /** Signal switches mount on local -Y without a native support rule for BlockMotion to check. */
+    boolean keepsSwitches(World world, Direction travel) {
+        for (long source : blocks) {
+            long behind = offset(source, travel.opposite());
+            var support = contains(behind) ? Pistons.block(world, behind) : null;
+            if (support != null && support.isCubeDrawType()) {
+                continue; // Another full block will still support this face.
+            }
+            for (Direction side : Direction.ALL) {
+                long adjacent = offset(source, side);
+                var part = SignalPart.of(Pistons.block(world, adjacent));
+                if (part != null && part.source() && Pistons.facing(world, adjacent) == side) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    boolean contains(long pos) {
+        for (long block : blocks) {
+            if (block == pos) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

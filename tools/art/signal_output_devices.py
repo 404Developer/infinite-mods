@@ -7,7 +7,7 @@ from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, save_png, write_json
 from infinite_art.particles import span
 from infinite_art.pixel import CABLE_RED, CARBON, CERAMIC, HONEY, SCARLET
-from sensing import item, stroke
+from sensing import item, poses, stroke
 
 
 COMMON = b.SIGNALS / "Common"
@@ -38,10 +38,10 @@ def animation(label, model, clip):
     return {"CustomModelAnimation": path, "Looping": False}
 
 
-def appearance(label, model, *, mesh=None, light=None):
+def appearance(label, model, *, mesh=None, light=None, motion=None):
     """Store one mesh where only the indicators change between variants."""
     model.pack()
-    b.write_report(label, model, px.SIGNALS)
+    b.write_report(label, model, px.SIGNALS, poses(motion) if motion else ())
     assert sh.count_nodes(model.nodes) <= 143
     if mesh is None:
         mesh = label
@@ -261,33 +261,76 @@ def level_bar(face, w, h, seed, level):
     return img
 
 
+DISPENSER_LAMPS = {"default": (CARBON, 6), "Ready": (CERAMIC, 4),
+                   "Pulse": (CABLE_RED, 4), "Blocked": (HONEY, 7)}
+
+
 @b.painter
-def status(face, w, h, seed, state):
-    """Empty slot, loaded package, delivery chevrons or an amber cross."""
+def status(face, w, h, seed, state, intake, badges=()):
+    """End-on views flank the status mark with opening or closing chevrons."""
     img = px.fill(w, h, CARBON, 0)
-    x, y = (w - 1) // 2, h // 2
-    if state == "Blocked":
+    y = h // 2
+    if not badges:
+        ramp, tone = DISPENSER_LAMPS[state]
         for i in range(-2, 3):
-            px.put(img, HONEY, 7, x + i, y + i)
-            px.put(img, HONEY, 7, x + i, y - i)
-    elif state == "Pulse":
-        for i in range(-2, 3):
-            for offset in (-3, 1):
-                px.put(img, CABLE_RED, 4, x + 2 - abs(i) + offset, y + i)
-    elif state == "Ready":
-        px.rect(img, CERAMIC, 3, x - 3, y - 1, x + 3, y + 1)
-        px.rect(img, SCARLET, 4, x, y - 1, x, y + 1)
-    else:
-        px.rect(img, CARBON, 4, x - 3, y, x + 3, y)
+            inset = 2 - abs(i) if intake else abs(i)
+            for x in (inset, w - 1 - inset):
+                px.put(img, ramp, tone, x, y + i)
+    for x in badges or ((w - 1) // 2,):
+        if state == "Blocked":
+            for i in range(-2, 3):
+                px.put(img, HONEY, 7, x + i, y + i)
+                px.put(img, HONEY, 7, x + i, y - i)
+        elif state == "Ready":
+            px.rect(img, CERAMIC, 3, x - 2, y - 1, x + 2, y + 1)
+            px.rect(img, SCARLET, 4, x, y - 1, x, y + 1)
+        elif state == "Pulse":
+            # During a pulse the moving arrows occupy the entire side strip.
+            if not badges or face == "top":
+                for i, dy in enumerate((0, 1, 0, -1, -2)):
+                    px.put(img, CERAMIC, 4, x + i - 2, y + dy)
+        else:
+            px.rect(img, CARBON, 4, x - 2, y, x + 2, y)
     return img
 
 
-def cabinet(level=None, state=None):
+@b.spatial
+def flow(face, w, h, where, seed, state, intake):
+    """Project the outlet axis onto each display. Opposite faces need opposite UVs."""
+    x, y, z = where.transpose(2, 0, 1)
+    across = x if face == "top" else y
+    along = z - z.mean()
+    tip = np.rint(abs(across - across.mean()) + (-along if intake else along))
+    img = px.fill(w, h, CARBON, 0)
+    ramp, tone = DISPENSER_LAMPS[state]
+    img[(tip == -1) | (tip == 3), :3] = ramp(tone)
+    return img
+
+
+def flow_displays(state, intake, trim, frame):
+    """Recess the display backs 1/8 texel so the moving chevrons sit flush with the casing."""
+    black, arrows = b.solid(CARBON, 0), flow(state, intake)
+    parts = [
+        Box("Top", (0, 30.9375, -3), size=(21, 1.875, 9),
+            paint={"*": trim, "top": status(state, intake, (3, 17))}, shading="fullbright"),
+        Box("Readout", (0, 16, -15.5), size=(14, 9, 1),
+            paint={"*": frame, "back": status(state, intake)}, shading="fullbright"),
+        Box("FlowTop", (0, 31.5, -3), size=(5, 1, 7),
+            paint={"*": black, "top": arrows}, shading="fullbright"),
+    ]
+    for side, sign, face in (("L", -1, "left"), ("R", 1, "right")):
+        badge = status(state, intake, (3 if sign < 0 else 15,))
+        parts.append(Box("Strip" + side, (14.4375 * sign, 14, -3), size=(.875, 5, 19),
+                         paint={"*": frame, face: badge}, shading="fullbright"))
+        parts.append(Box("Flow" + side, (14.5 * sign, 14, 0), size=(1, 4.8, 7),
+                         paint={"*": black, face: arrows}, shading="fullbright"))
+    return parts
+
+
+def cabinet(level=None, state=None, intake=False):
     """A common recessed chassis behind either contact surface."""
     trim, frame = b.shell(CERAMIC, 2), b.shell(CARBON, 2)
     pad = level is not None
-    indicator = level_bar(level) if pad else status(state)
-    rear = readout(level) if pad else indicator
     outline = sh.rounded(28, 28, CHAMFER)
     skin = housing()
     body = sh.slab("Case", outline, -14, 8 if pad else 2, skin)
@@ -301,9 +344,14 @@ def cabinet(level=None, state=None):
             *body,
             *sh.slab("Gasket", sh.rounded(26, 26), -15, -14, frame),
         ]),
+    ]
+    if not pad:
+        return parts + flow_displays(state, intake, trim, frame)
+    indicator = level_bar(level)
+    parts += [
         Box("Top", (0, 31, -3), size=(21, 2, 9), paint={"*": trim, "top": indicator},
             shading="fullbright"),
-        Box("Readout", (0, 16, -15.5), size=(14, 9, 1), paint={"*": frame, "back": rear},
+        Box("Readout", (0, 16, -15.5), size=(14, 9, 1), paint={"*": frame, "back": readout(level)},
             shading="fullbright"),
     ]
     for side, sign in (("L", -1), ("R", 1)):
@@ -397,11 +445,10 @@ def target_pad():
 
 @b.painter
 def shutter(face, w, h, seed, right, state):
-    """Outward arrows on the two pocket doors of the delivery slot."""
+    """Paired arrows spread for delivery and converge for intake."""
     img = px.fill(w, h, CARBON, 2)
     px.border(img, CARBON, 0, 0, w - 1, h - 1, 4, 3, 0, 1)
-    ramp, tone = {"Blocked": (HONEY, 7), "Ready": (CERAMIC, 4),
-                  "Pulse": (CABLE_RED, 4), "default": (CARBON, 4)}[state]
+    ramp, tone = DISPENSER_LAMPS[state]
     for y in range(3, 9):
         x = 2 + min(y - 3, 8 - y)
         left = x if right else w - 2 - x
@@ -434,8 +481,8 @@ def bezel(face, w, h, where, seed):
     return img
 
 
-def dispenser(state):
-    parts = cabinet(state=state)
+def dispenser(state, intake=False):
+    parts = cabinet(state=state, intake=intake)
     track = sh.rounded(32, 32, CHAMFER)
     track[1:31, 10:22] = False
     lip = sh.rounded(30, 30, CHAMFER)
@@ -446,7 +493,7 @@ def dispenser(state):
             *sh.slab("Guides", track, 8, 12, graphite),
             *sh.slab("Collar", lip, 12, 15, {"*": trim, "top": bezel()}),
         ]),
-        Box("Status", (0, 26, 15.5), size=(13, 5, 1), paint={"*": graphite, "front": status(state)},
+        Box("Status", (0, 26, 15.5), size=(13, 5, 1), paint={"*": graphite, "front": status(state, intake)},
             shading="fullbright"),
         Box("Chin", (0, 7, 15.5), size=(18, 4, 1), paint=graphite),
         Box("Handoff", (0, 16, 6), size=(12, 10, 8), paint={"*": graphite, "front": conveyor()},
@@ -454,7 +501,7 @@ def dispenser(state):
     ]
     for side, sign in (("Left", -1), ("Right", 1)):
         parts.append(Box(side + "Shutter", (sign * 4, 16, 11), size=(8, 12, 2),
-                         paint={"*": graphite, "front": shutter(sign > 0, state)}, shading="fullbright"))
+                         paint={"*": graphite, "front": shutter((sign > 0) != intake, state)}, shading="fullbright"))
     return Model(parts)
 
 
@@ -487,6 +534,24 @@ def glints():
     return {"SystemId": label, "TargetNodeName": "Status"}
 
 
+def handoff(intake):
+    """One 0.2 s stroke. The shutters clear the rollers before they reach the opening."""
+    # Present the rollers early for suction, late for discharge.
+    peak = 5 if intake else 7
+    motion = {"Handoff": [(0, (0, 0, 0)), (3, (0, 0, 0)), (peak, (0, 0, 6)),
+                          (9, (0, 0, 0)), (12, (0, 0, 0))]}
+    for side, sign in (("Left", -1), ("Right", 1)):
+        motion[side + "Shutter"] = [(t, (sign * d, 0, 0)) for t, d in (
+            (0, 0), (1, 1), (3, 7), (9, 7), (11, 1), (12, 0))]
+    clip = stroke(12, **motion)
+    # The next state swaps in stationary indicators. Avoid a return stroke against the flow.
+    for name, center, travel in (("FlowL", -3, 5), ("FlowR", -3, 5), ("FlowTop", 0, .875)):
+        reach = -travel if intake else travel
+        keys = [anim._offset(t, (0, 0, center + f * reach)) for t, f in ((0, -1), (10, 1), (12, 1))]
+        clip["nodeAnimations"][name] = anim._track(position=keys)
+    return clip
+
+
 def utility():
     neutral = dispenser("default")
     base = {**appearance(DISPENSER, neutral), **collider(DISPENSER, [
@@ -494,17 +559,23 @@ def utility():
         ((-6.5, 23.5, 15), (6.5, 28.5, 16)), ((-9, 5, 15), (9, 9, 16)),
         ((-6, 11, 15), (6, 21, 16)),  # Reserve the roller bed at full extension.
     ])}
-    motion = {"Handoff": [(0, (0, 0, 0)), (3, (0, 0, 0)), (5, (0, 0, 4.5)),
-                          (6, (0, 0, 6)), (7, (0, 0, 4.5)), (9, (0, 0, 0)), (12, (0, 0, 0))]}
-    for side, sign in (("Left", -1), ("Right", 1)):
-        motion[side + "Shutter"] = [(t, (sign * d, 0, 0)) for t, d in (
-            (0, 0), (1, 1), (3, 7), (9, 7), (11, 1), (12, 0))]
     states = {}
-    for state, color in (("Ready", None), ("Pulse", "#921"), ("Blocked", "#531")):
-        m = dispenser(state)
-        states[state] = appearance(DISPENSER + "_" + state, m, mesh=DISPENSER, light=color)
-        assert neutral.to_json() == m.to_json()
-    states["Pulse"].update(animation(DISPENSER, neutral, stroke(12, **motion)), Particles=[glints()])
+    flash = glints()
+    variants = (("default", "EmptyIntake", None), ("Ready", "ReadyIntake", None),
+                ("Pulse", "Intake", "#921"), ("Blocked", "BlockedIntake", "#531"))
+    for state, inbound, color in variants:
+        for intake, label in ((False, state), (True, inbound)):
+            if label == "default":
+                continue
+            model = dispenser(state, intake)
+            motion = handoff(intake) if state == "Pulse" else None
+            look = appearance(DISPENSER + "_" + label, model, mesh=DISPENSER, light=color, motion=motion)
+            assert neutral.to_json() == model.to_json()
+            if motion:
+                clip = DISPENSER + ("_Intake" if intake else "")
+                look.update(animation(clip, model, motion))
+                look["Particles"] = [{**flash, "TargetNodeName": "Top"} if intake else flash]
+            states[label] = look
     publish(DISPENSER, base, neutral, states, [("Signals_Dropper", 1), ("Signals_Button", 1),
                                               ("Ingredient_Bar_Iron", 2), ("Signals_Wire", 1)], "dispenser")
 

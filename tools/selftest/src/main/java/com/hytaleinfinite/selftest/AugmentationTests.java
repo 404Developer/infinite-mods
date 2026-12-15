@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -25,9 +26,17 @@ import com.hytaleinfinite.circuitry.augmentation.Augmentations;
 import com.hytaleinfinite.circuitry.augmentation.Lab;
 import com.hytaleinfinite.circuitry.equipment.Equipment;
 import com.hytaleinfinite.circuitry.machine.Cores;
+import com.hytaleinfinite.circuitry.machine.MachineModule;
+import com.hytaleinfinite.circuitry.machine.ModulePlacement;
+import com.hytaleinfinite.circuitry.machine.PoweredMachine;
+import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import com.hytaleinfinite.circuitry.ui.PulverizerPage;
+import com.hytaleinfinite.signals.LeverInteraction;
+import java.util.Arrays;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.DOWN;
+import static com.hytaleinfinite.api.world.Direction.EAST;
 import static com.hytaleinfinite.api.world.Direction.UP;
 import static com.hytaleinfinite.circuitry.augmentation.Augment.CONDUIT;
 import static com.hytaleinfinite.circuitry.augmentation.Augment.MAGNET;
@@ -61,7 +70,115 @@ record AugmentationTests(SelfTest test, World world, int x, int y, int z) {
         test.step(resume, this::rebuild);
         test.step(end, this::delivery);
         test.step(end + 10, this::cancel);
-        return end + 11;
+        return Math.max(end + 11, controlMessages(second));
+    }
+
+    /** Follow the instructions on a copper mill, including a held lever after one complete pulse. */
+    private int controlMessages(int second) {
+        int bx = x + 4, bz = z + 23;
+        Runnable flip = () -> test.expect(LeverInteraction.use(world, bx - 2, y, bz), "press F on the mill lever");
+        Runnable wrench = () -> test.expect(MachineModule.cycle(world, bx - 1, y, bz) != null, "cycle the Control Module");
+        test.step(0, () -> {
+            for (int dx = -2; dx <= 0; dx++) {
+                for (int dy = 1; dy >= -1; dy--) {
+                    Blocks.place(world, bx + dx, y + dy, bz, "air", UP);
+                }
+            }
+        });
+        test.step(5, () -> {
+            test.place(bx - 2, y - 1, bz, "Rock_Stone", UP);
+            test.place(bx - 2, y, bz, "Signals_Lever", UP);
+            test.place(bx, y, bz, PulverizerPage.ID, UP);
+        });
+        test.step(12, () -> test.expect(Blocks.place(world, bx - 1, y, bz, "Circuitry_Control_Module",
+            ModulePlacement.rotation(EAST)), "mount the control between lever and mill"));
+        test.step(20, () -> {
+            var port = ItemLookup.find(world, bx, y, bz, UP);
+            test.expect(port != null && port.insert(new ItemStack("Ore_Copper", 4), false) == 4, "load four copper ore");
+            panel(bx, bz, "Run high", "signal on", "F on lever");
+            flip.run();
+        });
+        test.step(25, wrench);
+        test.step(30, () -> {
+            panel(bx, bz, "Run low", "signal off", "F on lever");
+            flip.run();
+        });
+        test.step(35, wrench);
+        test.step(40, () -> {
+            panel(bx, bz, "Pulse", "One cycle per pulse", "F once");
+            flip.run();
+        });
+        test.step(45, () -> {
+            panel(bx, bz, "Pulse", "needs more energy");
+            PoweredMachines.at(world, bx, y, bz).setEnergy(25_000);
+        });
+        int cycle = (5 * second + 1) / 2 + 8;
+        int held = 45 + cycle;
+        test.step(held, () -> {
+            panel(bx, bz, "Pulse", "One cycle per pulse", "F twice", "off, then on");
+            var mill = PoweredMachines.at(world, bx, y, bz);
+            var probe = Inspector.inspect(world, bx, y, bz);
+            test.expect(mill.gated() && count(mill, "Ore_Copper") == 3
+                    && probe.stream().anyMatch(s -> s.contains("F twice"))
+                    && probe.stream().anyMatch(s -> s.contains("Run high") && s.contains("Infinite Wrench"))
+                    && Inspector.inspect(world, bx - 1, y, bz).stream().anyMatch(s -> s.contains("F twice")),
+                "one held pulse finishes one ore and both Probe readings explain how to restart");
+            test.place(bx, y + 1, bz, "Signals_Constant", UP);
+        });
+        test.step(held + 6, () -> {
+            panel(bx, bz, "Pulse", "direct signal");
+            test.place(bx, y + 1, bz, "air", UP);
+            flip.run();
+        });
+        test.step(held + 12, () -> {
+            panel(bx, bz, "Pulse", "F once");
+            flip.run();
+        });
+        test.step(held + 18, flip);
+        int released = held + 12 + cycle;
+        test.step(released, () -> {
+            panel(bx, bz, "Pulse", "F once");
+            var mill = PoweredMachines.at(world, bx, y, bz);
+            test.expect(mill.gated() && count(mill, "Ore_Copper") == 2,
+                "following the two-press prompt runs exactly one more cycle");
+            test.place(bx, y + 1, bz, "Signals_Constant", UP);
+        });
+        test.step(released + 5, wrench);
+        test.step(released + 10, () -> {
+            panel(bx, bz, "Meter", "direct signal");
+            for (int i = 0; i < 4; i++) {
+                wrench.run();
+            }
+            test.place(bx, y + 1, bz, "air", UP);
+        });
+        test.step(released + 15, () -> {
+            panel(bx, bz, "Run high", "signal on");
+            flip.run();
+        });
+        int finished = released + 15 + 2 * cycle;
+        test.step(finished, () -> {
+            var mill = PoweredMachines.at(world, bx, y, bz);
+            // Nine small pieces combine into one full dust on the third ore.
+            test.expect(mill.status() == PoweredMachine.Status.IDLE && mill.input().isEmpty()
+                    && count(mill, "Circuitry_Dust_Copper") == 5 && count(mill, "Circuitry_Dust_Small_Copper") == 3,
+                "leaving the lever on in Run high processes both remaining ore");
+            flip.run();
+        });
+        return finished + 1;
+    }
+
+    private static int count(PoweredMachine mill, String id) {
+        return mill.contents().stream().filter(stack -> id.equals(stack.getItemId())).mapToInt(ItemStack::getQuantity).sum();
+    }
+
+    private void panel(int bx, int bz, String mode, String... prompts) {
+        var page = PulverizerPage.open(InstrumentSnapshot.viewer(), BlockModule.getBlockEntity(world, bx, y, bz));
+        if (test.expect(page != null, "open the controlled Pulverizer")) {
+            var labels = InstrumentSnapshot.read(page).labels();
+            String message = labels.getOrDefault("#Status", "");
+            test.expect(mode.equals(labels.get("#CapacitorsLabel")) && Arrays.stream(prompts).allMatch(message::contains),
+                "mill shows " + mode + " and " + String.join(", ", prompts) + " (got " + message + ")");
+        }
     }
 
     private void clear() {

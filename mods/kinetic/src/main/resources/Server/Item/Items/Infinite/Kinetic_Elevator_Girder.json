@@ -1,0 +1,80 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Girder.name",
+    "Description": "kinetic.items.Kinetic_Elevator_Girder.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 3,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Girder.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Elevator_Girder_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Girder_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Elevator/Girder.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Elevator/Girder.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Elevator_Girder",
+    "InteractionHitboxType": "Kinetic_Elevator_Girder",
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Girder",
+          "InteractionHitboxType": "Kinetic_Elevator_Girder"
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#174389",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  }
+}

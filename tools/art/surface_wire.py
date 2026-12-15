@@ -17,7 +17,7 @@ from infinite_art.render import render_icon
 ITEM = "Signals_Surface_Wire"
 ICON = f"Icons/ItemsGenerated/{ITEM}.png"
 FOLDER = "Blocks/Infinite/Signals/Surface_Wire"
-RISES = "Items/Infinite/Signals/Surface_Wire"
+DISPLAY_FOLDER = "Items/Infinite/Signals/Surface_Wire"
 
 # Down, up, north, south, west, east, in the same order as the runtime directions.
 SUPPORTS = ((0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0))
@@ -36,7 +36,7 @@ def _patterns():
             if not mask & (1 << i):
                 continue
             # Continue the conductor over the end. At an outside bend this face
-            # meets the end of the next arm exactly along the supporting edge.
+            # meets the separate square corner piece, flush with the block edge.
             cap = ("back", "right", "front", "left")[i]
             for length in (13, 11):
                 part = "Lead" if length == 13 else "Fold"
@@ -194,42 +194,73 @@ def _wire_states():
     return states
 
 
-def _ribbon(axis, normal, tone):
-    """Four-texel conductor on broad surfaces and the two ends, navy on the edges."""
+def _ribbon(across, tone):
+    """Wrap the conductor around the six-texel axis. Both narrow ends stay navy."""
     skin = {"*": b.solid(px.CARBON, 2)}
     for dim, faces in zip("XYZ", (("left", "right"), ("top", "bottom"), ("front", "back"))):
-        if dim in (axis, normal):
+        if dim != across:
             skin.update(dict.fromkeys(faces, b.cable_trace(tone)))
     return skin
 
 
-def _risers():
-    """The separate vertical strip on a step uses a centred, item-only model."""
-    out = b.SIGNALS / "Common" / RISES
+def _display_piece(name, node, size, shades):
+    """A centred, item-only piece with one mesh shared by all its power states."""
+    out = b.SIGNALS / "Common" / DISPLAY_FOLDER
     items = b.SIGNALS / "Server/Item/Items/Infinite"
+    across = "XYZ"[size.index(6)]
+    mesh = Model([Box(node, (0, 0, 0), size=size, shading="fullbright", paint=_ribbon(across, 2))])
+    mesh.pack()
+    b.write_small_json(out / f"{name}.blockymodel", mesh.to_json())
+    # Use the same conductor mask as wire_flow.Sheet, leaving the navy rails
+    # untouched when switching pulse shades, including in the UV padding.
+    core = mesh.texture[:, :, 0] > .4
+    for face in mesh.placed:
+        strip = core[face.y:face.y + face.h, face.x:face.x + face.w]
+        if 6 in (face.w, face.h):
+            rows = strip if face.w == 6 else strip.T
+            assert np.all(rows == [False, True, True, True, True, False]), (name, face.face)
+        else:
+            assert not strip.any(), (name, face.face)
+    for power, shade in {"Off": None, **shades}.items():
+        texture = mesh.texture.copy()
+        if shade is not None:
+            texture[core, :3] = shade
+        assert not px.off_palette(texture, px.SIGNALS)
+        save_png(texture, out / f"{name}_{power}.png")
+        write_json(items / f"Signals_Surface_{name}_{power}.json", {
+            "TranslationProperties": {"Name": f"signals.items.{ITEM}.name"},
+            "Icon": ICON, "Variant": True, "Model": f"{DISPLAY_FOLDER}/{name}.blockymodel",
+            "Texture": f"{DISPLAY_FOLDER}/{name}_{power}.png",
+            "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
+        })
+
+
+def _risers():
+    """The vertical strip on a step runs the full height of the tread."""
     for axis in "XYZ":
         for normal in "XYZ":
             if axis == normal:
                 continue
-            name = f"Rise_{axis}_{normal}"
             size = tuple(32 if a == axis else 2 if a == normal else 6 for a in "XYZ")
-            for power, tone in (("Off", 2), ("On", 5)):
-                mesh = Model([Box("Riser", (0, 0, 0), size=size, shading="fullbright",
-                                  paint=_ribbon(axis, normal, tone))])
-                mesh.pack()
-                if power == "Off":
-                    layout = mesh.to_json()
-                    b.write_small_json(out / f"{name}.blockymodel", layout)
-                else:
-                    assert mesh.to_json() == layout
-                assert not px.off_palette(mesh.texture, px.SIGNALS)
-                save_png(mesh.texture, out / f"{name}_{power}.png")
-                write_json(items / f"Signals_Surface_{name}_{power}.json", {
-                    "TranslationProperties": {"Name": f"signals.items.{ITEM}.name"},
-                    "Icon": ICON, "Variant": True, "Model": f"{RISES}/{name}.blockymodel",
-                    "Texture": f"{RISES}/{name}_{power}.png",
-                    "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
-                })
+            _display_piece(f"Rise_{axis}_{normal}", "Riser", size, {"On": px.CABLE_RED(4)})
+
+
+def _bends():
+    """Fill the 2x2 notch outside the supporting block, along the common edge.
+
+    A strip on either face ends at the block boundary. A single square corner
+    meets both strips without extending any of the straight runs into a neighbour.
+    """
+    # SurfaceRisers samples the pulse at the joint. Surface Wire always uses
+    # the bright band. Ordinary wire also uses the lower two as strength falls.
+    shades = {
+        band + tone: ramp(index)
+        for band, ramp in zip(("Low_", "Warm_", ""), px.CABLE_PULSE)
+        for tone, index in (("Base", 0), ("On", 3), ("Crest", 7))
+    }
+    for across in "XYZ":
+        size = tuple(6 if axis == across else 2 for axis in "XYZ")
+        _display_piece(f"Bend_{across}", "Bend", size, shades)
 
 
 @b.spatial
@@ -261,8 +292,8 @@ def _reel():
     parts += sh.slab("LinerHigh", rim, 16, 17, liner)
     parts += sh.slab("Upper", rim, 17, 19, cheek)
     parts += [
-        Box("Ribbon", (11, 10, 7), size=(2, 6, 10), paint=_ribbon("Z", "X", 5)),
-        Box("Turn", (8, 10, 13), size=(8, 6, 2), paint=_ribbon("X", "Z", 5)),
+        Box("Ribbon", (11, 10, 7), size=(2, 6, 10), paint=_ribbon("Y", 5)),
+        Box("Turn", (8, 10, 13), size=(8, 6, 2), paint=_ribbon("Y", 5)),
         Box("Socket", (2.5, 10, 13), size=(3, 8, 4), paint=b.shell(px.CARBON, 2)),
         Box("Plug", (0, 10, 13), size=(2, 6, 4), paint=b.shell(px.CERAMIC, 3)),
         Box("Contact", (-1.5, 10, 13), size=(1, 4, 2), paint=b.solid(px.SCARLET, 4)),
@@ -275,11 +306,12 @@ def _reel():
 
 
 def build_surface_wire():
-    """Generate the made-to-fit block, its carried reel and the six pairs of risers."""
+    """Generate the wire, carried reel, step risers and outer bends."""
     seed = b._made[0]
     try:
         held = _reel()
         _risers()
+        _bends()
         states = _wire_states()
         write_json(b.SIGNALS / f"Server/Item/Items/Infinite/{ITEM}.json", {
             "TranslationProperties": {"Name": f"signals.items.{ITEM}.name",

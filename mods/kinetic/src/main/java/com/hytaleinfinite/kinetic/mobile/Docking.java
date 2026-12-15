@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 
@@ -28,10 +29,10 @@ record Docking(World world, LongSet frame, List<Long> holds, Direction way) {
         long peer = BlockPos.offset(gap, forward);
         long rear = BlockPos.offset(peer, forward);
         if (!name.equals(id(world, peer)) || face(world, peer) != forward.opposite()
-            || frame.contains(peer) || frame.contains(rear) || !BlockMotion.clear(world, gap)) {
+            || frame.contains(peer) || frame.contains(rear) || !BlockMotion.clear(world, gap)
+            || GantryDisplays.hidden(world, peer) || GantryDisplays.hidden(world, rear)) {
             if (arm.travel != null) {
                 arm.reset();
-                state(world, pos, Blocks.DEFAULT_STATE);
             }
             return false;
         }
@@ -66,15 +67,14 @@ record Docking(World world, LongSet frame, List<Long> holds, Direction way) {
         int idle = arm.transferred == 0 ? Math.max(extend, 3 * world.getTps() / 10) : 3 * world.getTps();
         if (arm.travel != way || tick - arm.started >= 5L * world.getTps() || tick - arm.last >= idle) {
             arm.done = true;
-            state(world, pos, Blocks.DEFAULT_STATE);
-            state(world, peer, Blocks.DEFAULT_STATE);
+            arm.show(Blocks.DEFAULT_STATE, 0);
+            other.show(Blocks.DEFAULT_STATE, 0);
             arm.status = other.status = arm.transferred == 0 ? "No compatible transfer · check rear storage"
                 : "Transferred " + arm.transferred + (FLUID.equals(name) ? " mB" : " items");
             return false;
         }
-        arm.until = other.until = tick + 2;
-        state(world, pos, "Linked");
-        state(world, peer, "Linked");
+        arm.show("Linked", tick + 2);
+        other.show("Linked", tick + 2);
         if (tick >= arm.next) {
             int amount = pulse(rear, forward.opposite(), FLUID.equals(name), arm);
             if (amount > 0) {

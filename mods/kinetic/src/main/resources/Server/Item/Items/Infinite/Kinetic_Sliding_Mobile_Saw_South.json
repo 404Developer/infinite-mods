@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Saw.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Saw.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Mobile_Saw_South.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Saw_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

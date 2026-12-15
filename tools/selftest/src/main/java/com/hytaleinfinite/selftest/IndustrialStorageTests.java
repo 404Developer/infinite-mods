@@ -30,11 +30,13 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.fluid.FluidPipe;
 import com.hytaleinfinite.circuitry.storage.BulkStore;
 import com.hytaleinfinite.circuitry.storage.CarryCase;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.circuitry.storage.StorageUse;
 import com.hytaleinfinite.circuitry.storage.TankPour;
+import com.hytaleinfinite.circuitry.transport.ItemPipe;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import java.util.List;
 import org.joml.Vector3d;
@@ -46,7 +48,7 @@ import static com.hytaleinfinite.api.world.Direction.*;
 final class IndustrialStorageTests {
     private static final String IRON = "Ingredient_Bar_Iron";
     private static final String STICK = "Ingredient_Stick";
-    private static final int ROW = 4, PIPES = 11, TOUR = 20;
+    private static final int ROW = 4, PIPES = 11, FLOW = 15, TOUR = 20;
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
@@ -67,14 +69,18 @@ final class IndustrialStorageTests {
         test.step(6, this::build);
         test.step(13, this::fill);
         test.step(22, this::jam);
+        test.step(30, this::overridePull);
         test.step(31, this::harvest);
         test.step(38, this::collect);
-        test.step(62, () -> pipeArrival(false));
-        test.step(112, () -> pipeArrival(true));
+        test.step(43, this::seal);
+        test.step(55, this::trySealedEnds);
+        test.step(73, this::reversePipes);
+        test.step(112, this::returned);
+        new StorageFlowTests(test, world, x, y, z + FLOW).schedule();
         return 116;
     }
 
-    private static <T> T saved(Codec<T> codec, T value) {
+    static <T> T saved(Codec<T> codec, T value) {
         return codec.decode(codec.encode(value, new ExtraInfo()), new ExtraInfo());
     }
 
@@ -83,7 +89,7 @@ final class IndustrialStorageTests {
     }
 
     private void clear() {
-        for (int row : new int[]{ROW, PIPES, TOUR}) {
+        for (int row : new int[]{ROW, PIPES, FLOW, TOUR}) {
             for (int i = 1; i <= 26; i++) {
                 for (int h = 1; h >= 0; h--) {
                     if (!Blocks.isClear(Blocks.type(world, x + i, y + h, z + row))) {
@@ -119,6 +125,11 @@ final class IndustrialStorageTests {
         place(9, 0, PIPES, CarryCase.ITEM);
         place(11, 0, PIPES, BulkStore.SMALL);
         place(10, 0, PIPES, "Circuitry_Item_Pipe");
+        // Both cases touch the same line twice, at the side and through the lid.
+        place(13, 0, PIPES, CarryCase.ITEM);
+        place(14, 0, PIPES, "Circuitry_Item_Pipe");
+        place(15, 0, PIPES, CarryCase.ITEM);
+        for (int i = 13; i <= 15; i++) place(i, 1, PIPES, "Circuitry_Item_Pipe");
         place(20, 0, PIPES, BulkStore.SMALL);
         place(20, 1, PIPES, BulkStore.SMALL);
     }
@@ -146,8 +157,14 @@ final class IndustrialStorageTests {
         var tray = ItemLookup.find(world, x + 9, y, z + PIPES, EAST);
         test.expect(source != null && tray != null && source.insert("Steam", 300, false) == 300
                 && tray.insert(new ItemStack(STICK, 3), false) == 3, "stock both pipe lines");
-        test.expect("circuitry.fluidRouting.pull".equals(turn(4, WEST))
-                && "circuitry.routing.pull".equals(turn(10, WEST)), "both pipes pull from portable storage");
+        test.expect("circuitry.fluidRouting.pull".equals(TransportTests.wrenchFromAbove(world, x + 4, y, z + PIPES, WEST, .4)),
+            "one click on the west fluid arm selects the tank");
+        test.expect("circuitry.routing.pull".equals(TransportTests.wrenchFromAbove(world, x + 10, y, z + PIPES, WEST, .4)),
+            "one click on the west item arm selects the case");
+        test.expect(CarryCase.at(world, x + 13, y, z + PIPES).insert(charged(20), false) == 20
+                && CarryCase.at(world, x + 15, y, z + PIPES).insert(new ItemStack(STICK, 20), false) == 20
+                && "circuitry.routing.pull".equals(turn(14, WEST)) && "circuitry.routing.pull".equals(turn(14, EAST)),
+            "select two sources with a second pipe path over both cases");
     }
 
     private void testTanks() {
@@ -168,16 +185,18 @@ final class IndustrialStorageTests {
                 "a full reinforced reservoir saves and drains " + fluid);
         }
         StorageUse.adjust(world, x + 3, y, z + ROW);
-        test.expect(oldTank.canInsert() && oldTank.extract("Diesel", 1, false) == 0, "inlet valve stops extraction");
+        test.expect(tank.valve() == SideMode.EXPORT && oldTank.canExtract() && oldTank.insert("Diesel", 1, false) == 0,
+            "first tank click selects output and stops insertion through retained ports");
         StorageUse.adjust(world, x + 3, y, z + ROW);
-        test.expect(oldTank.canExtract() && oldTank.insert("Diesel", 1, false) == 0, "outlet valve stops insertion");
+        test.expect(tank.valve() == SideMode.IMPORT && oldTank.canInsert() && oldTank.extract("Diesel", 1, false) == 0,
+            "inlet valve stops extraction");
         StorageUse.adjust(world, x + 3, y, z + ROW);
         test.expect(tank.valve() == SideMode.OFF && !oldTank.canExtract() && level(3, 0, ROW) == 8
                 && FluidLookup.find(world, x + 3, y, z + ROW, UP) == null,
             "sealed tank disables retained pipe handles and still reports its contents");
     }
 
-    private static ItemStack charged(int count) {
+    static ItemStack charged(int count) {
         return new ItemStack(IRON, count).withMetadata(ItemEnergy.KEY, 713L);
     }
 
@@ -199,9 +218,11 @@ final class IndustrialStorageTests {
         test.expect(tray.used() == 2 && saved.used() == 2 && ItemEnergy.get(saved.items().getItemStack((short) 0)) == 713
                 && saved.items().getItemStack((short) 17).getQuantity() == 6, "slot order and metadata survive independent saves");
         StorageUse.adjust(world, x + 9, y, z + ROW);
-        test.expect(!oldCase.canExtract() && oldCase.canInsert(), "case can be a delivery-only endpoint");
+        test.expect(tray.automation() == SideMode.EXPORT && oldCase.canExtract() && !oldCase.canInsert(),
+            "first case click selects pickup only");
         StorageUse.adjust(world, x + 9, y, z + ROW);
-        test.expect(oldCase.canExtract() && !oldCase.canInsert(), "case can be a pickup-only endpoint");
+        test.expect(tray.automation() == SideMode.IMPORT && !oldCase.canExtract() && oldCase.canInsert(),
+            "case can be a delivery-only endpoint");
         StorageUse.adjust(world, x + 9, y, z + ROW);
         test.expect(!oldCase.canExtract() && !oldCase.canInsert() && tray.takes(new ItemStack(STICK, 1)),
             "sealing automation leaves player access intact");
@@ -221,6 +242,26 @@ final class IndustrialStorageTests {
         test.expect(saved.locked() && saved.count() == 0 && ItemEnergy.get(saved.sample()) == 713
                 && oldStore.insert(new ItemStack(STICK, 1), false) == 0 && oldStore.insert(charged(7), false) == 7,
             "lock and exact filter survive a complete drain");
+        StorageUse.adjust(world, x + 15, y, z + ROW);
+        test.expect(store.automation() == SideMode.EXPORT && !store.overflow()
+                && oldStore.canExtract() && oldStore.insert(charged(1), false) == 0,
+            "first bulk click selects output without changing overflow");
+        StorageUse.adjust(world, x + 15, y, z + ROW);
+        test.expect(store.automation() == SideMode.IMPORT && oldStore.canInsert()
+                && oldStore.extract(1, s -> true, false) == null, "a retained bulk port respects input only");
+        StorageUse.adjust(world, x + 15, y, z + ROW);
+        var sealed = saved(BulkStore.CODEC, store);
+        test.expect(sealed.automation() == SideMode.OFF && !sealed.overflow() && sealed.locked() && sealed.count() == 7
+                && !oldStore.canInsert() && !oldStore.canExtract() && ItemLookup.find(world, x + 15, y, z + ROW, UP) == null,
+            "a sealed bulk store saves its lock and cargo and blocks new and retained handles");
+        var oldData = BulkStore.CODEC.encode(store, new ExtraInfo()).asDocument();
+        oldData.remove("Automation");
+        var legacy = BulkStore.CODEC.decode(oldData, new ExtraInfo());
+        test.expect(legacy.automation() == SideMode.BOTH && legacy.locked() && legacy.count() == 7
+                && legacy.sample() != null && IRON.equals(legacy.sample().getItemId()) && ItemEnergy.get(legacy.sample()) == 713,
+            "older bulk saves keep their cargo and start bidirectional");
+        StorageUse.adjust(world, x + 15, y, z + ROW);
+        test.expect(oldStore.canInsert() && oldStore.canExtract(), "reopening the bulk store restores its original port");
         var buffer = overflow(1);
         overflow(0).toggleLock(new ItemStack(STICK, 1));
         var unit = new ItemStack(IRON, 1);
@@ -231,8 +272,9 @@ final class IndustrialStorageTests {
         }
         test.expect(buffer.insert(unit, false) == 0 && buffer.extract(Integer.MAX_VALUE, s -> true, true).getQuantity() == maximum
                 && buffer.count() == 8_192, "nominal limit and legal extraction size");
-        StorageUse.adjust(world, x + 20, y + 1, z + PIPES);
-        test.expect(buffer.insert(unit.withQuantity(maximum), false) == maximum && buffer.insert(unit, false) == 0,
+        StorageUse.adjust(world, x + 20, y + 1, z + PIPES, true);
+        test.expect(buffer.automation() == SideMode.BOTH && buffer.overflow()
+                && buffer.insert(unit.withQuantity(maximum), false) == maximum && buffer.insert(unit, false) == 0,
             "overflow accepts at most one more stack");
     }
 
@@ -247,14 +289,16 @@ final class IndustrialStorageTests {
                 && "LockedLow".equals(Blocks.state(world, x + 15, y, z + ROW))
                 && Inspector.inspect(world, x + 3, y, z + ROW).stream().anyMatch(line -> line.contains("Diesel")),
             "typed liquid gauge, type-lock light and probe match the stores");
+        for (int i = 0; i < 3; i++) StorageUse.adjust(world, x + 20, y + 1, z + PIPES);
         overflow(0).toggleLock(null);
     }
 
     private void harvest() {
         test.expect(sweep().isEmpty(), "storage harvest lane starts free of loose items");
-        test.expect(overflow(0).count() == new ItemStack(IRON).getItem().getMaxStack()
-                && overflow(1).count() == 8_192 && overflow(1).queued() == 0,
-            "unblocking the outlet releases only the surplus, once");
+        var buffer = saved(BulkStore.CODEC, overflow(1));
+        test.expect(overflow(0).count() == 0 && buffer.automation() == SideMode.OFF && buffer.overflow()
+                && buffer.queued() == new ItemStack(IRON).getItem().getMaxStack(),
+            "sealing pauses an enabled overflow outlet without erasing its queue");
         StorageUse.adjust(world, x + 20, y + 1, z + PIPES);
         for (int dx : new int[]{3, 9, 15}) {
             var at = new Vector3i(x + dx, y, z + ROW);
@@ -268,6 +312,12 @@ final class IndustrialStorageTests {
     }
 
     private void collect() {
+        test.expect(overflow(0).count() == new ItemStack(IRON).getItem().getMaxStack()
+                && overflow(1).count() == 8_192 && overflow(1).queued() == 0,
+            "reopening the outlet releases only the surplus, once");
+        StorageUse.adjust(world, x + 20, y + 1, z + PIPES, true);
+        test.expect(!overflow(1).overflow() && overflow(1).automation() == SideMode.BOTH,
+            "crouch-wrench disables overflow independently of bulk flow");
         List<ItemStack> drops = sweep();
         tankDrop = drop(drops, PortableTank.SMALL);
         caseDrop = drop(drops, CarryCase.ITEM);
@@ -287,28 +337,104 @@ final class IndustrialStorageTests {
     }
 
     private String turn(int dx, Direction side) {
-        return PipeInteraction.adjust(world, x + dx, y, z + PIPES, new BlockHit(side, .45 * side.dx, 0, 0));
+        // Aim from the aisle below the upper pipe, close enough to hit even a retracted end.
+        var at = new Vector3i(x + dx, y, z + PIPES);
+        var eye = new Vector3d(at.x + .5 + .1 * side.dx, y + .5, at.z + 2.5);
+        var hit = BlockHit.of(world, at, eye, new Vector3d(0, 0, -1));
+        return PipeInteraction.adjust(world, at.x, at.y, at.z, hit);
     }
 
-    private void pipeArrival(boolean back) {
+    private void pipeStock(int left, int right, int inCase, int inStore, String stage) {
         var sender = PortableTank.at(world, x + 3, y, z + PIPES);
         var receiver = PortableTank.at(world, x + 5, y, z + PIPES);
         var tray = CarryCase.at(world, x + 9, y, z + PIPES);
         var store = BulkStore.at(world, x + 11, y, z + PIPES);
-        test.expect(sender.amount() == (back ? 300 : 0) && receiver.amount() == (back ? 0 : 300)
-                && (back ? sender : receiver).fluid().equals("Steam")
-                && store.count() == (back ? 0 : 3) && tray.used() == (back ? 1 : 0)
-                && (!back || tray.items().getItemStack((short) 0).getQuantity() == 3),
-            "typed fluid and items arrive intact through real pipes " + (back ? "on return" : "outbound"));
-        for (int dx : new int[]{4, 10}) {
-            if (back) {
-                place(dx, 0, PIPES, "air");
-            } else {
-                turn(dx, WEST);
-                turn(dx, WEST);
-                turn(dx, EAST);
-            }
+        test.expect(sender.amount() == left && receiver.amount() == right && (left == 0 || sender.fluid().equals("Steam"))
+                && (right == 0 || receiver.fluid().equals("Steam")), stage + " preserves steam in both tanks");
+        test.expect(store.count() == inStore && (inStore == 0 || new ItemStack(STICK).equals(store.sample()))
+                && tray.used() == (inCase == 0 ? 0 : 1)
+                && (inCase == 0 || new ItemStack(STICK, inCase).equals(tray.items().getItemStack((short) 0))),
+            stage + " preserves the exact case and bulk inventories");
+    }
+
+    private void sourceMode(SideMode expected) {
+        for (int dx : new int[]{3, 9}) {
+            test.expect(StorageUse.adjust(world, x + dx, y, z + PIPES) != null
+                    && StorageUse.flow(world, x + dx, y, z + PIPES) == expected,
+                "connected storage " + dx + " switches to " + expected);
         }
+    }
+
+    /** A container override changes effective flow without rewriting either local pipe choice. */
+    private void checkPull(boolean active) {
+        var fluid = FluidPipe.at(world, x + 4, y, z + PIPES);
+        var item = ItemPipe.at(world, x + 10, y, z + PIPES);
+        var savedFluid = saved(FluidPipe.CODEC, fluid);
+        var savedItem = saved(ItemPipe.CODEC, item);
+        test.expect(fluid.pulls(WEST) == active && !fluid.pulls(EAST) && savedFluid.pulls(WEST)
+                && savedFluid.open(EAST) && !savedFluid.pulls(EAST), "tank keeps saved pull, active " + active);
+        test.expect(item.pulls(WEST) == active && !item.pulls(EAST) && savedItem.pulls(WEST)
+                && savedItem.open(EAST) && !savedItem.pulls(EAST), "case keeps saved pull, active " + active);
+    }
+
+    private void overridePull() {
+        pipeStock(0, 300, 0, 3, "one pipe click");
+        checkPull(true);
+        var left = CarryCase.at(world, x + 13, y, z + PIPES);
+        var right = CarryCase.at(world, x + 15, y, z + PIPES);
+        test.expect(Containers.stacks(left.items()).equals(List.of(charged(20)))
+                && Containers.stacks(right.items()).equals(List.of(new ItemStack(STICK, 20))),
+            "two sources cannot feed each other through alternate delivery faces");
+        test.expect("circuitry.routing.closed".equals(turn(14, EAST)), "stop pulling from the right case only");
+        sourceMode(SideMode.EXPORT);
+        sourceMode(SideMode.IMPORT);
+        var source = FluidLookup.find(world, x + 3, y, z + PIPES, EAST);
+        var tray = ItemLookup.find(world, x + 9, y, z + PIPES, EAST);
+        test.expect(source != null && source.insert("Steam", 200, false) == 200 && tray != null
+                && tray.insert(new ItemStack(STICK, 5), false) == 5, "refill while inputs suppress a remembered pull");
+    }
+
+    private void seal() {
+        checkPull(false);
+        pipeStock(200, 300, 5, 3, "input only");
+        sourceMode(SideMode.OFF);
+    }
+
+    private void trySealedEnds() {
+        for (int dx : new int[]{4, 10}) {
+            test.expect("circuitry.routing.sealed".equals(turn(dx, WEST))
+                    && !StorageUse.setFlow(world, x + dx - 1, y, z + PIPES, SideMode.BOTH)
+                    && StorageUse.flow(world, x + dx - 1, y, z + PIPES) == SideMode.OFF
+                    && StorageUse.flow(world, x + dx + 1, y, z + PIPES) == SideMode.BOTH,
+                "clicking beside a sealed store cannot open it or redirect the wrench to the opposite end at " + dx);
+        }
+        checkPull(false);
+        pipeStock(200, 300, 5, 3, "sealed automation");
+        sourceMode(SideMode.BOTH);
+    }
+
+    private void reversePipes() {
+        checkPull(true);
+        pipeStock(0, 500, 0, 8, "restored pull");
+        var left = CarryCase.at(world, x + 13, y, z + PIPES);
+        var right = CarryCase.at(world, x + 15, y, z + PIPES);
+        test.expect(left.used() == 0
+                && Containers.stacks(right.items()).equals(List.of(new ItemStack(STICK, 20), charged(20))),
+            "the remaining source delivers exactly once through the other case's lid");
+        for (int i = 13; i <= 15; i++) place(i, 1, PIPES, "air");
+        place(14, 0, PIPES, "air");
+        for (int dx : new int[]{4, 10}) {
+            String key = dx == 4 ? "circuitry.fluidRouting." : "circuitry.routing.";
+            test.expect("circuitry.routing.closed".equals(turn(dx, WEST))
+                    && (key + "deliver").equals(turn(dx, WEST)) && (key + "pull").equals(turn(dx, EAST)),
+                "close and reopen the west end for delivery, then pull east at " + dx);
+        }
+    }
+
+    private void returned() {
+        pipeStock(500, 0, 8, 0, "pipe reversal");
+        place(4, 0, PIPES, "air");
+        place(10, 0, PIPES, "air");
     }
 
     /** Use the actual player inventory and placement event. Adventure consumes the item as the game would. */
@@ -343,7 +469,6 @@ final class IndustrialStorageTests {
             var tank = PortableTank.at(world, x + 12, y, z + TOUR);
             test.expect(tank.amount() == 8_000 && tank.fluid().equals("Diesel") && tank.valve() == SideMode.OFF,
                 "a placed tank contains the harvested volume and valve position");
-            StorageUse.adjust(world, x + 12, y, z + TOUR);
             canisters(ref, bar, tank);
             inventory.clear();
             Player.setGameMode(ref, GameMode.Creative, store);
@@ -360,11 +485,13 @@ final class IndustrialStorageTests {
                 "placing the retained Creative shell again cannot duplicate its contents");
             hand.removeItemStackFromSlot(active, false);
             var pos = new Vector3i(x + 15, y, z + TOUR);
-            test.expect(StorageUse.use(world, ref, pos, false) && bulk.count() == 0 && bulk.locked()
+            for (int i = 0; i < 3; i++) StorageUse.adjust(world, pos.x, pos.y, pos.z);
+            test.expect(bulk.automation() == SideMode.OFF && StorageUse.use(world, ref, pos, false)
+                    && bulk.count() == 0 && bulk.locked()
                     && charged(7).equals(hand.getItemStack(active)) && StorageUse.use(world, ref, pos, false)
                     && bulk.count() == 7 && ItemStack.isEmpty(hand.getItemStack(active))
-                    && StorageUse.use(world, ref, pos, true) && !bulk.locked(),
-                "manual withdrawal, deposit and unlocking conserve the charged stack in Creative");
+                    && StorageUse.use(world, ref, pos, true) && !bulk.locked() && bulk.automation() == SideMode.OFF,
+                "manual withdrawal, deposit and unlocking preserve the charged stack and sealed automation in Creative");
         } finally {
             if (store.getComponent(ref, Player.getComponentType()).getGameMode() != mode) Player.setGameMode(ref, mode, store);
             inventory.clear();
@@ -393,6 +520,11 @@ final class IndustrialStorageTests {
         var inventory = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
         short slot = bar.getActiveSlot();
         var hand = bar.getInventory();
+        var empty = new ItemStack(FluidContainers.EMPTY);
+        hand.setItemStackForSlot(slot, empty, false);
+        test.expect(!StorageUse.use(world, ref, pos, false) && tank.amount() == 8_000 && empty.equals(hand.getItemStack(slot)),
+            "a sealed tank cannot spend a canister or release fluid");
+        StorageUse.adjust(world, pos.x, pos.y, pos.z);
         for (short i = 0; i < inventory.getCapacity(); i++) {
             inventory.setItemStackForSlot(i, new ItemStack(STICK), false);
         }

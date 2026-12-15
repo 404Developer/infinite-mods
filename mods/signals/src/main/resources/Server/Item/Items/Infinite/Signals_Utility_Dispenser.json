@@ -22,7 +22,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Signals/Utility_Dispenser_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/Utility_Dispenser_Held.png",
-  "Scale": 0.8656,
+  "Scale": 0.8669,
   "Recipe": {
     "Input": [
       {
@@ -93,11 +93,29 @@
     },
     "State": {
       "Definitions": {
+        "EmptyIntake": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_EmptyIntake.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Ready": {
           "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Ready.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReadyIntake": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_ReadyIntake.png",
               "Weight": 1
             }
           ]
@@ -122,11 +140,43 @@
             }
           ]
         },
+        "Intake": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Intake.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#921"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Intake.blockyanim",
+          "Looping": false,
+          "Particles": [
+            {
+              "SystemId": "Signals_Delivery",
+              "TargetNodeName": "Top"
+            }
+          ]
+        },
         "Blocked": {
           "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#531"
+          }
+        },
+        "BlockedIntake": {
+          "CustomModel": "Blocks/Infinite/Signals/Controls/Utility_Dispenser.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Signals/Controls/Utility_Dispenser_BlockedIntake.png",
               "Weight": 1
             }
           ],

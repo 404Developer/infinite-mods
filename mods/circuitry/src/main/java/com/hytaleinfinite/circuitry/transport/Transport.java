@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -27,9 +28,12 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
+import com.hytaleinfinite.circuitry.storage.StorageUse;
 import com.hytaleinfinite.circuitry.ui.FilterPage;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -163,6 +167,47 @@ public final class Transport {
         of(world).refresh(pos);
     }
 
+    /** Follow mounted filters backwards to notify every pipe drawing from this storage. */
+    static void storageChanged(World world, long base, SideMode flow) {
+        Transport transport = of(world);
+        if (transport.loaded.isEmpty()) {
+            return;
+        }
+        var queue = new LongArrayFIFOQueue();
+        queue.enqueue(base);
+        while (!queue.isEmpty()) {
+            long pos = queue.dequeueLong();
+            for (Direction d : Direction.ALL) {
+                long next = BlockPos.offset(pos, d);
+                ItemPipe pipe = ItemPipe.at(world, x(next), y(next), z(next));
+                if (pipe != null) {
+                    pipe.follow(d.opposite(), flow);
+                    transport.changed.add(next);
+                } else if (ItemFilter.at(world, x(next), y(next), z(next)) != null
+                        && facing(world, next) == d.opposite()) {
+                    // Each filter points to exactly one parent. A cycle cannot reach the container.
+                    queue.enqueue(next);
+                }
+            }
+        }
+    }
+
+    /** A sealed item store offers no port, but its face must still catch the player's click. */
+    static boolean sealed(World world, long pos) {
+        LongOpenHashSet seen = null;
+        while (ItemFilter.at(world, x(pos), y(pos), z(pos)) != null) {
+            if (seen == null) {
+                seen = new LongOpenHashSet();
+            }
+            if (!seen.add(pos)) {
+                return false;
+            }
+            pos = BlockPos.offset(pos, facing(world, pos));
+        }
+        return StorageUse.flow(world, x(pos), y(pos), z(pos)) == SideMode.OFF
+            && PortableTank.at(world, x(pos), y(pos), z(pos)) == null;
+    }
+
     private void tick(World world, BlockTracker splitters, BlockTracker boosts) {
         for (var entry : removed.long2ObjectEntrySet()) {
             long pos = entry.getLongKey();
@@ -207,9 +252,10 @@ public final class Transport {
         }
     }
 
-    private record End(long pos, Direction face) {
+    private record End(long pos, Direction face, long base) {
         ItemFilter.End resolve(World world) {
-            return ItemFilter.resolve(world, pos, face);
+            ItemFilter.End end = ItemFilter.resolve(world, pos, face);
+            return end != null && end.base() == base ? end : null;
         }
 
         int distance(long start) {
@@ -248,12 +294,14 @@ public final class Transport {
             }
         }
         var visited = new LongOpenHashSet();
+        var sourceStores = new LongOpenHashSet();
         var queue = new ArrayDeque<Long>();
         for (long start : places) {
             if (!pipes.containsKey(start) || !visited.add(start)) {
                 continue;
             }
             queue.add(start);
+            sourceStores.clear();
             List<End> destinations = new ArrayList<>();
             List<Route> sources = new ArrayList<>();
             boolean edited = false;
@@ -264,6 +312,7 @@ public final class Transport {
                 List<End> inputs = new ArrayList<>();
                 int sides = 0, pulling = 0;
                 for (Direction d : Direction.ALL) {
+                    pipe.follow(d, null);
                     if (!pipe.open(d)) {
                         continue;
                     }
@@ -281,13 +330,23 @@ public final class Transport {
                         if (block == null || Blocks.isClear(block)) {
                             continue;
                         }
-                        End end = new End(other, d.opposite());
-                        if (end.resolve(world) == null) {
+                        ItemFilter.End resolved = ItemFilter.resolve(world, other, d.opposite());
+                        if (resolved == null) {
+                            if (sealed(world, other)) {
+                                pipe.follow(d, SideMode.OFF);
+                            }
                             continue;
                         }
+                        long base = resolved.base();
+                        SideMode flow = StorageUse.flow(world, x(base), y(base), z(base));
+                        pipe.follow(d, flow);
+                        End end = new End(other, d.opposite(), base);
                         if (pipe.pulls(d)) {
                             pulling |= ItemPipe.bit(d);
                             inputs.add(end);
+                            if (flow != null) {
+                                sourceStores.add(base);
+                            }
                         } else {
                             destinations.add(end);
                         }
@@ -298,6 +357,10 @@ public final class Transport {
                 if (!inputs.isEmpty() || pipe.pending != null) {
                     sources.add(new Route(pos, inputs, new ArrayList<>()));
                 }
+            }
+            // A line that wraps two stores must not shuttle their contents back through other faces.
+            if (!sourceStores.isEmpty()) {
+                destinations.removeIf(end -> sourceStores.contains(end.base));
             }
             for (Route source : sources) {
                 if (edited) {
@@ -321,7 +384,7 @@ public final class Transport {
             Blocks.setState(world, x, y, z, state);
         }
         if (pull == 0) {
-            if (changed) {
+            if (changed || frames.frame(x, y, z) >= 0) {
                 frames.letGo(x, y, z);
             }
             return;
@@ -454,15 +517,28 @@ public final class Transport {
         if (p != null) {
             List<String> pulling = new ArrayList<>();
             List<String> closed = new ArrayList<>();
+            List<String> controlled = new ArrayList<>();
             for (Direction face : Direction.ALL) {
                 ItemPipe other = ItemPipe.at(world, x + face.dx, y + face.dy, z + face.dz);
                 if (!p.open(face) || other != null && !other.open(face.opposite())) {
                     closed.add(face.name());
-                } else if (other == null && p.pulls(face)) {
-                    pulling.add(face.name());
+                } else if (other == null) {
+                    if (p.pulls(face)) {
+                        pulling.add(face.name());
+                    }
+                    if (p.storageControls(face)) {
+                        controlled.add(face.name());
+                    }
                 }
             }
-            lines.add(pulling.isEmpty() ? "Right-click an end with the Infinite Wrench to set item flow." : "Pulls from " + String.join(", ", pulling));
+            if (!pulling.isEmpty()) {
+                lines.add("Pulls from " + String.join(", ", pulling));
+            } else if (controlled.isEmpty()) {
+                lines.add("To draw items, use the Infinite Wrench on a case, bulk store or pipe end.");
+            }
+            if (!controlled.isEmpty()) {
+                lines.add("Storage controls " + String.join(", ", controlled) + ". Wrench the container to change flow.");
+            }
             if (!closed.isEmpty()) {
                 lines.add("Disconnected on " + String.join(", ", closed));
             }

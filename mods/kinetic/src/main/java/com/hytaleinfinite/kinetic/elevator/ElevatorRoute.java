@@ -69,7 +69,7 @@ final class ElevatorRoute {
     private void lights() {
         for (long pos : contacts) {
             int floor = BlockPos.y(pos);
-            boolean here = docked(floor);
+            boolean here = lift.docked(floor);
             String light = lift.requests.contains(floor) ? floor > lift.height() ? "Up" : "Down" : Blocks.DEFAULT_STATE;
             showState(world, pos, here ? "On" : light);
         }
@@ -77,20 +77,16 @@ final class ElevatorRoute {
             int floor = BlockPos.y(pos) - 1;
             boolean up = lift.requests.isEmpty() ? lift.height() > floor : lift.requests.getFirst() > lift.height();
             String light = !lift.connected || lift.number(floor) == 0 ? Blocks.DEFAULT_STATE
-                : docked(floor) ? "On" : up ? "Up" : "Down";
+                : lift.docked(floor) ? "On" : up ? "Up" : "Down";
             showState(world, pos, light);
         }
-    }
-
-    private boolean docked(int y) {
-        return lift.here(y) && lift.number(y) > 0 && lift.locked == 0;
     }
 
     /** Never close through a person standing in the doorway. */
     private boolean doors(boolean departing) {
         boolean clear = true;
         for (long pos : gates) {
-            boolean open = !departing && docked(BlockPos.y(pos));
+            boolean open = !departing && lift.docked(BlockPos.y(pos));
             if (open == "Open".equals(state(world, pos))) {
                 continue;
             }
@@ -108,17 +104,19 @@ final class ElevatorRoute {
         return clear;
     }
 
-    void tick(ElevatorView view) {
+    void tick(ElevatorView view, Passengers passengers) {
         ElevatorDeck deck = null;
         if (!multiple && cabin != ElevatorStop.NONE) {
             deck = ElevatorDeck.find(world, pulley, cabin);
         }
         lift.connected = deck != null;
         if (deck != null) {
-            int actual = BlockPos.y(cabin) * 4 + ElevatorDeck.height(state(world, cabin));
-            if (actual != lift.quarter) {
+            int actual = BlockPos.y(cabin) * Elevator.STEPS + ElevatorDeck.height(state(world, cabin));
+            if (actual != lift.step) {
+                passengers.detach(pulley);
                 lift.phase = 0;
-                lift.quarter = actual;
+                lift.step = actual;
+                lift.velocity = 0;
                 changed = true;
             }
         }
@@ -133,9 +131,12 @@ final class ElevatorRoute {
                 stop(clear ? "Restore the missing floor panels or reset with a crouching wrench" : "Clear the cable above the cabin");
                 doors(false);
             } else {
-                dispatch(deck);
+                dispatch(deck, passengers);
             }
-            long center = BlockPos.pack(BlockPos.x(cabin), ElevatorDeck.cell(lift.quarter), BlockPos.z(cabin));
+            if (lift.locked != 0 && deck.mask() == lift.locked) {
+                passengers.follow(pulley, lift.height(), false);
+            }
+            long center = BlockPos.pack(BlockPos.x(cabin), ElevatorDeck.cell(lift.step), BlockPos.z(cabin));
             int visible = lift.locked == 0 ? deck.mask() : deck.mask() & lift.locked;
             view.show(new ElevatorDeck(world, pulley, center, visible), lift, clear);
         }
@@ -148,6 +149,9 @@ final class ElevatorRoute {
     private boolean cableClear() {
         int x = BlockPos.x(pulley), z = BlockPos.z(pulley);
         for (int y = BlockPos.y(cabin) + 1; y < BlockPos.y(pulley); y++) {
+            if (y == BlockPos.y(cabin) + 3 && ElevatorDeck.ANCHOR.equals(id(world, BlockPos.pack(x, y, z)))) {
+                continue;
+            }
             if (!air(world, x, y, z)) {
                 return false;
             }
@@ -171,7 +175,7 @@ final class ElevatorRoute {
         lift.status = reason;
     }
 
-    private void dispatch(ElevatorDeck deck) {
+    private void dispatch(ElevatorDeck deck, Passengers passengers) {
         int x = BlockPos.x(pulley), y = BlockPos.y(pulley), z = BlockPos.z(pulley);
         double dt = 1.0 / Math.max(1, world.getTps());
         boolean brake = lift.brake || SignalInputs.level(world, x, y, z) > 0;
@@ -205,17 +209,27 @@ final class ElevatorRoute {
         }
         int target = lift.requests.getFirst();
         boolean departing = lift.locked == 0 && !lift.here(target);
-        if (!loaded(target) || departing && !loaded(ElevatorDeck.cell(lift.quarter) + 1)) {
+        if (!loaded(target) || departing && !loaded(ElevatorDeck.cell(lift.step) + 1)) {
             doors(false);
             stop("Waiting for the landing to load");
             return;
         }
-        if (departing) {
-            // Keep a safe way out when a passenger straddles the threshold or the shaft is blocked.
-            int direction = target > lift.height() ? 1 : -1;
-            String jam = deck.advance(lift.quarter, lift.quarter + direction, false);
+        var move = lift.plan(target, rpm, dt);
+        int direction = target > lift.height() ? 1 : -1;
+        boolean moving = !lift.here(target);
+        if (moving && (departing || lift.velocity == 0 || move.step() == lift.step)) {
+            // A moving support is checked in its commit below. At rest or between
+            // support changes, check the next boundary before the first visible motion.
+            int preview = move.step() != lift.step || lift.step == target * Elevator.STEPS
+                ? move.step() : lift.step + direction;
+            String jam = deck.advance(lift.step, preview, false);
+            if (jam == null && departing) {
+                jam = passengers.prepare(deck, lift.height(), move.feet(), false);
+            }
             if (jam != null) {
-                doors(false);
+                if (departing) {
+                    doors(false);
+                }
                 stop(jam);
                 return;
             }
@@ -230,33 +244,18 @@ final class ElevatorRoute {
             stop("Closing gates");
             return;
         }
-        if (!lift.here(target)) {
-            double diff = target - lift.height();
-            double speed = lift.nextSpeed(rpm, dt, Math.abs(diff));
-            double delta = Math.copySign(Math.min(Math.min(.25, speed * dt), Math.abs(diff)), diff);
-            double phase = lift.phase + delta;
-            int direction = delta > 0 ? 1 : -1;
-            int next = lift.quarter;
-            // Round the actual supporting surface to the nearest quarter. Keep the picture continuous.
-            boolean advance = phase * direction >= .125;
-            if ((advance || !departing && lift.velocity == 0) && lift.quarter != target * 4) {
-                String jam = deck.advance(lift.quarter, lift.quarter + direction, advance);
-                if (jam != null) {
-                    if (jam.equals(Passengers.WAITING)) {
-                        lift.status = jam;
-                    } else {
-                        stop(jam);
-                    }
-                    return;
-                }
-                if (advance) {
-                    next += direction;
-                    phase -= direction * .25;
-                }
+        if (moving) {
+            String jam = passengers.prepare(deck, lift.height(), move.feet(), true);
+            if (jam == null && (move.step() != lift.step || lift.bonded < 0)) {
+                jam = deck.advance(lift.step, move.step(), true);
             }
-            lift.quarter = next;
-            lift.phase = Math.abs(phase) < 1e-8 ? 0 : phase;
-            lift.velocity = speed;
+            if (jam != null) {
+                stop(jam);
+                return;
+            }
+            lift.step = move.step();
+            lift.phase = move.phase();
+            lift.velocity = move.speed();
             lift.descending = direction < 0;
             lift.locked = deck.mask();
             lift.status = direction > 0 ? "Ascending" : "Descending";
@@ -265,9 +264,10 @@ final class ElevatorRoute {
         if (lift.here(target)) {
             lift.requests.removeFirst();
             lift.dwell = Elevator.DWELL;
-            lift.locked = 0;
+            lift.unlock();
             lift.selected = -1;
             stop("Arrived at floor " + lift.floor());
+            passengers.follow(pulley, lift.height(), true);
             doors(false);
             sound(world, BlockPos.offset(cabin, 0, target - BlockPos.y(cabin), 0), "SFX_Kinetic_Elevator_Arrive");
             changed = true;

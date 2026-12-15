@@ -176,9 +176,31 @@ public final class FluidProcessor implements BlockConfigSync.Configurable<FluidP
     }
 
     private boolean matches(ProcessRecipe recipe) {
-        ItemStack held = input.getItemStack((short) 0);
-        return (feed.amount() == 0 || feed.fluid().equals(recipe.inputFluid()))
-            && (ItemStack.isEmpty(held) || recipe.inputItem().equals(held.getItemId()));
+        return matches(recipe, input.getItemStack((short) 0));
+    }
+
+    /** Check the same feed and ingredient rules before insertion and throughout the batch. */
+    private boolean matches(ProcessRecipe recipe, @Nullable ItemStack stack) {
+        if (feed.amount() > 0 && !feed.fluid().equals(recipe.inputFluid())) {
+            return false;
+        }
+        if (ItemStack.isEmpty(stack) || recipe.inputItem().equals(stack.getItemId())) {
+            return true;
+        }
+        // Full sand blocks share this resource. The sand family tag also covers half paths.
+        if (!"Soil_Sand".equals(recipe.inputItem())) {
+            return false;
+        }
+        var item = stack.getItem();
+        var resources = item == null ? null : item.getResourceTypes();
+        if (resources != null) {
+            for (var resource : resources) {
+                if ("Sands".equals(resource.id)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean allowed(ProcessRecipe recipe) {
@@ -191,8 +213,7 @@ public final class FluidProcessor implements BlockConfigSync.Configurable<FluidP
             return false;
         }
         for (var recipe : recipes()) {
-            if (allowed(recipe) && recipe.inputItem().equals(stack.getItemId())
-                    && (feed.amount() == 0 || recipe.inputFluid().equals(feed.fluid()))) {
+            if (allowed(recipe) && matches(recipe, stack)) {
                 return true;
             }
         }

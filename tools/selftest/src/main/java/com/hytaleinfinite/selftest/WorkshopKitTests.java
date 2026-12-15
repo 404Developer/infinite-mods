@@ -2,6 +2,8 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.MovementStates;
@@ -13,11 +15,16 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -41,6 +48,8 @@ import com.hytaleinfinite.kinetic.workshop.ToolboxUse;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -50,6 +59,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
     private static final String MOTOR = "Kinetic_Creative_Motor";
     private static final String SHAFT = "Kinetic_Shaft";
     private static final String CYAN = "Ingredient_Crystal_Cyan";
+    private static final double TRAY = 25 / 32.0;
     private static final String BOX = "Kinetic_Toolbox_";
     private static final String[] PAINT = {"Red", "Blue", "Green", "Brass"};
     private static final String[] CONTROLS = {"Kinetic_Analog_Lever", "Kinetic_Timer", "Kinetic_Pulse_Repeater",
@@ -58,6 +68,8 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
 
     int schedule() {
         test.step(2, this::build);
+        scheduleDepot(14, CYAN, WorkshopKit.LENS);
+        scheduleDepot(17, "Rock_Stone_Brick", "Rock_Stone_Brick_Smooth");
         test.step(10, this::checkBoxes);
         test.step(15, this::checkNotes);
         test.step(20, this::checkInstruments);
@@ -128,6 +140,96 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
     private void empty(int bx, int by, int bz) {
         Blocks.place(world, bx, by, bz, "air", Direction.UP);
         Fluids.set(world, bx, by, bz, null, 0);
+    }
+
+    /** Start with a single workpiece, then put a full pile beside the finished piece. */
+    private void scheduleDepot(int dx, String input, String product) {
+        var at = new Vector3i(x + dx, y, z + 2);
+        test.step(2, () -> {
+            empty(at.x, y + 1, at.z);
+            empty(at.x, y + 2, at.z);
+            put(at, "Kinetic_Depot");
+        });
+        test.step(5, () -> {
+            var port = ItemLookup.find(world, at.x, y, at.z, Direction.UP);
+            test.expect(port != null && port.insert(new ItemStack(input), false) == 1, "set out one " + input);
+        });
+        test.step(9, () -> {
+            var first = single(at, input);
+            test.later(3, () -> {
+                test.expect(first != null && first.equals(single(at, input)), input + " stays still on the same entity");
+                var depot = Depots.at(world, at.x, y, at.z);
+                test.expect(depot != null && product.equals(DepotTools.FINISHES.get(input))
+                    && depot.make(1, List.of(new ItemStack(product)), false), "finish " + input);
+            });
+        });
+        test.step(15, () -> {
+            single(at, product);
+            var depot = Depots.at(world, at.x, y, at.z);
+            if (depot != null) {
+                depot.claim(true);
+                test.expect(depot.port(null).insert(new ItemStack(input, 3), false) == 3, "start another pile of " + input);
+            }
+        });
+        test.step(20, () -> {
+            var shown = displays(at);
+            var pile = shown.stream().filter(p -> input.equals(p.id)).sorted(Comparator.comparingDouble(p -> p.at.y)).toList();
+            var side = shown.stream().filter(p -> product.equals(p.id)).findFirst().orElse(null);
+            if (test.expect(shown.size() == 4 && pile.size() == 3 && side != null, "one output beside three " + input)) {
+                double rise = CYAN.equals(input) ? 0 : pile.getFirst().scale / 2;
+                double gap = side.at.z - pile.getFirst().at.z;
+                test.expect(pile.getFirst().at.y > TRAY && side.at.y > TRAY
+                    && pile.get(1).at.y - pile.getFirst().at.y > rise && pile.getLast().at.y - pile.get(1).at.y > rise
+                    && gap > .25 && (CYAN.equals(input) || gap > (side.scale + pile.getFirst().scale) / 4),
+                    "separate layers and output on the steel tray " + shown);
+            }
+            var taken = new ArrayList<ItemStack>();
+            Depots.use(world, at.x, y, at.z, null, taken);
+            test.expect(taken.size() == 2 && taken.stream().anyMatch(s -> product.equals(s.getItemId()) && s.getQuantity() == 1)
+                && taken.stream().anyMatch(s -> input.equals(s.getItemId()) && s.getQuantity() == 3),
+                "take the finished piece and three " + input + " without any display copies");
+        });
+        test.step(24, () -> {
+            test.expect(displays(at).isEmpty(), "no leftover displays after taking " + input);
+            clear(at);
+        });
+    }
+
+    private record Display(Ref<EntityStore> ref, String id, Vector3d at, float scale) {}
+
+    /** Inspect the networked props directly, including any duplicate outside the depot's bookkeeping. */
+    private List<Display> displays(Vector3i tray) {
+        List<Display> found = new ArrayList<>();
+        Query<EntityStore> props = Query.and(TransformComponent.getComponentType(), ItemComponent.getComponentType(),
+            EntityScaleComponent.getComponentType(), PreventPickup.getComponentType(), NetworkId.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(props, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
+                if (Math.abs(at.x - tray.x - .5) < .5 && Math.abs(at.z - tray.z - .5) < .5 && at.y > tray.y && at.y < tray.y + 2) {
+                    var item = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack();
+                    var scale = chunk.getComponent(i, EntityScaleComponent.getComponentType()).getScale();
+                    if (!test.expect(!ItemStack.isEmpty(item) && item.getOverrideDroppedItemAnimation() && item.getQuantity() == 1,
+                            "the depot shows a stationary single item at " + at)) {
+                        continue;
+                    }
+                    found.add(new Display(chunk.getReferenceTo(i), item.getItemId(),
+                        new Vector3d(at).sub(tray.x + .5, tray.y, tray.z + .5), scale));
+                }
+            }
+        });
+        return found;
+    }
+
+    private Display single(Vector3i tray, String id) {
+        var shown = displays(tray);
+        if (!test.expect(shown.size() == 1, "one visible " + id + " on the depot " + shown)) {
+            return null;
+        }
+        var item = shown.getFirst();
+        test.expect(id.equals(item.id) && Math.abs(item.at.x) < .001 && Math.abs(item.at.z) < .001
+            && item.at.y > TRAY + 1.0 / 128 && item.at.y < 1 && item.scale >= .75f && item.scale <= 1,
+            "the centred " + id + " clears the steel face and stays readable " + item);
+        return item;
     }
 
     private void checkBoxes() {
@@ -447,7 +549,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
                     depot.claim(true);
                     test.expect(DepotTools.collect(world, near, bin) == null && bin.isEmpty(),
                         "a machine's claim prevents the grip stealing an unfinished part");
-                    Depots.use(world, near.x, near.y, near.z, null, new java.util.ArrayList<>());
+                    Depots.use(world, near.x, near.y, near.z, null, new ArrayList<>());
                 }
                 clear(near);
             });

@@ -5,9 +5,7 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
-import com.hypixel.hytale.protocol.StringParamValue;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -16,7 +14,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.util.TargetUtil;
-import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.energy.ItemEnergy;
 import com.hytaleinfinite.api.entity.Creatures;
@@ -135,24 +132,7 @@ record EquipmentTests(SelfTest test, World world, int x, int y, int z) {
 
     /** Read the translated messages the client receives, including their actual substitution values. */
     static boolean tooltip(ItemStack stack, String mode) {
-        var kind = Equipment.of(stack);
-        var display = kind == null ? null : stack.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
-        if (display == null || display.getName() == null || display.getDescription() == null) {
-            return false;
-        }
-        var name = display.getName().getFormattedMessage();
-        var lines = display.getDescription().getFormattedMessage().children;
-        if (!stack.getItem().getTranslationKey().equals(name.messageId) || name.rawText != null
-                || name.children != null && name.children.length != 0 || lines == null || lines.length != 3
-                || !"\n".equals(lines[1].rawText) || !stack.getItem().getDescriptionTranslationKey().equals(lines[2].messageId)) {
-            return false;
-        }
-        var meter = lines[0];
-        return "circuitry.equipment.readout".equals(meter.messageId) && meter.params != null
-            && meter.params.get("energy") instanceof StringParamValue energy && Format.number(Equipment.energy(stack)).equals(energy.value)
-            && meter.params.get("capacity") instanceof StringParamValue capacity && Format.number(kind.capacity()).equals(capacity.value)
-            && meter.messageParams != null && meter.messageParams.get("mode") != null
-            && ("circuitry.equipment." + mode).equals(meter.messageParams.get("mode").messageId);
+        return EquipmentMeterTests.tooltip(stack, mode);
     }
 
     private static ChargeStation reload(ChargeStation station) {

@@ -18,6 +18,9 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
 
     boolean detached;
     boolean dirty = true;
+    // BOTH delegates direction to the individual pipe ends. The other modes take
+    // precedence without rewriting a pipe's saved directions or reconnecting it.
+    SideMode mode = SideMode.BOTH;
 
     boolean needsTick() { return dirty; }
 
@@ -26,7 +29,6 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
     abstract boolean pristine();
     abstract String describe();
     abstract void copyFrom(T source);
-    abstract String adjust();
     abstract String appearance(World world, int x, int y, int z);
     abstract ItemStack write(ItemStack shell);
     @Override public abstract T clone();
@@ -64,21 +66,30 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
             && stack.isValid() && stack.getItem() != null && stack.getQuantity() <= stack.getItem().getMaxStack();
     }
 
-    static SideMode next(SideMode mode) {
-        return switch (mode) {
-            case BOTH -> SideMode.IMPORT;
-            case IMPORT -> SideMode.EXPORT;
-            case EXPORT -> SideMode.OFF;
+    final void cycleFlow() {
+        mode = switch (mode) {
+            case BOTH -> SideMode.EXPORT;
+            case EXPORT -> SideMode.IMPORT;
+            case IMPORT -> SideMode.OFF;
             case OFF -> SideMode.BOTH;
         };
     }
 
-    static String flow(SideMode mode) {
+    final String flowText() {
         return switch (mode) {
             case BOTH -> "In and out";
-            case IMPORT -> "In only";
-            case EXPORT -> "Out only";
+            case IMPORT -> "Input only";
+            case EXPORT -> "Output only";
             case OFF -> "Sealed";
+        };
+    }
+
+    final String flowHint() {
+        return switch (mode) {
+            case BOTH -> "Wrench this block for output on all open pipes, or set one pipe end";
+            case EXPORT -> "Open pipes draw here · Wrench this block for input";
+            case IMPORT -> "Wrench this block to seal, or an open pipe end to draw";
+            case OFF -> "Wrench this block to restore each pipe end's saved setting";
         };
     }
 }

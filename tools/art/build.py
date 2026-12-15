@@ -4155,6 +4155,7 @@ def build_mechanical_fluids():
     from handling import build_handling
     from freight import build_freight
     from elevators import build_elevators
+    from cabin_glue import build_cabin_glue
     from chain_conveyor import build_chain_conveyor
     from stock_market import build_stock_market
     from railway import build_railway
@@ -4185,6 +4186,7 @@ def build_mechanical_fluids():
         build_handling()
         build_freight()
         build_elevators()
+        build_cabin_glue()
         build_chain_conveyor()
         build_stock_market()
         build_railway()
@@ -8130,7 +8132,9 @@ def build_logic():
 
 
 if __name__ == "__main__":
+    from infinite_art.wearable_check import check_wearables
     build_api()
     build_kinetic()
     build_circuitry()
     build_signals()
+    check_wearables()

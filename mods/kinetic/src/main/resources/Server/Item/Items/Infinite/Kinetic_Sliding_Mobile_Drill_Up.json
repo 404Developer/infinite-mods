@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Drill.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Drill.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Mobile_Drill_Up.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Drill_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

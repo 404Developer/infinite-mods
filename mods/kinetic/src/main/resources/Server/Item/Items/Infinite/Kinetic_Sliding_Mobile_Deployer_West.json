@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Deployer.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Deployer.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Mobile_Deployer_West.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Deployer_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

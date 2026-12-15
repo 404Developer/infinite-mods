@@ -19,9 +19,12 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -112,14 +115,14 @@ public final class StorageUse extends BlockInteraction {
                     return false;
                 }
             } else if (ItemStack.isEmpty(held)) {
-                if (!withdraw(store, hand)) {
+                if (!withdraw(store.hatch, hand)) {
                     player.sendMessage(Message.raw(store.describe()));
                     return false;
                 }
             } else if (!StorageBlock.packable(held)) {
                 player.sendMessage(Message.translation("circuitry.storage.nest"));
                 return false;
-            } else if (Containers.move(hand.items, hand.slot, store, held.getQuantity()) == 0) {
+            } else if (Containers.move(hand.items, hand.slot, store.hatch, held.getQuantity()) == 0) {
                 player.sendMessage(Message.translation("circuitry.storage.full"));
                 player.sendMessage(Message.raw(store.describe()));
                 return false;
@@ -131,14 +134,14 @@ public final class StorageUse extends BlockInteraction {
         return true;
     }
 
-    private static boolean withdraw(BulkStore store, Hand hand) {
-        var stack = store.extract(Integer.MAX_VALUE, any -> true, true);
+    private static boolean withdraw(ItemPort hatch, Hand hand) {
+        var stack = hatch.extract(Integer.MAX_VALUE, any -> true, true);
         if (stack == null) return false;
         var added = hand.items.addItemStackToSlot(hand.slot, stack, true, true);
         if (!added.succeeded()) return false;
         var left = added.getRemainder();
         int moved = stack.getQuantity() - (ItemStack.isEmpty(left) ? 0 : left.getQuantity());
-        return moved > 0 && store.extract(moved, any -> true, false) != null;
+        return moved > 0 && hatch.extract(moved, any -> true, false) != null;
     }
 
     /** Reserve space for the return before opening the valve. One canister must transfer in full. */
@@ -171,7 +174,7 @@ public final class StorageUse extends BlockInteraction {
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> ref, Vector3i pos) {
         var player = nearby(world, entities, ref, pos);
         if (player == null) return false;
-        String status = adjust(world, pos.x, pos.y, pos.z);
+        String status = adjust(world, pos.x, pos.y, pos.z, crouching(entities, ref));
         if (status == null) return false;
         player.sendMessage(Message.raw(status));
         return true;
@@ -179,12 +182,53 @@ public final class StorageUse extends BlockInteraction {
 
     @Nullable
     public static String adjust(World world, int x, int y, int z) {
+        return adjust(world, x, y, z, false);
+    }
+
+    /** A storage wrench changes every open end. A crouched click on a bulk store only sets its outlet. */
+    @Nullable
+    public static String adjust(World world, int x, int y, int z, boolean crouch) {
         if (!world.isInThread()) return null;
         var unit = IndustrialStorage.at(world, x, y, z);
         if (unit == null) return null;
-        String status = unit.adjust();
-        changed(world, new Vector3i(x, y, z), false);
+        String status;
+        if (crouch && unit instanceof BulkStore store) {
+            store.toggleOverflow();
+            status = store.overflowText();
+            BlockEntities.markChanged(world, x, y, z);
+        } else {
+            unit.cycleFlow();
+            flowChanged(world, x, y, z);
+            status = unit.flowText() + " · " + unit.flowHint();
+            if (unit instanceof BulkStore) status += " · Crouch + Wrench for overflow";
+        }
+        IndustrialStorage.sound(world, x, y, z, "Storage_Transfer");
         return status;
+    }
+
+    /** Read the valve even when sealed, so a pipe click cannot fall through to its opposite end. */
+    @Nullable
+    public static SideMode flow(World world, int x, int y, int z) {
+        if (!world.isInThread()) return null;
+        var unit = IndustrialStorage.at(world, x, y, z);
+        return unit == null ? null : unit.mode;
+    }
+
+    /** Called by an explicit wrench click on a pipe. Only the block's own wrench can change the seal. */
+    public static boolean setFlow(World world, int x, int y, int z, SideMode mode) {
+        if (!world.isInThread() || mode == null || mode == SideMode.OFF) return false;
+        var unit = IndustrialStorage.at(world, x, y, z);
+        if (unit == null || unit.mode == SideMode.OFF) return false;
+        if (unit.mode != mode) {
+            unit.mode = mode;
+            flowChanged(world, x, y, z);
+        }
+        return true;
+    }
+
+    private static void flowChanged(World world, int x, int y, int z) {
+        BlockEntities.markChanged(world, x, y, z);
+        PipeInteraction.storageChanged(world, x, y, z);
     }
 
     private static void changed(World world, Vector3i pos, boolean liquid) {

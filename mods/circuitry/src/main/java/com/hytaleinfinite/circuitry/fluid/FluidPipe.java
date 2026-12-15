@@ -30,6 +30,9 @@ public final class FluidPipe implements Component<ChunkStore> {
     private static final int PERIOD = 3;
     private int pull;
     private int closed;
+    // Derived from attached storage, never saved over the player's own end settings.
+    private int controlled;
+    private int exporting;
     private int next = -1;
     private long due;
     private long idleSince = -1;
@@ -45,7 +48,18 @@ public final class FluidPipe implements Component<ChunkStore> {
     }
 
     public boolean pulls(Direction side) {
-        return open(side) && (pull & bit(side)) != 0;
+        int active = (pull & ~controlled) | exporting;
+        return open(side) && (active & bit(side)) != 0;
+    }
+
+    boolean storageControls(Direction face) {
+        return (controlled & bit(face)) != 0;
+    }
+
+    void follow(Direction face, @Nullable SideMode flow) {
+        int bit = bit(face);
+        controlled = flow == null || flow == SideMode.BOTH ? controlled & ~bit : controlled | bit;
+        exporting = flow == SideMode.EXPORT ? exporting | bit : exporting & ~bit;
     }
 
     public boolean open(Direction side) {
@@ -98,6 +112,8 @@ public final class FluidPipe implements Component<ChunkStore> {
     void restore(FluidPipe previous) {
         pull = previous.pull;
         closed = previous.closed;
+        controlled = previous.controlled;
+        exporting = previous.exporting;
         next = previous.next;
         due = previous.due;
         idleSince = previous.idleSince;

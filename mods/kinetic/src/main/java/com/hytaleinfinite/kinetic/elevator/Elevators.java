@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.elevator;
 
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -9,6 +10,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -46,6 +48,7 @@ public final class Elevators {
         var registry = plugin.getChunkStoreRegistry();
         Elevator.type = registry.registerComponent(Elevator.class, Elevator.ID, Elevator.CODEC);
         ElevatorStop.type = registry.registerComponent(ElevatorStop.class, ElevatorStop.ID, ElevatorStop.CODEC);
+        Passengers.type = plugin.getEntityStoreRegistry().registerResource(Passengers.class, Passengers::new);
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(ElevatorInteraction.ID, ElevatorInteraction.class, ElevatorInteraction.CODEC);
         SignalInputs.register(PULLEY);
@@ -159,11 +162,17 @@ public final class Elevators {
                 showState(world, pos, Blocks.DEFAULT_STATE);
             }
         }
-        var view = new ElevatorView();
-        for (ElevatorRoute route : routes) {
-            route.tick(view);
+        var passengers = Passengers.of(world);
+        passengers.begin(world);
+        try {
+            var view = new ElevatorView();
+            for (ElevatorRoute route : routes) {
+                route.tick(view, passengers);
+            }
+            view.finish(world, parts);
+        } finally {
+            passengers.finish(world);
         }
-        view.finish(world, parts);
     }
 
     static void dirty(World world, long pos) {
@@ -218,6 +227,11 @@ public final class Elevators {
         return ElevatorView.floors(world, x, y, z).size();
     }
 
+    /** True while the player's native passenger attachment belongs to a lift in this world. */
+    public static boolean riding(Ref<EntityStore> player) {
+        return Passengers.riding(player);
+    }
+
     @Nullable
     public static Message use(World world, int x, int y, int z, boolean crouch) {
         long pos = BlockPos.pack(x, y, z);
@@ -249,7 +263,7 @@ public final class Elevators {
             lift.selected = -1;
         }
         dirty(world, base);
-        return Message.translation(MESSAGES + (lift.here(wanted) ? "here" : "queued")).param("floor", lift.number(wanted));
+        return Message.translation(MESSAGES + (lift.docked(wanted) ? "here" : "queued")).param("floor", lift.number(wanted));
     }
 
     private static Message select(World world, long base, Elevator lift) {
@@ -277,8 +291,7 @@ public final class Elevators {
         if (crouch) {
             lift.requests.clear();
             lift.selected = -1;
-            lift.locked = 0;
-            lift.velocity = 0;
+            lift.unlock();
             lift.phase = 0;
             dirty(world, base);
             return Message.translation(MESSAGES + "reset");
@@ -310,6 +323,11 @@ public final class Elevators {
             lines.add(level == 0 ? "Fit a call contact at this landing" : "Landing " + level + " · Y " + lift.floors[level - 1]);
         }
         lines.add(lift.status);
+        if (CONTROLS.equals(name)) {
+            int joined = Integer.bitCount(CabinGlue.glued(world, pos));
+            lines.add(joined == 0 ? "Use Cabin Glue here to join the walls and roof"
+                : joined + " glued parts · crouch and use Cabin Glue to release");
+        }
         if (lift.connected) {
             int chosen = lift.number(lift.choice());
             lines.add((lift.floor() > 0 ? "Floor " + lift.floor() : "Between floors") + " · " + lift.stops() + " stops");

@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
@@ -28,8 +29,11 @@ public final class ItemPipe implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Origin", Codec.LONG), (p, n) -> p.origin = n, p -> p.origin)
         .documentation("Inventory the remainder came from.").add().build();
 
-    int pull;
-    int closed;
+    private int pull;
+    private int closed;
+    // Derived from attached storage, never saved over the player's own end settings.
+    private int controlled;
+    private int exporting;
     @Nullable ItemStack pending;
     long origin;
     private long next;
@@ -46,18 +50,39 @@ public final class ItemPipe implements Component<ChunkStore> {
     }
 
     public boolean pulls(Direction side) {
-        return (pull & bit(side)) != 0 && open(side);
+        int active = (pull & ~controlled) | exporting;
+        return open(side) && (active & bit(side)) != 0;
     }
 
-    boolean open(Direction side) {
+    boolean storageControls(Direction face) {
+        return (controlled & bit(face)) != 0;
+    }
+
+    void follow(Direction face, @Nullable SideMode flow) {
+        int bit = bit(face);
+        controlled = flow == null || flow == SideMode.BOTH ? controlled & ~bit : controlled | bit;
+        exporting = flow == SideMode.EXPORT ? exporting | bit : exporting & ~bit;
+    }
+
+    public boolean open(Direction side) {
         return (closed & bit(side)) == 0;
+    }
+
+    void setMode(Direction side, SideMode mode) {
+        pull = mode.out() ? pull | bit(side) : pull & ~bit(side);
+        setOpen(side, mode != SideMode.OFF);
+    }
+
+    void setOpen(Direction side, boolean open) {
+        closed = open ? closed & ~bit(side) : closed | bit(side);
+        wake();
     }
 
     boolean due(long step, boolean boost) {
         return step >= next || boost && !boosted;
     }
 
-    void wake() {
+    private void wake() {
         next = 0;
         lastSuccess = -1;
         interval = 0;
@@ -88,6 +113,8 @@ public final class ItemPipe implements Component<ChunkStore> {
     void restore(ItemPipe previous) {
         pull = previous.pull;
         closed = previous.closed;
+        controlled = previous.controlled;
+        exporting = previous.exporting;
         pending = previous.pending;
         origin = previous.origin;
         next = previous.next;

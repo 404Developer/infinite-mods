@@ -21,10 +21,13 @@ public final class ElevatorStop implements Component<ChunkStore> {
         .documentation("Last signal delivered to this call button.").add()
         .append(new KeyedCodec<>("Carrier", Codec.LONG), (s, v) -> s.carrier = v, s -> s.carrier)
         .documentation("Pulley holding this panel during a trip.").add()
+        .append(new KeyedCodec<>("Glue", Codec.INTEGER), (s, v) -> s.glue = v & 0x7ffffff, s -> s.glue)
+        .documentation("Three layers of cabin blocks joined to this control panel.").add()
         .build();
 
     long carrier = NONE;
     boolean high;
+    int glue;
     long link = NONE;
 
     @Nullable
@@ -37,6 +40,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
         ElevatorStop copy = new ElevatorStop();
         copy.high = high;
         copy.carrier = carrier;
+        copy.glue = glue;
         return copy;
     }
 }

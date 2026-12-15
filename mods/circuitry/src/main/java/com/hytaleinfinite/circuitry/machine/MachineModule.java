@@ -41,6 +41,27 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     enum Kind implements Upgrade { SPEED, EFFICIENCY, CAPACITOR }
     enum Extra implements Upgrade { YIELD, PROCESSING, SPLICED, RANGE, INVENTORY, CONTROL, FLUID, HARVEST, RECOVERY, TANDEM }
 
+    /** A pulse needs a new rising edge. The last settled level tells the player how to make one. */
+    public enum Control {
+        HIGH("Keep the signal on for continuous work · F on the lever"),
+        LOW("Keep the signal off for continuous work · F on the lever"),
+        PULSE_OFF("One cycle per pulse · Turn the signal on (F once on the lever)"),
+        PULSE_ON("One cycle per pulse · Turn the signal off, then on (F twice on the lever)"),
+        METER("Meter output only · The module allows continuous work");
+
+        final String hint;
+
+        Control(String hint) {
+            this.hint = hint;
+        }
+
+        String wrenchHint() {
+            return this == PULSE_ON || this == PULSE_OFF
+                ? "For continuous work, set the module to Run high with the Infinite Wrench"
+                : "Use the Infinite Wrench to cycle through high, low, pulse and four meters";
+        }
+    }
+
     private static final String CONTROL = "Circuitry_Control_Module";
     private static final String FLUID = "Circuitry_Fluid_Module";
     private static final String[] CONTROL_MODES = {"high", "low", "pulse", "charge", "progress", "active", "stock"};
@@ -186,7 +207,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 working = machine.status() == PoweredMachine.Status.WORKING;
                 if (kind == Extra.CONTROL) {
                     boolean enabled = module.allow(world, x, y, z);
-                    machine.control(pos, enabled);
+                    machine.control(pos, enabled, module.control());
                     working = module.mode() < 3 ? enabled : module.reading(machine) > 0;
                 } else if (kind == Extra.FLUID) {
                     working = module.transfer(world, x, y, z, machine, null);
@@ -253,6 +274,15 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
 
     private int mode() {
         return slot % CONTROL_MODES.length;
+    }
+
+    private Control control() {
+        return switch (mode()) {
+            case 0 -> Control.HIGH;
+            case 1 -> Control.LOW;
+            case 2 -> high ? Control.PULSE_ON : Control.PULSE_OFF;
+            default -> Control.METER;
+        };
     }
 
     private static SignalOutputs.Output signal(World world, int x, int y, int z) {
@@ -444,7 +474,12 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                             + signal(world, x, y, z).level() + " / 15 from the outer face";
                         default -> "Run on high signal";
                     });
-                    lines.add("Wrench cycles three inputs and four meters · a machine signal always stops work");
+                    Control control = module.control();
+                    if (module.mode() != 2 || !module.pending) {
+                        lines.add(control.hint);
+                    }
+                    lines.add(control.wrenchHint());
+                    lines.add("A direct signal to the machine always pauses work");
                 } else if (kind == Extra.FLUID && module.pump != null) {
                     lines.add(module.pump.drain ? "Pump out separated fluid" : "Draw wash water");
                     lines.add(module.pump.amount() + " / " + module.pump.capacity() + " mB · up to " + FLOW + " mB/t from adjacent tanks");

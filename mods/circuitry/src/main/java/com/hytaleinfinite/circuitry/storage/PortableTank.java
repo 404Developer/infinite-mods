@@ -29,13 +29,12 @@ public final class PortableTank extends StorageBlock<PortableTank> implements Fl
         .documentation("Tank volume in millibuckets.").add()
         .append(new KeyedCodec<>("Contents", FluidStore.CODEC), (t, v) -> t.contents = v, t -> t.contents)
         .documentation("Stored fluid.").add()
-        .append(new KeyedCodec<>("Valve", FLOW), (t, mode) -> t.valve = mode, PortableTank::valve)
+        .append(new KeyedCodec<>("Valve", FLOW), (t, mode) -> t.mode = mode, PortableTank::valve)
         .documentation("Permitted flow direction.").add()
         .afterDecode(PortableTank::normalize).build();
 
     private int size = STANDARD;
     private FluidStore contents = new FluidStore(STANDARD);
-    private SideMode valve = SideMode.BOTH;
     private boolean validTank = true;
 
     private void normalize() {
@@ -79,24 +78,19 @@ public final class PortableTank extends StorageBlock<PortableTank> implements Fl
 
     @Override void copyFrom(PortableTank source) {
         contents = source.contents.copy();
-        valve = source.valve;
+        mode = source.mode;
     }
 
     @Override String item() { return size == REINFORCED ? LARGE : SMALL; }
     @Override boolean validContents() { return validTank; }
-    @Override boolean pristine() { return amount() == 0 && valve == SideMode.BOTH; }
+    @Override boolean pristine() { return amount() == 0 && mode == SideMode.BOTH; }
     @Override ItemStack write(ItemStack shell) { return label(shell, CODEC, this); }
     @Override String describe() {
         String name = amount() > 0 ? FluidContainers.name(fluid()) : "Empty";
-        return name + " · " + Format.number(amount()) + " / " + Format.number(size) + " mB · " + flow(valve);
+        return name + " · " + Format.number(amount()) + " / " + Format.number(size) + " mB · " + flowText();
     }
 
-    @Override String adjust() {
-        valve = next(valve);
-        return describe();
-    }
-
-    public SideMode valve() { return valve; }
+    public SideMode valve() { return mode; }
 
     @Override String appearance(World world, int x, int y, int z) {
         if (amount() == 0) return Blocks.DEFAULT_STATE;
@@ -105,13 +99,13 @@ public final class PortableTank extends StorageBlock<PortableTank> implements Fl
     }
 
     @Override @Nullable public FluidPort fluidPort(@Nullable Direction side) {
-        return detached || side != null && valve == SideMode.OFF ? null : this;
+        return detached || side != null && mode == SideMode.OFF ? null : this;
     }
     @Override @Nonnull public String fluid() { return contents.fluid(); }
     @Override public int amount() { return contents.amount(); }
     @Override public int capacity() { return size; }
-    @Override public boolean canInsert() { return !detached && valve.in(); }
-    @Override public boolean canExtract() { return !detached && valve.out(); }
+    @Override public boolean canInsert() { return !detached && mode.in(); }
+    @Override public boolean canExtract() { return !detached && mode.out(); }
 
     @Override
     public int insert(@Nonnull String id, int amount, boolean simulate) {

@@ -289,4 +289,4 @@ items.Signals_Automatic_Gate.description = A low sliding gate. Place a matching 
 items.Signals_Utility_Dispenser.name = Utility Dispenser
 items.Signals_Utility_Dispenser.description = Press F to load, or use an empty hand to collect. Use the Infinite Wrench to choose a task. Each pulse moves or drops an item, plants a seed, or fills or empties a canister.
 items.Signals_Target_Pad.name = Target Pad
-items.Signals_Target_Pad.description = Press F on the front or toss an item at the rings. The center gives strength 15 and the edge gives 1. Read the score on the back. Set pulse length with the Infinite Wrench.
+items.Signals_Target_Pad.description = Scores projectile and item hits on the front rings. The center gives 15 and the edge gives 1. Press F to test a spot or use the Infinite Wrench to set pulse length.

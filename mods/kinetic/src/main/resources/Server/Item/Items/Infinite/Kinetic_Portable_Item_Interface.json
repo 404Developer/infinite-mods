@@ -55,6 +55,9 @@
           "CustomModelAnimationSpeed": 1,
           "Looping": false,
           "HitboxType": "Kinetic_Portable_Item_Interface_Linked"
+        },
+        "Sliding": {
+          "DrawType": "Empty"
         }
       }
     },

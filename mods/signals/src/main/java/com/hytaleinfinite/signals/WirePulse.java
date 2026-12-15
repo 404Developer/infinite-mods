@@ -23,13 +23,21 @@ final class WirePulse {
     // wire_flow.py paints half a step on either side of a joint. One full step costs one level.
     private static final int PERIOD = 96;
     private static final int STEP = 16;
+    static final int PHASES = PERIOD / STEP;
     private static final long EPOCH = System.nanoTime();
     private final LongOpenHashSet arrivals = new LongOpenHashSet();
     private final Long2IntOpenHashMap pending = new Long2IntOpenHashMap();
 
-    private static float frame(int level) {
-        double elapsed = (System.nanoTime() - EPOCH) * 6e-8;
+    private static float frame(int level, long now) {
+        double elapsed = (now - EPOCH) * 6e-8;
         return (float) ((elapsed + level * STEP) % PERIOD);
+    }
+
+    /** The edge is half a step past the stronger lead. Match its animated red texels. */
+    static int edgeShade(int level, long now) {
+        double phase = (frame(level, now) - STEP * .5) / PERIOD;
+        double wave = .5 + .5 * Math.cos(Math.TAU * phase);
+        return (int) Math.round(7 * wave * wave);
     }
 
     void changed(World world, long pos, int level) {
@@ -47,7 +55,7 @@ final class WirePulse {
             return;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        float start = frame(level);
+        float start = frame(level, System.nanoTime());
         if (animations.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, 1f, start)
                 && BlockAnimations.afterChange(world, x, y, z)) {
             animations.setBlockAnimationPhase(world.getChunkStore(), x, y, z, start);

@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -88,8 +89,15 @@ public final class MobileWorkshop {
             holds.tick(world);
             for (long pos : tools.positions(world)) {
                 MobileTool tool = MobileTool.at(world, pos);
-                if (tool != null && tool.until >= 0 && world.getTick() >= tool.until) {
-                    state(world, pos, Blocks.DEFAULT_STATE);
+                if (tool == null || tool.until < 0) {
+                    continue;
+                }
+                // Motion has committed every frame by now. Never unmask a tool between
+                // translating its real block and moving the display over it.
+                if (!GantryDisplays.hidden(world, pos)) {
+                    Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), tool.pose(world.getTick()));
+                }
+                if (world.getTick() >= tool.until) {
                     tool.until = -1;
                 }
             }
@@ -106,7 +114,13 @@ public final class MobileWorkshop {
             return Message.translation(hold.loading ? "kinetic.mobile.load" : "kinetic.mobile.unload");
         }
         String name = id(world, pos);
-        if (tool(name) && BlockMotion.movable(world, pos)) {
+        if (tool(name)) {
+            if (GantryDisplays.hidden(world, pos)) {
+                return Message.translation("kinetic.mobile.moving");
+            }
+            if (!BlockMotion.movable(world, pos)) {
+                return null;
+            }
             Direction next = Direction.ALL[(face(world, pos).ordinal() + 1) % Direction.ALL.length];
             if (HoldMove.write(world, pos, name, Blocks.rotationFacing(next))) {
                 return Message.translation("kinetic.mobile.facing").param("direction", next.toString());
@@ -131,7 +145,8 @@ public final class MobileWorkshop {
                 lines.add((hold.loading ? "Load at dock" : "Unload at dock") + " · wrench to reverse");
             }
         } else if (tool(name)) {
-            lines.add("Facing " + face(world, pos) + " · wrench to turn");
+            lines.add("Facing " + face(world, pos) + (GantryDisplays.hidden(world, pos)
+                ? " · stop the carriage to turn" : " · wrench to turn"));
             lines.add(switch (name) {
                 case DRILL -> "Cut natural stone, soil and ore · bring a Mobile Chest";
                 case SAW -> "Cut upright trunks · fit beside a tree lane";
@@ -162,8 +177,14 @@ public final class MobileWorkshop {
         BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
-    static void state(World world, long pos, String value) {
-        Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), value);
+    /** Restore the current load or tool action, even if it changed while this block was masked. */
+    public static String displayState(World world, long pos) {
+        var hold = MobileHold.at(world, pos);
+        if (hold != null) {
+            return hold.filled() ? "Full" : Blocks.DEFAULT_STATE;
+        }
+        var tool = MobileTool.at(world, pos);
+        return tool == null ? Blocks.DEFAULT_STATE : tool.pose(world.getTick());
     }
 
     static void play(World world, long pos, String event) {

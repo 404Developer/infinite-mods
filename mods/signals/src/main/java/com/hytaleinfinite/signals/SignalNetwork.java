@@ -188,6 +188,7 @@ public final class SignalNetwork {
             dueLamps.clear();
             Pistons.step(world);
             pulse.refresh(world, this);
+            risers.pulse(world);
             if (steps % STEPS_PER_SECOND == 0) {
                 risers.refresh(world);
             }
@@ -1086,12 +1087,14 @@ public final class SignalNetwork {
             }
             if (part.surface == null) {
                 part.incoming = inlets(part);
+                showBends(world, part);
             } else {
                 for (Part panel : part.surface.planes) {
                     if (panel.dormant) {
                         continue;
                     }
                     panel.incoming = inlets(panel);
+                    showBends(world, panel);
                     for (int i = 0; i < panel.sides.length; i++) {
                         if ((panel.rise & 1 << i) != 0 && panel.surface.plane(panel.sides[i].opposite()) == null) {
                             risers.show(world, pos, panel.normal, panel.sides[i], panel.level > 0);
@@ -1124,6 +1127,20 @@ public final class SignalNetwork {
             int level = input(pos);
             if (machine != null && (before != level || fresh.contains(pos))) {
                 machine.receiver.changed(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), before, level);
+            }
+        }
+    }
+
+    /** A convex edge belongs to both traces. Draw its shared outer strip only once. */
+    private void showBends(World world, Part panel) {
+        for (int i = 0; i < panel.sides.length; i++) {
+            Part other = panel.links[i];
+            if (other != null && !other.source && other.cable == null && other.normal == panel.sides[i]
+                    && panel.normal.ordinal() < other.normal.ordinal() && panel.support() == other.support()
+                    && (panel.surface != null || other.surface != null
+                        || terrain.clearCorner(world, BlockPos.offset(panel.pos, other.normal), other.normal.opposite()))) {
+                risers.bend(world, panel.support(), panel.normal, other.normal,
+                    Math.max(panel.level, other.level), panel.surface != null || other.surface != null);
             }
         }
     }

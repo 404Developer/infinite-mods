@@ -22,7 +22,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** Read contact on the printed face. A loose item remains in the world for collection. */
 final class ControlTarget {
     private static final double[] PULSES = {.25, 1, 3};
-    private static final double FACE = 15.5 / 32;
+    static final double FACE = 15.5 / 32;
     private record Track(Vector3d point, double approach, boolean struck) {}
     private Map<Ref<EntityStore>, Track> before = new HashMap<>();
     private Map<Ref<EntityStore>, Track> now = new HashMap<>();
@@ -49,6 +49,28 @@ final class ControlTarget {
             return 0;
         }
         return score(front.dz * hit.x() - front.dx * hit.z(), hit.y());
+    }
+
+    /** Recoil moves the printed face visually. Its collision surface stays fixed at 15.5 texels. */
+    static int contactScore(Direction front, Vector3d point, Vector3d normal) {
+        if (front == null || front.dy != 0 || point == null || !point.isFinite() || !faces(front, normal)) return 0;
+        double depth = front.dx * point.x + front.dz * point.z;
+        if (depth < FACE - .002 || depth > .501) return 0;
+        return printed(front.dz * point.x - front.dx * point.z, point.y);
+    }
+
+    private static boolean faces(Direction front, Vector3d normal) {
+        return normal != null && normal.isFinite() && Math.abs(normal.dot(front.dx, 0, front.dz) - 1) < .001
+            && Math.abs(normal.y) < .001 && Math.abs(front.dz * normal.x - front.dx * normal.z) < .001;
+    }
+
+    /** Union of the three front collision boxes, leaving the bevels in the corners unscored. */
+    static int printed(double lateral, double height) {
+        double x = Math.abs(lateral), y = Math.abs(height);
+        if (x <= .5 && y <= .40625 || x <= .46875 && y <= .46875 || x <= .4375 && y <= .5) {
+            return score(lateral, height);
+        }
+        return 0;
     }
 
     /** Interpolate where the leading edge reached the printed grid, including fast diagonals. */
@@ -98,6 +120,7 @@ final class ControlTarget {
             var store = ref.getStore();
             var item = store.getComponent(ref, ItemComponent.getComponentType());
             if (item == null || ItemStack.isEmpty(item.getItemStack())
+                    || TargetContacts.tracked(store, ref)
                     || store.getComponent(ref, PropComponent.getComponentType()) != null
                     || store.getComponent(ref, PickupItemComponent.getComponentType()) != null) {
                 continue;
@@ -128,7 +151,7 @@ final class ControlTarget {
     }
 
     void tick(World world, long pos, ControlDevice pad, double dt) {
-        // All players and all drops on this tick share one pulse, independent of traversal order.
+        // Players, loose items and native contacts share the strongest pulse this tick.
         int next = Math.max(pad.pending, drops(world, pos));
         if (next > 0) {
             pad.pending = 0;

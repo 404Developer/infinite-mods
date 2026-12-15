@@ -55,6 +55,9 @@ public final class LinearDrive implements Component<ChunkStore> {
     // Recomputed observations, never a saved decision to move.
     String status = "Stopped";
     int servicing;
+    // Only the first section of a lead screw owns the last committed passage. On load the
+    // placed blocks are already authoritative, so neither save nor clone the moving picture.
+    Gantry.Passage passage;
 
     @Nullable
     public static LinearDrive at(World world, int x, int y, int z) {

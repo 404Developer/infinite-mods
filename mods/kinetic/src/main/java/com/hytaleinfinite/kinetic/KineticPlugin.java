@@ -38,6 +38,8 @@ import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.fan.FanNozzles;
 import com.hytaleinfinite.kinetic.blueprint.Blueprints;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
+import com.hytaleinfinite.kinetic.elevator.CabinFrames;
+import com.hytaleinfinite.kinetic.elevator.CabinGlue;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.StockMarketSystem;
@@ -204,6 +206,8 @@ public final class KineticPlugin extends JavaPlugin {
         ChainConveyors.setup(this);
         Railways.setup(this);
         Elevators.setup(this);
+        CabinFrames.setup();
+        getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
         MobileWorkshop.setup(this);
         WorkshopKit.setup(this);
         Blueprints.setup(this);

@@ -43,6 +43,7 @@ public final class WorkshopStep {
                 }
                 holds.add(pos);
                 if (!hold.tank) {
+                    collect(world, pos, hold);
                     boxes.add(hold.items);
                 }
             } else if (tool(name)) {
@@ -117,22 +118,26 @@ public final class WorkshopStep {
             if (tool != null) {
                 tool.reset();
                 if (!socket(id(world, next))) {
-                    tool.until = world.getTick() + Math.max(3, world.getTps() / 4);
-                    state(world, next, "Moving");
-                }
-            }
-        }
-        for (long pos : holds) {
-            long next = BlockPos.offset(pos, way);
-            var hold = MobileHold.at(world, next);
-            if (hold != null && !hold.tank) {
-                int x = BlockPos.x(next), y = BlockPos.y(next), z = BlockPos.z(next);
-                if (DroppedItems.collect(world, new Vector3d(x, y + .5, z),
-                    new Vector3d(x + 1, y + 1.5, z + 1), ContainerPort.of(hold.items)) > 0) {
-                    changed(world, next);
+                    tool.show("Moving", world.getTick() + Math.max(3, world.getTps() / 4));
                 }
             }
         }
         return new Result("Workshop moving " + way, true, false);
+    }
+
+    // The real chest lands before its picture. Take loose drops once, on arrival before
+    // the next stroke or dock. HoldTracker handles a final stop with no subsequent step.
+    static void collect(World world, long pos, MobileHold hold) {
+        if (!hold.collectOnArrival) {
+            return;
+        }
+        hold.collectOnArrival = false;
+        var port = hold.port(null);
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        if (port != null) {
+            DroppedItems.collect(world, new Vector3d(x, y + .5, z), new Vector3d(x + 1, y + 1.5, z + 1), port);
+        }
+        // Persist consumption of the pickup even if the chest was full or no item landed.
+        changed(world, pos);
     }
 }

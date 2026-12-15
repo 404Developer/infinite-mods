@@ -486,27 +486,43 @@ def shell(name, body, hit, poses=()):
             "HitboxType": key}
 
 
-def sliding_items(name, body, item):
-    """Centre the same packed mesh on a display, with its working end facing along the rack."""
+def sliding_items(name, body, item, *, loaded=None):
+    """Mask just the block's rendering and centre its full-size mesh on each display."""
+    states = item["BlockType"].setdefault("State", {"Definitions": {}})["Definitions"]
+    assert ("Full" in states) == (loaded is not None), name
+    states["Sliding"] = {"DrawType": "Empty"}
+    # The held model moves its grip and can rescale the mesh. Only reuse its atlas.
+    folder = "Items/Infinite/Kinetic/Sliding"
+    textures = {"": item["Texture"]}
+    if loaded is not None:
+        # A full store has the same geometry and UVs with a different fill indicator.
+        textures["_Full"] = f"{folder}/{name}_Full.png"
+        save_png(loaded.texture, COMMON / textures["_Full"])
+    names = [node.name for node, _, _ in body._walk()]
+    # The saw and both sockets already have a moving part named Slide.
+    pivot = "Travel" if "Slide" in names else "Slide"
+    assert len(set(names + [pivot])) == len(names) + 1 <= 143, name
     for direction, axis in RACK_FACES.items():
         # The block origin is on the floor. Turn around its centre while keeping every
         # child pivot, face and packed UV identical to the stationary part.
         turn = sh.FACING[axis]
         origin = tuple(qmatrix(turn).round() @ (0, -16, 0))
         prop = copy(body)
-        prop.nodes = [Node("Slide", origin, turn, body.nodes)]
-        key = f"Kinetic_Sliding_{name}_{direction}"
-        path = f"Items/Infinite/Kinetic/Sliding/{name}_{direction}.blockymodel"
+        prop.nodes = [Node(pivot, origin, turn, body.nodes)]
+        path = f"{folder}/{name}_{direction}.blockymodel"
         b.write_small_json(COMMON / path, prop.to_json())
-        write_json(ITEMS / f"Items/Infinite/{key}.json", {
-            "TranslationProperties": {"Name": item["TranslationProperties"]["Name"]},
-            "Icon": item["Icon"], "Variant": True,
-            "Model": path, "Texture": item["Texture"],
-            "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
-        })
+        for suffix, texture in textures.items():
+            key = f"Kinetic_Sliding_{name}{suffix}_{direction}"
+            write_json(ITEMS / f"Items/Infinite/{key}.json", {
+                "TranslationProperties": {"Name": item["TranslationProperties"]["Name"]},
+                "Icon": item["Icon"], "Variant": True,
+                "Model": path, "Texture": texture,
+                "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
+            })
 
 
-def emit(name, body, hit, craft=None, *, mechanism=None, sliding=False, arrival=False, actuator=None, pitch=26, yaw=-43):
+def emit(name, body, hit, craft=None, *, mechanism=None, rack_part=False, gantry_load=False,
+         arrival=False, actuator=None, pitch=26, yaw=-43):
     key = "Kinetic_" + name
     hidden = craft is None
     components = {}
@@ -540,18 +556,12 @@ def emit(name, body, hit, craft=None, *, mechanism=None, sliding=False, arrival=
         on = shell(name + "_On", active, active_hit, steps)
         on.update(stroke(name + "_Engage", "Plunger", start, 9))
         block["State"] = {"Definitions": {"On": on}}
-    if hidden or sliding:
+    if hidden or rack_part:
         components["KineticLinearPart"] = {}
-    if sliding:
-        # Only rendering moves onto a display. Keep the physical part and its owner,
-        # collision and gathering rules in place until it crosses the next cell.
-        block["State"] = {"Definitions": {"Sliding": {"DrawType": "Empty"}}}
     if hidden:
         gather["DropList"] = "Empty"
         if arrival:
             block.update(stroke("Seat", "Foot", -4, 3))
-    if components:
-        block["BlockEntity"] = {"Components": components}
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(b.render_icon(body, yaw=yaw, pitch=pitch), COMMON / icon)
     item = {
@@ -565,9 +575,11 @@ def emit(name, body, hit, craft=None, *, mechanism=None, sliding=False, arrival=
     else:
         item["Categories"] = ["Infinite.Machines"]
         item["Recipe"] = craft
-    write_json(ITEMS / f"Items/Infinite/{key}.json", item)
-    if sliding:
+    if rack_part or gantry_load:
         sliding_items(name, body, item)
+    if components:
+        block["BlockEntity"] = {"Components": components}
+    write_json(ITEMS / f"Items/Infinite/{key}.json", item)
 
 
 def build_linear_motion():
@@ -587,12 +599,12 @@ def build_pistons():
          recipe(1, Kinetic_Mechanical_Piston=1, Kinetic_Adhesive_Block=1), mechanism="Piston", yaw=-50)
     b._made[0] = 53150
     emit("Extension_Pole", model(rack(32, True)), [box(8, 0, 32), box(10, 3, 5, 12), box(10, 27, 29, 12)],
-         recipe(4, Kinetic_Shaft=2, Ingredient_Bar_Bronze=1), sliding=True, yaw=-29)
+         recipe(4, Kinetic_Shaft=2, Ingredient_Bar_Bronze=1), rack_part=True, yaw=-29)
     b._made[0] = 53150
-    emit("Piston_Rod", model(rack(32)), [box(8, 0, 32)], sliding=True)
+    emit("Piston_Rod", model(rack(32)), [box(8, 0, 32)], rack_part=True)
     for sticky in (False, True):
         emit("Sticky_Piston_Head" if sticky else "Piston_Head", piston_head(sticky),
-             [box(8, 0, 21), box(16, 21, 24), box(30 if sticky else 28, 24, 32)], sliding=True)
+             [box(8, 0, 21), box(16, 21, 24), box(30 if sticky else 28, 24, 32)], rack_part=True)
 
 
 def _build_blocks():
@@ -605,10 +617,11 @@ def _build_blocks():
          recipe(2, Kinetic_Shaft=2, Kinetic_Plate_Iron=1, Kinetic_Plate_Bronze=1), mechanism="Gantry", pitch=19)
     trucks = [((-16, 0, z - 4), (16, 8, z + 4)) for z in (-9, 9)]
     emit("Gantry_Carriage", carriage(), [*trucks, box(30, 8, 14), box(26, 14, 28, 28), box(30, 28, 32)],
-         recipe(1, Kinetic_Rugged_Frame=1, Kinetic_Cogwheel=1, Kinetic_Plate_Iron=2), pitch=20)
+         recipe(1, Kinetic_Rugged_Frame=1, Kinetic_Cogwheel=1, Kinetic_Plate_Iron=2), gantry_load=True, pitch=20)
     emit("Linear_Chassis", chassis(), [box(32, 0, 32)],
-         recipe(4, Wood_Planks=4, Kinetic_Plate_Bronze=1, Kinetic_Adhesive_Block=1))
-    emit("Adhesive_Block", adhesive(), [box(32, 0, 32)], recipe(2, Ingredient_Tree_Sap=2, Ingredient_Fibre=2))
+         recipe(4, Wood_Planks=4, Kinetic_Plate_Bronze=1, Kinetic_Adhesive_Block=1), gantry_load=True)
+    emit("Adhesive_Block", adhesive(), [box(32, 0, 32)], recipe(2, Ingredient_Tree_Sap=2, Ingredient_Fibre=2),
+         gantry_load=True)
     for contact in (False, True):
         name = "Contact" if contact else "Sticker"
         if contact:

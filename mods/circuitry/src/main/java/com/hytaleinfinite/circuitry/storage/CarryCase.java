@@ -31,13 +31,12 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
         .documentation("Portable twin-tray case.")
         .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), CarryCase::readTray, CarryCase::items)
         .documentation("Both trays, nine slots per row.").add()
-        .append(new KeyedCodec<>("Automation", FLOW), (c, mode) -> c.automation = mode, CarryCase::automation)
+        .append(new KeyedCodec<>("Automation", FLOW), (c, mode) -> c.mode = mode, CarryCase::automation)
         .documentation("Direction of automatic transfers.").add()
         .build();
 
     private final SimpleItemContainer items = new SimpleItemContainer(SLOTS);
     private final ContainerPort access = ContainerPort.of(items);
-    private SideMode automation = SideMode.BOTH;
     private boolean validTray = true;
 
     private final Map<UUID, Long> viewers = new ConcurrentHashMap<>();
@@ -64,12 +63,12 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
 
     @Override void copyFrom(CarryCase source) {
         Containers.copy(source.items, items);
-        automation = source.automation;
+        mode = source.mode;
     }
 
     public SimpleItemContainer items() { return items; }
     public boolean takes(@Nullable ItemStack stack) { return !detached && packable(stack); }
-    public SideMode automation() { return automation; }
+    public SideMode automation() { return mode; }
     @Override boolean needsTick() { return dirty || opening || clock < finish || !viewers.isEmpty(); }
 
     public int used() {
@@ -95,28 +94,23 @@ public final class CarryCase extends StorageBlock<CarryCase> implements ItemPort
     }
 
     @Override String item() { return ITEM; }
-    @Override boolean pristine() { return automation == SideMode.BOTH && used() == 0; }
+    @Override boolean pristine() { return mode == SideMode.BOTH && used() == 0; }
     @Override ItemStack write(ItemStack shell) { return label(shell, CODEC, this); }
     @Override String describe() {
         var list = Containers.stacks(items);
-        String text = list.size() + " / " + SLOTS + " slots · Automation " + flow(automation);
+        String text = list.size() + " / " + SLOTS + " slots · Automation " + flowText();
         if (!list.isEmpty()) text += "\n" + Format.items(list.getFirst());
         if (list.size() > 1) text += " · " + Format.items(list.get(1));
         if (list.size() > 2) text += " · +" + (list.size() - 2) + " stacks";
         return text;
     }
 
-    @Override String adjust() {
-        automation = next(automation);
-        return "Case automation · " + flow(automation);
-    }
-
     @Override @Nullable public ItemPort port(@Nullable Direction side) {
-        return detached || automation == SideMode.OFF ? null : this;
+        return detached || mode == SideMode.OFF ? null : this;
     }
 
-    @Override public boolean canInsert() { return !detached && automation.in(); }
-    @Override public boolean canExtract() { return !detached && automation.out(); }
+    @Override public boolean canInsert() { return !detached && mode.in(); }
+    @Override public boolean canExtract() { return !detached && mode.out(); }
     @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
         return canInsert() && takes(stack) ? access.insert(stack, simulate) : 0;
     }

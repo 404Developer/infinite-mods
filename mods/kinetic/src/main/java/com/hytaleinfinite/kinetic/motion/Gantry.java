@@ -6,7 +6,10 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
@@ -28,11 +31,32 @@ final class Gantry {
         return axis.sign() > 0 ? axis : axis.opposite();
     }
 
-    static String reverse(World world, long pos) {
-        Direction axis = positive(world, pos);
+    private static long start(World world, long pos, Direction axis) {
         while (shaft(world, BlockPos.offset(pos, axis.opposite()), axis)) {
             pos = BlockPos.offset(pos, axis.opposite());
         }
+        return pos;
+    }
+
+    static double displacement(World world, long car) {
+        if (!GantryDisplays.hidden(world, car)) {
+            return 0;
+        }
+        Direction side = facing(world, car);
+        long socket = BlockPos.offset(car, side.opposite());
+        if (!rides(world, car, side) || !GANTRY.equals(id(world, socket))) {
+            return 0;
+        }
+        LinearDrive first = LinearDrive.at(world, start(world, socket, positive(world, socket)));
+        if (first != null && first.passage != null && first.passage.loads.containsKey(car)) {
+            return first.passage.offset;
+        }
+        return 0;
+    }
+
+    static String reverse(World world, long pos) {
+        Direction axis = positive(world, pos);
+        pos = start(world, pos, axis);
         LinearDrive first = LinearDrive.at(world, pos);
         if (first == null) {
             return "waiting";
@@ -49,15 +73,15 @@ final class Gantry {
         return reverse ? "reversed" : "normal";
     }
 
-    static void tick(World world, long base, LongSet claimed) {
+    static void tick(World world, long base, LinearDrive first, LongSet claimed) {
         Direction axis = positive(world, base);
         // Starting at the low end means a carriage can never catch a second step on the next section.
         if (shaft(world, BlockPos.offset(base, axis.opposite()), axis)) {
+            first.passage = null;
             return;
         }
-        LinearDrive first = LinearDrive.at(world, base);
         float rate = rpm(world, base) * facing(world, base).sign();
-        boolean braked = false, ready = first != null, servicing = false;
+        boolean braked = false, ready = true, servicing = false;
         LongArrayList track = new LongArrayList();
         for (long pos = base; shaft(world, pos, axis); pos = BlockPos.offset(pos, axis)) {
             track.add(pos);
@@ -66,7 +90,15 @@ final class Gantry {
             ready &= drive != null && rpm(world, pos) * facing(world, pos).sign() == rate;
             servicing |= drive != null && drive.servicing != 0;
         }
-        if (!ready || braked || rate == 0) {
+        double distance = ready && !braked ? first.distance(rate, world.getTps()) : 0;
+        int step = distance == 0 ? 0 : first.advance(rate, world.getTps());
+        // Only a successful translation starts a passage. When the next step comes due a
+        // blocked or docked car must uncover its placed blocks instead of drifting onward.
+        Passage previous = first.passage;
+        if (previous != null && (step != 0 || !previous.advance(world, axis, track, distance, claimed))) {
+            first.passage = null;
+        }
+        if (distance == 0) {
             for (long pos : track) {
                 LinearDrive drive = LinearDrive.at(world, pos);
                 if (drive != null) {
@@ -75,15 +107,15 @@ final class Gantry {
             }
             return;
         }
-        int step = first.advance(rate, world.getTps());
         changed(world, base);
         if (step == 0 && !servicing) {
             return;
         }
-        Direction way = first.distance(rate, world.getTps()) > 0 ? axis : axis.opposite();
+        Direction way = distance > 0 ? axis : axis.opposite();
         // Leading cars leave first. A moved car is never picked up again on this pass.
         for (int i = 0; i < track.size(); i++) {
-            long pos = track.getLong(way == axis ? track.size() - 1 - i : i);
+            int index = way == axis ? track.size() - 1 - i : i;
+            long pos = track.getLong(index);
             LinearDrive drive = LinearDrive.at(world, pos);
             int active = drive.servicing;
             if (step == 0 && active == 0) {
@@ -101,33 +133,42 @@ final class Gantry {
                 if (!rides(world, car, side) || claimed.contains(car)) {
                     continue;
                 }
-                if (MobileWorkshop.CAR.equals(id(world, car))) {
-                    long[] group = MotionGroup.workshop(world, car, pos);
-                    if (group.length == 0 || !supported(world, group, way, i == 0)) {
+                boolean workshop = MobileWorkshop.CAR.equals(id(world, car));
+                if (!workshop && step == 0) {
+                    continue;
+                }
+                if (!workshop && i == 0) {
+                    drive.status = "End of track";
+                    continue;
+                }
+                Load last = previous == null ? null : previous.loads.get(car);
+                long[] load = MotionGroup.carriage(world, car, pos, workshop, last == null ? null : last.cells);
+                if (load.length == 0 || !supported(world, load, way, i == 0)) {
+                    if (workshop) {
                         drive.status = "Check load, anchors and track";
-                        continue;
+                    } else {
+                        blocked = true;
                     }
-                    var result = WorkshopStep.run(world, group, way, claimed, i == 0, step != 0);
+                    continue;
+                }
+                if (workshop) {
+                    var result = WorkshopStep.run(world, load, way, claimed, i == 0, step != 0);
                     drive.status = result.status();
                     if (result.servicing()) {
                         drive.servicing |= bit;
                     }
-                    moved |= result.moved();
-                    continue;
-                }
-                if (step == 0) {
-                    continue;
-                }
-                if (i == 0) {
-                    drive.status = "End of track";
-                    continue;
-                }
-                long[] load = MotionGroup.discover(world, car, pos);
-                if (load.length == 0 || !supported(world, load, way, false) || !MotionGroup.move(world, load, way, claimed)) {
+                    if (!result.moved()) {
+                        continue;
+                    }
+                } else if (!MotionGroup.move(world, load, way, claimed)) {
                     blocked = true;
                     continue;
                 }
                 moved = true;
+                if (first.passage == null) {
+                    first.passage = new Passage(axis, first.travel - step, world.getTick());
+                }
+                first.passage.add(world, load, way, side, index + step);
             }
             if (moved) {
                 sound(world, pos);
@@ -135,6 +176,87 @@ final class Gantry {
             if (blocked) {
                 drive.status = "Carriage blocked";
             }
+        }
+    }
+
+    /**
+     * The screw pays for one whole move before a carriage leaves. Collision, tools and cargo
+     * move together in that transaction. The picture follows one cell behind the winding,
+     * including the fractional overshoot, so the next commit never resets its visible speed.
+     */
+    static final class Passage {
+        private final Direction axis;
+        private final Map<Long, Load> loads = new LinkedHashMap<>();
+        private double offset;
+        private long tick;
+
+        Passage(Direction axis, double offset, long tick) {
+            this.axis = axis;
+            this.offset = offset;
+            this.tick = tick;
+        }
+
+        void add(World world, long[] cells, Direction way, Direction side, int section) {
+            LongOpenHashSet vacated = new LongOpenHashSet(cells);
+            String[] names = new String[cells.length];
+            for (int i = 0; i < cells.length; i++) {
+                cells[i] = BlockPos.offset(cells[i], way);
+                vacated.remove(cells[i]);
+                names[i] = id(world, cells[i]);
+            }
+            loads.put(cells[0], new Load(cells, names, vacated.toLongArray(), side, section));
+            GantryDisplays.show(world, cells, axis, offset);
+        }
+
+        boolean advance(World world, Direction current, LongArrayList track, double distance, LongSet claimed) {
+            if (current != axis || world.getTick() != tick + 1) {
+                return false;
+            }
+            tick++;
+            // A brake or reversal forbids another advance but cannot undo a paid cargo transfer.
+            // Finish that cell in at most six frames, even on loss of power at very low RPM.
+            double speed = offset * distance < 0 ? Math.abs(distance) : Math.max(Math.abs(distance), 1.0 / 6);
+            double remaining = Math.abs(offset) - speed;
+            if (remaining <= 1e-9) {
+                return false;
+            }
+            offset = Math.copySign(remaining, offset);
+            loads.values().removeIf(load -> !load.intact(world, track, claimed));
+            for (Load load : loads.values()) {
+                for (long cell : load.cells) {
+                    claimed.add(cell);
+                }
+                for (long cell : load.vacated) {
+                    claimed.add(cell);
+                }
+                GantryDisplays.show(world, load.cells, axis, offset);
+            }
+            return !loads.isEmpty();
+        }
+    }
+
+    /** Remember the committed shape. Rediscovering neighbours in flight could pick up new cargo. */
+    private record Load(long[] cells, String[] names, long[] vacated, Direction side, int section) {
+        boolean intact(World world, LongArrayList track, LongSet claimed) {
+            // A failed display falls back to the placed load. Avoid respawning parts every frame.
+            if (!GantryDisplays.hidden(world, cells[0]) || section >= track.size()
+                || BlockPos.offset(track.getLong(section), side) != cells[0]
+                || !rides(world, cells[0], side)) {
+                return false;
+            }
+            for (int i = 0; i < cells.length; i++) {
+                long cell = cells[i];
+                if (claimed.contains(cell) || !names[i].equals(id(world, cell))) {
+                    return false;
+                }
+            }
+            // The trailing edge may have unloaded or been filled by another player.
+            for (long cell : vacated) {
+                if (claimed.contains(cell) || !empty(world, cell)) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 

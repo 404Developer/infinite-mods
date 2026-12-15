@@ -599,6 +599,19 @@ def item(name, level):
     return data
 
 
+def item_mesh(model, data):
+    """Worn armor binds its named roots to player bones. Their positions arrange the item in hand."""
+    mesh = model.to_json()
+    if "Armor" in data:
+        assert mesh["format"] == "character"
+        for socket in mesh["nodes"]:
+            shape = socket["shape"]
+            assert shape["type"] == "none" and socket["children"], socket["name"]
+            shape["settings"]["isPiece"] = True
+            shape["stretch"] = {"x": 1, "y": 1, "z": 1}
+    return mesh
+
+
 def build_gear(name, factory, yaw, pitch, tilt=0):
     component = name in (MOTOR, CELL)
     mesh = None
@@ -610,16 +623,17 @@ def build_gear(name, factory, yaw, pitch, tilt=0):
         key = "Circuitry_" + name + suffix
         data = item(name, level)
         b.write_report(key, model, RAMPS)
+        encoded = item_mesh(model, data)
         if mesh is None:
             names = [node.name for node, _, _ in model._walk()]
             assert len(names) <= 143
             for action in ACTIONS.get(name, {}).values():
                 assert all(names.count(node) == 1 for node in mechanism(action))
                 check_motion(name, model, gesture(action, True), (2, 5, DURATION[action] // 2, DURATION[action] - 2))
-            mesh = model.to_json()
+            mesh = encoded
             b.write_small_json(COMMON / data["Model"], mesh)
         else:
-            assert model.to_json() == mesh, key
+            assert encoded == mesh, key
         icon = b.render_icon(model, yaw=yaw, pitch=pitch, margin=.04, model_rotation=b.tilt("x", tilt))
         save_png(icon, COMMON / data["Icon"])
         save_png(model.texture, COMMON / data["Texture"])

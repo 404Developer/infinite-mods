@@ -18,7 +18,6 @@ BASE = "Blocks/Infinite/Circuitry/IndustrialStorage/"
 ITEMS = ROOT / "Server/Item/Items/Infinite"
 HITBOXES = ROOT / "Server/Item/Block/Hitboxes/Infinite"
 SEED = 56820
-REST = (0, 0, 0)
 TANK, CASE, STORE = "Portable_Tank", "Carry_Case", "Bulk_Store"
 FLUIDS = {"Water": (TEAL, COBALT), "Lava": (AMBER, px.COPPER), **LIQUIDS}
 RAMPS = px.CIRCUITRY + (TEAL, COBALT, px.IVORY, px.STEEL, px.COPPER, px.GRAPHITE, px.BRASS)
@@ -72,7 +71,27 @@ def clip(name, model, motion, frames):
     return {"CustomModelAnimation": BASE + name + ".blockyanim", "Looping": not motion["holdLastKeyframe"]}
 
 
+def check_ports(name, model, boxes):
+    """Each 10x10 pipe end must land on one solid face, in both the mesh and the outline."""
+    lo, hi = model.bounds()
+    assert np.allclose(lo, (-16, 0, -16)) and np.allclose(hi, (16, 32, 16)), name
+    solids = model._solid()
+    for axis in range(3):
+        reach = np.full(3, 5)
+        reach[axis] = 0
+        for sign in (-1, 1):
+            point = np.array((0, 16, 0))
+            point[axis] += 16 * sign
+            # Test the whole square in each box's local axes, allowing for rounded quaternions.
+            assert any(np.all(np.abs(rot.T @ (point - pos)) + np.abs(rot.T) @ reach
+                              <= np.array(box.extent) / 2 + .0001)
+                       for box, rot, pos in solids), (name, "socket", axis, sign)
+            assert any(np.all(point - reach >= a) and np.all(point + reach <= b)
+                       for a, b in boxes), (name, "outline", axis, sign)
+
+
 def publish(name, model, states, boxes, component, config, hint):
+    check_ports(name, model, boxes)
     key = "Circuitry_" + name
     data = storage.template("Machine_Frame", name, 1, RECIPES[name])
     tank = name.startswith(TANK)
@@ -91,7 +110,8 @@ def publish(name, model, states, boxes, component, config, hint):
     # The runtime emits one packed item with the stored contents.
     block["Gathering"]["Breaking"]["DropList"] = "Empty"
     write_json(HITBOXES / (key + ".json"), hitbox_json(boxes))
-    data.update(b.held_item(ROOT, key, model, miniature=True, center_height=True))
+    # The six fixed connectors already centre the full assembly in one cell.
+    data.update(b.held_item(ROOT, key, model), Scale=1.0)
     save_png(b.render_icon(model, yaw=-31, pitch=26, margin=.045), COMMON / data["Icon"])
     write_json(ITEMS / (key + ".json"), data)
 
@@ -106,6 +126,34 @@ def jewel(face, w, h, seed, ramp):
 
 def lamp(name, pos, size, ramp):
     return Box(name, pos, size=size, shading="fullbright", paint=jewel(ramp))
+
+
+# The six pipe ends are 10 by 10, centred on the faces of a 32-unit cell.
+# Keep the seals on the storage body. Their outer faces stay fixed under every animation.
+@b.painter
+def socket(face, w, h, seed, liquid=False):
+    """A keyed transfer port with a contrasting gasket and four recessed fasteners."""
+    tint = TEAL if liquid else EMERALD
+    img = px.fill(w, h, FRAME, 1)
+    px.raised(img, FRAME, 0, 0, w - 1, h - 1)
+    left, top = (w - 10) // 2, (h - 10) // 2
+    plate = img[top:top + 10, left:left + 10]
+    px.border(plate, PEARL, 0, 0, 9, 9, 4, 3, 1, 2)
+    px.inset(plate, DEEP_TEAL, 1, 1, 8, 8)
+    px.rect(plate, tint, 1, 3, 3, 6, 6)
+    px.rect(plate, tint, 3, 3, 3, 6, 3)
+    if liquid:
+        px.rect(plate, COBALT, 2, 4, 2, 5, 6)
+    for x in (1, 8):
+        for y in (1, 8):
+            px.put(plate, AMBER, 3, x, y)
+    return img
+
+
+def sole(parts, liquid=False):
+    """The bottom already lands flush. Inlay its centre plate without lifting the feet."""
+    middle = next(p for p in parts if p.pos[0] == 0 and p.pos[1] == p.extent[1] / 2)
+    middle.paint = {**middle.paint, "bottom": socket(liquid)}
 
 
 @b.painter
@@ -127,23 +175,44 @@ def sight(face, w, h, seed, fluid="", level=0):
         px.rect(img, edge, 2, 4, top + 1, w - 2, top + 1)
         px.rect(img, fill, 3, 4, top, w - 2, top)
         px.rect(img, PEARL, 4, 5, top, 7, top)
+    start = 0 if w == 14 else 1
     for index in range(8):
         row = h - 3 - index * 2
-        px.rect(img, PEARL if index >= level else EMERALD, 3, 1, row, 3 if index in (3, 7) else 2, row)
-    # The letter remains legible over either side of the surface.
-    pane = img[:, 3:]
-    if fluid in LIQUIDS:
-        mark(pane, fluid)
-    elif fluid:
-        bits = (17, 17, 17, 21, 21, 10) if fluid == "Water" else (16, 16, 16, 16, 16, 31)
-        left = (w - 5) // 2 + 1
-        for dx, dy in ((0, 1), (1, 0), (0, 0)):
-            for j, line in enumerate(bits):
-                for i in range(5):
-                    if line & (16 >> i):
-                        px.put(img, FRAME if dx or dy else PEARL, 0 if dx or dy else 4, left + i + dx, j + 6 + dy)
+        px.rect(img, PEARL if index >= level else EMERALD, 3, start, row, start + (2 if index in (3, 7) else 1), row)
     for j in range(3):
         px.put(img, TEAL if j != 1 else PEARL, 3, w - 4 - j, 2 + j)
+    return img
+
+
+@b.painter
+def lens(face, w, h, seed, fluid="", level=0):
+    """The readable part of each sight glass continues through the centre of the pipe fitting."""
+    img = px.fill(w, h, DEEP_TEAL, 0)
+    px.border(img, FRAME, 0, 0, w - 1, h - 1, 4, 3, 0, 1)
+    px.inset(img, DEEP_TEAL, 1, 1, w - 2, h - 2)
+    if fluid:
+        fill, edge = FLUIDS[fluid]
+        # The connector spans y=11..21. Its first row is three below the top of the gauge.
+        row = 14 - 2 * level
+        px.rect(img, fill, 1, 1, max(1, row), w - 2, h - 2)
+        if 1 <= row <= h - 2:
+            px.rect(img, edge, 3, 1, row, w - 2, row)
+        if fluid in LIQUIDS:
+            mark(img, fluid)
+        else:
+            bits = (17, 17, 17, 21, 21, 10) if fluid == "Water" else (16, 16, 16, 16, 16, 31)
+            for dx, dy in ((0, 1), (1, 0), (0, 0)):
+                for j, line in enumerate(bits):
+                    for i in range(5):
+                        if line & (16 >> i):
+                            px.put(img, FRAME if dx or dy else PEARL, 0 if dx or dy else 4, i + 2 + dx, j + 2 + dy)
+    else:
+        for i in range(3):
+            px.rect(img, TEAL, 3 - i, 5 - i, 4 - i, 6 - i, 4 - i)
+        px.rect(img, DEEP_TEAL, 2, 5, 7, 7, 7)
+    for x in (1, w - 2):
+        for y in (1, h - 2):
+            px.put(img, AMBER, 3, x, y)
     return img
 
 
@@ -178,14 +247,26 @@ def tank_model(large):
         *rounded("Lid", 0, 0, skirt, skirt, 25, 27, end, (6, 4, 3, 2, 1)),
         *rounded("Neck", 0, 0, 14, 14, 27, 29, teal, (3, 1)),
         *rounded("Cap", 0, 0, 12, 12, 29, 30, b.amber_cap(), (2, 1)),
-        Box("Rating", (0, 30.5, 0), size=(13 if large else 11, 1, 9), paint={**dark, "top": tank_cap(large)}),
+        Box("Rating", (0, 31, 0), size=(13 if large else 11, 2, 10), paint={**dark, "top": tank_cap(large)}),
     ]
+    sole(parts, liquid=True)
     glass = {**dark, "front": sight()}
+    port = {**dark, "front": lens()}
     for tag, angle in b.SIDE_TAGS:
-        parts.append(Node("Face" + tag, rot=quat("y", angle), children=[
+        panel = [
             Box("Sight" + tag, (0, 15, r + .5), size=(w, 18, 1), paint=glass),
-            lamp("Float" + tag, (-w / 2 + 2, 7.5, r + 1.5), (2, 1, 1), AMBER),
-        ]))
+            lamp("Float" + tag, (-7 if large else -5.5, 7.5, r + 1.5), (2, 1, 1), AMBER),
+        ]
+        if not large:
+            panel.extend([
+                Box("Gland" + tag, (0, 16, 12), size=(9, 9, 2), paint=dark),
+                Box("Ferrule" + tag, (0, 16, 13.5), size=(10, 10, 1), paint=trim),
+            ])
+        panel.extend([
+            Box("Seat" + tag, (0, 16, 14.5), size=(10, 10, 1), paint=end),
+            Box("Lens" + tag, (0, 16, 15.5), size=(10, 10, 1), paint=port),
+        ])
+        parts.append(Node("Face" + tag, rot=quat("y", angle), children=panel))
     post = r - 1
     for sx, sz in b.CORNERS:
         x, z = sx * post, sz * post
@@ -222,7 +303,7 @@ def build_tank(large):
         moving = clip(name + "_Index" + str(level), model, float_motion(level), (0, 24, 60))
         for fluid in FLUIDS:
             state = fluid + str(level)
-            panels = {("SightS", "front"): sight(fluid, level)}
+            panels = {("SightS", "front"): sight(fluid, level), ("LensS", "front"): lens(fluid, level)}
             entry = paint_state(name + "_" + state, model, panels)
             entry.update(moving)
             if fluid == "Lava":
@@ -230,9 +311,20 @@ def build_tank(large):
             states[state] = entry
     r = 13 if large else 10
     # Follow the octagonal foot, the two extended flanges and the open grips.
-    boxes = [((-x, 0, -z), (x, 3, z)) for x, z in ((r + 1, r - 4), (r - 1, r - 1), (r - 3, r + 1))]
+    boxes = [((-x, 0, -z), (x, 3, z)) for x, z in
+             ((r + 1, r - 4), (r, r - 2), (r - 1, r - 1), (r - 2, r), (r - 3, r + 1))]
     boxes += [((-r - 1, 3, -r - 1), (r + 1, 27, r + 1)),
-              ((-7, 27, -7), (7, 29, 7)), ((-6, 29, -6), (6, 31, 6))]
+              ((-7, 27, -7), (7, 29, 7)), ((-6, 29, -6), (6, 30, 6))]
+    half = 6.5 if large else 5.5
+    boxes.append(((-half, 30, -5), (half, 32, 5)))
+    for a, c in ((-16, -r - 1), (r + 1, 16)):
+        boxes += [((a, 11, -5), (c, 21, 5)), ((-5, 11, a), (5, 21, c))]
+    # The float rides the exposed strip just to the left of each socket.
+    x, z = -7 if large else -5.5, r + 1.5
+    dx, dz = 1, .5
+    for _ in b.SIDE_TAGS:
+        boxes.append(((x - dx, 7, z - dz), (x + dx, 24, z + dz)))
+        x, z, dx, dz = z, -x, dz, dx
     for y in (3, 25):
         boxes += [((-r - 2, y, 4 - r), (r + 2, y + 2, r - 4)),
                   ((2 - r, y, -r - 2), (r - 2, y + 2, r + 2))]
@@ -285,11 +377,25 @@ def case_model():
         *sh.slab("Rim", lip, 10, 13, dark),
         Box("Lifter", (0, 8.6, 0), size=(19, 3, 10), paint=teal),
         Box("Insert", (0, 11, 0), size=(21, 2, 11.8), paint={**lining, "top": felt()}),
-        Box("Badge", (0, 7, 8.5), size=(12, 6, 1), paint=dark),
-        Box("Catch", (0, 7, 9.5), size=(8, 4, 1), paint=white),
-        lamp("Ready", (0, 7, 10.5), (4, 2, 1), EMERALD),
         Box("Axle", (0, 13, -9), size=(25, 2, 2), paint=dark),
     ]
+    sole(parts)
+    # The fixed sling takes the load from pipes. Its bridge clears the arc of the lid
+    # and its centre socket stays at the top of the cell even with the handle folded.
+    transfer = socket()
+    parts.extend([
+        Box("Bridge", (0, 30.5, 1), size=(28, 1, 4), paint=dark),
+        Box("TopPort", (0, 31.5, 0), size=(10, 1, 10), paint={**teal, "top": transfer}),
+        Box("Badge", (0, 7, 11), size=(10, 6, 6), paint=dark),
+        Box("Catch", (0, 7, 14.5), size=(8, 4, 1), paint=white),
+        lamp("Ready", (0, 7, 15.5), (4, 2, 1), EMERALD),
+        Box("FrontSeat", (0, 10.5, 12.5), size=(9, 1, 5), paint=teal),
+        Box("FrontGland", (0, 16, 12), size=(9, 10, 4), paint=teal),
+        Box("FrontPort", (0, 16, 15), size=(10, 10, 2), paint={**white, "front": transfer}),
+        Box("BackSeat", (0, 7, -11.5), size=(10, 6, 7), paint=dark),
+        Box("BackGland", (0, 10.5, -14), size=(9, 1, 3), paint=teal),
+        Box("BackPort", (0, 16, -15.5), size=(10, 10, 1), paint={**white, "back": transfer}),
+    ])
     lid = Node("Lid", (0, 13, -9), children=[
         *rounded("Gasket", 0, 9, 28, 18, 0, 1, teal, (4, 2, 1)),
         *rounded("Shell", 0, 9, 27, 17, 1, 4, white, (3, 1)),
@@ -303,7 +409,13 @@ def case_model():
     for i, sign in enumerate((-1, 1)):
         parts.extend([
             Box("Spine", (sign * 11, 7, 0), size=(5, 7, 13), paint=white),
-            Box("Skid", (sign * 13.5, 7, 0), size=(1, 5, 9), paint=teal),
+            Box("Skid", (sign * 14.5, 7.5, 0), size=(2, 5, 9), paint=teal),
+            Box("Yoke", (sign * 15, 10.5, 0), size=(2, 1, 8), paint=gold),
+            Box("SidePort", (sign * 15, 16, 0), size=(2, 10, 10),
+                paint={**white, "right" if sign > 0 else "left": transfer}),
+            Box("Stay", (sign * 15, 25.5, 1), size=(2, 9, 4), paint=teal),
+            Box("Elbow", (sign * 15, 31, 1), size=(2, 2, 5), paint=gold),
+            Box("Shoulder", (sign * 9.5, 31.5, 1), size=(9, 1, 4), paint=white),
             Box("Hinge", (sign * 8, 13, -9), size=(5, 3, 3), paint=gold),
             Box("Anchor", (sign * 9, 8.35, 8.5), size=(5.8, 5, 2), paint=dark),
             Box("Pin", (sign * 9, 10, 10), size=(5, 2, 2), paint=gold),
@@ -329,7 +441,7 @@ def case_motion(state):
         frames = 24
         bail = [(0, 0), (2, 14), (4, 58), (7, 90)]
         latch = [(0, 0), (2, 46), (4, 98), (6, 104)]
-        lid = [(0, 0), (6, 0), (9, -11), (13, -47), (17, -78), (20, -89), (23, -86)]
+        lid = [(0, 0), (6, 0), (9, -11), (13, -47), (17, -78), (20, -87.5), (23, -86)]
         tray = [(0, 0), (11, 0), (15, .65), (20, 2.6), (23, 2.5)]
     elif state == "Closing":
         frames = 20
@@ -353,16 +465,22 @@ def build_case():
     save_model(CASE, model)
     body = [((-13, 0, -8), (13, 13, 8)), ((-14, 2, -6), (14, 13, 6)),
             ((-11, 2, -9), (11, 4, 9)), ((-11, 10, -9), (11, 13, 9)),
-            ((-12.5, 12, -10.5), (12.5, 14.5, -7.5)), ((-5, 4, 8), (5, 10, 10.5))]
-    closed = [*body, ((-13.5, 13, -7), (13.5, 17, 7)), ((-11, 13, -9), (11, 17, 9)),
+            ((-12.5, 12, -10.5), (12.5, 14.5, -7.5)),
+            ((-5, 4, 8), (5, 11, 15)), ((-2, 6, 15), (2, 8, 16)), ((-5, 11, 10), (5, 21, 16)),
+            ((-5, 4, -15), (5, 11, -8)), ((-5, 11, -16), (5, 21, -15)),
+            ((-16, 30, -1), (16, 32, 3)), ((-5, 31, -5), (5, 32, 5))]
+    for left, right in ((-16, -14), (14, 16)):
+        body += [((left, 5, -5), (right, 21, 5)), ((left, 21, -1), (right, 30, 3))]
+    closed = [*body, ((-13.5, 13, -7.5), (13.5, 17, 7.5)), ((-11.5, 13, -9), (11.5, 17, 9)),
               ((-5.5, 22, -1), (5.5, 24.5, 1))]
-    opened = [*body, ((-11, 13, -6), (11, 14.5, 6)), ((-13.5, 13, -12.5), (13.5, 31, -8.5)),
-              ((-9, 17, -8.5), (9, 27.5, -7.25)), ((-5.5, 20, -14.5), (5.5, 29, -12.5))]
+    opened = [*body, ((-11, 13, -6), (11, 14.5, 6)), ((-11.5, 13, -13.5), (11.5, 31, -7.75)),
+              ((-13.5, 14.5, -13), (13.5, 29.75, -7.75)), ((-9, 17, -8.5), (9, 27, -7)),
+              ((-7, 20, -14.5), (7, 24.5, -13)), ((-5.5, 22, -14.5), (5.5, 28.5, -13))]
     for x in (-5, 5):
         closed.append(((x - 1.5, 17, -1.5), (x + 1.5, 22, 1.5)))
     for x in (-9, 9):
-        closed.append(((x - 2.5, 7, 8), (x + 2.5, 15, 11.5)))
-        opened.append(((x - 2.5, 7, 8), (x + 2.5, 11, 15)))
+        closed.append(((x - 2.5, 6, 8), (x + 2.5, 15, 12)))
+        opened.append(((x - 2.5, 6, 8), (x + 2.5, 11, 15)))
     open_key = "Circuitry_Carry_Case_Open"
     write_json(HITBOXES / f"{open_key}.json", hitbox_json(opened))
     states = {}
@@ -371,6 +489,7 @@ def build_case():
         last = motion["duration"] - 1
         states[state] = clip(CASE + "_" + state, model, motion, sorted({0, last // 3, last // 2, last}))
         if state == "Open":
+            check_ports(open_key, snapshot(model, motion, last), opened)
             states[state].update(HitboxType=open_key, InteractionHitboxType=open_key)
     publish(CASE, model, states, closed, "CarryCase", {}, "carryCase")
 
@@ -378,16 +497,16 @@ def build_case():
 @b.spatial
 def dial(face, w, h, where, seed, cy):
     """A calibrated arc across all the stepped plates of the gauge."""
-    x, y = where[..., 0] + 2, where[..., 1] - cy
+    x, y = where[..., 0], where[..., 1] - cy
     angle = np.degrees(np.arctan2(x, y))
     r = np.hypot(x, y)
-    img = px.image(FRAME, np.where(r > 5.7, 2, 0))
-    arc = (r > 4.25) & (r < 6.2) & (abs(angle) < 126)
+    img = px.image(FRAME, np.where(r > 7.3, 2, 0))
+    arc = (r > 5.6) & (r < 7.6) & (abs(angle) < 126)
     img[arc, :3] = EMERALD(2)
     img[arc & (angle < -79), :3] = PEARL(2)
     img[arc & (angle > 76), :3] = AMBER(2)
-    img[arc & (r > 5) & (abs((angle + 15) % 30 - 15) < 5), :3] = PEARL(4)
-    img[(abs(x) < 1.8) & (y < -3) & (y > -5.5), :3] = DEEP_TEAL(3)
+    img[arc & (r > 6) & (abs((angle + 15) % 30 - 15) < 5), :3] = PEARL(4)
+    img[(abs(x) < 1.8) & (y < -5) & (y > -7.5), :3] = DEEP_TEAL(3)
     return img
 
 
@@ -430,9 +549,9 @@ def hatch(face, w, h, seed, large):
 
 def store_model(large):
     """A central stock dial, lock bolt, three illuminated meters and a recessed loading well."""
-    r, height = (12, 25) if large else (10, 22)
+    r, height = (12, 25) if large else (10, 24)
     w, d = 2 * r + 4, 2 * r
-    cy = 15 if large else 13.5
+    cy = 16
     white, dark = b.enamel(), b.metal(FRAME, 1)
     teal, trim = b.metal(DEEP_TEAL), b.metal(VIOLET if large else DEEP_TEAL)
     shell = b.metal(PEARL if large else DEEP_TEAL, 2)
@@ -445,9 +564,10 @@ def store_model(large):
         *rounded("Seal", 0, 0, w + 2, d + 2, height, height + 1, trim, deck),
         *rounded("Cornice", 0, 0, w + 4, d + 4, height + 1, height + 3, white, deck),
         *rounded("Shoulder", 0, 0, w - 2, d - 2, height + 3, height + 5, teal, deck),
-        Box("Gate", (0, height + 5.5, 0), size=(14, 1, 10), paint={**dark, "top": hatch(large)}),
+        Box("Gate", (0, (height + 37) / 2, 0), size=(14, 27 - height, 10), paint={**dark, "top": hatch(large)}),
         Box("Spout", (0, 2.5, r + 1.5), size=(12, 4, 2), paint=dark),
     ]
+    sole(parts)
     for x, z in b.CORNERS:
         at_x, at_z = (r + .5) * x, (r - 1.5) * z
         parts.append(Box("Tie", (at_x, (height + 5) / 2, at_z), size=(4, height - 6, 4), paint=dark))
@@ -465,27 +585,28 @@ def store_model(large):
     for tag, angle in b.SIDE_TAGS:
         if tag == "S":
             continue
-        z = r if tag == "N" else r + 1.4
+        z = r if tag == "N" else r + 2
         parts.append(Node("Panel" + tag, rot=quat("y", angle), children=[
-            Box("PanelFrame" + tag, (0, cy, z + .5), size=(13, 16, 1), paint=trim),
-            Box("Meter" + tag, (0, cy, z + 1.5), size=(11, 15, 1),
+            Box("PanelFrame" + tag, (0, cy, (z + 15) / 2), size=(13, 16, 15 - z), paint=trim),
+            Box("Meter" + tag, (0, cy, 15.5), size=(10, 15, 1),
                 paint={**dark, "front": lights}, shading="fullbright"),
-            lamp("Indicator" + tag, (-4, cy - 6, z + 2.15), (1, 2, .8), VIOLET),
+            lamp("Indicator" + tag, (-5.5, cy - 6, 15.5), (1, 2, 1), VIOLET),
         ]))
-    # Gauge painted across stepped discs. The mechanical pointer starts on the empty stop.
-    parts.append(Node("Instrument", (-2, cy, r), rot=quat("x", 90), children=[
-        *sh.slab("Bezel", sh.disc(16), 0, 1, gold if large else white),
-        *sh.slab("Face", sh.disc(14), 1, 2, {**dark, "top": dial(cy)}, shading="fullbright"),
+    # The fixed socket is the hub of the front dial. Its moving amber index rides
+    # outside the hub where it can still be read with an item pipe attached.
+    parts.append(Node("Instrument", (0, cy, r), rot=quat("x", 90), children=[
+        *sh.slab("Bezel", sh.disc(16), 0, 13 - r, gold if large else white),
+        *sh.slab("Face", sh.disc(16), 13 - r, 14 - r, {**dark, "top": dial(cy)}, shading="fullbright"),
     ]))
     parts += [
-        Node("Needle", (-2, cy, r + 2.5), children=[
-            Node("Stop", rot=quat("z", 115), children=[lamp("Pointer", (0, 2.5, 0), (1, 5, 1), AMBER)]),
+        Node("Needle", (0, cy, 14.5), children=[
+            Node("Stop", rot=quat("z", 115), children=[lamp("Pointer", (0, 6.9, 0), (1, 2, 1), AMBER)]),
         ]),
-        Box("Hub", (-2, cy, r + 3.25), size=(3, 3, 1), paint=dark),
-        Box("Pin", (-2, cy, r + 3.4), size=(1, 1, 1), paint=white),
-        Box("BoltSeat", (8.5, cy, r + .5), size=(6, 12, 2), paint=dark),
-        Box("Bolt", (8.5, cy - 2, r + 2.5), size=(5, 5, 2), paint={**dark, "front": padlock()}),
-        Node("Shackle", (8.5, cy, r + 2), children=[
+        Box("Hub", (0, cy, 14.5), size=(8, 8, 1), paint=dark),
+        Box("FrontPort", (0, cy, 15.5), size=(10, 10, 1), paint={**teal, "front": socket()}),
+        Box("BoltSeat", (10.75, cy, r + .5), size=(5, 12, 2), paint=dark),
+        Box("Bolt", (10.75, cy - 2, r + 2.5), size=(5, 5, 2), paint={**dark, "front": padlock()}),
+        Node("Shackle", (10.75, cy, r + 2), children=[
             Box("Pivot", (-1.5, 1, 0), size=(1, 6, 1), paint=gold),
             Box("Crown", (0, 4.5, 0), size=(4, 1, 1), paint=gold),
             Box("Catch", (1.5, 3, 0), size=(1, 2, 1), paint=gold),
@@ -541,23 +662,26 @@ def build_store(large):
                 entry["Light"] = {"Color": "#541"}
                 entry["Particles"] = [{"SystemId": "Circuitry_Storage_Overflow", "TargetNodeName": "Overflow"}]
             states[state] = entry
-    r, height = (12, 25) if large else (10, 22)
-    cy = 15 if large else 13.5
+    r, height = (12, 25) if large else (10, 24)
+    cy = 16
     boxes = [((-r - 2, 0, -r), (r + 2, height + 3, r)),
              ((-r - 3, 3, -r - .5), (r + 3, height + 3, r + .5)),
-             ((-6.5, cy - 8, -r - 2), (6.5, cy + 8, -r)),
-             ((-10, cy - 7, r), (11.5, cy + 7, r + 2)),
+             ((-6.5, cy - 8, -15), (6.5, cy + 8, -r)), ((-5, cy - 7.5, -16), (6, cy + 7.5, -15)),
+             ((-8, cy - 6, r), (8, cy + 6, 15)), ((-6, cy - 8, r), (6, cy + 8, 15)),
+             ((-5, cy - 5, 15), (5, cy + 5, 16)),
              ((-6, .5, r), (6, 4.5, r + 3.5)),
-             ((-3.5, cy - 1.5, r + 2), (-.5, cy + 1.5, r + 4)),
-             ((6, cy - 4.5, r + 2), (11, cy + 1, r + 3.5)),
+             ((8.25, cy - 6, r), (13.25, cy + 6, r + 1.5)),
+             ((8.25, cy - 4.5, r + 1.5), (13.25, cy + 5, r + 3.5)),
              ((-r - 1, height + 3, -r + 1), (r + 1, height + 5, r - 1)),
-             ((-7, height + 5, -7), (7, height + 6, 7))]
+             ((-7, height + 5, -5), (7, 32, 5)), ((-6, height + 5, -7), (6, height + 6, 7))]
     for bottom, top in ((3, 5), (height, height + 3)):
         boxes += [((-r - 4, bottom, 2 - r), (r + 4, top, r - 2)),
                   ((-r - 1, bottom, -r - 2), (r + 1, top, r + 2))]
     for side in (-1, 1):
-        start, end = sorted((side * (r + 2), side * (r + 4)))
+        start, end = sorted((side * (r + 2), side * 15))
         boxes.append(((start, cy - 8, -6.5), (end, cy + 8, 6.5)))
+        start, end = sorted((side * 15, side * 16))
+        boxes.append(((start, cy - 7.5, -5.5 + side * .5), (end, cy + 7.5, 5.5 + side * .5)))
         start, end = sorted((side * 7.5, side * (r - .5)))
         boxes.append(((start, height + 5, 4 - r), (end, height + 7, r - 4)))
     publish(name, model, states, boxes, "BulkStore", {"Capacity": 65536 if large else 8192}, "bulkStore")

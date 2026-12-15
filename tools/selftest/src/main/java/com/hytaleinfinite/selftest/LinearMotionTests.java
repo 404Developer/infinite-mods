@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.LinearPart;
@@ -51,6 +52,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(300, this::tripped);
         test.step(343, this::restored);
         test.step(387, this::finish);
+        // The mobile workshop occupies the clear space above the first piston.
+        new GantryTravelTests(test, world, x + 3, y + 6, z + 5).schedule();
         return 388;
     }
 
@@ -96,6 +99,26 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
 
     private void wrench(int i, int h, int j, boolean crouch) {
         test.expect(LinearMotion.adjust(world, x + i, y + h, z + j, crouch) != null, "wrench reaches linear drive at " + i + ", " + j);
+    }
+
+    private boolean parked(int i, int h, int j) {
+        long car = pos(i, h, j);
+        return is(i, h, j, CARRIAGE) && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + i, y + h, z + j))
+            && LinearMotion.gantryOffset(world, car) == 0 && GantryDisplays.entities(world, car).isEmpty();
+    }
+
+    private boolean crossing(int h, int j) {
+        for (int i = 3; i <= 7; i++) {
+            long car = pos(i, h, j);
+            double gap = Math.abs(LinearMotion.gantryOffset(world, car));
+            if (gap > .1 && gap < .9 && "Sliding".equals(Blocks.state(world, x + i, y + h, z + j))) {
+                int models = GantryDisplays.entities(world, car).size();
+                if (h == 3) return models == 1;
+                return models == 2 && is(i, 5, 15, CHASSIS) && "Sliding".equals(Blocks.state(world, x + i, y + 5, z + 15))
+                    && is(i, 5, 16, STONE) && !GantryDisplays.hidden(world, pos(i, 5, 16));
+            }
+        }
+        return false;
     }
 
     private void rack(int i, String name, int poles) {
@@ -197,6 +220,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             speed(i, 8, 16, 128);
         }
         speed(1, 3, 15, 128);
+        test.when(() -> crossing(3, 14), 24, () -> test.expect(crossing(3, 14),
+            "the bare side carriage slides independently of the locked platform"));
     }
 
     private void travelling() {
@@ -223,7 +248,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(SignalInputs.level(world, x + 15, y + 4, z + 5) == 15 && drive(15, 4, 5).length() == 0,
             "a sustained control signal brakes the drive");
         test.expect(drive(22, 4, 5).length() == 0 && drive(22, 4, 5).status().contains("poles"), "no rack means no travel");
-        test.expect(is(7, 3, 14, CARRIAGE) && is(2, 4, 15, CARRIAGE) && is(2, 5, 16, STONE),
+        test.expect(parked(7, 3, 14) && parked(2, 4, 15) && is(2, 5, 16, STONE),
             "one rail carries independent cars and stops each at the end");
         var drum = drive(13, 8, 16);
         test.expect(drum.length() == 4 && drum.loaded() && is(13, 7, 16, ROPE) && is(13, 4, 16, HOOK)
@@ -264,6 +289,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         air(22, 4, 6);
         air(5, 3, 16);
         wrench(11, 4, 10, false);
+        test.when(() -> crossing(4, 15), 24, () -> test.expect(crossing(4, 15),
+            "the released carriage and chassis slide together without masking ordinary stone"));
     }
 
     private void released() {
@@ -271,7 +298,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "two rear poles push a grass block intact · " + drive(19, 4, 5).status());
         test.expect(is(15, 4, 9, ADHESIVE) && is(15, 5, 9, STONE) && is(22, 4, 6, HEAD),
             "both jammed drives restart without replacing the load");
-        test.expect(is(7, 4, 15, CARRIAGE) && is(7, 5, 15, CHASSIS) && is(7, 5, 16, STONE),
+        test.expect(parked(7, 4, 15) && is(7, 5, 15, CHASSIS) && is(7, 5, 16, STONE)
+            && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 7, y + 5, z + 15)),
             "the released load crosses an opposite-facing screw segment");
         test.expect(Blocks.state(world, x + 12, y + 4, z + 10).equals(Blocks.DEFAULT_STATE),
             "an inverted contact suppresses the occupied output");
@@ -294,7 +322,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             && is(9, 4, 6, CHASSIS) && is(10, 4, 7, DIRT) && is(9, 4, 7, STONE),
             "wrench reversal pulls the chassis and both rows home");
         test.expect(is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE), "negative rotation pulls back the adhesive assembly");
-        test.expect(is(2, 4, 15, CARRIAGE) && is(2, 3, 14, CARRIAGE) && is(2, 5, 16, STONE),
+        test.expect(parked(2, 4, 15) && parked(2, 3, 14) && is(2, 5, 16, STONE),
             "wrenching the middle screw returns both cars");
         test.expect(drive(13, 8, 16).length() == 4 && is(13, 4, 16, HOOK) && is(13, 3, 17, STONE)
             && is(13, 4, 17, FIXED), "a blocked hoist restores its hook and every cargo block");

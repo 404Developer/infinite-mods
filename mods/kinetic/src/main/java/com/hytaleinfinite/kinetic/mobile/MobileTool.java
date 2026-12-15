@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
@@ -16,6 +17,7 @@ public final class MobileTool implements Component<ChunkStore> {
     static final BuilderCodec<MobileTool> CODEC = BuilderCodec.builder(MobileTool.class, MobileTool::new).build();
 
     long until;
+    private String pose = Blocks.DEFAULT_STATE;
     String status = "";
     long started;
     long next;
@@ -33,8 +35,19 @@ public final class MobileTool implements Component<ChunkStore> {
         return BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
+    String pose(long tick) {
+        return tick < until ? pose : Blocks.DEFAULT_STATE;
+    }
+
+    // A dock or a stroke can begin on the last tick of travel, before the renderer uncovers us.
+    void show(String state, long expires) {
+        pose = state;
+        until = expires;
+    }
+
     void reset() {
         started = next = last = seen = until = 0;
+        pose = Blocks.DEFAULT_STATE;
         transferred = 0;
         loading = null;
         done = false;

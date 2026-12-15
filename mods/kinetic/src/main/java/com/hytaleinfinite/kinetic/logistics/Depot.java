@@ -37,8 +37,6 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
 
     /** How far from the middle of its top the things made on it are put aside, in blocks. */
     private static final double ASIDE = 10 / 32.0;
-    /** How big those are, against what's in the middle. */
-    private static final float ASIDE_SCALE = 0.75f;
     /** Which way from the middle each of them goes. */
     private static final Direction[] ASIDE_WAYS = {Direction.SOUTH, Direction.EAST, Direction.NORTH, Direction.WEST};
     /** How many ticks a machine's word that it has something to do with what's here holds for. */
@@ -213,10 +211,7 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     ItemDisplays.Shown[] look(int x, int y, int z, boolean flat) {
         ItemDisplays.Shown[] look = new ItemDisplays.Shown[ItemDisplays.PILE * (1 + MADE_SLOTS)];
         Vector3d middle = new Vector3d(x + 0.5, y + TOP, z + 0.5);
-        ItemStack there = justMade != null ? justMade : held();
-        if (!ItemStack.isEmpty(there)) {
-            pile(look, 0, there, flat || justMade != null ? 1 : there.getQuantity(), middle, 1);
-        }
+        DepotPile space = flat ? DepotPile.MIDDLE : DepotPile.OPEN;
         // What was just made is among the things made: there's one fewer of it to put aside.
         int inMiddle = justMade == null ? 0 : justMade.getQuantity();
         for (short slot = 0; slot < MADE_SLOTS; slot++) {
@@ -230,19 +225,19 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
                 inMiddle -= less;
                 quantity -= less;
             }
+            if (quantity == 0) {
+                continue;
+            }
+            space = DepotPile.MIDDLE;
             Direction way = ASIDE_WAYS[slot % ASIDE_WAYS.length];
             Vector3d aside = new Vector3d(way.dx, 0, way.dz).mul(ASIDE).add(middle);
-            pile(look, 1 + slot, stack, quantity, aside, ASIDE_SCALE);
+            DepotPile.SIDE.show(look, 1 + slot, stack, quantity, aside);
+        }
+        ItemStack there = justMade != null ? justMade : held();
+        if (!ItemStack.isEmpty(there)) {
+            space.show(look, 0, there, flat || justMade != null ? 1 : there.getQuantity(), middle);
         }
         return look;
-    }
-
-    /** Lays out a pile of a thing: the one in the middle is the first of them. */
-    private static void pile(ItemDisplays.Shown[] look, int pile, ItemStack thing, int quantity, Vector3d at, float scale) {
-        List<ItemDisplays.Shown> things = ItemDisplays.pile(thing, quantity, at, 0, scale);
-        for (int i = 0; i < things.size(); i++) {
-            look[pile * ItemDisplays.PILE + i] = things.get(i);
-        }
     }
 
     /** What the probe says of it. */

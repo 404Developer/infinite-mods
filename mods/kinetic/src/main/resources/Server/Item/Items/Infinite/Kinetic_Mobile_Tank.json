@@ -51,6 +51,9 @@
               "Weight": 1
             }
           ]
+        },
+        "Sliding": {
+          "DrawType": "Empty"
         }
       }
     },

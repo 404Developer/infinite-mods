@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
+import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -41,6 +42,8 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
         .documentation("Keep the sample after the last item leaves.").add()
         .append(new KeyedCodec<>("Overflow", Codec.BOOLEAN), (b, v) -> b.overflow = v, BulkStore::overflow)
         .documentation("Send surplus to the inventory below.").add()
+        .append(new KeyedCodec<>("Automation", FLOW), (b, mode) -> b.mode = mode, BulkStore::automation)
+        .documentation("Direction of automatic transfers. Existing stores allow both directions.").add()
         .afterDecode(BulkStore::normalize).build();
 
     private int capacity = STANDARD;
@@ -75,9 +78,11 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     public int capacity() { return capacity; }
     public boolean locked() { return locked; }
     public boolean overflow() { return overflow; }
+    public SideMode automation() { return mode; }
     public int queued() { return Math.max(0, count - capacity); }
     @Nullable public ItemStack sample() { return sample; }
-    @Override boolean needsTick() { return dirty || overflow && queued() > 0; }
+    private boolean canRoute() { return overflow && mode != SideMode.OFF && queued() > 0; }
+    @Override boolean needsTick() { return dirty || canRoute(); }
 
     @Override boolean validContents() {
         return validLedger && (sample == null ? count == 0 : packable(sample) && queued() <= sample.getItem().getMaxStack());
@@ -95,27 +100,32 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
         count = source.count;
         locked = source.locked;
         overflow = source.overflow;
+        mode = source.mode;
     }
 
     @Override String item() { return capacity == INDUSTRIAL ? LARGE : SMALL; }
-    @Override boolean pristine() { return count == 0 && !locked && !overflow; }
+    @Override boolean pristine() { return count == 0 && !locked && !overflow && mode == SideMode.BOTH; }
     @Override ItemStack write(ItemStack shell) { return label(shell, CODEC, this); }
     @Override String describe() {
         String name = sample == null ? "Empty" : Format.name(sample.getItem(), I18nModule.DEFAULT_LANGUAGE);
         return name + " · " + Format.number(Math.min(count, capacity)) + " / " + Format.number(capacity)
-            + (locked ? " · Locked" : " · Unlocked") + (overflow ? " · Overflow below" : " · Overflow off")
+            + (locked ? " · Locked" : " · Unlocked") + "\nAutomation " + flowText() + " · " + overflowText()
             + (queued() == 0 ? "" : " · " + queued() + " waiting");
     }
 
-    @Override String adjust() {
+    String overflowText() {
+        if (!overflow) return "Overflow off";
+        return mode == SideMode.OFF ? "Overflow paused while sealed" : "Overflow to inventory below";
+    }
+
+    void toggleOverflow() {
         overflow = !overflow;
         dirty = true;
-        return describe();
     }
 
     /** Reserve a type without consuming the template. A nonempty store always locks its actual type. */
     public boolean toggleLock(@Nullable ItemStack template) {
-        if (detached || routing) return false;
+        if (!available()) return false;
         if (sample == null) {
             if (!packable(template)) return false;
             sample = template.withQuantity(1);
@@ -126,9 +136,27 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
         return true;
     }
 
-    @Override @Nullable public ItemPort port(@Nullable Direction side) { return detached ? null : this; }
-    @Override public boolean canInsert() { return !detached && !routing; }
-    @Override public boolean canExtract() { return !detached && !routing; }
+    @Override @Nullable public ItemPort port(@Nullable Direction side) {
+        return detached || mode == SideMode.OFF ? null : this;
+    }
+
+    private boolean available() { return !detached && !routing; }
+    @Override public boolean canInsert() { return available() && mode.in(); }
+    @Override public boolean canExtract() { return available() && mode.out(); }
+
+    /** The front hatch still works by hand when pipes are sealed. It shares the same ledger and type lock. */
+    final ItemPort hatch = new ItemPort() {
+        @Override public boolean canInsert() { return available(); }
+        @Override public boolean canExtract() { return available(); }
+
+        @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            return deposit(stack, simulate);
+        }
+
+        @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            return withdraw(max, filter, simulate);
+        }
+    };
 
     @SuppressWarnings("deprecation") // Compare custom payloads as well as normal stack attributes.
     private boolean matches(ItemStack stack) {
@@ -139,7 +167,11 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     }
 
     @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
-        if (!canInsert() || !packable(stack) || !matches(stack)) return 0;
+        return mode.in() ? deposit(stack, simulate) : 0;
+    }
+
+    private int deposit(ItemStack stack, boolean simulate) {
+        if (!available() || !packable(stack) || !matches(stack)) return 0;
         int extra = overflow ? stack.getItem().getMaxStack() : 0;
         int accepted = Math.clamp(Math.min(Integer.MAX_VALUE, (long) capacity + extra) - count, 0, stack.getQuantity());
         if (accepted > 0 && !simulate) {
@@ -151,7 +183,12 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     }
 
     @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-        if (!canExtract() || count <= 0 || max <= 0) return null;
+        return mode.out() ? withdraw(max, filter, simulate) : null;
+    }
+
+    @Nullable
+    private ItemStack withdraw(int max, Predicate<ItemStack> filter, boolean simulate) {
+        if (!available() || count <= 0 || max <= 0) return null;
         ItemStack held = sample.withQuantity(Math.min(count, sample.getItem().getMaxStack()));
         if (!filter.test(held)) return null;
         int taken = Math.min(held.getQuantity(), max);
@@ -164,7 +201,7 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     }
 
     private void route(World world, int x, int y, int z) {
-        if (!overflow || queued() == 0 || Blocks.sectionRef(world, x, y - 1, z) == null) return;
+        if (Blocks.sectionRef(world, x, y - 1, z) == null) return;
         var destination = ItemLookup.find(world, x, y - 1, z, Direction.UP);
         if (destination == null || !destination.canInsert()
                 || destination.storageBase(BlockPos.pack(x, y - 1, z)) == BlockPos.pack(x, y, z)) return;
@@ -181,7 +218,7 @@ public final class BulkStore extends StorageBlock<BulkStore> implements ItemPort
     }
 
     @Override String appearance(World world, int x, int y, int z) {
-        if (overflow && queued() > 0 && Math.floorMod(world.getTick() + x + y + z, 4) == 0) {
+        if (canRoute() && Math.floorMod(world.getTick() + x + y + z, 4) == 0) {
             route(world, x, y, z);
         }
         if (count == 0) return locked ? "Locked" : Blocks.DEFAULT_STATE;

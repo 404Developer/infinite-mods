@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Linear_Chassis.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Linear_Chassis.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Linear_Chassis_East.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Linear_Chassis_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -40,6 +41,7 @@ public final class Controls {
     private Controls() {}
 
     static void setup(JavaPlugin plugin) {
+        TargetContacts.setup(plugin);
         ControlDevice.type = plugin.getChunkStoreRegistry().registerComponent(
             ControlDevice.class, "InfiniteSignalControl", ControlDevice.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register("Signals_Control", ControlInteraction.class, ControlInteraction.CODEC);
@@ -59,6 +61,7 @@ public final class Controls {
     }
 
     static void start(JavaPlugin plugin) {
+        TargetContacts.start(plugin);
         var tracker = new BlockTracker(ControlDevice.type) {
             @Override
             public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
@@ -111,11 +114,27 @@ public final class Controls {
         return seconds <= dt + 1e-8 ? 0 : seconds - dt;
     }
 
+    /** A point relative to the block centre and its outward surface normal, both in world axes. */
+    public static int contactScore(Direction front, Vector3d point, Vector3d normal) {
+        return ControlTarget.contactScore(front, point, normal);
+    }
+
+    /** Some contacts record the body's centre at impact. Keep both coordinates along the face. */
+    public static int contactScore(Direction front, Vector3d point, Vector3d normal, double reach) {
+        double depth = point.x * front.dx + point.z * front.dz;
+        if (depth > ControlTarget.FACE && depth <= reach + TargetSurface.EPS) {
+            double adjustment = ControlTarget.FACE - depth;
+            point = new Vector3d(point).add(front.dx * adjustment, 0, front.dz * adjustment);
+        }
+        return contactScore(front, point, normal);
+    }
+
     private static void tick(World world, long[] positions) {
+        Arrays.sort(positions);
+        TargetContacts.resolve(world, positions);
         if (positions.length == 0) {
             return;
         }
-        Arrays.sort(positions);
         double dt = 1.0 / Math.max(1, world.getTps());
         var gates = new LinkedHashMap<Long, SignalGate>();
         var pulses = new ArrayList<Dispenser.Pulse>();

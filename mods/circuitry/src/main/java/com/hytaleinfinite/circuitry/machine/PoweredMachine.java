@@ -154,6 +154,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private int fluidModules;
     private boolean controlled;
     private boolean gated;
+    @Nullable
+    private MachineModule.Control control;
+    private boolean directPause;
     private long controlPos;
     private int moduleLimit = MachineModule.LIMIT;
     private int parallelWork;
@@ -234,6 +237,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         yieldModules = processingModules = splicedModules = inventoryModules = 0;
         recoveryModules = tandemModules = fluidModules = 0;
         controlled = gated = false;
+        control = null;
         moduleLimit = MachineModule.LIMIT + bonusSlots;
     }
 
@@ -290,8 +294,15 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     public int controlModules() { return controlled ? 1 : 0; }
     public boolean gated() { return gated; }
 
-    void control(long pos, boolean run) {
+    /** Last settled setting of the fitted module. A direct pause takes precedence on the display. */
+    @Nullable
+    public MachineModule.Control control() { return control; }
+
+    public boolean pausedBySignal() { return status == Status.PAUSED && directPause; }
+
+    void control(long pos, boolean run, MachineModule.Control mode) {
         controlPos = pos;
+        control = mode;
         gated = !run;
     }
 
@@ -483,9 +494,10 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     }
 
     /** Stop both the drive and the work clock, retaining the current batch and its progress. */
-    void pause() {
+    void pause(boolean direct) {
         ticks++;
         status = Status.PAUSED;
+        directPause = direct;
         worked = Long.MIN_VALUE / 2;
     }
 
@@ -828,12 +840,16 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
             case TOO_FEW -> inputSlots() > 1 ? "Waiting for matching ingredients. Holds " + items
                 : "Holds: " + items + ", of the " + worksOn() + " it works on at a time";
             case FULL -> "Full, with more to work on: " + items;
-            case PAUSED -> gated ? "Waiting for the Control Module" : "Paused by a signal";
+            case PAUSED -> directPause || control == null ? "Turn off the direct signal to the machine"
+                : "Control Module · " + control.hint;
             case NO_ENERGY -> "Needs energy, to work on: " + items;
             case NO_WATER -> "Needs 1,000 mB of water in one inlet";
             case DRAIN_OUTPUT -> "Drain " + outlet() + " before processing another batch";
             case WORKING -> "Working on: " + items + ", " + Math.round(100 * progressShare()) + "% through the next " + worksOn();
         });
+        if (status == Status.PAUSED && !directPause && control != null) {
+            lines.add(control.wrenchHint());
+        }
         if (isCentrifuge()) {
             lines.add(separated.amount() == 0 ? "Fluid output empty" : "Fluid output · " + outlet());
         }

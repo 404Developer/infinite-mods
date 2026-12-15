@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -24,6 +25,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionPlacement;
+import org.bson.BsonBoolean;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -50,6 +52,11 @@ final class MobileWorkshopTests {
     private boolean linked;
     private boolean working;
     private int interrupted;
+    private boolean approaching;
+    private boolean earlyTransfer;
+    private int sliding;
+    private boolean intact = true;
+    private boolean landedWithCargo;
 
     MobileWorkshopTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -203,6 +210,11 @@ final class MobileWorkshopTests {
         put(17, 4, 9, "Signals_Constant", UP);
         put(18, 4, 8, CHEST, UP);
 
+        // Slow enough that the Moving animation expires before the first cell crossing.
+        rail(16, 18, 17);
+        put(16, 4, 18, DRILL, SOUTH);
+        put(17, 4, 19, STONE, UP);
+
         rail(16, 22, 21);
         put(17, 4, 21, DRILL, EAST);
         put(18, 4, 21, STONE, UP);
@@ -261,6 +273,7 @@ final class MobileWorkshopTests {
         }
         drive(16, 5, 128);
         drive(16, 12, 128);
+        drive(16, 17, 32);
         drive(16, 21, 128);
     }
 
@@ -275,9 +288,16 @@ final class MobileWorkshopTests {
     }
 
     private void observe() {
+        if ("Sliding".equals(state(5, 3, 5))) {
+            approaching = true;
+            earlyTransfer |= count(5, 1, BAR) != 0 || amount(5, 5, 1) != 7000
+                || !"Sliding".equals(state(5, 4, 4)) || !"Sliding".equals(state(5, 5, 4))
+                || "Linked".equals(state(5, 4, 2)) || "Linked".equals(state(5, 5, 2));
+        }
         linked |= "Linked".equals(state(5, 4, 4)) && "Linked".equals(state(5, 4, 2))
             && "Linked".equals(state(5, 5, 4)) && "Linked".equals(state(5, 5, 2)) && is(5, 3, 5, CAR);
         working |= "Working".equals(state(3, 4, 10)) || "Working".equals(state(4, 4, 10));
+        observePickup();
         int landed = amount(19, 5, 1);
         if (interrupted == 0 && landed > 0 && landed < 8000) {
             interrupted = landed;
@@ -286,7 +306,52 @@ final class MobileWorkshopTests {
         }
     }
 
+    private ItemStack parcel() {
+        return new ItemStack(COPPER, 4).withMetadata("CargoLot", Codec.INTEGER, 73);
+    }
+
+    private boolean pickupPending(MobileHold hold) {
+        return MobileHold.CODEC.encode(hold, new ExtraInfo()).asDocument()
+            .getBoolean("CollectOnArrival", BsonBoolean.FALSE).getValue();
+    }
+
+    private void observePickup() {
+        if ("Sliding".equals(state(17, 3, 17))) {
+            if (sliding++ == 0) {
+                var moving = hold(17, 4, 17);
+                if (test.expect(moving != null, "the moving chest retains its physical storage")) {
+                    var saved = MobileHold.CODEC.encode(moving, new ExtraInfo()).asDocument();
+                    var pending = MobileHold.CODEC.decode(saved, new ExtraInfo()).clone();
+                    saved.remove("CollectOnArrival");
+                    var legacy = MobileHold.CODEC.decode(saved, new ExtraInfo());
+                    test.expect(pickupPending(pending) && !pickupPending(legacy),
+                        "saving mid-step keeps one pickup and older chests start without one");
+                }
+                // A drop reaches the lid while the picture is still approaching the new cell.
+                DroppedItems.drop(world, x + 17.5, y + 5.15, z + 17.5, parcel());
+                test.expect(MobileWorkshop.adjust(world, x + 17, y + 4, z + 18) != null
+                    && Direction.of(Blocks.rotate(Blocks.rotation(world, x + 17, y + 4, z + 18), 0, 1, 0)) == SOUTH,
+                    "wrenching a moving drill leaves its mounting direction intact");
+            }
+            intact &= "Sliding".equals(state(17, 4, 18)) && "Sliding".equals(state(17, 4, 17))
+                && count(17, 17, COPPER) == 0 && is(17, 4, 19, STONE);
+        }
+        landedWithCargo |= "Working".equals(state(17, 4, 18)) && "Full".equals(state(17, 4, 17))
+            && count(17, 17, COPPER) == 4;
+    }
+
     private void out() {
+        test.expect(approaching && !earlyTransfer, "neither dock extends or transfers while the workshop is approaching");
+        test.expect(sliding >= 5 && intact, "the chest and drill stay masked past animation expiry until pickup");
+        var cargo = hold(18, 4, 17);
+        test.expect(landedWithCargo && cargo != null && !pickupPending(cargo) && cargo.contents().size() == 2
+            && cargo.contents().stream().anyMatch(s -> COPPER.equals(s.getItemId()) && s.getQuantity() == 4
+                && Integer.valueOf(73).equals(s.getFromMetadataOrNull("CargoLot", Codec.INTEGER)))
+            && count(18, 17, "Rock_Stone_Cobble") == 1 && "Full".equals(state(18, 4, 17))
+            && Blocks.DEFAULT_STATE.equals(state(18, 4, 18)),
+            "arrival takes the marked parcel once, runs one stroke and parks with only real cargo"
+                + " (landed=" + landedWithCargo + ", held=" + state(18, 4, 17) + ", tool=" + state(18, 4, 18)
+                + ", copper=" + count(18, 17, COPPER) + ", cobble=" + count(18, 17, "Rock_Stone_Cobble") + ")");
         test.expect(linked && working, "both pairs extend across one air gap and the moving drill spins");
         test.expect(is(12, 3, 5, CAR) && count(5, 1, BAR) == 7 && count(12, 5, BAR) == 0,
             "station receives the exact cargo and releases the car");
@@ -343,6 +408,7 @@ final class MobileWorkshopTests {
         }
         drive(16, 5, 0);
         drive(16, 12, 0);
+        drive(16, 17, 0);
         drive(16, 21, 0);
         test.expect(count(22, 21, "Rock_Stone_Cobble") == 1 && count(22, 21, TANK) == MobileHold.SLOTS - 1,
             "clearing one slot collects one cut and releases the blocked carriage");
@@ -359,6 +425,8 @@ final class MobileWorkshopTests {
 
     private void collectOldCargo() {
         DroppedItems.collect(world, new Vector3d(x, y, z + 3), new Vector3d(x + 5, y + 8, z + 8),
+            ContainerPort.of(new SimpleItemContainer((short) 64)));
+        DroppedItems.collect(world, new Vector3d(x + 15, y, z + 16), new Vector3d(x + 20, y + 8, z + 20),
             ContainerPort.of(new SimpleItemContainer((short) 64)));
     }
 

@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "signals.items.Signals_Surface_Wire.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Signals_Surface_Wire.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Signals/Surface_Wire/Bend_Z.blockymodel",
+  "Texture": "Items/Infinite/Signals/Surface_Wire/Bend_Z_Crest.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

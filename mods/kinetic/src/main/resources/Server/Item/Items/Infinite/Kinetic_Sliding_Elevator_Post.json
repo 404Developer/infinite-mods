@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Elevator_Post.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Elevator_Post.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Elevator/Post.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator_Post_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
@@ -25,6 +26,7 @@ public final class MotionGroup {
     private final World world;
     private final long[] excluded;
     private boolean workshop;
+    private LongSet previous;
     private final LongLinkedOpenHashSet blocks = new LongLinkedOpenHashSet();
     private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
 
@@ -39,10 +41,11 @@ public final class MotionGroup {
         return group.add(root) ? group.collect() : NONE;
     }
 
-    /** Only a working lead screw is allowed to pick up fitted cargo boxes. */
-    static long[] workshop(World world, long car, long shaft) {
+    /** Only this carriage can continue its masked load. Only the work carriage can take fitted boxes. */
+    static long[] carriage(World world, long car, long shaft, boolean workshop, @Nullable long[] previous) {
         MotionGroup group = new MotionGroup(world, shaft);
-        group.workshop = true;
+        group.workshop = workshop;
+        group.previous = previous == null ? null : new LongOpenHashSet(previous);
         return group.add(car) ? group.collect() : NONE;
     }
 
@@ -84,6 +87,11 @@ public final class MotionGroup {
                 return false;
             }
         } else if (!BlockMotion.movable(world, pos)) {
+            return false;
+        }
+        // A different screw, piston or pulley must never drag another moving part's mask away.
+        if ((previous == null || !previous.contains(pos))
+            && GantryDisplays.SLIDING.equals(Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)))) {
             return false;
         }
         blocks.add(pos);

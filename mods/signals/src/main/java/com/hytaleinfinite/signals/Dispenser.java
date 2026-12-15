@@ -30,7 +30,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class Dispenser {
     enum Mode {
         TRANSFER("Transfer to inventory"), DROP("Drop into open air"), PLANT("Plant on tilled soil"),
-        FILL("Fill canisters"), DRAIN("Empty canisters");
+        FILL("Fill canisters from tank"), DRAIN("Empty canisters into tank");
 
         final String label;
         Mode(String label) { this.label = label; }
@@ -39,6 +39,8 @@ final class Dispenser {
     private static final Mode[] MODES = Mode.values();
     private static final String SEEDS = "Plant_Seeds_";
     private static final int DOSE = FluidContainers.VOLUME;
+    private static final double DROP_CLEARANCE = 10.0 / 32;
+    private static final double DROP_SPEED = 4.5;
 
     private Dispenser() {}
 
@@ -48,6 +50,8 @@ final class Dispenser {
 
     static void adjust(ControlDevice d) {
         d.setting = (d.setting + 1) % MODES.length;
+        // A finished transfer must never animate in the newly selected direction.
+        d.remaining = 0;
         d.blocked = null;
     }
 
@@ -153,8 +157,19 @@ final class Dispenser {
     }
 
     private static void display(World world, long pos, ControlDevice d) {
-        Controls.show(world, pos, d.remaining > 0 ? "Pulse" : d.blocked != null ? "Blocked"
-            : d.supply().isEmpty() && d.returns().isEmpty() ? Blocks.DEFAULT_STATE : "Ready");
+        // FILL draws from the tank through the same front port that DRAIN delivers to.
+        boolean intake = mode(d) == Mode.FILL;
+        String state;
+        if (d.remaining > 0) {
+            state = intake ? "Intake" : "Pulse";
+        } else if (d.blocked != null) {
+            state = intake ? "BlockedIntake" : "Blocked";
+        } else if (d.supply().isEmpty() && d.returns().isEmpty()) {
+            state = intake ? "EmptyIntake" : Blocks.DEFAULT_STATE;
+        } else {
+            state = intake ? "ReadyIntake" : "Ready";
+        }
+        Controls.show(world, pos, state);
     }
 
     record Pulse(long pos, ControlDevice device, int slots) {
@@ -209,7 +224,8 @@ final class Dispenser {
                 return canister(world, dest, front, device, slots, program == Mode.FILL);
             }
             int x = x(dest), y = y(dest), z = z(dest);
-            if (Blocks.type(world, x, y, z) != BlockType.EMPTY || BlockModule.getBlockEntity(world, x, y, z) != null) {
+            if (Blocks.type(world, x, y, z) != BlockType.EMPTY || BlockModule.getBlockEntity(world, x, y, z) != null
+                    || Fluids.fluid(world, x, y, z) != null) {
                 return "Clear the outlet";
             }
             short slot = (short) Integer.numberOfTrailingZeros(slots);
@@ -222,7 +238,7 @@ final class Dispenser {
             if (program == Mode.PLANT) {
                 crop = crop(item.getItemId());
                 if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
-                        || !Controls.awake(world, offset(dest, Direction.DOWN)) || Fluids.fluid(world, x, y, z) != null
+                        || !Controls.awake(world, offset(dest, Direction.DOWN))
                         || BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y - 1, z) == null
                         || !Creatures.touching(world, new Vector3d(x, y, z), new Vector3d(x + 1, y + 1, z + 1)).isEmpty()) {
                     return "Needs clear, dry space above tilled soil";
@@ -232,14 +248,20 @@ final class Dispenser {
                 return "Check supplies";
             }
             boolean placed = crop != null ? Blocks.place(world, x, y, z, crop, Direction.UP)
-                : DroppedItems.spawn(world, new Vector3d(x + .5 - .24 * front.dx, y + .55, z + .5 - .24 * front.dz),
-                    new Vector3d(3 * front.dx, 1, 3 * front.dz), item.withQuantity(1)) != null;
+                : eject(world, pos, front, item.withQuantity(1));
             if (!placed) {
                 stock.setItemStackForSlot(slot, item, false);
                 return "Outlet refused";
             }
             return null;
         }
+    }
+
+    /** Release just clear of the shutter, centered on its normal. Gravity acts after release. */
+    private static boolean eject(World world, long pos, Direction front, ItemStack item) {
+        var axis = new Vector3d(front.dx, front.dy, front.dz);
+        var mouth = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5).fma(.5 + DROP_CLEARANCE, axis);
+        return DroppedItems.spawn(world, mouth, axis.mul(DROP_SPEED), item) != null;
     }
 
     /** Only native seed packets with a one-cell starting crop. Never place a held block directly. */
