@@ -6,7 +6,7 @@ the tools they use to inspect them.
 Everything here comes from `Infinite:API`. Depend on it in your manifest:
 
 ```json
-"Dependencies": { "Infinite:API": ">=0.4.0" }
+"Dependencies": { "Infinite:API": ">=0.5.0" }
 ```
 
 To use the Java parts, compile against the API jar (`compileOnly`) and don't bundle it. The
@@ -465,7 +465,7 @@ The move discards component data, so keep storage, fuel and player settings out 
 
 ## Control signals
 
-In the development API, `com.hytaleinfinite.api.signal.SignalInputs` connects a block entity to
+`com.hytaleinfinite.api.signal.SignalInputs` connects a block entity to
 optional wiring. Register the base block ID once in plugin setup. All its visual states share
 the input. With the API alone the level stays at zero.
 

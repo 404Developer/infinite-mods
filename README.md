@@ -16,14 +16,15 @@ pack.
 | **Circuitry** | `Infinite:Circuitry` | Electric industry with generators, batteries, cables, item and fluid transport, processing machines and large multiblock builds. |
 | **Signals** | `Infinite:Signals` | Switches, surface wires, gates, timers and lamps for controlling machines and seeing when a line is live. |
 
-The latest release is 0.4. This list also covers the machines and wiring in development.
+Version 0.5.0 includes all four mods. Signals is new to this release.
 
 For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
-Search for an item to find its controls, ingredients, uses and assembly plan. The guide marks
-features that require a development build.
+Search for an item to find its controls, ingredients, uses and assembly plan.
 
-- **Rail service** (Kinetic). Build a carriage on a parked bogie, add a driver's seat
-  and use the Rail Timetable to name stops. Try a short drive before scheduling a route.
+- **Rail service** (Kinetic). Hold a Compact Bogie, aim at a free Freight Rail and press
+  **Crouch + F** to park it. Standard and Wide Freight Rails take matching Short or Long
+  Bogies. Fit Train Controls to the parked car. Aim and press **F** on green to start,
+  gold to brake or red to reverse. Try a short drive before scheduling a route.
 - **Moving tools** (Kinetic). Bond a drill and a Mobile Chest to one drive. Leave room for
   the entire load to travel. Empty the chest if the drill runs out of space.
 - **Advanced industry** (Circuitry). Follow the assembly outlines for the Crystal Reactor
@@ -43,7 +44,7 @@ features that require a development build.
   a wheel from above and fit stations directly below the wheels. Wrench a station to receive.
   For rail freight, place storage beside each stop and set one to load and one to unload.
   Put a Cargo Wagon on the loading stop. A signal holds the wagon at a stop.
-  To give the wagon a custom body, park on straight track and glue 2 to 32 plain blocks
+  To give the wagon a custom body, park on straight track and glue 2 to 2,048 plain blocks
   together above it. Right-click its rail with Assembly Glue to fit the body. Crouch and right-click
   the parked wagon's rail to put those blocks back in the world.
 - **Factory Gauge** and **Sale Table** (Kinetic). Mount a gauge on the chest you want to keep
@@ -497,14 +498,16 @@ The [roadmap](docs/roadmap.md) lists what comes next.
 The mods come with the [Hytale: Infinite](https://github.com/404Developer/hytale-infinite) pack,
 switched on in every world. To use them in plain Hytale or another pack instead:
 
-1. Take the jars from a [release](https://github.com/404Developer/infinite-mods/releases) and put
-   `Infinite-API`, `Infinite-Kinetic` and `Infinite-Circuitry` in `%APPDATA%\Hytale\UserData\Mods`.
-2. Tick them in your world's Mods settings.
+1. Back up your world and close the game. Move any older Infinite jars out of
+   `%APPDATA%\Hytale\UserData\Mods`.
+2. Download `Infinite-API`, `Infinite-Kinetic`, `Infinite-Circuitry` and `Infinite-Signals` from
+   [the same release](https://github.com/404Developer/infinite-mods/releases/latest). Put them in
+   that folder and enable them in your world's Mods settings.
 3. Find everything in the **Infinite** tab of the creative library, or craft it at the Workbench:
    the blocks under Tinkering, the Probe and the Wrench under Tools.
 
-Signals is available in local builds alongside the matching API. All machines can also run
-without Signals. Machines run in the parts of the world near players, like the rest of the game.
+You can install individual mods with the matching Infinite API. Kinetic and Circuitry can
+run without Signals. Machines run in the parts of the world near players.
 
 ## Build
 
@@ -528,7 +531,7 @@ recipes by `python tools/recipes/build.py`, and the items there are many alike o
 
 ## Make your mod work with Infinite
 
-Add `"Infinite:API": ">=0.4.0"` to your manifest's dependencies, then:
+Add `"Infinite:API": ">=0.5.0"` to your manifest's dependencies, then:
 
 - **Rotation:** give your block the `InfiniteKinetic` component in its JSON. A shaft, a gear, a
   generator or a machine that consumes rotation are all a few fields.
@@ -539,7 +542,7 @@ Add `"Infinite:API": ">=0.4.0"` to your manifest's dependencies, then:
 - **Fluids** use `FluidPorts` on a block component and `FluidLookup.registerComponent`.
   A tank can give each face a separate fill or drain rule.
 - **Recipes:** add a recipe file that names one of our machines. It needs no code.
-- **Machine controls** can subscribe to signal changes through `SignalInputs` in the development API.
+- **Machine controls** can subscribe to signal changes through `SignalInputs` in Infinite API.
 
 [docs/standard.md](docs/standard.md) is the full specification.
 

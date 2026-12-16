@@ -1,16 +1,15 @@
 # Roadmap
 
-Each version is a small, playable step. It's tested in game before the next one starts, and the
-order changes as play-testing shows what matters. Ticked items are done.
+Checked items are implemented. Playtesting helps decide what comes next.
 
-## In development for 0.5
+## Released in 0.5.0
 
+- [x] **Kinetic** adds working railways, moving machinery, lifts and freight handling.
+- [x] **Circuitry** adds upgradeable machines, oil processing, mining and power distribution.
+- [x] **Signals** joins the pack with switches, wiring, sensors, timers and item routing.
 - [x] **Crushing wheels:** a pair of wheels that crush what's dropped between them: ore into crushed
   ore for more metal, and stone into gravel and sand.
 - [x] **Drill:** breaks the block in front of it, faster the faster it turns.
-
-## In development for 0.6
-
 - [x] **Grinder** combines pieces of the main metal and collects the second metal separately.
 - [x] **Assembler** builds electrical parts from up to four ingredients.
 - [x] **Clutch** disconnects a line of shafts without stopping its motor.
