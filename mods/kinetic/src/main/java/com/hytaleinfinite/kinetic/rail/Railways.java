@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -17,6 +18,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -54,6 +56,7 @@ public final class Railways {
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
         RailRiders.setup(plugin);
+        FlexRails.setup(plugin);
         RailDispatch.setup(plugin);
         CartWorks.setup(plugin);
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
@@ -77,12 +80,13 @@ public final class Railways {
     public static void start(JavaPlugin plugin) {
         traffic = new RailTraffic();
         plugin.getChunkStoreRegistry().registerSystem(traffic);
-        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Rail.type, Rail::contents) {});
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Rail.type, RailWorkshopCargo::breakDrops) {});
         CartWorks.start(plugin);
         WorldTicks.register(world -> {
             RailRiders.begin(world);
             try {
                 traffic.tick(world);
+                FlexRails.tick(world);
             } finally {
                 RailRiders.finish(world);
             }
@@ -103,7 +107,7 @@ public final class Railways {
     }
 
     static boolean intersects(World world, LongSet own, LongSet cells) {
-        return traffic.intersects(world, own, cells);
+        return CouplerTakeup.intersects(world, own, cells) || traffic.intersects(world, own, cells);
     }
 
     /** A wall can close a platform just like open air. A missing section is never an end stop. */
@@ -184,6 +188,30 @@ public final class Railways {
         }
     }
 
+    /** Bound the readout even on a long work train. Only the selected carriage is counted. */
+    private static void inspectWorkshop(RailWorkshopCargo workshop, List<String> lines) {
+        int chests = 0, tanks = 0, used = 0, liquid = 0;
+        String sample = null, fluid = null;
+        for (var hold : workshop.holds()) {
+            if (hold.tank()) {
+                tanks++;
+                if (hold.amount() == 0) continue;
+                liquid += hold.amount();
+                String name = FluidContainers.name(hold.fluid());
+                fluid = fluid == null || fluid.equals(name) ? name : "Fluids";
+            } else {
+                chests++;
+                var items = hold.contents();
+                used += items.size();
+                if (sample == null && !items.isEmpty()) sample = Format.items(items.getFirst());
+            }
+        }
+        if (chests > 0) lines.add("Mobile storage · " + used + " / " + chests * MobileHold.SLOTS + " stacks"
+            + (sample == null ? "" : " · " + sample + (used > 1 ? " +" + (used - 1) + " stacks" : "")));
+        if (tanks > 0) lines.add((fluid == null ? "Mobile tank" : fluid) + " · " + Format.number(liquid)
+            + " / " + Format.number(tanks * MobileHold.CAPACITY) + " mB");
+    }
+
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         Rail rail = Rail.at(world, x, y, z);
         long pos = pack(x, y, z);
@@ -197,7 +225,7 @@ public final class Railways {
             case WIDE -> "Wide";
             default -> "Compact";
         };
-        lines.add(gauge + " · " + switch (rail.kind()) {
+        lines.add(gauge + (rail.flex() == null ? "" : " · Freeform") + " · " + switch (rail.kind()) {
             case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
                 + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.right() : path.front())
@@ -225,8 +253,9 @@ public final class Railways {
             if (w.index == 0) role = "Lead";
             else if (w.index == w.length - 1) role = "Tail";
         }
-        lines.add(role + " · Line " + w.line + " · " + w.out
-            + " · " + (w.cargo == null ? "Empty" : Format.items(w.cargo)));
+        String load = w.cargo == null ? w.workshop == null ? " · Empty" : "" : " · " + Format.items(w.cargo);
+        lines.add(role + " · Line " + w.line + " · " + w.out + load);
+        if (w.workshop != null) inspectWorkshop(w.workshop, lines);
         if (w.link != 0) lines.add("Train · " + w.length + " track cells"
             + (w.buddy == 0 ? "" : " · Paired bogie " + Math.abs(w.buddy) + (w.buddy > 0 ? " behind" : " ahead")));
         if (w.body != null) {

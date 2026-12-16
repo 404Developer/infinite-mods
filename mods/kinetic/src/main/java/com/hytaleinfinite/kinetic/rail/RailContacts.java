@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
+import org.joml.Intersectiond;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -21,6 +23,8 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** One car, one clearance check. No standing permission survives the next movement tick. */
 final class RailContacts {
     private static final double SOLE = 1.0 / 16;
+    // A foot on the deck should stay supported when a hand brushes the console rim.
+    private static final double SKIN = 1.0 / 512;
     private static final double FLUSH = 1e-7;
 
     private RailContacts() {}
@@ -40,8 +44,7 @@ final class RailContacts {
         var near = RailSpace.touching(train.world(), low.sub(2, 1, 2), high.add(2, 4, 2));
         if (near.isEmpty()) return true;
         var wagon = car.wagon();
-        var boxes = RailPlatforms.localBoxes(wagon, car.rail().gauge());
-        if (boxes.isEmpty()) return false;
+        List<Box> boxes = null;
         var shape = RailPlatformShape.of(wagon);
         // A console leaves room for the operator inside its block. Keep the full cell for
         // terrain and other trains, but distinguish it from occupied space around people.
@@ -49,6 +52,11 @@ final class RailContacts {
         var outside = new ArrayList<Person>();
         for (var ref : near) {
             if (RailSpace.allowed(train, null, ref)) continue;
+            if (boxes == null) {
+                // Avoid rebuilding walking surfaces for a train carrying only seated riders.
+                boxes = RailPlatforms.localBoxes(train.world(), wagon, car.rail().gauge());
+                if (boxes.isEmpty()) return false;
+            }
             var person = Person.at(ref);
             var support = person.support(first, boxes);
             if (support == Support.NONE || sharesSeat(train, wagon, near, person)) {
@@ -265,10 +273,56 @@ final class RailContacts {
                 double under = pose.y() + (h + s * Math.clamp(at, lo, hi)) / c;
                 double upper = pose.y() + (h + s * Math.clamp(at + Math.copySign(reach, s), lo, hi)) / c;
                 if (bottom > upper + SOLE) continue;
-                if (!over || bottom < under - SOLE) return Support.NONE;
+                if (!over || bottom < under - SOLE) {
+                    // The projected bounds include empty corners on a grade. Also tolerate
+                    // subpixel rounding at the side of a stand while firmly on a floor.
+                    if (!touches(shape, pose, result == Support.NONE ? FLUSH : SKIN)) continue;
+                    return Support.NONE;
+                }
                 result = i == 0 ? Support.CHASSIS : Support.BODY;
             }
             return result;
+        }
+
+        /** A sloping roof can reach into an upright rider's space even when the
+         * block immediately above the chair in the parked carriage was clear. */
+        boolean blockedByDeck(WagonBody body, WagonPose pose) {
+            var shape = RailPlatformShape.of(body);
+            for (int i = 0; i < shape.deckCount; i++) {
+                if (intersects(shape.travel.get(i), pose, pose, -FLUSH)) return true;
+            }
+            return false;
+        }
+
+        /** Check an upright rider against the actual tilted boxes, including side-facing
+         * machines. A mount replaces only the contacts of that one passenger seat. */
+        boolean blockedByFixture(World world, Wagon wagon, WagonPose pose, @Nullable WagonBody.Part chair) {
+            var shape = RailPlatformShape.of(wagon);
+            if (shape == null) return false;
+            for (var fixture : shape.fixtures) {
+                if (fixture.part() == chair) continue;
+                if (fixture.linked(world, wagon)) {
+                    for (var box : fixture.socket().travel()) if (touches(box, pose, FLUSH)) return true;
+                } else {
+                    for (int i = fixture.first(); i < fixture.end(); i++) {
+                        if (touches(shape.travel.get(i), pose, FLUSH)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private boolean touches(Box shape, WagonPose pose, double inset) {
+            var min = shape.min;
+            var max = shape.max;
+            var center = pose.center((min.x + max.x) * .5, (min.y + max.y - 1) * .5,
+                (min.z + max.z) * .5, Direction.SOUTH);
+            double dx = pose.dx(), dz = pose.dz(), c = Math.cos(pose.pitch()), s = Math.sin(pose.pitch());
+            return Intersectiond.testObOb(
+                x, (bottom + top) * .5, z, 1, 0, 0, 0, 1, 0, 0, 0, 1,
+                Math.max(0, halfX - inset), Math.max(0, (top - bottom) * .5 - inset), Math.max(0, halfZ - inset),
+                center.x, center.y, center.z, dz, 0, -dx, -s * dx, c, -s * dz, c * dx, s, c * dz,
+                (max.x - min.x) * .5, (max.y - min.y) * .5, (max.z - min.z) * .5);
         }
 
         boolean touchesControls(RailPlatformShape shape, WagonPose a, WagonPose b) {
@@ -286,6 +340,7 @@ final class RailContacts {
         }
 
         boolean intersects(Box shape, WagonPose a, WagonPose b, double margin) {
+            if (a == b && a.pitch() != 0 && margin <= 0) return touches(shape, a, -margin);
             var first = Hull.of(shape, a);
             var last = a == b ? first : Hull.of(shape, b);
             double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;

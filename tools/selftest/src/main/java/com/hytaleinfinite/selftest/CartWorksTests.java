@@ -23,8 +23,10 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
+import com.hytaleinfinite.kinetic.rail.RailWrench;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.kinetic.rail.WagonDisplays;
@@ -50,6 +52,7 @@ final class CartWorksTests {
     private List<Ref<EntityStore>> travelling = List.of();
     private Ref<EntityStore> cart, coach, controls, frontAxle;
     private List<Ref<EntityStore>> passengerBody = List.of();
+    private List<Ref<EntityStore>> drawbar = List.of();
     private float axlePitch;
     private int phases, returnPhases;
     private String issue;
@@ -93,8 +96,56 @@ final class CartWorksTests {
         });
         test.step(434, this::longDeck);
         test.step(440, this::clear);
-        test.step(450, this::sweep);
-        return 451;
+        sharedDeck();
+        test.step(516, this::clear);
+        test.step(522, this::sweep);
+        return 523;
+    }
+
+    /** A long glued deck reserves the gap independently of its optional drawbar. */
+    private void sharedDeck() {
+        long west = pos(6, 19), middle = pos(9, 19), east = pos(12, 19);
+        var eye = new Vector3d(x(middle) + .5, y + 11.5 / 32, z(middle) - 2.5);
+        var look = new Vector3d(0, 0, 1);
+        test.step(446, () -> {
+            sweep();
+            for (int i = 4; i <= 14; i++) track(pos(i, 19), EAST);
+        });
+        test.step(454, () -> {
+            install(west, CartWorks.BOGIE, 10);
+            install(east, CartWorks.BOGIE, 11);
+            wrench(east, true, LINE);
+            test.expect(!rail(east).coupled() && !rail(west).coupled() && !rail(middle).occupied(),
+                "separate compact bogies six cells apart are out of reach");
+            for (int i = 6; i <= 12; i++) put(top(pos(i, 19)), WOOD);
+            test.expect(Bonds.join(world, top(west), top(east)) == 6 && WagonBody.attach(world, east, false) == 7,
+                "one glued beam spans both distant pivots");
+        });
+        test.step(459, () -> {
+            test.expect(rail(middle).spacer() && !RailOrders.bodyCoupled(rail(east))
+                    && RailCouplers.entities(world, x(middle), y, z(middle)).isEmpty()
+                    && RailWrench.target(world, eye, look) == null,
+                "a structural reservation alone creates no collision or wrench target below the beam");
+            wrench(east, true, COUPLED);
+        });
+        test.step(485, () -> {
+            drawbar = RailCouplers.entities(world, x(middle), y, z(middle));
+            var target = RailWrench.target(world, eye, look);
+            test.expect(RailOrders.bodyCoupled(rail(west)) && !drawbar.isEmpty() && drawbar.stream().allMatch(Ref::isValid)
+                    && target != null && target == middle, "the added drawbar is solid and selectable below the deck");
+            wrench(middle, true, UNLINKED);
+        });
+        test.step(510, () -> {
+            test.expect(rail(middle).spacer() && !RailOrders.bodyCoupled(rail(east))
+                    && drawbar.stream().noneMatch(Ref::isValid) && RailCouplers.entities(world, x(east), y, z(east)).isEmpty()
+                    && RailWrench.target(world, eye, look) == null,
+                "withdrawn drawbar leaves no solid or clickable part while the deck stays coupled");
+            test.expect(WagonBody.attach(world, east, true) == 7 && !rail(middle).occupied()
+                    && Bonds.release(world, top(west)) == 6, "set-down releases the structural gap");
+            test.expect(stock(CartWorks.BOGIE, 10).equals(use(west, null, true, RECOVERED))
+                    && stock(CartWorks.BOGIE, 11).equals(use(east, null, true, RECOVERED)),
+                "long deck returns each marked pivot to its original end");
+        });
     }
 
     private long pos(int i, int j) { return pack(x + i, y, z + j); }

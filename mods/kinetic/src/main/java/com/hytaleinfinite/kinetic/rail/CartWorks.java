@@ -33,6 +33,15 @@ public final class CartWorks {
         Inspector.register(CartWorks::inspect);
     }
 
+    /** Centre spacing in blocks once the hook has closed. A shared deck sets its own pivot spacing. */
+    public static int couplingRange(int gauge) {
+        return switch (gauge) {
+            case Rail.COMPACT -> 2;
+            case Rail.STANDARD, Rail.WIDE -> 4;
+            default -> throw new IllegalArgumentException("Unknown track gauge");
+        };
+    }
+
     static boolean frame(String id) {
         return WAGON.equals(id) || BOGIE.equals(id) || CART.equals(id);
     }
@@ -68,6 +77,7 @@ public final class CartWorks {
     }
 
     static boolean stopped(Train train) {
+        if (CouplerTakeup.active(train)) return false;
         for (var car : train.cars()) {
             var wagon = car.wagon();
             if (!wagon.parked || wagon.phase != 0 || wagon.manual) return false;
@@ -161,7 +171,7 @@ public final class CartWorks {
             rail.car.assembly = "";
             sound(world, pos, "Couple");
         } else if (result == Result.BLOCKED_WORKS) {
-            rail.car.assembly = "Align free ends on clear straight track · Leave room for decks · One timetable per train";
+            rail.car.assembly = "Clear the track and decks for the hook · Align free ends · One timetable per train";
         }
         return result;
     }
@@ -170,7 +180,7 @@ public final class CartWorks {
         var rail = Rail.at(world, x, y, z);
         if (rail == null) return;
         if (rail.spacer()) {
-            if (rail.parked()) lines.add("Crouch-wrench to split here · Set down any shared body first");
+            if (rail.parked()) lines.add("Crouch-wrench to change this drawbar · A shared deck holds its bogies together");
             return;
         }
         if (rail.kind() == ASSEMBLER) {
@@ -192,7 +202,13 @@ public final class CartWorks {
             }
         }
         var car = rail.car;
-        if (car == null || !rolling(car)) return;
+        if (car == null) return;
+        boolean end = car.index == 0 || car.index == car.length - 1;
+        if (car.parked && end) {
+            int range = couplingRange(rail.gauge());
+            lines.add("Free ends · Up to " + range + " blocks between centres · Hook pulls from " + (range + 1));
+        }
+        if (!rolling(car)) return;
         boolean bogie = BOGIE.equals(car.frame.getItemId());
         lines.add((bogie ? "Train bogie" : "Workshop cart")
             + (fitted(car) || car.fitting != null ? "" : " · Up to " + WagonBody.LIMIT + " glued blocks"));
@@ -200,9 +216,11 @@ public final class CartWorks {
         if (bogie && !fitted(car) && car.fitting == null) {
             lines.add("Span two bogies with one glued deck on level straight track to pair them");
         }
-        if (car.buddy != 0) lines.add("Set down the shared build before splitting its bogies");
-        if (car.link == 0 || car.index == 0 || car.index == car.length - 1) {
-            lines.add("Crouch-wrench to join the next parked train" + (car.link == 0 ? "" : " or split at this end"));
+        if (car.buddy != 0) {
+            lines.add(car.bodyCoupled ? "Drawbar fitted · Crouch-wrench to remove it before setting down the deck"
+                : "Shared deck · Crouch-wrench to keep the bogies coupled after set-down");
+        } else if (end) {
+            lines.add("Crouch-wrench to join a nearby parked train" + (car.link == 0 ? "" : " or split at this end"));
         } else {
             lines.add("Crouch-wrench to split behind this wagon");
         }

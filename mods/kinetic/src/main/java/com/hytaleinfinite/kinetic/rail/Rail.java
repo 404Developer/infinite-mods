@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javax.annotation.Nullable;
 
 /** One piece of track. Exactly one block owns each car, including between stops. */
@@ -52,6 +53,9 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Stop service or automatic switch line. Zero disables line switching.").add()
         .append(new KeyedCodec<>("Delay", Codec.INTEGER), (r, v) -> r.delay = Math.clamp(v, 0, DELAYS.length - 1), r -> r.delay)
         .documentation("Departure delay setting.").add()
+        .append(new KeyedCodec<>("Flex", Codec.DOUBLE_ARRAY), (r, v) -> r.flex = FlexSpan.decode(v),
+            r -> r.flex == null ? null : r.flex.encode())
+        .documentation("Optional cubic rail section with two horizontal routing sockets.").add()
         .append(new KeyedCodec<>("Wagon", Wagon.CODEC), (r, v) -> r.car = v, r -> r.car)
         .documentation("The rolling stock and its freight.").add()
         .build();
@@ -62,6 +66,7 @@ public final class Rail implements Component<ChunkStore> {
     boolean mode;
     int line;
     int delay;
+    @Nullable FlexSpan flex;
     @Nullable Wagon car;
 
     @Nullable
@@ -76,6 +81,25 @@ public final class Rail implements Component<ChunkStore> {
 
     public int kind() { return kind; }
     public int gauge() { return gauge; }
+    @Nullable public FlexSpan flex() { return flex; }
+
+    /** Install only on the loaded rail the builder just checked. Keep its routing sockets intact. */
+    public boolean setFlex(World world, long pos, @Nullable FlexSpan span) {
+        if (!world.isInThread() || Railways.at(world, pos) != this) return false;
+        if (span != null && !accepts(world, pos, span)) return false;
+        if (Objects.equals(flex, span)) return true;
+        if (occupied()) return false;
+        flex = span;
+        Railways.changed(world, pos, this);
+        RailBends.changed(world, pos);
+        return true;
+    }
+
+    boolean accepts(World world, long pos, FlexSpan span) {
+        return (kind == STRAIGHT || kind == CURVE || kind == RAMP) && span.near(pos)
+            && TrackPath.at(world, pos).exit(this, span.in(), false) == span.out();
+    }
+
     public boolean wide() { return gauge == WIDE; }
     /** Standard and wide share large running gear. Track joints require exactly matching gauges. */
     public boolean broad() { return gauge != COMPACT; }
@@ -116,9 +140,7 @@ public final class Rail implements Component<ChunkStore> {
         result.add(car.frame);
         if (car.fitting != null) result.add(car.fitting);
         if (car.cargo != null) result.add(car.cargo);
-        if (car.body != null) {
-            for (var part : car.body.parts()) result.add(part.item());
-        }
+        if (car.body != null) result.addAll(RailWorkshopCargo.drops(car));
         return List.copyOf(result);
     }
 
@@ -131,6 +153,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.mode = mode;
         copy.line = line;
         copy.delay = delay;
+        copy.flex = flex;
         copy.car = car == null ? null : car.copy();
         return copy;
     }

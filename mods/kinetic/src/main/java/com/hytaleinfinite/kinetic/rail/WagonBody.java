@@ -21,6 +21,9 @@ public final class WagonBody {
     static final int SPAN = 128;
 
     public record Part(int dx, int dy, int dz, String id, int rotation, ItemStack item) {
+        /** Stable across reversals, turns and partial set-downs that compact the carried list. */
+        long local() { return pack(dx, dy, dz); }
+
         long at(long pivot, int turns) {
             return switch (turns) {
                 case 1 -> offset(pivot, dz, dy, -dx);
@@ -120,7 +123,7 @@ public final class WagonBody {
         var cells = new LongOpenHashSet(count);
         var bounds = new Bounds();
         for (var p : layout) {
-            if (!bounds.include(p.dx, p.dy, p.dz) || !cells.add(pack(p.dx, p.dy, p.dz))
+            if (!bounds.include(p.dx, p.dy, p.dz) || !cells.add(p.local())
                     || p.rotation < 0 || p.rotation >= RotationTuple.VALUES.length) return false;
         }
         if (!cells.contains(pack(0, 1, 0))) return false;

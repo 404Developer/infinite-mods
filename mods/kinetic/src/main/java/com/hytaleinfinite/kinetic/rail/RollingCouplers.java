@@ -16,11 +16,16 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 final class RollingCouplers {
     private RollingCouplers() {}
 
+    /** Even a straight proxy block can carry a curved segment or a transition into a bend. */
+    static boolean level(World world, long pos, Rail rail) {
+        return rail.kind() != Rail.CURVE && rail.kind() != Rail.RAMP && rail.flex() == null
+            && !RailBends.curved(world, pos);
+    }
+
     static boolean straight(World world, Car car) {
         Wagon w = car.wagon();
         return w.grade == 0 && w.in == w.out.opposite() && w.out.dy == 0
-            && car.rail().kind() != Rail.CURVE && car.rail().kind() != Rail.RAMP
-            && (!car.rail().broad() || !RailBends.curved(world, car.pos()));
+            && level(world, car.pos(), car.rail());
     }
 
     /** A held extension must leave room for every overhanging deck in the train. */
@@ -68,13 +73,14 @@ final class RollingCouplers {
     private static Result seek(Train train, Car end, Direction direction) {
         var world = train.world();
         long previous = end.pos();
-        // Include the first over-length neighbour to report FULL instead of changing lines or cutting.
-        for (int i = 1; i <= Train.MAX_LENGTH; i++) {
+        // One extra cell is reachable only by pulling the other consist in before latching.
+        int reach = couplingRange(train.gauge()) + 1;
+        for (int i = 1; i <= reach; i++) {
             long next = RailGrade.step(world, previous, direction);
             Rail rail = at(world, next);
             // Only level track is eligible. An unreadable flat rail might already own a train.
             if (rail == null) return Railways.endOfLine(world, next) ? Result.NO_ROOM : Result.BUSY;
-            if (rail.gauge() != train.gauge() || rail.kind() == Rail.RAMP
+            if (rail.gauge() != train.gauge() || !level(world, next, rail)
                     || !RailGrade.joins(world, previous, direction, next)
                     || TrackPath.at(world, next).exit(rail, direction.opposite(), false) != direction) break;
             if (rail.occupied()) {
@@ -84,8 +90,9 @@ final class RollingCouplers {
                 if (other == null) return Result.BUSY;
                 var mate = other.car(next);
                 if (mate == null || !straight(world, mate)) return Result.NO_ROOM;
-                return join(train, end, other, mate);
+                return join(train, end, other, mate, false);
             }
+            if (TrackPath.reserved(world, next, previous)) return Result.BUSY;
             previous = next;
         }
         return Result.NO_ROOM;
@@ -111,26 +118,38 @@ final class RollingCouplers {
         return true;
     }
 
-    /** Keep the selected train facing the same way. A reversal must be undone even if joining fails. */
-    static Result join(Train train, Car anchor, Train other, Car mate) {
-        if (!stopped(other) || occupied(other)) return Result.BUSY;
+    /** The glued structure fixes both pivot positions. Never pull one out from under its deck. */
+    static Result joinPivots(Train train, Car anchor, Train other, Car mate) {
+        return join(train, anchor, other, mate, true);
+    }
+
+    /** The selected train stays fixed. Restore the other train completely if the joint cannot latch. */
+    private static Result join(Train train, Car anchor, Train other, Car mate, boolean sharedDeck) {
+        if (!stopped(train) || !stopped(other) || occupied(train) || occupied(other)) return Result.BUSY;
         int n = spacing(anchor, mate);
+        int distance = Math.abs(n);
+        int range = couplingRange(train.gauge());
+        if (!sharedDeck && distance > range + 1) return Result.NO_ROOM;
+        boolean pull = !sharedDeck && distance == range + 1;
         if (n == 0 || !straight(train.world(), anchor) || !straight(train.world(), mate)
                 || anchor.rail().gauge() != mate.rail().gauge()
                 || anchor.wagon().out.axis() != mate.wagon().out.axis()
                 || (n > 0 ? train.last() : train.head()).pos() != anchor.pos()
                 || train.contains(mate.pos()) || !complete(other)) return Result.BLOCKED_WORKS;
+        int gaps = distance - 1 - (pull ? 1 : 0);
         if (train.count() + other.count() > Train.MAX_CARS
-                || train.cars().size() + other.cars().size() + Math.abs(n) - 1 > Train.MAX_LENGTH) return Result.FULL;
+                || train.cars().size() + other.cars().size() + gaps > Train.MAX_LENGTH) return Result.FULL;
         if (TrackPath.reserved(train.world(), anchor.pos(), mate.pos())
                 || TrackPath.reserved(train.world(), mate.pos(), anchor.pos())) return Result.BUSY;
         boolean reverse = anchor.wagon().out != mate.wagon().out;
         boolean otherHead = (n > 0) != reverse;
         if ((otherHead ? other.head() : other.last()).pos() != mate.pos()) return Result.BLOCKED_WORKS;
+        Direction toward = n > 0 ? anchor.wagon().out : anchor.wagon().in;
         if (train.head().wagon().schedule != null && other.head().wagon().schedule != null
-                || overlaps(train, other)) return Result.BLOCKED_WORKS;
+                || overlaps(train, other, pull ? toward : null)) return Result.BLOCKED_WORKS;
 
         Runnable undo = reverse ? Train.snapshot(other) : null;
+        Runnable undoPull = null;
         boolean joined = false;
         try {
             if (reverse) {
@@ -138,17 +157,34 @@ final class RollingCouplers {
                 other = Train.find(train.world(), mate.pos(), mate.rail());
                 if (other == null) return Result.BUSY;
             }
-            joined = n > 0 ? Train.join(train, other) : Train.join(other, train);
+            if (pull) {
+                undoPull = CouplerTakeup.pull(other, toward);
+                if (undoPull == null) return Result.BLOCKED_WORKS;
+                long pos = offset(mate.pos(), toward);
+                Rail moved = at(train.world(), pos);
+                if (moved == null || moved.car != mate.wagon()) return Result.BUSY;
+                other = Train.find(train.world(), pos, moved);
+                if (other == null || overlaps(train, other, null)) return Result.BLOCKED_WORKS;
+            }
+            Train front = n > 0 ? train : other;
+            Train rear = n > 0 ? other : train;
+            joined = sharedDeck ? TrainFormation.joinPivots(front, rear) : Train.join(front, rear);
             return joined ? Result.COUPLED : Result.BLOCKED_WORKS;
         } finally {
-            if (!joined && undo != null) undo.run();
+            if (!joined) {
+                // The reversal snapshot is keyed by the original occupied cells.
+                if (undoPull != null) undoPull.run();
+                if (undo != null) undo.run();
+            }
         }
     }
 
-    private static boolean overlaps(Train train, Train other) {
+    private static boolean overlaps(Train train, Train other, @Nullable Direction shift) {
         LongSet a = footprint(train), b = footprint(other);
         if (a == null || b == null) return true;
-        for (long p : a) if (b.contains(p)) return true;
+        for (long p : b) {
+            if (a.contains(p) || shift != null && a.contains(offset(p, shift))) return true;
+        }
         return false;
     }
 

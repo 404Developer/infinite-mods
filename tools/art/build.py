@@ -4167,6 +4167,7 @@ def build_mechanical_fluids():
     from rail_grades import build as rail_grades
     from glue_marks import build_glue_marks
     from rail_bends import build_rail_bends
+    from flex_track import build_flex_track
     from workshop_instruments import build_workshop_instruments
     from farm_provisions import build_farm_provisions
     from field_guide import build_field_guide
@@ -4211,6 +4212,7 @@ def build_mechanical_fluids():
         rail_grades()
         build_glue_marks()
         build_rail_bends()
+        build_flex_track()
         build_timetable_screen()
         build_mobile_workshop()
         build_blueprints()

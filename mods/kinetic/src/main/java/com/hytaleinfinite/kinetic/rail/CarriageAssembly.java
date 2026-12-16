@@ -83,7 +83,7 @@ final class CarriageAssembly {
         Runnable rollback = prelinked ? null : Train.snapshot(train, other);
         try {
             if (!prelinked) {
-                var result = join(train, pivot, other, mate);
+                var result = joinPivots(train, pivot, other, mate);
                 if (result != Result.COUPLED) {
                     return refuse(owner, -4, result == Result.FULL ? "Shorten the train before joining"
                         : "Leave clear straight track between two free ends");

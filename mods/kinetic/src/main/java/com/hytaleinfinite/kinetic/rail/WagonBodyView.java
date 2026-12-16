@@ -1,20 +1,30 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import java.util.Arrays;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** One prop per carried block, kept in assembly order across changes of rail cell or direction. */
 final class WagonBodyView {
-    final BlockProp[] parts;
+    private final BlockProp[] parts;
+    private final WagonToolView[] tools;
+    private final String[] filled;
     private final Vector3d[] offsets;
     private final boolean[] seats;
     private final int[] rotations;
@@ -27,22 +37,50 @@ final class WagonBodyView {
     WagonBodyView(int size) {
         parts = new BlockProp[size];
         Arrays.setAll(parts, i -> new BlockProp());
+        tools = new WagonToolView[size];
+        filled = new String[size];
         offsets = new Vector3d[size];
         Arrays.setAll(offsets, i -> new Vector3d());
         seats = new boolean[size];
         rotations = new int[size];
     }
 
-    /** A placed chair faces local +Z. Its moving entity uses the same front as a fitted chair. */
-    private static int visualRotation(int rotation, boolean seat) {
-        if (!seat || RailSeat.FRONT == Direction.SOUTH) return rotation;
+    int size() { return parts.length; }
+
+    @Nullable
+    Ref<EntityStore> live(World world, int i) {
+        return tools[i] == null ? parts[i].live(world) : tools[i].live(world);
+    }
+
+    /** The entity's model X and Z axes are opposite the placed block's. Leave the working +Y axis intact. */
+    static int visualRotation(int rotation) {
         RotationTuple part = RotationTuple.get(rotation);
-        // Apply the half turn in the chair's own basis before the carriage pitch and yaw.
         return RotationTuple.of(part.yaw().add(Rotation.ofDegrees(180)),
             part.pitch().toInverse(), part.roll().toInverse()).index();
     }
 
-    private void layout(WagonBody next, WagonPose at) {
+    private void bind(World world, int i, WagonBody.Part block) {
+        String id = block.id();
+        seats[i] = RailRiders.isSeat(id);
+        if (tools[i] != null && !tools[i].id.equals(id)) {
+            tools[i].remove(world);
+            tools[i] = null;
+        }
+        if (tools[i] == null && MobileWorkshop.tool(id)) {
+            parts[i].remove(world);
+            tools[i] = new WagonToolView(id);
+        }
+        filled[i] = null;
+        if (MobileWorkshop.cargo(id)) {
+            var type = BlockType.getAssetMap().getAsset(id);
+            var full = type == null ? null : type.getBlockForState("Full");
+            if (full != null) filled[i] = full.getId();
+        }
+        boolean turn = seats[i] && RailSeat.FRONT != Direction.SOUTH || MobileWorkshop.attachment(id);
+        rotations[i] = turn ? visualRotation(block.rotation()) : block.rotation();
+    }
+
+    private void layout(World world, WagonBody next, WagonPose at) {
         var blocks = next.parts();
         // Rotate the three axes once per carriage and reuse the offsets through each bend.
         var basis = new WagonPose(0, 0, 0, at.dx(), at.dz(), at.pitch());
@@ -52,10 +90,7 @@ final class WagonBodyView {
         Arrays.fill(orientations, null);
         for (int i = 0; i < parts.length; i++) {
             var block = blocks.get(i);
-            if (body != next) {
-                seats[i] = RailRiders.isSeat(block.id());
-                rotations[i] = visualRotation(block.rotation(), seats[i]);
-            }
+            if (body != next) bind(world, i, block);
             int rotation = rotations[i];
             if (orientations[rotation] == null) {
                 orientations[rotation] = at.rotation(next.forward(), RotationTuple.get(rotation));
@@ -68,9 +103,10 @@ final class WagonBodyView {
     boolean update(World world, Long2ByteOpenHashMap sections, Wagon wagon, WagonPose at) {
         boolean rebuilt = body != wagon.body;
         boolean moved = rebuilt || !at.equals(pose);
+        boolean travelling = pose != null && (at.x() != pose.x() || at.y() != pose.y() || at.z() != pose.z());
         // Moving on a straight needs only a translation, even for a full 2,048-block carriage.
         if (rebuilt || pose == null || pose.dx() != at.dx() || pose.dz() != at.dz() || pose.pitch() != at.pitch()) {
-            layout(wagon.body, at);
+            layout(world, wagon.body, at);
         }
         // An interrupted update must retry all transforms even if the train has since stopped.
         pose = null;
@@ -81,16 +117,26 @@ final class WagonBodyView {
             center.set(offsets[i]).add(at.x(), at.y(), at.z());
             if (!WagonDisplays.loaded(world, center, sections)) {
                 // Only the part beyond a loaded edge goes away. The rest keep their entity IDs.
-                prop.remove(world);
+                remove(world, i);
                 continue;
             }
-            if (!moved && !seats[i] && prop.live(world) != null) {
+            if (!moved && !seats[i] && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
             }
             var block = blocks.get(i);
+            var turn = orientations[rotations[i]];
+            if (tools[i] != null) {
+                var tool = wagon.workshop == null ? null : wagon.workshop.tool(block);
+                visible |= tools[i].update(world, tool, travelling, center, turn);
+                continue;
+            }
             String id = seats[i] ? RailRiders.visual(world, wagon, block) : block.id();
-            if (!move(world, prop, id, center, orientations[rotations[i]])) continue;
+            if (filled[i] != null && wagon.workshop != null) {
+                var hold = wagon.workshop.hold(block);
+                if (hold != null && hold.filled()) id = filled[i];
+            }
+            if (!move(world, prop, id, center, turn)) continue;
             if (seats[i]) RailSeatTargets.attach(world, wagon, block, prop);
             visible = true;
         }
@@ -98,11 +144,37 @@ final class WagonBodyView {
         return visible;
     }
 
+    /** Keep the same network entity and interaction target through panel, passenger and fill changes. */
+    private static boolean changeState(Ref<EntityStore> ref, BlockEntity model, String id) {
+        var types = BlockType.getAssetMap();
+        var base = Blocks.withoutState(types.getAsset(model.getBlockTypeKey()));
+        var next = types.getAsset(id);
+        if (base == null || next == null || next.isUnknown()
+            || !base.getId().equals(Blocks.withoutState(next).getId())) return false;
+        var store = ref.getStore();
+        // A state update can refresh the native box. The rotated target belongs to the carriage.
+        var before = store.getComponent(ref, BoundingBox.getComponentType());
+        var bounds = before == null ? null : new Box(before.getBoundingBox());
+        model.setBlockTypeKey(id, ref, store);
+        var after = store.getComponent(ref, BoundingBox.getComponentType());
+        if (bounds != null && after != null) after.setBoundingBox(bounds);
+        var physics = model.getSimplePhysicsProvider();
+        if (physics != null) {
+            physics.setProvideCharacterCollisions(false);
+            physics.setMoveOutOfSolid(false);
+            physics.setComputeYaw(false);
+            physics.setComputePitch(false);
+            physics.setGravity(0, model.createBoundingBoxComponent());
+            physics.setResting(true);
+        }
+        return true;
+    }
+
     /** BlockProp handles spawning and physics. Keep the full transform on a slope, including roll. */
     static boolean move(World world, BlockProp prop, String id, Vector3d center, Rotation3f turn) {
         var ref = prop.live(world);
         var model = ref == null ? null : ref.getStore().getComponent(ref, BlockEntity.getComponentType());
-        if (model == null || !id.equals(model.getBlockTypeKey())) {
+        if (model == null || !id.equals(model.getBlockTypeKey()) && !changeState(ref, model, id)) {
             if (!prop.move(world, id, RotationTuple.NONE_INDEX, center, turn.yaw())) return false;
             ref = prop.live(world);
         }
@@ -116,7 +188,12 @@ final class WagonBodyView {
         return true;
     }
 
+    private void remove(World world, int i) {
+        if (tools[i] == null) parts[i].remove(world);
+        else tools[i].remove(world);
+    }
+
     void remove(World world) {
-        for (var part : parts) part.remove(world);
+        for (int i = 0; i < parts.length; i++) remove(world, i);
     }
 }

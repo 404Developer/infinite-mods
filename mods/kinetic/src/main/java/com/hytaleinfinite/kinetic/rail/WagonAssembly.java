@@ -5,19 +5,26 @@ import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -71,6 +78,9 @@ final class WagonAssembly {
         if (car.fitting != null) return refuse(car, -4, pivot, "Remove the seat or driving stand first");
         if (release && car.body == null) return -6;
         if (!release && car.body != null) return -5;
+        if (release ? !RailWorkshopCargo.matches(car.body, car.workshop) : car.workshop != null) {
+            return refuse(car, -4, pivot, "Check the stored equipment on this wagon");
+        }
 
         WagonBody body = car.body;
         if (body == null) {
@@ -88,8 +98,11 @@ final class WagonAssembly {
                 }
                 var type = Blocks.type(world, x(pos), y(pos), z(pos));
                 if (type == null) return refuse(car, -4, pos, "Waiting for blocks to load");
+                // A full tank or a working head keeps its base item. The cargo owns its live state.
+                var base = Blocks.withoutState(type);
+                if (base != null && MobileWorkshop.attachment(base.getId())) type = base;
                 var item = material(type);
-                if (item == null) return refuse(car, -3, pos, "Use a plain building block");
+                if (item == null) return refuse(car, -3, pos, "Use a building block or mobile attachment");
                 int rotation = Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
                 parts.add(new WagonBody.Part(dx, dy, dz, type.getId(), rotation, new ItemStack(item.getId(), 1)));
             }
@@ -141,7 +154,8 @@ final class WagonAssembly {
                         || !release && !footprint.contains(above) && BlockMotion.occupied(world, above)) {
                     return refuse(car, -4, pos, "Move away from the body");
                 }
-                if (!BlockMotion.movable(world, pos)) return refuse(car, release ? -4 : -3, pos, "Block cannot move");
+                String issue = movementIssue(world, pos, body.layout.get(i).id());
+                if (issue != null) return refuse(car, release ? -4 : -3, pos, issue);
                 if (supports(world, cells[i], footprint)) return refuse(car, -4, pos, "Check attachments beside this block");
             } else if (!BlockMotion.clear(world, pos)) return refuse(car, -4, pos, "Clear the return space");
         }
@@ -165,11 +179,36 @@ final class WagonAssembly {
     /** Require a one-to-one building item for emergency recovery when the track is broken. */
     @Nullable
     private static Item material(@Nullable BlockType type) {
-        if (type == null || type.isUnknown() || type.isState() || type.getBlockEntity() != null
+        if (type == null || type.isUnknown() || type.isState()
+                || type.getBlockEntity() != null && !MobileWorkshop.attachment(type.getId())
                 || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()) return null;
         Item item = Item.getAssetMap().getAsset(type.getId());
         if (item == null) item = type.getItem();
         return item != null && !item.isState() && item.hasBlockType() && type.getId().equals(item.getBlockId()) ? item : null;
+    }
+
+    /** Only mobile holds can move a live inventory. Ordinary blocks keep the normal motion checks. */
+    @Nullable
+    private static String movementIssue(World world, long pos, String id) {
+        if (!MobileWorkshop.attachment(id)) return BlockMotion.movable(world, pos) ? null : "Block cannot move";
+        if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
+        if (!Bonds.selectable(world, pos)) return "Check for damaged or moving equipment";
+        int x = x(pos), y = y(pos), z = z(pos);
+        var ref = Blocks.sectionRef(world, x, y, z);
+        if (ref == null) return "Waiting for equipment to load";
+        var fluids = ref.getStore().getComponent(ref, FluidSection.getComponentType());
+        if (fluids != null && fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID) return "Clear fluid around the equipment";
+        if (MobileWorkshop.tool(id)) {
+            if (MobileTool.at(world, pos) == null) return "Waiting for the work head to load";
+            return BlockMotion.movable(world, pos) ? null : "Work head cannot move";
+        }
+        if (Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) {
+            return "Detach storage from the other machine first";
+        }
+        var hold = MobileHold.at(world, x, y, z);
+        if (hold == null || hold.tank() != MobileWorkshop.TANK.equals(id)) return "Waiting for storage to load";
+        if (hold.tank() ? hold.fluidPort(null) == null : hold.port(null) == null) return "Storage is already in transit";
+        return null;
     }
 
     private static boolean inBounds(World world, int x, int y, int z) {
@@ -193,14 +232,16 @@ final class WagonAssembly {
     /** Keep the section for this exchange only. A replacement section can never be a rollback target. */
     private record Cell(long pos, BlockType type, int index, int rotation, BlockSection section) {
         boolean present() {
-            return section.get(x(pos), y(pos), z(pos)) == index;
+            int actual = section.get(x(pos), y(pos), z(pos));
+            return actual == index || MobileWorkshop.attachment(type.getId())
+                && Blocks.withoutState(BlockType.getAssetMap().getAsset(actual)) == type;
         }
 
         boolean matches(World world, boolean built) {
             return Blocks.section(world, x(pos), y(pos), z(pos)) == section
                 && section.getFiller(x(pos), y(pos), z(pos)) == FillerBlockUtil.NO_FILLER
-                && section.get(x(pos), y(pos), z(pos)) == (built ? index : BlockType.EMPTY_ID)
-                && (!built || section.getRotationIndex(x(pos), y(pos), z(pos)) == rotation);
+                && (built ? present() && section.getRotationIndex(x(pos), y(pos), z(pos)) == rotation
+                          : section.get(x(pos), y(pos), z(pos)) == BlockType.EMPTY_ID);
         }
 
         boolean write(World world, boolean built) {
@@ -215,6 +256,7 @@ final class WagonAssembly {
                                     BitSet before, boolean release) {
         int[] edges = body.bonds();
         var touched = new BitSet(cells.length);
+        var cargo = new RailWorkshopCargo.Transfer(car.workshop);
         try {
             // Remove exactly this graph while all its vertices can still be identified.
             if (!release && Bonds.release(world, positions, edges) < 0) return false;
@@ -222,7 +264,8 @@ final class WagonAssembly {
             for (int i = 0; i < cells.length; i++) {
                 boolean built = before.get(i);
                 if (built == release) continue;
-                if (!cells[i].matches(world, built)) {
+                if (!cells[i].matches(world, built)
+                        || !release && !cargo.take(world, positions[i], body.layout.get(i))) {
                     complete = false;
                     break;
                 }
@@ -240,29 +283,55 @@ final class WagonAssembly {
                     }
                 }
             }
-            if (complete && (!release || Bonds.restore(world, positions, edges) >= 0)) return true;
+            // Keep every hold empty until all geometry is present and verified. A later block
+            // write must never be able to break an already filled tank and also recall its cargo.
+            if (complete && release && car.workshop != null) {
+                for (int i = touched.nextSetBit(0); i >= 0; i = touched.nextSetBit(i + 1)) {
+                    if (!cargo.put(world, positions[i], body.layout.get(i))) {
+                        complete = false;
+                        break;
+                    }
+                }
+            }
+            if (complete && (!release || Bonds.restore(world, positions, edges) >= 0)) {
+                cargo.commit(car, body);
+                return true;
+            }
         } catch (RuntimeException failure) {
             LOGGER.atWarning().withCause(failure).log("Stopped a wagon body exchange in %s", world.getName());
         }
-        rollback(world, car, body, cells, positions, before, touched, release);
+        rollback(world, car, body, cells, positions, before, touched, release, cargo);
         return false;
     }
 
     private static void rollback(World world, Wagon car, WagonBody body, Cell[] cells, long[] positions,
-                                 BitSet before, BitSet touched, boolean release) {
+                                 BitSet before, BitSet touched, boolean release, RailWorkshopCargo.Transfer cargo) {
         var standing = (BitSet) before.clone();
         for (int i = touched.length() - 1; i >= 0; i = touched.previousSetBit(i - 1)) {
             Cell cell = cells[i];
+            var part = body.layout.get(i);
             try {
-                if (!cell.matches(world, !release) && cell.matches(world, release)) cell.write(world, !release);
+                if (cell.matches(world, release) && (!release || cargo.take(world, cell.pos, part))) {
+                    cell.write(world, !release);
+                }
             } catch (RuntimeException failure) {
                 LOGGER.atWarning().withCause(failure).log("Wagon restoration interrupted at %s", cell.pos);
             }
             // Even a rotated block in the original section still owns its building item.
-            standing.set(i, cell.present());
+            boolean placed = cell.present();
+            if (placed) {
+                try {
+                    placed = cargo.put(world, cell.pos, part);
+                } catch (RuntimeException failure) {
+                    placed = false;
+                    LOGGER.atWarning().withCause(failure).log("Equipment restoration interrupted at %s", cell.pos);
+                }
+            }
+            standing.set(i, placed);
         }
         if (!standing.equals(before)) {
             car.body = body.withStanding(standing);
+            cargo.commit(car, body);
             car.status = "Restoration interrupted · Use Assembly Glue while crouching to retry";
             LOGGER.atWarning().log("Retained unplaced wagon blocks during restoration in %s", world.getName());
         } else if (!release && Bonds.restore(world, positions, body.bonds()) < 0) {

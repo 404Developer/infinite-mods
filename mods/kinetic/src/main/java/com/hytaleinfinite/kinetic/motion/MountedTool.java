@@ -25,11 +25,11 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** One visual per moving tool. Action changes animate its nodes without replacing its model. */
-final class MountedTool {
+public final class MountedTool {
     private MountedTool() {}
 
     @Nullable
-    static Ref<EntityStore> spawn(Store<EntityStore> store, String key, Vector3d center, Rotation3f turn) {
+    public static Ref<EntityStore> spawn(Store<EntityStore> store, String key, Vector3d center, Rotation3f turn) {
         var asset = ModelAsset.getAssetMap().getAsset(key);
         if (asset == null || !key.equals(asset.getId())) return null;
         var holder = EntityStore.REGISTRY.newHolder();
@@ -46,7 +46,7 @@ final class MountedTool {
         return store.addEntity(holder, AddReason.SPAWN);
     }
 
-    static boolean pose(Ref<EntityStore> ref, String action) {
+    public static boolean pose(Ref<EntityStore> ref, String action) {
         var active = ref.getStore().getComponent(ref, ActiveAnimationComponent.getComponentType());
         if (active == null) return false;
         var slot = AnimationSlot.Action;

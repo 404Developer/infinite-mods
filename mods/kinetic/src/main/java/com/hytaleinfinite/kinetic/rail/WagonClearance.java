@@ -41,9 +41,10 @@ final class WagonClearance {
         void append(World world, List<Frame> frames, int start, int end) {
             Frame a = at(world, start), b = at(world, end);
             if (frames.isEmpty() || !frames.getLast().equals(a)) frames.add(a);
-            // A straight run needs only its endpoints. Sample bends and grade transitions
-            // at half phases, including on a straight piece adjoining a broad bend.
-            if (!parallel(a.chassis, b.chassis) || !parallel(a.body, b.body)) {
+            // A freeform span can curve between parallel end tangents, including on the
+            // trailing pivot of a rigid deck. Use the same samples for tools and clearance.
+            if (!parallel(a.chassis, b.chassis) || !parallel(a.body, b.body)
+                || RailBends.flex(world, primary.pos) != null || buddy != null && RailBends.flex(world, buddy.pos) != null) {
                 for (double p = start + .5; p < end; p += .5) frames.add(at(world, p));
             }
             frames.add(b);
@@ -58,6 +59,11 @@ final class WagonClearance {
 
     /** Preflight the entire move from centre to centre. Recheck approaching obstacles during travel. */
     static boolean clear(Train train, @Nullable Direction nextExit) {
+        return clear(train, nextExit, null);
+    }
+
+    /** A workshop can consider the same sweep before work. The final pass always checks every cell. */
+    static boolean clear(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop) {
         var cars = train.cars();
         var head = train.head();
         var world = train.world();
@@ -97,6 +103,7 @@ final class WagonClearance {
             cells.clear();
             if (sweep != null) {
                 int count = w.body == null ? 1 : w.body.parts().size();
+                if (workshop != null && !workshop.project(car, frames, sweep, count)) return false;
                 for (int j = 1; j < frames.size(); j++) {
                     if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body)) return false;
                 }
@@ -114,6 +121,7 @@ final class WagonClearance {
             }
             all.addAll(cells);
         }
+        if (workshop != null) return workshop.work(own(train), all);
         if (all.isEmpty()) return true;
         var own = own(train);
         return RailSpace.open(world, own, all) && !Railways.intersects(world, own, all);

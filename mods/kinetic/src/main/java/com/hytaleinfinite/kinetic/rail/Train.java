@@ -88,7 +88,7 @@ record Train(World world, List<Car> cars) {
         if (train == null) return;
         // Stamp the whole train before crossing a joint. Traffic may visit the destination later this tick.
         for (var car : train.cars) car.wagon.lastTick = world.getTick();
-        train.travel();
+        if (!CouplerTakeup.active(train)) train.travel();
     }
 
     static boolean canJoin(Train front, Train rear) { return TrainFormation.join(front, rear, false); }
@@ -228,8 +228,11 @@ record Train(World world, List<Car> cars) {
                 return;
             }
         }
+        // Give the leading tools one chance to clear the next cell after the route is safe.
+        if (w.phase == 0 && !TrainWorkshop.ready(this, to)) return;
         if (!clear(to)) return;
         if (w.phase == 0) {
+            TrainWorkshop.depart(this);
             if (head.rail.kind() == POWERED) {
                 for (var car : cars) car.wagon.boost = BOOST;
             }

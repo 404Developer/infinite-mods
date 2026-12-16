@@ -29,7 +29,8 @@ import javax.annotation.Nullable;
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** One visit by a working assembly. Plans exist only for this tick and reserve no inventory. */
-record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, ContainerPort freight, List<Long> holds) {
+record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, ContainerPort freight,
+                    List<MobileHold> tanks) {
     static final Set<String> STONE = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Marble", "Rock_Slate",
         "Rock_Sandstone", "Rock_Granite", "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone",
         "Soil_Dirt", "Soil_Grass", "Soil_Clay", "Soil_Gravel", "Soil_Sand");
@@ -81,10 +82,12 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
 
     /** Only a leading tool capable of removing this exact obstruction can admit a pending step. */
     boolean canClear(long head, long next) {
-        String name = id(world, head);
         var tool = MobileTool.at(world, head);
-        if (tool == null || tool.done || !available(next)) return false;
-        Direction forward = face(world, head);
+        return tool != null && canClear(id(world, head), face(world, head), tool, next);
+    }
+
+    boolean canClear(String name, Direction forward, MobileTool tool, long next) {
+        if (tool.done || !available(next)) return false;
         if (PLOUGH.equals(name) || ROLLER.equals(name)) {
             return new SurfaceWork(this).canClear(name, forward, next, tool.settings.mode(name));
         }
@@ -107,7 +110,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         return id(world, pos).startsWith("Plant_Leaves_") && safeCut(pos, null, true);
     }
 
-    private boolean ripe(long pos, BlockType crop) {
+    boolean ripe(long pos, BlockType crop) {
         var base = Blocks.withoutState(crop);
         if (!crop.isState() || !base.getId().startsWith("Plant_Crop_") || base.getFarming() == null
             || crop.getGathering() == null || !crop.getGathering().isHarvestable()
@@ -172,8 +175,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     @Nullable
-    private Stroke plan(long head, String name, MobileTool tool, boolean end) {
-        Direction forward = face(world, head);
+    private Stroke plan(long head, String name, Direction forward, MobileTool tool, boolean end) {
         if (PLOUGH.equals(name) || ROLLER.equals(name)) {
             return new SurfaceWork(this).plan(head, name, forward, tool, end);
         }
@@ -197,28 +199,11 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     /** At impact the target, clearance, matching supply and available cargo space are all checked again. */
-    boolean waiting(long head, String name, MobileTool tool, boolean end) {
+    boolean waiting(long head, String name, Direction forward, MobileTool tool, boolean end) {
         if (tool.done) return false;
-        Stroke stroke = plan(head, name, tool, end);
-        if (stroke == null) {
-            tool.target = "";
-            return false;
-        }
-        long tick = world.getTick();
-        if (!stroke.key.equals(tool.target) || tool.travel != way) {
-            tool.travel = way;
-            tool.target = stroke.key;
-            tool.next = tick + Math.max(2, Math.round(world.getTps() * stroke.seconds));
-            tool.status = "Working";
-            tool.show("Working", tool.next + 4);
-            return true;
-        }
-        if (tick < tool.next) return true;
-        if (stroke.action.getAsBoolean()) {
-            tool.done = true;
-            tool.status = "Stroke complete";
-            changed(world, head);
-            tool.show("Working", tick + Math.max(3, world.getTps() / 4));
+        Stroke stroke = plan(head, name, forward, tool, end);
+        if (tool.work(stroke, way, world.getTick(), world.getTps())) return true;
+        if (tool.done) {
             play(world, head, switch (name) {
                 case PLOUGH -> "SFX_Kinetic_Mobile_Plough";
                 case ROLLER -> "SFX_Kinetic_Mobile_Roller";

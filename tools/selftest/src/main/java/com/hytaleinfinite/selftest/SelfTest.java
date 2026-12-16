@@ -80,6 +80,7 @@ final class SelfTest {
     private static final int LIFT_TESTS = OX + 512;
     private static final int BOARDING_TESTS = OX + 576;
     private static final int ROUTE_TESTS = OX + 640;
+    private static final int ROLLING_STOCK = OX + 704;
 
     private record Yard(int x, int[] heights) {}
 
@@ -89,7 +90,7 @@ final class SelfTest {
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
-        new Yard(ROUTE_TESTS, LAB_HEIGHTS));
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -554,6 +555,12 @@ final class SelfTest {
         last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
         last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
         last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
+        var flex = new FlexTrackTests(this, world, ROLLING_STOCK, 34, OZ);
+        last = Math.max(last, flex.schedule());
+        screens.visit(flex::use);
+        last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
+        last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
+        last = Math.max(last, new TakeupTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
         var railWrench = new RailWrenchTests(this, world, ROUTE_TESTS, 290, OZ);
         last = Math.max(last, railWrench.schedule());
         screens.visit(railWrench::use);

@@ -140,6 +140,20 @@ def joint():
     return clearance(pieces)
 
 
+def hook():
+    """Hooked brass dog with a hard copper nose and a transverse pivot three pixels aft."""
+    cap = pivot()
+    parts = [
+        part("Pivot", (0, 0, 3), (3, 4, 4), STEEL, left=cap, right=cap),
+        part("Spine", (0, 2.5, .5), (2, 1, 7), BRASS, tone=3),
+        part("Web", (0, 1.5, 0), (2, 1, 2), BRASS),
+        part("Nose", (0, .5, -4), (2, 5, 2), COPPER, tone=3),
+        part("Talon", (0, -2.5, -3), (2, 1, 4), BRASS, tone=3),
+        part("Catch", (0, -1.5, -1.5), (2, 1, 1), STEEL),
+    ]
+    return clearance(parts, 3 / 64)
+
+
 @b.painter
 def crosshead(face, w, h, seed):
     """A long inspection slot in each beam, with a pair of brass fasteners."""
@@ -212,6 +226,7 @@ def build_rail_couplers():
         display("Coupler_Lock", lock(), "Train_Bogie")
         display("Standard_Coupler_Lock", lock(30), "Train_Bogie")
         display("Wide_Coupler_Lock", lock(40), "Train_Bogie")
+        display("Coupler_Hook", hook(), "Train_Bogie")
     finally:
         b._made[0] = previous
 

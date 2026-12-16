@@ -18,6 +18,7 @@ import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxColli
 import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollisionConfig;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -51,11 +52,15 @@ public final class RailPlatforms {
 
     /** First box follows the bogie, the others follow the rigid body. Both use +Z along travel. */
     static List<Box> localBoxes(Wagon wagon, int gauge) {
+        return localBoxes(null, wagon, gauge);
+    }
+
+    static List<Box> localBoxes(@Nullable World world, Wagon wagon, int gauge) {
         if (wagon.spacer) return List.of();
         var chassis = RailPlatformShape.chassis(wagon, gauge);
         var shape = RailPlatformShape.of(wagon);
         if (shape == null) return List.of(chassis);
-        var parts = shape.travel;
+        var parts = world == null ? shape.travel : shape.standing(world, wagon);
         // A clearance query on a long train needn't copy thousands of box references.
         return new AbstractList<>() {
             @Override public Box get(int index) { return index == 0 ? chassis : parts.get(index - 1); }
@@ -68,7 +73,8 @@ public final class RailPlatforms {
     static List<Box> liveFloor(World world, Wagon wagon, int gauge) {
         var decks = WORLDS.get(world);
         var deck = decks == null ? null : decks.get(wagon.display);
-        if (deck == null || deck.shape == null || deck.shape != RailPlatformShape.of(wagon)) return List.of();
+        if (deck == null || deck.shape == null || deck.shape != RailPlatformShape.of(wagon)
+            || deck.chassis.live(world) == null) return List.of();
         var floor = new ArrayList<Box>();
         floor.add(RailPlatformShape.chassis(wagon, gauge));
         for (int i = 0; i < deck.shape.deckCount; i++) {
@@ -117,7 +123,7 @@ public final class RailPlatforms {
         var deck = decks == null ? null : decks.get(wagon.display);
         if (deck == null || deck.shape == null) return;
         for (var fixture : deck.shape.fixtures) {
-            if (fixture.controls()) continue;
+            if (!fixture.chair()) continue;
             if (part == null ? wagon.fitting != null : fixture.part() == part) {
                 deck.removeFixture(world, fixture);
                 return;
@@ -178,13 +184,16 @@ public final class RailPlatforms {
                 var part = fixture.part();
                 // An occupied chair has a native mount. A moving hard contact there would
                 // fight it. Pressing a switch never removes the console or its footing.
-                boolean occupied = !fixture.controls() && RailRiders.seatTaken(world, wagon, fitted ? null : part);
-                if (occupied || !WagonDisplays.loaded(world, pose.center(part.dx(), part.dy(), part.dz(), forward), null)) {
+                if (fixture.occupied(world, wagon)
+                    || !WagonDisplays.loaded(world, pose.center(part.dx(), part.dy(), part.dz(), forward), null)) {
                     removeFixture(world, fixture);
                     continue;
                 }
+                var sleeve = fixture.linked(world, wagon) ? fixture.socket().built() : null;
                 for (int i = fixture.first(); i < fixture.end(); i++) {
-                    parts.get(i).move(world, pose, forward, shape.built.get(i));
+                    int index = i - fixture.first();
+                    if (sleeve != null && index >= sleeve.size()) parts.get(i).remove(world);
+                    else parts.get(i).move(world, pose, forward, sleeve == null ? shape.built.get(i) : sleeve.get(index));
                 }
             }
         }
@@ -206,9 +215,10 @@ public final class RailPlatforms {
     }
 
     /** Weak handles avoid retaining a closed world's entity store through the world map. */
-    private static final class Contact {
+    static final class Contact {
         private UUID uuid;
         private WeakReference<Ref<EntityStore>> reference;
+        private WeakReference<Ref<ChunkStore>> section;
         private boolean rotates;
         private double width, height, depth;
         private WagonPose lastPose;
@@ -236,17 +246,22 @@ public final class RailPlatforms {
             if (ref != null) ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
             uuid = null;
             reference = null;
+            section = null;
             lastPose = null;
             lastBox = null;
         }
 
         void move(World world, WagonPose pose, Direction forward, Box local) {
             var ref = live(world);
-            if (ref != null && lastBox == local && lastForward == forward && pose.equals(lastPose)) return;
+            // The carriage origin may stay loaded while a projecting tool or link unloads.
+            var previous = section == null ? null : section.get();
+            if (ref != null && lastBox == local && lastForward == forward && pose.equals(lastPose)
+                && previous != null && previous.isValid()) return;
             double x = (local.min.x + local.max.x) * .5, z = (local.min.z + local.max.z) * .5;
             var at = pose.center(x, local.min.y - .5, z, forward);
-            if (!at.isFinite() || Blocks.sectionRef(world, (int) Math.floor(at.x), (int) Math.floor(at.y),
-                    (int) Math.floor(at.z)) == null) {
+            var current = at.isFinite() ? Blocks.sectionRef(world, (int) Math.floor(at.x),
+                (int) Math.floor(at.y), (int) Math.floor(at.z)) : null;
+            if (current == null) {
                 remove(world);
                 return;
             }
@@ -302,6 +317,7 @@ public final class RailPlatforms {
             lastPose = pose;
             lastBox = local;
             lastForward = forward;
+            if (section == null || previous != current) section = new WeakReference<>(current);
         }
 
         private static boolean anchorable(HitboxCollisionConfig profile) {

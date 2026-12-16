@@ -55,6 +55,7 @@ public final class WorkshopStep {
         if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
         List<Long> heads = new ArrayList<>();
         List<Long> holds = new ArrayList<>();
+        List<MobileHold> tanks = new ArrayList<>();
         List<ItemContainer> boxes = new ArrayList<>();
         for (long pos : payload) {
             if (claimed.contains(pos)) {
@@ -67,9 +68,8 @@ public final class WorkshopStep {
                     return BLOCKED;
                 }
                 holds.add(pos);
-                if (!hold.tank) {
-                    boxes.add(hold.items);
-                }
+                if (hold.tank) tanks.add(hold);
+                else boxes.add(hold.items);
             } else if (tool(name)) {
                 if (MobileTool.at(world, pos) == null) {
                     return BLOCKED;
@@ -94,7 +94,7 @@ public final class WorkshopStep {
             return busy ? DOCKED : WAIT;
         }
         var freight = new ContainerPort(boxes, boxes);
-        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, holds);
+        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks);
         if (!end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
@@ -114,8 +114,11 @@ public final class WorkshopStep {
             if (!socket(name)) {
                 var tool = MobileTool.at(world, pos);
                 boolean complete = tool.done;
-                busy |= jobs.waiting(pos, name, tool, end);
-                worked |= !complete && tool.done;
+                busy |= jobs.waiting(pos, name, face(world, pos), tool, end);
+                if (!complete && tool.done) {
+                    changed(world, pos);
+                    worked = true;
+                }
             }
         }
         if (worked) {

@@ -8,12 +8,12 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** A corner and its two plain approach rails on each side share a quarter circle.
- * The grid path still owns routing, cargo and signals. Each cell owns one fifth
- * of the swept track, so wheels, decks and rails agree on both sides of a joint. */
+/** The grid owns routing, cargo and signals. A saved curve takes precedence over a
+ * conventional corner, which can borrow two plain approach rails on either side. */
 final class RailBends {
     private static final double RADIUS = 2.5;
     private static final Direction[] AXES = {Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH};
@@ -21,6 +21,7 @@ final class RailBends {
 
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<Segment> pieces = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<FlexSpan> spans = new Long2ObjectOpenHashMap<>();
 
     private record Segment(long corner, Direction from, Direction to, int index) {
         WagonPose sample(boolean backwards, double phase) {
@@ -42,8 +43,10 @@ final class RailBends {
     }
 
     static WagonPose pose(World world, long pos, Direction in, Direction out, double phase, int grade) {
-        RailBends bends = grade == 0 && world != null ? YARDS.get(world) : null;
-        Segment piece = bends == null ? null : bends.pieces.get(pos);
+        RailBends bends = world == null ? null : YARDS.get(world);
+        FlexSpan span = bends == null ? null : bends.span(world, pos);
+        if (span != null) return span.travel(in, phase);
+        Segment piece = bends == null || grade != 0 ? null : bends.pieces.get(pos);
         if (piece == null) return WagonPose.at(pos, in, out, phase, grade);
         Direction approach = piece.index <= 0 ? piece.from : piece.to.opposite();
         return piece.sample(in != approach, phase);
@@ -51,7 +54,24 @@ final class RailBends {
 
     static boolean curved(World world, long pos) {
         RailBends yard = YARDS.get(world);
-        return yard != null && yard.pieces.containsKey(pos);
+        return yard != null && (yard.span(world, pos) != null || yard.pieces.containsKey(pos));
+    }
+
+    @Nullable
+    static FlexSpan flex(World world, long pos) {
+        RailBends yard = YARDS.get(world);
+        return yard == null ? null : yard.span(world, pos);
+    }
+
+    /** Placements and removals take effect before the next traffic tick refreshes the mesh. */
+    @Nullable
+    private FlexSpan span(World world, long pos) {
+        return edits.contains(pos) ? read(world, pos, Railways.at(world, pos)) : spans.get(pos);
+    }
+
+    @Nullable
+    private static FlexSpan read(World world, long pos, @Nullable Rail rail) {
+        return rail != null && rail.flex != null && rail.accepts(world, pos, rail.flex) ? rail.flex : null;
     }
 
     static void changed(World world, long pos) {
@@ -79,8 +99,22 @@ final class RailBends {
         yard.edits.clear();
         for (long pos : check) {
             Rail rail = Railways.at(world, pos);
+            FlexSpan span = read(world, pos, rail);
+            if (span != null) {
+                yard.pieces.remove(pos);
+                FlexSpan previous = yard.spans.put(pos, span);
+                Blocks.setState(world, x(pos), y(pos), z(pos), "Flex");
+                if (previous != span) FlexRails.changed(world, pos);
+                continue;
+            }
+            if (yard.spans.remove(pos) != null) FlexRails.changed(world, pos);
             if (rail == null || !rail.broad() || rail.kind() > Rail.CURVE) {
                 yard.pieces.remove(pos);
+                // A compact or ramp proxy can also lose its saved span or reload in a new position.
+                if (rail != null && (rail.kind() <= Rail.CURVE || rail.kind() == Rail.RAMP)
+                        && "Flex".equals(Blocks.state(world, x(pos), y(pos), z(pos)))) {
+                    Blocks.setState(world, x(pos), y(pos), z(pos), Blocks.DEFAULT_STATE);
+                }
                 continue;
             }
             TrackPath axes = TrackPath.at(world, pos);
@@ -102,7 +136,7 @@ final class RailBends {
 
     private static boolean corner(World world, long pos) {
         Rail rail = Railways.at(world, pos);
-        return rail != null && rail.broad() && rail.kind() == Rail.CURVE;
+        return rail != null && rail.flex == null && rail.broad() && rail.kind() == Rail.CURVE;
     }
 
     private static boolean level(TrackPath path) {
@@ -119,7 +153,7 @@ final class RailBends {
             if (step == 0) continue;
             long center = offset(pos, step * path.front().dx, 0, step * path.front().dz);
             Rail bend = Railways.at(world, center);
-            if (bend == null || bend.kind() != Rail.CURVE || bend.gauge() != gauge) continue;
+            if (bend == null || bend.flex != null || bend.kind() != Rail.CURVE || bend.gauge() != gauge) continue;
             var turn = TrackPath.at(world, center);
             var arm = step > 0 ? path.front().opposite() : path.front();
             if (level(turn) && (turn.front() == arm || turn.right() == arm) && room(world, center, turn, gauge)) {
@@ -140,7 +174,7 @@ final class RailBends {
             Rail rail = Railways.at(world, cell);
             // The first two cells must join. Beyond them a gap, different gauge
             // or misaligned straight also ends any competing corner's reach.
-            if (rail == null || rail.gauge() != gauge) return d > 2;
+            if (rail == null || rail.flex != null || rail.gauge() != gauge) return d > 2;
             TrackPath next = TrackPath.at(world, cell);
             if (!level(next)) return d > 2;
             if (rail.kind() == Rail.CURVE) {

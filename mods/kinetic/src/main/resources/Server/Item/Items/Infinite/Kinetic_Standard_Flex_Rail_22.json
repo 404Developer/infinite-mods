@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Standard_Rail.name"
+  },
+  "Variant": true,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Standard_Rail.png",
+  "Model": "Items/Infinite/Kinetic/Standard_Flex_Rail_22_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Standard_Flex_Rail_22_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

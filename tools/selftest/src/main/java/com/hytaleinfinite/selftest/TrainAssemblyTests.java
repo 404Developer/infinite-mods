@@ -673,6 +673,10 @@ final class TrainAssemblyTests {
         test.expect(WagonBody.attach(world, bridge(2), true) == PLANKS && bridgeRestored()
             && WagonBody.attach(world, bridge(25), true) < 0,
             "the secondary bogie restores exactly one deck, all 117 bonds and both free frames");
+        wrench(bridge(2), true, LINE);
+        wrench(bridge(25), true, LINE);
+        test.expect(bridgeRestored() && manifest(bridge(2), 52, true) && manifest(bridge(25), 51, true),
+            "the former pivots cannot reach each other across 23 cells after returning the glued deck");
         recover(bridge(2), 52, true);
         recover(bridge(25), 51, true);
     }

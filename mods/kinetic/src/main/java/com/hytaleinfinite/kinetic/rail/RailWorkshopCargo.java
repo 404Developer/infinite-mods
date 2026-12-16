@@ -1,0 +1,240 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.TrainJobs;
+import com.hytaleinfinite.kinetic.rail.WagonBody.Part;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+
+/** One wagon's work heads and cargo, indexed in the axes of its original glued body. */
+public final class RailWorkshopCargo {
+    private static final class Mount {
+        static final BuilderCodec<Mount> CODEC = BuilderCodec.builder(Mount.class, Mount::new)
+            .append(new KeyedCodec<>("Offset", Codec.LONG), (m, v) -> m.offset = v, m -> m.offset)
+            .documentation("Local position of the attachment above the chassis.").add()
+            .append(new KeyedCodec<>("Block", Codec.STRING), (m, v) -> m.id = v, m -> m.id)
+            .documentation("Stationary block belonging to this attachment.").add()
+            .append(new KeyedCodec<>("Tool", MobileTool.CODEC), (m, v) -> m.tool = v, m -> m.tool)
+            .documentation("Work head settings and completed visit.").add()
+            .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> m.hold = v, m -> m.hold)
+            .documentation("Chest or tank with its transfer direction and contents.").add()
+            .build();
+
+        private long offset;
+        private String id = "";
+        @Nullable private MobileTool tool;
+        @Nullable private MobileHold hold;
+
+        private Mount() {}
+
+        Mount(long offset, String id, @Nullable MobileTool tool, @Nullable MobileHold hold) {
+            this.offset = offset;
+            this.id = id;
+            this.tool = tool;
+            this.hold = hold;
+        }
+
+        boolean valid() {
+            if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (tool != null) return hold == null && MobileWorkshop.tool(id);
+            return hold != null && (hold.tank() ? MobileWorkshop.TANK : MobileWorkshop.CHEST).equals(id)
+                && (hold.tank() ? hold.contents().isEmpty() : hold.amount() == 0);
+        }
+
+        Mount copy() {
+            return new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
+        }
+    }
+
+    static final BuilderCodec<RailWorkshopCargo> CODEC = BuilderCodec.builder(RailWorkshopCargo.class, RailWorkshopCargo::new)
+        .documentation("Equipment carried on this wagon's glued body.")
+        .append(new KeyedCodec<>("Mounts", new ArrayCodec<>(Mount.CODEC, n -> {
+            if (n > WagonBody.LIMIT) throw new IllegalArgumentException("Too many workshop attachments");
+            return new Mount[n];
+        })), RailWorkshopCargo::read, c -> c.mounts.values().toArray(Mount[]::new))
+        .documentation("One entry per work head, portable interface, chest or tank.").add()
+        .build();
+
+    private final Long2ObjectLinkedOpenHashMap<Mount> mounts = new Long2ObjectLinkedOpenHashMap<>();
+    private List<MobileHold> holds = List.of();
+
+    private RailWorkshopCargo() {}
+
+    private void read(Mount[] saved) {
+        var cargo = new ArrayList<MobileHold>();
+        for (var m : saved) {
+            if (m == null || !m.valid() || mounts.putIfAbsent(m.offset, m) != null) {
+                throw new IllegalArgumentException("Invalid or duplicate wagon attachment");
+            }
+            if (m.hold != null) cargo.add(m.hold);
+        }
+        holds = List.copyOf(cargo);
+    }
+
+    RailWorkshopCargo copy() {
+        var copy = new RailWorkshopCargo();
+        copy.read(mounts.values().stream().map(Mount::copy).toArray(Mount[]::new));
+        return copy;
+    }
+
+    @Nullable public static RailWorkshopCargo aboard(@Nullable Wagon wagon) {
+        return wagon == null || wagon.spacer || wagon.body == null ? null : wagon.workshop;
+    }
+
+    @Nullable public static RailWorkshopCargo aboard(@Nullable Rail rail) {
+        return rail == null ? null : aboard(rail.car);
+    }
+
+    /** Stable order for both work supplies and station transfers. */
+    public List<MobileHold> holds() { return holds; }
+
+    @Nullable public MobileHold hold(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) ? m.hold : null;
+    }
+
+    @Nullable public MobileTool tool(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) ? m.tool : null;
+    }
+
+    /** Retire cached valves only on the real break. Inspection of rail contents is side-effect free. */
+    static List<ItemStack> breakDrops(Rail rail) {
+        var drops = rail.contents();
+        var cargo = aboard(rail);
+        if (cargo != null) cargo.retire();
+        return drops;
+    }
+
+    void retire() {
+        holds.forEach(TrainJobs::retireHold);
+    }
+
+    /** A break pays the shell once. The sealed tank replaces its plain building item. */
+    static List<ItemStack> drops(Wagon car) {
+        if (car.body == null || car.spacer) return List.of();
+        var drops = new ArrayList<ItemStack>(car.body.parts().size());
+        for (var part : car.body.parts()) {
+            var hold = car.workshop == null ? null : car.workshop.hold(part);
+            if (hold != null && hold.tank()) {
+                drops.add(hold.sealed());
+            } else {
+                drops.add(part.item());
+                if (hold != null) drops.addAll(hold.contents());
+            }
+        }
+        return drops;
+    }
+
+    /** Refuse a mismatched manifest before changing a single cell. */
+    static boolean matches(WagonBody body, @Nullable RailWorkshopCargo cargo) {
+        int count = 0;
+        for (var part : body.parts()) {
+            if (!MobileWorkshop.attachment(part.id())) continue;
+            var mount = cargo == null ? null : cargo.mounts.get(part.local());
+            if (mount == null || !mount.id.equals(part.id())) return false;
+            count++;
+        }
+        return count == (cargo == null ? 0 : cargo.mounts.size());
+    }
+
+    /** Lives only during one synchronous exchange. Each outstanding entry still belongs to the wagon. */
+    static final class Transfer {
+        private record Locked(MobileHold original, boolean loaded) {}
+        private final Long2ObjectLinkedOpenHashMap<Mount> pending = new Long2ObjectLinkedOpenHashMap<>();
+        private final Long2ObjectLinkedOpenHashMap<Locked> locked = new Long2ObjectLinkedOpenHashMap<>();
+
+        Transfer(@Nullable RailWorkshopCargo cargo) {
+            if (cargo != null) pending.putAll(cargo.mounts);
+        }
+
+        /** Reserve before removing the real block, including when undoing a failed set-down. */
+        boolean take(World world, long pos, Part part) {
+            String id = part.id();
+            if (!MobileWorkshop.attachment(id)) return true;
+            long key = part.local();
+            if (MobileWorkshop.tool(id)) {
+                if (pending.containsKey(key)) return true;
+                var source = MobileTool.at(world, pos);
+                if (source == null) return false;
+                pending.put(key, new Mount(key, id, source.clone(), null));
+            } else {
+                var source = MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                // A failed placement may have created a bare shell before its component was available.
+                if (source == null) return pending.containsKey(key);
+                boolean loaded = !pending.containsKey(key);
+                if (source.tank() != MobileWorkshop.TANK.equals(id) || !loaded && source.filled()) {
+                    return false;
+                }
+                var saved = TrainJobs.captureHold(world, pos);
+                if (saved == null) return false;
+                var mount = new Mount(key, id, null, saved);
+                if (!mount.valid()) {
+                    TrainJobs.cancelHold(world, pos);
+                    return false;
+                }
+                locked.put(key, new Locked(source, loaded));
+                if (loaded) pending.put(key, mount);
+            }
+            return true;
+        }
+
+        /** Reuse an unchanged source only on failure. A newly created component receives a copy. */
+        boolean put(World world, long pos, Part part) {
+            long key = part.local();
+            var entry = pending.get(key);
+            if (entry == null) return true;
+            if (entry.hold != null) {
+                var lease = locked.get(key);
+                boolean kept = lease != null
+                    && MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == lease.original;
+                if (kept) {
+                    TrainJobs.cancelHold(world, pos);
+                }
+                // A shell left by a failed set-down may still need its first delivery.
+                if ((!kept || !lease.loaded) && !TrainJobs.restoreHold(world, pos, entry.hold)) {
+                    return false;
+                }
+            } else if (!TrainJobs.restoreTool(world, pos, entry.tool)) {
+                return false;
+            }
+            pending.remove(key);
+            return true;
+        }
+
+        /** Invalidate only ports that left the wagon. An interrupted exchange can leave some aboard. */
+        void commit(Wagon car, WagonBody body) {
+            RailWorkshopCargo cargo = null;
+            if (!pending.isEmpty()) {
+                // Rollback runs backwards. Keep the original order for supply and docking priority.
+                var ordered = new Mount[pending.size()];
+                int index = 0;
+                for (var part : body.layout) {
+                    var mount = pending.get(part.local());
+                    if (mount != null) ordered[index++] = mount;
+                }
+                cargo = new RailWorkshopCargo();
+                cargo.read(ordered);
+            }
+            if (car.workshop != null) {
+                for (var previous : car.workshop.mounts.values()) {
+                    if (previous.hold != null && pending.get(previous.offset) != previous) {
+                        TrainJobs.retireHold(previous.hold);
+                    }
+                }
+            }
+            car.workshop = cargo;
+        }
+    }
+}

@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -28,9 +29,19 @@ public final class TrackLaying {
 
     public record Report(String status, int count, long point) {}
 
-    private record Piece(long pos, String id, RotationTuple rotation) {
+    record Drawing(TrackRoute route, Report quote) {}
+
+    private record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span) {
         Vector3i target() { return new Vector3i(x(pos), y(pos), z(pos)); }
+
+        boolean installed(World world) {
+            var type = Blocks.withoutState(Blocks.type(world, x(pos), y(pos), z(pos)));
+            return type != null && id.equals(type.getId())
+                && rotation.index() == Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
+        }
     }
+
+    private record Written(Piece piece, @Nullable Rail owner) {}
 
     private static RotationTuple rotation(Direction front) {
         for (var turn : RotationTuple.VALUES) {
@@ -51,7 +62,8 @@ public final class TrackLaying {
         return new TrackRoute.End(pos, sides, rail.kind() == RAMP ? path.front() : null);
     }
 
-    static TrackRoute route(World world, long start, long end, boolean extend, int gauge) {
+    public static TrackRoute route(World world, long start, long end, boolean extend, int gauge) {
+        if (!world.isInThread()) return new TrackRoute(List.of(), "changed");
         if (!loaded(world, start) || !loaded(world, end)) return new TrackRoute(List.of(), "unloaded");
         Rail first = at(world, start), last = at(world, end);
         if (first == null || !extend && last == null) return new TrackRoute(List.of(), "changed");
@@ -65,8 +77,34 @@ public final class TrackLaying {
                 || last != null && last.kind() == RAMP && at(world, offset(end, UP)) != null) {
             return new TrackRoute(List.of(), "blocked");
         }
-        return TrackRoute.plan(endpoint(world, start, first), extend
-            ? new TrackRoute.End(end, TrackRoute.SIDES, null) : endpoint(world, end, last), extend);
+        if (first.flex() != null || last != null && last.flex() != null) return new TrackRoute(List.of(), "align");
+        var from = endpoint(world, start, first);
+        var to = extend ? new TrackRoute.End(end, TrackRoute.SIDES, null) : endpoint(world, end, last);
+        var plan = TrackRoute.plan(from, to, extend);
+        if (plan.spans().isEmpty()) return plan;
+        // Never bend through a fitted line or divert a repair around its surviving spans.
+        for (var cell : plan.cells()) {
+            Rail existing = at(world, cell.pos());
+            if (existing != null && existing.flex() != null) return plan;
+        }
+        var fixed = TrackRoute.fixed(from, to, extend);
+        for (var cell : fixed.cells()) {
+            Rail existing = at(world, cell.pos());
+            if (existing != null && existing.gauge() == gauge && existing.flex() == null
+                    && matches(world, cell, existing)) return fixed;
+        }
+        return plan;
+    }
+
+    /** The same cubic can be planned from either end. Four samples determine the entire polynomial. */
+    private static boolean sameSpan(@Nullable FlexSpan existing, @Nullable FlexSpan expected) {
+        if (existing == null || expected == null) return existing == expected;
+        if (existing.equals(expected)) return true;
+        if (existing.in() != expected.out() || existing.out() != expected.in()) return false;
+        for (int i = 0; i <= 3; i++) {
+            if (existing.point(i / 3.0).distanceSquared(expected.point(1 - i / 3.0)) > 1e-12) return false;
+        }
+        return true;
     }
 
     /** A compatible track may be a station, turnout or signal. Preserve its state, stock and occupants. */
@@ -97,16 +135,17 @@ public final class TrackLaying {
             long pos = cell.pos();
             if (!available(world, cell)) return new Report("unloaded", 0, pos);
             Rail existing = at(world, pos);
+            FlexSpan span = route.spans().get(pos);
             if (existing != null) {
                 if (existing.gauge() != gauge) return new Report("gauge", 0, pos);
                 // Check reused joints with the same rules as a moving train, including the high side of ramps.
-                if (!matches(world, cell, existing)
+                if (!matches(world, cell, existing) || !sameSpan(existing.flex(), span)
                         || onTrack && !RailGrade.joins(world, previous, cell.entry().opposite(), pos)) {
                     return new Report("blocked", 0, pos);
                 }
             } else {
                 if (!clear(world, pos, cell.uphill() != null)) return new Report("blocked", 0, pos);
-                work.add(new Piece(pos, ids.get(cell.kind()), rotation(cell.front())));
+                work.add(new Piece(pos, ids.get(cell.kind()), rotation(cell.front()), span));
             }
             previous = pos;
             onTrack = existing != null;
@@ -117,7 +156,73 @@ public final class TrackLaying {
                 return new Report("blocked", 0, end);
             }
         }
+        if (!work.isEmpty() && !route.spans().isEmpty()) {
+            Report obstacle = clearance(world, route, work, start, end, gauge);
+            if (obstacle != null) return obstacle;
+        }
         return new Report(work.isEmpty() ? "joined" : "ready", work.size(), end);
+    }
+
+    /** Lateral distance from the centreline to either running head, in blocks. */
+    static double halfGauge(int gauge) {
+        return switch (gauge) {
+            case COMPACT -> 4.5 / 32;
+            case STANDARD -> 22 / 32.0;
+            case WIDE -> 31 / 32.0;
+            default -> throw new IllegalArgumentException("Unknown track gauge");
+        };
+    }
+
+    /** A smooth rail may leave the blocks that own its routing data. Check the actual bed as well. */
+    @Nullable
+    private static Report clearance(World world, TrackRoute route, List<Piece> work, long start, long end, int gauge) {
+        var checked = new LongOpenHashSet();
+        checked.add(start);
+        checked.add(end);
+        for (var cell : route.cells()) {
+            checked.add(cell.pos());
+            if (cell.uphill() != null) checked.add(offset(cell.pos(), UP));
+        }
+        double rail = halfGauge(gauge);
+        double edge = (gauge == COMPACT ? 11 : gauge == STANDARD ? 32 : 44) / 32.0;
+        double[] widths = {-edge, -rail, -rail * .5, 0, rail * .5, rail, edge};
+        for (var piece : work) {
+            // A ground extension finishes with one ordinary straight. Its entire width lies in one row.
+            for (int i = 0; i <= (piece.span == null ? 0 : 8); i++) {
+                var last = route.cells().getLast();
+                var pose = piece.span == null ? WagonPose.at(piece.pos, last.entry(), last.exit(), 0)
+                    : piece.span.sample(i / 8.0);
+                for (double across : widths) {
+                    var p = pose.center(across, 4 / 32.0 - .5, 0, Direction.NORTH);
+                    long pos = pack((int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z));
+                    if (!checked.add(pos)) continue;
+                    if (!loaded(world, pos)) return new Report("unloaded", 0, pos);
+                    if (!BlockMotion.clear(world, pos)) return new Report("blocked", 0, pos);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Quote the exact number of new rails without changing the world or firing placement events. */
+    public static Report preview(World world, long start, long end, boolean extend) {
+        if (!world.isInThread()) return new Report("changed", 0, start);
+        Rail first = at(world, start);
+        if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
+        return draw(world, start, end, extend, first.gauge(), null).quote;
+    }
+
+    static Drawing draw(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock) {
+        var route = route(world, start, end, extend, gauge);
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) {
+            return new Drawing(route, new Report("denied", 0, end));
+        }
+        if (route.problem() != null) return new Drawing(route, new Report(route.problem(), 0, end));
+        Report quote = inspect(world, start, end, route, gauge, new ArrayList<>());
+        if (stock != null && quote.count > 0 && !enough(stock, track(gauge).get(STRAIGHT), quote.count)) {
+            quote = new Report("stock", quote.count, end);
+        }
+        return new Drawing(route, quote);
     }
 
     private static boolean plain(@Nullable ItemStack stack, String id) {
@@ -159,11 +264,11 @@ public final class TrackLaying {
         if (!world.isInThread() || stock == null) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return lay(world, start, end, extend, first.gauge(), stock, permission, () -> true);
+        return lay(world, start, end, extend, first.gauge(), stock, null, permission, () -> true);
     }
 
     static Report lay(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
-                      Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
+                      @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
         if (!world.isInThread() || !live.getAsBoolean()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return new Report("denied", 0, end);
         var route = route(world, start, end, extend, gauge);
@@ -174,6 +279,10 @@ public final class TrackLaying {
         var ids = track(gauge);
         String id = ids.get(STRAIGHT);
         int cost = work.size();
+        // A neighbour can edit the site between the last preview and the click.
+        if (shown != null && (!shown.route.equals(route) || cost > shown.quote.count)) {
+            return new Report("changed", 0, end);
+        }
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
 
         for (Piece piece : work) {
@@ -188,31 +297,71 @@ public final class TrackLaying {
         if (!unchanged(world, start, end, extend, gauge, route, work)) return new Report("changed", 0, end);
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
         int paid = stock == null ? 0 : spend(stock, id, cost);
-        int built = 0;
+        var written = new ArrayList<Written>(cost);
+        boolean committed = false;
+        long stopped = end;
+        int retained = 0;
         try {
             if (stock != null && paid != cost) return new Report("stock", cost, end);
             if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, route, work)) {
                 return new Report("changed", 0, end);
             }
+            boolean complete = true;
             for (Piece piece : work) {
                 long pos = piece.pos;
-                if (!live.getAsBoolean() || !clear(world, pos, piece.id.equals(ids.get(RAMP)))) {
-                    return new Report("interrupted", built, pos);
+                stopped = pos;
+                if (!live.getAsBoolean() || !clear(world, pos, piece.id.equals(ids.get(RAMP)))
+                        || !write(world, piece, written)) {
+                    complete = false;
+                    break;
                 }
-                boolean placed = false;
-                try {
-                    placed = Blocks.place(world, x(pos), y(pos), z(pos), piece.id, piece.rotation);
-                } finally {
-                    // A setter can report failure after writing. A visible rail is never also refunded.
-                    var type = placed ? null : Blocks.withoutState(Blocks.type(world, x(pos), y(pos), z(pos)));
-                    if (placed || type != null && piece.id.equals(type.getId())) built++;
-                }
-                if (!placed) return new Report("interrupted", built, pos);
             }
-            return new Report("built", built, end);
+            if (complete && live.getAsBoolean() && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+                    && inspect(world, start, end, route, gauge, new ArrayList<>()).status.equals("joined")) {
+                committed = true;
+                return new Report("built", cost, end);
+            }
         } finally {
-            if (stock != null && paid > built) refund(world, stock, id, paid - built, end);
+            if (!committed) {
+                retained = rollback(world, written);
+                if (stock != null && paid > retained) refund(world, stock, id, paid - retained, end);
+            }
         }
+        return new Report("interrupted", retained, stopped);
+    }
+
+    private static boolean write(World world, Piece piece, List<Written> written) {
+        long pos = piece.pos;
+        boolean placed, installed;
+        Rail owner;
+        try {
+            placed = Blocks.place(world, x(pos), y(pos), z(pos), piece.id, piece.rotation);
+        } finally {
+            // Record even a setter that failed after changing the block.
+            owner = at(world, pos);
+            installed = piece.installed(world);
+            if (installed) written.add(new Written(piece, owner));
+        }
+        return placed && installed && owner != null && (piece.span == null || owner.setFlex(world, pos, piece.span));
+    }
+
+    /** Undo in reverse order. Never erase another owner's work or refund a rail still in use. */
+    private static int rollback(World world, List<Written> written) {
+        int retained = 0;
+        for (var entry : written.reversed()) {
+            Piece piece = entry.piece;
+            long pos = piece.pos;
+            if (!loaded(world, pos)) {
+                retained++;
+                continue;
+            }
+            if (piece.installed(world) && at(world, pos) == entry.owner && (entry.owner == null || !entry.owner.occupied())) {
+                Blocks.place(world, x(pos), y(pos), z(pos), "air", RotationTuple.NONE);
+                RailBends.changed(world, pos);
+            }
+            if (piece.installed(world) || entry.owner != null && at(world, pos) == entry.owner) retained++;
+        }
+        return retained;
     }
 
     private static boolean unchanged(World world, long start, long end, boolean extend, int gauge,

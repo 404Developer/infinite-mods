@@ -48,20 +48,27 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
     }
 
     static WagonPose at(@Nullable World world, long pos, Wagon wagon) {
-        return at(world, pos, wagon.in, wagon.out, wagon.phase, wagon.grade);
+        var pose = at(world, pos, wagon.in, wagon.out, wagon.phase, wagon.grade);
+        return world == null ? pose : CouplerTakeup.pose(world, pos, wagon, pose);
     }
 
     /** Both the live wheels and clearance samples follow the same route through a joint. */
     static WagonPose at(@Nullable World world, long pos, Direction in, Direction out, double phase, int grade) {
         var path = RailBends.pose(world, pos, in, out, phase, grade);
         double distance = (Wagon.HALF - Math.abs(phase)) / (2 * Wagon.HALF);
+        if (world != null && RailBends.flex(world, pos) != null) {
+            // Flexible rails sit a fixed vertical distance below the path.
+            // Keep the wheel tangency point a constant distance along its normal.
+            double lift = ABOVE_RAIL * (1 / Math.cos(path.pitch) - 1);
+            return lift == 0 ? path : new WagonPose(path.x, path.y + lift, path.z, path.dx, path.dz, path.pitch);
+        }
         // A round wheel starts riding up a ramp before the axle reaches the joint.
         if (world != null && distance < (grade == 0 ? FLAT_REACH : RAMP_REACH)) {
             Direction side = phase < 0 ? in : out;
             long next = RailGrade.step(world, pos, side);
             // At the rear joint the train is travelling from the neighbour into this cell.
             int neighbor = RailGrade.grade(world, next, phase < 0 ? side.opposite() : side);
-            if (neighbor != grade && RailGrade.joins(world, pos, side, next)) {
+            if (neighbor != grade && RailBends.flex(world, next) == null && RailGrade.joins(world, pos, side, next)) {
                 var rail = Railways.at(world, pos);
                 if (rail != null) return path.onWheels(phase, grade, neighbor, rail.gauge());
             }

@@ -1,6 +1,8 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemDisplays.Shown;
 import com.hytaleinfinite.api.world.Direction;
@@ -18,7 +20,7 @@ import org.joml.Vector3d;
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** A drawbar follows the reserved rail cells between two real frames. It owns no inventory. */
-final class RailCouplers {
+public final class RailCouplers {
     private static final ItemDisplays PARTS = new ItemDisplays();
     private static final Map<World, Yard> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final long[] NONE = {};
@@ -35,6 +37,25 @@ final class RailCouplers {
     private static final class Yard {
         final Map<Pair, Link> links = new HashMap<>();
         long serial;
+    }
+
+    /** Live solid sections of every drawbar touching a frame or crossing a spacer.
+     * A released link still has contacts while its visible sections are withdrawing. */
+    public static List<Ref<EntityStore>> entities(World world, int x, int y, int z) {
+        Yard yard = YARDS.get(world);
+        if (yard == null || !world.isInThread() || yard.links.isEmpty()) return List.of();
+        long pos = pack(x, y, z);
+        var result = new ArrayList<Ref<EntityStore>>();
+        for (Link link : yard.links.values()) {
+            for (long rail : link.rails) {
+                if (rail != pos) continue;
+                for (var section : link.contacts) {
+                    if (section != null) section.collect(world, result);
+                }
+                break;
+            }
+        }
+        return List.copyOf(result);
     }
 
     /** Hit-test only the rendered joint from this frame toward the travel tail. A cut or hidden
@@ -85,14 +106,19 @@ final class RailCouplers {
     /** Called once after the chassis pass, including the last tick with no visible frames. */
     static void show(World world, long[] cars) {
         if (cars.length == 0) {
-            if (YARDS.remove(world) != null) PARTS.keep(world, NONE);
+            Yard yard = YARDS.remove(world);
+            if (yard != null) {
+                for (Link link : yard.links.values()) link.clear(world);
+                PARTS.keep(world, NONE);
+            }
             return;
         }
         Yard yard = YARDS.computeIfAbsent(world, ignored -> new Yard());
         for (Link link : yard.links.values()) link.seen = false;
+        var approaches = CouplerTakeup.pairs(world);
         var route = new ArrayList<Car>();
         for (long pos : cars) {
-            if (trace(world, pos, route)) connect(world, yard, route);
+            if (trace(world, pos, route)) connect(world, yard, route, approaches);
         }
         if (yard.links.isEmpty()) return;
         var sections = new Long2ByteOpenHashMap();
@@ -102,6 +128,7 @@ final class RailCouplers {
         while (it.hasNext()) {
             Link link = it.next();
             if ((!link.seen && !link.withdraw(world)) || !link.draw(world, sections)) {
+                link.clear(world);
                 it.remove();
                 continue;
             }
@@ -110,7 +137,7 @@ final class RailCouplers {
         PARTS.keep(world, count == keys.length ? keys : Arrays.copyOf(keys, count));
     }
 
-    private static void connect(World world, Yard yard, List<Car> route) {
+    private static void connect(World world, Yard yard, List<Car> route, long[] approaches) {
         Wagon a = route.getFirst().wagon(), b = route.getLast().wagon();
         if (a.display == 0 || b.display == 0 || a.display == b.display
                 || a.displayPos != route.getFirst().pos() || b.displayPos != route.getLast().pos()) return;
@@ -121,12 +148,18 @@ final class RailCouplers {
         Link link = yard.links.get(pair);
         if (link == null || link.gauge != gauge || link.pitches != route.size() - 1) {
             if (!visible) return;
+            if (link != null) link.clear(world);
             link = new Link(pair, ++yard.serial, gauge, route.size() - 1);
             yard.links.put(pair, link);
         }
+        double approach = approach(world, approaches, a.displayPos, b.displayPos);
         for (int i = 0; i <= link.pitches; i++) {
             Car car = route.get(reverse ? link.pitches - i : i);
             if (car.rail().gauge() != gauge) return;
+            if (approach < 1 && i > 0 && i < link.pitches) {
+                link.rails[i] = car.pos();
+                continue;
+            }
             var pose = WagonPose.at(world, car.pos(), car.wagon());
             // The frame rotates around the rail cell centre, including pitch at ramp joints.
             double height = (gauge == 0 ? 11.5 : 21) / 32.0 - .5;
@@ -139,11 +172,30 @@ final class RailCouplers {
             }
         }
         link.seen = true;
+        // The new spacers reserve their final cells immediately. Spread the extra pitch over
+        // all the telescoping sections until the moving socket has reached that reservation.
+        if (approach < 1) {
+            for (int i = 1; i < link.pitches; i++) {
+                var pin = new Vector3d(link.pins[0]).lerp(link.pins[link.pitches], i / (double) link.pitches);
+                link.update(i, link.rails[i], pin);
+            }
+        }
         // A shared deck retains its occupied gap while the optional drawbar slides back.
         // Keep tracking both sockets so it can move or reverse mid-stroke.
         if (!visible) link.advance(link.frame - 1);
-        else if (link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
+        else if (approach < 1) link.advance(1 + approach * (link.closed() - 1));
+        else if (link.approaching || link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
         else link.advance(link.frame + 1);
+        link.approaching = approach < 1;
+    }
+
+    private static double approach(World world, long[] pairs, long a, long b) {
+        for (int i = 0; i < pairs.length; i += 2) {
+            if (pairs[i] == a && pairs[i + 1] == b || pairs[i] == b && pairs[i + 1] == a) {
+                return CouplerTakeup.progress(world, pairs[i]);
+            }
+        }
+        return 1;
     }
 
     private static final class Link {
@@ -155,8 +207,9 @@ final class RailCouplers {
         final Vector3d[] pins;
         final Vector3d[] sockets = new Vector3d[2];
         final Shown[] parts;
-        boolean seen, changed;
-        int frame;
+        final CouplerContacts[] contacts;
+        boolean seen, changed, approaching;
+        double frame;
 
         Link(Pair pair, long key, int gauge, int pitches) {
             this.pair = pair;
@@ -166,7 +219,8 @@ final class RailCouplers {
             slide = 8 + Math.min(8, pitches - 1);
             rails = new long[pitches + 1];
             pins = new Vector3d[pitches + 1];
-            parts = new Shown[3 * pitches];
+            parts = new Shown[CouplerPath.slots(pitches)];
+            contacts = new CouplerContacts[parts.length];
         }
 
         int closed() { return slide + LATCH; }
@@ -186,8 +240,8 @@ final class RailCouplers {
             }
         }
 
-        void advance(int next) {
-            int bounded = Math.clamp(next, 0, closed());
+        void advance(double next) {
+            double bounded = Math.clamp(next, 0, closed());
             if (bounded != frame) {
                 changed = true;
                 frame = bounded;
@@ -226,11 +280,31 @@ final class RailCouplers {
                 if (part != null && !WagonDisplays.loaded(world, part.at(), sections)) return false;
             }
             PARTS.show(world, key, parts);
+            var live = PARTS.shown(world, x(key), y(key), z(key));
+            for (int i = 0; i < parts.length; i++) {
+                Shown part = parts[i];
+                if (part == null || live.size() <= i || live.get(i) == null
+                        || !part.item().getItemId().equals(live.get(i).getItemId())) {
+                    if (contacts[i] != null) {
+                        contacts[i].remove(world);
+                        contacts[i] = null;
+                    }
+                } else {
+                    if (contacts[i] == null) contacts[i] = new CouplerContacts(part);
+                    contacts[i].move(world, part);
+                }
+            }
             return true;
         }
 
-        private static double ease(int tick, int length) {
-            double t = Math.clamp(tick / (double) length, 0, 1);
+        void clear(World world) {
+            for (var section : contacts) {
+                if (section != null) section.remove(world);
+            }
+        }
+
+        private static double ease(double tick, int length) {
+            double t = Math.clamp(tick / length, 0, 1);
             return t * t * (3 - 2 * t);
         }
     }

@@ -129,35 +129,42 @@ final class GaugeCouplingTests {
             && !rail(gauge, row).occupied(), "recover the original frame once at " + gauge + "/" + row);
     }
 
+    // The tail stays at 7 so the next held bogie always extends to 8.
+    private static int front(int gauge) { return gauge == Rail.COMPACT ? 5 : 3; }
+
     private void couple(int gauge) {
-        park(gauge, 4);
+        int first = front(gauge);
+        park(gauge, first);
         park(gauge, 7);
-        wrench(gauge, 4, true, COUPLED);
+        wrench(gauge, first, true, COUPLED);
         test.expect(ItemStack.isEmpty(use(gauge, 7, frame(gauge, 8), false, COUPLED)),
             "attach a third bogie behind the reserved gap on gauge " + gauge);
-        for (int row = 4; row <= 8; row++) {
+        for (int row = first; row <= 8; row++) {
             Rail rail = rail(gauge, row);
-            boolean gap = row == 5 || row == 6;
+            boolean gap = row > first && row < 7;
             var copy = Rail.CODEC.decode(Rail.CODEC.encode(rail, new ExtraInfo()), new ExtraInfo());
             test.expect(copy.gauge() == gauge && copy.coupled() && copy.parked() && copy.heading() == NORTH
-                && copy.length() == 5 && copy.index() == row - 4 && copy.spacer() == gap
+                && copy.length() == 9 - first && copy.index() == row - first && copy.spacer() == gap
                 && (gap ? copy.frame() == null : frame(gauge, row).equals(copy.frame())),
                 "saved coupling preserves gauge, order, paid frames and gap at " + gauge + "/" + row);
         }
-        wrench(gauge, 4, false, REVERSED);
+        wrench(gauge, first, false, REVERSED);
     }
 
     private void separate(int gauge) {
-        for (int row = 4; row <= 8; row++) {
+        int first = front(gauge);
+        for (int row = first; row <= 8; row++) {
             Rail rail = rail(gauge, row);
-            test.expect(rail.heading() == SOUTH && rail.index() == 8 - row && rail.length() == 5,
+            test.expect(rail.heading() == SOUTH && rail.index() == 8 - row && rail.length() == 9 - first,
                 "reversed formation remains linked at " + gauge + "/" + row);
         }
-        wrench(gauge, 5, true, UNLINKED);
-        test.expect(!rail(gauge, 5).occupied() && !rail(gauge, 6).occupied() && !rail(gauge, 4).coupled()
-            && rail(gauge, 7).length() == 2 && rail(gauge, 8).index() == 0,
-            "cut frees both gap rails and keeps the other joint on gauge " + gauge);
-        for (int row : new int[] {4, 7, 8}) recover(gauge, row, row);
+        wrench(gauge, 6, true, UNLINKED);
+        for (int row = first + 1; row < 7; row++) {
+            test.expect(!rail(gauge, row).occupied(), "cut frees the gap at " + gauge + "/" + row);
+        }
+        test.expect(!rail(gauge, first).coupled() && rail(gauge, 7).length() == 2 && rail(gauge, 8).index() == 0,
+            "cut keeps the other joint on gauge " + gauge);
+        for (int row : new int[] {first, 7, 8}) recover(gauge, row, row);
     }
 
     private long pivot(int gauge, int row) {

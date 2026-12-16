@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -202,10 +203,30 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
 
         private void separate() {
             test.expect(WagonBody.attach(world, pos(span), true) == span + 1
-                    && !rail(0).coupled() && !rail(span).coupled() && Bonds.release(world, offset(pos(0), UP)) == span,
+                    && !rail(0).coupled() && !rail(span).coupled(),
                 label + "unmarked deck returns with independent bogies");
+            if (span == 17) savedDrawbar();
+            test.expect(Bonds.release(world, offset(pos(0), UP)) == span, label + "recover every glued joint");
             frame(0, false);
             frame(span, false);
+        }
+
+        /** A drawbar left by a returned deck has the same saved layout as a pre-limit long link. */
+        private void savedDrawbar() {
+            test.expect(WagonBody.attach(world, pos(0), false) == span + 1, label + "lift the long deck again");
+            toggle(span / 2, false, true);
+            test.expect(WagonBody.attach(world, pos(span), true) == span + 1, label + "retain just the long link");
+            var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+            for (int i = 0; i <= span; i++) GlueTrainTests.reload(test, world, pos(i), type);
+            test.expect(RailOrders.wrench(world, column(0), y + 2, row, false) == REVERSED
+                    && rail(0).index() == span && rail(span).index() == 0
+                    && rail(0).buddy() == 0 && rail(span).buddy() == 0,
+                label + "the saved long link can still reverse without a deck");
+            test.expect(RailOrders.wrench(world, column(span / 2), y + 2, row, true, true) == UNLINKED
+                    && RailOrders.wrench(world, column(span), y + 2, row, true) == LINE
+                    && !rail(0).coupled() && !rail(span).coupled(),
+                label + "the saved link can be cut but cannot be remade between distant frames");
+            for (int i = 1; i < span; i++) test.expect(!rail(i).occupied(), label + "free former spacer " + i);
         }
     }
 }

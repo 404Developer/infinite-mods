@@ -80,6 +80,16 @@
           }
         ]
       }
+    },
+    "State": {
+      "Definitions": {
+        "Flex": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Curved_Rail",
+          "InteractionHitboxType": "Kinetic_Flex_Track"
+        }
+      }
     }
   }
 }

@@ -71,9 +71,9 @@ public final class WagonDisplays {
         if (rail == null || rail.car == null || rail.car.spacer || rail.car.body == null) return List.of();
         var view = bodies.get(rail.car.display);
         if (view == null || view.body != rail.car.body) return List.of();
-        var refs = new ArrayList<Ref<EntityStore>>(view.parts.length);
-        for (BlockProp part : view.parts) {
-            var ref = part.live(world);
+        var refs = new ArrayList<Ref<EntityStore>>(view.size());
+        for (int i = 0; i < view.size(); i++) {
+            var ref = view.live(world, i);
             if (ref == null) return List.of();
             refs.add(ref);
         }
@@ -149,7 +149,7 @@ public final class WagonDisplays {
         var parts = body.parts(); // Excludes any blocks already restored during an interrupted disassembly.
         if (parts.isEmpty() || parts.size() > WagonBody.LIMIT) return false;
         var view = bodies.get(key);
-        if (view == null || view.parts.length != parts.size()) {
+        if (view == null || view.size() != parts.size()) {
             if (view != null) view.remove(world);
             view = new WagonBodyView(parts.size());
             bodies.put(key, view);

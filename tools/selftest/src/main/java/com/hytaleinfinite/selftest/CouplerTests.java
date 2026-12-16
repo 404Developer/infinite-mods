@@ -148,11 +148,13 @@ final class CouplerTests {
         test.expect(result == expected, "coupler wrench expected " + expected + " got " + result);
     }
 
+    private int rear(int gauge) { return gauge == 0 ? 9 : 7; }
+
     private void join() {
         for (int i = 0; i < 3; i++) {
             use(row(i, 12), true, PARKED);
             use(row(i, 11), true, PARKED);
-            use(row(i, 7), true, PARKED);
+            use(row(i, rear(i)), true, PARKED);
             wrench(row(i, 12), true, COUPLED);
             wrench(row(i, 11), true, COUPLED);
         }
@@ -186,16 +188,17 @@ final class CouplerTests {
         var parts = displays();
         parked = parts.stream().filter(p -> p.transform().getPosition().z < z + 17).toList();
         moving = parts.stream().filter(p -> p.transform().getPosition().z > z + 17).toList();
-        test.expect(parked.size() == 42 && moving.size() == 5 && parts.stream().allMatch(Part::protectedItem),
+        test.expect(parked.size() == 36 && moving.size() == 5 && parts.stream().allMatch(Part::protectedItem),
             "six parked links plus a one-spacer drawbar remain noncollectible · " + parked.size() + " / " + moving.size());
         for (int i = 0; i < 3; i++) {
             double h = y + (i == 0 ? 11.5 : 21) / 32.0, center = z(row(i, 7)) + .5;
             String lock = CLOSE[i];
+            int back = rear(i);
             test.expect(parked.stream().anyMatch(p -> p.id.equals(lock) && p.at(x + 12, h, center))
-                    && parked.stream().anyMatch(p -> p.id.equals(LOCK) && p.at(x + 9.5, h, center))
+                    && parked.stream().anyMatch(p -> p.id.equals(LOCK) && p.at(x + (back + 12) / 2.0, h, center))
                     && parked.stream().filter(p -> p.id.equals("Kinetic_Coupler_Joint")
-                        && (p.at(x + 8.5, h, center) || p.at(x + 10.5, h, center))).count() == 2,
-                "gauge " + i + " has a flush end lock, both hinges and a central drawbar lock");
+                        && (p.at(x + 8.5, h, center) || p.at(x + 10.5, h, center))).count() == (i == 0 ? 0 : 2),
+                "gauge " + i + " has a flush end lock, the expected hinges and a central drawbar lock");
         }
         movingLock = moving.stream().filter(p -> LOCK.equals(p.id)).findFirst().orElse(null);
         test.expect(movingLock != null && movingLock.at(x + 6.5, y + 11.5 / 32.0, z + 26.5),
@@ -207,16 +210,17 @@ final class CouplerTests {
         test.expect(parked.stream().allMatch(p -> p.ref.isValid()) && reversed.size() == parked.size()
             && reversed.containsAll(parked), "reversal preserves the actual drawbar entities without spawning copies");
         for (int i = 0; i < 3; i++) {
-            for (int n = 7; n <= 12; n++) {
+            int back = rear(i);
+            for (int n = back; n <= 12; n++) {
                 long pos = row(i, n);
                 var r = Rail.at(world, x(pos), y, z(pos));
-                boolean gap = n > 7 && n < 11;
-                test.expect(r.coupled() && r.index() == n - 7 && r.length() == 6 && !RailOrders.bodyCoupled(r)
+                boolean gap = n > back && n < 11;
+                test.expect(r.coupled() && r.index() == n - back && r.length() == 13 - back && !RailOrders.bodyCoupled(r)
                     && r.buddy() == 0 && r.spacer() == gap && (gap ? r.contents().isEmpty() : frame(pos).equals(r.frame())),
                     "reversed ordinary drawbar keeps its exact frames and gaps at gauge " + i + " rail " + n);
             }
             wrench(row(i, 11), true, UNLINKED);
-            wrench(row(i, 9), true, UNLINKED);
+            wrench(row(i, (rear(i) + 11) / 2), true, UNLINKED);
         }
     }
 
@@ -233,7 +237,7 @@ final class CouplerTests {
             for (int n = 7; n <= 12; n++) {
                 long pos = row(i, n);
                 var r = Rail.at(world, x(pos), y, z(pos));
-                if (n == 7 || n >= 11) {
+                if (n == rear(i) || n >= 11) {
                     var hand = new SimpleItemContainer((short) 1);
                     test.expect(!r.coupled() && RailOrders.use(world, x(pos), y, z(pos), hand, (short) 0, true) == RECOVERED
                         && frame(pos).equals(hand.getItemStack((short) 0)), "recover exactly the marked frame at " + i + "/" + n);

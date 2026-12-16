@@ -226,9 +226,9 @@ final class RailGradeTests {
             use(start, null, false, RELEASED);
         }
 
-        use(siding(6), frame(), true, PARKED);
-        use(siding(12), frame(), true, PARKED);
-        wrench(siding(12), true, COUPLED);
+        use(siding(7), frame(), true, PARKED);
+        use(siding(11), frame(), true, PARKED);
+        wrench(siding(11), true, COUPLED);
         use(bank(3), frame(), true, PARKED);
         use(bank(3), load(90), false, LOADED);
         use(bank(3), frame(), false, COUPLED);
@@ -237,7 +237,7 @@ final class RailGradeTests {
     private void breakTracks() {
         long gap = siding(9);
         Rail spacer = rail(gap);
-        test.expect(spacer.occupied() && spacer.spacer() && spacer.length() == 7 && spacer.index() == 3
+        test.expect(spacer.occupied() && spacer.spacer() && spacer.length() == 5 && spacer.index() == 2
             && spacer.frame() == null && spacer.contents().isEmpty()
             && WagonDisplays.shown(world, x(gap), y(gap), z(gap)).isEmpty(),
             "the reserved gap has no display or recoverable items");
@@ -252,13 +252,13 @@ final class RailGradeTests {
     }
 
     private void recovery() {
-        for (int i : new int[]{6, 12}) {
+        for (int i : new int[]{7, 11}) {
             var car = rail(siding(i));
             test.expect(car.parked() && !car.coupled() && car.contents().equals(List.of(frame())),
                 "lost spacer parks its surviving frame " + i);
             test.expect(frame().equals(use(siding(i), null, true, RECOVERED)), "recover each frame once");
         }
-        for (int i : new int[]{7, 9, 10, 11}) {
+        for (int i : new int[]{6, 9, 10, 12}) {
             test.expect(!rail(siding(i)).occupied(), "release stranded spacer " + i);
         }
         test.expect(detector(siding(9)) == 0, "broken linkage releases the detector");

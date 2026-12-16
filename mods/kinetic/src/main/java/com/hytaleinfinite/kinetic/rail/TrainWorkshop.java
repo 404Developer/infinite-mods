@@ -1,0 +1,234 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.TrainDock;
+import com.hytaleinfinite.kinetic.mobile.TrainJobs;
+import com.hytaleinfinite.kinetic.mobile.TrainJobs.Head;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayList;
+import java.util.List;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** A single departure attempt. Only the captured tools and freight outlive the world tick. */
+final class TrainWorkshop {
+    private static final double EPS = 1e-6;
+    private final World world;
+    private final LongSet frame = new LongOpenHashSet();
+    private final LongSet claimed = new LongOpenHashSet();
+    private final List<Mount> mounts = new ArrayList<>();
+    private String reason = "Wagon body blocked · Clear the space around the track";
+
+    private record Mount(Train.Car car, Head head, Direction way, TrainJobs jobs) {
+        long next() { return offset(head.pos(), way); }
+    }
+
+    private TrainWorkshop(World world) {
+        this.world = world;
+    }
+
+    static boolean ready(Train train, Direction exit) {
+        for (var car : train.cars()) {
+            if (!equipped(car.wagon())) continue;
+            if (!train.world().isInThread() || train.head().wagon().phase != 0 || train.head().wagon().parked) return false;
+            var visit = new TrainWorkshop(train.world());
+            if (WagonClearance.clear(train, exit, visit)) return true;
+            for (var part : train.cars()) part.wagon().status = visit.reason;
+            return false;
+        }
+        return true;
+    }
+
+    /** Freight-only wagons need the ordinary clearance pass, with no workshop preflight. */
+    private static boolean equipped(Wagon wagon) {
+        if (RailWorkshopCargo.aboard(wagon) == null) return false;
+        for (var part : wagon.body.parts()) if (MobileWorkshop.tool(part.id())) return true;
+        return false;
+    }
+
+    /** Called after the final, unmodified clearance test. The travel commit saves every car. */
+    static void depart(Train train) {
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            var cargo = RailWorkshopCargo.aboard(wagon);
+            if (cargo == null) continue;
+            for (var part : wagon.body.parts()) {
+                if (!MobileWorkshop.tool(part.id())) continue;
+                var tool = cargo.tool(part);
+                if (tool != null) tool.reset();
+            }
+        }
+    }
+
+    /** The carried body follows the chord between paired pivots, which can differ from the lead rail. */
+    boolean project(Train.Car car, List<WagonClearance.Frame> path, WagonBody body, int count) {
+        var pose = path.getFirst().body();
+        if (!WagonClearance.sweep(frame, body, count, pose, pose)) return false;
+        var cargo = RailWorkshopCargo.aboard(car.wagon());
+        if (cargo == null) return true;
+        var end = path.getLast().body();
+        var way = heading(pose);
+        int turns = body.turns(way);
+        var jobs = TrainJobs.begin(world, way, frame, claimed, cargo.holds());
+        for (int i = 0; i < count; i++) {
+            var part = body.parts().get(i);
+            if (!MobileWorkshop.tool(part.id())) continue;
+            var tool = cargo.tool(part);
+            if (tool == null) {
+                reason = "Missing tool settings · Set down the carriage";
+                return false;
+            }
+            var from = pose.center(part.dx(), part.dy(), part.dz(), body.forward());
+            var face = Direction.of(Blocks.rotate(RotationTuple.get(part.turned(turns)), 0, 1, 0));
+            if (face == null) return false;
+            long cell = pack((int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z));
+            if (!frame.contains(cell)) return false;
+            if (MobileWorkshop.socket(part.id())) {
+                if (!aligned(pose, from)) continue;
+            } else {
+                var to = end.center(part.dx(), part.dy(), part.dz(), body.forward());
+                if (!approaches(from, to, way, face)) continue;
+            }
+            mounts.add(new Mount(car, new Head(cell, part.id(), face, tool), way, jobs));
+        }
+        return true;
+    }
+
+    /** Exact diagonals always use the X axis so reversing on a bend preserves the physical face. */
+    static Direction heading(WagonPose pose) {
+        double x = pose.dx(), z = pose.dz();
+        if (Math.abs(x) + EPS >= Math.abs(z)) return x > 0 ? Direction.EAST : Direction.WEST;
+        return z > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    static boolean aligned(WagonPose pose, Vector3d center) {
+        return Math.abs(pose.pitch()) < EPS && Math.min(Math.abs(pose.dx()), Math.abs(pose.dz())) < EPS
+            && Math.abs(center.x - Math.floor(center.x) - .5) < EPS
+            && Math.abs(center.y - Math.floor(center.y) - .5) < EPS
+            && Math.abs(center.z - Math.floor(center.z) - .5) < EPS;
+    }
+
+    /** The inside end of a long rigid deck may actually move backwards on a bend. */
+    static boolean approaches(Vector3d from, Vector3d to, Direction way, Direction face) {
+        double progress = (to.x - from.x) * way.dx + (to.z - from.z) * way.dz;
+        if (progress <= EPS) return false;
+        if (face != way) return true;
+        double position = way.dx == 0 ? from.z : from.x;
+        double edge = Math.floor(position) + (way.sign() > 0 ? 1 : 0);
+        return progress + .5 > Math.abs(edge - position) + EPS;
+    }
+
+    /** Called only once the entire train has passed its structural and passenger checks. */
+    boolean work(LongSet own, LongSet sweep) {
+        frame.addAll(own);
+        if (Railways.intersects(world, own, sweep)) return false;
+        protect(own, sweep);
+
+        // Only discount the specific leading cells that a real mounted tool can work on.
+        // All other obstructions, including unavailable sections, prevent the first stroke.
+        var pending = new LongOpenHashSet();
+        for (var mount : mounts) {
+            long next = mount.next();
+            if (sweep.contains(next) && !frame.contains(next) && occupied(next) && mount.jobs.canClear(mount.head, next)) {
+                pending.add(next);
+                sweep.remove(next);
+            }
+        }
+        if (!RailSpace.open(world, own, sweep)) return false;
+        if (dock()) return false;
+
+        boolean winding = false;
+        for (var mount : mounts) {
+            var head = mount.head;
+            if (MobileWorkshop.socket(head.name()) || head.tool().done()) continue;
+            boolean clearing = pending.contains(mount.next());
+            if (head.face() == mount.way && !clearing) {
+                // A travelling plough can till underneath its blade with a clear lane ahead.
+                if (!MobileWorkshop.PLOUGH.equals(head.name()) || occupied(mount.next())) continue;
+            }
+            boolean wait = mount.jobs.waiting(head);
+            if (head.tool().done()) mount.car.save(world);
+            if (wait) {
+                reason = "Working · " + label(head.name());
+                winding = true;
+            } else if (clearing && occupied(mount.next()) && !head.tool().status().isBlank()) {
+                reason = head.tool().status();
+            }
+        }
+        if (winding) return false;
+        for (long pos : pending) if (occupied(pos)) return false;
+        return true;
+    }
+
+    private boolean occupied(long pos) {
+        return Blocks.type(world, x(pos), y(pos), z(pos)) != BlockType.EMPTY;
+    }
+
+    /** Run every socket, including a second fluid or item connection on the same carriage. */
+    private boolean dock() {
+        boolean paused = false;
+        for (var mount : mounts) {
+            var head = mount.head;
+            if (!MobileWorkshop.socket(head.name()) || head.tool().done()) continue;
+            var holds = mount.car.wagon().workshop.holds();
+            boolean waiting = TrainDock.pause(world, head, mount.way, frame, holds);
+            if (waiting || head.tool().done()) mount.car.save(world);
+            if (waiting) {
+                reason = head.tool().status().isBlank() ? "Transferring cargo" : head.tool().status();
+                paused = true;
+            }
+        }
+        return paused;
+    }
+
+    /** Side-facing tools may reach beyond the moving body. Protect those cells from working
+     * through other trains, and keep placed material out of our own incoming clearance. */
+    private void protect(LongSet own, LongSet sweep) {
+        var reach = new LongOpenHashSet();
+        for (var mount : mounts) {
+            var head = mount.head;
+            long pos = head.pos();
+            int distance = MobileWorkshop.socket(head.name()) ? 3 : head.tool().extended() ? 2 : 1;
+            for (int i = 0; i < distance; i++) {
+                pos = offset(pos, head.face());
+                reach.add(pos);
+            }
+            if (MobileWorkshop.ROLLER.equals(head.name()) && head.face() == Direction.DOWN) {
+                for (int below = 1; below <= 4; below++) reach.add(offset(head.pos(), 0, -below, 0));
+            } else if (MobileWorkshop.PLOUGH.equals(head.name())) {
+                reach.add(offset(head.pos(), Direction.DOWN));
+            }
+        }
+        // The whole sweep is already clear of other trains. Only check reach beyond that.
+        var targets = reach.iterator();
+        while (targets.hasNext()) {
+            long pos = targets.nextLong();
+            if (!sweep.contains(pos)) continue;
+            if (!frame.contains(pos) && !occupied(pos)) claimed.add(pos);
+            targets.remove();
+        }
+        if (reach.isEmpty() || !Railways.intersects(world, own, reach)) return;
+        for (long pos : reach) {
+            if (Railways.intersects(world, own, LongSet.of(pos))) frame.add(pos);
+        }
+    }
+
+    private static String label(String id) {
+        return switch (id) {
+            case MobileWorkshop.DRILL -> "Drilling";
+            case MobileWorkshop.SAW -> "Sawing";
+            case MobileWorkshop.HARVESTER -> "Harvesting";
+            case MobileWorkshop.DEPLOYER -> "Deploying";
+            case MobileWorkshop.PLOUGH -> "Ploughing";
+            case MobileWorkshop.ROLLER -> "Laying road";
+            default -> "Mobile workshop";
+        };
+    }
+}

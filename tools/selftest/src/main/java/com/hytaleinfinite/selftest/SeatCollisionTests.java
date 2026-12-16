@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -31,6 +32,7 @@ import com.hytaleinfinite.kinetic.rail.WagonBody;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -42,8 +44,9 @@ final class SeatCollisionTests {
     // Model coordinates in 32nds, measured from the centre of the floor. There is no chair here.
     private static final int[][] PANEL_BOXES = {
         {-12, 0, -5, 12, 3, 11}, {-9, 3, -3, 9, 18, 9}, {-16, 18, -10, 16, 25, 14},
-        {-14, 25, 5, 14, 26, 14}, {6, 25, -8, 14, 30, 4}, {-4, 25, -8, 4, 30, 4},
-        {-14, 25, -8, -6, 30, 4}, {-5, 26, 6, 5, 32, 14}
+        {-14, 25, 3, 14, 26, 14}, {6, 25, -8, 14, 29, 2}, {-4, 25, -8, 4, 29, 2},
+        {-14, 25, -8, -6, 29, 2}, {-6, 26, 4, 6, 32, 14}, {7, 26, 4, 14, 30, 13},
+        {-14, 26, 4, -7, 32, 13}
     };
     static final int PANEL_PARTS = PANEL_BOXES.length, CHAIR_PARTS = 9;
     // Block hitbox JSON rounds 32nds to four decimal places before native float conversion.
@@ -83,23 +86,25 @@ final class SeatCollisionTests {
 
     private static boolean consoleShape(BlockType block) {
         var actual = shape(block);
-        if (actual.length != PANEL_PARTS) return false;
+        if (actual.length != PANEL_PARTS || block.getHitboxTypeIndex() != block.getInteractionHitboxTypeIndex()) return false;
         for (var b : PANEL_BOXES) {
             var min = new Vector3d(b[0] + 16, b[1], b[2] + 16).div(32);
             var max = new Vector3d(b[3] + 16, b[4], b[5] + 16).div(32);
             if (Arrays.stream(actual).noneMatch(box -> box.min.equals(min, ASSET_PRECISION)
                 && box.max.equals(max, ASSET_PRECISION))) return false;
         }
-        return !covers(actual, .5, .5, .2) && !covers(actual, .5, .9, .1);
+        return !covers(actual, .5, .5, .2) && !covers(actual, .5, .9, .1)
+            && !covers(actual, 21d / 32, 28d / 32, 13d / 32)
+            && !covers(actual, 11d / 32, 28d / 32, 13d / 32);
     }
 
     private void standalone() {
         var block = BlockType.getAssetMap().getAsset(PANEL);
-        test.expect(consoleShape(block), "controls have a pedestal, desk, three switches and horn with open legroom");
+        test.expect(consoleShape(block), "solid desk, separated switch bevels, raised horn, gauge and throttle");
         for (String state : List.of("Ahead", "Reverse", "Brake", "Horn", "Occupied")) {
             var lit = block == null ? null : block.getBlockForState(state);
             test.expect(lit != null && !lit.getId().equals(PANEL) && consoleShape(lit),
-                "the " + state + " variant preserves the eight solid panel surfaces");
+                "the " + state + " variant preserves all ten solid console surfaces");
         }
         var boxes = shape(BlockType.getAssetMap().getAsset(SEAT));
         test.expect(boxes.length == CHAIR_PARTS
@@ -121,6 +126,54 @@ final class SeatCollisionTests {
 
     static void sideSeat(SelfTest test, List<Ref<EntityStore>> contacts, Vector3d center) {
         check(test, contacts, SEAT, center, SIDE);
+    }
+
+    /** On a straight, a light or a moving key must not shift any prop, solid or selection bounds.
+     * Copy the values here because native components can be updated in place. */
+    private record Part(Ref<EntityStore> ref, int network, Vector3d offset, Rotation3f turn, Box bounds) {
+        @Nullable
+        static Part capture(Ref<EntityStore> ref, Vector3d center) {
+            if (!ref.isValid()) return null;
+            var store = ref.getStore();
+            var pose = store.getComponent(ref, TransformComponent.getComponentType());
+            var id = store.getComponent(ref, NetworkId.getComponentType());
+            var bounds = store.getComponent(ref, BoundingBox.getComponentType());
+            if (pose == null || id == null || bounds == null || bounds.getBoundingBox() == null) return null;
+            return new Part(ref, id.getId(), new Vector3d(pose.getPosition()).sub(center),
+                new Rotation3f(pose.getRotation()), new Box(bounds.getBoundingBox()));
+        }
+
+        boolean follows(Vector3d center) {
+            if (!ref.isValid()) return false;
+            var store = ref.getStore();
+            var pose = store.getComponent(ref, TransformComponent.getComponentType());
+            var id = store.getComponent(ref, NetworkId.getComponentType());
+            var box = store.getComponent(ref, BoundingBox.getComponentType());
+            return id != null && id.getId() == network && pose != null && turn.equals(pose.getRotation())
+                && pose.getPosition().equals(center.add(offset, new Vector3d()), EPS)
+                && box != null && box.getBoundingBox() != null && bounds.min.equals(box.getBoundingBox().min, EPS)
+                && bounds.max.equals(box.getBoundingBox().max, EPS);
+        }
+    }
+
+    static final class Desk {
+        @Nullable private final Part prop;
+        private final List<Part> contacts;
+
+        Desk(Ref<EntityStore> visible, List<Ref<EntityStore>> solids) {
+            var center = visible.getStore().getComponent(visible, TransformComponent.getComponentType()).getPosition();
+            prop = Part.capture(visible, center);
+            contacts = solids.stream().map(ref -> Part.capture(ref, center)).toList();
+        }
+
+        boolean stable(Vector3d center, List<Ref<EntityStore>> active) {
+            if (prop == null || !prop.follows(center) || active.size() != contacts.size()) return false;
+            for (int i = 0; i < contacts.size(); i++) {
+                var part = contacts.get(i);
+                if (part == null || !part.ref.equals(active.get(i)) || !part.follows(center)) return false;
+            }
+            return true;
+        }
     }
 
     /** The occupied test sidings are level and cardinal, so yaw only swaps horizontal axes. */

@@ -7,11 +7,12 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
-import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Railways.*;
@@ -36,11 +38,9 @@ public final class RailRiders implements Resource<EntityStore> {
     private final Map<Long, RailRide> stationary = new HashMap<>();
     private final Map<Wagon, Fitting> fittings = new IdentityHashMap<>();
     private final Map<Wagon, Cruise> running = new IdentityHashMap<>();
-    private final Set<Wagon> manualCrossings = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final Map<Wagon, Horn> horns = new IdentityHashMap<>();
+    private final Set<Wagon> manualBraking = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Map<Wagon, Map<WagonBody.Part, Long>> horns = new IdentityHashMap<>();
     static final int HORN = 3;
-
-    private record Horn(@Nullable WagonBody.Part part, long until, long ready) {}
 
     /** Keep the requested direction relative to the physical switch, even when the train changes ends. */
     private record Cruise(Wagon car, RailSeat board, long coupling, int length, int setting,
@@ -126,8 +126,8 @@ public final class RailRiders implements Resource<EntityStore> {
     /** Each panel indicates the order from its own end of the carriage. */
     @Nullable
     private String switchState(Wagon wagon, @Nullable WagonBody.Part part, long now) {
-        var horn = horns.get(wagon);
-        if (horn != null && horn.part == part && now < horn.until) return "Horn";
+        var pulses = horns.get(wagon);
+        if (pulses != null && now < pulses.getOrDefault(part, 0L)) return "Horn";
         if (wagon.parked) return "Brake";
         var cruise = running.get(wagon);
         // The tick validates the installed part once for the whole train, even on a large deck.
@@ -135,11 +135,10 @@ public final class RailRiders implements Resource<EntityStore> {
         return cruise.indicated(wagon, new RailSeat(RailSeat.CAB, part)) > 0 ? "Ahead" : "Reverse";
     }
 
-    private boolean horn(Wagon wagon, RailSeat board, long now, int ticks) {
-        var previous = horns.get(wagon);
-        if (previous != null && now < previous.ready) return false;
-        horns.put(wagon, new Horn(board.part(), now + Math.max(1, ticks / 4), now + ticks));
-        return true;
+    /** The input handler discards duplicate events. Each separate press restarts its button animation. */
+    private void horn(Wagon wagon, RailSeat board, long now, int ticks) {
+        horns.computeIfAbsent(wagon, ignored -> new IdentityHashMap<>())
+            .put(board.part(), now + Math.max(1, ticks / 4));
     }
 
     static boolean clear(Train train, long cell) {
@@ -175,23 +174,25 @@ public final class RailRiders implements Resource<EntityStore> {
         var registry = of(train.world());
         var lead = train.head().wagon();
         return registry.running.containsKey(lead)
-            || lead.parked && lead.phase > 0 && registry.manualCrossings.contains(lead);
+            || lead.parked && lead.phase > 0 && registry.manualBraking.contains(lead);
     }
 
     static int speed(Train train, int fallback) {
         var request = of(train.world()).running.get(train.head().wagon());
-        return request == null ? fallback : request.power() == 2 ? 2 : 1;
+        // A change of ends waits for the centre. A change of speed applies on the next step.
+        return request == null ? fallback : Math.abs(request.setting);
     }
 
     /** A single order belongs to all the cars, including reserved gaps. No player reference is retained. */
     private void set(Train train, @Nullable Cruise cruise) {
         var lead = train.head().wagon();
-        // The front wheels have already committed to this turnout. Finish the crossing under
-        // manual routing even if the operator brakes before the next rail takes ownership.
+        // An interrupted manual trip stays manual while rolling to a stop. Finish any turnout
+        // already entered and allow the operator to change their mind before the centre.
         var previous = running.get(lead);
-        if (cruise == null && lead.phase > 0 && lead.schedule != null
-            && previous != null && previous.schedule == lead.schedule) {
-            manualCrossings.add(lead);
+        if (cruise != null || lead.phase == 0) {
+            manualBraking.remove(lead);
+        } else if (lead.schedule != null && previous != null && previous.valid(train, running)) {
+            manualBraking.add(lead);
         }
         for (var car : train.cars()) {
             var wagon = car.wagon();
@@ -256,6 +257,20 @@ public final class RailRiders implements Resource<EntityStore> {
         return control(world, actor, pos, wagon, board, command);
     }
 
+    /** A direct interaction already reached the surface within six blocks. Its centre can be
+     * another part of a block away, especially for a raised seat or a panel on a slope. */
+    private static boolean reachable(Ref<EntityStore> actor, Vector3d center, boolean direct) {
+        var store = actor.getStore();
+        var eye = BlockHit.eye(store, actor);
+        if (eye == null || !eye.isFinite() || !center.isFinite()) return false;
+        var model = store.getComponent(actor, ModelComponent.getComponentType());
+        if (model != null && model.getModel() != null) {
+            eye.y += model.getModel().getEyeHeight(actor, store) - model.getModel().getEyeHeight();
+        }
+        int reach = RailSeatSight.REACH + (direct ? 1 : 0);
+        return eye.distanceSquared(center) <= reach * reach;
+    }
+
     private static boolean control(World world, @Nullable Ref<EntityStore> actor, long pos,
                                    Wagon wagon, RailSeat board, int command) {
         if (command < -2 || command > HORN || wagon == null || wagon.spacer
@@ -263,7 +278,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var rail = at(world, pos);
         if (rail == null || rail.car != wagon) return false;
         var train = Train.find(world, pos, rail);
-        if (train == null) return false;
+        if (train == null || command != HORN && CouplerTakeup.active(train)) return false;
         var frame = board.part() == null ? WagonPose.physical(world, pos, wagon)
             : WagonPose.loadedBody(world, pos, wagon);
         if (frame == null) return false;
@@ -273,15 +288,12 @@ public final class RailRiders implements Resource<EntityStore> {
         PlayerRef player = null;
         if (actor != null) {
             player = actor.getStore().getComponent(actor, PlayerRef.getComponentType());
-            var pose = actor.getStore().getComponent(actor, TransformComponent.getComponentType());
             if (player == null || !player.isValid() || !actor.equals(player.getReference())
-                || pose == null || !pose.getPosition().isFinite() || pose.getPosition().distanceSquared(center) > 36) {
-                return false;
-            }
+                || !reachable(actor, center, true)) return false;
         }
         var registry = of(world);
         if (command == HORN) {
-            if (!registry.horn(wagon, board, world.getTick(), world.getTps())) return false;
+            registry.horn(wagon, board, world.getTick(), world.getTps());
             sound(world, panel, "Whistle");
             return true;
         }
@@ -301,7 +313,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var lead = train.head().wagon();
         var previous = running.get(lead);
         if (lead.schedule != null && (previous == null || !previous.valid(train, running))) {
-            if (!lead.parked || lead.phase != 0) return false;
+            if (!lead.parked || lead.phase != 0 && !manualBraking.contains(lead)) return false;
             // Keep the itinerary and station progress. Discard the path from the old starting point.
             lead.schedule.plan = null;
             lead.schedule.retry = 0;
@@ -317,7 +329,7 @@ public final class RailRiders implements Resource<EntityStore> {
         while (iterator.hasNext()) {
             var ride = iterator.next();
             ride.seen = false;
-            if (!ride.dismounting()) {
+            if (!ride.dismounting(world)) {
                 if (ride.wagon != null) continue;
                 if (ride.seat.equals(RailSeat.stationary(world, ride.pos))
                         && RailSpace.clear(world, offset(ride.pos, Direction.UP), null, ride.rider)) {
@@ -345,7 +357,8 @@ public final class RailRiders implements Resource<EntityStore> {
         if (pose == null) return;
         for (var ride : riders) {
             if (ride.valid() && installed(wagon, ride.seat)) {
-                ride.follow(pos, ride.seat.on(wagon, pose));
+                var chair = ride.seat.on(wagon, pose);
+                if (WagonDisplays.loaded(world, chair.center(), null)) ride.follow(pos, chair);
             }
         }
         if (!fitted) return;
@@ -360,8 +373,11 @@ public final class RailRiders implements Resource<EntityStore> {
         var registry = of(world);
         // Stale commands cannot survive unloading. The saved manual flag resolves to a parked brake.
         registry.running.keySet().removeIf(car -> !car.manual || car.lastTick != world.getTick());
-        registry.manualCrossings.removeIf(car -> !car.parked || car.phase <= 0 || car.lastTick != world.getTick());
-        registry.horns.values().removeIf(horn -> world.getTick() >= horn.ready);
+        registry.manualBraking.removeIf(car -> !car.parked || car.phase == 0 || car.lastTick != world.getTick());
+        registry.horns.values().removeIf(pulses -> {
+            pulses.values().removeIf(until -> world.getTick() >= until);
+            return pulses.isEmpty();
+        });
         registry.fittings.values().removeIf(view -> {
             if (view.seen) return false;
             view.prop.remove(world);
@@ -394,7 +410,7 @@ public final class RailRiders implements Resource<EntityStore> {
         if (!world.isInThread() || hand == null || slot < 0 || slot >= hand.getCapacity()) return false;
         long pos = pack(x, y, z);
         var train = RailDispatch.editable(world, pos);
-        if (train == null) return false;
+        if (train == null || CouplerTakeup.active(train)) return false;
         var target = train.car(pos);
         if (target == null) return false;
         var car = target.wagon();
@@ -450,7 +466,7 @@ public final class RailRiders implements Resource<EntityStore> {
         if (options.isEmpty()) return false;
         for (var seat : options) if (seat.cab()) return false;
         var train = Train.find(world, pos, rail);
-        if (train == null || !boarding(train)) return false;
+        if (train == null || !railBoarding(train)) return false;
         request(world, actor, pos, wagon, null);
         return true;
     }
@@ -472,25 +488,34 @@ public final class RailRiders implements Resource<EntityStore> {
     }
 
     static boolean requestSeat(World world, Ref<EntityStore> actor, long pos, Wagon wagon, RailSeat seat) {
-        if (!world.isInThread() || wagon == null || seat == null || !isChair(seat.id())
-            || !actor.isValid() || actor.getStore() != world.getEntityStore().getStore()) return false;
+        if (!world.isInThread() || actor == null || wagon == null || seat == null || !isChair(seat.id())
+            || !installed(wagon, seat) || !actor.isValid() || actor.getStore() != world.getEntityStore().getStore()
+            || RailRide.interrupted(actor)) return false;
         var player = actor.getStore().getComponent(actor, PlayerRef.getComponentType());
-        if (player == null || !actor.equals(player.getReference())) return false;
+        if (player == null || !player.isValid() || !actor.equals(player.getReference())) return false;
         if (!leave(world, actor)) request(world, actor, pos, wagon, seat);
         return true;
     }
 
     private static void request(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon expected,
                                 @Nullable RailSeat seat) {
-        // Attach the passenger pivot after interaction command buffers have flushed.
+        var fitting = expected == null ? null : expected.fitting;
+        long coupling = expected == null ? 0 : Math.abs(expected.link);
+        // Mount after the interaction buffer flushes. A rail joint can pass underneath the
+        // selected chair in that time, leaving the old rail empty or occupied by another car.
         world.execute(() -> {
             if (!actor.isValid() || actor.getStore() != world.getEntityStore().getStore()) return;
             var player = actor.getStore().getComponent(actor, PlayerRef.getComponentType());
-            if (player == null) return;
-            var rail = at(world, pos);
-            if ((rail == null ? null : rail.car) != expected || !boardSeat(world, actor, pos, seat)) {
-                message(player, "seatBusy");
+            if (player == null || !player.isValid() || !actor.equals(player.getReference())) return;
+            long current = pos;
+            var rail = at(world, current);
+            if (expected != null && (rail == null || rail.car != expected)) {
+                current = expected.displayPos;
+                rail = at(world, current);
             }
+            boolean same = expected == null ? rail == null : rail != null && rail.car == expected
+                && expected.fitting == fitting && Math.abs(expected.link) == coupling;
+            if (!same || !boardSeat(world, actor, current, seat)) message(player, "seatBusy");
         });
     }
 
@@ -516,8 +541,8 @@ public final class RailRiders implements Resource<EntityStore> {
         return false;
     }
 
-    /** The front car holds the station clock for every car. */
-    private static boolean boarding(Train train) {
+    /** Bare track keeps its running brake. A direct chair hit can board at any phase. */
+    private static boolean railBoarding(Train train) {
         var lead = train.head().wagon();
         if (lead.phase != 0) return false;
         if (lead.parked) return true;
@@ -533,17 +558,12 @@ public final class RailRiders implements Resource<EntityStore> {
     /** A direct hit claims precisely that chair. A click on the rail can choose the first free place. */
     @SuppressWarnings("deprecation") // Guard mount creation while the entity store is iterating.
     public static boolean boardSeat(World world, Ref<EntityStore> actor, long pos, @Nullable RailSeat selected) {
-        if (!world.isInThread() || selected != null && !isChair(selected.id())
+        if (!world.isInThread() || actor == null || selected != null && !isChair(selected.id())
             || !RailRide.available(world, actor) || actor.getStore().isProcessing() || riding(world, actor)) return false;
         var store = actor.getStore();
-        var transform = store.getComponent(actor, TransformComponent.getComponentType());
         var player = store.getComponent(actor, PlayerRef.getComponentType());
         int x = x(pos), y = y(pos), z = z(pos);
-        if (transform == null || !transform.getPosition().isFinite() || player == null || !player.isValid()
-            || !actor.equals(player.getReference())
-            || selected == null && transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) > 36) {
-            return false;
-        }
+        if (player == null || !player.isValid() || !actor.equals(player.getReference())) return false;
         var seats = of(world);
         var rail = at(world, pos);
         if (rail == null) {
@@ -551,7 +571,9 @@ public final class RailRiders implements Resource<EntityStore> {
             var seat = RailSeat.stationary(world, pos);
             if (seat == null || !isChair(seat.id()) || seats.stationary.containsKey(pos)
                 || !RailSpace.clear(world, offset(pos, Direction.UP), null, actor)) return false;
-            var ride = RailRide.attach(world, actor, pos, null, seat, seat.at(world, pos, null));
+            var pose = seat.at(world, pos, null);
+            if (!reachable(actor, pose.center(), false)) return false;
+            var ride = RailRide.attach(world, actor, pos, null, seat, pose);
             if (ride == null) return false;
             seats.people.put(actor, ride);
             seats.stationary.put(pos, ride);
@@ -560,17 +582,18 @@ public final class RailRiders implements Resource<EntityStore> {
             return true;
         }
         Train train = Train.find(world, pos, rail);
-        if (train == null || !boarding(train)) return false;
+        if (train == null || CouplerTakeup.active(train)) return false;
         var lead = train.head().wagon();
         var car = rail.car;
         if (car == null || car.spacer || car.body != null && car.body.standing != 0) return false;
+        if (selected != null && !installed(car, selected)) return false;
         var frame = car.body == null ? WagonPose.physical(world, pos, car) : WagonPose.loadedBody(world, pos, car);
         if (frame == null) return false;
-        for (var seat : RailSeat.in(car)) {
-            if (!isChair(seat.id()) || selected != null && selected.part() != seat.part()
-                || seats.taken(car, seat.part())) continue;
+        var options = selected == null ? RailSeat.in(car) : List.of(selected);
+        for (var seat : options) {
+            if (!isChair(seat.id()) || seats.taken(car, seat.part())) continue;
             var pose = seat.on(car, frame);
-            if (transform.getPosition().distanceSquared(pose.center()) > 36) continue;
+            if (!reachable(actor, pose.center(), selected != null)) continue;
             var part = seat.part() == null ? RailSeat.fitting(car.fitting) : seat.part();
             if (!RailSpace.fits(train, pos, car, part, true, actor)) continue;
             var ride = RailRide.attach(world, actor, pos, car, seat, pose);
@@ -578,7 +601,7 @@ public final class RailRiders implements Resource<EntityStore> {
             seats.people.put(actor, ride);
             seats.cars.computeIfAbsent(car, ignored -> new ArrayList<>()).add(ride);
             RailPlatforms.boarded(world, car, seat.part());
-            if (lead.parked && !hasCab(train)) train.brake(false);
+            if (lead.parked && lead.phase == 0 && !hasCab(train)) train.brake(false);
             message(player, "seated");
             return true;
         }
@@ -605,7 +628,7 @@ public final class RailRiders implements Resource<EntityStore> {
         }
         if (chairs > 0) {
             lines.add("Seats · " + occupied + " of " + chairs + " occupied");
-            if (chairs > occupied) lines.add("F on a free chair when parked or at a stop");
+            if (chairs > occupied) lines.add("F on a free chair to board, even while moving");
         }
         if (panel != null) {
             var train = Train.find(world, pos, at(world, pos));

@@ -44,6 +44,20 @@ final class RailSpace {
         var world = train.world();
         var pose = wagon.body == null ? WagonPose.at(world, pos, wagon) : WagonPose.loadedBody(world, pos, wagon);
         if (pose == null || !WagonClearance.sweep(cells, body, 1, pose, pose)) return false;
+        RailContacts.Person passenger = null;
+        if (headroom) {
+            // The chair tilts, but the occupant stays upright. A crouched boarding
+            // request still needs room to sit up. Other passengers keep their space.
+            var center = pose.center(part.dx(), part.dy(), part.dz(), body.forward());
+            double y = center.y - .5 * Math.cos(pose.pitch());
+            var actor = applicant == null ? null : RailContacts.Person.at(applicant);
+            double rx = actor == null ? .3 : Math.max(.3, actor.halfX());
+            double rz = actor == null ? .3 : Math.max(.3, actor.halfZ());
+            double height = actor == null ? 2 : Math.max(2, actor.top() - actor.bottom());
+            passenger = new RailContacts.Person(center.x, center.z, rx, rz, y, y + height);
+            if (wagon.body != null && (passenger.blockedByFixture(world, wagon, pose, part)
+                    || passenger.blockedByDeck(wagon.body, pose))) return false;
+        }
         var own = WagonClearance.own(train);
         if (!open(world, own, cells) || Railways.intersects(world, own, cells)) return false;
         // A person standing behind the switches can fit the panel without stepping off
@@ -53,6 +67,11 @@ final class RailSpace {
         for (long cell : cells) {
             var low = new Vector3d(x(cell), y(cell), z(cell));
             for (var ref : touching(world, low, new Vector3d(low).add(1, 1, 1))) {
+                if (passenger != null) {
+                    // A rotating seat and a walker in the next aisle can share a grid cell.
+                    if (!ref.equals(applicant) && passenger.overlaps(RailContacts.Person.at(ref))) return false;
+                    continue;
+                }
                 if (allowed(train, applicant, ref)) continue;
                 if (controls == null || !controls.hasControls
                     || RailContacts.Person.at(ref).touchesControls(controls, pose, pose)) return false;
@@ -152,16 +171,26 @@ final class RailSpace {
         Vector3d destination = null;
         var rail = ride.wagon == null ? null : Railways.at(world, ride.pos);
         boolean wide = rail != null && rail.broad();
-        var shape = ride.wagon == null || ride.wagon.body == null ? null : RailPlatformShape.of(ride.wagon.body);
-        var body = shape != null && shape.hasControls ? WagonPose.loadedBody(world, ride.pos, ride.wagon) : null;
-        if (shape != null && shape.hasControls && body == null) return null;
+        boolean moving = ride.wagon != null && (ride.wagon.phase != 0 || !ride.wagon.parked);
+        if (moving) {
+            if (rail == null || rail.car != ride.wagon) return null;
+            var deck = aisle(world, ride, rail);
+            if (deck != null) return deck;
+        }
+        var chassis = moving ? WagonPose.at(world, ride.pos, ride.wagon) : null;
+        var body = ride.wagon == null || ride.wagon.body == null ? null
+            : WagonPose.loadedBody(world, ride.pos, ride.wagon);
+        if (ride.wagon != null && ride.wagon.body != null && body == null) return null;
         for (var side : Direction.ALL) {
             if (side.dy != 0) continue;
+            // On a freeform bend the next raster cell can point across the moving coach.
+            // Step across its actual tangent so the next car cannot run into the rider.
+            if (moving && Math.abs(side.dx * chassis.dx() + side.dz * chassis.dz()) > Math.sqrt(.5) + FLUSH) continue;
             int px = x + side.dx, pz = z + side.dz;
             if (wide) {
                 // A one-cell step off the centre line is still inside the wide
                 // running gear. Check the passage before moving to the platform.
-                if (side.axis() == ride.wagon.out.axis() || !BlockMotion.clear(world, pack(px, y, pz))
+                if (!moving && side.axis() == ride.wagon.out.axis() || !BlockMotion.clear(world, pack(px, y, pz))
                         || !BlockMotion.clear(world, pack(px, y + 1, pz))) continue;
                 px += side.dx;
                 pz += side.dz;
@@ -176,8 +205,9 @@ final class RailSpace {
                 if (py < y && !BlockMotion.clear(world, pack(px, y + 1, pz))) continue;
                 if (py > y && !BlockMotion.clear(world, pack(x, y + 2, z))) continue;
                 var at = new Vector3d(px + .5, py, pz + .5);
-                // The stand travels as a prop, so an empty world block can still contain it.
-                if (body != null && passage(ride, at).touchesControls(shape, body, body)) continue;
+                // An empty world block can contain a control, tool, or another car.
+                if (body != null && blockedPassage(world, ride, body, at)) continue;
+                if (moving && Railways.intersects(world, LongSet.of(ride.pos), LongSet.of(feet, head))) continue;
                 double score = at.distanceSquared(ride.pose.feet());
                 if (ride.wagon != null && side.axis() == ride.wagon.out.axis()) score += 3;
                 if (score < best) {
@@ -186,56 +216,86 @@ final class RailSpace {
                 }
             }
         }
-        return destination != null || rail == null ? destination : aisle(world, ride, rail);
+        return destination != null || rail == null || moving ? destination : aisle(world, ride, rail);
     }
 
-    private static RailContacts.Person passage(RailRide ride, Vector3d at) {
+    private static boolean blockedPassage(World world, RailRide ride, WagonPose body, Vector3d at) {
         var from = ride.pose.feet();
         var actor = RailContacts.Person.at(ride.rider);
-        return new RailContacts.Person((from.x + at.x) * .5, (from.z + at.z) * .5,
-            Math.abs(from.x - at.x) * .5 + Math.max(.3, actor.halfX()),
-            Math.abs(from.z - at.z) * .5 + Math.max(.3, actor.halfZ()),
-            Math.min(from.y, at.y), Math.max(from.y, at.y) + Math.max(2, actor.top() - actor.bottom()));
+        double rx = Math.max(.3, actor.halfX()), rz = Math.max(.3, actor.halfZ());
+        double height = Math.max(2, actor.top() - actor.bottom());
+        var passage = new RailContacts.Person((from.x + at.x) * .5, (from.z + at.z) * .5,
+            Math.abs(from.x - at.x) * .5 + rx, Math.abs(from.z - at.z) * .5 + rz,
+            Math.min(from.y, at.y), Math.max(from.y, at.y) + height);
+        if (passage.blockedByFixture(world, ride.wagon, body, ride.seat.part())) return true;
+        // The rail traffic query excludes this wagon. A glued wall or roof still
+        // blocks the way. Allow a step down past the edge of the chair's floor.
+        var upper = new RailContacts.Person(passage.x(), passage.z(), passage.halfX(), passage.halfZ(),
+            Math.max(from.y, at.y), passage.top());
+        var landing = new RailContacts.Person(at.x, at.z, rx, rz, at.y, at.y + height);
+        return upper.blockedByDeck(ride.wagon.body, body) || landing.blockedByDeck(ride.wagon.body, body);
     }
 
-    /** Away from a station, a released passenger needs room beside the chair before it
-     * becomes solid again. Only an adjacent piece of this carriage can be the landing. */
+    /** A released passenger needs room beside the chair before it becomes solid again.
+     * Use the current pose and a live contact, including a bare broad underframe. */
     @Nullable
     private static Vector3d aisle(World world, RailRide ride, Rail rail) {
         var wagon = ride.wagon;
         var chair = ride.seat.part();
-        if (wagon == null || rail.car != wagon || wagon.spacer || wagon.body == null || wagon.body.standing != 0
-            || chair == null || !ride.seat.installed(wagon)) return null;
+        if (wagon == null || rail.car != wagon || wagon.spacer || !ride.seat.installed(wagon)) return null;
+        boolean fitted = chair == null;
+        if (fitted) {
+            if (!rail.broad()) return null;
+            chair = RailSeat.fitting(wagon.fitting);
+        } else if (wagon.body == null || wagon.body.standing != 0) return null;
+        var forward = fitted ? Direction.SOUTH : wagon.body.forward();
         var body = WagonPose.loadedBody(world, ride.pos, wagon);
         if (body == null || ride.pose.center().distanceSquared(
-                body.center(chair.dx(), chair.dy(), chair.dz(), wagon.body.forward())) > 1) return null;
+                body.center(chair.dx(), chair.dy(), chair.dz(), forward)) > 1) return null;
         var floor = RailPlatforms.liveFloor(world, wagon, rail.gauge());
-        if (floor.size() <= 1) return null;
+        if (floor.isEmpty() || !fitted && floor.size() == 1) return null;
         var frame = new WagonClearance.Frame(WagonPose.at(world, ride.pos, wagon), body);
         var boxes = RailPlatforms.localBoxes(wagon, rail.gauge());
         var actor = RailContacts.Person.at(ride.rider);
         double rx = Math.max(.3, actor.halfX()), rz = Math.max(.3, actor.halfZ());
         double height = Math.max(2, actor.top() - actor.bottom());
-        double rise = Math.abs(Math.tan(body.pitch())) * (rx * Math.abs(body.dx()) + rz * Math.abs(body.dz()));
+        double across = rx * Math.abs(body.dz()) + rz * Math.abs(body.dx());
+        double along = rx * Math.abs(body.dx()) + rz * Math.abs(body.dz());
+        double rise = Math.abs(Math.tan(body.pitch())) * along;
         var start = ride.pose.feet();
         var own = LongSet.of(ride.pos);
+        var track = own;
+        if (fitted && wagon.length > 1) {
+            var train = Train.find(world, ride.pos, rail);
+            if (train == null) return null;
+            track = WagonClearance.own(train);
+        }
         var cells = new LongOpenHashSet();
+        var support = fitted ? RailContacts.Support.CHASSIS : RailContacts.Support.BODY;
         for (var side : Direction.ALL) {
             if (side.dy != 0) continue;
-            int x = chair.dx() + side.dx, z = chair.dz() + side.dz;
-            var under = body.center(x, chair.dy() - 1, z, wagon.body.forward());
+            double x = chair.dx() + side.dx, z = chair.dz() + side.dz, y = chair.dy();
+            if (fitted) {
+                var deck = floor.getFirst();
+                // Keep the entire footprint on the metal. The short narrow frames
+                // cannot fit someone alongside the seat and need a station instead.
+                x = side.dx * Math.min(1, deck.max.x - across);
+                z = side.dz * Math.min(1, deck.max.z - along / Math.cos(body.pitch()));
+                if (x * side.dx + z * side.dz <= FLUSH) continue;
+                y = deck.max.y;
+            }
+            var under = body.center(x, y - 1, z, forward);
             if (!WagonDisplays.loaded(world, under, null)) continue;
-            var at = body.center(x, chair.dy() - .5, z, wagon.body.forward()).add(0, rise, 0);
+            var at = body.center(x, y - .5, z, forward).add(0, rise, 0);
             var standing = new RailContacts.Person(at.x, at.z, rx, rz, at.y, at.y + height);
             // Require real deck support and reject a neighbouring panel, chair or ceiling.
-            if (standing.support(frame, floor) != RailContacts.Support.BODY
-                || standing.support(frame, boxes) != RailContacts.Support.BODY) continue;
+            if (standing.support(frame, floor) != support || standing.support(frame, boxes) != support) continue;
             var low = new Vector3d(start).min(at).sub(rx, 0, rz);
             var high = new Vector3d(start).max(at).add(rx, height, rz);
             cells.clear();
             if (!WagonClearance.volume(cells, low.x + FLUSH, low.y + FLUSH, low.z + FLUSH,
                     high.x - FLUSH, high.y - FLUSH, high.z - FLUSH)
-                || !open(world, own, cells) || Railways.intersects(world, own, cells)) continue;
+                || !open(world, track, cells) || Railways.intersects(world, own, cells)) continue;
             if (touching(world, low, high).stream().allMatch(ref -> ref.equals(ride.rider))) return at;
         }
         return null;

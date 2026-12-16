@@ -176,14 +176,12 @@ final class WorkshopSupply {
         if (soil == null || soil.hasExternalWater()) return null;
         var now = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameTime();
         if (soil.getWateredUntil() != null && soil.getWateredUntil().isAfter(now)) return null;
-        for (long at : jobs.holds()) {
-            var tank = MobileHold.at(world, at);
-            if (tank == null || !tank.tank || tank.liquid.extract("Water", WATER, true) != WATER) continue;
+        for (var tank : jobs.tanks()) {
+            if (tank.retired || tank.inTransit || tank.liquid.extract("Water", WATER, true) != WATER) continue;
             return new Stroke(ground + "/water", .2, () -> {
                 if (tank.liquid.extract("Water", WATER, false) != WATER) return false;
                 soil.setWateredUntil(now.plusSeconds(WorldTimeResource.SECONDS_PER_DAY));
                 BlockEntities.markChanged(world, x, y, z);
-                changed(world, at);
                 return true;
             });
         }

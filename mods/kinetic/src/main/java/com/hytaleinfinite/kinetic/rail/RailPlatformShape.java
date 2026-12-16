@@ -5,7 +5,9 @@ import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -38,6 +40,7 @@ final class RailPlatformShape {
     final int deckCount;
     final List<Fixture> fixtures;
     final boolean hasControls;
+    private final boolean hasSockets;
     private final boolean lowSeat;
 
     private record Frame(Box deck, Box recessed, Box loaded) {
@@ -56,9 +59,24 @@ final class RailPlatformShape {
 
     private record Fitting(String id, boolean reversed) {}
 
-    /** Boarding a chair must never move the console or its neighbours to different slots. */
-    record Fixture(WagonBody.Part part, int first, int end) {
+    /** A dock changes shape without changing the contact slots of the rest of the carriage. */
+    record Socket(List<Box> built, List<Box> travel) {}
+
+    record Fixture(WagonBody.Part part, int first, int end, @Nullable Socket socket) {
         boolean controls() { return RailSeat.CAB.equals(part.id()); }
+        boolean chair() { return RailRiders.isChair(part.id()); }
+
+        boolean occupied(World world, Wagon wagon) {
+            return chair() && RailRiders.seatTaken(world, wagon, wagon.fitting == null ? part : null);
+        }
+
+        boolean linked(World world, Wagon wagon) {
+            if (socket == null || wagon.workshop == null) return false;
+            var tool = wagon.workshop.tool(part);
+            if (tool == null) return false;
+            String action = tool.action(world.getTick());
+            return "Extending".equals(action) || "Linked".equals(action);
+        }
     }
 
     record Cell(int x, int y, int z) {
@@ -72,7 +90,7 @@ final class RailPlatformShape {
         boolean low = false;
         var fittings = new ArrayList<WagonBody.Part>();
         for (var part : parts) {
-            if (!RailRiders.isSeat(part.id()) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
+            if (!fixture(part) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
             fittings.add(part);
             // The operator walks right up to the panel. Only a mounted chair needs a footwell.
             if (!RailRiders.isChair(part.id())) continue;
@@ -82,7 +100,7 @@ final class RailPlatformShape {
         lowSeat = low;
         var cubes = new TreeSet<>(Cell.ORDER);
         for (var part : parts) {
-            if (RailRiders.isSeat(part.id()) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
+            if (fixture(part) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
             BlockType block = BlockType.getAssetMap().getAsset(part.id());
             if (block == null || block.isUnknown() || block.getMaterial() == BlockMaterial.Empty) continue;
             var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
@@ -108,25 +126,67 @@ final class RailPlatformShape {
         var groups = new ArrayList<Fixture>(fittings.size());
         for (var part : fittings) {
             int first = boxes.size();
-            // Preserve the openings around the console pedestal and between the seat arms.
-            // The placed block defines the solid parts in every switch position.
+            // Preserve the openings between the arms, around the switch pedestal and
+            // between tool parts. Each moving attachment uses its placed rotation.
             var block = BlockType.getAssetMap().getAsset(part.id());
             if (block == null || block.isUnknown() || block.getMaterial() == BlockMaterial.Empty) continue;
-            var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
-            var variant = hit == null ? null : hit.get(part.rotation());
-            if (variant == null) continue;
-            if (variant.hasDetailBoxes()) {
-                for (var detail : variant.getDetailBoxes()) add(boxes, part, detail, false);
-            } else {
-                add(boxes, part, variant.getBoundingBox(), false);
+            boolean clipped = feet.contains(new Cell(part.dx(), part.dy(), part.dz()));
+            details(boxes, block, part, clipped);
+            if (boxes.size() == first) continue;
+            Socket socket = null;
+            if (MobileWorkshop.socket(part.id())) {
+                var linked = block.getBlockForState("Linked");
+                if (linked != null) {
+                    var sleeve = new ArrayList<Box>();
+                    details(sleeve, linked, part, clipped);
+                    if (!sleeve.isEmpty()) socket = new Socket(List.copyOf(sleeve), travel(sleeve, turns));
+                }
             }
-            if (boxes.size() > first) groups.add(new Fixture(part, first, boxes.size()));
+            groups.add(new Fixture(part, first, boxes.size(), socket));
         }
         fixtures = List.copyOf(groups);
+        hasSockets = groups.stream().anyMatch(group -> group.socket() != null);
         // Missing geometry must keep the conservative cell check for approaching players.
         hasControls = groups.size() == fittings.size() && groups.stream().anyMatch(Fixture::controls);
         built = List.copyOf(boxes);
-        travel = turns == 0 ? built : boxes.stream().map(box -> turn(box, turns)).toList();
+        travel = travel(built, turns);
+    }
+
+    private static boolean fixture(WagonBody.Part part) {
+        return RailRiders.isSeat(part.id()) || MobileWorkshop.attachment(part.id());
+    }
+
+    private static void details(List<Box> out, BlockType block, WagonBody.Part part, boolean clipped) {
+        var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
+        var variant = hit == null ? null : hit.get(part.rotation());
+        if (variant == null) return;
+        if (variant.hasDetailBoxes()) {
+            for (var detail : variant.getDetailBoxes()) add(out, part, detail, clipped);
+        } else {
+            add(out, part, variant.getBoundingBox(), clipped);
+        }
+    }
+
+    private static List<Box> travel(List<Box> boxes, int turns) {
+        return turns == 0 ? List.copyOf(boxes) : boxes.stream().map(box -> turn(box, turns)).toList();
+    }
+
+    /** Wrench targeting needs even an occupied chair. Walkers need only solid surfaces. */
+    List<Box> standing(World world, Wagon wagon) {
+        if (fixtures.isEmpty() || !hasSockets && !RailRiders.occupied(world, wagon)) return travel;
+        ArrayList<Box> visible = null;
+        int start = 0;
+        for (var group : fixtures) {
+            boolean linked = group.linked(world, wagon);
+            if (!linked && !group.occupied(world, wagon)) continue;
+            if (visible == null) visible = new ArrayList<>(travel.size());
+            visible.addAll(travel.subList(start, group.first));
+            if (linked) visible.addAll(group.socket.travel);
+            start = group.end;
+        }
+        if (visible == null) return travel;
+        visible.addAll(travel.subList(start, travel.size()));
+        return visible;
     }
 
     static RailPlatformShape of(WagonBody body) {

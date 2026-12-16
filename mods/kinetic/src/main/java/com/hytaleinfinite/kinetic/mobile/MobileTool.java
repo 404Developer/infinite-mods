@@ -47,7 +47,7 @@ public final class MobileTool implements Component<ChunkStore> {
         return BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
-    String action(long tick) {
+    public String action(long tick) {
         return tick < until ? action : Blocks.DEFAULT_STATE;
     }
 
@@ -63,7 +63,32 @@ public final class MobileTool implements Component<ChunkStore> {
         until = expires;
     }
 
-    void reset() {
+    /** Keep progress only for the same stroke in the same direction. Never retain a planned action. */
+    boolean work(@Nullable WorkshopJobs.Stroke stroke, Direction way, long tick, int rate) {
+        if (done) return false;
+        if (stroke == null) {
+            target = "";
+            return false;
+        }
+        if (!stroke.key().equals(target) || travel != way) {
+            travel = way;
+            target = stroke.key();
+            next = tick + Math.max(2, Math.round(rate * stroke.seconds()));
+            status = "Working";
+            show("Working", next + 4);
+            return true;
+        }
+        if (tick < next) return true;
+        if (stroke.action().getAsBoolean()) {
+            done = true;
+            status = "Stroke complete";
+            show("Working", tick + Math.max(3, rate / 4));
+        }
+        return false;
+    }
+
+    /** Begin a fresh visit after the carrier has committed its departure. Keep the tool settings. */
+    public void reset() {
         started = next = last = seen = until = 0;
         action = Blocks.DEFAULT_STATE;
         transferred = 0;
@@ -73,6 +98,8 @@ public final class MobileTool implements Component<ChunkStore> {
         target = status = "";
     }
 
+    public boolean done() { return done; }
+    public String status() { return status; }
     public String operation(String name) { return ToolSettings.configurable(name) ? settings.mode(name).name() : ""; }
     public String sample() { return settings.sample(); }
     public boolean extended() { return settings.extended(); }

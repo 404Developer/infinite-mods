@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -38,6 +37,8 @@ final class RailRide {
     private final Ref<EntityStore> pivot;
     private final int network;
     private boolean crouchReady;
+    private int exitTicks;
+    @Nullable private Vector3d landing;
     long pos;
     RailSeat.Pose pose;
     boolean seen;
@@ -118,7 +119,7 @@ final class RailRide {
     boolean valid() {
         // Reversal changes which end leads. A lost coach must instead end the trip.
         if (wagon != null && Math.abs(wagon.link) != coupling) return false;
-        if (leaving || !rider.isValid() || !pivot.isValid() || !samePlayer() || !ownMount() || interrupted(rider)) {
+        if (!rider.isValid() || !pivot.isValid() || !samePlayer() || !ownMount() || interrupted(rider)) {
             return false;
         }
         var store = rider.getStore();
@@ -129,12 +130,24 @@ final class RailRide {
     }
 
     /** A crouch already held on entry cannot immediately eject the new passenger. */
-    boolean dismounting() {
-        if (!valid()) return true;
+    private boolean crouched() {
         var movement = rider.getStore().getComponent(rider, MovementStatesComponent.getComponentType());
         if (movement == null || movement.getMovementStates() == null) return false;
         if (!movement.getMovementStates().crouching) crouchReady = true;
         return crouchReady && movement.getMovementStates().crouching;
+    }
+
+    /** A platform edge can pass the chair between frames. While still mounted, try the live
+     * landing on each step for at most one ordinary rail cell. Never delay a broken mount. */
+    boolean dismounting(World world) {
+        if (!valid()) return true;
+        if (!leaving && !crouched()) return false;
+        leaving = true;
+        if (wagon == null || wagon.parked && wagon.phase == 0 || !seat.installed(wagon)) return true;
+        var rail = Railways.at(world, pos);
+        if (rail == null || rail.car != wagon) return true;
+        landing = RailSpace.exit(world, this);
+        return landing != null || ++exitTicks >= 2 * Wagon.HALF;
     }
 
     void follow(long location, RailSeat.Pose next) {
@@ -187,9 +200,9 @@ final class RailRide {
             if (disembark && !interrupted(rider)) {
                 var actor = store.getComponent(rider, TransformComponent.getComponentType());
                 if (actor != null && actor.getPosition().distanceSquared(pose.feet()) < 4) {
-                    var exit = RailSpace.exit(world, this);
+                    var exit = landing == null ? RailSpace.exit(world, this) : landing;
                     settle(false);
-                    if (exit != null) Creatures.put(world, rider, exit);
+                    if (exit != null) RailView.stepOff(rider, actor, exit);
                     return;
                 }
             }

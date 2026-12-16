@@ -30,6 +30,9 @@ public final class Wagon {
         .append(new KeyedCodec<>("Body", WagonBody.Saved.CODEC),
             (w, v) -> w.body = v == null ? null : v.read(), w -> w.body == null ? null : new WagonBody.Saved(w.body))
         .documentation("Building blocks and glue carried by this chassis, independent of its freight.").add()
+        .append(new KeyedCodec<>("Workshop", RailWorkshopCargo.CODEC),
+            (w, v) -> w.workshop = v, w -> w.body == null || w.spacer ? null : w.workshop)
+        .documentation("Tools and storage carried on the glued body.").add()
         .append(new KeyedCodec<>("Line", Codec.INTEGER), (w, v) -> w.line = Math.clamp(v, 1, Rail.LINES), w -> w.line)
         .documentation("Stops served on the repeating route.").add()
         .append(new KeyedCodec<>("Entry", Codec.INTEGER), (w, v) -> w.in = face(v, Direction.SOUTH), w -> w.in.ordinal())
@@ -77,6 +80,7 @@ public final class Wagon {
     @Nullable ItemStack fitting;
     @Nullable RailSchedule schedule;
     @Nullable WagonBody body;
+    @Nullable RailWorkshopCargo workshop;
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
     boolean reversed;
@@ -131,6 +135,7 @@ public final class Wagon {
         copy.schedule = schedule == null ? null : schedule.copy();
         copy.cargo = cargo;
         copy.body = body;
+        copy.workshop = workshop == null ? null : workshop.copy();
         copy.line = line;
         copy.in = in;
         copy.out = out;

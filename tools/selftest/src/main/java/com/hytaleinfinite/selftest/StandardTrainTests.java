@@ -58,6 +58,7 @@ final class StandardTrainTests {
     private List<Ref<EntityStore>> body = List.of();
     private boolean turned, followed, swept, detected, climbed, descended, crossed;
     private double firstX;
+    private double returnPosition = Double.NaN;
     private boolean bodyMoved;
 
     StandardTrainTests(SelfTest test, World world, int x, int y, int z) {
@@ -83,6 +84,12 @@ final class StandardTrainTests {
         for (int tick = 30; tick < 210; tick += 2) test.step(tick, this::observe);
         test.step(54, this::releaseSignal);
         test.step(122, this::reverse);
+        // Change speed on the move. Each interval covers six steps on the same return trip.
+        test.step(127, () -> sampleReturn(-1, -1));
+        test.step(133, () -> sampleReturn(-1, -2));
+        test.step(139, () -> sampleReturn(-2, -2));
+        test.step(145, () -> sampleReturn(-2, -1));
+        test.step(151, () -> sampleReturn(-1, -1));
         test.step(210, this::delivery);
         test.step(217, this::clear);
         test.step(224, () -> test.expect(sweep() == 0, "Standard yard left no loose frames, fittings or freight"));
@@ -349,6 +356,27 @@ final class StandardTrainTests {
         test.expect(climbed && cart.equals(here.frame()) && here.phase() == 0 && here.heading() == EAST
             && cab.equals(here.fitting()) && !crossed, "fitted cart climbs and stops before Wide track");
         drive(end, -1);
+    }
+
+    private void sampleReturn(int previous, int next) {
+        for (int i = 23; i >= 17; i--) {
+            long cell = gradeCell(i);
+            var here = rail(cell);
+            if (!cart.equals(here.frame())) continue;
+            double position = i + .5 + here.heading().dx * here.phase() / 12.0;
+            int command = RailRiders.command(world, x(cell), y(cell), z(cell));
+            test.expect(here.heading() == WEST && !here.parked() && cab.equals(here.fitting()) && command == previous,
+                "the marked Standard cart keeps its panel and direction");
+            if (Double.isFinite(returnPosition)) {
+                double distance = position - returnPosition;
+                test.expect(Math.abs(distance - previous / 2.0) < .001,
+                    "Standard cart moves at setting " + previous + " for six ticks · travelled " + distance);
+            }
+            returnPosition = position;
+            if (previous != next) drive(cell, next);
+            return;
+        }
+        test.expect(false, "the marked Standard cart stays on the return grade during speed changes");
     }
 
     private void delivery() {

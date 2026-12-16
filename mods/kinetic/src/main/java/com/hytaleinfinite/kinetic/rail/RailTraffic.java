@@ -154,6 +154,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
 
     void tick(World world) {
         RailBends.refresh(world);
+        CouplerTakeup.tick(world);
         Yard yard = yards.get(world);
         if (yard == null) return;
         if (!yard.cars.isEmpty()) {

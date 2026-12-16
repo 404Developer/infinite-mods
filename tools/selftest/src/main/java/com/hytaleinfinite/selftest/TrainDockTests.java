@@ -1,0 +1,280 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.protocol.AnimationSlot;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailWorkshopCargo;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.WagonBody;
+import com.hytaleinfinite.kinetic.rail.WagonDisplays;
+import java.util.Arrays;
+import java.util.List;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
+import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
+
+/** Two real carriages pass a misaligned socket, then stop for both item and liquid transfer. */
+final class TrainDockTests {
+    private static final int START = 5, DOCK = 8, END = 11;
+    private static final int WATER = 1375, PREFILL = 7200;
+    private static final short SLOT = 0;
+    private final SelfTest test;
+    private final World world;
+    private final int ox, oy, oz;
+
+    TrainDockTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        ox = x;
+        oy = y + 2;
+        oz = z;
+    }
+
+    int schedule() {
+        int finish = 130 + 5 * world.getTps();
+        for (var trip : List.of(new Trip(9, NORTH, false), new Trip(20, SOUTH, true))) {
+            test.step(0, trip::clear);
+            test.step(4, trip::build);
+            test.step(13, trip::assemble);
+            test.step(22, () -> use(trip.rail(START), null, false, RELEASED));
+            for (int tick = 23; tick < finish; tick++) test.step(tick, trip::observe);
+            test.step(finish, trip::restore);
+            test.step(finish + 6, trip::recover);
+            test.step(finish + 10, trip::clear);
+        }
+        return finish + 14;
+    }
+
+    private void put(long pos, String block, Direction face) {
+        test.place(x(pos), y(pos), z(pos), block, face);
+    }
+
+    private ItemStack use(long pos, ItemStack held, boolean crouching, RailOrders.Result expected) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (held != null) hand.setItemStackForSlot(SLOT, held);
+        var result = RailOrders.use(world, x(pos), y(pos), z(pos), hand, SLOT, crouching);
+        test.expect(result == expected, "dock train expected " + expected + " got " + result);
+        return hand.getItemStack(SLOT);
+    }
+
+    private MobileHold store(long p) {
+        return MobileHold.at(world, x(p), y(p), z(p));
+    }
+
+    private Rail at(long p) {
+        return Rail.at(world, x(p), y(p), z(p));
+    }
+
+    private final class Trip {
+        private final int lane;
+        private final Direction side;
+        private final boolean loading;
+        private final ItemStack parcel;
+        private final long box, vessel;
+        private String fault;
+        private int paused;
+        private boolean extending, linked, saved, departed;
+
+        Trip(int lane, Direction side, boolean loading) {
+            this.lane = lane;
+            this.side = side;
+            this.loading = loading;
+            parcel = new ItemStack("Ingredient_Bar_Copper", 7).withMetadata("Shipment", Codec.INTEGER, lane);
+            box = cell(DOCK, 1, 4);
+            vessel = cell(DOCK, 2, 4);
+        }
+
+        private long rail(int i) { return pack(ox + i, oy, oz + lane); }
+        private long cell(int i, int h, int across) { return offset(rail(i), 0, h, across * side.dz); }
+
+        private void clear() {
+            for (int i = START - 2; i <= END + 2; i++) for (int j = -2; j <= 5; j++) {
+                for (int h = 4; h >= -1; h--) {
+                    long p = cell(i, h, j);
+                    if (Blocks.type(world, x(p), y(p), z(p)) != BlockType.EMPTY) {
+                        Blocks.place(world, x(p), y(p), z(p), "air", UP);
+                    }
+                    if (Fluids.fluid(world, x(p), y(p), z(p)) != null) Fluids.set(world, x(p), y(p), z(p), null, 0);
+                }
+            }
+        }
+
+        private void build() {
+            var east = Arrays.stream(RotationTuple.VALUES)
+                .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                    && Direction.of(Blocks.rotate(r, 0, 0, -1)) == EAST).findFirst().orElseThrow();
+            String track = (loading ? Railways.STANDARD_TRACK : Railways.TRACK).get(Rail.STRAIGHT);
+            for (int i = START - 1; i <= END; i++) {
+                put(offset(rail(i), DOWN), "Rock_Stone", UP);
+                test.expect(Blocks.place(world, ox + i, oy, oz + lane, track, east), "dock track " + lane + "/" + i);
+            }
+            put(cell(START + 1, 1, 3), ITEMS, side);
+            put(cell(DOCK, 1, 3), ITEMS, side.opposite());
+            put(cell(DOCK, 2, 3), FLUID, side.opposite());
+            put(box, CHEST, UP);
+            put(vessel, TANK, UP);
+        }
+
+        private void fill(long p, int n) {
+            var port = FluidLookup.find(world, x(p), y(p), z(p), UP);
+            test.expect(port != null && port.insert("Water", n, false) == n, "fill real dock tank with " + n + " mB");
+        }
+
+        private void assemble() {
+            long home = rail(START), chest = cell(START, 1, 0), tank = cell(START, 2, 0);
+            test.expect(ItemStack.isEmpty(use(home, new ItemStack(CartWorks.BOGIE, 1), true, PARKED)),
+                "one paid frame under the dock load");
+            put(chest, CHEST, UP);
+            put(tank, TANK, UP);
+            put(cell(START, 1, 1), ITEMS, side);
+            put(cell(START, 2, 1), FLUID, side);
+            if (loading) {
+                for (long p : new long[]{chest, tank}) {
+                    test.expect(MobileWorkshop.adjust(world, x(p), y(p), z(p)) != null && store(p).loading(),
+                        "wrench sets the mounted store to load");
+                }
+            }
+            long source = loading ? box : chest;
+            var bin = ItemLookup.find(world, x(source), y(source), z(source), UP);
+            test.expect(bin != null && bin.insert(parcel, false) == parcel.getQuantity(), "load a marked parcel");
+            fill(loading ? vessel : tank, WATER);
+            if (!loading) fill(vessel, PREFILL);
+            test.expect(Bonds.join(world, chest, cell(START, 2, 1)) == 4, "glue both sockets to their stores");
+            int n = WagonBody.attach(world, home, false);
+            test.expect(n == 4 && RailWorkshopCargo.aboard(at(home)) != null && store(chest) == null && store(tank) == null,
+                "capture all four dock attachments on lane " + lane + ", got " + n);
+        }
+
+        /** Record the first bad tick rather than flooding the test report during a stalled visit. */
+        private void observe() {
+            if (fault != null) return;
+            for (int i = START; i <= END; i++) {
+                long p = rail(i);
+                var r = at(p);
+                if (r == null || !r.occupied()) continue;
+                var cargo = RailWorkshopCargo.aboard(r);
+                if (cargo == null || r.body() == null || cargo.holds().size() != 2) {
+                    fault = "missing captured stores at " + i;
+                    return;
+                }
+                var chest = cargo.holds().stream().filter(h -> !h.tank()).findFirst().orElse(null);
+                var tank = cargo.holds().stream().filter(MobileHold::tank).findFirst().orElse(null);
+                if (chest == null || tank == null || store(vessel) == null || store(box) == null) {
+                    fault = "missing chest or tank at " + i;
+                    return;
+                }
+                int aboard = tank.amount(), ashore = store(vessel).amount();
+                boolean onTrain = chest.contents().equals(List.of(parcel)) && store(box).contents().isEmpty();
+                boolean onShore = store(box).contents().equals(List.of(parcel)) && chest.contents().isEmpty();
+                if (!(onTrain || onShore) || aboard + ashore != WATER + (loading ? 0 : PREFILL)) {
+                    fault = "parcel or water changed in transit at " + i;
+                    return;
+                }
+                boolean stopped = i == DOCK && r.phase() == 0;
+                if (stopped) paused++;
+                if (i < DOCK || i == DOCK && r.phase() < 0) {
+                    if (onTrain == loading || aboard != (loading ? 0 : WATER)) fault = "transfer before alignment";
+                }
+                var parts = r.body().parts();
+                var props = stopped ? WagonDisplays.bodyEntities(world, x(p), y(p), z(p)) : null;
+                int opening = 0, latched = 0;
+                for (int k = 0; k < parts.size(); k++) {
+                    var part = parts.get(k);
+                    var arm = cargo.tool(part);
+                    if (arm == null) continue;
+                    String action = arm.action(world.getTick());
+                    if (!stopped && !Blocks.DEFAULT_STATE.equals(action)) fault = "sleeve extended during travel";
+                    if (props == null || props.size() != parts.size()) continue;
+                    var prop = props.get(k);
+                    var animation = prop.getStore().getComponent(prop, ActiveAnimationComponent.getComponentType());
+                    if (animation == null || !action.equals(animation.getActiveAnimations()[AnimationSlot.Action.getValue()])
+                            || !action.equals(mountedAction(world, cell(DOCK, part.dy(), 3)))) continue;
+                    if ("Extending".equals(action)) opening++;
+                    if ("Linked".equals(action)) latched++;
+                }
+                extending |= opening == 2;
+                linked |= latched == 2;
+                if (stopped && loading && !saved && aboard > 0 && aboard < WATER) {
+                    saved = true;
+                    reload(p, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+                }
+                if (i > DOCK) {
+                    departed = true;
+                    if (onTrain != loading || ashore != (loading ? 0 : MobileHold.CAPACITY)) {
+                        fault = "left before both transfers settled";
+                    }
+                }
+                return;
+            }
+            fault = "lost carriage";
+        }
+
+        /** Replace just this rail between two water pulses. Neither endpoint may replay the earlier debit. */
+        private <T extends Component<ChunkStore>> void reload(long p, ComponentType<ChunkStore, T> type) {
+            var entity = BlockModule.getBlockEntity(world, x(p), y(p), z(p));
+            if (!test.expect(type != null && entity != null && entity.isValid(), "live dock rail for reload")) return;
+            var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
+            var data = codec.encode(entity.getStore().getComponent(entity, type), new ExtraInfo());
+            var copy = codec.decode(data, new ExtraInfo());
+            test.expect(data.equals(codec.encode(copy, new ExtraInfo()))
+                && data.equals(Rail.CODEC.encode(at(p).clone(), new ExtraInfo())), "partial dock transfer survives save and clone");
+            entity.getStore().replaceComponent(entity, type, copy);
+        }
+
+        private void restore() {
+            test.expect(fault == null && extending && linked && departed && (!loading || saved)
+                    && paused >= 2 * world.getTps() && paused <= 6 * world.getTps(),
+                "lane " + lane + " docked at centre for " + paused + " ticks, extended " + extending
+                    + ", linked " + linked + ", departed " + departed + ", reloaded " + saved + ", fault " + fault);
+            long end = rail(END);
+            var r = at(end);
+            if (!test.expect(r != null && r.occupied() && r.phase() == 0, "arrived at dock test terminus")) return;
+            if (!r.parked()) use(end, null, false, PARKED);
+            test.expect(WagonBody.attach(world, end, true) == 4 && RailWorkshopCargo.aboard(at(end)) == null,
+                "set all four blocks down with the original portable interfaces");
+        }
+
+        private void recover() {
+            long chest = cell(END, 1, 0), tank = cell(END, 2, 0);
+            var bin = store(chest);
+            var water = store(tank);
+            if (!test.expect(bin != null && water != null, "both restored stores are present")) return;
+            test.expect(bin.loading() == loading && water.loading() == loading && "Water".equals(water.fluid())
+                    && water.amount() == (loading ? WATER : WATER + PREFILL - MobileHold.CAPACITY)
+                    && store(vessel).amount() == (loading ? 0 : MobileHold.CAPACITY)
+                    && bin.contents().equals(loading ? List.of(parcel) : List.of())
+                    && store(box).contents().equals(loading ? List.of() : List.of(parcel)),
+                "exact water remainder, marked parcel and wrench modes survive set-down on lane " + lane);
+            test.expect(Bonds.release(world, chest) == 4, "restore all four body seams without attaching to the track");
+            for (var hold : List.of(bin, water, store(box), store(vessel))) {
+                if (hold.tank()) hold.fluidPort(null).extract("Water", MobileHold.CAPACITY, false);
+                else hold.port(null).extract(64, parcel::isStackableWith, false);
+            }
+            test.expect(new ItemStack(CartWorks.BOGIE, 1).equals(use(rail(END), null, true, RECOVERED)),
+                "empty frame returns exactly once");
+        }
+    }
+}

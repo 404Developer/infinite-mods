@@ -30,15 +30,26 @@ final class TrainFormation {
         return !RailDispatch.aboard(train);
     }
 
-    /** The tail of the front train and nose of the rear train must already point the same way. */
+    /** Separate cars must be in drawbar range by the time the joint is committed. */
     static boolean join(Train front, Train rear, boolean apply) {
+        return join(front, rear, apply, CartWorks.couplingRange(front.gauge()) - 1);
+    }
+
+    /** Only the assembly exchange can reserve a longer span for a pair of shared pivots. */
+    static boolean joinPivots(Train front, Train rear) {
+        return join(front, rear, true, MAX_LENGTH - 2);
+    }
+
+    /** The tail of the front train and nose of the rear train must already point the same way. */
+    private static boolean join(Train front, Train rear, boolean apply, int maxGaps) {
         World world = front.world();
         Car a = front.last(), b = rear.head();
         Wagon lead = front.head().wagon(), trail = b.wagon();
-        int remaining = MAX_LENGTH - front.cars().size() - rear.cars().size();
+        int remaining = Math.min(maxGaps, MAX_LENGTH - front.cars().size() - rear.cars().size());
         if (world != rear.world() || remaining < 0 || front.count() + rear.count() > MAX_CARS
             || front.gauge() != rear.gauge() || Train.same(lead, trail)
-            || lead.schedule != null && trail.schedule != null || a.wagon().grade != 0 || trail.grade != 0
+            || lead.schedule != null && trail.schedule != null
+            || !RollingCouplers.straight(world, a) || !RollingCouplers.straight(world, b)
             || !editable(front, true) || !editable(rear, true)) return false;
 
         var back = a.wagon().in;
@@ -51,7 +62,7 @@ final class TrainFormation {
             Rail rail = Railways.at(world, pos);
             if (rail == null || rail.gauge() != front.gauge() || !RailGrade.joins(world, previous, back, pos)) return false;
             if (pos == b.pos()) break;
-            if (remaining-- == 0 || rail.occupied() || rail.kind() == Rail.RAMP
+            if (remaining-- == 0 || rail.occupied() || !RollingCouplers.level(world, pos, rail)
                 || TrackPath.at(world, pos).exit(rail, back, false) != forward
                 || TrackPath.reserved(world, pos, previous)) return false;
             Wagon gap = new Wagon();

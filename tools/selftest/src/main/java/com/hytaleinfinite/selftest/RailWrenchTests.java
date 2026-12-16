@@ -31,8 +31,11 @@ import com.hytaleinfinite.api.side.WrenchRay;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.CouplerTakeup;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.kinetic.rail.RailWrench;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.List;
@@ -52,8 +55,9 @@ final class RailWrenchTests {
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
-    private final long front, back, gap, other, neighbor, outside;
+    private final long front, back, gap, hook, remote, other, neighbor, outside;
     private final List<Long> frames;
+    private List<Ref<EntityStore>> hookContacts = List.of();
 
     RailWrenchTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -62,8 +66,10 @@ final class RailWrenchTests {
         this.y = y + 3;
         this.z = z;
         front = pos(12, 10);
-        back = pos(12, 14);
-        gap = pos(12, 12);
+        gap = pos(12, 11);
+        back = pos(12, 12);
+        hook = pos(12, 13);
+        remote = pos(12, 14);
         other = pos(15, 10);
         neighbor = pos(15, 11);
         outside = pos(15, 8);
@@ -73,12 +79,13 @@ final class RailWrenchTests {
     int schedule() {
         test.step(0, this::clear);
         test.step(5, this::build);
-        test.step(12, () -> frames.forEach(this::park));
+        // The same marked rear cart starts out of reach, then moves into hook range.
+        test.step(12, () -> frames.forEach(p -> park(p == back ? remote : p, frame(p))));
         test.step(15, () -> test.expect(RailOrders.wrench(world, x(other), y, z(other), true) == COUPLED
                 && rail(other).length() == 2 && rail(neighbor).index() == 1 && !rail(outside).coupled(),
             "the opposite siding has a short drawbar and another cart beyond the open end"));
         test.step(22, this::sight);
-        return 23;
+        return Math.max(23, new CouplerCollisionTests(test, world, x, y + 5, z).schedule());
     }
 
     private long pos(int column, int row) { return pack(x + column, y, z + row); }
@@ -123,19 +130,20 @@ final class RailWrenchTests {
             .withMetadata("Frame", Codec.INTEGER, frames.indexOf(p));
     }
 
-    private void park(long p) {
+    private void park(long p, ItemStack stock) {
         var hand = new SimpleItemContainer((short) 1);
-        hand.setItemStackForSlot((short) 0, frame(p));
+        hand.setItemStackForSlot((short) 0, stock);
         test.expect(RailOrders.use(world, x(p), y, z(p), hand, (short) 0, true) == PARKED
-                && hand.isEmpty() && frame(p).equals(rail(p).frame()),
+                && hand.isEmpty() && stock.equals(rail(p).frame()),
             "one marked chassis parked at " + x(p) + ", " + z(p));
     }
 
-    private void recover(long p) {
+    private ItemStack recover(long p, ItemStack expected) {
         var hand = new SimpleItemContainer((short) 1);
         test.expect(RailOrders.use(world, x(p), y, z(p), hand, (short) 0, true) == RECOVERED
-                && frame(p).equals(hand.getItemStack((short) 0)) && !rail(p).occupied(),
+                && expected.equals(hand.getItemStack((short) 0)) && !rail(p).occupied(),
             "recover just the original marked chassis at " + x(p) + ", " + z(p));
+        return hand.getItemStack((short) 0);
     }
 
     private Long aim(double column, double height, double row, double dx) {
@@ -146,7 +154,7 @@ final class RailWrenchTests {
         test.expect(Objects.equals(aim(9.5, PIN, 10.5, 1), front) && Objects.equals(aim(18.5, PIN, 10.5, -1), other),
             "opposite side views select opposite compact trains on the same ray");
         test.expect(aim(4.5, PIN, 10.5, 2) == null && aim(9.5, PIN + 2, 10.5, 1) == null
-                && aim(9.5, PIN, 12.5, 1) == null,
+                && aim(9, PIN, 11.5, 1) == null,
             "a distant frame, the air above it and bare rail between carts are all misses");
         test.expect(Objects.equals(aim(16.5, 21.0 / 32, 10.5, 1), pos(20, 10))
                 && Objects.equals(aim(22.5, 21.0 / 32, 10.5, 1), pos(26, 10)),
@@ -226,18 +234,46 @@ final class RailWrenchTests {
                 + ", permission checks " + click.checks + " at " + click.at);
     }
 
-    private boolean separate() {
-        for (int row = 11; row <= 13; row++) if (rail(pos(12, row)).occupied()) return false;
-        return !rail(front).coupled() && !rail(back).coupled() && rail(front).parked() && rail(back).parked();
+    private boolean separate(long rear) {
+        for (int row = 11; row <= 14; row++) {
+            long p = pos(12, row);
+            if (p != rear && rail(p).occupied()) return false;
+        }
+        return !rail(front).coupled() && !rail(rear).coupled() && rail(front).parked() && rail(rear).parked()
+            && frame(front).equals(rail(front).frame()) && frame(back).equals(rail(rear).frame());
     }
 
     private boolean joined() {
-        for (int row = 10; row <= 14; row++) {
+        for (int row = 10; row <= 12; row++) {
             Rail part = rail(pos(12, row));
-            if (!part.coupled() || part.index() != row - 10 || part.length() != 5 || !part.parked()
-                    || part.spacer() != (row > 10 && row < 14)) return false;
+            if (!part.coupled() || part.index() != row - 10 || part.length() != 3 || !part.parked()
+                    || part.spacer() != (row == 11)) return false;
         }
-        return true;
+        return frame(front).equals(rail(front).frame()) && frame(back).equals(rail(back).frame())
+            && !rail(hook).occupied() && !rail(remote).occupied();
+    }
+
+    private double chassisZ(long p) {
+        var contacts = RailPlatforms.entities(world, x(p), y, z(p));
+        if (contacts.size() != 1) return Double.NaN;
+        var ref = contacts.getFirst();
+        var at = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+        return at == null ? Double.NaN : at.getPosition().z - z;
+    }
+
+    private void takeup() {
+        double rear = chassisZ(back);
+        double travel = CouplerTakeup.progress(world, front);
+        hookContacts = RailCouplers.entities(world, x(gap), y, z(gap)).stream()
+            .filter(ref -> RailPlatformTests.hard(ref, 1.5 / 32, 6.0 / 32, 5.0 / 32) == null).toList();
+        test.expect(hookContacts.size() == 2 && hookContacts.stream().allMatch(ref -> {
+            var at = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            return at != null && Math.abs(at.getRotation().pitch()) > .1
+                && at.getPosition().z > z(front) + .5 && at.getPosition().z < z + rear;
+        }), "both folding hooks are solid between the approaching frames");
+        test.expect(joined() && travel > 0 && travel < 1 && Math.abs(chassisZ(front) - 10.5) < 1e-5
+                && rear > 12.5 && rear < 13.5 && Objects.equals(aim(9.5, PIN, rear, 1), back),
+            "the rear contact and wrench target slide toward the fixed cart · z " + rear + ", travel " + travel);
     }
 
     private void blocked(PretendPlayer visitor, long p) {
@@ -270,41 +306,58 @@ final class RailWrenchTests {
             items.setItemStackForSlot(slot, wrench, false);
             blocked(visitor, front);
         });
-        test.later(3, () -> click(visitor, front, Action.DENIED, "a protected frame consumes the click"));
+        test.later(3, () -> click(visitor, front, Action.CROUCH, "try to couple a cart four cells away"));
         test.later(6, () -> {
-            test.expect(separate() && rail(front).heading() == NORTH, "denied wrench leaves both carts parked apart");
-            click(visitor, front, Action.CROUCH, "crouch-click through air hits the small chassis once");
+            test.expect(separate(remote) && rail(front).heading() == NORTH && CouplerTakeup.progress(world, front) == 1,
+                "a remote cart cannot be linked or pulled into compact range");
+            var stock = recover(remote, frame(back));
+            if (!ItemStack.isEmpty(stock)) park(hook, stock);
         });
-        // Four pitches need eleven ticks of travel and another six to latch.
-        test.later(26, () -> {
-            test.expect(joined() && rail(other).length() == 2 && rail(other).heading() == NORTH,
-                "one click joins only the nearer pair across three empty rails");
-            test.expect(Objects.equals(aim(9.5, PIN, 11.5, 1), pos(12, 11))
-                    && Objects.equals(aim(9.5, PIN, 12.5, 1), gap)
-                    && Objects.equals(aim(9.5, PIN, 13.5, 1), pos(12, 13)),
-                "both hinges and the centre lock address the nearest reserved rail");
+        test.later(9, () -> click(visitor, front, Action.DENIED, "a protected frame consumes the click"));
+        test.later(12, () -> {
+            test.expect(separate(hook) && CouplerTakeup.progress(world, front) == 1,
+                "denied wrench leaves the cart parked at the hook limit");
+            click(visitor, front, Action.CROUCH, "crouch-click through air pulls the rear cart one cell");
+        });
+        test.later(19, () -> {
+            takeup();
+            click(visitor, front, Action.CROUCH, "the busy hook consumes a second click during pull-in");
+        });
+        test.later(46, () -> {
+            test.expect(joined() && CouplerTakeup.progress(world, front) == 1 && Math.abs(chassisZ(back) - 12.5) < 1e-5
+                    && hookContacts.stream().noneMatch(Ref::isValid) && rail(other).length() == 2 && rail(other).heading() == NORTH,
+                "the nearer pair locks at compact range with exactly one reserved rail");
+            test.expect(Objects.equals(aim(9.5, PIN, 11.5, 1), gap),
+                "the centre lock screens the compact cart on the farther siding");
             blocked(visitor, gap);
         });
-        test.later(28, () -> click(visitor, gap, Action.DENIED, "the drawbar checks permission at its own rail"));
-        test.later(31, () -> {
+        test.later(48, () -> click(visitor, gap, Action.DENIED, "the drawbar checks permission at its own rail"));
+        test.later(51, () -> {
             test.expect(joined(), "a denied drawbar click leaves the link intact");
             click(visitor, gap, Action.CROUCH, "crouch-click the visible lock once to separate");
         });
-        test.later(34, () -> {
-            test.expect(separate() && aim(9.5, PIN, 12.5, 1) == null,
-                "separation releases every spacer and retracting hardware cannot be picked again");
-            click(visitor, back, Action.STANDING, "a standing click targets the rear cart");
+        test.later(54, () -> {
+            test.expect(separate(back) && aim(9, PIN, 11.5, 1) == null
+                    && Objects.equals(aim(9.5, PIN, 11.5, 1), neighbor),
+                "separation releases the spacer and the farther cart is visible through the gap again");
+            click(visitor, other, Action.CROUCH, "a short lock selects its leading frame");
         });
-        test.later(36, () -> click(visitor, other, Action.CROUCH, "a short lock selects its leading frame"));
-        test.later(38, () -> {
+        test.later(70, () -> {
+            click(visitor, front, Action.CROUCH, "join directly at two-cell range");
+            test.expect(joined() && CouplerTakeup.progress(world, front) == 1,
+                "the direct connection holds both frames in place without a second pull");
+        });
+        test.later(73, () -> click(visitor, front, Action.CROUCH, "release the frame at the free end"));
+        test.later(76, () -> click(visitor, back, Action.STANDING, "a standing click targets the rear cart"));
+        test.later(79, () -> {
             try {
                 test.expect(!rail(other).coupled() && !rail(neighbor).coupled() && !rail(outside).coupled()
                         && !rail(pos(15, 9)).occupied(),
                     "the short lock splits its joint without joining the cart beyond the open end");
-                test.expect(separate() && rail(back).heading() == SOUTH && rail(front).heading() == NORTH
+                test.expect(separate(back) && rail(back).heading() == SOUTH && rail(front).heading() == NORTH
                         && rail(other).heading() == NORTH && wrench.equals(items.getItemStack(slot)),
                     "only the selected chassis reverses and the wrench stays in hand");
-                frames.forEach(this::recover);
+                frames.forEach(p -> recover(p, frame(p)));
             } finally {
                 if (ItemStack.isEmpty(before)) items.removeItemStackFromSlot(slot, false);
                 else items.setItemStackForSlot(slot, before, false);

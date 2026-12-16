@@ -99,7 +99,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     /** The tank has an empty native drop table. Its single replacement carries even a partial fill. */
-    ItemStack sealed() {
+    public ItemStack sealed() {
         ItemStack stack = new ItemStack(MobileWorkshop.TANK, 1);
         if (amount() == 0) {
             return stack;

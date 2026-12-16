@@ -405,4 +405,9 @@ public final class KineticPlugin extends JavaPlugin {
         WorldTicks.register(carrying::tick);
         Inspector.register(Chutes::inspect);
     }
+
+    @Override
+    protected void shutdown() {
+        RailSeatTargets.shutdown();
+    }
 }

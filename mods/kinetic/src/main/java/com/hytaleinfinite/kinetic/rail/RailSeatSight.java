@@ -15,10 +15,16 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /** A short server-side sight line. Every distance is measured along the same unit ray. */
-record RailSeatSight(Vector3d eye, Vector3d look) {
+record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
     static final int REACH = 6;
+    private static final double KEY_MARGIN = .9 / 32;
+    private static final double SEAT_MARGIN = 1.5 / 32;
+    private static final double MAX_TRAVEL = .4;
 
     record Hit(Box part, double distance) {}
+    record Aim(RailSeatSight sight, Hit hit) {}
+
+    RailSeatSight(Vector3d eye, Vector3d look) { this(eye, look, 0); }
 
     @FunctionalInterface
     interface ClearCell {
@@ -27,26 +33,36 @@ record RailSeatSight(Vector3d eye, Vector3d look) {
 
     /** The client selects one prop. The server tests its detailed shape, including the gaps. */
     static Box bounds(Rotation3fc turn, boolean controls) {
-        // In entity coordinates the console spans Z -14..10. The chair's arms reach X ±13.
-        var middle = turn.transform(new Vector3d(0, 0, controls ? -2 / 32d : 0));
-        var span = turn.transform(new Vector3d(controls ? .5 : 14 / 32d, 0, 0)).absolute();
-        span.add(turn.transform(new Vector3d(0, .5, 0)).absolute());
-        span.add(turn.transform(new Vector3d(0, 0, controls ? 12 / 32d : .5)).absolute());
+        // In entity coordinates the console spans Z -14..11. Include the narrow aiming rim.
+        double margin = controls ? KEY_MARGIN : SEAT_MARGIN;
+        var middle = turn.transform(new Vector3d(0, 0, controls ? -1.5 / 32d : 0));
+        var span = turn.transform(new Vector3d((controls ? .5 : 13 / 32d) + margin, 0, 0)).absolute();
+        span.add(turn.transform(new Vector3d(0, .5 + margin, 0)).absolute());
+        span.add(turn.transform(new Vector3d(0, 0, (controls ? 12.5 / 32d : .5) + margin)).absolute());
         return new Box(middle.x - span.x, middle.y - span.y, middle.z - span.z,
             middle.x + span.x, middle.y + span.y, middle.z + span.z);
     }
 
     /** Both glued and directly fitted props have their model +Z nose on entity -Z.
      * Undo the entire displayed rotation, including the roll of a sideways panel on a grade. */
-    @Nullable
-    Hit hit(Vector3d center, Rotation3fc turn, Box[] pieces) {
+    private RailSeatSight local(Vector3d center, Rotation3fc turn) {
         var inverse = turn.getQuaternion(new Quaterniond()).invert();
         var from = inverse.transform(new Vector3d(eye).sub(center)).mul(-1, 1, -1).add(.5, .5, .5);
         var ray = inverse.transform(new Vector3d(look)).mul(-1, 1, -1);
-        if (!from.isFinite() || !ray.isFinite()) return null;
+        return new RailSeatSight(from, ray);
+    }
+
+    @Nullable
+    Hit hit(Vector3d center, Rotation3fc turn, Box[] pieces) {
+        return local(center, turn).first(pieces);
+    }
+
+    @Nullable
+    private Hit first(Box[] pieces) {
+        if (!eye.isFinite() || !look.isFinite()) return null;
         Hit nearest = null;
         for (var piece : pieces) {
-            double distance = entry(from, ray, piece);
+            double distance = entry(eye, look, piece);
             if (distance <= REACH && (nearest == null || distance < nearest.distance)) {
                 nearest = new Hit(piece, distance);
             }
@@ -55,12 +71,97 @@ record RailSeatSight(Vector3d eye, Vector3d look) {
     }
 
     @Nullable
-    Hit hit(Vector3d center, Rotation3fc turn, String id) {
+    Aim aim(RailSeatMotion motion, long tick, String id) {
         var block = BlockType.getAssetMap().getAsset(id);
         var hit = block == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
         var shape = hit == null ? null : hit.get(RotationTuple.NONE_INDEX);
         if (shape == null || !shape.hasDetailBoxes()) return null;
-        return hit(center, turn, shape.getDetailBoxes());
+        return aim(motion, tick, RailSeat.CAB.equals(id), shape.getDetailBoxes());
+    }
+
+    private Vector3d point(double distance) { return new Vector3d(eye).fma(distance, look); }
+
+    /** A near miss only counts if the actual exposed part is still reachable. */
+    @Nullable
+    Aim aim(RailSeatMotion motion, long tick, boolean controls, Box[] pieces) {
+        var pose = motion.current();
+        if (pressOffset != 0) {
+            var then = new RailSeatSight(new Vector3d(eye).add(0, pressOffset, 0), look);
+            var aimed = then.aim(motion, tick, controls, pieces);
+            if (aimed == null) return null;
+            // A quick release can lift the camera past a whole key. A press only counts
+            // when the same real part is still in reach and visible from the current pose.
+            var point = aimed.sight.local(pose.center, pose.turn).point(aimed.hit.distance);
+            return through(pose, point, aimed.hit.part, pieces, aimed.hit.distance, Math.abs(pressOffset) + MAX_TRAVEL);
+        }
+        var local = local(pose.center, pose.turn);
+        var hit = local.first(pieces);
+        if (hit != null && (!controls || local.point(hit.distance).y < 24 / 32d)) return new Aim(this, hit);
+        boolean instrument = hit != null && hit.part.max.y > 26 / 32d;
+        if (instrument && !local.frontLip(hit)) return new Aim(this, hit);
+
+        // An interpolated carriage can still be displaying its previous position at Use.
+        // Recover the point in the same prop's space, then aim at that point as it is now.
+        for (int back = 1; back <= RailSeatMotion.TICKS; back++) {
+            var old = motion.previous(back, tick);
+            if (old == null || old.center.equals(pose.center) && old.turn.equals(pose.turn)) continue;
+            var prior = local(old.center, old.turn);
+            var seen = prior.first(pieces);
+            if (seen == null || controls && RailButtons.at(seen.part) == null) continue;
+            if (instrument && (back != 1 || !prior.switchCenter(seen))) continue;
+            var corrected = through(pose, prior.point(seen.distance), seen.part, pieces, seen.distance, MAX_TRAVEL);
+            if (corrected != null) return corrected;
+        }
+        if (instrument) return new Aim(this, hit);
+
+        double margin = controls ? KEY_MARGIN : SEAT_MARGIN;
+        double best = hit == null ? Double.POSITIVE_INFINITY : hit.distance;
+        Aim result = hit == null ? null : new Aim(this, hit);
+        for (var part : pieces) {
+            if (controls && RailButtons.at(part) == null) continue;
+            var padded = new Box(part);
+            padded.min.sub(margin, margin, margin);
+            padded.max.add(margin, margin, margin);
+            double d = entry(local.eye, local.look, padded);
+            if (d >= best) continue;
+            var corrected = through(pose, local.point(d + margin), part, pieces, d + margin, 2 * margin);
+            if (corrected != null) {
+                best = d;
+                result = corrected;
+            }
+        }
+        return result;
+    }
+
+    // At full speed one frame can move the entire half-depth of a key. Its top
+    // centre then points just past the bevel into the low, vertical rear lip.
+    // Never replace a direct top, side or raised horn hit with a previous pose.
+    private boolean frontLip(Hit hit) {
+        if (hit.part.min.z <= .5 || look.z <= 0 || look.y >= 0) return false;
+        var p = point(hit.distance);
+        return p.y < 29 / 32d && Math.abs(p.z - hit.part.min.z) < .0001;
+    }
+
+    private boolean switchCenter(Hit hit) {
+        var part = hit.part;
+        if (part.min.z > .5) return false;
+        var p = point(hit.distance);
+        return Math.abs(p.y - part.max.y) < .0001
+            && Math.abs(p.x - (part.min.x + part.max.x) / 2) < 2 / 32d
+            && Math.abs(p.z - (part.min.z + part.max.z) / 2) < 2 / 32d;
+    }
+
+    /** Clamp slightly inside the real solid to keep edge rays stable on a grade. Raycast
+     * again from the player's real eyes, including the other keys and rear instruments. */
+    @Nullable
+    private Aim through(RailSeatMotion.Pose pose, Vector3d point, Box part, Box[] pieces,
+                        double along, double limit) {
+        point.max(part.min).min(part.max).lerp(new Vector3d(part.min).lerp(part.max, .5), .001);
+        var target = pose.turn.transform(point.sub(.5, .5, .5).mul(-1, 1, -1)).add(pose.center);
+        if (target.distanceSquared(point(along)) > limit * limit) return null;
+        var corrected = new RailSeatSight(eye, target.sub(eye).normalize());
+        var hit = corrected.hit(pose.center, pose.turn, pieces);
+        return hit != null && hit.part == part ? new Aim(corrected, hit) : null;
     }
 
     /** Distance to the first solid point, also valid for axis-aligned and grazing rays. */

@@ -11,6 +11,7 @@ import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
+import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -25,10 +26,12 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.util.NotificationUtil;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.HashMap;
@@ -45,6 +48,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 public final class TrackBuilder implements Resource<EntityStore> {
     private static final String OUTLINE = "Kinetic_Blueprint_Outline";
     private static final String BLOCKED = "Infinite_Outline_In_The_Way";
+    private static final String STRAND = "Kinetic_Glue_Select_Z";
     private static final int REACH = 12;
     private static ResourceType<EntityStore, TrackBuilder> type;
     private final Map<PlayerRef, Selection> choices = new HashMap<>();
@@ -73,9 +77,9 @@ public final class TrackBuilder implements Resource<EntityStore> {
     }
 
     /** F on a track, after RailUse has checked the player's reach and actual hand. */
-    static boolean use(World world, PlayerRef player, long pos, @Nullable ItemStack actual, boolean crouch) {
+    public static boolean use(World world, PlayerRef player, long pos, @Nullable ItemStack actual, boolean crouch) {
         int gauge = heldGauge(actual);
-        if (gauge < 0) return false;
+        if (gauge < 0 || !world.isInThread()) return false;
         var state = world.getEntityStore().getStore().getResource(type);
         Selection selected = state.choices.get(player);
         if (crouch || selected != null && selected.start == pos) {
@@ -88,8 +92,11 @@ public final class TrackBuilder implements Resource<EntityStore> {
         if (ref == null || !ref.isValid() || rail == null) return true;
         if (rail.gauge() != gauge || selected != null && selected.gauge != gauge) {
             tell(player, "gauge", pos, 0);
+        } else if (rail.flex() != null) {
+            tell(player, "align", pos, 0);
         } else if (selected == null) {
             var first = new Selection(world, ref, pos, rail);
+            if (!first.present(world, player) || !first.near(pos) || !first.holding()) return true;
             state.choices.put(player, first);
             tell(player, "first", pos, 0);
         } else if (selected.pending == null) {
@@ -115,17 +122,16 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var dest = event.getTargetBlock();
             if (selected == null || selected.building || dest == null || !selected.ref.equals(chunk.getReferenceTo(index))
                     || selected.gauge != heldGauge(event.getItemInHand()) || !selected.holding()) return;
+            event.setCancelled(true);
+            long pos = pack(dest.x, dest.y, dest.z);
+            if (dest.y < 0 || x(pos) != dest.x || y(pos) != dest.y || z(pos) != dest.z) return;
+            Blocks.resend(store.getExternalData().getWorld(), dest.x, dest.y, dest.z);
             var motion = chunk.getComponent(index, MovementStatesComponent.getComponentType());
             if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
                 state.forget(player);
                 tell(player, "cancel", selected.start, 0);
                 return;
             }
-            var world = store.getExternalData().getWorld();
-            event.setCancelled(true);
-            long pos = pack(dest.x, dest.y, dest.z);
-            if (dest.y < 0 || x(pos) != dest.x || y(pos) != dest.y || z(pos) != dest.z) return;
-            Blocks.resend(world, dest.x, dest.y, dest.z);
             if (selected.pending == null) selected.pending = new Target(pos, null);
         }
     }
@@ -161,6 +167,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
                     }
                 } finally {
                     selected.building = false;
+                    selected.drawing = null;
                 }
             } else if (world.getTick() >= selected.nextAim) {
                 selected.nextAim = world.getTick() + Math.max(1, world.getTps() / 4);
@@ -177,8 +184,12 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final int gauge;
         final long expires;
         @Nullable Target pending;
-        boolean building, visible;
+        boolean building, visible, extending;
         long nextAim, refresh, last;
+        @Nullable TrackLaying.Drawing drawing;
+        long nextPrice;
+        int lastCost;
+        String lastHint = "";
 
         Selection(World world, Ref<EntityStore> ref, long start, Rail origin) {
             this.ref = ref;
@@ -201,7 +212,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         }
 
         boolean anchored(World world) {
-            return at(world, start) == origin && origin.gauge() == gauge
+            return at(world, start) == origin && origin.gauge() == gauge && origin.flex() == null
                 && rotation == Blocks.rotation(world, x(start), y(start), z(start)).index();
         }
 
@@ -223,7 +234,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var stock = InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
             if (stock == null || slot < 0) return new TrackLaying.Report("changed", 0, target.pos);
             return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
-                mode == GameMode.Creative ? null : stock, event -> {
+                mode == GameMode.Creative ? null : stock,
+                last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
                     LiveMirror.generated(ref, event);
                     if (!present(world, player) || !holding()) event.setCancelled(true);
                 }, () -> present(world, player) && anchored(world) && near(target.pos)
@@ -243,38 +255,86 @@ public final class TrackBuilder implements Resource<EntityStore> {
             long end = hit == null ? start : Blocks.origin(world, hit.x, hit.y, hit.z);
             boolean extend = hit != null && at(world, end) == null;
             if (extend) end = offset(pack(hit.x, hit.y, hit.z), BlockHit.of(world, store, ref, hit).face());
-            if (visible && last == end && world.getTick() < refresh) return;
-            if (last != end) hide(viewer);
-            last = end;
-            visible = true;
-            refresh = world.getTick() + world.getTps();
-            mark(start, true);
-            if (end == start) return;
-            var plan = TrackLaying.route(world, start, end, extend, gauge);
-            if (plan.problem() != null) {
-                mark(end, false);
+            if (visible && last == end && extending == extend && world.getTick() < refresh) {
+                showPrice(world, viewer);
                 return;
             }
-            if (!extend) mark(end, true);
-            int size = plan.cells().size();
-            int stride = Math.max(1, Math.ceilDiv(size, 24));
-            for (int i = 0; i < size; i++) {
+            if (last != end || extending != extend) hide(viewer);
+            last = end;
+            extending = extend;
+            visible = true;
+            refresh = world.getTick() + world.getTps();
+            drawing = null;
+            mark(start, true);
+            if (end == start) return;
+
+            var body = store.getComponent(ref, Player.getComponentType());
+            var stock = body == null || body.getGameMode() == GameMode.Creative ? null
+                : InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock);
+            var plan = drawing.route();
+            var quote = drawing.quote();
+            boolean blocked = quote.count() == 0 && !quote.status().equals("joined");
+            if (blocked) mark(quote.point(), false);
+            if (plan.problem() != null) return;
+            if (!blocked || quote.point() != end) mark(end, true);
+
+            // Keep both running heads on the actual curve. Only fixed track uses cell outlines.
+            int stride = Math.max(1, Math.ceilDiv(plan.cells().size(), 24));
+            for (int i = 0; i < plan.cells().size(); i++) {
                 var cell = plan.cells().get(i);
-                // Always show a mismatched rail, even between the sampled markers on a long line.
-                if (!TrackLaying.available(world, cell)) {
-                    mark(cell.pos(), false);
-                    break;
+                if (blocked && cell.pos() == quote.point()) continue;
+                var span = plan.spans().get(cell.pos());
+                if (span != null) {
+                    if (eye.distanceSquared(x(cell.pos()) + .5, y(cell.pos()) + .5, z(cell.pos()) + .5) < 40 * 40) {
+                        draw(viewer, span);
+                    }
+                } else if (cell.pos() != end && (i % stride == 0 || cell.curve())) {
+                    mark(cell.pos(), true);
                 }
-                Rail rail = at(world, cell.pos());
-                if (rail != null && rail.gauge() != gauge) {
-                    mark(cell.pos(), false);
-                    break;
-                }
-                if (i % stride != 0 && !cell.curve() && i != size - 1) continue;
-                boolean clear = rail != null ? TrackLaying.matches(world, cell, rail)
-                    : TrackLaying.clear(world, cell.pos(), cell.uphill() != null);
-                mark(cell.pos(), clear);
             }
+        }
+
+        /** Wait for a steady aim. A changing price updates privately without filling the chat. */
+        private void showPrice(World world, PlayerRef viewer) {
+            if (drawing == null || drawing.quote().count() == 0 || world.getTick() < nextPrice) return;
+            var quote = drawing.quote();
+            var body = ref.getStore().getComponent(ref, Player.getComponentType());
+            if (body == null) return;
+            String hint = body.getGameMode() == GameMode.Creative ? "free"
+                : quote.status().equals("stock") ? "short" : "ready";
+            if (quote.count() == lastCost && hint.equals(lastHint)) return;
+            lastCost = quote.count();
+            lastHint = hint;
+            nextPrice = world.getTick() + world.getTps();
+            var title = Message.translation("kinetic.track.preview").param("count", lastCost);
+            var detail = Message.translation("kinetic.track." + hint);
+            var rail = new ItemStack(track(gauge).get(Rail.STRAIGHT), 1);
+            NotificationUtil.sendNotification(viewer.getPacketHandler(), title, detail, rail.toPacket());
+        }
+
+        private void draw(PlayerRef viewer, FlexSpan span) {
+            double offset = TrackLaying.halfGauge(gauge);
+            WagonPose a = span.sample(0), b = span.sample(.5), c = span.sample(1);
+            for (int side = -1; side <= 1; side += 2) {
+                Vector3d middle = head(b, side * offset);
+                line(viewer, head(a, side * offset), middle);
+                line(viewer, middle, head(c, side * offset));
+            }
+        }
+
+        private static Vector3d head(WagonPose pose, double offset) {
+            return pose.center(offset, 4 / 32.0 - .5, 0, Direction.NORTH);
+        }
+
+        private static void line(PlayerRef viewer, Vector3d a, Vector3d b) {
+            double dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+            var turn = new com.hypixel.hytale.protocol.Direction();
+            turn.yaw = (float) Math.atan2(-dx, -dz);
+            turn.pitch = (float) Math.atan2(dy, Math.hypot(dx, dz));
+            var at = new Position(a.x + dx * .5, a.y + dy * .5, a.z + dz * .5);
+            viewer.getPacketHandler().writeNoCache(new SpawnParticleSystem(
+                STRAND, null, at, turn, (float) a.distance(b), null, 1.25f));
         }
 
         private void mark(long pos, boolean clear) {
@@ -285,11 +345,21 @@ public final class TrackBuilder implements Resource<EntityStore> {
         void hide(PlayerRef viewer) {
             if (!visible) return;
             visible = false;
-            // A return bend can reach two cells beyond the selected rectangle.
+            // A return can reach well beyond the rectangle between the selected ends.
+            int x0 = Math.min(x(start), x(last)), x1 = Math.max(x(start), x(last));
+            int z0 = Math.min(z(start), z(last)), z1 = Math.max(z(start), z(last));
+            if (drawing != null) {
+                for (var cell : drawing.route().cells()) {
+                    x0 = Math.min(x0, x(cell.pos()));
+                    x1 = Math.max(x1, x(cell.pos()));
+                    z0 = Math.min(z0, z(cell.pos()));
+                    z1 = Math.max(z1, z(cell.pos()));
+                }
+            }
             viewer.getPacketHandler().writeNoCache(new CancelParticleSystems(
-                new Position(Math.min(x(start), x(last)) - 2, Math.min(y(start), y(last)), Math.min(z(start), z(last)) - 2),
-                new Position(Math.max(x(start), x(last)) + 3, Math.max(y(start), y(last)) + 2, Math.max(z(start), z(last)) + 3),
-                new String[]{OUTLINE, BLOCKED}, true));
+                new Position(x0 - 2, Math.min(y(start), y(last)) - 1, z0 - 2),
+                new Position(x1 + 3, Math.max(y(start), y(last)) + 2, z1 + 3),
+                new String[]{OUTLINE, BLOCKED, STRAND}, true));
         }
     }
 }

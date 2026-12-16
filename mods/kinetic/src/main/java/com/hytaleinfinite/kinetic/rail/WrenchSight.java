@@ -11,6 +11,7 @@ record WrenchSight(Vector3d eye, Vector3d look) {
     private static final double MISS = Double.POSITIVE_INFINITY;
     private static final Box[] BAR = {box(0, 2, 2, 11)};
     private static final Box[] SLEEVE = {box(0, 3, 3, 11)};
+    private static final Box[] HOOK = {box(0, 1.5, 3, 5)};
     private static final Box[] JOINT = {box(0, 4, 4, 5)};
     private static final Box[] LOCK = {box(0, 6, 5, 5)};
     private static final Box[] STANDARD_LOCK = jaws(30);
@@ -80,6 +81,7 @@ record WrenchSight(Vector3d eye, Vector3d look) {
             case "Kinetic_Coupler_Bar" -> BAR;
             case "Kinetic_Coupler_Sleeve" -> SLEEVE;
             case "Kinetic_Coupler_Joint" -> JOINT;
+            case "Kinetic_Coupler_Hook" -> HOOK;
             case "Kinetic_Coupler_Lock" -> LOCK;
             case "Kinetic_Standard_Coupler_Lock" -> STANDARD_LOCK;
             case "Kinetic_Wide_Coupler_Lock" -> WIDE_LOCK;

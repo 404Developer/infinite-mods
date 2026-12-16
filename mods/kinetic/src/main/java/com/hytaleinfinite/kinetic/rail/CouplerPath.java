@@ -16,6 +16,7 @@ final class CouplerPath {
         static final ItemStack SLEEVE = new ItemStack("Kinetic_Coupler_Sleeve", 1);
         static final ItemStack JOINT = new ItemStack("Kinetic_Coupler_Joint", 1);
         static final ItemStack LOCK = new ItemStack("Kinetic_Coupler_Lock", 1);
+        static final ItemStack HOOK = new ItemStack("Kinetic_Coupler_Hook", 1);
         static final ItemStack STANDARD = new ItemStack("Kinetic_Standard_Coupler_Lock", 1);
         static final ItemStack WIDE = new ItemStack("Kinetic_Wide_Coupler_Lock", 1);
     }
@@ -24,6 +25,10 @@ final class CouplerPath {
     private final double[] distance;
     private final int pitches;
     private final double middle, length;
+
+    static int slots(int pitches) {
+        return 3 * pitches + (pitches > 1 ? 2 : 0);
+    }
 
     CouplerPath(Vector3d[] centers, Vector3d[] sockets) {
         pins = centers.clone();
@@ -62,7 +67,29 @@ final class CouplerPath {
         }
         // Wider frames meet end to end. Their jaws catch the exposed outer cheeks on both sides.
         ItemStack lock = pitches > 1 || gauge == 0 ? Models.LOCK : gauge == 1 ? Models.STANDARD : Models.WIDE;
-        parts[parts.length - 1] = pose(lock, middle * extension, (1 - latched) * 4 / 32.0);
+        int slot = 3 * pitches - 1;
+        parts[slot] = pose(lock, middle * extension, (1 - latched) * 4 / 32.0);
+        if (pitches > 1) {
+            // Each tip travels with its own half. The two catches fold inside the closed housing.
+            parts[slot + 1] = latched == 1 ? null : hook(middle * extension, false, latched);
+            parts[slot + 2] = latched == 1 ? null : hook(length - (length - middle) * extension, true, latched);
+        }
+    }
+
+    /** Swing around the transverse pin three pixels aft of the casting centre. Mirroring both
+     * yaw and grade puts the opposing claw on the other side of the bar, pointing inwards. */
+    private Shown hook(double s, boolean reverse, double latched) {
+        Shown tip = pose(Models.HOOK, s, 0);
+        double yaw = tip.yaw(), pitch = tip.pitch();
+        if (reverse) {
+            yaw += yaw > 0 ? -Math.PI : Math.PI;
+            pitch = -pitch;
+        }
+        double angle = (1 - latched) * Math.toRadians(52);
+        double cheek = reverse ? 2.75 : 2.75 + 3.75 * (1 - latched);
+        var offset = new Vector3d(cheek, 1 + 3 * Math.sin(angle), 3 * (1 - Math.cos(angle)))
+            .div(32).rotateX(pitch).rotateY(yaw);
+        return new Shown(Models.HOOK, offset.add(tip.at()), (float) yaw, (float) (pitch + angle), 2f);
     }
 
     /** The left and right assemblies slide out of their respective frames without stretching. */

@@ -4,10 +4,12 @@ import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.CollisionType;
+import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
@@ -52,6 +54,7 @@ final class RailPlatformTests {
     private static final String STONE = "Rock_Stone", PLANK = "Wood_Hardwood_Planks", BRICK = "Rock_Stone_Brick";
     private static final int FIRST = 4, CORNER = 12, LAST = 4, DECK = 20, BARE = 24;
     private static final int WIDE = 20, COACH = 5, COUPLED_LINE = 11, HILL = 15, CONTROLS = 22;
+    private static final int COUPLED_DISTANCE = 4;
     static final double LONG_WIDE = 36d / 32, LONG_DEPTH = 46d / 32;
     private static final double EPSILON = 1e-5;
     private final SelfTest test;
@@ -199,9 +202,9 @@ final class RailPlatformTests {
         test.expect(planks > 0 && bench > 0 && lifted == 41,
             "attach a five by eight deck and passenger seat to a wide bogie · bonds " + planks + " + " + bench
                 + ", lifted " + lifted);
-        action(pos(WIDE + 5, COUPLED_LINE), new ItemStack(CartWorks.BOGIE), true, PARKED);
-        test.expect(RailOrders.wrench(world, x + WIDE + 5, y, z + COUPLED_LINE, true) == COUPLED,
-            "join two wide bogies across four unoccupied rail cells");
+        action(pos(WIDE + COUPLED_DISTANCE, COUPLED_LINE), new ItemStack(CartWorks.BOGIE), true, PARKED);
+        test.expect(RailOrders.wrench(world, x + WIDE + COUPLED_DISTANCE, y, z + COUPLED_LINE, true) == COUPLED,
+            "join two wide bogies across three unoccupied rail cells without moving either frame");
         var hand = new SimpleItemContainer((short) 1);
         hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Train_Controls"));
         test.expect(RailRiders.fitting(world, x + WIDE, y, z + CONTROLS, hand, (short) 0)
@@ -237,12 +240,13 @@ final class RailPlatformTests {
             }
         }
         boolean gap = true;
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i < COUPLED_DISTANCE; i++) {
             long p = pos(WIDE + i, COUPLED_LINE);
             gap &= rail(p).spacer() && surfaces(p).isEmpty() && WagonDisplays.shown(world, x(p), y, z(p)).isEmpty();
         }
         test.expect(gap && surfaces(pos(WIDE, COUPLED_LINE)).size() == 1
-            && surfaces(pos(WIDE + 5, COUPLED_LINE)).size() == 1, "spacers have no hard contacts or chassis props");
+            && surfaces(pos(WIDE + COUPLED_DISTANCE, COUPLED_LINE)).size() == 1,
+            "drawbar spacers have no phantom platform or chassis props");
         var hill = surfaces(pos(WIDE, HILL));
         double s = Math.sqrt(.5);
         var low = new Vector3d(x + WIDE + .5 + .375 * s,
@@ -533,18 +537,26 @@ final class RailPlatformTests {
         var base = new Vector3d(x(stand) + .5, y + .125, z(stand) + .5);
         if (!test.expect(before.size() == 1 + SeatCollisionTests.PANEL_PARTS
             && contact(before.getFirst(), base, -Math.PI / 2, LONG_WIDE, .75, LONG_DEPTH) == null,
-            "a direct console has eight solid pieces above a full-height walking surface")) return;
+            "a direct console has ten solid pieces above a full-height walking surface")) return;
         SeatCollisionTests.eastPanel(test, before, base);
         player.keepUp(true);
+        var origin = new Vector3d(base.x, y + 1.5, base.z);
+        var controls = RailSeatTargetTests.panel(test, world, origin);
+        if (controls == null) return;
+        var desk = new SeatCollisionTests.Desk(controls, before);
+        var movement = actor.getStore().getComponent(actor, MovementStatesComponent.getComponentType());
+        var initialStance = new MovementStates(movement.getMovementStates());
         var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
         var initialLook = new Rotation3f(head.getRotation());
         player.stand(base.x - 1, y + .875, base.z);
         test.later(4, () -> {
-            var panel = RailSeatTargetTests.panel(test, world, new Vector3d(base.x, y + 1.5, base.z));
-            test.expect(RailSeatTargetTests.press(actor, panel, Key.AHEAD), "start the wide bogie from the green switch");
+            test.expect(desk.stable(origin, surfaces(stand)) && RailSeatTargetTests.lit(controls, "Brake"),
+                "idle control stand keeps its pivot, network identity and ten contact transforms");
+            test.expect(RailSeatTargetTests.press(actor, controls, Key.AHEAD), "start the wide bogie from the green switch");
         });
         var samples = new AtomicInteger();
         for (int tick = 7; tick <= 42; tick++) {
+            int sample = tick;
             double across = (tick - 7) / 35.0 - .5;
             test.later(tick, () -> {
                 if (!before.getFirst().isValid()) return;
@@ -553,13 +565,26 @@ final class RailPlatformTests {
                 var active = surfaces(cell);
                 // A walker's toes can enter the control cell without touching the actual console.
                 player.stand(at.x - .75, y + .875, at.z + across);
+                var stance = new MovementStates(initialStance);
+                stance.crouching = sample >= 11 && sample < 19;
+                stance.forcedCrouching = sample >= 19 && sample < 26;
+                movement.setMovementStates(stance);
+                if (sample == 16 || sample == 17 || sample == 21) {
+                    test.expect(RailSeatTargetTests.press(actor, controls, Key.HORN),
+                        "the moving horn accepts another crouched press at sample " + sample);
+                }
+                if (sample == 20 || sample == 24) {
+                    test.expect(RailSeatTargetTests.lit(controls, "Horn"), "the horn lights without lifting the desk");
+                }
                 var feet = transform(actor).getPosition();
                 if (free(actor) && !player.hasPage() && RailRiders.command(world, x(cell), y, z(cell)) == 1
                     && Math.abs(highest(active, feet.x, feet.z) - feet.y) < EPSILON
-                    && active.equals(before) && SeatCollisionTests.clear(actor, active)) samples.incrementAndGet();
+                    && desk.stable(new Vector3d(at.x, y + 1.5, at.z), active)
+                    && SeatCollisionTests.clear(actor, active)) samples.incrementAndGet();
             });
         }
         test.later(44, () -> {
+            movement.setMovementStates(initialStance);
             if (!test.expect(before.getFirst().isValid(), "the original chassis remains under the console")) return;
             var at = transform(before.getFirst()).getPosition();
             test.expect(samples.get() == 36 && at.x > base.x + 2,
@@ -567,7 +592,8 @@ final class RailPlatformTests {
             var active = surfaces(pack((int) Math.floor(at.x), y, z(stand)));
             SeatCollisionTests.eastPanel(test, active, at);
             var panel = RailSeatTargetTests.panel(test, world, new Vector3d(at.x, y + 1.5, at.z));
-            test.expect(RailSeatTargetTests.lit(panel, "Ahead"), "green stays depressed during travel");
+            test.expect(controls.equals(panel) && RailSeatTargetTests.lit(panel, "Ahead"),
+                "green returns on the same moving panel after the horn releases");
             test.expect(RailSeatTargetTests.press(actor, panel, Key.BRAKE), "press the moving gold brake while standing");
             player.stand(x + 2.5, y + 1, z + 18.5);
         });
@@ -578,7 +604,8 @@ final class RailPlatformTests {
             long cell = pack((int) Math.floor(at.x), y, z(stand));
             var panel = RailSeatTargetTests.panel(test, world, new Vector3d(at.x, y + 1.5, at.z));
             var rail = rail(cell);
-            test.expect(rail != null && rail.parked() && rail.phase() == 0 && surfaces(cell).equals(before)
+            test.expect(rail != null && rail.parked() && rail.phase() == 0 && controls.equals(panel)
+                && desk.stable(new Vector3d(at.x, y + 1.5, at.z), surfaces(cell))
                 && RailSeatTargetTests.lit(panel, "Brake") && free(actor) && !player.hasPage(),
                 "braking centres the solid console on the same chassis without claiming the operator");
         });

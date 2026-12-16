@@ -8,12 +8,10 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.logger.HytaleLogger;
-import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
-import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
@@ -29,7 +27,6 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
@@ -59,16 +56,19 @@ public final class RailSeatTargets implements Resource<EntityStore> {
     private enum Result { MISS, BLOCKED, USED }
 
     /** The link dies with its prop. A copied entity cannot impersonate the original. */
-    private record Target(Wagon wagon, RailSeat seat, BlockProp prop, Rotation3f turn) implements Component<EntityStore> {
-        @Override public Target clone() { return new Target(wagon, seat, prop, new Rotation3f(turn)); }
+    private record Target(Wagon wagon, RailSeat seat, BlockProp prop, RailSeatMotion motion) implements Component<EntityStore> {
+        @Override public Target clone() { return new Target(wagon, seat, prop, motion.copy()); }
     }
 
     public static void setup(JavaPlugin plugin) {
         registry = plugin.getEntityStoreRegistry().registerResource(RailSeatTargets.class, RailSeatTargets::new);
         type = plugin.getEntityStoreRegistry().registerComponent(Target.class,
-            () -> new Target(null, null, null, new Rotation3f()));
+            () -> new Target(null, null, null, new RailSeatMotion()));
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailBoard", Board.class, Board.CODEC);
+        RailControlInput.start();
     }
+
+    public static void shutdown() { RailControlInput.stop(); }
 
     static void attach(World world, Wagon wagon, @Nullable WagonBody.Part part, BlockProp prop) {
         var ref = prop.live(world);
@@ -82,11 +82,12 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         boolean controls = RailSeat.CAB.equals(id);
         if (existing != null && existing.wagon == wagon && existing.prop == prop
             && existing.seat.part() == part && existing.seat.id().equals(id)) {
-            if (existing.turn.equals(turn)) return;
+            boolean rotated = !existing.motion.current().turn.equals(turn);
+            existing.motion.move(world.getTick(), transform.getPosition(), turn);
+            if (!rotated) return;
             var bounds = store.getComponent(ref, BoundingBox.getComponentType());
             if (bounds != null) {
                 bounds.setBoundingBox(RailSeatSight.bounds(turn, controls));
-                existing.turn.set(turn);
                 return;
             }
         }
@@ -102,14 +103,14 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn, controls)));
         store.putComponent(ref, Interactions.getComponentType(), interactions);
         store.putComponent(ref, Interactable.getComponentType(), Interactable.INSTANCE);
-        store.putComponent(ref, type, new Target(wagon, new RailSeat(id, part), prop, new Rotation3f(turn)));
+        var motion = new RailSeatMotion(world.getTick(), transform.getPosition(), turn);
+        store.putComponent(ref, type, new Target(wagon, new RailSeat(id, part), prop, motion));
         store.getResource(registry).props.add(prop);
     }
 
-    private record Pick(Ref<EntityStore> ref, Target target, Vector3d center, RailSeatSight.Hit hit) {}
+    private record Pick(Ref<EntityStore> ref, Target target, Vector3d center, RailSeatSight sight, RailSeatSight.Hit hit) {}
 
-    /** A forwarded Use may lack target metadata. Use the current poses, even on the first
-     * tick after a key changes state and the prop is replaced in the spatial index. */
+    /** Forwarded block Use may lack target metadata. Check only live props in this world. */
     @Nullable
     private Pick nearest(World world, CommandBuffer<EntityStore> entities, RailSeatSight sight) {
         Pick first = null;
@@ -131,10 +132,12 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         var target = entities.getComponent(ref, type);
         if (target == null || target.prop == null || !ref.equals(target.prop.live(world))) return null;
         var prop = entities.getComponent(ref, TransformComponent.getComponentType());
-        if (prop == null || !prop.getPosition().isFinite() || !target.turn.equals(prop.getRotation())
+        var pose = target.motion.current();
+        if (prop == null || !prop.getPosition().isFinite() || !pose.turn.equals(prop.getRotation())
+            || !pose.center.equals(prop.getPosition(), .001)
             || sight.eye().distanceSquared(prop.getPosition()) > 49) return null;
-        var hit = sight.hit(prop.getPosition(), prop.getRotation(), target.seat.id());
-        return hit == null ? null : new Pick(ref, target, prop.getPosition(), hit);
+        var aim = sight.aim(target.motion, world.getTick(), target.seat.id());
+        return aim == null ? null : new Pick(ref, target, prop.getPosition(), aim.sight(), aim.hit());
     }
 
     /** Native entity Use. A missed switch is not a successful operation. */
@@ -158,13 +161,14 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         if (player == null || !actor.equals(player.getReference())) return Result.MISS;
         var targets = entities.getStore().getResource(registry);
         if (targets.used.getOrDefault(actor, Long.MIN_VALUE) == world.getTick()) return Result.BLOCKED;
+        if (targets.props.isEmpty()) return Result.MISS;
 
-        var eye = BlockHit.eye(entities, actor);
+        var input = RailControlInput.read(entities, actor, player, context);
         var head = entities.getComponent(actor, HeadRotation.getComponentType());
-        if (eye == null || !eye.isFinite() || head == null) return Result.MISS;
+        if (input == null || !input.eye().isFinite() || head == null) return Result.MISS;
         var look = new Vector3d(head.getDirection()).normalize();
         if (!look.isFinite()) return Result.MISS;
-        var sight = new RailSeatSight(eye, look);
+        var sight = new RailSeatSight(input.eye(), look, input.pressOffset());
 
         var ref = context.getMetaStore().getIfPresentMetaObject(Interaction.TARGET_ENTITY);
         var pick = ref == null ? targets.nearest(world, entities, sight) : pick(world, entities, sight, ref);
@@ -178,7 +182,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         if (Train.find(world, pos, rail) == null || !pick.center.equals(seat.at(world, pos, car).center(), .001)) {
             return Result.BLOCKED;
         }
-        if (!sight.visible(world, pick.hit)) return Result.MISS;
+        if (!pick.sight.visible(world, pick.hit)) return Result.MISS;
 
         var key = seat.cab() ? RailButtons.at(pick.hit.part()) : null;
         if (seat.cab() && key == null) return Result.BLOCKED;
@@ -198,10 +202,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
 
         boolean used;
         if (key != null) {
-            var movement = entities.getComponent(actor, MovementStatesComponent.getComponentType());
-            boolean fast = movement != null && movement.getMovementStates() != null
-                && movement.getMovementStates().crouching;
-            used = RailRiders.press(world, actor, pos, car, seat, key.command(fast));
+            used = RailRiders.press(world, actor, pos, car, seat, key.command(input.fast()));
         } else {
             used = RailSeat.SEAT.equals(seat.id()) && RailRiders.requestSeat(world, actor, pos, car, seat);
         }
