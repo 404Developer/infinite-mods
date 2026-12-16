@@ -48,7 +48,8 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
     }
 
     static WagonPose at(@Nullable World world, long pos, Wagon wagon) {
-        return at(world, pos, wagon.in, wagon.out, wagon.phase, wagon.grade);
+        var pose = at(world, pos, wagon.in, wagon.out, wagon.phase, wagon.grade);
+        return world == null ? pose : CouplerTakeup.pose(world, pos, wagon, pose);
     }
 
     /** Both the live wheels and clearance samples follow the same route through a joint. */

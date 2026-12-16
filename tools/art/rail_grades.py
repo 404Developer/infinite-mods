@@ -8,6 +8,7 @@ import numpy as np
 import build as b
 import railway as rail
 import standard_rail
+from held_rails import held_track
 from infinite_art import pixel as px
 from infinite_art.model import Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, RED, STEEL
@@ -222,7 +223,7 @@ def save(grade):
         "Icon": icon,
         "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
         "PlayerAnimationsId": "Block",
-        **b.held_item(b.KINETIC, key, body, miniature=True, center_height=True),
+        **held_track(key, body),
         "Categories": ["Infinite.Logistics"],
         "Recipe": {
             "Input": [{"ItemId": f"Kinetic_{prefix}Rail", "Quantity": 2}],

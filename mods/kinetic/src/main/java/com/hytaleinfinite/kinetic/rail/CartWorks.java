@@ -33,10 +33,10 @@ public final class CartWorks {
         Inspector.register(CartWorks::inspect);
     }
 
-    /** A drawbar joins adjacent rail cells on every track width. */
+    /** Maximum distance between parked car centres before the hook pulls the far car alongside. */
     public static int couplingRange(int gauge) {
         return switch (gauge) {
-            case Rail.COMPACT, Rail.STANDARD, Rail.WIDE -> 1;
+            case Rail.COMPACT, Rail.STANDARD, Rail.WIDE -> 5;
             default -> throw new IllegalArgumentException("Unknown track gauge");
         };
     }
@@ -76,6 +76,7 @@ public final class CartWorks {
     }
 
     static boolean stopped(Train train) {
+        if (CouplerTakeup.active(train)) return false;
         for (var car : train.cars()) {
             var wagon = car.wagon();
             if (!wagon.parked || wagon.phase != 0 || wagon.manual) return false;
@@ -155,7 +156,7 @@ public final class CartWorks {
         return RollingCouplers.canExtend(train, target);
     }
 
-    /** Try an adjacent parked car without applying the wrench's separate line-selection action. */
+    /** Try a nearby parked car without applying the wrench's separate line-selection action. */
     public static Result couple(World world, long pos) {
         if (!world.isInThread()) return Result.BUSY;
         Rail rail = at(world, pos);
@@ -205,7 +206,7 @@ public final class CartWorks {
         if (car == null) return;
         boolean end = car.index == 0 || car.index == car.length - 1;
         if (car.parked && end) {
-            lines.add("Couple on adjacent rails · Bridge a gap with a glued deck");
+            lines.add("Couple up to 5 blocks away · Use a glued deck to keep a gap");
         }
         if (!rolling(car)) return;
         boolean bogie = BOGIE.equals(car.frame.getItemId());
@@ -221,7 +222,7 @@ public final class CartWorks {
             lines.add(car.bodyCoupled ? "Drawbar fitted · Crouch-wrench to remove it before setting down the deck"
                 : "Shared deck · Crouch-wrench to keep the bogies coupled after set-down");
         } else if (end) {
-            lines.add("Crouch-wrench to join an adjacent parked car" + (car.link == 0 ? "" : " or split at this end"));
+            lines.add("Crouch-wrench to pull in the nearest car" + (car.link == 0 ? "" : " or split at this end"));
         } else {
             lines.add("Crouch-wrench to split behind this wagon");
         }

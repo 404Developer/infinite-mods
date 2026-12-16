@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
@@ -64,6 +65,8 @@ final class RailTests {
         test.step(35, () -> use(23, 20, null, false, RELEASED));
         test.step(38, () -> put(23, 20, "air"));
         test.step(46, this::recover);
+        test.step(47, this::recoverPulledCars);
+        test.step(52, this::nearestCar);
         test.step(53, this::contention);
         test.step(58, this::detector);
         test.step(68, this::switching);
@@ -86,6 +89,13 @@ final class RailTests {
                 if (i <= 3 && k <= 10 || i == 5 && k >= 2 && k <= 7 || i >= 8 && i <= 13 && k >= 5 && k <= 14
                     || i >= 16 && i <= 19 && k <= 16 || i >= 21 && k >= 18
                     || i >= 20 && i <= 22 && k >= 5 && k <= 11) {
+                    if (i == 5) {
+                        // The loaded car now sweeps the siding and its headroom, including any fluid.
+                        Blocks.place(world, x + i, y + 1, z + k, "air", RotationTuple.NONE);
+                        for (int h = y; h <= y + 1; h++) {
+                            if (Fluids.fluid(world, x + i, h, z + k) != null) Fluids.set(world, x + i, h, z + k, null, 0);
+                        }
+                    }
                     Blocks.place(world, x + i, y, z + k, "air", RotationTuple.NONE);
                     Blocks.place(world, x + i, y - 1, z + k, "air", RotationTuple.NONE);
                 }
@@ -312,15 +322,32 @@ final class RailTests {
             && marked(5).equals(use(5, 5, null, true, RECOVERED))
             && !at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2,
             "recover only the selected middle car from a rejoined train");
-        wrench(5, 6, true, LINE);
-        test.expect(!at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2
-            && copper(9).equals(use(5, 5, copper(9), false, NO_WAGON))
-            && ItemStack.isEmpty(use(5, 5, null, true, NO_WAGON)),
-            "a wrench cannot replace a missing wagon with a free coupling across the empty rail");
-        for (int k : new int[]{3, 4, 6}) {
-            test.expect(copper(k).equals(use(5, k, null, true, COLLECTED))
-                && marked(k).equals(use(5, k, null, true, RECOVERED)) && !at(5, k).occupied(),
-                "two clicks recover exactly the chosen load and chassis at " + k);
+        wrench(5, 6, true, COUPLED);
+        test.expect(at(5, 6).length() == 3 && marked(6).equals(at(5, 6).frame())
+            && marked(4).equals(at(5, 5).frame()) && marked(3).equals(at(5, 4).frame()) && !at(5, 3).occupied(),
+            "pulling a pair closes the missing middle cell without moving the selected wagon");
+        wrench(5, 6, true, BUSY);
+        test.expect(marked(9).equals(use(5, 3, marked(9), true, BUSY)),
+            "a moving tail reserves the rail it is leaving");
+    }
+
+    private void recoverPulledCars() {
+        for (int k = 4; k <= 6; k++) {
+            int lot = k == 6 ? k : k - 1;
+            test.expect(copper(lot).equals(use(5, k, null, true, COLLECTED))
+                && marked(lot).equals(use(5, k, null, true, RECOVERED)) && !at(5, k).occupied(),
+                "recover the pulled car and its original freight at " + k);
+        }
+    }
+
+    private void nearestCar() {
+        // The rear socket sees a distant frame, but the nose already touches another wagon.
+        for (int k : new int[]{2, 3, 6}) use(5, k, marked(k), true, PARKED);
+        wrench(5, 3, true, COUPLED);
+        test.expect(at(5, 2).coupled() && at(5, 3).coupled() && !at(5, 6).coupled()
+            && !at(5, 4).occupied() && !at(5, 5).occupied(), "nearest socket takes priority on a single wagon");
+        for (int k : new int[]{2, 3, 6}) {
+            test.expect(marked(k).equals(use(5, k, null, true, RECOVERED)), "recover the frame at " + k);
         }
     }
 

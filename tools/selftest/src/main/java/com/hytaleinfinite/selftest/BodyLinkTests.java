@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.CouplerTakeup;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
@@ -175,6 +176,8 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
             for (int index : new int[]{0, span / 2, span}) {
                 test.expect(RailOrders.wrench(world, column(index), y + 2, row, true) == BODY
                     && Math.abs(rail(0).buddy()) == span && rail(span).buddy() == -rail(0).buddy()
+                    && CouplerTakeup.progress(world, pos(0)) == 1 && CouplerTakeup.progress(world, pos(span)) == 1
+                    && rail(0).length() == span + 1 && rail(span).length() == span + 1
                     && RailCouplers.entities(world, column(index), y + 2, row).isEmpty(),
                     label + "a wrench cannot span the spaced pivots from " + index);
             }

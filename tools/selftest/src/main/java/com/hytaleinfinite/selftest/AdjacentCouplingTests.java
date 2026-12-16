@@ -2,11 +2,14 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -14,18 +17,21 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.CouplerTakeup;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
+import com.hytaleinfinite.kinetic.rail.WagonDisplays;
+import java.util.List;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
-/** Only neighbouring paid frames can latch. A failed join cannot move a car or reserve track. */
+/** A loaded carriage closes the gap while the selected frame stays fixed. */
 record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
     private static final String STONE = "Rock_Stone", IRON = "Ingredient_Bar_Iron";
 
@@ -33,18 +39,21 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         test.step(4, this::sweep);
         for (int gauge = Rail.COMPACT; gauge <= Rail.WIDE; gauge++) {
-            var forward = new Lane(gauge, 1);
-            test.step(6 + gauge, forward::build);
-            test.step(12 + gauge, forward::beyondReach);
-            forward.schedule(20);
-            new Lane(gauge, -1).schedule(56);
+            var yard = new Lane(gauge, 1, 1);
+            test.step(6 + gauge, yard::build);
+            test.step(12 + gauge, yard::beyondReach);
+            yard.departAndReturn(662);
+            for (int distance = 1; distance <= 5; distance++) {
+                new Lane(gauge, 1, distance).schedule(20 + 64 * (distance - 1));
+                new Lane(gauge, -1, distance).schedule(340 + 64 * (distance - 1));
+            }
         }
-        test.step(90, () -> test.expect(Containers.stacks(sweep()).stream()
+        test.step(806, () -> test.expect(Containers.stacks(sweep()).stream()
             .noneMatch(s -> CartWorks.BOGIE.equals(s.getItemId()) || IRON.equals(s.getItemId()) || STONE.equals(s.getItemId())),
             "joins, refusals and splits leave no extra frames, cargo or deck blocks"));
-        test.step(92, this::clear);
-        test.step(97, this::sweep);
-        return 99;
+        test.step(808, this::clear);
+        test.step(813, this::sweep);
+        return 815;
     }
 
     private void clear() {
@@ -66,22 +75,39 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private final class Lane {
-        private final int gauge, side, column;
+        private final int gauge, side, column, distance, span, outer, duration, bystander;
         private final String label;
+        private List<Ref<EntityStore>> props = List.of();
+        private List<Vector3d> origin = List.of();
+        private List<Ref<EntityStore>> fixed = List.of();
+        private List<Vector3d> fixedOrigin = List.of();
 
-        Lane(int gauge, int side) {
+        Lane(int gauge, int side, int distance) {
             this.gauge = gauge;
             this.side = side;
+            this.distance = distance;
             column = x + 5 + 10 * gauge;
-            label = "gauge " + gauge + (side == 1 ? " south joint · " : " north joint · ");
+            // The longest pull also has a structural spacer between its two moving bogies.
+            span = distance == 5 ? 2 : 1;
+            outer = distance + span;
+            duration = distance == 1 ? 0 : 14 + 6 * (distance - 2);
+            // A nearer frame wins even on the front socket. At equal distance the rear wins.
+            bystander = distance == 2 ? side * 5 : distance == 3 && side > 0 ? -3 : 0;
+            label = "gauge " + gauge + (side == 1 ? " south" : " north") + " at " + distance + " · ";
         }
 
         void schedule(int start) {
-            test.step(start, this::gap);
-            test.step(start + 4, this::unchanged);
-            test.step(start + 8, this::rollback);
-            test.step(start + 16, this::connect);
-            test.step(start + 32, this::split);
+            test.step(start, this::prepare);
+            test.step(start + 3, this::blocked);
+            int click = start + 7;
+            test.step(click, this::connect);
+            if (duration > 0) {
+                for (int elapsed : new int[]{duration / 4, duration / 2, 3 * duration / 4, duration - 1}) {
+                    test.step(click + elapsed, () -> moving(elapsed));
+                }
+                test.step(click + duration, () -> checkProgress(duration));
+            }
+            test.step(click + 50, this::split);
         }
 
         // Distances are measured from the selected fixed frame, in either direction along the siding.
@@ -91,7 +117,7 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
 
         private void build() {
             for (int d = -10; d <= 10; d++) {
-                String track = Railways.track(gauge).get(Rail.STRAIGHT);
+                String track = Railways.track(gauge).get(d == 4 ? Rail.POWERED : Rail.STRAIGHT);
                 test.place(column, y + 1, row(d), STONE, UP);
                 test.expect(Blocks.place(world, column, y + 2, row(d), track, RotationTuple.NONE),
                     label + "lay rail " + d);
@@ -112,15 +138,17 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
         }
 
         private ItemStack marked(String id, int origin) {
-            return new ItemStack(id, IRON.equals(id) ? origin + 1 : 1)
+            return new ItemStack(id, IRON.equals(id) ? Math.abs(origin) + 1 : 1)
                 .withMetadata("CouplingLot", Codec.INTEGER, 100 * gauge + row(origin));
         }
 
-        private boolean paid(int d) {
+        private boolean paid(int d, int source) {
             Rail car = rail(d);
             return car.parked() && car.phase() == 0 && car.gauge() == gauge
-                && marked(CartWorks.BOGIE, d).equals(car.frame()) && marked(IRON, d).equals(car.cargo());
+                && marked(CartWorks.BOGIE, source).equals(car.frame()) && marked(IRON, source).equals(car.cargo());
         }
+
+        private boolean paid(int d) { return paid(d, d); }
 
         private void park(int d) {
             test.expect(ItemStack.isEmpty(use(d, marked(CartWorks.BOGIE, d), true, PARKED))
@@ -128,21 +156,56 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
                 label + "park and load a marked bogie at " + d);
         }
 
-        private void recover(int d) {
-            test.expect(marked(IRON, d).equals(use(d, null, true, COLLECTED))
-                && marked(CartWorks.BOGIE, d).equals(use(d, null, true, RECOVERED)) && !rail(d).occupied(),
+        private void recover(int d) { recover(d, d); }
+
+        private void recover(int d, int source) {
+            test.expect(marked(IRON, source).equals(use(d, null, true, COLLECTED))
+                && marked(CartWorks.BOGIE, source).equals(use(d, null, true, RECOVERED)) && !rail(d).occupied(),
                 label + "recover exact freight and bogie at " + d);
         }
 
+        // A newly split pair has two independent chassis. Leaving and returning must both
+        // work across the transition from a short bogie to a full-length one.
+        private void departAndReturn(int start) {
+            test.step(start, () -> {
+                park(0);
+                park(-1);
+                if (rail(-1).heading() != NORTH) wrench(-1, false, REVERSED);
+            });
+            test.step(start + 5, () -> use(-1, null, false, RELEASED));
+            test.step(start + 62, () -> use(-6, null, false, PARKED));
+            test.step(start + 70, () -> {
+                test.expect(paid(0) && paid(-6, -1), label + "roll free of the second chassis");
+                wrench(-6, false, REVERSED);
+                use(-6, null, false, RELEASED);
+            });
+            test.step(start + 127, () -> use(-1, null, false, PARKED));
+            test.step(start + 136, () -> {
+                test.expect(paid(0) && paid(-1), label + "return alongside the parked chassis");
+                recover(-1);
+                recover(0);
+            });
+        }
+
         private void beyondReach() {
-            test.expect(CartWorks.couplingRange(gauge) == 1, label + "drawbars reach only the next rail");
+            test.expect(CartWorks.couplingRange(gauge) == 5, label + "the hook reaches five rail centres");
             park(0);
-            for (int far : new int[]{3, 4, 5, 9}) {
+            for (int far : new int[]{6, 7, 9}) {
                 park(far);
                 refuse(0, far);
                 for (int i = 1; i < far; i++) test.expect(!rail(i).occupied(), label + "free intervening rail " + i);
                 recover(far);
             }
+            park(5);
+            wrench(0, true, BLOCKED_WORKS);
+            test.expect(paid(0) && paid(5) && !rail(0).coupled() && !rail(5).coupled() && !rail(4).occupied(),
+                label + "an unpowered brake rail anywhere along the approach prevents the pull");
+            recover(5);
+            use(4, null, false, POWER);
+            park(2);
+            wrench(2, false, REVERSED);
+            rollback();
+            recover(2);
             overhang();
             recover(0);
         }
@@ -155,6 +218,11 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             var extra = marked(CartWorks.BOGIE, 1);
             test.expect(extra.equals(use(0, extra, false, NO_ROOM)) && !rail(1).occupied(),
                 label + "a held extension cannot consume a frame under the overhang");
+            park(5);
+            wrench(0, true, BLOCKED_WORKS);
+            test.expect(paid(0) && paid(5) && !rail(1).occupied() && !rail(5).coupled(),
+                label + "the destination must clear the fixed deck before either car can move");
+            recover(5);
             park(1);
             wrench(1, false, REVERSED);
             wrench(0, true, BLOCKED_WORKS);
@@ -177,20 +245,12 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             }
         }
 
-        private void gap() {
-            park(0);
-            park(2);
-            wrench(2, false, REVERSED);
-            refuse(0, 2);
-            unchanged();
-        }
-
         private void unchanged() {
             test.expect(paid(0) && paid(2) && !rail(0).coupled() && !rail(2).coupled()
                 && rail(0).heading() == NORTH && rail(2).heading() == SOUTH && rail(2).reversed()
                 && rail(0).body() == null && rail(2).body() == null && rail(0).buddy() == 0 && rail(2).buddy() == 0
                 && !rail(1).occupied() && rail(1).contents().isEmpty(),
-                label + "one empty rail keeps both facing cars independent and stationary");
+                label + "the failed lift leaves both facing cars independent and stationary");
             for (int d = 0; d <= 2; d++) {
                 test.expect(RailCouplers.entities(world, column, y + 2, row(d)).isEmpty(),
                     label + "no latch or lingering contact across the gap at " + d);
@@ -215,48 +275,200 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             test.place(column + 1, y + 2, row(0), "air", UP);
         }
 
-        private void connect() {
-            unchanged();
-            // One additional paid frame fills the gap. The selected pair initially faces south.
-            park(1);
-            wrench(2, true, COUPLED);
-            use(2, null, false, RELEASED);
+        private void prepare() {
+            park(distance);
+            park(outer);
+            if (span == 1) wrench(distance, true, COUPLED);
+            for (int d = distance; d <= outer; d++) {
+                for (int a = column; a <= column + 1; a++) test.place(a, y + 3, row(d), STONE, UP);
+            }
+            test.expect(Bonds.join(world, offset(pos(distance), UP), offset(pos(outer), 1, 1, 0)) == 3 * span + 1
+                && WagonBody.attach(world, pos(distance), false) == 2 * (span + 1),
+                label + "lift a two-wide deck across both loaded frames");
+            if (side < 0) wrench(distance, false, REVERSED);
+            park(0);
+            if (bystander != 0) park(bystander);
+            if (distance == 5) {
+                long start = offset(pos(0), UP);
+                for (int a = column - 1; a <= column; a++) test.place(a, y + 3, row(0), STONE, UP);
+                test.expect(Bonds.join(world, start, offset(start, WEST)) == 1 && WagonBody.attach(world, pos(0), false) == 2,
+                    label + "place a separate deck on the selected frame");
+            }
+        }
+
+        private void stationary() {
+            test.expect(paid(0) && !rail(0).coupled() && rail(0).heading() == NORTH
+                && paid(distance) && paid(outer) && rail(distance).heading() == (side > 0 ? NORTH : SOUTH)
+                && rail(distance).index() == 0 && rail(outer).index() == span
+                && rail(distance).buddy() == span && rail(outer).buddy() == -span
+                && rail(distance).body() != null && rail(distance).body().parts().size() == 2 * (span + 1)
+                && !drawing(), label + "refusal keeps the stationary frame and original facing, pivots and freight");
+            for (int i = 1; i < distance; i++) test.expect(!rail(i).occupied(), label + "no reservation at " + i);
+        }
+
+        private void blocked() {
+            use(outer, null, false, RELEASED);
             wrench(0, true, BUSY);
-            test.expect(paid(0) && !rail(0).coupled() && !rail(1).parked() && !rail(2).parked()
-                && rail(1).heading() == SOUTH && rail(2).heading() == SOUTH && rail(1).length() == 2,
-                label + "a released pair cannot be coupled, braked or reversed by its neighbour");
-            use(1, null, false, PARKED);
-            test.expect(CartWorks.couple(world, pos(0)) == COUPLED, label + "adjacent pairs can align and latch");
+            test.expect(paid(0) && !rail(0).coupled() && !rail(distance).parked() && !rail(outer).parked(),
+                label + "a released pair cannot be braked or pulled by another frame");
+            use(outer, null, false, PARKED);
+            stationary();
+            if (distance == 1) return;
+
+            // At four and five cells this obstruction touches only the swept side of the deck.
+            int obstacle = row(distance - 1);
+            test.place(column + 1, y + 3, obstacle, STONE, UP);
+            wrench(0, true, BLOCKED_WORKS);
+            stationary();
+            test.expect(STONE.equals(Blocks.type(world, column + 1, y + 3, obstacle).getId()),
+                label + "the failed pull leaves the obstruction untouched");
+            test.place(column + 1, y + 3, obstacle, "air", UP);
+        }
+
+        private void connect() {
+            stationary();
+            props = WagonDisplays.bodyEntities(world, column, y + 2, row(distance));
+            origin = props.stream().map(p -> new Vector3d(position(p))).toList();
+            test.expect(props.size() == 2 * (span + 1), label + "one display for every original deck block");
+            if (distance == 5) {
+                fixed = WagonDisplays.bodyEntities(world, column, y + 2, row(0));
+                fixedOrigin = fixed.stream().map(p -> new Vector3d(position(p))).toList();
+                test.expect(fixed.size() == 2, label + "both selected deck displays exist before the pull");
+            }
+            if (side > 0) wrench(0, true, COUPLED);
+            else test.expect(CartWorks.couple(world, pos(0)) == COUPLED, label + "pull from the opposite end");
+            checkProgress(0);
             joined();
+        }
+
+        private boolean drawing() {
+            long[] pairs = CouplerTakeup.pairs(world);
+            for (int i = 0; i < pairs.length; i += 2) {
+                if (pairs[i] == pos(0) && pairs[i + 1] == pos(1)) return true;
+            }
+            return false;
+        }
+
+        private double fraction(int elapsed) {
+            if (duration == 0) return 1;
+            double t = Math.clamp(elapsed, 0, duration) / (double) duration;
+            return t * t * (3 - 2 * t);
+        }
+
+        private void checkProgress(int elapsed) {
+            double expected = fraction(elapsed);
+            test.expect(drawing() == (elapsed < duration)
+                && Math.abs(CouplerTakeup.progress(world, pos(0)) - expected) < 1e-6
+                && Math.abs(CouplerTakeup.progress(world, pos(1)) - expected) < 1e-6,
+                label + "both hooks share the " + duration + " tick approach at tick " + elapsed);
         }
 
         private void joined() {
-            for (int d = 0; d <= 2; d++) {
+            test.expect(paid(0) && paid(1, distance) && paid(1 + span, outer)
+                && rail(1).body() != null && rail(1).body().parts().size() == 2 * (span + 1)
+                && (bystander == 0 || paid(bystander) && !rail(bystander).coupled()),
+                label + "only the nearer pair moves and the selected frame stays fixed");
+            for (int d = 0; d <= outer; d++) {
                 Rail car = rail(d);
                 var copy = Rail.CODEC.decode(Rail.CODEC.encode(car, new ExtraInfo()), new ExtraInfo());
-                test.expect(paid(d) && car.heading() == NORTH && !car.spacer() && car.coupled()
-                    && car.length() == 3 && car.index() == (side > 0 ? d : 2 - d) && car.buddy() == 0
+                if (d > 1 + span) {
+                    test.expect(!car.occupied() && !copy.occupied(), label + "release the old cell " + d);
+                    continue;
+                }
+                int buddy = d == 1 ? side * span : d == 1 + span ? -side * span : 0;
+                boolean spacer = d > 1 && d < 1 + span;
+                test.expect(car.parked() && car.phase() == 0 && car.heading() == NORTH && car.coupled()
+                    && car.length() == span + 2 && car.index() == (side > 0 ? d : span + 1 - d)
+                    && car.buddy() == buddy && car.spacer() == spacer && (!spacer || car.contents().isEmpty())
+                    && RailOrders.bodyCoupled(car) == (buddy != 0 && span == 1)
                     && copy.parked() && copy.coupled() && copy.phase() == 0 && copy.heading() == NORTH
-                    && copy.index() == car.index() && copy.length() == 3 && copy.contents().equals(car.contents()),
-                    label + "the three saved frames stay in their paid cells at " + d);
+                    && copy.index() == car.index() && copy.length() == car.length() && copy.buddy() == buddy
+                    && copy.contents().equals(car.contents()), label + "save the final adjacent formation at " + d);
             }
         }
 
+        private Vector3d position(Ref<EntityStore> part) {
+            return part.getStore().getComponent(part, TransformComponent.getComponentType()).getPosition();
+        }
+
+        private void displays(int elapsed) {
+            if (distance == 5) {
+                test.expect(fixed.equals(WagonDisplays.bodyEntities(world, column, y + 2, row(0)))
+                    && fixedOrigin.equals(fixed.stream().map(this::position).toList()),
+                    label + "the selected deck does not move at tick " + elapsed);
+            }
+            // The world display pass can precede the test by one tick.
+            double travel = distance - 1;
+            double low = travel * fraction(elapsed - 1), high = travel * fraction(elapsed);
+            if (!test.expect(!props.isEmpty() && props.equals(WagonDisplays.bodyEntities(world, column, y + 2, row(1))),
+                    label + "the carriage keeps the original displays")) return;
+            double shift = side * (origin.getFirst().z - position(props.getFirst()).z);
+            test.expect(shift >= low - 1e-5 && shift <= high + 1e-5,
+                label + "deck travel at tick " + elapsed + " is " + shift + " cells");
+            for (int i = 0; i < props.size(); i++) {
+                var expected = new Vector3d(origin.get(i)).add(0, 0, -side * shift);
+                test.expect(position(props.get(i)).equals(expected, 1e-5),
+                    label + "deck part " + i + " translates rigidly at tick " + elapsed);
+            }
+        }
+
+        private void moving(int elapsed) {
+            checkProgress(elapsed);
+            displays(elapsed);
+            if (elapsed == duration / 2) {
+                joined();
+                test.expect(!RailCouplers.entities(world, column, y + 2, row(0)).isEmpty(),
+                    label + "the approaching hook has live contacts before the frames meet");
+            }
+            wrench(0, false, BUSY);
+            use(1, null, false, BUSY);
+            var extra = marked(CartWorks.BOGIE, outer + 1);
+            for (int d = span + 2; d <= outer; d++) {
+                test.expect(extra.equals(use(d, extra, true, BUSY)), label + "reserve swept rail " + d);
+            }
+            test.expect(ItemStack.isEmpty(use(1 + span, null, true, BUSY))
+                && WagonBody.attach(world, pos(1), true) < 0, label + "lock swept cells, loads and deck while moving");
+        }
+
         private void split() {
+            checkProgress(50);
+            displays(50);
             joined();
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 1; d++) {
                 test.expect(!RailCouplers.entities(world, column, y + 2, row(d)).isEmpty(),
-                    label + "adjacent latch has live contacts at " + d);
+                    label + "the closed adjacent latch has live contacts at " + d);
             }
             int first = side > 0 ? 0 : 1;
             test.expect(RailOrders.wrench(world, column, y + 2, row(first), true, true) == UNLINKED
-                && !rail(0).coupled() && rail(1).length() == 2 && rail(2).length() == 2,
-                label + "a direct cut leaves only the original pair");
-            test.expect(RailOrders.wrench(world, column, y + 2, row(first + 1), true, true) == UNLINKED,
-                label + "the original joint splits independently");
-            for (int d = 0; d <= 2; d++) {
-                test.expect(paid(d) && !rail(d).coupled() && rail(d).length() == 1,
-                    label + "no movement or unpaid wagon at " + d);
+                && !rail(0).coupled() && rail(1).length() == span + 1 && rail(1 + span).length() == span + 1,
+                label + "a direct cut leaves the moved carriage intact");
+            if (span > 1) wrench(2, true, BODY);
+            test.expect(WagonBody.attach(world, pos(1), true) == 2 * (span + 1)
+                && Bonds.release(world, offset(pos(1), UP)) == 3 * span + 1,
+                label + "set down the moved deck with all its original bonds");
+            for (int d = 1; d <= 1 + span; d++) for (int a = column; a <= column + 1; a++) {
+                test.expect(STONE.equals(Blocks.type(world, a, y + 3, row(d)).getId()), label + "restore shifted deck");
+                test.place(a, y + 3, row(d), "air", UP);
+            }
+            if (span == 1) {
+                test.expect(RailOrders.wrench(world, column, y + 2, row(first + 1), true, true) == UNLINKED,
+                    label + "the original adjacent drawbar still splits independently");
+            } else {
+                test.expect(!rail(1).coupled() && !rail(2).occupied() && !rail(3).coupled(),
+                    label + "removing a long deck releases both pivots and its spacer");
+            }
+            if (distance == 5) {
+                test.expect(WagonBody.attach(world, pos(0), true) == 2 && Bonds.release(world, offset(pos(0), UP)) == 1,
+                    label + "the stationary deck returns at its own pivot");
+                for (int a = column - 1; a <= column; a++) test.place(a, y + 3, row(0), "air", UP);
+            }
+            recover(0);
+            recover(1, distance);
+            recover(1 + span, outer);
+            if (bystander != 0) recover(bystander);
+            // Every swept rail, including one skipped by a short carriage, is usable once the hook closes.
+            for (int d = span + 2; d <= outer; d++) {
+                park(d);
                 recover(d);
             }
         }

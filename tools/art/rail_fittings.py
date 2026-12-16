@@ -6,6 +6,7 @@ import numpy as np
 
 import build as b
 import railway as rail
+from held_rails import held_track
 from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
@@ -38,7 +39,7 @@ def item_file(name):
     return b.KINETIC / f"Server/Item/Items/Infinite/Kinetic_{name}.json"
 
 
-def public_item(name, body, pitch, yaw):
+def public_item(name, body, pitch, yaw, *, is_track=False):
     key = "Kinetic_" + name
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(render_icon(body, pitch=pitch, yaw=yaw), common(icon))
@@ -48,7 +49,7 @@ def public_item(name, body, pitch, yaw):
         "Icon": icon,
         "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
         "PlayerAnimationsId": "Block",
-        **b.held_item(b.KINETIC, key, body, miniature=True, center_height=True),
+        **(held_track(key, body) if is_track else b.held_item(b.KINETIC, key, body, miniature=True, center_height=True)),
         "Categories": ["Infinite.Logistics"],
         "Recipe": {
             "Input": [{("ResourceTypeId" if item == "Wood_Planks" else "ItemId"): item, "Quantity": n}
@@ -141,7 +142,7 @@ def block(name, states, build, hint, component=None, interaction="KineticRailUse
             variants[state] = look
         else:
             data.update(look)
-            item = public_item(name, body, pitch, yaw)
+            item = public_item(name, body, pitch, yaw, is_track=bool(component and "KineticRail" in component))
     data["State"] = {"Definitions": variants}
     item["BlockType"] = data
     write_json(item_file(name), item)

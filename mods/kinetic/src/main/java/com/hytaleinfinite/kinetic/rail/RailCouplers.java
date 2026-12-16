@@ -93,8 +93,8 @@ public final class RailCouplers {
         Rail rail = Railways.at(world, pos);
         if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) return false;
         Wagon first = rail.car;
-        // A spaced deck normally has no latch. Avoid traversing all its reservations every tick.
-        if (first.buddy > 1 && !first.bodyCoupled) return false;
+        // Spaced pivots are always joined by the deck, even on an older marked carriage.
+        if (first.buddy > 1) return false;
         Car car = new Car(pos, rail, first);
         route.add(car);
         while (route.size() < Train.MAX_LENGTH) {
@@ -102,13 +102,8 @@ public final class RailCouplers {
             if (car == null) return false;
             route.add(car);
             if (car.wagon().spacer) continue;
-            int pitches = route.size() - 1;
-            if (pitches == 1) return true;
-            // Only old saves have separate drawbars crossing spacers. A shared deck reserves
-            // the same cells, but must explicitly record a latch on both pivots to show one.
-            Wagon last = car.wagon();
-            if (first.buddy <= 0 && last.buddy >= 0) return true;
-            return first.buddy == pitches && last.buddy == -pitches && first.bodyCoupled && last.bodyCoupled;
+            // Old independent drawbars can still have spacers. Neither pivot may claim them.
+            return route.size() == 2 || first.buddy <= 0 && car.wagon().buddy >= 0;
         }
         return false;
     }
@@ -125,9 +120,10 @@ public final class RailCouplers {
         }
         Yard yard = YARDS.computeIfAbsent(world, ignored -> new Yard());
         for (Link link : yard.links.values()) link.seen = false;
+        long[] pulls = CouplerTakeup.pairs(world);
         var route = new ArrayList<Car>();
         for (long pos : cars) {
-            if (trace(world, pos, route)) connect(world, yard, route);
+            if (trace(world, pos, route)) connect(world, yard, route, pulls);
         }
         if (yard.links.isEmpty()) return;
         var sections = new Long2ByteOpenHashMap();
@@ -146,7 +142,7 @@ public final class RailCouplers {
         PARTS.keep(world, count == keys.length ? keys : Arrays.copyOf(keys, count));
     }
 
-    private static void connect(World world, Yard yard, List<Car> route) {
+    private static void connect(World world, Yard yard, List<Car> route, long[] pulls) {
         Wagon a = route.getFirst().wagon(), b = route.getLast().wagon();
         if (a.display == 0 || b.display == 0 || a.display == b.display
                 || a.displayPos != route.getFirst().pos() || b.displayPos != route.getLast().pos()) return;
@@ -176,10 +172,23 @@ public final class RailCouplers {
             }
         }
         link.seen = true;
+        // Only the new joint reels in. Existing links on the approaching train move rigidly
+        // with their own sockets, even when one of those sockets also belongs to this pull.
+        if (link.pitches == 1) link.takeUp(visible ? progress(world, pulls, a.displayPos, b.displayPos) : 1);
         // An adjacent latch on a shared deck can open while both sockets keep moving.
         if (!visible) link.advance(link.frame - 1);
-        else if (link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
+        else if (link.progress < 1 || link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
         else link.advance(link.frame + 1);
+    }
+
+    private static double progress(World world, long[] pulls, long a, long b) {
+        for (int i = 0; i < pulls.length; i += 2) {
+            long fixed = pulls[i], moving = pulls[i + 1];
+            if (fixed == a && moving == b || fixed == b && moving == a) {
+                return CouplerTakeup.progress(world, fixed);
+            }
+        }
+        return 1;
     }
 
     private static final class Link {
@@ -190,8 +199,9 @@ public final class RailCouplers {
         final long[] rails;
         final Vector3d[] pins;
         final Vector3d[] sockets = new Vector3d[2];
-        final Shown[] parts;
-        final CouplerContacts[] contacts;
+        Shown[] parts;
+        CouplerContacts[] contacts;
+        double progress = 1;
         boolean seen, changed;
         int frame;
 
@@ -208,6 +218,17 @@ public final class RailCouplers {
         }
 
         int closed() { return slide + LATCH; }
+
+        void takeUp(double next) {
+            if (progress == next) return;
+            if (parts.length < CouplerPath.REEL_SLOTS) {
+                // Reserve temporary slots without changing the existing bar, sleeve or latch.
+                parts = Arrays.copyOf(parts, CouplerPath.REEL_SLOTS);
+                contacts = Arrays.copyOf(contacts, parts.length);
+            }
+            progress = next;
+            changed = true;
+        }
 
         void update(int i, long pos, Vector3d point) {
             rails[i] = pos;
@@ -235,7 +256,7 @@ public final class RailCouplers {
         /** A deliberate cut leaves both ends parked. Lost frames, sleeping track and new traffic
          * retire the old displays immediately so nothing hangs from an absent socket. */
         boolean withdraw(World world) {
-            if (frame <= 1) return false;
+            if (progress < 1 || frame <= 1) return false;
             Rail first = Railways.at(world, rails[0]), last = Railways.at(world, rails[pitches]);
             if (!anchored(first, pair.first) || !anchored(last, pair.second)
                     || Train.same(first.car, last.car)) return false;
@@ -256,8 +277,12 @@ public final class RailCouplers {
             if (frame == 0) return false;
             if (changed) {
                 var path = new CouplerPath(pins, sockets);
-                if (!path.valid()) return false;
-                path.place(parts, gauge, ease(frame, slide), ease(frame - slide, LATCH));
+                if (progress < 1) {
+                    if (!path.reel(parts, gauge, progress)) return false;
+                } else {
+                    if (!path.valid()) return false;
+                    path.place(parts, gauge, ease(frame, slide), ease(frame - slide, LATCH));
+                }
                 changed = false;
             }
             for (Shown part : parts) {

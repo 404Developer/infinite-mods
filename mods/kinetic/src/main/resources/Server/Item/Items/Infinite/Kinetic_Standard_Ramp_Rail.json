@@ -19,7 +19,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Standard_Ramp_Rail_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Standard_Ramp_Rail_Held.png",
-  "Scale": 0.5,
+  "Scale": 0.478823,
   "Categories": [
     "Infinite.Logistics"
   ],

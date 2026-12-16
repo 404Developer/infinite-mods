@@ -95,30 +95,35 @@ final class CartWorksTests {
         });
         test.step(434, this::longDeck);
         test.step(440, this::clear);
-        sharedDeck();
+        test.step(446, this::sweep);
+        sharedDeck(19, 6, 10);
+        sharedDeck(11, 5, 12);
         test.step(516, this::clear);
         test.step(522, this::sweep);
         return 523;
     }
 
     /** The beam alone holds the pivots together, leaving the rail gap clear of hardware. */
-    private void sharedDeck() {
-        long west = pos(6, 19), middle = pos(9, 19), east = pos(12, 19);
+    private void sharedDeck(int row, int span, int tag) {
+        int last = 6 + span;
+        long west = pos(6, row), middle = pos(9, row), east = pos(last, row);
         var eye = new Vector3d(x(middle) + .5, y + 11.5 / 32, z(middle) - 2.5);
         var look = new Vector3d(0, 0, 1);
         test.step(446, () -> {
-            sweep();
-            for (int i = 4; i <= 14; i++) track(pos(i, 19), EAST);
+            for (int i = 4; i <= 14; i++) track(pos(i, row), EAST);
         });
         test.step(454, () -> {
-            install(west, CartWorks.BOGIE, 10);
-            install(east, CartWorks.BOGIE, 11);
-            wrench(east, true, LINE);
-            test.expect(!rail(east).coupled() && !rail(west).coupled() && !rail(middle).occupied(),
-                "separate compact bogies six cells apart are out of reach");
-            for (int i = 6; i <= 12; i++) put(top(pos(i, 19)), WOOD);
-            test.expect(Bonds.join(world, top(west), top(east)) == 6 && WagonBody.attach(world, east, false) == 7,
-                "one glued beam spans both distant pivots");
+            install(west, CartWorks.BOGIE, tag);
+            install(east, CartWorks.BOGIE, tag + 1);
+            if (span == 6) {
+                test.expect(CartWorks.couple(world, east) == NO_ROOM, "no pull beyond five cells");
+                wrench(east, true, LINE);
+                test.expect(!rail(east).coupled() && !rail(west).coupled() && !rail(middle).occupied(),
+                    "separate compact bogies six cells apart are out of reach");
+            }
+            for (int i = 6; i <= last; i++) put(top(pos(i, row)), WOOD);
+            test.expect(Bonds.join(world, top(west), top(east)) == span && WagonBody.attach(world, east, false) == span + 1,
+                "one glued beam spans pivots separated by " + span + " cells");
         });
         test.step(459, () -> {
             test.expect(rail(middle).spacer() && !RailOrders.bodyCoupled(rail(east))
@@ -138,19 +143,19 @@ final class CartWorksTests {
         });
         test.step(510, () -> {
             boolean clear = true;
-            for (int i = 6; i <= 12; i++) {
-                var r = rail(pos(i, 19));
-                clear &= r.coupled() && r.length() == 7 && r.spacer() == (i > 6 && i < 12)
+            for (int i = 6; i <= last; i++) {
+                var r = rail(pos(i, row));
+                clear &= r.coupled() && r.length() == span + 1 && r.spacer() == (i > 6 && i < last)
                     && !RailOrders.bodyCoupled(r) && RailCouplers.entities(world, x + i, y, z(middle)).isEmpty();
             }
             test.expect(clear && RailWrench.target(world, eye, look) == null
                     && WagonDisplays.bodyEntities(world, x(east), y, z(east)).size()
-                        + WagonDisplays.bodyEntities(world, x(west), y, z(west)).size() == 7,
-                "both pivots and all five reservations stay together without a clickable or solid latch");
-            test.expect(WagonBody.attach(world, east, true) == 7 && !rail(middle).occupied()
-                    && Bonds.release(world, top(west)) == 6, "set-down releases the structural gap");
-            test.expect(stock(CartWorks.BOGIE, 10).equals(use(west, null, true, RECOVERED))
-                    && stock(CartWorks.BOGIE, 11).equals(use(east, null, true, RECOVERED)),
+                        + WagonDisplays.bodyEntities(world, x(west), y, z(west)).size() == span + 1,
+                "both pivots and all reservations stay together without a clickable or solid latch");
+            test.expect(WagonBody.attach(world, east, true) == span + 1 && !rail(middle).occupied()
+                    && Bonds.release(world, top(west)) == span, "set-down releases the structural gap");
+            test.expect(stock(CartWorks.BOGIE, tag).equals(use(west, null, true, RECOVERED))
+                    && stock(CartWorks.BOGIE, tag + 1).equals(use(east, null, true, RECOVERED)),
                 "long deck returns each marked pivot to its original end");
         });
     }

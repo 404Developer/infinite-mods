@@ -35,9 +35,11 @@ final class LongBogies {
         for (int i = 0; i < 2; i++) {
             int index = car.wagon().index + side;
             if (index < 0 || index >= car.wagon().length) {
-                // Two newly uncoupled bogies can still be standing next to each other.
+                // Independent bogies can still be half a rail closer than their cell centres.
+                // At three cells a new long chassis would snag the one we just left, or block
+                // the approach to it. Keep one extra cell clear outside the formation only.
                 var next = side < 0 ? car.wagon().out : car.wagon().in;
-                return freeTrack(world, car.pos(), next, car.wagon().line, 2 - i);
+                return freeTrack(world, car.pos(), next, car.wagon().line, 3 - i);
             }
             car = TrainLinks.adjacent(world, car, side);
             if (car == null) return pivot.wagon().extended;
@@ -73,7 +75,7 @@ final class LongBogies {
             if (to != null) {
                 var at = WagonPose.at(world, cell, from, to, ahead ? wagon.phase : -wagon.phase,
                     RailGrade.grade(world, cell, to));
-                return at.center(0, AXLE_Y, 0, Direction.NORTH);
+                return CouplerTakeup.pose(world, pos, wagon, at).center(0, AXLE_Y, 0, Direction.NORTH);
             }
         }
         return center.center(0, AXLE_Y, front ? -1 : 1, Direction.NORTH);

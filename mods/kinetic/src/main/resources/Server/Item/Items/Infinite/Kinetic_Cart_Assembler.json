@@ -19,7 +19,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Cart_Assembler_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Cart_Assembler_Held.png",
-  "Scale": 1.0,
+  "Scale": 0.898668,
   "Categories": [
     "Infinite.Logistics"
   ],

@@ -55,7 +55,8 @@ final class RailPlatformTests {
     private static final String STONE = "Rock_Stone", PLANK = "Wood_Hardwood_Planks", BRICK = "Rock_Stone_Brick";
     private static final int FIRST = 4, CORNER = 12, LAST = 4, DECK = 20, BARE = 24;
     private static final int WIDE = 20, COACH = 5, COUPLED_LINE = 11, HILL = 15, CONTROLS = 22;
-    private static final int BRIDGE = WIDE + 3, SPAN = 4;
+    private static final int PIVOTS = 18, BRIDGE = WIDE + 3, SPAN = 4;
+    private static final int REACH = 5, PULL = 22, SLIDE_TICKS = 32;
     static final double LONG_WIDE = 36d / 32, LONG_DEPTH = 46d / 32;
     private static final double EPSILON = 1e-5;
     private final SelfTest test;
@@ -64,6 +65,9 @@ final class RailPlatformTests {
     private final long start, bend, end, stop, deck, bare;
     private final long[] route = new long[17];
     private List<Ref<EntityStore>> contacts = List.of();
+    private List<Ref<EntityStore>> fixed = List.of(), rolling = List.of(), planks = List.of();
+    private double previousX;
+    private int movingSamples;
     private int chassisId, floorId;
     private int outward, homeward, frames;
     private String fault;
@@ -93,7 +97,10 @@ final class RailPlatformTests {
         test.step(15, this::wideFixtures);
         test.step(20, this::wideContacts);
         test.step(21, this::startTrip);
-        test.step(34, this::coupledContacts); // Inspect the floors after the adjacent latch closes.
+        test.step(PULL, this::pullWide);
+        for (int i = 1; i <= SLIDE_TICKS + 2; i++) test.step(PULL + i, this::observePull);
+        test.step(PULL + 50, this::coupledContacts);
+        test.step(PULL + 74, this::splitContacts);
         test.step(52, this::unblock);
         for (int tick = 22; tick <= 462; tick++) test.step(tick, this::observe);
         // Check the displayed pose before changing the route. The next rail pass publishes the new body.
@@ -102,8 +109,8 @@ final class RailPlatformTests {
         test.step(466, this::unload);
         test.step(475, this::recover);
         test.step(481, this::checkRemoved);
-        test.step(485, () -> clear(2, 16));
-        test.step(494, () -> sweep(2, 16));
+        test.step(485, () -> clear(2, PIVOTS));
+        test.step(494, () -> sweep(2, PIVOTS));
         return Math.max(496, chairs);
     }
 
@@ -151,7 +158,7 @@ final class RailPlatformTests {
             track(pos(i, DECK), EAST);
             track(pos(i, BARE), EAST);
         }
-        for (int line : new int[]{COACH, COUPLED_LINE, CONTROLS}) {
+        for (int line : new int[]{COACH, COUPLED_LINE, PIVOTS, CONTROLS}) {
             for (int i = WIDE; i <= WIDE + 8; i++) track(pos(i, line), EAST, true, Rail.STRAIGHT);
         }
         track(pos(WIDE, HILL), EAST, true, Rail.RAMP);
@@ -204,26 +211,34 @@ final class RailPlatformTests {
         test.expect(planks > 0 && bench > 0 && lifted == 41,
             "attach a five by eight deck and passenger seat to a wide bogie · bonds " + planks + " + " + bench
                 + ", lifted " + lifted);
-        coupleWideFrames();
+        prepareWideFrames();
         var hand = new SimpleItemContainer((short) 1);
         hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Train_Controls"));
         test.expect(RailRiders.fitting(world, x + WIDE, y, z + CONTROLS, hand, (short) 0)
             && ItemStack.isEmpty(hand.getItemStack((short) 0)), "install the wide control stand once");
     }
 
-    /** One empty rail separates an adjacent pair from a five-block deck on two pivots. */
-    private void coupleWideFrames() {
-        long front = pos(WIDE + 1, COUPLED_LINE);
-        action(front, new ItemStack(CartWorks.BOGIE), true, PARKED);
-        test.expect(RailOrders.wrench(world, x(front), y, z(front), true) == COUPLED,
-            "join the two neighbouring wide bogies without moving either frame");
+    /** The far bogie carries a floor projecting sideways, clear of the fixed bogie at the joint. */
+    private void prepareWideFrames() {
+        long anchor = pos(WIDE, COUPLED_LINE), far = pos(WIDE + REACH + 1, COUPLED_LINE);
+        action(far, new ItemStack(CartWorks.BOGIE), true, PARKED);
+        test.expect(CartWorks.couple(world, anchor) == NO_ROOM
+            && RailOrders.wrench(world, x(anchor), y, z(anchor), true) == LINE
+            && !rail(anchor).coupled() && rail(far).parked() && !rail(far).coupled(),
+            "wide bogies six blocks apart remain independent");
+        var paid = action(far, null, true, RECOVERED);
+        long from = offset(far, WEST);
+        test.expect(new ItemStack(CartWorks.BOGIE).equals(paid)
+            && ItemStack.isEmpty(action(from, paid, true, PARKED)), "move the same paid bogie one rail closer");
+        long middle = offset(from, UP), wing = offset(middle, SOUTH);
+        put(middle, PLANK);
+        put(wing, PLANK);
+        test.expect(Bonds.join(world, middle, wing) == 1 && WagonBody.attach(world, from, false) == 2,
+            "lift the two walking tiles on the far bogie");
 
-        long first = pos(BRIDGE, COUPLED_LINE), last = pos(BRIDGE + SPAN, COUPLED_LINE);
+        // Keep shared pivots on their own siding so an outside socket cannot catch the other pair.
+        long first = pos(BRIDGE, PIVOTS), last = pos(BRIDGE + SPAN, PIVOTS);
         action(first, new ItemStack(CartWorks.BOGIE), true, PARKED);
-        test.expect(CartWorks.couple(world, first) == NO_ROOM
-            && RailOrders.wrench(world, x(first), y, z(first), true) == LINE
-            && !rail(first).coupled() && !rail(offset(first, WEST)).occupied(),
-            "one empty rail keeps the third wide bogie independent");
         action(last, new ItemStack(CartWorks.BOGIE), true, PARKED);
         for (int i = 0; i <= SPAN; i++) put(offset(first, i, 1, 0), PLANK);
         test.expect(Bonds.join(world, offset(first, UP), offset(last, UP)) == SPAN
@@ -232,6 +247,51 @@ final class RailPlatformTests {
         test.expect(RailOrders.wrench(world, x(first), y, z(first), true) == BODY
             && !RailOrders.bodyCoupled(rail(first)) && !RailOrders.bodyCoupled(rail(last)),
             "the shared deck cannot take a drawbar across empty rails");
+    }
+
+    private void pullWide() {
+        long anchor = pos(WIDE, COUPLED_LINE), from = pos(WIDE + REACH, COUPLED_LINE);
+        fixed = surfaces(anchor);
+        rolling = surfaces(from);
+        planks = WagonDisplays.bodyEntities(world, x(from), y, z(from));
+        previousX = x(from) + .5;
+        test.expect(fixed.size() == 1 && rolling.size() == 2 && planks.size() == 2
+            && transform(rolling.getFirst()).getPosition().equals(new Vector3d(previousX, y + .125, z(from) + .5), EPSILON),
+            "the distant walking platform has a solid chassis and one merged floor before coupling");
+        long arrival = offset(anchor, EAST);
+        test.expect(RailOrders.wrench(world, x(anchor), y, z(anchor), true) == COUPLED
+            && rail(anchor).length() == 2 && rail(arrival).body() != null && !rail(from).occupied(),
+            "a five-rail pull commits the two neighbouring frames before animating the deck");
+    }
+
+    /** Read actual solid contacts every tick. The rail owns the final cell even while the floor slides. */
+    private void observePull() {
+        long anchor = pos(WIDE, COUPLED_LINE), arrival = offset(anchor, EAST);
+        if (!test.expect(fixed.size() == 1 && rolling.size() == 2 && planks.size() == 2
+            && surfaces(anchor).equals(fixed) && surfaces(arrival).equals(rolling)
+            && WagonDisplays.bodyEntities(world, x(arrival), y, z(arrival)).equals(planks),
+            "the pull keeps both chassis, the walking surface and both plank identities")) return;
+        var at = transform(rolling.getFirst()).getPosition();
+        double row = z(arrival) + .5;
+        double step = previousX - at.x;
+        if (step > EPSILON) movingSamples++;
+        test.expect(step >= -EPSILON && step <= .25 && at.x >= x(arrival) + .5 - EPSILON
+            && Math.abs(at.y - y - .125) < EPSILON && Math.abs(at.z - row) < EPSILON
+            && transform(fixed.getFirst()).getPosition().equals(new Vector3d(x(anchor) + .5, y + .125, row), EPSILON),
+            "only the travelling bogie moves smoothly toward the fixed socket · step " + step);
+        previousX = at.x;
+        var middle = new Vector3d(at.x, y + 1.5, row);
+        var wing = new Vector3d(at.x, y + 1.5, row + 1);
+        var floor = new Vector3d(at.x, y + 1, row + .5);
+        var a = transform(planks.getFirst()).getPosition();
+        var b = transform(planks.getLast()).getPosition();
+        test.expect((a.equals(middle, EPSILON) && b.equals(wing, EPSILON)
+                || a.equals(wing, EPSILON) && b.equals(middle, EPSILON))
+            && contact(rolling.getLast(), floor, 0, .5, 1, 1) == null
+            && Math.abs(highest(rolling, at.x, row) - y - 2) < EPSILON
+            && Math.abs(highest(rolling, at.x, row + 1) - y - 2) < EPSILON
+            && highest(rolling, at.x, row + 2) == Double.NEGATIVE_INFINITY,
+            "both moving planks carry a walker with no surface outside the deck");
     }
 
     private void wideContacts() {
@@ -272,6 +332,8 @@ final class RailPlatformTests {
     }
 
     private void coupledContacts() {
+        test.expect(movingSamples == SLIDE_TICKS && Math.abs(previousX - x - WIDE - 1.5) < EPSILON,
+            "the deck rolls four blocks and stops exactly one rail from the fixed bogie · " + movingSamples + " steps");
         for (int i = 0; i < 2; i++) {
             long p = pos(WIDE + i, COUPLED_LINE);
             var car = rail(p);
@@ -279,32 +341,49 @@ final class RailPlatformTests {
             var base = new Vector3d(x(p) + .5, y + .125, z(p) + .5);
             test.expect(car.wide() && car.coupled() && !car.spacer() && car.length() == 2 && car.index() == 1 - i
                 && car.parked() && car.phase() == 0 && car.heading() == EAST && !car.reversed()
-                && floor.size() == 1 && contact(floor.getFirst(), base, -Math.PI / 2, 40d / 32, .75, .5) == null,
+                && floor.size() == (i == 0 ? 1 : 2) && floor.equals(i == 0 ? fixed : rolling)
+                && contact(floor.getFirst(), base, -Math.PI / 2, 40d / 32, .75, .5) == null,
                 "adjacent wide frame " + i + " keeps its centred, full-height walking surface");
             test.expect(!WagonDisplays.shown(world, x(p), y, z(p)).isEmpty()
                 && !RailCouplers.entities(world, x(p), y, z(p)).isEmpty(),
                 "wide frame " + i + " has a visible chassis and a solid coupling at the joint");
         }
-        long gap = pos(BRIDGE - 1, COUPLED_LINE);
-        test.expect(!rail(gap).occupied() && surfaces(gap).isEmpty()
-            && WagonDisplays.shown(world, x(gap), y, z(gap)).isEmpty()
-            && RailCouplers.entities(world, x(gap), y, z(gap)).isEmpty(),
-            "no frame, latch or walking surface appears in the empty rail between trains");
+        for (int i = 2; i <= REACH; i++) {
+            long gap = pos(WIDE + i, COUPLED_LINE);
+            test.expect(!rail(gap).occupied() && surfaces(gap).isEmpty()
+                && WagonDisplays.shown(world, x(gap), y, z(gap)).isEmpty()
+                && RailCouplers.entities(world, x(gap), y, z(gap)).isEmpty()
+                && highest(rolling, x(gap) + .5, z(gap) + .5) == Double.NEGATIVE_INFINITY,
+                "the rolling deck leaves no frame, latch or walking surface on cleared rail " + i);
+        }
+        long front = pos(WIDE + 1, COUPLED_LINE);
+        test.expect(RailOrders.wrench(world, x(front), y, z(front), true, true) == UNLINKED,
+            "split the settled joint without setting down the floor");
 
-        long first = pos(BRIDGE, COUPLED_LINE), last = pos(BRIDGE + SPAN, COUPLED_LINE);
+        long first = pos(BRIDGE, PIVOTS), last = pos(BRIDGE + SPAN, PIVOTS);
         var deck = surfaces(first);
         test.expect(Math.abs(rail(first).buddy()) == SPAN && rail(last).buddy() == -rail(first).buddy()
             && deck.size() == 2 && surfaces(last).size() == 1
-            && highest(deck, x(gap) + .5, z(gap) + .5) == Double.NEGATIVE_INFINITY,
-            "two wide pivots carry one merged floor that stops before the empty rail");
+            && highest(deck.subList(1, deck.size()), x(first) - .5, z(first) + .5) == Double.NEGATIVE_INFINITY,
+            "two wide pivots stay parked at their original spacing under one merged floor");
         for (int i = 1; i < SPAN; i++) {
-            long p = pos(BRIDGE + i, COUPLED_LINE);
+            long p = pos(BRIDGE + i, PIVOTS);
             test.expect(rail(p).spacer() && surfaces(p).isEmpty()
                 && WagonDisplays.shown(world, x(p), y, z(p)).isEmpty()
                 && RailCouplers.entities(world, x(p), y, z(p)).isEmpty()
                 && Math.abs(highest(deck, x(p) + .5, z(p) + .5) - y - 2) < EPSILON,
                 "only the glued deck carries a walker above reserved rail " + i);
         }
+    }
+
+    private void splitContacts() {
+        long anchor = pos(WIDE, COUPLED_LINE), arrival = offset(anchor, EAST);
+        test.expect(rail(anchor).parked() && !rail(anchor).coupled() && rail(arrival).parked() && !rail(arrival).coupled()
+            && surfaces(anchor).equals(fixed) && surfaces(arrival).equals(rolling)
+            && RailCouplers.entities(world, x(anchor), y, z(anchor)).isEmpty()
+            && RailCouplers.entities(world, x(arrival), y, z(arrival)).isEmpty()
+            && Math.abs(highest(rolling, x(arrival) + .5, z(arrival) + 1.5) - y - 2) < EPSILON,
+            "splitting removes the latch and keeps the parked floor under the same planks");
     }
 
     private static TransformComponent transform(Ref<EntityStore> ref) {

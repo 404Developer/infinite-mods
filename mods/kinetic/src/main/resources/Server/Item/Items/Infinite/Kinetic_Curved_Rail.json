@@ -19,7 +19,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Curved_Rail_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Curved_Rail_Held.png",
-  "Scale": 1.185185,
+  "Scale": 1.0,
   "Categories": [
     "Infinite.Logistics"
   ],

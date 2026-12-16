@@ -107,7 +107,7 @@ public final class Railways {
     }
 
     static boolean intersects(World world, LongSet own, LongSet cells) {
-        return traffic.intersects(world, own, cells);
+        return CouplerTakeup.intersects(world, own, cells) || traffic.intersects(world, own, cells);
     }
 
     /** A wall can close a platform just like open air. A missing section is never an end stop. */

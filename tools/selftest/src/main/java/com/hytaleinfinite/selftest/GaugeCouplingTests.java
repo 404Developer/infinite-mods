@@ -224,6 +224,9 @@ final class GaugeCouplingTests {
         var extra = frame(gauge, row - 1);
         var returned = use(gauge, row, extra, false, NO_ROOM);
         test.expect(extra.equals(returned), "held frame stays in hand from gauge " + gauge + " to " + other);
+        test.expect(CartWorks.couple(world, pivot(gauge, row)) == NO_ROOM
+            && CartWorks.couple(world, pivot(gauge, row + 3)) == NO_ROOM,
+            "the hook cannot pull either frame through an intervening gauge change from " + gauge + " to " + other);
         // With no compatible neighbour the crouch wrench retains the single wagon line control.
         wrench(gauge, row, true, LINE);
         test.expect(rail(gauge, row + 1).gauge() == other && !rail(gauge, row + 1).occupied()
@@ -232,7 +235,9 @@ final class GaugeCouplingTests {
         refuseDeck(gauge, row, 3);
         park(gauge, row + 1);
         wrench(gauge, row, true, LINE);
-        test.expect(!rail(gauge, row).coupled() && !rail(gauge, row + 1).coupled(),
+        test.expect(!rail(gauge, row).coupled() && !rail(gauge, row + 1).coupled()
+            && frame(gauge, row).equals(rail(gauge, row).frame())
+            && frame(gauge, row + 3).equals(rail(gauge, row + 3).frame()) && !rail(gauge, row + 2).occupied(),
             "adjacent bogies stay separate from gauge " + gauge + " to " + other);
         refuseDeck(gauge, row, 1);
         recover(gauge, row + 1, row + 1);

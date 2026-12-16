@@ -543,9 +543,9 @@ public final class GuideBook {
             "coupler drawbar hook adjacent link join split",
             "For a long coach, glue one deck across two bogies. No drawbar is needed under the deck.",
             step("Cargo_Wagon", "Park",
-                "Park two cars on consecutive rails on the same level straight. Leave no empty rails between them, on any track width."),
+                "Park two cars on one level straight. Leave at most four empty rails between them on any track width."),
             step("Train_Bogie", "Hook",
-                "With both cars stopped, crouch and right-click one with the wrench. Look for the brass lock at the joint."),
+                "Crouch and right-click the car to keep still with the wrench. The other rolls up to it and the brass lock closes."),
             step("Rail", "Split",
                 "Stop and get off. Crouch and right-click the drawbar with the wrench. The two parked cars can now travel separately.")),
 

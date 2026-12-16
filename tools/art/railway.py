@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 import build as b
+from held_rails import held_track
 from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
@@ -731,7 +732,7 @@ def recipe(recipes, name):
     return (count, *((f"Kinetic_{prefix}_Rail" if item == "Kinetic_Rail" else item, n) for item, n in parts))
 
 
-def item(name, body, pitch, yaw, recipes=RECIPES):
+def item(name, body, pitch, yaw, recipes=RECIPES, *, is_track=False):
     key = "Kinetic_" + name
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(render_icon(body, pitch=pitch, yaw=yaw), COMMON / icon)
@@ -741,7 +742,7 @@ def item(name, body, pitch, yaw, recipes=RECIPES):
         "Icon": icon,
         "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
         "PlayerAnimationsId": "Block",
-        **b.held_item(b.KINETIC, key, body, miniature=True, center_height=True),
+        **(held_track(key, body) if is_track else b.held_item(b.KINETIC, key, body, miniature=True, center_height=True)),
         "Categories": ["Infinite.Logistics"],
         "Recipe": {
             "Input": [{("ResourceTypeId" if part == "Wood_Planks" else "ItemId"): part, "Quantity": n}
@@ -818,7 +819,7 @@ def save_track(kind, name, states, *, wide=False, standard=False):
             variant.update(CustomModelAnimation=path + ".blockyanim", CustomModelAnimationSpeed=1,
                            Looping=not motion["holdLastKeyframe"])
         definitions[state] = variant
-    data = item(name, idle, {5: 27, 6: 26}.get(kind, 46), -30 if kind != 1 else 36, recipes)
+    data = item(name, idle, {5: 27, 6: 26}.get(kind, 46), -30 if kind != 1 else 36, recipes, is_track=True)
     block = {
         "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
         "CustomModel": base + ".blockymodel", "CustomModelTexture": skin(base),

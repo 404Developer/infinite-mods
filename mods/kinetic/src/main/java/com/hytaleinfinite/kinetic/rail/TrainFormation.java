@@ -30,9 +30,9 @@ final class TrainFormation {
         return !RailDispatch.aboard(train);
     }
 
-    /** Separate cars must be in drawbar range by the time the joint is committed. */
+    /** A hook may reach farther while closing, but a latched pair always occupies adjacent cells. */
     static boolean join(Train front, Train rear, boolean apply) {
-        return join(front, rear, apply, CartWorks.couplingRange(front.gauge()) - 1);
+        return join(front, rear, apply, 0);
     }
 
     /** Only the assembly exchange can reserve a longer span for a pair of shared pivots. */

@@ -79,11 +79,16 @@ final class TrainAssemblyTests {
         test.step(25, this::dispatch);
         test.step(28, this::moving);
         test.step(85, this::stopped);
-        test.step(91, () -> use(works(15), null, false, RELEASED));
+        test.step(135, () -> {
+            test.expect(manifest(works(15), 1, true) && manifest(works(10), 2, false) && manifest(works(9), 4, true)
+                && rail(works(15)).buddy() == 5 && rail(works(10)).buddy() == -5 && !rail(works(5)).occupied(),
+                "the 48-block carriage stays put while the loaded bogie rolls up to its rear pivot");
+            use(works(15), null, false, RELEASED);
+        });
         test.step(165, () -> use(bridge(22), null, false, RELEASED));
-        test.step(213, this::delivered);
-        test.step(218, this::checkDrops);
         test.step(231, this::matchGauge);
+        test.step(253, this::delivered);
+        test.step(258, this::checkDrops);
         test.step(263, this::recoverBridge);
         test.step(268, this::checkDrops);
         test.step(278, this::longDeck);
@@ -336,12 +341,15 @@ final class TrainAssemblyTests {
             "neither the reserved span nor its pivot can acquire a remote drawbar or release a paid frame");
         saved(head);
         saved(tail);
-        park(works(9), 4);
-        load(works(9), 4);
-        wrench(works(9), true, COUPLED);
+        park(works(5), 4);
+        load(works(5), 4);
+        wrench(tail, true, COUPLED);
         test.expect(rail(head).length() == 7 && rail(works(9)).index() == 6 && rail(head).buddy() == 5
             && !bodyCoupled(rail(head)) && !bodyCoupled(rail(tail)) && rail(tail).index() == 5,
-            "couple a third bogie directly beside the last pivot of the stopped carriage");
+            "a hook on the last pivot closes the four empty cells without shortening the carriage");
+        for (int i = 5; i < 9; i++) test.expect(vacant(works(i)), "clear the approach without a spacer at " + i);
+        use(head, null, false, BUSY);
+        saved(works(9));
         put(obstacle, "air");
     }
 
@@ -368,6 +376,8 @@ final class TrainAssemblyTests {
         park(path[7], 11);
         park(path[1], 12);
         park(path[0], 13);
+        test.expect(CartWorks.couple(world, path[7]) == NO_ROOM,
+            "the six-cell spacing needs a deck even on the wide freight line");
         wrench(path[7], true, LINE);
         wrench(path[1], true, COUPLED);
         long deck = path[6];

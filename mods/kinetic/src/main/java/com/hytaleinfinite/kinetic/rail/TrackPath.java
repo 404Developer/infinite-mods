@@ -131,6 +131,7 @@ record TrackPath(Direction front, Direction right) {
 
     /** A car already rolling over the joint has priority, including after a save. */
     static boolean reserved(World world, long pos, long origin) {
+        if (CouplerTakeup.reserved(world, pos)) return true;
         Rail target = Railways.at(world, pos);
         if (target == null) return false;
         var path = at(world, pos);

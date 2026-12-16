@@ -10,6 +10,9 @@ import org.joml.Vector3d;
  * lock on the middle hinge or the middle of the central span. All distances are along the path. */
 final class CouplerPath {
     static final double REACH = 8 / 32.0;
+    // A lock, two catches and enough pairs of 22-pixel sections to span five blocks.
+    private static final int REEL_PAIRS = 4;
+    static final int REEL_SLOTS = 3 + 2 * REEL_PAIRS;
 
     private static final class Models {
         static final ItemStack BAR = new ItemStack("Kinetic_Coupler_Bar", 1);
@@ -53,6 +56,36 @@ final class CouplerPath {
         return true;
     }
 
+    /** A straight pull has exactly two sockets. The fixed-length steel sections telescope
+     * into the frames as their gap closes. Keep three pixels of overlap between sections
+     * and retire one only after its end is behind the buffer. */
+    boolean reel(Shown[] parts, int gauge, double progress) {
+        if (pitches != 1 || !(length >= 1 - 1e-6 && length <= 5 + 1e-6)) return false;
+        double tip = REACH + (middle - REACH) * smooth(progress / .2);
+        double caught = smooth((progress - .2) / .25);
+        double lift = 4 / 32.0 * smooth((length - 1) / .45);
+        parts[2] = pose(lockModel(gauge), tip, lift);
+        parts[3] = caught == 1 ? null : hook(tip, false, caught, gauge == 0);
+        parts[4] = caught == 1 ? null : hook(length - tip, true, caught, false);
+        for (int i = 0; i < REEL_PAIRS; i++) {
+            int slot = i == 0 ? 0 : 3 + 2 * i;
+            double s = tip - REACH - i * 19 / 32.0;
+            boolean bar = i % 2 == 0;
+            parts[slot] = s < 0 ? null : pose(bar ? Models.BAR : Models.SLEEVE, s, 0);
+            parts[slot + 1] = s < 0 ? null : pose(bar ? Models.SLEEVE : Models.BAR, length - s, 0);
+        }
+        return true;
+    }
+
+    private static double smooth(double x) {
+        double t = Math.clamp(x, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    private static ItemStack lockModel(int gauge) {
+        return gauge == 0 ? Models.LOCK : gauge == 1 ? Models.STANDARD : Models.WIDE;
+    }
+
     void place(Shown[] parts, int gauge, double extension, double latched) {
         for (int i = 0; i < pitches; i++) {
             double a = distance[i], b = distance[i + 1];
@@ -66,19 +99,21 @@ final class CouplerPath {
             }
         }
         // Wider frames meet end to end. Their jaws catch the exposed outer cheeks on both sides.
-        ItemStack lock = pitches > 1 || gauge == 0 ? Models.LOCK : gauge == 1 ? Models.STANDARD : Models.WIDE;
+        ItemStack lock = pitches > 1 ? Models.LOCK : lockModel(gauge);
         int slot = 3 * pitches - 1;
         parts[slot] = pose(lock, middle * extension, (1 - latched) * 4 / 32.0);
         if (pitches > 1) {
             // Each tip travels with its own half. The two catches fold inside the closed housing.
-            parts[slot + 1] = latched == 1 ? null : hook(middle * extension, false, latched);
-            parts[slot + 2] = latched == 1 ? null : hook(length - (length - middle) * extension, true, latched);
+            parts[slot + 1] = latched == 1 ? null : hook(middle * extension, false, latched, true);
+            parts[slot + 2] = latched == 1 ? null : hook(length - (length - middle) * extension, true, latched, false);
+        } else if (parts.length > slot + 1) {
+            Arrays.fill(parts, slot + 1, parts.length, null);
         }
     }
 
     /** Swing around the transverse pin three pixels aft of the casting centre. Mirroring both
      * yaw and grade puts the opposing claw on the other side of the bar, pointing inwards. */
-    private Shown hook(double s, boolean reverse, double latched) {
+    private Shown hook(double s, boolean reverse, double latched, boolean outside) {
         Shown tip = pose(Models.HOOK, s, 0);
         double yaw = tip.yaw(), pitch = tip.pitch();
         if (reverse) {
@@ -86,8 +121,11 @@ final class CouplerPath {
             pitch = -pitch;
         }
         double angle = (1 - latched) * Math.toRadians(52);
-        double cheek = reverse ? 2.75 : 2.75 + 3.75 * (1 - latched);
-        var offset = new Vector3d(cheek, 1 + 3 * Math.sin(angle), 3 * (1 - Math.cos(angle)))
+        double cheek = outside ? 2.75 + 3.75 * (1 - latched) : 2.75;
+        // The reel catches tuck into the six-pixel central housing before the latch drops.
+        double tuck = pitches == 1 ? latched : 0;
+        cheek += (1.5 - cheek) * tuck;
+        var offset = new Vector3d(cheek, 1 + 3 * tuck + 3 * Math.sin(angle), 3 * (1 - Math.cos(angle)))
             .div(32).rotateX(pitch).rotateY(yaw);
         return new Shown(Models.HOOK, offset.add(tip.at()), (float) yaw, (float) (pitch + angle), 2f);
     }

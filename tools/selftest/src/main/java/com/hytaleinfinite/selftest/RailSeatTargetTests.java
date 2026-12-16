@@ -356,6 +356,29 @@ final class RailSeatTargetTests {
             "boarding clears only the selected passenger's nine pieces, keeping nearby contacts stable");
     }
 
+    /** One empty rail would normally let either end pull the other train alongside. */
+    private void occupiedPull(Ref<EntityStore> actor) {
+        int coach = x + GLUED.x, other = coach - 2, row = z + GLUED.z;
+        var original = pivot(actor);
+        var before = contacts(GLUED);
+        var frame = hand(CartWorks.BOGIE);
+        if (!test.expect(RailOrders.use(world, other, y, row, frame, SLOT, true) == RailOrders.Result.PARKED
+            && ItemStack.isEmpty(frame.getItemStack(SLOT)), "park a separate bogie within reach of the occupied coach")) return;
+        test.expect(RailOrders.wrench(world, other, y, row, true) == RailOrders.Result.BUSY
+            && RailOrders.wrench(world, coach, y, row, true) == RailOrders.Result.BUSY,
+            "a passenger prevents a pull from either end of the gap");
+        var parked = Rail.at(world, coach, y, row);
+        var neighbour = Rail.at(world, other, y, row);
+        var gap = Rail.at(world, coach - 1, y, row);
+        test.expect(parked != null && parked.parked() && !parked.coupled() && parked.body() != null
+            && neighbour != null && neighbour.parked() && !neighbour.coupled() && gap != null && !gap.occupied()
+            && original != null && original.equals(pivot(actor)) && contacts(GLUED).equals(before),
+            "the parked floor and occupied seat stay on their original frame after both attempts");
+        test.expect(RailOrders.use(world, other, y, row, frame, SLOT, true) == RailOrders.Result.RECOVERED
+            && new ItemStack(CartWorks.BOGIE).equals(frame.getItemStack(SLOT)),
+            "recover the independent bogie once without disturbing the passenger");
+    }
+
     void use(PretendPlayer player, Runnable then) {
         var actor = player.ref().getReference();
         var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
@@ -386,11 +409,13 @@ final class RailSeatTargetTests {
                 && !player.hasPage() && feet.distanceSquared(x + GLUED.x + .5, y + 1, z + GLUED.z + 1.5) < .01,
                 "the hit selects the passenger chair beside an independent console");
             checkPassenger(actor, full);
+            occupiedPull(actor);
             find(GLUED, false);
             find(FAR_SEAT, false);
             head.setRotation(new Rotation3f(.21f, -1.13f, 0));
         });
         test.later(12, () -> {
+            checkPassenger(actor, full);
             test.expect(pivot(actor) != null && Math.abs(head.getRotation().pitch() - .21) < .001
                 && Math.abs(head.getRotation().yaw() + 1.13) < .001 && !player.hasPage(),
                 "a mounted passenger can turn and tilt their head without opening train controls");
