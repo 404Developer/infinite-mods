@@ -4,6 +4,12 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.BlockUpdate;
+import com.hypixel.hytale.protocol.ComponentUpdate;
+import com.hypixel.hytale.protocol.EntityUpdate;
+import com.hypixel.hytale.protocol.ItemUpdate;
+import com.hypixel.hytale.protocol.ToClientPacket;
+import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.world.ServerSetBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -13,6 +19,9 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -26,6 +35,7 @@ import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -48,7 +58,8 @@ public final class GantryDisplays {
     static final Set<String> PARTS = Set.of(CARRIAGE, CHASSIS, ADHESIVE, CAR, DRILL, SAW, HARVESTER, DEPLOYER,
         CHEST, TANK, ITEMS, FLUID);
     private static final long[] NO_SCENERY = new long[0];
-    private static final int HANDOFF_TICKS = 2;
+    // Keep the identity, never a second visible model, through a quick brake and restart.
+    private static final int RESTART_TICKS = 2;
     private static final Map<World, GantryDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     // Positions in the two frames are distinct keys even when the same prop crosses into its neighbour.
@@ -56,6 +67,7 @@ public final class GantryDisplays {
     private Long2ObjectLinkedOpenHashMap<Prop> current = new Long2ObjectLinkedOpenHashMap<>();
     // Landed pictures have no ownership of the block. They never count as a moving load.
     private final Long2ObjectLinkedOpenHashMap<Prop> landed = new Long2ObjectLinkedOpenHashMap<>();
+    private final LongArrayList arrivals = new LongArrayList();
     private final LongOpenHashSet working = new LongOpenHashSet();
     private final LongOpenHashSet uncover = new LongOpenHashSet();
     private long frame;
@@ -158,6 +170,7 @@ public final class GantryDisplays {
 
     void begin() {
         frame++;
+        arrivals.clear();
         var free = previous;
         previous = current;
         current = free;
@@ -260,10 +273,11 @@ public final class GantryDisplays {
             long pos = entry.getLongKey();
             Prop prop = entry.getValue();
             if (prop.frame != frame) {
-                // The final interpolation sample can still be a fraction of a cell short.
-                // Stop at the committed centre before handing the picture back to the block.
+                // Park before revealing any part of this load. Otherwise the client can
+                // interpolate the last moving sample over an already working or docked tool.
                 if (!current.containsKey(pos) && !current.containsKey(prop.car) && prop.land(world, pos)) {
                     landed.put(pos, prop);
+                    arrivals.add(pos);
                 } else {
                     restore(world, pos);
                     prop.remove(world);
@@ -284,7 +298,11 @@ public final class GantryDisplays {
             restore(world, pos);
         }
         uncover.clear();
-        finishLandings(world);
+        try {
+            if (!arrivals.isEmpty()) publishStops(world);
+        } finally {
+            finishLandings(world);
+        }
         // Retire every old cover first. A new carriage can now occupy some of those cells.
         for (Prop prop : current.values()) {
             if (prop.cover != null) {
@@ -309,10 +327,12 @@ public final class GantryDisplays {
                 && !Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE)) {
                 return;
             }
-            // A section refresh can arrive after an entity despawn. Send the live cell
-            // now, even when a broken assembly must release its pictures immediately.
-            publish(world, pos);
             Prop prop = landed.get(pos);
+            // Normal stops send the whole assembly together. Recoveries have no moving
+            // model to hide, but still need their live block before a section refresh.
+            if (prop == null || prop.frame + 1 != frame) {
+                publish(world, pos);
+            }
             if (prop != null && "Working".equals(state)) {
                 working.add(prop.car);
             }
@@ -327,16 +347,15 @@ public final class GantryDisplays {
             Prop prop = entry.getValue();
             long age = frame - prop.frame - 1;
             if (age == 0) {
-                // The carriage owns the scenery mask. All of its parts have now snapped.
+                // The carriage owns the scenery mask. Its moving parts are already hidden.
                 prop.updateCover(world, NO_SCENERY);
                 // A short tool stroke can take several screw ticks. Keep the same load
                 // ready for the next step, out of sight while the real tool animates.
                 boolean job = working.contains(prop.car);
-                prop.retireAt = frame + (job ? Math.clamp(world.getTps(), HANDOFF_TICKS, 40) : HANDOFF_TICKS);
+                prop.retireAt = frame + (job ? Math.clamp(world.getTps(), RESTART_TICKS, 40) : RESTART_TICKS);
             }
             if (frame >= prop.retireAt || current.containsKey(pos) || current.containsKey(prop.car)
-                || !prop.matches(world, pos) || !prop.refreshCargo(world, pos)
-                || age >= HANDOFF_TICKS && !prop.setParked(world, true)) {
+                || !prop.matches(world, pos) || !prop.refreshCargo(world, pos)) {
                 entries.remove();
                 prop.remove(world);
             }
@@ -344,20 +363,56 @@ public final class GantryDisplays {
         working.clear();
     }
 
-    private static void publish(World world, long pos) {
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        var section = Blocks.section(world, x, y, z);
-        if (section == null) {
-            return;
-        }
-        var chunks = world.getChunkStore();
+    /**
+     * The tracker normally sends a scale change on its next pass. A direct block update
+     * beats it by a tick, showing the interpolated tool over its stationary twin. Deliver
+     * the same zero scale to existing viewers immediately before the new blocks.
+     * Entity and terrain updates use separate channels, so each needs its own write.
+     */
+    private void publishStops(World world) {
         for (var viewer : world.getPlayerRefs()) {
-            if (viewer.getChunkTracker().isLoaded(chunks, ChunkUtil.chunkCoordinate(x),
-                    ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) {
-                viewer.getPacketHandler().writeNoCache(new ServerSetBlock(chunks.getNetworkId(), x, y, z,
-                    section.get(x, y, z), (short) section.getFiller(x, y, z), (byte) section.getRotationIndex(x, y, z)));
+            var player = viewer.getReference();
+            var tracking = player == null || !player.isValid() ? null
+                : player.getStore().getComponent(player, EntityTrackerSystems.EntityViewer.getComponentType());
+            var hide = new ArrayList<EntityUpdate>();
+            var batch = new ArrayList<ToClientPacket>();
+            for (long pos : arrivals) {
+                Prop prop = landed.get(pos);
+                if (prop == null) continue;
+                var ref = prop.live(world);
+                if (tracking != null && ref != null && tracking.visible.contains(ref)) {
+                    var update = prop.parkedUpdate(ref);
+                    if (update != null) hide.add(update);
+                }
+                // Native scenery is revealed by the carriage's per-viewer cover.
+                if (!prop.scenery()) {
+                    var cell = liveCell(world, pos, viewer);
+                    if (cell != null) batch.add(cell);
+                }
             }
+            if (!hide.isEmpty()) {
+                viewer.getPacketHandler().writeNoCache(new EntityUpdates(null, hide.toArray(EntityUpdate[]::new)));
+            }
+            if (!batch.isEmpty()) viewer.getPacketHandler().write(batch.toArray(ToClientPacket[]::new));
         }
+    }
+
+    private static void publish(World world, long pos) {
+        for (var viewer : world.getPlayerRefs()) {
+            var cell = liveCell(world, pos, viewer);
+            if (cell != null) viewer.getPacketHandler().writeNoCache(cell);
+        }
+    }
+
+    @Nullable
+    private static ServerSetBlock liveCell(World world, long pos, PlayerRef viewer) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var chunks = world.getChunkStore();
+        if (!viewer.getChunkTracker().isLoaded(chunks, ChunkUtil.chunkCoordinate(x),
+            ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) return null;
+        var section = Blocks.section(world, x, y, z);
+        return section == null ? null : new ServerSetBlock(chunks.getNetworkId(), x, y, z,
+            section.get(x, y, z), (short) section.getFiller(x, y, z), (byte) section.getRotationIndex(x, y, z));
     }
 
     /** Match both the working face and the twist of the placed block, independently of travel. */
@@ -464,7 +519,7 @@ public final class GantryDisplays {
         }
 
         boolean land(World world, long pos) {
-            if (!matches(world, pos)) {
+            if (!matches(world, pos) || !setParked(world, true)) {
                 return false;
             }
             var ref = live(world);
@@ -472,8 +527,26 @@ public final class GantryDisplays {
             if (transform == null) {
                 return false;
             }
-            transform.teleportPosition(center(pos));
+            // Only the parked block draws this endpoint. Keep the hidden prop ready
+            // for a reversal without sending a second visible jump to the same spot.
+            transform.setPosition(center(pos));
             return true;
+        }
+
+        @Nullable
+        EntityUpdate parkedUpdate(Ref<EntityStore> ref) {
+            var store = ref.getStore();
+            var network = store.getComponent(ref, NetworkId.getComponentType());
+            if (network == null) return null;
+            ComponentUpdate update;
+            if (scenery()) {
+                update = new BlockUpdate(BlockType.getAssetMap().getIndex(part), 0f);
+            } else {
+                var item = store.getComponent(ref, ItemComponent.getComponentType());
+                if (item == null || ItemStack.isEmpty(item.getItemStack())) return null;
+                update = new ItemUpdate(item.getItemStack().toPacket(), 0f);
+            }
+            return new EntityUpdate(network.getId(), null, new ComponentUpdate[]{update});
         }
 
         boolean refreshCargo(World world, long pos) {
@@ -509,7 +582,7 @@ public final class GantryDisplays {
             var scale = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
             float size = scenery() ? 1f : 2f;
             if (scale == null) {
-                // Native scenery normally has no scale override. Add one only on a work pause.
+                // Native scenery normally has no scale override. Add one on its first stop.
                 scale = new EntityScaleComponent(size);
                 ref.getStore().addComponent(ref, EntityScaleComponent.getComponentType(), scale);
             }

@@ -240,8 +240,10 @@ final class MobileWorkshopTests {
         if (!ref.isValid() || ref.getStore() != store || !is(24, 7, j, BEAM)) return false;
         var model = store.getComponent(ref, BlockEntity.getComponentType());
         var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
         var mount = Blocks.rotation(world, x + 24, y + 7, z + j);
         return model != null && BEAM.equals(model.getBlockTypeKey()) && pose != null
+            && (scale == null ? 1f : scale.getScale()) == (GantryDisplays.sceneryMoving(world, beamPos(j)) ? 1f : 0f)
             && pose.getPosition().distanceSquared(x + 24.5, y + 7.5, z + j + .5 + offset) < 1e-8
             && mount.index() == Blocks.rotationFacing(EAST)
             && Math.cos(pose.getRotation().yaw() - mount.yaw().getRadians()) > .999999
@@ -268,12 +270,7 @@ final class MobileWorkshopTests {
         if (match == null) return "missing or displaced " + model + " at " + center;
         var old = mounts.put(head, match);
         if (old != null && old.isValid() && !old.equals(match)) return "swapped live displays at " + center;
-        if (hardware.stopped > 2) {
-            // Leave only the real working model visible until the next stroke.
-            var scale = store.getComponent(match, EntityScaleComponent.getComponentType());
-            return scale != null && scale.getScale() == 0 ? null : "visible duplicate of " + model + " during work";
-        }
-        return poses.check(world, match, x + i, y + h, z + j, center);
+        return poses.check(world, match, x + i, y + h, z + j, center, hardware.stopped == 0);
     }
 
     private void clear() {

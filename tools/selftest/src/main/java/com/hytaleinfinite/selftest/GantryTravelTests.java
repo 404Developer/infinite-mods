@@ -286,11 +286,17 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 lastCar = car;
             } else if (!refs.isEmpty()) {
                 if (car != lastCar) return "missing moving frame before landing";
-                // Two delivery ticks normally. A working tool reserves its invisible
-                // picture for up to a second, capped at forty ticks.
+                // Idle and working stops can both reuse the previous frame. Neither may
+                // draw it over the live blocks, even on the very first stopped tick.
                 if (stopped == 0) lifetime = Math.clamp(workTicks, 2, 40);
                 if (++stopped <= lifetime) {
-                    if (!refs.stream().allMatch(Ref::isValid)) return "lost a display on landing tick " + stopped;
+                    for (var ref : refs) {
+                        if (!ref.isValid()) return "lost a display on landing tick " + stopped;
+                        var scale = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
+                        if (scale == null || scale.getScale() != 0) {
+                            return "visible duplicate on landing tick " + stopped;
+                        }
+                    }
                 } else {
                     if (refs.stream().anyMatch(Ref::isValid)) return "display survived " + lifetime + " landing ticks";
                     stopped = 0;
@@ -363,15 +369,15 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             return marks;
         }
 
-        String check(World world, Ref<EntityStore> ref, int x, int y, int z, Vector3d center) {
+        String check(World world, Ref<EntityStore> ref, int x, int y, int z, Vector3d center, boolean moving) {
             var store = ref.getStore();
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
             var stack = store.getComponent(ref, ItemComponent.getComponentType()).getItemStack();
             String model = stack.getItem().getModel();
-            if (transform == null || !transform.getPosition().equals(center, EPS)
-                || scale == null || !(Math.abs(scale.getScale() - 2) <= EPS)) {
-                return "expected full-size " + model + " at " + center;
+            if (transform == null || !transform.getPosition().equals(center, EPS) || scale == null
+                || scale.getScale() != (moving ? 2f : 0f)) {
+                return "expected " + (moving ? "a full-size " : "a hidden ") + model + " at " + center;
             }
             var mount = Blocks.rotation(world, x, y, z);
             var right = Blocks.rotate(mount, 1, 0, 0);
@@ -388,8 +394,9 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 var p = m.block;
                 var expected = new Vector3d(center).add(right.x * p.x + work.x * p.y + front.x * p.z,
                     right.y * p.x + work.y * p.y + front.y * p.z, right.z * p.x + work.z * p.y + front.z * p.z);
+                // Also validate the pose a parked display will use on its next restart.
                 var visible = transform.getRotation().transform(new Vector3d(m.item))
-                    .mul(scale.getScale()).add(transform.getPosition());
+                    .mul(2).add(transform.getPosition());
                 if (!(visible.distanceSquared(expected) <= EPS * EPS)) {
                     return model + " " + m.name + " expected " + expected + " but displayed at " + visible;
                 }
@@ -462,8 +469,8 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                     halves |= 1 << (int) (2 * position);
                 }
             } else if (handoff.stopped > 0) {
-                // The live query is empty. Both the last picture and the real load must
-                // now be visible at the exact stop, even when the next step is imminent.
+                // The real load is the only visible model. Check the parked transforms
+                // too, so a quick reversal cannot restart from the wrong side of a stop.
                 fault = pose(i, i, handoff.refs, false);
                 if (fault != null) return;
                 landings |= 1 << i;
@@ -492,7 +499,7 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 String state = moving ? "Sliding" : displayState(world, BlockPos.pack(x + i, y + p.h, z + p.lane));
                 if (ref == null || !partAt(i, p, state)) return "missing prop or wrong block state for " + model + " at " + i;
                 var center = new Vector3d(x + position + .5, y + p.h + .5, z + p.lane + .5);
-                String error = poses.check(world, ref, x + i, y + p.h, z + p.lane, center);
+                String error = poses.check(world, ref, x + i, y + p.h, z + p.lane, center, moving);
                 if (error != null) return error;
                 var old = props.put(model, ref);
                 if (old != null && !old.equals(ref) && (sign != 0 || old.isValid())) return "respawned " + model + " at " + position;
@@ -509,7 +516,7 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             // The interrupted run brakes at 1, hits the obstruction at 2, turns at 3 and returns to 0.
             int expected = sign == 0 ? 0b1111 : 1 << (sign > 0 ? END : 0);
             test.expect(fault == null && handoff.refs.isEmpty() && landings == expected && (sign != 0 || handoff.restarts == 1),
-                "seven displays meet the revealed blocks through " + detail + ", stops " + Integer.toBinaryString(landings)
+                "one visible model per part through " + detail + ", stops " + Integer.toBinaryString(landings)
                     + ", rapid restarts " + handoff.restarts + (fault == null ? "" : ", " + fault));
             seated(sign > 0 ? END : 0, full, "gantry stops and retires all seven displays");
         }
