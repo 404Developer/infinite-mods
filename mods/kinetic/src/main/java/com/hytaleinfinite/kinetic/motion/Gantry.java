@@ -206,7 +206,7 @@ final class Gantry {
                 names[i] = id(world, cells[i]);
             }
             loads.put(cells[0], new Load(cells, names, vacated.toLongArray(), side, section));
-            GantryDisplays.show(world, cells, axis, offset);
+            GantryDisplays.show(world, sources, cells, axis, offset);
         }
 
         boolean advance(World world, Direction current, LongArrayList track, double distance, LongSet claimed) {
@@ -230,7 +230,7 @@ final class Gantry {
                 for (long cell : load.vacated) {
                     claimed.add(cell);
                 }
-                GantryDisplays.show(world, load.cells, axis, offset);
+                GantryDisplays.show(world, load.cells, load.cells, axis, offset);
             }
             return !loads.isEmpty();
         }

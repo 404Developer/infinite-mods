@@ -107,10 +107,10 @@ final class ElevatorView {
             // A final substep can land without changing any physical cell.
             ElevatorShift.dock(deck);
         }
-        // The moving mesh and rider follow the same continuous height. Only the
-        // collision surface is rounded. Each tile keeps its slot across cell changes.
+        // The moving mesh and its hard contact plane share a continuous height.
+        // The backup under the car retains the saved block and step.
         var tiles = animate ? new ItemDisplays.Shown[9] : null;
-        String sliding = ElevatorDeck.sliding(drive.step);
+        String sliding = deck.support(drive.step);
         int heading = drive.requests.isEmpty() ? 0 : Double.compare(drive.requests.getFirst(), feet);
         for (int bit = 0; bit < 9; bit++) {
             if ((deck.mask() & 1 << bit) == 0) {
@@ -133,7 +133,7 @@ final class ElevatorView {
             }
             stop.link = pulley;
             if (animate) {
-                if (!sliding.equals(current) && !showState(world, pos, sliding)) {
+                if (!sliding.equals(current) && !ElevatorShift.supportState(world, pos, sliding)) {
                     continue;
                 }
                 masked.add(pos);
@@ -152,7 +152,7 @@ final class ElevatorView {
                 String light = drive.floor() != 0 ? "On" : drive.choice() > feet ? "Up" : "Down";
                 String target = bit == 4 && drive.stops() != 0 ? light : Blocks.DEFAULT_STATE;
                 if (!target.equals(current)) {
-                    showState(world, pos, target);
+                    ElevatorShift.supportState(world, pos, target);
                 }
             }
         }
@@ -177,6 +177,9 @@ final class ElevatorView {
                 if (!ElevatorShift.restore(world, pos)) {
                     // A sleeping pulley or occupied support still owns its original
                     // material. Keep it visible until safe restoration is possible.
+                    if (shape.startsWith("SlidingRide")) {
+                        ElevatorShift.supportState(world, pos, ElevatorDeck.sliding(ElevatorDeck.height(shape)));
+                    }
                     double y = strandedCenter(world, pos, stop);
                     if (!cabinFrames.tile(world, pos, -1, pos, y, stop)) {
                         stranded.add(pos);
@@ -188,11 +191,12 @@ final class ElevatorView {
             int height = ElevatorDeck.height(shape);
             boolean held = stop != null && stop.carrier != ElevatorStop.NONE && hasCabin(world, stop.carrier, pos);
             if (held || height < STEPS && BlockMotion.occupied(world, pos)) {
+                if (shape.startsWith("SlidingRide")) ElevatorShift.supportState(world, pos, ElevatorDeck.sliding(height));
                 stranded.add(pos);
                 double feet = BlockPos.y(pos) + height / (double) STEPS;
                 STRANDED.show(world, pos, CabinFrames.placed(CONTROLS.equals(id) ? CABIN : PANEL, pos, feet - .5));
             } else {
-                showState(world, pos, Blocks.DEFAULT_STATE);
+                ElevatorShift.supportState(world, pos, Blocks.DEFAULT_STATE);
                 if (stop != null && stop.carrier != ElevatorStop.NONE) {
                     stop.carrier = ElevatorStop.NONE;
                     dirty(world, pos);

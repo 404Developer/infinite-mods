@@ -255,6 +255,198 @@
           "Material": "Solid",
           "HitboxType": "Kinetic_Elevator_Deck_Step_31",
           "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_31"
+        },
+        "SlidingRide1": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_1",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_1"
+        },
+        "SlidingRide2": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_2",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_2"
+        },
+        "SlidingRide3": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_3",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_3"
+        },
+        "SlidingRide4": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_4",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_4"
+        },
+        "SlidingRide5": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_5",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_5"
+        },
+        "SlidingRide6": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_6",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_6"
+        },
+        "SlidingRide7": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_7",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_7"
+        },
+        "SlidingRide8": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_8",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_1"
+        },
+        "SlidingRide9": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_9",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_9"
+        },
+        "SlidingRide10": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_10",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_10"
+        },
+        "SlidingRide11": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_11",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_11"
+        },
+        "SlidingRide12": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_12",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_12"
+        },
+        "SlidingRide13": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_13",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_13"
+        },
+        "SlidingRide14": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_14",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_14"
+        },
+        "SlidingRide15": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_15",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_15"
+        },
+        "SlidingRide16": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_16",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_2"
+        },
+        "SlidingRide17": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_17",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_17"
+        },
+        "SlidingRide18": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_18",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_18"
+        },
+        "SlidingRide19": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_19",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_19"
+        },
+        "SlidingRide20": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_20",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_20"
+        },
+        "SlidingRide21": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_21",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_21"
+        },
+        "SlidingRide22": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_22",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_22"
+        },
+        "SlidingRide23": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_23",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_23"
+        },
+        "SlidingRide24": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_24",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_3"
+        },
+        "SlidingRide25": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_25",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_25"
+        },
+        "SlidingRide26": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_26",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_26"
+        },
+        "SlidingRide27": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_27",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_27"
+        },
+        "SlidingRide28": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_28",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_28"
+        },
+        "SlidingRide29": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_29",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_29"
+        },
+        "SlidingRide30": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_30",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_30"
+        },
+        "SlidingRide31": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_31",
+          "InteractionHitboxType": "Kinetic_Elevator_Deck_Step_31"
+        },
+        "SlidingRide32": {
+          "DrawType": "Empty",
+          "Material": "Solid",
+          "HitboxType": "Kinetic_Elevator_Undertray_32",
+          "InteractionHitboxType": "Kinetic_Elevator_Platform"
         }
       }
     },

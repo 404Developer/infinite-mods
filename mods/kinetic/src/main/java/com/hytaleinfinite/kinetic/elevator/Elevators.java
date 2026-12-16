@@ -234,6 +234,11 @@ public final class Elevators {
         return Passengers.riding(player);
     }
 
+    /** Live walking surfaces in this world, read on its world thread. */
+    public static List<Ref<EntityStore>> supports(World world, long pulley) {
+        return Passengers.of(world).supports(pulley);
+    }
+
     @Nullable
     public static Message use(World world, int x, int y, int z, boolean crouch) {
         long pos = BlockPos.pack(x, y, z);

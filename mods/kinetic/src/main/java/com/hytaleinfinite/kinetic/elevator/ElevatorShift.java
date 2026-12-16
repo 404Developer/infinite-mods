@@ -29,6 +29,25 @@ final class ElevatorShift {
 
     private ElevatorShift() {}
 
+    /** The recessed safety lip travels below its owner. Never place filler blocks
+     * there, or remove the cell below a departing platform when changing shape. */
+    static boolean supportState(World world, long pos, String state) {
+        var before = Elevators.type(world, pos);
+        if (before == null) return false;
+        if (!state.startsWith("SlidingRide") && !Elevators.state(world, pos).startsWith("SlidingRide")) {
+            return Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), state);
+        }
+        var after = before.getBlockForState(state);
+        if (after == before) return true;
+        if (after == null || Blocks.withoutState(before) != Blocks.withoutState(after)) return false;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var section = Blocks.sectionRef(world, x, y, z);
+        int index = BlockType.getAssetMap().getIndex(after.getId());
+        return section != null && index >= 0 && BlockOperations.setBlock(world.getChunkStore(), section, x, y, z,
+            index, after, Blocks.rotation(world, x, y, z).index(), FillerBlockUtil.NO_FILLER,
+            FLAGS | SetBlockSettings.NO_UPDATE_STATE);
+    }
+
     private record Panel(long carrier, long link, int glue, boolean high, String original, int rotation,
                          int layer, long custom) {
         static Panel read(ElevatorStop stop) {
@@ -99,7 +118,7 @@ final class ElevatorShift {
             }
             if (panel != null && Blocks.withoutState(before) == Blocks.withoutState(type)
                 && rotation == Blocks.rotation(world, x, y, z).index()) {
-                if (!Blocks.setState(world, x, y, z, type.isState() ? type.getCurrentInteractionState() : Blocks.DEFAULT_STATE)) {
+                if (!supportState(world, pos, type.isState() ? type.getCurrentInteractionState() : Blocks.DEFAULT_STATE)) {
                     return false;
                 }
             } else {
@@ -125,6 +144,7 @@ final class ElevatorShift {
         // at the same time as the floor, then leave them alone until a cell change.
         boolean boarding = center.custom == 0 && custom != 0;
         boolean upper = dy != 0 || boarding && (custom >>> 9) != 0;
+        String support = deck.support(next);
         int count = Integer.bitCount(deck.mask()) + Integer.bitCount(load);
         long[] fromCells = dy == 0 ? null : new long[count];
         long[] toCells = dy == 0 ? null : new long[count];
@@ -150,7 +170,7 @@ final class ElevatorShift {
                 Block after = source;
                 if ((custom & 1L << (h * 9 + bit)) != 0) {
                     BlockType base = BlockType.getAssetMap().getAsset(PLATFORM);
-                    String state = h == 0 ? ElevatorDeck.sliding(next) : "Sliding";
+                    String state = h == 0 ? support : "Sliding";
                     BlockType shape = base == null ? null : base.getBlockForState(state);
                     if (shape == null) return false;
                     String original = source.panel == null ? source.type.getId() : source.panel.original;
@@ -159,7 +179,7 @@ final class ElevatorShift {
                     Panel panel = new Panel(deck.pulley(), deck.pulley(), 0, false, original, rotation, h, 0);
                     after = new Block(shape, RotationTuple.NONE_INDEX, panel);
                 } else if (h == 0) {
-                    BlockType shape = Blocks.withoutState(source.type).getBlockForState(ElevatorDeck.sliding(next));
+                    BlockType shape = Blocks.withoutState(source.type).getBlockForState(support);
                     if (shape == null || source.panel == null) {
                         return false;
                     }

@@ -2,12 +2,15 @@ package com.hytaleinfinite.kinetic.motion;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.packets.world.ServerSetBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -45,17 +48,22 @@ public final class GantryDisplays {
     static final Set<String> PARTS = Set.of(CARRIAGE, CHASSIS, ADHESIVE, CAR, DRILL, SAW, HARVESTER, DEPLOYER,
         CHEST, TANK, ITEMS, FLUID);
     private static final long[] NO_SCENERY = new long[0];
+    private static final int HANDOFF_TICKS = 2;
     private static final Map<World, GantryDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     // Positions in the two frames are distinct keys even when the same prop crosses into its neighbour.
     private Long2ObjectLinkedOpenHashMap<Prop> previous = new Long2ObjectLinkedOpenHashMap<>();
     private Long2ObjectLinkedOpenHashMap<Prop> current = new Long2ObjectLinkedOpenHashMap<>();
+    // Landed pictures have no ownership of the block. They never count as a moving load.
+    private final Long2ObjectLinkedOpenHashMap<Prop> landed = new Long2ObjectLinkedOpenHashMap<>();
+    private final LongOpenHashSet working = new LongOpenHashSet();
     private final LongOpenHashSet uncover = new LongOpenHashSet();
     private long frame;
 
     private GantryDisplays() {}
 
     static void setup() {
+        Blocks.onReplaced(GantryDisplays::replaced);
         // The sole state of these inert parts is the visibility mask. Never register a cargo hold here.
         for (String name : List.of(CARRIAGE, CHASSIS, ADHESIVE, CAR)) {
             BlockMotion.registerRebuildable(name);
@@ -68,6 +76,35 @@ public final class GantryDisplays {
 
     static GantryDisplays of(World world) {
         return WORLDS.computeIfAbsent(world, ignored -> new GantryDisplays());
+    }
+
+    @SuppressWarnings("deprecation") // Structural changes must wait for the current break event to finish.
+    private static void replaced(World world, long pos) {
+        GantryDisplays scene = WORLDS.get(world);
+        if (scene == null) {
+            return;
+        }
+        // A same-material replacement is still a different block. Atomic moves and state
+        // updates do not fire this callback. Detach now so a restart cannot reclaim it.
+        Prop prop = scene.landed.remove(pos);
+        if (prop == null) {
+            prop = scene.current.remove(pos);
+        }
+        if (prop == null) {
+            prop = scene.previous.get(pos);
+            if (prop == null || prop.frame == scene.frame) {
+                return;
+            }
+            scene.previous.remove(pos);
+        }
+        if (world.getEntityStore().getStore().isProcessing()) {
+            // Release the old viewer mask before a new carriage can cover the same cells.
+            prop.updateCover(world, NO_SCENERY);
+            Prop detached = prop;
+            world.execute(() -> detached.remove(world));
+        } else {
+            prop.remove(world);
+        }
     }
 
     /** A tool or hold can change its real data while its normal model is covered. */
@@ -127,24 +164,23 @@ public final class GantryDisplays {
     }
 
     /** Place each picture at its committed cell plus the screw's signed fraction along its axis. */
-    static void show(World world, long[] load, Direction axis, double offset) {
+    static void show(World world, long[] sources, long[] load, Direction axis, double offset) {
         GantryDisplays scene = of(world);
         if (load.length == 0 || scene.current.containsKey(load[0])) {
             return;
         }
         long car = load[0];
-        // After a step the picture trails its new real cell. Transfer the whole group from
-        // the same previous carriage, including when two identical neighbouring holds shift.
-        Prop previousHere = scene.previous.get(car);
-        int delta = previousHere != null && previousHere.car == car ? 0 : (int) Math.signum(offset);
-        long oldCar = LinearMotion.offset(car, axis, delta);
+        // Use the committed source mapping even across a pause. The destination may be
+        // another identical chest's old cell, or a different carriage's last stop.
+        long oldCar = sources[0];
         boolean complete = false;
         try {
             if (!Double.isFinite(offset) || Math.abs(offset) > 1 || !loaded(world, car)) {
                 return;
             }
             int sceneryCount = 0;
-            for (long pos : load) {
+            for (int i = 0; i < load.length; i++) {
+                long pos = load[i];
                 String name = id(world, pos);
                 if (name.isEmpty() || BlockType.EMPTY_KEY.equals(name) || scene.current.containsKey(pos)
                     || pos == car && !CARRIAGE.equals(name) && !CAR.equals(name)) {
@@ -154,15 +190,22 @@ public final class GantryDisplays {
                 if (scenery) {
                     sceneryCount++;
                 }
-                long old = LinearMotion.offset(pos, axis, delta);
+                long old = sources[i];
                 Prop prop = scene.previous.get(old);
+                if (prop == null) {
+                    Prop resting = scene.landed.get(old);
+                    if (resting != null && resting.car == oldCar && name.equals(resting.part)) {
+                        prop = scene.landed.remove(old);
+                    }
+                }
                 if (prop == null || prop.frame == scene.frame || prop.car != oldCar || prop.scenery() != scenery) {
                     prop = new Prop(scenery);
                 }
                 prop.car = car;
                 prop.frame = scene.frame;
                 scene.current.put(pos, prop);
-                if (!prop.move(world, pos, name, axis, offset)) {
+                var center = center(pos).add(axis.dx * offset, axis.dy * offset, axis.dz * offset);
+                if (!prop.move(world, pos, name, center) || !prop.setParked(world, false)) {
                     return;
                 }
             }
@@ -184,12 +227,17 @@ public final class GantryDisplays {
                     Prop prop = scene.current.get(pos);
                     if (prop != null && prop.car == car) {
                         scene.current.remove(pos);
+                        scene.restore(world, pos);
                         prop.remove(world);
                     }
                 }
                 reveal(world, load);
             }
         }
+    }
+
+    private static Vector3d center(long pos) {
+        return new Vector3d(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5);
     }
 
     /** A different mechanism can inherit an already masked block during a transfer. */
@@ -212,7 +260,14 @@ public final class GantryDisplays {
             long pos = entry.getLongKey();
             Prop prop = entry.getValue();
             if (prop.frame != frame) {
-                prop.remove(world);
+                // The final interpolation sample can still be a fraction of a cell short.
+                // Stop at the committed centre before handing the picture back to the block.
+                if (!current.containsKey(pos) && !current.containsKey(prop.car) && prop.land(world, pos)) {
+                    landed.put(pos, prop);
+                } else {
+                    restore(world, pos);
+                    prop.remove(world);
+                }
                 // Another piston may have taken a masked part one cell away as this load broke up.
                 if (!prop.scenery()) {
                     for (Direction side : Direction.ALL) {
@@ -229,6 +284,7 @@ public final class GantryDisplays {
             restore(world, pos);
         }
         uncover.clear();
+        finishLandings(world);
         // Retire every old cover first. A new carriage can now occupy some of those cells.
         for (Prop prop : current.values()) {
             if (prop.cover != null) {
@@ -249,7 +305,58 @@ public final class GantryDisplays {
         String name = id(world, pos);
         if (PARTS.contains(name)) {
             String state = MobileWorkshop.attachment(name) ? MobileWorkshop.displayState(world, pos) : Blocks.DEFAULT_STATE;
-            Blocks.setState(world, x, y, z, state);
+            if (!Blocks.setState(world, x, y, z, state)
+                && !Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE)) {
+                return;
+            }
+            // A section refresh can arrive after an entity despawn. Send the live cell
+            // now, even when a broken assembly must release its pictures immediately.
+            publish(world, pos);
+            Prop prop = landed.get(pos);
+            if (prop != null && "Working".equals(state)) {
+                working.add(prop.car);
+            }
+        }
+    }
+
+    private void finishLandings(World world) {
+        var entries = landed.long2ObjectEntrySet().fastIterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            long pos = entry.getLongKey();
+            Prop prop = entry.getValue();
+            long age = frame - prop.frame - 1;
+            if (age == 0) {
+                // The carriage owns the scenery mask. All of its parts have now snapped.
+                prop.updateCover(world, NO_SCENERY);
+                // A short tool stroke can take several screw ticks. Keep the same load
+                // ready for the next step, out of sight while the real tool animates.
+                boolean job = working.contains(prop.car);
+                prop.retireAt = frame + (job ? Math.clamp(world.getTps(), HANDOFF_TICKS, 40) : HANDOFF_TICKS);
+            }
+            if (frame >= prop.retireAt || current.containsKey(pos) || current.containsKey(prop.car)
+                || !prop.matches(world, pos) || !prop.refreshCargo(world, pos)
+                || age >= HANDOFF_TICKS && !prop.setParked(world, true)) {
+                entries.remove();
+                prop.remove(world);
+            }
+        }
+        working.clear();
+    }
+
+    private static void publish(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var section = Blocks.section(world, x, y, z);
+        if (section == null) {
+            return;
+        }
+        var chunks = world.getChunkStore();
+        for (var viewer : world.getPlayerRefs()) {
+            if (viewer.getChunkTracker().isLoaded(chunks, ChunkUtil.chunkCoordinate(x),
+                    ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) {
+                viewer.getPacketHandler().writeNoCache(new ServerSetBlock(chunks.getNetworkId(), x, y, z,
+                    section.get(x, y, z), (short) section.getFiller(x, y, z), (byte) section.getRotationIndex(x, y, z)));
+            }
         }
     }
 
@@ -297,6 +404,8 @@ public final class GantryDisplays {
         private WeakReference<Ref<EntityStore>> reference;
         private String part;
         private boolean full;
+        private long retireAt;
+        private boolean parked;
         private RotationTuple rotation;
         private Pose pose;
 
@@ -345,12 +454,77 @@ public final class GantryDisplays {
             }
         }
 
-        boolean move(World world, long pos, String name, Direction axis, double offset) {
+        boolean matches(World world, long pos) {
+            if (!part.equals(id(world, pos)) || !rotation.equals(Blocks.rotation(world,
+                BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)))) {
+                return false;
+            }
+            String carriage = id(world, car);
+            return (CARRIAGE.equals(carriage) || CAR.equals(carriage)) && live(world) != null;
+        }
+
+        boolean land(World world, long pos) {
+            if (!matches(world, pos)) {
+                return false;
+            }
+            var ref = live(world);
+            var transform = ref == null ? null : ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            if (transform == null) {
+                return false;
+            }
+            transform.teleportPosition(center(pos));
+            return true;
+        }
+
+        boolean refreshCargo(World world, long pos) {
+            if (!MobileWorkshop.cargo(part)) {
+                return true;
+            }
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-            var center = new Vector3d(x + .5 + axis.dx * offset, y + .5 + axis.dy * offset, z + .5 + axis.dz * offset);
+            var hold = MobileHold.at(world, x, y, z);
+            if (hold == null) {
+                return false;
+            }
+            if (hold.filled() != full) {
+                // Arrival pickup or a port can change a hold during the handoff.
+                if (!move(world, pos, part, center(pos))) {
+                    return false;
+                }
+                String state = full ? "Full" : Blocks.DEFAULT_STATE;
+                if (!state.equals(Blocks.state(world, x, y, z)) && Blocks.setState(world, x, y, z, state)) {
+                    publish(world, pos);
+                }
+            }
+            return true;
+        }
+
+        boolean setParked(World world, boolean value) {
+            if (parked == value) {
+                return true;
+            }
+            var ref = live(world);
+            if (ref == null) {
+                return false;
+            }
+            var scale = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
+            float size = scenery() ? 1f : 2f;
+            if (scale == null) {
+                // Native scenery normally has no scale override. Add one only on a work pause.
+                scale = new EntityScaleComponent(size);
+                ref.getStore().addComponent(ref, EntityScaleComponent.getComponentType(), scale);
+            }
+            scale.setScale(value ? 0f : size);
+            parked = value;
+            return true;
+        }
+
+        boolean move(World world, long pos, String name, Vector3d center) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var orientation = Blocks.rotation(world, x, y, z);
             if (block != null) {
                 var type = Blocks.type(world, x, y, z);
+                part = name;
+                rotation = orientation;
                 return type != null && block.move(world, type.getId(), orientation.index(), center, 0);
             }
             boolean filled = false;

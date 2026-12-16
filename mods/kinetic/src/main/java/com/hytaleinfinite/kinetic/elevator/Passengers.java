@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -21,6 +22,7 @@ public final class Passengers implements Resource<EntityStore> {
     static ResourceType<EntityStore, Passengers> type;
     private static final String OBSTRUCTED = "Clear the platform edges, headroom and underside";
     private final Map<Ref<EntityStore>, ElevatorRide> rides = new HashMap<>();
+    private final Map<Long, ElevatorSurface> surfaces = new HashMap<>();
     private int tps;
 
     @Override
@@ -42,6 +44,7 @@ public final class Passengers implements Resource<EntityStore> {
 
     void begin(World world) {
         tps = Math.max(1, world.getTps());
+        surfaces.values().forEach(ElevatorSurface::begin);
         for (var ride : rides.values()) {
             ride.prepared = false;
             ride.visited = false;
@@ -50,9 +53,38 @@ public final class Passengers implements Resource<EntityStore> {
 
     void finish(World world) {
         rides.values().removeIf(ride -> !ride.visited || !ride.active);
+        surfaces.values().removeIf(ElevatorSurface::retire);
+    }
+
+    List<Ref<EntityStore>> supports(long pulley) {
+        var surface = surfaces.get(pulley);
+        return surface == null ? List.of() : surface.entities();
+    }
+
+    boolean supported(ElevatorDeck deck) {
+        var surface = surfaces.get(deck.pulley());
+        return surface != null && surface.covers(deck.mask()) && surface.ready(deck.world().getTick());
+    }
+
+    /** Prepare the floor as the gates close, before withdrawing the stationary blocks. */
+    private boolean board(ElevatorDeck deck, double feet) {
+        var surface = surfaces.get(deck.pulley());
+        if (surface == null || !surface.covers(deck.mask())) {
+            if (surface != null) {
+                surfaces.remove(deck.pulley());
+                surface.remove();
+            }
+            surface = new ElevatorSurface(deck.mask());
+            if (!surface.install(deck, feet)) return false;
+            surfaces.put(deck.pulley(), surface);
+        }
+        surface.move(feet, false);
+        return true;
     }
 
     void follow(long pulley, double feet, boolean arrived) {
+        var surface = surfaces.get(pulley);
+        if (surface != null) surface.move(feet, arrived);
         for (var ride : rides.values()) {
             if (ride.pulley == pulley) {
                 ride.active = ride.follow(feet, tps, arrived);
@@ -63,6 +95,8 @@ public final class Passengers implements Resource<EntityStore> {
 
     void detach(long pulley) {
         rides.values().removeIf(ride -> ride.pulley == pulley);
+        var surface = surfaces.remove(pulley);
+        if (surface != null) surface.remove();
     }
 
     /** Check the entire swept space before allowing a floor write. Only follow a successful move. */
@@ -130,10 +164,12 @@ public final class Passengers implements Resource<EntityStore> {
             if (blocked != null) {
                 return blocked;
             }
-            if (boarding) {
-                walkers.add(ride == null ? new ElevatorRide(deck, ref, feet) : ride);
-            }
+            walkers.add(ride == null ? new ElevatorRide(deck, ref, feet) : ride);
         }
+        if (!walkers.isEmpty() && (!board(deck, feet) || boarding && !supported(deck))) {
+            return "Waiting for the moving floor";
+        }
+        if (!boarding) return null;
         for (var walker : walkers) {
             walker.prepared = true;
             rides.put(walker.rider, walker);

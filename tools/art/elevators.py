@@ -712,8 +712,15 @@ def gates():
 
 
 def landings():
-    # The collision surface follows the rider to the nearest lower texel.
-    # Keep the old quarter states intact for elevators saved in transit.
+    # A single native hard collision carries walkers. The little brass plate is
+    # concealed inside the floor. Its hit box expands to cover the actual deck.
+    write_json(b.KINETIC / "Server/Models/Infinite/Kinetic_Elevator_Surface.json", {
+        "Model": "Items/Infinite/Kinetic/Elevator/Footing.blockymodel",
+        "Texture": "Items/Infinite/Kinetic/Elevator/Footing.png",
+        "HitBox": {"Min": {"X": -.5, "Y": 0, "Z": -.5}, "Max": {"X": .5, "Y": .125, "Z": .5}},
+        "EyeHeight": .0625,
+    })
+    # Keep the old solid shapes for unoccupied, orphaned and saved cars.
     partial = {}
     for height in range(1, 32):
         legacy = height % 8 == 0
@@ -762,6 +769,18 @@ def landings():
             hit = collision(name, [box(32, 0, 32)])
             states["Sliding"] = {"DrawType": "Empty", "Material": "Solid", **hit}
             states.update(partial)
+            # While the car carries walkers, leave the block target at the visible
+            # floor and recess the solid backup so it can't stair-step the client.
+            for height in range(1, 33):
+                key = PREFIX + f"Undertray_{height}"
+                if name == "Platform":
+                    write_json(ITEMS / f"Block/Hitboxes/Infinite/{key}.json", {"Boxes": [{
+                        "Min": {"X": 0, "Y": (height - 32) / 32, "Z": 0},
+                        "Max": {"X": 1, "Y": (height - 22) / 32, "Z": 1},
+                    }]})
+                target = hit if height == 32 else list(partial.values())[height - 1]
+                states[f"SlidingRide{height}"] = {"DrawType": "Empty", "Material": "Solid",
+                                                "HitboxType": key, "InteractionHitboxType": target["HitboxType"]}
         else:
             bounds = [box(28, 0, 2, 14), box(28, 2, 30, 12), box(28, 30, 32, 14),
                       ((-5, 9, -7), (5, 23, -6)), ((-9, 3, 6), (9, 29, 9))]

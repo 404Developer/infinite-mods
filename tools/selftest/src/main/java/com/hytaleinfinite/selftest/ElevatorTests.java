@@ -4,9 +4,15 @@ import com.hypixel.hytale.builtin.mounts.MountPlugin;
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.protocol.CollisionType;
+import com.hypixel.hytale.protocol.EntityUpdate;
+import com.hypixel.hytale.protocol.HitboxCollisionUpdate;
+import com.hypixel.hytale.protocol.ModelUpdate;
 import com.hypixel.hytale.protocol.MountedUpdate;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.TransformUpdate;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -19,7 +25,11 @@ import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollision;
+import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollisionConfig;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerInput;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
@@ -33,12 +43,15 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.elevator.Elevator;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.bson.BsonDocument;
 import org.bson.BsonDouble;
@@ -176,18 +189,53 @@ final class ElevatorTests {
         }
 
         boolean supported() {
+            return supported(false);
+        }
+
+        boolean supported(boolean riding) {
             int step = lift().step();
             double height = step / (double) Elevator.STEPS;
             return step == (int) Math.floor(lift().height() * 32 + 1e-7)
-                && surface(panel(), height - y - panel());
+                && surface(panel(), height - y - panel(), riding);
         }
 
         boolean surface(int h, double thickness) {
+            return surface(h, thickness, false);
+        }
+
+        /** Identify an unexpected block or filler immediately above or below the moving floor. */
+        String obstruction() {
+            for (int h : new int[]{panel() - 1, panel() + 1, panel() + 2}) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        int px = cx + dx, py = y + h, pz = cz + dz;
+                        var type = Blocks.type(world, px, py, pz);
+                        long base = Blocks.base(world, px, py, pz);
+                        boolean fluid = Fluids.fluid(world, px, py, pz) != null;
+                        if (type != BlockType.EMPTY || base != BlockPos.pack(px, py, pz) || fluid) {
+                            return " · cell " + px + "," + py + "," + pz + " contains "
+                                + (type == null ? "unloaded" : type.getId()) + ", base Y " + BlockPos.y(base) + ", fluid " + fluid;
+                        }
+                    }
+                }
+            }
+            return "";
+        }
+
+        private boolean surface(int h, double thickness, boolean riding) {
+            String backing = "SlidingRide" + Math.round(thickness * Elevator.STEPS);
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     var boxes = Blocks.boxes(world, cx + dx, y + h, cz + dz);
                     if (!is(dx, h, dz, dx == 0 && dz == 0 ? CONTROLS : PLATFORM)
-                        || boxes.length == 0 || Math.abs(boxes[0].max.y - thickness) > .001) {
+                        || boxes.length == 0) {
+                        return false;
+                    }
+                    if (riding) {
+                        if (!backing.equals(state(dx, h, dz)) || boxes.length != 1
+                                || !boxes[0].min.equals(new Vector3d(0, thickness - 1, 0), 1e-6)
+                                || !boxes[0].max.equals(new Vector3d(1, thickness - 22.0 / 32, 1), 1e-6)) return false;
+                    } else if (Math.abs(boxes[0].max.y - thickness) > .001) {
                         return false;
                     }
                 }
@@ -663,6 +711,123 @@ final class ElevatorTests {
         }
     }
 
+    /** Keep the initial entity updates even if the tracker publishes them before the first world sample. */
+    private static final class SurfacePackets {
+        private ModelUpdate model;
+        private int collision = -1;
+        private double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
+        private double drift;
+
+        void receive(EntityUpdate entity, int x, int z) {
+            for (var update : entity.updates) {
+                if (update instanceof ModelUpdate shown) model = shown;
+                if (update instanceof HitboxCollisionUpdate hard) collision = hard.hitboxCollisionConfigIndex;
+                if (update instanceof TransformUpdate moved && moved.transform != null && moved.transform.position != null) {
+                    var at = moved.transform.position;
+                    drift = Math.max(drift, Math.max(Math.abs(at.x - x - .5), Math.abs(at.z - z - .5)));
+                    low = Math.min(low, at.y);
+                    high = Math.max(high, at.y);
+                }
+            }
+        }
+    }
+
+    /** The hard surface is a separate, short-lived entity. The lower solid blocks are a fallback. */
+    private final class Contact {
+        private static final String MODEL = "Kinetic_Elevator_Surface";
+        private static final String HARD = "HardCollision";
+        private static final double DEPTH = .125;
+        private final long pulley = BlockPos.pack(visitor.cx, y + DRUM, visitor.cz);
+        private final Map<Integer, SurfacePackets> sent = new HashMap<>();
+        private final int hardIndex = HitboxCollisionConfig.getAssetMap().getIndex(HARD);
+        private Ref<EntityStore> surface;
+        private volatile int network = -1;
+        private long docked = -1;
+        private int held, frames;
+
+        synchronized void receive(EntityUpdate entity) {
+            if (network >= 0 && entity.networkId != network) return;
+            sent.computeIfAbsent(entity.networkId, ignored -> new SurfacePackets()).receive(entity, visitor.cx, visitor.cz);
+        }
+
+        private boolean bounds(Box box) {
+            return box != null && box.min.equals(new Vector3d(-1.5, 0, -1.5), 1e-6)
+                && box.max.equals(new Vector3d(1.5, DEPTH, 1.5), 1e-6);
+        }
+
+        private boolean packet(com.hypixel.hytale.protocol.Model model) {
+            if (model == null || !MODEL.equals(model.assetId) || model.scale != 1 || model.hitbox == null) return false;
+            var box = model.hitbox;
+            return box.minX == -1.5 && box.minZ == -1.5 && box.minY == 0
+                && box.maxX == 1.5 && box.maxZ == 1.5 && box.maxY == DEPTH;
+        }
+
+        private boolean hardContact(HitboxCollision hit) {
+            if (hit == null || hardIndex < 0 || hit.getHitboxCollisionConfigIndex() != hardIndex
+                    || !HARD.equals(hit.getHitboxCollisionConfigId())) return false;
+            var config = HitboxCollisionConfig.getAssetMap().getAsset(hardIndex);
+            if (config == null || !HARD.equals(config.getId()) || config.getCollisionType() != CollisionType.Hard
+                    || !config.getAllowEntityAnchoring() || config.getRotateHitbox()) return false;
+            var sent = config.toPacket();
+            return sent.collisionType == CollisionType.Hard && sent.allowEntityAnchoring
+                && !sent.rotateHitbox && !sent.rotateAnchoredEntities;
+        }
+
+        String inspect(double feet, boolean riding, boolean landed, boolean offDeck) {
+            var live = Elevators.supports(world, pulley);
+            if (landed && docked < 0) docked = world.getTick();
+            if (offDeck && !live.isEmpty()) return "a walking surface appeared outside an occupied trip";
+            if (live.isEmpty()) {
+                if (riding || landed && world.getTick() - docked < 4) return "missing hard contact at the deck";
+                if (surface != null && surface.isValid()) return "the detached surface is still live";
+                return null;
+            }
+            if (live.size() != 1 || !live.getFirst().isValid()) return "expected one live 3x3 walking surface";
+            if (landed && world.getTick() - docked >= 4) return "hard contact remained after landing";
+            var ref = live.getFirst();
+            if (surface == null) surface = ref;
+            if (!surface.equals(ref) || ref.getStore() != world.getEntityStore().getStore()) return "the walking surface changed entity or world";
+            var store = ref.getStore();
+            var transform = store.getComponent(ref, TransformComponent.getComponentType());
+            var box = store.getComponent(ref, BoundingBox.getComponentType());
+            var model = store.getComponent(ref, ModelComponent.getComponentType());
+            var id = store.getComponent(ref, NetworkId.getComponentType());
+            if (id == null || network >= 0 && network != id.getId()) return "the walking surface lost its network identity";
+            network = id.getId();
+            if (transform == null || !transform.getPosition().equals(
+                    new Vector3d(visitor.cx + .5, feet - DEPTH, visitor.cz + .5), 1e-6)) {
+                return "hard contact is not centered at the continuous deck height";
+            }
+            if (box == null || !bounds(box.getBoundingBox()) || model == null || model.getModel() == null
+                    || !MODEL.equals(model.getModel().getModelAssetId()) || !bounds(model.getModel().getBoundingBox())
+                    || !packet(model.getModel().toPacket())) return "walking surface model or 3x3 hitbox mismatch";
+            if (store.getComponent(ref, Intangible.getComponentType()) != null
+                    || store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null
+                    || !hardContact(store.getComponent(ref, HitboxCollision.getComponentType()))) {
+                return "walking surface lacks temporary, hard, anchorable contact";
+            }
+            if (riding) frames++;
+            if (landed) held++;
+            return null;
+        }
+
+        synchronized void check(int moving) {
+            test.expect(frames >= moving && held > 0 && surface != null && !surface.isValid()
+                    && Elevators.supports(world, pulley).isEmpty(),
+                "one hard walking surface " + network + " lasted " + frames + " travel and " + held + " dock frames then cleared");
+            var wire = sent.get(network);
+            if (test.expect(wire != null, "viewer receives entity updates for walking surface " + network)) {
+                test.expect(wire.model != null && wire.model.entityScale == 1 && packet(wire.model.model)
+                        && wire.collision == hardIndex && wire.drift <= .001 && wire.high - wire.low > 1
+                        && wire.low >= y + LOW - DEPTH - .001 && wire.high <= y + MID - DEPTH + .001,
+                    "viewer receives walking surface " + network + " · model "
+                        + (wire.model != null && packet(wire.model.model)) + ", hard index " + wire.collision
+                        + " of " + hardIndex + ", Y " + wire.low + " to " + wire.high + ", X/Z drift " + wire.drift
+                        + ", entity scale " + (wire.model == null ? "missing" : wire.model.entityScale));
+            }
+        }
+    }
+
     /** Compare the rider, solid support, visible floor and outbound movement on every frame. */
     private final class Ride {
         private final PretendPlayer player;
@@ -671,6 +836,7 @@ final class ElevatorTests {
         private final int floor;
         private final boolean up;
         private final ElevatorDisplayTests.Travel travel = new ElevatorDisplayTests.Travel();
+        private final Contact contact = new Contact();
         private final AtomicInteger teleports = new AtomicInteger(), mounts = new AtomicInteger();
         private final int pushes, moves;
         private final PacketFilter watcher;
@@ -701,7 +867,9 @@ final class ElevatorTests {
                 if (packet instanceof ClientTeleport) teleports.incrementAndGet();
                 if (packet instanceof EntityUpdates entities && entities.updates != null) {
                     for (var entity : entities.updates) {
-                        if (entity.networkId != riderId || entity.updates == null) continue;
+                        if (entity.updates == null) continue;
+                        contact.receive(entity);
+                        if (entity.networkId != riderId) continue;
                         for (var update : entity.updates) {
                             if (update instanceof MountedUpdate) mounts.incrementAndGet();
                         }
@@ -740,6 +908,7 @@ final class ElevatorTests {
             test.expect((movingAxes & referenceAxes) == referenceAxes,
                 "server retains the horizontal axes active on stone · on foot " + referenceAxes + ", in motion " + movingAxes);
             travel.check(test);
+            contact.check(moving);
             visitor.check(floor, "visitor stepped through the open gate");
             if (up) {
                 beneath(player, then);
@@ -759,7 +928,10 @@ final class ElevatorTests {
             double limit = up ? drive.speedLimit() : 8 / 12.8;
             fault = walker.problem(feet, previous, landed || advance == 0 ? 0 : limit);
             if (fault != null) return;
-            if (!visitor.supported() || view.hasFooting()) {
+            boolean riding = feet > y + LOW && feet < y + MID;
+            fault = contact.inspect(feet, riding, landed, settling < 3);
+            if (fault != null) return;
+            if (!visitor.supported(riding) || view.hasFooting()) {
                 fault = "missing solid support or a hidden seat on the deck";
             } else if (advance < -1e-7 || advance > elapsed * limit / world.getTps() + 1e-6
                     || feet < y + LOW || feet > y + MID) {
@@ -825,7 +997,7 @@ final class ElevatorTests {
                     hold = 6;
                 }
             } else {
-                fault = "unexpected halt · " + visitor.lift().status();
+                fault = "unexpected halt · " + visitor.lift().status() + visitor.obstruction();
             }
             if (fault != null) return;
 

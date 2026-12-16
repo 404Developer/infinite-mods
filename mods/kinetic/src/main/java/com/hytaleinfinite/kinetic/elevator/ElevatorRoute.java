@@ -253,9 +253,7 @@ final class ElevatorRoute {
                 stop(jam);
                 return;
             }
-            lift.step = move.step();
-            lift.phase = move.phase();
-            lift.velocity = move.speed();
+            lift.accept(move);
             lift.descending = direction < 0;
             lift.locked = deck.mask();
             lift.status = direction > 0 ? "Ascending" : "Descending";

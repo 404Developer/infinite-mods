@@ -25,6 +25,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
     static final String ANCHOR = "Kinetic_Elevator_Anchor";
     private static final int CORE = 1 << 4;
     private static final String[] SLIDING = new String[STEPS];
+    private static final String[] RIDING = new String[STEPS];
     private static final Map<String, Integer> HEIGHTS = new HashMap<>();
 
     /** Display snapshots after a move need only the visible floor footprint. */
@@ -39,6 +40,8 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 : i % (STEPS / 4) == 0 ? "Sliding" + i / (STEPS / 4) : "SlidingStep" + i;
             SLIDING[i % STEPS] = state;
             HEIGHTS.put(state, i);
+            RIDING[i % STEPS] = "SlidingRide" + i;
+            HEIGHTS.put(RIDING[i % STEPS], i);
         }
     }
 
@@ -52,6 +55,10 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
 
     static String sliding(int step) {
         return SLIDING[step % STEPS];
+    }
+
+    String support(int step) {
+        return Passengers.of(world).supported(this) ? RIDING[step % STEPS] : sliding(step);
     }
 
     static int connected(int panels) {

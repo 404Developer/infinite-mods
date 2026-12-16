@@ -3,10 +3,12 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.DrawType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -32,7 +34,10 @@ import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionPlacement;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.bson.BsonBoolean;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -90,14 +95,16 @@ final class MobileWorkshopTests {
         test.step(520, this::home);
         test.step(529, this::recovered);
 
-        watchTools(2, 3, 10, EAST, 5, new Head(DRILL, 1, 1, 0, EAST), new Head(SAW, 0, 1, 1, SOUTH));
-        watchTools(2, 3, 16, EAST, 7, new Head(HARVESTER, 0, 1, 1, SOUTH),
+        watchTools(2, 3, 10, EAST, 5, "Working", new Head(DRILL, 1, 1, 0, EAST), new Head(SAW, 0, 1, 1, SOUTH));
+        watchTools(2, 3, 16, EAST, 7, "Working", new Head(HARVESTER, 0, 1, 1, SOUTH),
             new Head(DEPLOYER, 0, 1, -1, DOWN), new Head(DEPLOYER, 0, 1, -2, DOWN));
-        var ports = new Head[]{new Head(ITEMS, 0, 1, -1, NORTH), new Head(FLUID, 0, 2, -1, NORTH)};
-        watchTools(2, 3, 5, EAST, 10, ports);
-        watchTools(12, 3, 5, WEST, 10, ports);
-        watchTools(22, 7, 14, SOUTH, 5, crossbar(DOWN));
-        watchTools(22, 7, 19, NORTH, 5, crossbar(UP));
+        // The slow drill picks up a parcel at its first stop. The same chest display must become full there.
+        watchTools(16, 3, 17, EAST, 2, "Working", new Head(DRILL, 0, 1, 1, SOUTH));
+        var ports = new Head[]{new Head(ITEMS, 0, 1, -1, NORTH), new Head(FLUID, 0, 2, -1, NORTH), new Head(TANK, 0, 2, 0, UP)};
+        watchTools(2, 3, 5, EAST, 10, "Linked", ports);
+        watchTools(12, 3, 5, WEST, 10, "Linked", ports);
+        watchTools(22, 7, 14, SOUTH, 5, "", crossbar(DOWN));
+        watchTools(22, 7, 19, NORTH, 5, "", crossbar(UP));
         return 530;
     }
 
@@ -110,13 +117,19 @@ final class MobileWorkshopTests {
     }
 
     /** The committed cell leads its picture. Reversing travel changes the offset, never the mounting. */
-    private void watchTools(int startX, int h, int startZ, Direction way, int length, Head... heads) {
+    private void watchTools(int startX, int h, int startZ, Direction way, int length, String pause, Head... heads) {
+        var parts = new ArrayList<>(List.of(heads));
+        parts.add(new Head(CAR, 0, 0, 0, UP));
+        parts.add(new Head(CHEST, 0, 1, 0, UP));
         class Trip {
+            final GantryTravelTests.Handoff hardware = new GantryTravelTests.Handoff();
+            final GantryTravelTests.Handoff timber = new GantryTravelTests.Handoff();
+            final Map<Head, Ref<EntityStore>> mounts = new HashMap<>();
             String fault;
             int halves;
             int step;
             boolean moving;
-            Ref<EntityStore> beam;
+            boolean sawPause, landed;
 
             void sample() {
                 if (fault != null) return;
@@ -131,35 +144,52 @@ final class MobileWorkshopTests {
                     double behind = -offset * way.sign();
                     var refs = GantryDisplays.entities(world, car);
                     moving = !refs.isEmpty();
-                    if (!(behind >= -1e-6 && behind <= 1.000001) || !moving && behind > 1e-6) {
+                    if (!(behind >= -1e-6 && behind <= 1.000001) || !moving && offset != 0) {
                         fault = "missing display or reversed travel offset " + offset;
+                        return;
+                    }
+                    boolean job = false;
+                    if (!moving && hardware.stopped == 0 && !hardware.refs.isEmpty()) {
+                        // Capture what the exposed tools are actually doing on the first still tick.
+                        landed |= step == length;
+                        for (Head head : heads) {
+                            String action = state(i + head.dx, h + head.dy, j + head.dz);
+                            job |= "Working".equals(action);
+                            sawPause |= step < length && pause.equals(action);
+                        }
+                    }
+                    fault = hardware.sample(car, refs, job ? world.getTps() : 0);
+                    if (fault != null) return;
+                    if (!hardware.refs.isEmpty() && hardware.refs.size() != parts.size()) {
+                        fault = "expected " + parts.size() + " hardware displays, got " + hardware.refs.size();
                         return;
                     }
                     if (way.dz != 0) {
                         var scenery = GantryDisplays.scenery(world, car);
-                        if (!moving) {
-                            if (!scenery.isEmpty() || beam != null && beam.isValid() || !joined(j)) {
-                                fault = "beam still displayed or detached at " + j;
-                                return;
-                            }
-                        } else {
-                            if (scenery.size() != 1 || !beamPose(scenery.getFirst(), j, offset)) {
-                                fault = "missing or misaligned native beam at " + j + " offset " + offset;
-                                return;
-                            }
-                            beam = scenery.getFirst();
+                        fault = timber.sample(car, scenery, 0);
+                        if (fault != null) return;
+                        if (moving == scenery.isEmpty() || GantryDisplays.sceneryMoving(world, beamPos(j)) != moving
+                            || !moving && !joined(j)) {
+                            fault = "wrong beam mask or detached beam at " + j;
+                            return;
+                        }
+                        if (!timber.refs.isEmpty() && (timber.refs.size() != 1 || !beamPose(timber.refs.getFirst(), j, offset))) {
+                            fault = "missing or misaligned native beam at " + j + " offset " + offset;
+                            return;
                         }
                     }
-                    for (Head head : heads) {
+                    for (Head head : parts) {
                         int a = i + head.dx, b = h + head.dy, c = j + head.dz;
                         if (!is(a, b, c, head.name) || Blocks.rotation(world, x + a, y + b, z + c).index() != Blocks.rotationFacing(head.face)
+                            || Blocks.type(world, x + a, y + b, z + c).getDrawType() != (moving ? DrawType.Empty : DrawType.Model)
+                            || GantryDisplays.hidden(world, BlockPos.pack(x + a, y + b, z + c)) != moving
                             || "Sliding".equals(state(a, b, c)) != moving) {
                             fault = head.name + " mount or mask changed at " + a + "/" + b + "/" + c;
                             return;
                         }
-                        if (moving) {
+                        if (!hardware.refs.isEmpty()) {
                             var center = new Vector3d(x + a + .5 - behind * way.dx, y + b + .5, z + c + .5 - behind * way.dz);
-                            fault = checkTool(refs, head, a, b, c, center);
+                            fault = checkTool(hardware, mounts, head, a, b, c, center);
                             if (fault != null) return;
                         }
                     }
@@ -188,6 +218,11 @@ final class MobileWorkshopTests {
             && trip.step == length,
             "visible tool faces through both halves of " + way + " travel from " + startX + "/" + h + "/" + startZ
                 + ", " + trip.result()));
+        test.step(last, () -> test.expect(trip.fault == null && trip.landed && trip.hardware.refs.isEmpty() && trip.timber.refs.isEmpty()
+                && (pause.isEmpty() || trip.sawPause) && (!"Working".equals(pause) || trip.hardware.workRestarts > 0),
+            "displays meet the exposed " + way + " workshop from " + startX + "/" + h + "/" + startZ
+                + (pause.isEmpty() ? "" : " at " + pause + " and") + " at the end, then retire"
+                + " (work restarts " + trip.hardware.workRestarts + ", " + trip.result() + ")"));
     }
 
     private long beamPos(int j) {
@@ -214,11 +249,13 @@ final class MobileWorkshopTests {
             && Math.cos(pose.getRotation().roll() - mount.roll().getRadians()) > .999999;
     }
 
-    private String checkTool(List<Ref<EntityStore>> refs, Head head, int i, int h, int j, Vector3d center) {
-        String model = GantryTravelTests.model(head.name, head.face, false);
+    private String checkTool(GantryTravelTests.Handoff hardware, Map<Head, Ref<EntityStore>> mounts,
+                             Head head, int i, int h, int j, Vector3d center) {
+        var storage = cargo(head.name) ? hold(i, h, j) : null;
+        String model = GantryTravelTests.model(head.name, head.face, storage != null && storage.filled());
         Ref<EntityStore> match = null;
         var store = world.getEntityStore().getStore();
-        for (var ref : refs) {
+        for (var ref : hardware.refs) {
             if (!ref.isValid() || ref.getStore() != store) return "invalid workshop display";
             var item = store.getComponent(ref, ItemComponent.getComponentType());
             if (item == null || ItemStack.isEmpty(item.getItemStack()) || !model.equals(item.getItemStack().getItemId())) continue;
@@ -228,8 +265,15 @@ final class MobileWorkshopTests {
             if (match != null) return "duplicate " + model + " at " + center;
             match = ref;
         }
-        return match == null ? "missing or displaced " + model + " at " + center
-            : poses.check(world, match, x + i, y + h, z + j, center);
+        if (match == null) return "missing or displaced " + model + " at " + center;
+        var old = mounts.put(head, match);
+        if (old != null && old.isValid() && !old.equals(match)) return "swapped live displays at " + center;
+        if (hardware.stopped > 2) {
+            // Leave only the real working model visible until the next stroke.
+            var scale = store.getComponent(match, EntityScaleComponent.getComponentType());
+            return scale != null && scale.getScale() == 0 ? null : "visible duplicate of " + model + " during work";
+        }
+        return poses.check(world, match, x + i, y + h, z + j, center);
     }
 
     private void clear() {

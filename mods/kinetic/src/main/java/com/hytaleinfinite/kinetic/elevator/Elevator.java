@@ -63,6 +63,8 @@ public final class Elevator implements Component<ChunkStore> {
     int[] floors = new int[0];
     boolean connected;
     double velocity;
+    private Trip trip;
+    private double elapsed;
     double closing = DOOR_TIME;
     double cableHeight = Double.NaN;
     int cableRefresh;
@@ -152,8 +154,38 @@ public final class Elevator implements Component<ChunkStore> {
         return 0;
     }
 
-    record Move(int step, double phase, double speed) {
+    record Move(int step, double phase, double speed, double time) {
         double feet() { return step / (double) STEPS + phase; }
+    }
+
+    /** Integrate a smooth velocity ramp at both ends. Position, speed and acceleration
+     * join continuously at cruise and at the landings, even between server ticks. */
+    private record Trip(double start, int target, double cap, double initial, double peak,
+                        double ramp, double duration) {
+        static Trip from(double start, int target, double cap, double initial) {
+            double distance = Math.abs(target - start);
+            double ramp = Math.max(.25, Math.min(cap / 5, Math.sqrt(distance / 5)));
+            // Each ramp has the mean of its two end speeds. A short run has no cruise.
+            initial = Math.min(initial, Math.min(cap, distance / (1.5 * ramp)));
+            double peak = Math.min(cap, distance / ramp - initial * .5);
+            double duration = ramp + (distance - initial * ramp * .5) / peak;
+            return new Trip(start, target, cap, initial, peak, ramp, duration);
+        }
+
+        private double ease(double seconds) {
+            double t = seconds / ramp;
+            return seconds * t * t * (1 - .5 * t);
+        }
+
+        double height(double time) {
+            double sign = Math.signum(target - start);
+            if (time < ramp) {
+                return start + sign * (initial * time + (peak - initial) * ease(time));
+            }
+            double remaining = duration - time;
+            if (remaining < ramp) return target - sign * peak * ease(remaining);
+            return target - sign * peak * (remaining - ramp * .5);
+        }
     }
 
     static int supportAt(double feet) {
@@ -163,16 +195,26 @@ public final class Elevator implements Component<ChunkStore> {
     /** The shaft supplies speed in either direction. Ease in and brake before the selected landing. */
     Move plan(int target, double rpm, double dt) {
         double from = height();
-        double distance = Math.abs(target - from);
-        double cap = Math.min(speedLimit(), Math.abs(rpm) / 12.8);
-        double speed = Math.min(Math.min(cap, velocity + 5 * dt), Math.sqrt(10 * distance));
-        double travel = Math.min(.25, speed * dt);
-        if (travel >= distance - 1e-9) {
-            return new Move(target * STEPS, 0, 0);
+        if (from == target) return new Move(target * STEPS, 0, 0, 0);
+        double cap = Math.min(.25 / dt, Math.min(speedLimit(), Math.abs(rpm) / 12.8));
+        if (trip == null || velocity == 0 || trip.target != target || trip.cap != cap) {
+            trip = Trip.from(from, target, cap, descending == (target < from) ? velocity : 0);
+            elapsed = 0;
         }
-        double feet = from + Math.copySign(travel, target - from);
+        double time = elapsed + dt;
+        if (time >= trip.duration - 1e-9) return new Move(target * STEPS, 0, 0, 0);
+        double feet = trip.height(time);
+        if (Math.abs(target - feet) < 1e-8) return new Move(target * STEPS, 0, 0, 0);
         int support = supportAt(feet);
-        return new Move(support, Math.max(0, feet - support / (double) STEPS), speed);
+        return new Move(support, Math.max(0, feet - support / (double) STEPS), Math.abs(feet - from) / dt, time);
+    }
+
+    /** Only advance the motion clock after the whole swept load committed. */
+    void accept(Move move) {
+        step = move.step;
+        phase = move.phase;
+        velocity = move.speed;
+        elapsed = move.time;
     }
 
     void unlock() {

@@ -1,0 +1,17 @@
+{
+  "Model": "Items/Infinite/Kinetic/Elevator/Footing.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Elevator/Footing.png",
+  "HitBox": {
+    "Min": {
+      "X": -0.5,
+      "Y": 0,
+      "Z": -0.5
+    },
+    "Max": {
+      "X": 0.5,
+      "Y": 0.125,
+      "Z": 0.5
+    }
+  },
+  "EyeHeight": 0.0625
+}

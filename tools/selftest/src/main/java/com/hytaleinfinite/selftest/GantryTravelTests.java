@@ -207,13 +207,14 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         return BlockPos.pack(x + i, y + 1, z);
     }
 
-    private boolean partAt(int i, Part p, boolean full, boolean sliding) {
+    private boolean partAt(int i, Part p, String state) {
         int a = x + i, b = y + p.h, c = z + p.lane;
         var type = Blocks.type(world, a, b, c);
         var turn = Blocks.rotation(world, a, b, c);
-        String state = sliding ? "Sliding" : full && cargo(p.id) ? "Full" : Blocks.DEFAULT_STATE;
+        boolean sliding = "Sliding".equals(state);
         return is(i, p.h, p.lane, p.id) && state.equals(Blocks.state(world, a, b, c))
             && Direction.of(Blocks.rotate(turn, 0, 1, 0)) == p.face && (!CHEST.equals(p.id) || BOX_TURN.equals(turn))
+            && GantryDisplays.hidden(world, BlockPos.pack(a, b, c)) == sliding
             && type.getDrawType() == (sliding ? DrawType.Empty : DrawType.Model)
             && type.getHitboxTypeIndex() == Blocks.withoutState(type).getHitboxTypeIndex();
     }
@@ -226,7 +227,8 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 faults.add("live display at " + i);
             }
             for (Part p : PARTS) {
-                if (i == stop ? !partAt(i, p, full, false) : is(i, p.h, p.lane, p.id)) {
+                String state = full && cargo(p.id) ? "Full" : Blocks.DEFAULT_STATE;
+                if (i == stop ? !partAt(i, p, state) : is(i, p.h, p.lane, p.id)) {
                     faults.add(p.id + " at " + i + " in state " + Blocks.state(world, x + i, y + p.h, z + p.lane));
                 }
             }
@@ -258,6 +260,45 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             test.step(t, run::observe);
         }
         test.step(end, run::finish);
+    }
+
+    /**
+     * The active query clears when the block is revealed. Keep the actual last frame
+     * to check the old entities independently, including a restart before expiry.
+     */
+    static final class Handoff {
+        List<Ref<EntityStore>> refs = List.of();
+        private long lastCar;
+        private int lifetime;
+        int stopped;
+        int restarts;
+        int workRestarts;
+
+        String sample(long car, List<Ref<EntityStore>> live, int workTicks) {
+            if (!live.isEmpty()) {
+                if (!refs.isEmpty() && (live.size() != refs.size() || !live.containsAll(refs) || !refs.stream().allMatch(Ref::isValid))) {
+                    return "replaced displays after " + stopped + " stopped ticks";
+                }
+                if (stopped > 0) restarts++;
+                if (stopped > 2) workRestarts++;
+                stopped = 0;
+                refs = live;
+                lastCar = car;
+            } else if (!refs.isEmpty()) {
+                if (car != lastCar) return "missing moving frame before landing";
+                // Two delivery ticks normally. A working tool reserves its invisible
+                // picture for up to a second, capped at forty ticks.
+                if (stopped == 0) lifetime = Math.clamp(workTicks, 2, 40);
+                if (++stopped <= lifetime) {
+                    if (!refs.stream().allMatch(Ref::isValid)) return "lost a display on landing tick " + stopped;
+                } else {
+                    if (refs.stream().anyMatch(Ref::isValid)) return "display survived " + lifetime + " landing ticks";
+                    stopped = 0;
+                    refs = List.of();
+                }
+            }
+            return null;
+        }
     }
 
     /**
@@ -362,9 +403,10 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         final boolean full;
         final Poses poses;
         final Map<String, Ref<EntityStore>> props = new HashMap<>();
+        final Handoff handoff = new Handoff();
         long tick;
         double previous, furthest;
-        int halves;
+        int halves, landings;
         boolean braked, turned;
         String fault;
 
@@ -411,19 +453,27 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 return;
             }
             var refs = GantryDisplays.entities(world, car(i));
+            fault = handoff.sample(car(i), refs, 0);
+            if (fault != null) return;
             if (Math.abs(offset) > EPS || !refs.isEmpty() || sign != 0 && between) {
-                fault = pose(i, position, refs);
+                fault = pose(i, position, refs, true);
                 if (fault != null) return;
                 if (now == tick + 1 && between && Math.abs(Math.abs(delta) - step) < EPS) {
                     halves |= 1 << (int) (2 * position);
                 }
+            } else if (handoff.stopped > 0) {
+                // The live query is empty. Both the last picture and the real load must
+                // now be visible at the exact stop, even when the next step is imminent.
+                fault = pose(i, i, handoff.refs, false);
+                if (fault != null) return;
+                landings |= 1 << i;
             }
             furthest = Math.max(furthest, position);
             previous = position;
             tick = now;
         }
 
-        String pose(int i, double position, List<Ref<EntityStore>> refs) {
+        String pose(int i, double position, List<Ref<EntityStore>> refs, boolean moving) {
             if (refs.size() != PARTS.size()) return refs.size() + " props at " + position;
             var store = world.getEntityStore().getStore();
             Map<String, Ref<EntityStore>> frame = new HashMap<>();
@@ -439,12 +489,13 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             for (Part p : PARTS) {
                 String model = model(p.id, p.face, full);
                 var ref = frame.get(model);
-                if (ref == null || !partAt(i, p, full, true)) return "missing prop or mask for " + model + " at " + i;
+                String state = moving ? "Sliding" : displayState(world, BlockPos.pack(x + i, y + p.h, z + p.lane));
+                if (ref == null || !partAt(i, p, state)) return "missing prop or wrong block state for " + model + " at " + i;
                 var center = new Vector3d(x + position + .5, y + p.h + .5, z + p.lane + .5);
                 String error = poses.check(world, ref, x + i, y + p.h, z + p.lane, center);
                 if (error != null) return error;
                 var old = props.put(model, ref);
-                if (sign != 0 && old != null && !old.equals(ref)) return "respawned " + model + " at " + position;
+                if (old != null && !old.equals(ref) && (sign != 0 || old.isValid())) return "respawned " + model + " at " + position;
             }
             return null;
         }
@@ -455,6 +506,11 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 : (full ? "loaded" : "empty") + " crossing, " + Integer.bitCount(halves) + " half-blocks";
             test.expect(fault == null && covered && props.size() == PARTS.size() && props.values().stream().noneMatch(Ref::isValid),
                 "continuous gantry travel through " + detail + (fault == null ? "" : ", " + fault));
+            // The interrupted run brakes at 1, hits the obstruction at 2, turns at 3 and returns to 0.
+            int expected = sign == 0 ? 0b1111 : 1 << (sign > 0 ? END : 0);
+            test.expect(fault == null && handoff.refs.isEmpty() && landings == expected && (sign != 0 || handoff.restarts == 1),
+                "seven displays meet the revealed blocks through " + detail + ", stops " + Integer.toBinaryString(landings)
+                    + ", rapid restarts " + handoff.restarts + (fault == null ? "" : ", " + fault));
             seated(sign > 0 ? END : 0, full, "gantry stops and retires all seven displays");
         }
     }
