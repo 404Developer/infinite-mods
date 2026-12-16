@@ -643,11 +643,11 @@ public final class GantryDisplays {
             if (!refreshCargo(world, pos)) return false;
             String mask = SLIDING;
             if (MobileWorkshop.tool(part)) {
-                String action = MobileWorkshop.displayState(world, pos);
+                String action = MobileWorkshop.mountedAction(world, pos);
                 var ref = live(world);
                 if (ref == null || !MountedTool.pose(ref, action)) return false;
                 // Preserve the real interface's extended collision and the cutters' particles.
-                if ("Linked".equals(action)) mask = "SlidingLinked";
+                if ("Extending".equals(action) || "Linked".equals(action)) mask = "SlidingLinked";
                 if ("Working".equals(action) && !DEPLOYER.equals(part)) mask = "SlidingWorking";
             }
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);

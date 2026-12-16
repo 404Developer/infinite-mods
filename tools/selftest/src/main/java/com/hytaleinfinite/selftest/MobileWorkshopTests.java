@@ -128,6 +128,7 @@ final class MobileWorkshopTests {
             String fault;
             int halves;
             int step;
+            int latchedTicks;
             boolean moving;
             boolean sawPause, landed;
 
@@ -195,6 +196,23 @@ final class MobileWorkshopTests {
                             if (fault != null) return;
                         }
                     }
+                    if ("Linked".equals(pause) && !moving && i == 5 && !hardware.refs.isEmpty()) {
+                        // Use the fixed ports as an independent clock. Once latched, neither
+                        // model may replay the opening stroke or retract between transfers.
+                        boolean both = true;
+                        for (int level = 4; level <= 5; level++) {
+                            boolean connected = "Linked".equals(state(i, level, 2));
+                            String action = mountedAction(world, BlockPos.pack(x + i, y + level, z + 4));
+                            boolean seated = "Linked".equals(action);
+                            if (connected != (seated || "Extending".equals(action))
+                                || connected && seated != (hardware.stopped > world.getTps() / 5)) {
+                                fault = "dock height " + level + " played " + action + " on stop tick " + hardware.stopped;
+                                return;
+                            }
+                            both &= seated;
+                        }
+                        if (both) latchedTicks++;
+                    }
                     // Each committed cell needs observations on both sides of its midpoint.
                     if (step > 0 && behind > 1e-6 && behind < .999999) {
                         halves |= (behind > .5 ? 1 : 2) << (2 * (step - 1));
@@ -216,6 +234,11 @@ final class MobileWorkshopTests {
         var trip = new Trip();
         int first = way.sign() > 0 ? 18 : 291, last = way.sign() > 0 ? 234 : 519;
         for (int tick = first; tick <= last; tick++) test.step(tick, trip::sample);
+        if ("Linked".equals(pause)) {
+            test.step(last, () -> test.expect(trip.fault == null && trip.latchedTicks >= 2 * world.getTps(),
+                "both moving sleeves hold their seals through the " + way + " transfer and dwell for "
+                    + trip.latchedTicks + " ticks, " + trip.result()));
+        }
         test.step(last, () -> test.expect(trip.fault == null && !trip.moving && Integer.bitCount(trip.halves) == 2 * length
             && trip.step == length,
             "visible tool faces through both halves of " + way + " travel from " + startX + "/" + h + "/" + startZ

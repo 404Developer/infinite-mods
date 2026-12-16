@@ -15,11 +15,21 @@
     }
   },
   "AnimationSets": {
-    "Linked": {
+    "Extending": {
       "Animations": [
         {
           "Animation": "Items/Infinite/Kinetic/Sliding/Portable_Fluid_Interface.blockyanim",
           "Looping": false,
+          "Speed": 1,
+          "BlendingDuration": 0.04
+        }
+      ]
+    },
+    "Linked": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Kinetic/Sliding/Portable_Fluid_Interface_Linked.blockyanim",
+          "Looping": true,
           "Speed": 1,
           "BlendingDuration": 0.04
         }

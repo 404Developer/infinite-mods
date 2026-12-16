@@ -369,16 +369,25 @@ def coupling(fluid, linked):
                   Node("SleeveTip", (0, travel, 0), children=head)])
 
 
-def dock_animation(*, travelling=False):
+def dock_animation(action=None):
     """Land at the midpoint of a one-block gap, then tension the clamps."""
     # The travelling model starts retracted and stays mounted for the whole docking cycle.
+    travelling = action is not None
     start = 0 if travelling else -1
     moves = {node: [(0, (0, d * start, 0)), (8, (0, d * (start + 1), 0))]
              for node, d in (("Barrel", 8), ("SleeveTip", 16))}
     for i in range(4):
         moves[f"Jaw{i}"] = [(t, (0, 0, gap - (2 if travelling else 0)))
                             for t, gap in ((0, 2), (8, 2), (10, .5), (11, 0))]
-    clip = anim.machine({}, moves=moves, frames=12)
+    if action == "Linked":
+        # A model action ends even if its final key is held. Loop only the seated pose.
+        seated = {node: [(0, keys[-1][1]), (60, keys[-1][1])] for node, keys in moves.items()}
+        return anim.machine({}, moves=seated, frames=60)
+    if travelling:
+        # Leave time for the server's latch update to arrive after the 12-frame stroke.
+        for keys in moves.values():
+            keys.append((60, keys[-1][1]))
+    clip = anim.machine({}, moves=moves, frames=60 if travelling else 12)
     clip["holdLastKeyframe"] = True
     return clip
 
@@ -497,13 +506,17 @@ def mounted_tool(name, item, states):
         source = definition["CustomModelAnimation"]
         path = folder + "/" + source.rsplit("/", 1)[1]
         if action == "Linked":
-            b.write_small_json(COMMON / path, dock_animation(travelling=True))
+            b.write_small_json(COMMON / path, dock_animation("Extending"))
+            clips["Extending"] = {"Animations": [{"Animation": path, "Looping": False,
+                                                 "Speed": 1, "BlendingDuration": .04}]}
+            path = f"{folder}/{name}_Linked.blockyanim"
+            b.write_small_json(COMMON / path, dock_animation("Linked"))
             states["SlidingLinked"] = {"DrawType": "Empty", "HitboxType": definition["HitboxType"]}
         else:
             (COMMON / path).write_bytes((COMMON / source).read_bytes())
             if "Particles" in definition:
                 states["SlidingWorking"] = {"DrawType": "Empty", "Particles": definition["Particles"]}
-        clips[action] = {"Animations": [{"Animation": path, "Looping": definition["Looping"],
+        clips[action] = {"Animations": [{"Animation": path, "Looping": action == "Linked" or definition["Looping"],
                                          "Speed": definition["CustomModelAnimationSpeed"],
                                          "BlendingDuration": .04}]}
     for direction in RACK_FACES:

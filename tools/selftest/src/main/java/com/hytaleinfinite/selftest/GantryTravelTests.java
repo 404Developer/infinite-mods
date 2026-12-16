@@ -410,9 +410,16 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 if (nativeModel == null || animation == null) return "missing animated model for " + name;
                 String clip = animation.getActiveAnimations()[AnimationSlot.Action.getValue()];
                 String expected = moving ? (socket(name) ? Blocks.DEFAULT_STATE : "Moving")
-                    : displayState(world, BlockPos.pack(x, y, z));
+                    : mountedAction(world, BlockPos.pack(x, y, z));
                 if (!expected.equals(clip == null ? Blocks.DEFAULT_STATE : clip)) {
                     return "expected " + expected + " for " + name + " but playing " + clip;
+                }
+                if (socket(name) && clip != null) {
+                    var set = nativeModel.getModel().getAnimationSetMap().get(clip);
+                    if (set == null || set.getAnimations().length != 1
+                        || set.getAnimations()[0].isLooping() != "Linked".equals(clip)) {
+                        return "expected a single stroke followed by a held latch for " + model + " at " + clip;
+                    }
                 }
             }
             var mount = Blocks.rotation(world, x, y, z);

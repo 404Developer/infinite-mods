@@ -177,6 +177,12 @@ public final class MobileWorkshop {
         BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
+    /** Animation on the persistent carriage model, including the opening stroke of a dock. */
+    public static String mountedAction(World world, long pos) {
+        var tool = MobileTool.at(world, pos);
+        return tool == null ? Blocks.DEFAULT_STATE : tool.action(world.getTick());
+    }
+
     /** Restore the current load or tool action, even if it changed while this block was masked. */
     public static String displayState(World world, long pos) {
         var hold = MobileHold.at(world, pos);

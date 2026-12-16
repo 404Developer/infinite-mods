@@ -73,8 +73,11 @@ record Docking(World world, LongSet frame, List<Long> holds, Direction way) {
                 : "Transferred " + arm.transferred + (FLUID.equals(name) ? " mB" : " items");
             return false;
         }
-        arm.show("Linked", tick + 2);
-        other.show("Linked", tick + 2);
+        // The moving sleeve reaches its stop before the first pulse. Keep it latched
+        // between pulses and during the final wait, even when one hold empties first.
+        String action = tick < arm.started + extend ? "Extending" : "Linked";
+        arm.show(action, tick + 2);
+        other.show(action, tick + 2);
         if (tick >= arm.next) {
             int amount = pulse(rear, forward.opposite(), FLUID.equals(name), arm);
             if (amount > 0) {
