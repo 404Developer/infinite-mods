@@ -45,6 +45,13 @@
     "CustomModelAnimation": "Blocks/Infinite/Kinetic/Linear/Seat.blockyanim",
     "CustomModelAnimationSpeed": 1,
     "Looping": false,
+    "State": {
+      "Definitions": {
+        "Sliding": {
+          "DrawType": "Empty"
+        }
+      }
+    },
     "BlockEntity": {
       "Components": {
         "KineticLinearPart": {}

@@ -7,6 +7,8 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -40,6 +42,7 @@ import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
@@ -51,6 +54,8 @@ import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.bson.BsonDocument;
+import org.bson.BsonString;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -347,6 +352,23 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
         test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),
             "incomplete clipboard data never partly overwrites a program");
+        var notes = List.of(new ClipboardBook.Line("Count drawers", true), new ClipboardBook.Line("Rebuild lift", false));
+        var written = saved(ClipboardBook.write(board, false, notes));
+        var full = new ArrayList<ClipboardBook.Line>();
+        for (int i = 0; i < ClipboardBook.LIMIT; i++) full.add(new ClipboardBook.Line("x".repeat(ClipboardBook.LENGTH), i % 2 == 0));
+        var packed = saved(ClipboardBook.write(written, true, full));
+        test.expect(ClipboardBook.lines(packed, true).equals(full) && ClipboardBook.lines(packed, false).equals(notes),
+            "two clipboard lists remain independent with all sixteen supply rows filled");
+        full.add(notes.getFirst());
+        test.expect(ClipboardBook.write(packed, true, full).equals(packed), "a seventeenth row never truncates a saved page");
+        var other = ClipboardBook.share(written, new ItemStack(WorkshopKit.CLIPBOARD));
+        test.expect(other != null && ClipboardBook.lines(saved(other), false).equals(notes)
+                && ClipboardBook.profiles(other).size() == CONTROLS.length && ControlNotes.paste(world, control(1, true), other)
+                && ClipboardBook.share(written, other) == null, "share validated notes and nine presets only with a blank clipboard");
+        for (var invalid : List.of(" ", "<bad>", "bad\nline", "x".repeat(41))) {
+            test.expect(written.equals(ClipboardBook.write(written, false, List.of(new ClipboardBook.Line(invalid, false)))),
+                "invalid clipboard edits preserve the board");
+        }
     }
 
     private void checkInstruments() {
@@ -576,8 +598,75 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
                 }
                 test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, boxAt.x, boxAt.y, boxAt.z)),
                     "the lid returns to its idle pose");
-                restore.run();
+                visitor.keepUp(true);
+                motion.setMovementStates(standing);
+                put(far, "Rock_Stone");
+                var inside = new Vector3i(far).sub((int) Math.round(aim.x), 0, (int) Math.round(aim.z));
+                int pause = second / 2 + 3;
+                test.later(pause, () -> {
+                    bar.setItemStackForSlot(next, new ItemStack("Wood_Hardwood_Planks", 3), false);
+                    test.expect(WorkshopUse.activate(world, visitor.ref())
+                            && "Wood_Hardwood_Planks".equals(Blocks.type(world, inside.x, inside.y, inside.z).getId())
+                            && bar.getItemStack(next).getQuantity() == 2,
+                        "the extension grip actually builds on a face beyond six blocks and spends one plank");
+                    clear(inside);
+                    put(far, MOTOR);
+                });
+                test.later(2 * pause, () -> {
+                    test.expect(WorkshopUse.activate(world, visitor.ref()) && visitor.hasPage(),
+                        "the grip opens a distant motor control through a clear lane");
+                    put(near, "Rock_Stone");
+                });
+                test.later(3 * pause, () -> {
+                    test.expect(!visitor.hasPage(), "an intervening wall closes a remote control");
+                    if (visitor.hasPage()) visitor.dismiss();
+                    clear(near);
+                    clear(far);
+                    bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
+                    bar.setItemStackForSlot(next, new ItemStack(WorkshopKit.CLIPBOARD), false);
+                    if (!test.expect(WorkshopUse.activate(world, visitor.ref()) && visitor.hasPage(),
+                            "use the clipboard away from machinery to open the notes page")) {
+                        restore.run();
+                        return;
+                    }
+                    edit(visitor, bar, slot, next, restore);
+                });
             });
+        });
+    }
+
+    private static void type(PretendPlayer visitor, String text) {
+        var event = new BsonDocument("Button", new BsonString("Draft")).append("@Value", new BsonString(text));
+        visitor.ref().getPacketHandler().handle(new CustomPageEvent(CustomPageEventType.Data, event.toJson()));
+    }
+
+    private void edit(PretendPlayer visitor, ItemContainer bar, short slot, short next, Runnable restore) {
+        test.later(4, () -> {
+            type(visitor, "Test the lift");
+            visitor.click("Add");
+        });
+        test.later(8, () -> {
+            test.expect("Test the lift".equals(visitor.text("Note0")), "the edited line appears on the clipboard");
+            visitor.click("Check0");
+            type(visitor, "Test the bridge");
+        });
+        test.later(12, () -> visitor.click("Write"));
+        test.later(16, () -> {
+            test.expect(visitor.seen().contains("#Checked0")
+                && ClipboardBook.lines(saved(bar.getItemStack(slot)), false).equals(List.of(new ClipboardBook.Line("Test the bridge", true))),
+                "editing a checked line preserves its tick on the held item");
+            visitor.click("Share");
+        });
+        test.later(20, () -> {
+            test.expect(ClipboardBook.lines(bar.getItemStack(next), false).equals(List.of(new ClipboardBook.Line("Test the bridge", true))),
+                "share writes a second existing clipboard without consuming the first");
+            bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
+            visitor.click("Add");
+        });
+        test.later(24, () -> {
+            test.expect(!visitor.hasPage() && ClipboardBook.lines(bar.getItemStack(slot), false).isEmpty(),
+                "changing the held item rejects stale clicks and closes the notebook");
+            restore.run();
         });
     }
 }

@@ -1,0 +1,53 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Rail_Timetable.name",
+    "Description": "kinetic.items.Kinetic_Rail_Timetable.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Rail_Timetable.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Rail_Timetable_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Rail_Timetable_Held.png",
+  "Scale": 1.103448,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "MaxStack": 1
+}

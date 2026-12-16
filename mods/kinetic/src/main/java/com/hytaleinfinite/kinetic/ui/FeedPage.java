@@ -99,8 +99,9 @@ public final class FeedPage extends BlockScreen {
             view.text("#Choice", chute == null ? "Choose an item below" : "Any item");
         } else {
             preview.setItemStackForSlot((short) 0, sample, false);
-            view.text("#Choice", sample.getItem() == null ? sample.getItemId()
-                : Format.name(sample.getItem(), playerRef.getLanguage()));
+            String choice = chute != null && chute.filter() != null ? chute.filter().describe()
+                : sample.getItem() == null ? sample.getItemId() : Format.name(sample.getItem(), playerRef.getLanguage());
+            view.text("#Choice", choice.length() <= 36 ? choice : choice.substring(0, 35) + "…");
         }
         if (chute != null) {
             view.text("#LimitText", chute.exact() ? "Exactly" : "Up to");
@@ -120,8 +121,12 @@ public final class FeedPage extends BlockScreen {
             view.visible("#Top" + i, frame == i);
         }
         if (chute != null) {
-            view.text("#Status", chute.powered() ? "Paused by signal" : chute.falling() ? "Transferring"
-                : !chute.isEmpty() ? "Waiting for space below"
+            view.text("#Status", chute.powered() ? "Paused by signal"
+                : chute.filter() != null && !chute.filter().ready() ? "Set up the filter card first"
+                : chute.gathering() ? "Combining · " + chute.items().getQuantity() + " / " + chute.amount()
+                : chute.falling() ? chute.rising() ? "Lifting" : "Transferring"
+                : !chute.isEmpty() ? "Waiting for space at the outlet"
+                : chute.rising() ? "Fan lift · Drawing from below"
                 : chute.exact() ? "Waiting for a full batch above" : "Ready to pull from above");
         }
     }

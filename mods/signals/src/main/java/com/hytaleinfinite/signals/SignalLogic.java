@@ -5,10 +5,13 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.math.BigDecimal;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -54,11 +57,17 @@ public final class SignalLogic implements Component<ChunkStore> {
         .documentation("Bundled outputs scheduled for the next signal step.").add()
         .append(new KeyedCodec<>("Boundary", Codec.INTEGER), (s, n) -> s.boundary = n & 0xffffff, s -> s.boundary)
         .documentation("Connections across chunk sections that must resume together.").add()
+        .append(new KeyedCodec<>("Mounted", Codec.BOOLEAN), (s, v) -> s.mounted = v, s -> s.mounted)
+        .documentation("This piece has a backing and detaches if the backing is removed.").add()
+        .append(new KeyedCodec<>("Observation", Observation.CODEC), (s, v) -> s.eye = v, s -> s.eye)
+        .documentation("The last settled target seen by an observer, retained during a circuit pause.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, 0, 81), s -> s.remaining)
         .documentation("Steps to the next switch, timer pulse or plate check.").add().build();
 
     Kind kind = Kind.TORCH;
     int boundary;
+    boolean mounted;
+    @Nullable private Observation eye;
     private int delay = 1;
     private boolean subtract;
     private boolean inverted;
@@ -178,6 +187,66 @@ public final class SignalLogic implements Component<ChunkStore> {
         refreshSky = false;
         output = next;
         return changed;
+    }
+
+    /** Use the asset name, not a transient registry index. Missing terrain is never an air sample. */
+    boolean observe(World world, long pos, Direction face) {
+        int x = BlockPos.x(pos) + face.dx, y = BlockPos.y(pos) + face.dy, z = BlockPos.z(pos) + face.dz;
+        var section = Blocks.section(world, x, y, z);
+        if (section == null) return false;
+        int index = section.get(x, y, z);
+        boolean air = index == BlockType.EMPTY_ID;
+        if (air) return observe(face, BlockType.EMPTY_KEY, 0, 0);
+        var block = BlockType.getAssetMap().getAsset(index);
+        if (block == null || block.isUnknown()) return false;
+        return observe(face, block.getId(), section.getRotationIndex(x, y, z), section.getFiller(x, y, z));
+    }
+
+    /** The first sample after a turn establishes a baseline. A sleeping observer keeps its old one. */
+    boolean observe(Direction face, String block, int rotation, int filler) {
+        boolean active = output() != 0;
+        if (eye == null) eye = new Observation();
+        boolean change = !block.equals(eye.block) || eye.rotation != rotation || eye.filler != filler;
+        boolean known = eye.face == face.ordinal() && !eye.block.isEmpty();
+        if (known && !change && eye.sending == active) return false;
+        // Include the falling edge so the observer cannot hear its own pulse through feedback.
+        if (known && change && !eye.sending && !active) trigger();
+        eye.face = face.ordinal();
+        eye.block = block;
+        eye.rotation = rotation;
+        eye.filler = filler;
+        eye.sending = active;
+        return true;
+    }
+
+    private static final class Observation {
+        static final BuilderCodec<Observation> CODEC = BuilderCodec.builder(Observation.class, Observation::new)
+            .append(new KeyedCodec<>("Face", Codec.INTEGER), (o, v) -> o.face = v, o -> o.face)
+            .documentation("Direction of the observed cell.").add()
+            .append(new KeyedCodec<>("Block", Codec.STRING), (o, v) -> o.block = v, o -> o.block)
+            .documentation("Observed block including its interaction state.").add()
+            .append(new KeyedCodec<>("Rotation", Codec.INTEGER), (o, v) -> o.rotation = v, o -> o.rotation)
+            .documentation("Target rotation.").add()
+            .append(new KeyedCodec<>("Filler", Codec.INTEGER), (o, v) -> o.filler = v, o -> o.filler)
+            .documentation("Offset inside a larger block.").add()
+            .append(new KeyedCodec<>("Sending", Codec.BOOLEAN), (o, v) -> o.sending = v, o -> o.sending)
+            .documentation("Ignore the last step of feedback after a pulse.").add().build();
+
+        int face = -1;
+        String block = "";
+        int rotation;
+        int filler;
+        boolean sending;
+
+        Observation copy() {
+            var copy = new Observation();
+            copy.face = face;
+            copy.block = block;
+            copy.rotation = rotation;
+            copy.filler = filler;
+            copy.sending = sending;
+            return copy;
+        }
     }
 
     /** Further changes during a pending or active pulse are folded into the same pulse. */
@@ -501,6 +570,8 @@ public final class SignalLogic implements Component<ChunkStore> {
         SignalLogic copy = new SignalLogic();
         copy.kind = kind;
         copy.boundary = boundary;
+        copy.mounted = mounted;
+        copy.eye = eye == null ? null : eye.copy();
         copy.delay = delay;
         copy.subtract = subtract;
         copy.inverted = inverted;

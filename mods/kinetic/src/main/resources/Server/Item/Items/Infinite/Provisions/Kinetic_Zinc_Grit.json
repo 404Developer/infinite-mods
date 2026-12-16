@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Zinc_Grit.name",
+    "Description": "kinetic.items.Kinetic_Zinc_Grit.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Zinc_Grit.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Zinc_Grit.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Zinc_Grit.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 64,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots"
+}

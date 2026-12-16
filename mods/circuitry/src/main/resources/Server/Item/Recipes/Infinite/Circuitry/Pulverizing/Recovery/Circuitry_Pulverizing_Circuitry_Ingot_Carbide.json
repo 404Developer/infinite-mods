@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Carbide",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Dust_Small_Cobalt",
+    "Quantity": 6
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Dust_Small_Cobalt",
+      "Quantity": 6
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 3.5
+}

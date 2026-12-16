@@ -40,6 +40,14 @@ final class WirePulse {
         return (int) Math.round(7 * wave * wave);
     }
 
+    /** A queued phase update must not be sent to whatever now occupies the old wire's cell. */
+    void forget(long pos) {
+        pending.remove(pos);
+        synchronized (arrivals) {
+            arrivals.remove(pos);
+        }
+    }
+
     void changed(World world, long pos, int level) {
         if (level == 0) {
             pending.remove(pos);

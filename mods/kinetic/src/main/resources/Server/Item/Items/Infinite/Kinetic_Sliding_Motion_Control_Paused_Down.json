@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Motion_Control.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Motion_Control.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Motion_Control_Paused_Down.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Sliding/Motion_Control_Paused.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

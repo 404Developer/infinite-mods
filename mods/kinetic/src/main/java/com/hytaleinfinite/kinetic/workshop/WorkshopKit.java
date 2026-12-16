@@ -67,6 +67,10 @@ public final class WorkshopKit {
         chunks.registerSystem(new ScatterOnBreak<>(Toolbox.type, Toolbox::contents) {});
         WorldTicks.register(world -> {
             ToolboxUse.animate(world, tracker);
+            var visits = world.getEntityStore().getStore().getResource(sessions).players;
+            for (var visit : visits.values()) {
+                if (visit.remote != null && !visit.remote.current()) visit.remote = null;
+            }
             int period = Math.max(1, world.getTps() / 4);
             if (world.getTick() % period == 0) {
                 tickPlayers(world);
@@ -85,6 +89,7 @@ public final class WorkshopKit {
     }
 
     static final class Session {
+        @Nullable ExtensionGrip.Open remote;
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;
         long nextDraw;

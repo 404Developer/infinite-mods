@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Raw_Roll",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Fuel",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Grain_Roll",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Grain_Roll",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Baked"
+      ]
+    }
+  ],
+  "TimeSeconds": 5,
+  "OutputQuantity": 1
+}

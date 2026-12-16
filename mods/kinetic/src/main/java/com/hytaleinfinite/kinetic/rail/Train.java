@@ -83,7 +83,12 @@ record Train(World world, Car head, @Nullable Car tail) {
 
     void reverse() {
         head.wagon.reverse();
-        if (tail != null) tail.wagon.reverse();
+        if (tail != null) {
+            tail.wagon.reverse();
+            var orders = head.wagon.schedule;
+            head.wagon.schedule = tail.wagon.schedule;
+            tail.wagon.schedule = orders;
+        }
         save();
     }
 
@@ -106,9 +111,10 @@ record Train(World world, Car head, @Nullable Car tail) {
 
     private void travel() {
         Wagon w = head.wagon;
+        if (!RailRiders.ready(this)) return;
         if (w.phase < 0) {
             if (!clear(null)) return;
-            roll(Math.min(-w.phase, w.boost > 0 ? 2 : 1));
+            roll(Math.min(-w.phase, pace()));
             save();
             return;
         }
@@ -117,12 +123,20 @@ record Train(World world, Car head, @Nullable Car tail) {
                 if (UNLOADED.equals(w.status) || tail != null && UNLOADED.equals(tail.wagon.status)) status("");
                 return;
             }
-            if (head.rail.kind() == STOP) {
-                if (high(world, head.pos)) {
-                    status("Held by signal");
-                    return;
-                }
-                if (head.rail.line() == w.line && !serve()) return;
+            if (head.rail.kind() == ASSEMBLER && CartWorks.arrive(this)) return;
+            if (head.rail.kind() == STOP && high(world, head.pos)) {
+                RailDispatch.pulse(this);
+                status("Held by signal");
+                return;
+            }
+            if (!RailRiders.driven(this)) {
+                if (w.schedule != null) {
+                    String wait = RailDispatch.service(this);
+                    if (wait != null) {
+                        status(wait);
+                        return;
+                    }
+                } else if (head.rail.kind() == STOP && head.rail.line() == w.line && !serve()) return;
             }
             if (head.rail.kind() == POWERED && !on(world, head.pos, head.rail)) {
                 status("Brake · Apply a signal or use F");
@@ -137,7 +151,7 @@ record Train(World world, Car head, @Nullable Car tail) {
         }
         Rail next = at(world, target);
         if (next == null) {
-            if (w.phase == 0 && head.rail.kind() == STOP && endOfLine(world, target)
+            if (w.phase == 0 && !RailRiders.driven(this) && head.rail.kind() == STOP && endOfLine(world, target)
                 && TrackPath.connects(world, head.pos, w.in)) {
                 if (tail != null && !TrackPath.connects(world, tail.pos, tail.wagon.in)) {
                     long back = offset(tail.pos, tail.wagon.in);
@@ -152,7 +166,7 @@ record Train(World world, Car head, @Nullable Car tail) {
             return;
         }
         Direction from = w.out.opposite();
-        Direction to = TrackPath.route(world, target, next, from, w.line);
+        Direction to = TrackPath.route(this, target, next, from);
         if (to == null) {
             halt("Rail ends do not meet");
             return;
@@ -160,6 +174,13 @@ record Train(World world, Car head, @Nullable Car tail) {
         if (next.occupied() || TrackPath.reserved(world, target, head.pos)) {
             halt("Track occupied");
             return;
+        }
+        if (w.phase == 0) {
+            String wait = RailDispatch.blocked(this, target, next, to);
+            if (wait != null) {
+                halt(wait);
+                return;
+            }
         }
         if (!clear(to)) return;
         if (w.phase == 0) {
@@ -169,7 +190,7 @@ record Train(World world, Car head, @Nullable Car tail) {
             }
             if (head.rail.kind() == STOP && head.rail.line() == w.line) sound(world, head.pos, "Depart");
         }
-        roll(Math.min(HALF - w.phase, w.boost > 0 ? 2 : 1));
+        roll(Math.min(HALF - w.phase, pace()));
         if (w.phase == HALF) {
             // The following car inherits the exact route taken through a switch, even if its input changed.
             if (tail != null) {
@@ -184,8 +205,13 @@ record Train(World world, Car head, @Nullable Car tail) {
         save();
     }
 
+    int pace() {
+        return RailRiders.speed(this, head.wagon.boost > 0 ? 2 : 1);
+    }
+
     private boolean clear(@Nullable Direction nextExit) {
-        if (head.wagon.body == null && (tail == null || tail.wagon.body == null)) return true;
+        if (head.wagon.body == null && head.wagon.fitting == null
+            && (tail == null || tail.wagon.body == null && tail.wagon.fitting == null)) return true;
         if (WagonClearance.clear(this, nextExit)) return true;
         status("Wagon body blocked · Clear the space around the track");
         return false;

@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Field_Guide.name",
+    "Description": "kinetic.items.Kinetic_Field_Guide.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Field_Guide.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Kinetic/Field_Guide_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Field_Guide_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Kinetic_Read_Guide"
+        }
+      ]
+    }
+  }
+}

@@ -125,6 +125,7 @@ public final class Sensors {
         final Direction front;
         final long previous;
         final int oldLevel;
+        final boolean held;
         final List<Node> next = new ArrayList<>();
         int input;
         boolean connectedInput;
@@ -136,6 +137,7 @@ public final class Sensors {
             this.sensor = sensor;
             this.previous = sensor.clocks();
             this.oldLevel = sensor.level;
+            this.held = SignalNetwork.of(world).boundary.sleeping(pos);
             this.front = kind.wire() || kind == Kind.READER ? front(world, pos) : null;
             sensor.blocked = sensor.sleeping = 0;
             if (kind.wire()) {
@@ -181,7 +183,9 @@ public final class Sensors {
         var queue = new ArrayDeque<Node>();
         for (Node node : nodes) {
             SignalSensor s = node.sensor;
-            switch (node.kind) {
+            // Keep the published level, in-flight relay samples and release timers
+            // together. An ordinary missing span still uses its own input rules.
+            if (!node.held) switch (node.kind) {
                 case POST -> s.level = node.input;
                 // Do not replay the same queued edge for every step the far end is missing.
                 case RELAY -> s.level = node.paused() ? 0 : s.nextOutput();
@@ -215,7 +219,7 @@ public final class Sensors {
         while (!queue.isEmpty()) {
             Node source = queue.removeFirst();
             for (Node target : source.next) {
-                if (target.input < source.sensor.level) {
+                if (!target.held && target.input < source.sensor.level) {
                     target.input = source.sensor.level;
                     if (target.kind == Kind.POST) {
                         target.sensor.level = target.input;
@@ -225,7 +229,7 @@ public final class Sensors {
             }
         }
         for (Node node : nodes) {
-            if (node.kind == Kind.RELAY && !node.paused()) {
+            if (node.kind == Kind.RELAY && !node.held && !node.paused()) {
                 node.sensor.enqueue(node.input);
             }
             publish(world, node);
@@ -273,6 +277,7 @@ public final class Sensors {
             target.connectedInput = true;
             if (hook) {
                 source.connectedInput = true;
+                if (source.held || target.held) return;
                 if (SensorContacts.load(world, a, source.pos, target.pos) > 0) {
                     a.pulse(15, 10);
                 } else {
@@ -289,6 +294,7 @@ public final class Sensors {
         long pos = node.pos;
         SignalSensor s = node.sensor;
         outputs.put(pos, new Output(s.level, node.front));
+        if (node.held) return;
         if (node.previous != s.clocks()) {
             save(world, pos);
         }

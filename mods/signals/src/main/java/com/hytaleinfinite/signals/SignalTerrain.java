@@ -7,8 +7,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 /**
  * Ordinary building blocks have no block entity to notify the signal system. Remember only
@@ -19,6 +20,21 @@ final class SignalTerrain {
     enum Cell { UNLOADED, OPEN, INSULATOR, CONDUCTOR }
 
     private final Long2ObjectOpenHashMap<Cell> watched = new Long2ObjectOpenHashMap<>();
+    // A rotation with NO_UPDATE_STATE leaves the component in place. Such an edit
+    // has no block entity event, but changes local ports and sometimes the backing.
+    private final Long2IntOpenHashMap orientations = new Long2IntOpenHashMap();
+
+    void trackRotation(World world, long pos, boolean enabled) {
+        if (enabled) {
+            orientations.put(pos, rotation(world, pos));
+        } else {
+            orientations.remove(pos);
+        }
+    }
+
+    private static int rotation(World world, long pos) {
+        return Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
+    }
 
     // A plate may rely on an individual face of a model. Shape and rotation matter here,
     // even if its ability to conduct power through the block did not change.
@@ -63,6 +79,14 @@ final class SignalTerrain {
 
     boolean changed(World world, LongOpenHashSet edits) {
         boolean dirty = false;
+        var fittings = orientations.long2IntEntrySet().fastIterator();
+        while (fittings.hasNext()) {
+            var entry = fittings.next();
+            long pos = entry.getLongKey();
+            if (!edits.contains(pos) && rotation(world, pos) != entry.getIntValue()) {
+                edits.add(pos);
+            }
+        }
         var faces = backings.long2ObjectEntrySet().fastIterator();
         while (faces.hasNext()) {
             var entry = faces.next();

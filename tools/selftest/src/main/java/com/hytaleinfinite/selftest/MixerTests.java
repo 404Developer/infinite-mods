@@ -212,7 +212,7 @@ final class MixerTests {
                 }
             }
         }
-        test.expect(recipes.size() == 5 && missing.isEmpty(), "a mixer has its 5 recipes, and the game has all they take and make (" + recipes.size() + ") " + missing);
+        test.expect(recipes.size() == 6 && missing.isEmpty(), "a mixer has its 6 recipes, and the game has all they take and make (" + recipes.size() + ") " + missing);
         CraftingRecipe bronze = recipe(recipes, BRONZE);
         CraftingRecipe mud = recipe(recipes, MUD);
         test.expect(bronze != null && MachineRecipes.heat(bronze) == MachineRecipes.Heat.HEATED, "bronze needs heat");

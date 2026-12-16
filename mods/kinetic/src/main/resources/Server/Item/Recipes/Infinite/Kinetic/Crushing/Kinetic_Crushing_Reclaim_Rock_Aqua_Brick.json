@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Aqua_Brick",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Aqua_Gravel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Aqua_Gravel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Rubble_Aqua",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 6
+}

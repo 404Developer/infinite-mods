@@ -23,6 +23,7 @@ import javax.annotation.Nullable;
 public final class ShoppingListUse extends SimpleInstantInteraction {
     public static final String ITEM = "Kinetic_Shopping_List";
     private static final String KEY = "KineticShoppingList";
+    private static final String COST = "KineticShoppingCost";
     static final ArrayCodec<ItemStack> LINES = new ArrayCodec<>(ItemStack.CODEC, n -> {
         if (n > Parcel.SLOTS) throw new IllegalArgumentException("Shopping list exceeds nine lines");
         return new ItemStack[n];
@@ -39,7 +40,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         if (lines.size() > Parcel.SLOTS) return false;
         var seen = new HashSet<ItemStack>();
         for (ItemStack line : lines) {
-            if (!Parcel.packable(line) || line.getQuantity() > Parcel.LIMIT || !seen.add(line.withQuantity(1))) {
+            if (!Parcel.packable(line) || paper(line) || line.getQuantity() > Parcel.LIMIT || !seen.add(line.withQuantity(1))) {
                 return false;
             }
         }
@@ -54,7 +55,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
             ItemStack[] data = sheet.getFromMetadataOrNull(KEY, LINES);
             if (data == null) return List.of();
             List<ItemStack> lines = List.of(data);
-            return valid(lines) && lines.stream().noneMatch(ShoppingListUse::paper) ? lines : null;
+            return valid(lines) ? lines : null;
         } catch (RuntimeException damaged) {
             return null;
         }
@@ -65,15 +66,33 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
     }
 
     @Nullable
-    static ItemStack write(ItemStack sheet, List<ItemStack> lines) {
+    public static ItemStack write(ItemStack sheet, List<ItemStack> lines) {
+        return write(sheet, lines, null);
+    }
+
+    /** A quoted price is for comparison only. Every purchase checks the live table. */
+    @Nullable
+    public static ItemStack cost(@Nullable ItemStack sheet) {
+        if (!paper(sheet)) return null;
+        try {
+            ItemStack[] price = sheet.getFromMetadataOrNull(COST, LINES);
+            return price != null && price.length == 1 && Parcel.packable(price[0]) && !paper(price[0]) ? price[0] : null;
+        } catch (RuntimeException damaged) {
+            return null;
+        }
+    }
+
+    @Nullable
+    static ItemStack write(ItemStack sheet, List<ItemStack> lines, @Nullable ItemStack price) {
         if (!paper(sheet) || !valid(lines)) return null;
         try {
             Message description = lines.isEmpty() ? sheet.getItem().getDescriptionTranslationMessage()
-                : Message.raw(summary(lines));
+                : Message.raw(summary(lines) + (price == null ? "" : "\nTotal · " + Format.items(price)));
             ItemStack result = sheet.withMetadata(KEY, LINES, lines.toArray(ItemStack[]::new))
+                .withMetadata(COST, LINES, price == null ? new ItemStack[0] : new ItemStack[]{price})
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,
                     new ItemDisplayMetadata(sheet.getItem().getTranslationMessage(), description));
-            return lines.equals(read(result)) ? result : null;
+            return lines.equals(read(result)) && java.util.Objects.equals(price, cost(result)) ? result : null;
         } catch (RuntimeException invalid) {
             return null;
         }
@@ -103,9 +122,11 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
             player.sendMessage(Message.translation("kinetic.market.clear"));
         } else {
             var lines = read(sheet);
+            var price = cost(sheet);
             player.sendMessage(lines == null ? Message.translation("kinetic.market.invalid")
                 : lines.isEmpty() ? Message.translation("kinetic.market.empty")
-                : Message.join(Message.translation("kinetic.market.list"), Message.raw("\n" + summary(lines))));
+                : Message.join(Message.translation("kinetic.market.list"), Message.raw("\n" + summary(lines)
+                    + (price == null ? "" : "\nTotal · " + Format.items(price)))));
         }
         context.getState().state = InteractionState.Finished;
     }

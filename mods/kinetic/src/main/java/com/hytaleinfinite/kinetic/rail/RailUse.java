@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.world.BlockPos;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -57,8 +58,10 @@ public final class RailUse extends BlockInteraction {
                                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i at) {
         var entity = context.getEntity();
         Rail rail = Rail.at(world, at.x, at.y, at.z);
-        PlayerRef player = entity == null || rail == null ? null : nearby(entities, entity, at);
+        PlayerRef player = entity == null ? null : nearby(entities, entity, at);
         if (player == null) return false;
+        long pos = BlockPos.pack(at.x, at.y, at.z);
+        if (rail == null) return RailRiders.useSeat(world, entity, pos);
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         if (ItemStack.isEmpty(held)) {
@@ -70,7 +73,13 @@ public final class RailUse extends BlockInteraction {
         if (hand == null || slot < 0 || slot >= hand.getCapacity()) return false;
         ItemStack actual = hand.getItemStack(slot);
         if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
-        var result = RailOrders.use(world, at.x, at.y, at.z, hand, slot, crouching(entities, entity));
+        boolean crouch = crouching(entities, entity);
+        if (RailDispatch.open(world, entities, entity, at, held, crouch)) return true;
+        if (RailRiders.useCar(world, entity, player, pos, rail, hand, slot, actual, crouch)) {
+            context.setHeldItem(hand.getItemStack(slot));
+            return true;
+        }
+        var result = RailOrders.use(world, at.x, at.y, at.z, hand, slot, crouch);
         context.setHeldItem(hand.getItemStack(slot));
         report(player, rail, result);
         return true;

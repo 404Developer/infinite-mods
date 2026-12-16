@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Pulley_Hook.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Pulley_Hook.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Kinetic/Sliding/Pulley_Hook_South.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Pulley_Hook_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

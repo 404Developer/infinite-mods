@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Quantum_Orbit",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 48,
+  "BoundingRadius": 2
+}

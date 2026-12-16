@@ -4,14 +4,36 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.LongSet;
 
 import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
 /** A single telescoping drive. The rear rack sets piston travel. A rope winds without a rack. */
 record Stroke(World world, long base, String name, LinearDrive drive, Direction face) {
+    private static final double EPSILON = 1e-9;
+
     static void tick(World world, long base, String name, LinearDrive drive, LongSet claimed) {
         new Stroke(world, base, name, drive, travel(world, base, name)).tick(claimed);
+    }
+
+    /** Breaking a suspended block must not make the hook lift an unrelated replacement. */
+    static void detached(World world, long pos) {
+        long hook = BlockPos.offset(pos, Direction.UP);
+        if (!HOOK.equals(id(world, hook))) return;
+        LinearPart part = LinearPart.at(world, hook);
+        if (part == null || part.index <= 0 || !PULLEY.equals(id(world, part.owner))
+                || offset(part.owner, Direction.DOWN, part.index) != hook) return;
+        LinearDrive drive = LinearDrive.at(world, part.owner);
+        if (drive != null && drive.loaded && drive.length == part.index) {
+            drive.loaded = false;
+            drive.workStop = false;
+            drive.cargo = null;
+            drive.resumeLoad = 0;
+            drive.travel = 0;
+            changed(world, part.owner);
+        }
     }
 
     static int range(World world, long base, String name, LinearDrive drive) {
@@ -26,43 +48,136 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             drive.status = "Safety stop · wrench to reset";
             return;
         }
-        float speed = rpm(world, base);
-        boolean paused = signal(world, base);
         // Check the entire line before a move, even if only the middle crosses a chunk boundary.
         if (!intact()) {
+            drive.resumeLoad = drive.movingLoad();
+            drive.cargo = null;
             return;
         }
+        if (drive.resumeLoad != 0 && !resume()) return;
+        if (drive.cargo != null && !drive.cargo.intact(world, face, offset(base, face, drive.length), claimed)) {
+            settle("Load changed · checking attachments");
+            return;
+        }
+        if (MotionControl.brakes(world, base) || drive.cargo != null && drive.cargo.stopped(world)) {
+            park(claimed);
+            return;
+        }
+        float speed = rpm(world, base);
+        boolean paused = signal(world, base);
+        double before = drive.position();
         if (!PULLEY.equals(name)) {
             PistonRack.tick(this, paused, speed, claimed);
-            return;
-        }
-        if (paused || speed == 0) {
-            drive.status = paused ? "Signal brake" : "Stopped";
-            return;
-        }
-        boolean outward = (speed > 0) != drive.reverse;
-        if (!outward && drive.length == 0) {
-            drive.status = "Home";
-            return;
-        }
-        if (outward && drive.length >= drive.limit) {
-            drive.status = "Travel limit";
-            return;
-        }
-        int step = drive.advance(speed, world.getTps());
-        changed(world, base);
-        if (step == 0) {
-            return;
-        }
-        boolean moved = step > 0 ? extend(claimed, false) : retract(claimed, false);
-        if (moved) {
-            drive.length += step;
-            if (drive.length == 0) {
-                drive.release = false;
+        } else {
+            double rate = drive.distance(speed, world.getTps());
+            if (paused || rate == 0) {
+                drive.status = paused ? "Signal brake" : "Stopped";
+            } else {
+                wind(rate, claimed);
             }
-            drive.status = step > 0 ? "Lowering" : "Hoisting";
+            boolean moved = before != drive.position();
+            if (moved) changed(world, base);
+            if (drive.travel != 0 || moved && drive.length > 0 && drive.length < drive.limit) {
+                PistonDisplays.cable(world, base, drive);
+            }
+        }
+        if (drive.cargo != null) {
+            if (drive.travel < 0 || drive.travel == 0 && drive.length > 0 && before != drive.position()) {
+                drive.cargo.show(world, face, drive.travel, claimed);
+            } else {
+                drive.cargo.reveal(world);
+                drive.cargo = null;
+            }
+        }
+    }
+
+    private void settle(String status) {
+        if (drive.travel != 0) {
+            drive.travel = 0;
+            changed(world, base);
+        }
+        drive.cargo = null;
+        drive.status = status;
+    }
+
+    /** Never serialize blocks or inventory twice. Restore a partial stroke from its actual load. */
+    private boolean resume() {
+        boolean row = drive.resumeLoad == 2 && !PULLEY.equals(name);
+        long front = offset(base, face, drive.length + 1);
+        if (drive.travel < 0 && drive.length > 0) {
+            if (!loaded(world, front)) return stop("Waiting for the load to come into view");
+            long[] cells = MotionGroup.stroke(world, front, face, row, null);
+            if (cells.length == 0 && !drive.waitingForMasks) {
+                // Restored hardware may still be marked Sliding until this tick's recovery pass.
+                drive.waitingForMasks = true;
+                return stop("Checking the saved load");
+            }
+            if (cells.length == 0) {
+                settle("Load changed · checking attachments");
+            } else {
+                drive.cargo = new StrokeLoad(world, cells, cells, row);
+            }
+        }
+        drive.waitingForMasks = false;
+        drive.resumeLoad = 0;
+        return true;
+    }
+
+    /** A manual stop releases the real build for edits. A signal brake instead holds its exact fraction. */
+    private void park(LongSet claimed) {
+        drive.status = MotionControl.STOP;
+        if (drive.travel != 0) {
+            PistonRack.approachRest(drive, 1.0 / 6);
+            changed(world, base);
+        }
+        if (drive.travel == 0) {
+            drive.cargo = null;
+            return;
+        }
+        if (PULLEY.equals(name)) {
+            PistonDisplays.cable(world, base, drive);
+        } else {
+            int rear = PistonRack.count(world, base, face.opposite());
+            PistonDisplays.show(world, base, face, drive, rear, STICKY.equals(name));
+        }
+        if (drive.cargo != null) drive.cargo.show(world, face, drive.travel, claimed);
+    }
+
+    /** The drum winds at the same pitch as a piston. Reversing unwinds the visible fraction first. */
+    private void wind(double rate, LongSet claimed) {
+        double delta = drive.travel + rate;
+        if (Math.abs(delta) < EPSILON) delta = 0;
+        boolean outward = rate > 0;
+        drive.status = outward ? "Lowering" : "Hoisting";
+        if (delta * rate <= 0) {
+            drive.travel = delta;
+            return;
+        }
+        if (outward ? drive.length >= drive.limit : drive.length == 0) {
+            drive.status = outward ? "Travel limit" : "Home";
+            drive.travel = 0;
+            atLimit(claimed, outward);
+            return;
+        }
+        boolean ready = outward ? extend(claimed, true) : retract(claimed, true);
+        if (!ready) {
+            PistonRack.approachRest(drive, rate);
+            return;
+        }
+        boolean pushing = outward && !empty(world, offset(base, face, drive.length + 1));
+        if (pushing || Math.abs(delta) >= 1 - EPSILON) {
+            if (!(outward ? extend(claimed, false) : retract(claimed, false))) {
+                PistonRack.approachRest(drive, rate);
+                return;
+            }
+            int step = outward ? 1 : -1;
+            drive.length += step;
+            if (drive.length == 0) drive.release = false;
+            delta -= step;
+            if (Math.abs(delta) < EPSILON || delta < 0 && drive.length == 0 || delta > 0 && drive.length >= drive.limit) delta = 0;
             sound(world, offset(base, face, drive.length));
         }
+        drive.travel = delta;
     }
 
     private boolean intact() {
@@ -82,6 +197,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
                 drive.travel = 0;
                 drive.tripped = true;
                 drive.loaded = false;
+                drive.workStop = false;
                 drive.release = false;
                 changed(world, base);
                 return stop("Safety stop · wrench to reset");
@@ -99,6 +215,42 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         return BlockMotion.occupied(world, section) || MotionGroup.glued(world, section);
     }
 
+    /** Visit the last side-facing station once, without advancing the arm past its stop. */
+    void atLimit(LongSet claimed, boolean outward) {
+        if (!drive.workStop || drive.travel != 0 || drive.release) return;
+        long tip = offset(base, face, drive.length);
+        long front = BlockPos.offset(tip, face);
+        if (!loaded(world, front) || claimed.contains(tip) || drive.length > 0 && blockedPart(tip)) return;
+        if (!empty(world, front)) {
+            long[] cells = MotionGroup.stroke(world, front, face, false, drive.cargo);
+            if (cells.length == 0 || paused(world, cells)) return;
+            if (!visit(cells, outward ? face : face.opposite(), tip, claimed, true)) return;
+        }
+        drive.workStop = false;
+        changed(world, base);
+    }
+
+    /** Service at a real stop, once per visit. A retreating cap can vacate its own cell. */
+    private boolean visit(long[] cells, Direction way, long tip, LongSet claimed, boolean end) {
+        if (!MotionGroup.tools(world, cells)) return true;
+        if (!MotionGroup.singleCarrier(world, cells, tip)) return stop("Use one carrier per working assembly");
+        if (!end && way != face && drive.cargo != null && drive.cargo.pulling) {
+            return drive.cargo.same(cells) || stop("Load changed · checking attachments");
+        }
+        var result = WorkshopStep.prepare(world, cells, way, claimed, end, true, way == face ? cells[0] : tip);
+        if (result.ready() || result.finished()) return true;
+        return stop(result.status());
+    }
+
+    private void landed(long[] cells, Direction way, boolean pushing) {
+        long[] to = MotionGroup.commit(world, cells, way);
+        drive.workStop = MotionGroup.tools(world, to);
+        if (drive.workStop) {
+            for (long pos : to) WorkshopStep.arrived(world, pos);
+        }
+        drive.cargo = new StrokeLoad(world, cells, to, pushing);
+    }
+
     boolean extend(LongSet claimed, boolean preview) {
         int n = drive.length;
         long next = offset(base, face, n + 1);
@@ -111,12 +263,14 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long[] payload = null;
         if (cargo) {
             if (rope && n > 0 && !drive.loaded) {
-                return stop("Landed · reverse to lift glued loads, chassis or adhesive");
+                return stop("Landed · reverse to lift glued loads, chassis, mobile holds or adhesive");
             }
-            payload = rope ? MotionGroup.discover(world, next, offset(base, face, n)) : MotionGroup.push(world, next, face);
+            payload = MotionGroup.stroke(world, next, face, !rope, drive.cargo);
             if (payload.length == 0) {
                 return stop("Load fixed, too large or unloaded");
             }
+            if (paused(world, payload)) return stop(MotionControl.STOP);
+            if (preview && !visit(payload, face, offset(base, face, n), claimed, false)) return false;
         } else if (!BlockMotion.clear(world, next)) {
             return stop("Path obstructed");
         }
@@ -141,9 +295,10 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             }
             return stop("Head obstructed");
         }
-        if (payload != null) {
-            MotionGroup.commit(world, payload, face);
-        }
+        if (payload == null) {
+            drive.cargo = null;
+            drive.workStop = false;
+        } else landed(payload, face, !rope);
         claimed.add(next);
         drive.loaded = cargo && !PISTON.equals(name);
         return true;
@@ -154,7 +309,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long tip = offset(base, face, n);
         long front = BlockPos.offset(tip, face);
         boolean rope = PULLEY.equals(name);
-        if (blockedPart(tip) || n > 1 && blockedPart(offset(base, face, n - 1))) {
+        if (claimed.contains(tip) || blockedPart(tip) || n > 1 && blockedPart(offset(base, face, n - 1))) {
             return stop("Head obstructed");
         }
         if (!drive.release && !PISTON.equals(name) && inBounds(world, front) && !loaded(world, front)) {
@@ -164,16 +319,20 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded || pickup(front)));
         long[] payload = null;
         if (pickup && inBounds(world, front) && !empty(world, front)) {
-            payload = MotionGroup.discover(world, front, tip);
+            payload = MotionGroup.stroke(world, front, face, false, drive.cargo);
+            if (paused(world, payload)) return stop(MotionControl.STOP);
+            if (preview && !visit(payload, face.opposite(), tip, claimed, false)) return false;
             if (payload.length == 0 || !MotionGroup.canMove(world, payload, face.opposite(), tip, claimed)) {
                 return stop("Load fixed, too large or obstructed");
             }
         }
         String head = section(name, true), stem = section(name, false);
-        if (claimed.contains(tip)) {
-            return stop("Head obstructed");
-        }
         if (preview) {
+            if (payload == null) {
+                drive.cargo = null;
+            } else if (drive.cargo == null || !drive.cargo.pulling || !drive.cargo.same(payload)) {
+                drive.cargo = new StrokeLoad(world, payload, payload, false);
+            }
             return true;
         }
         if (!LinearPart.write(world, base, face, n, head, null)) {
@@ -187,9 +346,10 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             LinearPart.write(world, base, face, n, null, head);
             return stop("Load blocked");
         }
-        if (payload != null) {
-            MotionGroup.commit(world, payload, face.opposite());
-        }
+        if (payload == null) {
+            drive.cargo = null;
+            drive.workStop = false;
+        } else landed(payload, face.opposite(), false);
         claimed.add(tip);
         drive.loaded = payload != null && n > 1;
         return true;
@@ -197,7 +357,38 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
 
     private boolean pickup(long pos) {
         String block = id(world, pos);
-        return CHASSIS.equals(block) || RADIAL.equals(block) || ADHESIVE.equals(block)
+        return CHASSIS.equals(block) || RADIAL.equals(block) || ADHESIVE.equals(block) || MobileWorkshop.cargo(block)
             || inBounds(world, pos) && MotionGroup.glued(world, pos);
+    }
+
+    /** Release in place. Preflight the entire owned line and put back the removed end if any write fails. */
+    static boolean dismantle(World world, long base, String name, LinearDrive drive) {
+        Direction face = travel(world, base, name);
+        for (int i = 1; i <= drive.length; i++) {
+            long part = offset(base, face, i);
+            if (!LinearPart.matches(world, part, base, i, section(name, i == drive.length), face)
+                    || !PistonRack.loose(world, part) || MotionGroup.glued(world, part)) return false;
+        }
+        for (int i = drive.length; i >= 1; i--) {
+            if (!LinearPart.write(world, base, face, i, section(name, i == drive.length), null)) {
+                for (int j = i + 1; j <= drive.length; j++) {
+                    LinearPart.write(world, base, face, j, null, section(name, j == drive.length));
+                }
+                return false;
+            }
+        }
+        PistonRack.refund(world, base, drive);
+        drive.cargo = null;
+        drive.resumeLoad = 0;
+        drive.waitingForMasks = false;
+        drive.length = 0;
+        drive.workStop = false;
+        drive.travel = 0;
+        drive.loaded = false;
+        drive.release = false;
+        drive.tripped = false;
+        drive.status = MotionControl.STOP;
+        changed(world, base);
+        return true;
     }
 }

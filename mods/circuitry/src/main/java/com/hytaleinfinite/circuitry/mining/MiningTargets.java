@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import org.joml.Vector3dc;
 
-/** A bounded, read-only search. The extraction path has no operation that can replace terrain. */
+/** The default extraction path is always read-only. A locked plot has its own bounded survey. */
 final class MiningTargets {
     static final int RANGE = 128;
     static final int BORDER = 16;
@@ -24,6 +24,9 @@ final class MiningTargets {
 
     static Search find(World world, long controller, Direction front, MiningMachine machine, @Nullable Vector3dc aperture) {
         WorkArea area = machine.kind() == Kind.LASER ? WorkArea.find(world, controller, front, 1, BORDER) : null;
+        if (area != null && machine.locked()) {
+            return QuarryWork.find(world, controller, front, machine, area, aperture);
+        }
         return select(controller, front, machine, area, aperture, p -> Deposits.read(world, p),
             item -> machine.output().canAddItemStack(new ItemStack(item), false, true));
     }

@@ -392,7 +392,7 @@ public final class BlockMotion {
                     || type.isTrigger() || type.getTickProcedure() != null
                     // Grass and leaf-covered soil spread from the current cell without owning a timer or inventory.
                     || (type.getRandomTickProcedure() != null && !(type.getRandomTickProcedure() instanceof SpreadToProcedure))
-                    || (type.getInteractions() != null && !type.getInteractions().isEmpty())
+                    || (type.getInteractions() != null && !type.getInteractions().isEmpty() && !rebuildable())
                     || (!simpleShape() && !rebuildable())) {
                 return false;
             }

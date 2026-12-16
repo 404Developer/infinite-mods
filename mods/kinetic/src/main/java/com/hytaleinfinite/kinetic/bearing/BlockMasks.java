@@ -32,9 +32,10 @@ public final class BlockMasks {
                 current.restore(world);
             }
             current = new Frame(cells);
+            current.refreshAt = world.getTick() + 1;
             active.put(pivot, current);
         }
-        current.hide(world);
+        current.hide(world, current.refreshAt == world.getTick());
     }
 
     public void clear(World world, long pivot) {
@@ -79,6 +80,7 @@ public final class BlockMasks {
     /** For machines that manage their own per-step lifetime. Restore before replacing a frame. */
     public static final class Frame {
         private final long[] cells;
+        private long refreshAt;
         private final int mask;
         private final Map<PlayerRef, BitSet> viewers = new WeakHashMap<>();
 

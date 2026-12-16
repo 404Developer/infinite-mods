@@ -86,6 +86,15 @@ public final class Burners {
         return 1;
     }
 
+    public static boolean cycleIntake(World world, int x, int y, int z) {
+        if (!world.isInThread()) return false;
+        Burner burner = at(world, x, y, z);
+        if (burner == null) return false;
+        burner.nextIntake();
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
     /** What the probe says of a burner. */
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Burner burner = at(world, x, y, z);
@@ -98,6 +107,7 @@ public final class Burners {
             case REGULAR -> lines.add((burner.heat() == Burner.Heat.FADING ? "Burning low: " : "Burning: ") + time(left) + " left");
             case FIERCE -> lines.add("Burning fiercely: " + time(left) + " left, then " + time((int) burner.afterFierce()) + " as usual");
         }
+        lines.add("Automatic refill · " + burner.intake() + " · wrench to change");
     }
 
     /** Seconds as minutes and seconds: 4:05. */

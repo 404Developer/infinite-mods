@@ -54,6 +54,13 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)), Freight::restore,
             f -> f.cargo.toArray(ItemStack[]::new))
         .documentation("Real packages or the remainder of a partly unloaded shipment.").add()
+        .append(new KeyedCodec<>("Fragments", new ArrayCodec<>(ItemStack.CODEC, n -> {
+            if (n > OrderLabel.CAPACITY) throw new IllegalArgumentException("Repackager inbox too large");
+            return new ItemStack[n];
+        })), (f, boxes) -> {
+            for (ItemStack box : boxes) if (!ItemStack.isEmpty(box)) f.fragments.add(box);
+        }, f -> f.fragments.toArray(ItemStack[]::new))
+        .documentation("Sealed parts awaiting other suppliers of the same order.").add()
         .append(new KeyedCodec<>("StockTicket", StockTicket.CODEC), (f, v) -> f.ticket = v, f -> f.ticket)
         .documentation("The restocking order belonging to loose cargo in this unpacker.").add()
         .append(new KeyedCodec<>("Target", Codec.LONG), (f, v) -> f.target = v, f -> f.target)
@@ -74,6 +81,7 @@ public final class Freight implements Component<ChunkStore> {
     int activity;
     boolean incoming;
     final List<ItemStack> cargo = new ArrayList<>();
+    final List<ItemStack> fragments = new ArrayList<>();
     @Nullable StockTicket ticket;
     long target;
     int flight;
@@ -105,7 +113,8 @@ public final class Freight implements Component<ChunkStore> {
         if (flight > 0) return "In transit";
         if (activity > 0) return "Active";
         if (queued) return "Queued";
-        return cargo.isEmpty() ? "Ready" : "Loaded";
+        if (!cargo.isEmpty()) return "Loaded";
+        return fragments.isEmpty() ? "Ready" : "Waiting for matching parcels";
     }
 
     public List<Stock> ledger(World world, int x, int y, int z) {
@@ -140,14 +149,30 @@ public final class Freight implements Component<ChunkStore> {
         if (kind != REQUESTER || !ItemStack.isEmpty(example) && !Parcel.packable(example)) {
             return false;
         }
+        if (ShoppingListUse.paper(example)) {
+            var lines = ShoppingListUse.read(example);
+            if (lines == null || lines.isEmpty()) return false;
+        }
         sample = ItemStack.isEmpty(example) ? null : example.withQuantity(Math.min(Parcel.LIMIT, example.getQuantity()));
         queued = false;
         blocked = "";
         return true;
     }
 
+    public List<ItemStack> orderLines() {
+        if (kind != REQUESTER || sample == null) return List.of();
+        if (!ShoppingListUse.paper(sample)) return List.of(sample);
+        var lines = ShoppingListUse.read(sample);
+        return lines == null ? List.of() : lines;
+    }
+
+    public int waiting() { return fragments.size(); }
+
     public List<ItemStack> contents() {
-        return List.copyOf(cargo);
+        if (fragments.isEmpty()) return List.copyOf(cargo);
+        var all = new ArrayList<>(cargo);
+        all.addAll(fragments);
+        return List.copyOf(all);
     }
 
     private void restore(ItemStack[] stacks) {
@@ -214,6 +239,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.activity = activity;
         copy.incoming = incoming;
         copy.cargo.addAll(cargo);
+        copy.fragments.addAll(fragments);
         copy.ticket = ticket;
         copy.target = target;
         copy.flight = flight;

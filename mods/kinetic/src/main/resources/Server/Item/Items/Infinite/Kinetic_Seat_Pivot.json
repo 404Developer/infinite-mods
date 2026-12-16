@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Seat.name"
+  },
+  "Variant": true,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Seat.png",
+  "Model": "Items/Infinite/Kinetic/Seat_Pivot_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Seat_Pivot_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

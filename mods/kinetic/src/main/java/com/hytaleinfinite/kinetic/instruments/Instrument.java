@@ -9,6 +9,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
 /** Only the settings, counter and latch travel with a saved block. Radio reception is always live. */
@@ -16,7 +17,7 @@ public final class Instrument implements Component<ChunkStore> {
     public enum Mode {
         AUTO("Automatic"), ITEMS("Item count"), FLUID("Fluid amount"), ENERGY("Energy"),
         RPM("Speed"), STRESS("Stress load"), ACTIVITY("Machine activity"), FILL("Fullness"),
-        SIGNAL("Signal strength"), PULSES("Pulse count");
+        SIGNAL("Signal strength"), PULSES("Pulse count"), TEXT("Message");
 
         final String label;
 
@@ -30,13 +31,41 @@ public final class Instrument implements Component<ChunkStore> {
 
     enum Colour { Auto, Red, Amber, Green, Blue, Latch }
 
+    /** Relative to the person looking at the link. A rotated link keeps its choice of port. */
+    public enum Port {
+        REAR, ABOVE, BELOW, LEFT, RIGHT, FRONT;
+
+        Direction side(Direction front) {
+            return switch (this) {
+                case REAR -> front.opposite();
+                case ABOVE -> Direction.UP;
+                case BELOW -> Direction.DOWN;
+                case LEFT -> Direction.of(-front.dz, 0, front.dx);
+                case RIGHT -> Direction.of(front.dz, 0, -front.dx);
+                case FRONT -> front;
+            };
+        }
+    }
+
+    public enum Tone {
+        LOW("Low", "SFX_Kinetic_Chime_Low"), MIDDLE("Middle", "SFX_Kinetic_Chime"), HIGH("High", "SFX_Kinetic_Chime_High");
+
+        final String label;
+        final String sound;
+
+        Tone(String label, String sound) {
+            this.label = label;
+            this.sound = sound;
+        }
+    }
+
     static final int[] LIMITS = {1, 5, 10, 15, 25, 50, 75, 100, 500, 1000, 10000};
     static final int CHANNELS = 16;
     static ComponentType<ChunkStore, Instrument> type;
     static final String ID = "KineticInstrument";
 
     public static final BuilderCodec<Instrument> CODEC = BuilderCodec.builder(Instrument.class, Instrument::new)
-        .documentation("Settings of one wireless control, sensor, display, lamp or clock.")
+        .documentation("Settings of one wireless control, sensor, display, lamp, clock or bell.")
         .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 1, CHANNELS), s -> s.channel)
         .documentation("Wireless or display channel. The two networks are separate.").add()
         .append(new KeyedCodec<>("Receiving", Codec.BOOLEAN), (s, v) -> s.receiving = v, s -> s.receiving)
@@ -59,6 +88,18 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Last sampled level to prevent a second count on reload.").add()
         .append(new KeyedCodec<>("Latched", Codec.BOOLEAN), (s, v) -> s.latched = v, s -> s.latched)
         .documentation("Whether this lamp is selected in its bank.").add()
+        .append(new KeyedCodec<>("Port", new EnumCodec<>(Port.class, EnumCodec.EnumStyle.CAMEL_CASE)),
+            (s, v) -> s.port = v, s -> s.port)
+        .documentation("Selected source relative to the front of a display link.").add()
+        .append(new KeyedCodec<>("Line", Codec.INTEGER), (s, v) -> s.line = Math.clamp(v, 0, DisplayText.LINES), s -> s.line)
+        .documentation("Board row counted from the top. Zero addresses the whole sign.").add()
+        .append(new KeyedCodec<>("Caption", Codec.STRING), (s, v) -> s.caption = DisplayText.clean(v), s -> s.caption)
+        .documentation("Board lettering with optional reading and line breaks.").add()
+        .append(new KeyedCodec<>("LitCaption", Codec.STRING), (s, v) -> s.litCaption = DisplayText.clean(v), s -> s.litCaption)
+        .documentation("Alternate lettering for a positive reading or live signal.").add()
+        .append(new KeyedCodec<>("Tone", new EnumCodec<>(Tone.class, EnumCodec.EnumStyle.CAMEL_CASE)),
+            (s, v) -> s.tone = v, s -> s.tone)
+        .documentation("Pitch of a workshop bell.").add()
         .build();
 
     int channel = 1;
@@ -71,6 +112,11 @@ public final class Instrument implements Component<ChunkStore> {
     long count;
     boolean high;
     boolean latched;
+    Port port = Port.REAR;
+    int line;
+    String caption = "";
+    String litCaption = "";
+    Tone tone = Tone.MIDDLE;
 
     // Rebuilt on the world thread. Probe reads these without ever stepping the circuit.
     int output;
@@ -78,6 +124,9 @@ public final class Instrument implements Component<ChunkStore> {
     @Nullable Reading reading;
     @Nullable Long source;
     int digits;
+    int row;
+    int height;
+    String text = "";
 
     @Nullable
     public static Instrument at(World world, int x, int y, int z) {
@@ -91,6 +140,14 @@ public final class Instrument implements Component<ChunkStore> {
     public long count() { return count; }
     public int alarm() { return alarm; }
     public String filter() { return filter; }
+    public Port port() { return port; }
+    public int line() { return line; }
+    public String caption() { return caption; }
+    public String litCaption() { return litCaption; }
+    public String text() { return text; }
+    public Tone tone() { return tone; }
+    public int row() { return row; }
+    public int height() { return height; }
 
     static int tune(int channel, boolean previous) {
         return 1 + Math.floorMod(channel - 1 + (previous ? -1 : 1), CHANNELS);
@@ -109,11 +166,19 @@ public final class Instrument implements Component<ChunkStore> {
         copy.count = count;
         copy.high = high;
         copy.latched = latched;
+        copy.port = port;
+        copy.line = line;
+        copy.caption = caption;
+        copy.litCaption = litCaption;
+        copy.tone = tone;
         copy.output = output;
         copy.holdUntil = holdUntil;
         copy.reading = reading;
         copy.source = source;
         copy.digits = digits;
+        copy.row = row;
+        copy.height = height;
+        copy.text = text;
         return copy;
     }
 }

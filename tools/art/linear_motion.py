@@ -651,9 +651,14 @@ def _build_blocks():
             on_hit = hit + [box(16, 23, 28), box(26, 28, 32)]
             craft = recipe(1, Kinetic_Mechanical_Piston=1, Kinetic_Adhesive_Block=1, Ingredient_Crystal_Red=1)
         emit(name, switch(contact, False), off_hit, craft, actuator=(switch(contact, True), on_hit, 3 if contact else -5))
+    pulley_parts()
+
+
+def pulley_parts():
     b._made[0] = 53200
-    emit("Pulley_Rope", model([cable(32)]), [box(4, 0, 32)])
-    emit("Pulley_Hook", hook(), [box(4, 0, 11), box(6, 11, 17), box(13, 17, 24, 8), box(22, 24, 32, 24)], arrival=True)
+    emit("Pulley_Rope", model([cable(32)]), [box(4, 0, 32)], gantry_load=True)
+    emit("Pulley_Hook", hook(), [box(4, 0, 11), box(6, 11, 17), box(13, 17, 24, 8), box(22, 24, 32, 24)],
+         arrival=True, gantry_load=True)
 
 
 if __name__ == "__main__":

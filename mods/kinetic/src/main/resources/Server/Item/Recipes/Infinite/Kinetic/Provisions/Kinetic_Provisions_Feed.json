@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Seed_Meal",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Soil_Dirt",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Field_Dressing",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Field_Dressing",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Farmingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Farming"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 2
+}

@@ -106,7 +106,8 @@ public final class Mixers {
                 }
                 if (basin == null || mixer.mixing == null || !Mixes.ready(mixer.mixing, basin)) {
                     mixer.mixing = null;
-                    mixer.left = -1;
+                    mixer.clearBatch();
+                    BlockEntities.markChanged(world, x, y, z);
                     networks.raise(x, y, z);
                     return;
                 }
@@ -120,15 +121,11 @@ public final class Mixers {
                     mixer.sinceBits = 0;
                     throwBits(world, x, y - 2, z, basin);
                 }
-                if (mixer.left < 0) {
-                    mixer.left = Mixes.seconds(speed, mixer.mixing);
-                }
-                mixer.left -= seconds;
-                if (mixer.left > 0) {
-                    return;
-                }
-                mixer.left = -1;
+                boolean complete = mixer.stir(speed, seconds);
+                BlockEntities.markChanged(world, x, y, z);
+                if (!complete) return;
                 Mixes.Mix mix = mixer.mixing;
+                mixer.clearBatch();
                 if (Mixes.make(mix, basin, heat)) {
                     BlockEntities.markChanged(world, x, y - 2, z);
                 }
@@ -183,6 +180,7 @@ public final class Mixers {
         }
         if (Basins.paused(world, x, y - 2, z)) {
             lines.add("Paused by signal");
+            if (mixer.progress() > 0) lines.add("Batch held · " + Math.round(100 * mixer.progress()) + "%");
             return;
         }
         if (speed < mixer.leastSpeed()) {

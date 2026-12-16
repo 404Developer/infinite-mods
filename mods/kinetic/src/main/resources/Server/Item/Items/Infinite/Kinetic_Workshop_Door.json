@@ -1,0 +1,134 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Workshop_Door.name",
+    "Description": "kinetic.items.Kinetic_Workshop_Door.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Workshop_Door.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Workshop_Door_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Workshop_Door_Held.png",
+  "Scale": 0.5,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#235CA3",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.workshopDoor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticWorkshopDoorUse"
+          }
+        ]
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticWorkshopDoor": {}
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Workshop_Door",
+    "InteractionHitboxType": "Kinetic_Workshop_Door",
+    "State": {
+      "Definitions": {
+        "Opening": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Opening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Opening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door",
+          "InteractionHitboxType": "Kinetic_Workshop_Door",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Opening.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Open": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Opening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Opening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_Open",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_Open"
+        },
+        "Closing": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_Open",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_Open",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Closing.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    }
+  }
+}

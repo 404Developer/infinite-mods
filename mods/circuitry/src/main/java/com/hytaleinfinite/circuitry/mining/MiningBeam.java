@@ -41,6 +41,7 @@ public final class MiningBeam implements Resource<EntityStore> {
         Vector3dc source;
         Vector3dc hit;
         boolean continuous;
+        boolean guided;
 
         Light(Ref<EntityStore> ref, long started) {
             this.ref = ref;
@@ -55,6 +56,7 @@ public final class MiningBeam implements Resource<EntityStore> {
     }
 
     private final Long2ObjectOpenHashMap<Light> active = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<Light> drops = new Long2ObjectOpenHashMap<>();
     private final MiningContacts contacts = new MiningContacts();
 
     static void setup(JavaPlugin plugin) {
@@ -76,23 +78,36 @@ public final class MiningBeam implements Resource<EntityStore> {
         return MiningRay.aperture(controller, front, age, rate);
     }
 
-    void aim(World world, long controller, Vector3d aperture, MiningTargets.Site site, boolean delivered) {
+    /** A locked plot redirects the light at the top of the open shaft. Never draw through its walls. */
+    void aim(World world, long controller, Vector3d aperture, MiningTargets.Site site, boolean delivered, boolean guided) {
+        if (guided && BlockPos.y(site.pos()) < BlockPos.y(controller)) {
+            var bend = new Vector3d(BlockPos.x(site.pos()) + .5, BlockPos.y(controller) + .5, BlockPos.z(site.pos()) + .5);
+            render(world, active, controller, aperture, bend, site, false, true, false);
+            render(world, drops, controller, bend, MiningRay.contact(bend, site.pos(), true, site.node()),
+                site, delivered, true, true);
+        } else {
+            render(world, active, controller, aperture, MiningRay.contact(aperture, site.pos(), site.quarry(), site.node()),
+                site, delivered, guided, true);
+        }
+    }
+
+    private static void render(World world, Long2ObjectOpenHashMap<Light> lights, long controller, Vector3d aperture,
+                               Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact) {
         var store = world.getEntityStore().getStore();
         long tick = world.getTick();
-        var hit = MiningRay.contact(aperture, site.pos(), site.quarry(), site.node());
         int index = Beam.getAssetStore() == null ? -1 : Beam.getAssetMap().getIndexOrDefault(BEAM, -1);
         if (index < 0) {
             return;
         }
 
-        var light = active.get(controller);
+        var light = lights.get(controller);
         if (light == null || !light.ref.isValid()) {
             var ref = BeamComponent.spawn(store, new Vector3d(aperture), BeamComponent.NO_LIFETIME, ray(index, hit));
             if (ref == null || !ref.isValid()) {
                 return;
             }
             light = new Light(ref, tick);
-            active.put(controller, light);
+            lights.put(controller, light);
             var transientType = EntityStore.REGISTRY.getNonSerializedComponentType();
             if (store.getComponent(ref, transientType) == null) {
                 store.addComponent(ref, transientType, NonSerialized.get());
@@ -123,8 +138,9 @@ public final class MiningBeam implements Resource<EntityStore> {
         light.hit = hit;
         light.deposit = site.pos();
         light.quarry = site.quarry();
+        light.guided = guided;
         light.seen = tick;
-        if (!world.getPlayerRefs().isEmpty() && (delivered || tick >= light.sparkAt)) {
+        if (impact && !world.getPlayerRefs().isEmpty() && (delivered || tick >= light.sparkAt)) {
             var at = MiningRay.sparks(aperture, hit, site.quarry() && site.node());
             if (tick >= light.sparkAt) {
                 ParticleUtil.spawnParticleEffect(IMPACT, at, store);
@@ -142,6 +158,14 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     /** Unvisited controllers include broken machines and unloaded chunks. Keep no saved or orphaned light. */
     void finish(long tick) {
+        var lower = drops.values().iterator();
+        while (lower.hasNext()) {
+            Light light = lower.next();
+            if (light.seen != tick || !light.ref.isValid()) {
+                light.remove();
+                lower.remove();
+            }
+        }
         World world = null;
         var it = active.values().iterator();
         while (it.hasNext()) {
@@ -162,7 +186,7 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     private boolean touching(Box body, Vector3dc at, @Nullable Vector3dc previous) {
         for (var light : active.values()) {
-            if (MiningRay.touches(light.source, light.hit, body, at, light.continuous ? previous : null)) {
+            if (!light.guided && MiningRay.touches(light.source, light.hit, body, at, light.continuous ? previous : null)) {
                 return true;
             }
         }

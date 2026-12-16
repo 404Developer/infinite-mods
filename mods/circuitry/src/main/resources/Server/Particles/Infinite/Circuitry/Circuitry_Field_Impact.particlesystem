@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Field_Impact",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 48,
+  "BoundingRadius": 2
+}

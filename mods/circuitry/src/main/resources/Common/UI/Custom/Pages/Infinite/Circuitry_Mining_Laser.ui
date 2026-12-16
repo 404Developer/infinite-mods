@@ -6,7 +6,7 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 600, Height: 804);
+    Anchor: (Width: 600, Height: 846);
     Background: "Circuitry_Mining_Laser/Front.png";
     Group #TopIdle {
       Anchor: (Left: 186, Top: 0, Width: 250, Height: 94);
@@ -95,7 +95,7 @@ $C.@PageOverlay {
     }
     Group {
       LayoutMode: Full;
-      Anchor: (Left: 0, Top: 60, Width: 600, Height: 744);
+      Anchor: (Left: 0, Top: 60, Width: 600, Height: 786);
       $M.@Title { @Text = %circuitry.customUI.miningLaser.title; }
       $M.@Close #Close {}
       $M.@Digit #Digit1 { @Left = 340; }
@@ -125,8 +125,8 @@ $C.@PageOverlay {
       $M.@Side #RightSide { @Name = %circuitry.customUI.sides.right; @Left = 302; }
       $M.@Side #FrontSide { @Name = %circuitry.customUI.sides.front; @Left = 380; }
       $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 458; }
-      $M.@Pockets #Storage { @Top = 408; @Height = 236; }
-      $M.@Pockets #Hotbar { @Top = 652; @Height = 56; }
+      $M.@Pockets #Storage { @Top = 450; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 694; @Height = 56; }
       $M.@MachineSlot #Output1 { @Left = 98; @Top = 152; }
       $M.@MachineSlot #Output2 { @Left = 160; @Top = 152; }
       $M.@MachineSlot #Output3 { @Left = 222; @Top = 152; }
@@ -214,6 +214,62 @@ $C.@PageOverlay {
         Anchor: (Left: 328, Top: 376, Width: 46, Height: 24);
         Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
         Text: "";
+      }
+      Button #Perimeter {
+        Anchor: (Left: 20, Top: 408, Width: 136, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Mining_Laser/Survey.png"),
+          Hovered: (Background: "Circuitry_Mining_Laser/SurveyHovered.png"),
+          Pressed: (Background: "Circuitry_Mining_Laser/SurveyPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #PerimeterLabel {
+        Anchor: (Left: 10, Top: 6, Width: 116, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #daf7fa, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      }
+      Button #Reach {
+        Anchor: (Left: 162, Top: 408, Width: 136, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Mining_Laser/Survey.png"),
+          Hovered: (Background: "Circuitry_Mining_Laser/SurveyHovered.png"),
+          Pressed: (Background: "Circuitry_Mining_Laser/SurveyPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #ReachLabel {
+        Anchor: (Left: 10, Top: 6, Width: 116, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #daf7fa, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      }
+      Button #Mineral {
+        Anchor: (Left: 304, Top: 408, Width: 136, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Mining_Laser/Survey.png"),
+          Hovered: (Background: "Circuitry_Mining_Laser/SurveyHovered.png"),
+          Pressed: (Background: "Circuitry_Mining_Laser/SurveyPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #MineralLabel {
+        Anchor: (Left: 10, Top: 6, Width: 116, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #daf7fa, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      }
+      Button #Excavate {
+        Anchor: (Left: 446, Top: 408, Width: 136, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Mining_Laser/Cut.png"),
+          Hovered: (Background: "Circuitry_Mining_Laser/CutHovered.png"),
+          Pressed: (Background: "Circuitry_Mining_Laser/CutPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #ExcavateLabel {
+        Anchor: (Left: 10, Top: 6, Width: 116, Height: 22);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fbdb91, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
       }
     }
   }

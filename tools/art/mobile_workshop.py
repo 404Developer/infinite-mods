@@ -1,6 +1,6 @@
 """Gantry tools, travelling stores and telescopic item and fluid couplings.
 
-All nine blocks point out along local Y. The deployer and the two types of
+All these blocks point out along local Y. The deployer and the two types of
 coupling can reach beyond their block, but their collision stays inside it.
 """
 
@@ -180,6 +180,176 @@ def harvester():
         reel.append(Node("Arm", rot=quat("y", angle), children=rake))
     parts.append(sh.standing("Reel", (0, 21, 1), "+X", reel, spin="Reel"))
     return model(parts)
+
+
+def mounting_plate(width, height, depth, color, rim=STEEL):
+    """Riveted back, visible above a downward mount or behind a side-mounted attachment."""
+    mask = sh.rounded(width, depth)
+    rivets = [(x * (width // 2 - 4) - 1, z * (depth // 2 - 4) - 1) for x, z in CORNERS]
+    paint = {**b.metal(rim), "bottom": b.enamel_top(color, b.Outline(mask), rivets)}
+    return sh.slab("Mount", mask, 0, height, paint)
+
+
+@b.painter
+def socket(face, w, h, seed):
+    """A brass tongue in a dark recess on the face of each steel lug."""
+    image = px.image(STEEL, np.full((h, w), 2))
+    px.raised(image, STEEL, 0, 0, w - 1, h - 1)
+    image[1:-1, 1:-1, :3] = GRAPHITE(0)
+    image[1:-1, w // 2 - 1:w // 2 + 1, :3] = BRASS(3)
+    return image
+
+
+@b.spatial
+def mouldboard(face, w, h, where, seed):
+    """The two ivory bands meet on the central rib of the red enamel scoop."""
+    x, _, z = b.MODEL.local(where)
+    u, v = np.floor(abs(x)).astype(int), np.floor(z).astype(int)
+    red = RED.key + px.tiles(u, v, seed, tw=4, th=3, p=.35)
+    paint = px.image(RED, red)
+    paint[0, :, :3], paint[-1, :, :3] = RED(3), RED(1)
+    stripe = v + u // 2
+    paint[stripe == 2, :3] = IVORY(3)
+    paint[stripe == 3, :3] = IVORY(2)
+    paint[stripe == 4, :3] = RED(1)
+    if w == 6 and v.min() > 4:
+        px.rivet(paint, 2, 1, BRASS)
+    return paint
+
+
+def plough():
+    """A shallow V in five bolted sections. The skids lie along local +Z, down on a forward mount."""
+    parts = [*mounting_plate(26, 2, 24, RED), *casing("Gearbox", 28, 2, 7, RED, 24),
+             part("Axle", (0, 11.5, -5), (24, 3, 3), STEEL)]
+    hit = [box(26, 0, 2, 24), box(28, 2, 7, 24), ((-12, 10, -7), (12, 13, -3))]
+    crank, blade = [], []
+    for side in SIGNS:
+        # Eccentric keys show the phase of the two rams on the exposed ends of the crank.
+        x = side * 13
+        crank += [*sh.slab("Flywheel", sh.disc(8), x - 1, x + 1, b.metal(BRASS)),
+                  part("Boss", (0, 14.5 * side, 0), (5, 1, 5), GRAPHITE),
+                  part("Key", (0, 15.5 * side, -1), (2, 1, 3), STEEL, 3)]
+        parts += [part("Journal", (10 * side, 11, -5), (4, 8, 8), COBALT),
+                  part("Cuff", (7 * side, 10, 4), (6, 6, 8), COPPER),
+                  part("Seal", (7 * side, 14, 4), (7, 2, 9), BRASS),
+                  Box("SideLug", (15 * side, 4.5, 0), size=(2, 5, 8),
+                      paint={**b.metal(STEEL), "left": socket(), "right": socket()}),
+                  Box("Clip", (0, 4.5, 14 * side), size=(8, 5, 4),
+                      paint={**b.metal(STEEL), "front": socket(), "back": socket()})]
+        blade += [part("Ram", (7 * side, 15, 4), (4, 8, 4), STEEL),
+                  part("Buttress", (7 * side, 19.5, 3.5), (5, 1, 5), COBALT)]
+        hit += [((12 * side - 4, 7, -9.5), (12 * side + 4, 16, -.5)),
+                ((7 * side - 3.5, 7, -1), (7 * side + 3.5, 21, 9)),
+                ((15 * side - 1, 2, -4), (15 * side + 1, 7, 4)),
+                ((-4, 2, 14 * side - 2), (4, 7, 14 * side + 2))]
+    paint = {**b.metal(RED), "top": mouldboard()}
+    # The scoop curves forward again towards the steel wear strip. Each hitbox covers its stroke.
+    for x, width, setback in ((-13, 6, 4), (-7, 6, 2), (0, 8, 0), (7, 6, 2), (13, 6, 4)):
+        for low, high, reach, material in ((-10, -7, 26, BRASS), (-7, 1, 25, RED),
+                                           (1, 6, 26, RED), (6, 10, 28, RED), (10, 14, 30, STEEL)):
+            y = reach - setback
+            pos = (x, y - 2, (low + high) / 2)
+            blade.append(Box("Wing", pos, size=(width, 4, high - low),
+                             paint=paint if material == RED else b.metal(material)))
+            if x == 0:
+                blade.append(part("Spine", (0, y + .5, pos[2]), (2, 1, high - low), BRASS))
+            elif material == STEEL:
+                blade.append(part("Bolt", (x, y + .5, 12), (2, 1, 2), GRAPHITE))
+        for offset in SIGNS:
+            blade.append(part("Skid", (x + width * offset / 4, 29 - setback, 15),
+                              (width // 2 - 1, 4, 2), STEEL, 3))
+        left, right = x - width / 2, x + width / 2
+        hit += [((left, 20 - setback, -10), (right, 28 - setback, 6)),
+                ((left, 23 - setback, 6), (right, 32 - setback, 16))]
+    blade.append(Node("Cut", (0, 31, 15)))
+    parts += [sh.standing("Crank", (0, 11.5, -5), "+X", crank, spin="Crank"),
+              Node("Scoop", children=blade)]
+    return model(parts), hit
+
+
+@b.spatial
+def rolled_steel(face, w, h, where, seed):
+    """Riveted hoops and mirrored tread grooves wrap around the stepped drum."""
+    x, y, z = b.MODEL.local(where)
+    across = np.floor(abs(x)).astype(int)
+    around = np.floor(36 * np.arctan2(z, y - 20) / np.pi).astype(int)
+    groove = (around + across // 2) % 9
+    tone = STEEL.key + px.tiles(across, around, seed, tw=5, th=2)
+    tone[groove == 0], tone[groove == 1] = 0, 4
+    surface = px.image(STEEL, tone)
+    surface[across == 8, :3] = GRAPHITE(1)
+    surface[across == 9, :3] = BRASS(4)
+    surface[across == 10, :3] = BRASS(2)
+    surface[(across == 10) & (around % 6 == 0), :3] = BRASS(0)
+    return surface
+
+
+@b.painter
+def axle_key(face, w, h, seed):
+    steel = px.image(GRAPHITE, np.full((h, w), 1))
+    px.raised(steel, GRAPHITE, 0, 0, w - 1, h - 1)
+    steel[1:3, :, :3] = STEEL(3)
+    return steel
+
+
+@b.spatial
+def end_plate(face, w, h, where, seed):
+    _, y, z = b.MODEL.local(where)
+    radius = np.hypot(y - 20, z)
+    angle = np.arctan2(z, y - 20)
+    depth = np.floor(radius).astype(int)
+    spokes = np.abs(np.sin(4 * angle) * radius) < 3
+    plate = px.image(GRAPHITE, np.where(spokes, 3, 1))
+    plate[radius >= 8, :3] = STEEL(1)
+    plate[depth == 9, :3] = STEEL(3)
+    plate[depth == 10, :3] = STEEL(2)
+    plate[(depth == 9) & (abs(np.cos(4 * angle)) < .3), :3] = BRASS(4)
+    return plate
+
+
+def roller():
+    """The paired gears drive a broad cylinder. A sprung screed seats the road behind it."""
+    parts = [*mounting_plate(26, 2, 24, COBALT, BRASS),
+             *casing("Case", 26, 2, 7, COBALT, 26),
+             part("Rail", (0, 5, -14.5), (12, 4, 3), BRASS),
+             part("Guide", (0, 5, 14.5), (18, 4, 3), BRASS),
+             Node("Cut", (0, 31, 4))]
+    hit = [box(26, 0, 2, 24), box(26, 2, 7), ((-6, 3, -16), (6, 7, -13)),
+           ((-9, 3, 13), (9, 7, 16)), ((-11, 25, 12), (11, 32, 16))]
+    # The corners of the rotating steps sweep an 11.7-unit radius, wider than the drum at rest.
+    for radius, depth in ((12, 9), (11, 15), (9, 18), (7.5, 22), (4.5, 24)):
+        hit.append(box(22, 20 - radius, 20 + radius, depth))
+    end = end_plate()
+    drum = sh.slab("Roll", sh.disc(22), -11, 11, {"top": end, "bottom": end, "*": rolled_steel()})
+    drive = []
+    shoe = [part("Crossbar", (0, 28, 14), (22, 2, 4), BRASS),
+            part("Sole", (0, 29.5, 14), (22, 1, 4), STEEL)]
+    for side in SIGNS:
+        parts += [part("Arm", (12 * side, 14, 0), (2, 14, 10), COBALT),
+                  part("Heel", (12 * side, 22.5, 0), (2, 3, 6), COBALT),
+                  Box("SideLug", (14.5 * side, 5, 8), size=(3, 4, 6),
+                      paint={**b.metal(STEEL), "left": socket(), "right": socket()}),
+                  part("Brace", (0, 10.5, 14 * side), (4, 7, 4), COBALT),
+                  part("TowLug", (0, 16.5, 14 * side), (6, 5, 4), BRASS),
+                  part("Guide", (7 * side, 12, 14), (4, 10, 4), COBALT),
+                  part("Band", (7 * side, 18, 14), (5, 2, 4), COPPER)]
+        shoe.append(part("Rod", (7 * side, 22, 14), (2, 10, 2), STEEL))
+        hit += [((13 * side - 3, 4.45, -5.55), (13 * side + 3, 25.55, 5.55)),
+                ((14.5 * side - 1.5, 3, 5), (14.5 * side + 1.5, 7, 11)),
+                ((-3, 7, 14 * side - 2), (3, 19, 14 * side + 2)),
+                ((7 * side - 2.5, 7, 12), (7 * side + 2.5, 27, 16))]
+        # Eight teeth with half a pitch of lead so that each tip meets the opposite root.
+        for wheel, phase, color, y in ((drive, 0, COPPER, 10), (drum, 22.5, BRASS, 20)):
+            axle = 14.1 * side
+            wheel.extend([*sh.slab("Gear", sh.disc(8), axle - 1.1, axle + 1.1, b.metal(color)),
+                          *sh.bars("Teeth", 8, 5.5, 1, 2, b.metal(color), phase, axle)])
+            key = axle_key()
+            parts.append(Box("Axle", (side * 15.6, y, 0), size=(.8, 4, 4),
+                             paint={"left": key, "right": key, "*": b.plain(GRAPHITE)}))
+    parts += [sh.standing("Drive", (0, 10, 0), "+X", drive, spin="Drive"),
+              sh.standing("Drum", (0, 20, 0), "+X", drum, spin="Drum"),
+              Node("Screed", children=shoe)]
+    return model(parts), hit
 
 
 def deployer():
@@ -421,6 +591,7 @@ def chips(tool):
     key = "Kinetic_Mobile_" + tool + "_Chips"
     color, length, width = {
         "Drill": (STEEL, 11, 8), "Saw": (COPPER, 16, 5), "Harvester": (BRASS, 14, 4),
+        "Plough": (COPPER, 12, 10), "Roller": (STEEL, 9, 8),
     }[tool]
     picture = np.zeros((64, 64, 4))
     x, y = px.grid(32, 32)
@@ -528,6 +699,11 @@ def mounted_tool(name, item, states):
         })
 
 
+def setting(block, interaction="Kinetic_Mobile_Setting", hint="mobileSetting"):
+    block["InteractionHint"] = "kinetic.interactionHints." + hint
+    block["Interactions"] = {"Use": {"Interactions": [{"Type": interaction}], "RequireNewClick": True}}
+
+
 def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation=None, yaw=-40, pitch=25):
     key = "Kinetic_" + name
     gather = {"GatherType": "Benches"}
@@ -547,7 +723,9 @@ def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation
     }
     if states:
         block["State"] = {"Definitions": states}
-        if "Full" in states:
+        if name == "Motion_Control":
+            setting(block, key, "motionControl")
+        elif "Full" in states:
             fluid = name == "Mobile_Tank"
             item["Tags"] = {"Infinite": ["FluidPort" if fluid else "ItemPort"]}
             if fluid:
@@ -561,12 +739,15 @@ def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation
                                              "RequireNewClick": True}}
         else:
             block["BlockEntity"] = {"Components": {"KineticMobileTool": {}}}
-        if "Working" not in states:
+        if "Full" in states or "Linked" in states:
             item["Categories"] = ["Infinite.Logistics"]
+    if name in ("Mobile_Saw", "Mobile_Deployer", "Mobile_Plough", "Mobile_Roller"):
+        setting(block)
     sliding_items(name, body, item, loaded=loaded)
     if states and ("Working" in states or "Linked" in states):
         mounted_tool(name, item, states)
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
+    return item
 
 
 def carriage_and_holds():
@@ -684,12 +865,97 @@ def heads():
         emit(name, body, hit, craft, states={"Working": working, "Moving": moving}, poses=poses, rotation=rotation)
 
 
+def road_heads():
+    """Keep the drive turning at half speed in transit. Only the working tool strokes and sheds chips."""
+    for tool, maker, spin, travel, craft, view in (
+        ("Plough", plough, {"Crank": ("x", 2)}, {"Scoop": ((0, 1, 0), 2, 0)},
+         recipe(1, Kinetic_Rugged_Frame=1, Kinetic_Plate_Iron=2, Kinetic_Plate_Bronze=1), b.FAN_ICON),
+        ("Roller", roller, {"Drum": ("x", 1), "Drive": ("x", -1)}, {"Screed": ((0, 2, 0), 2, 0)},
+         recipe(1, Kinetic_Rugged_Frame=1, Kinetic_Cogwheel=1, Kinetic_Belt=1, Kinetic_Plate_Iron=2),
+         b.tilt("x", 180)),
+    ):
+        b._made[0] = 64000 if tool == "Plough" else 64500
+        name = "Mobile_" + tool
+        body, hit = maker()
+        working = motion(name, anim.machine({}, spin, frames=48, strokes=travel), body)
+        moving = motion(name + "_Moving", anim.turns(spin, frames=48), body)
+        moving["CustomModelAnimationSpeed"] = .5
+        working["Particles"] = chips(tool)
+        poses = []
+        for fraction in (1 / 48, 1 / 24, 1 / 8, 1 / 4, 3 / 8):
+            pose = {target: quat(axis, n * 360 * fraction) for target, (axis, n) in spin.items()}
+            for target, (reach, repeats, phase) in travel.items():
+                pose[target] = tuple(n * anim.stroke_start(repeats * fraction + phase) for n in reach)
+            poses.append(pose)
+        emit(name, body, hit, craft, states={"Working": working, "Moving": moving}, poses=poses,
+             rotation=view, yaw=-43, pitch=20)
+
+
+@b.painter
+def indicator(face, w, h, seed, paused):
+    """A lit chevron becomes two stop bars when the catch drops."""
+    x, y = px.grid(w, h)
+    color = RED if paused else TEAL
+    lens = px.image(color, 1 + ((x + y) % 7 < 2))
+    px.raised(lens, color, 0, 0, w - 1, h - 1)
+    if paused:
+        mark = ((x == 2) | (x == 5)) & (abs(y - 4) <= 2)
+    else:
+        mark = (abs(y - 4) <= 2) & (x == 5 - abs(y - 4))
+        mark |= (x >= 1) & (x <= 4) & (y == 4)
+    lens[mark, :3] = IVORY(3)
+    return lens
+
+
+def panel(paused):
+    """A spring-loaded mushroom button, a brass guard and a separate directional lens."""
+    b._made[0] = 63800
+    parts = [*mounting_plate(22, 1, 16, COBALT),
+             *casing("Case", 24, 1, 5, COBALT, 18),
+             *plate("Bead", 24, 5, 6, BRASS, (3, 2, 1), 18),
+             *plate("Recess", 22, 6, 7, GRAPHITE, depth=16)]
+    for x, z in CORNERS:
+        parts.append(part("Screw", (9 * x, 7.5, 6 * z), (2, 1, 2), BRASS))
+    parts += [*sh.slab("Guard", sh.disc(12), 7, 8, b.metal(BRASS), centre=(-4, 0)),
+              *sh.slab("Seat", sh.disc(10), 8, 9, b.metal(STEEL), centre=(-4, 0)),
+              part("Lamp", (6, 7.5, 0), (8, 1, 10), BRASS),
+              Box("Lens", (6, 8.5, 0), size=(8, 1, 9), shading="fullbright",
+                  paint={"top": indicator(paused), "*": b.plain(RED if paused else TEAL)})]
+    cap = sh.disc(8)
+    outline = b.Outline(cap, b.Frame((-4, 0, 0)))
+    button = [part("Stem", (0, -1, 0), (6, 2, 6), COPPER),
+              *sh.slab("Lip", sh.disc(10), 0, 1, b.metal(RED, 1)),
+              *sh.slab("Button", sh.disc(10), 1, 3, b.metal(RED)),
+              *sh.slab("Cap", cap, 3, 4, {"top": b.enamel_top(RED, outline), "*": b.plain(RED)})]
+    parts.append(Node("Plunger", (-4, 9 if paused else 11, 0), children=button))
+    return model(parts)
+
+
+def motion_control():
+    name = "Motion_Control"
+    hit = [box(22, 0, 1, 16), box(24, 1, 6, 18), box(22, 6, 8, 16),
+           ((2, 8, -4.5), (10, 9, 4.5)), ((-9, 8, -5), (1, 15, 5))]
+    paused = panel(True)
+    down = mesh(name + "_Paused", paused, [{"Plunger": (0, h, 0)} for h in (1, 2)])
+    press = anim.unfolding({"Plunger": [(0, 7, (0, 2, 0), (0, 0, 0))]}, {}, 8)
+    down.update(motion(name + "_Press", press, paused))
+    craft = recipe(1, Kinetic_Contact=1, Kinetic_Plate_Copper=1, Kinetic_Plate_Iron=1)
+    states = {"Paused": down, "SlidingPaused": {"DrawType": "Empty"}}
+    item = emit(name, panel(False), hit, craft, states=states, rotation=b.FAN_ICON, yaw=-25, pitch=20)
+    # A travelling control keeps its latched geometry and light, without replaying the press.
+    path = f"Items/Infinite/Kinetic/Sliding/{name}_Paused.png"
+    save_png(paused.texture, COMMON / path)
+    sliding_items(name + "_Paused", paused, {**item, "Texture": path})
+
+
 def build_mobile_workshop():
     saved = b._made[0]
     try:
         carriage_and_holds()
         ports()
         heads()
+        road_heads()
+        motion_control()
     finally:
         b._made[0] = saved
 

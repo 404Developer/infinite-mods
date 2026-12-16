@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -39,6 +40,7 @@ public final class Instruments {
     public static final String TUBE = "Kinetic_Number_Tube";
     public static final String LAMP = "Kinetic_Indicator_Lamp";
     public static final String CLOCK = "Kinetic_Clock";
+    public static final String BELL = "Kinetic_Workshop_Bell";
 
     private Instruments() {}
 
@@ -48,9 +50,12 @@ public final class Instruments {
         interactions.register(Instrument.ID, InstrumentUse.class, InstrumentUse.CODEC);
         interactions.register("KineticRemote", RemoteControl.class, RemoteControl.CODEC);
         interactions.register("KineticRemoteTune", RemoteControl.Tune.class, RemoteControl.Tune.CODEC);
+        BlockScreen.register(LINK, DisplayDesk::open);
+        BlockScreen.register(RemoteControl.ITEM, RemoteDesk::open);
         WrenchInteraction.register(InstrumentUse::wrench);
         Inspector.register(Instruments::inspect);
-        for (String id : List.of(WIRELESS, OBSERVER, LINK, TUBE, LAMP)) {
+        SignalInputs.register(LINK); // Links select one of the six settled face readings.
+        for (String id : List.of(WIRELESS, OBSERVER, TUBE, LAMP, BELL)) {
             SignalInputs.registerDirectional(id, false);
         }
         for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK)) {
@@ -83,6 +88,27 @@ public final class Instruments {
     static Direction front(World world, int x, int y, int z) {
         Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
         return front != null && front.dy == 0 ? front : Direction.SOUTH;
+    }
+
+    /** Change a complete link programme on the world thread. Readings come from the next settled frame. */
+    public static boolean configure(World world, int x, int y, int z, int channel, Instrument.Port port,
+                                    Instrument.Mode mode, int line, String caption, String litCaption) {
+        if (channel < 1 || channel > Instrument.CHANNELS || line < 0 || line > DisplayText.LINES
+            || port == null || mode == null || !LINK.equals(block(world, x, y, z))) {
+            return false;
+        }
+        Instrument s = Instrument.at(world, x, y, z);
+        if (s == null) {
+            return false;
+        }
+        s.channel = channel;
+        s.port = port;
+        s.mode = mode;
+        s.line = line;
+        s.caption = DisplayText.clean(caption);
+        s.litCaption = DisplayText.clean(litCaption);
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
     }
 
     record Station(long pos, String id, Direction front, Instrument device) {
@@ -152,6 +178,7 @@ public final class Instruments {
                 }
                 case CLOCK -> clock(world, at);
                 case OBSERVER -> observe(world, at);
+                case BELL -> bell(world, at);
             }
         }
         // Links read this frame's clock and observer values. No link can recursively drive itself.
@@ -195,9 +222,38 @@ public final class Instruments {
         at.show(world, s.output > 0 ? "On" : Blocks.DEFAULT_STATE);
     }
 
+    private static void bell(World world, Station at) {
+        Instrument s = at.device;
+        boolean high = at.input(world) > 0;
+        if (high != s.high) {
+            s.high = high;
+            if (high) {
+                ring(world, at);
+            } else {
+                at.save(world);
+            }
+        }
+        s.reading = new Reading(s.count, "rings");
+        if (world.getTick() >= s.holdUntil) {
+            at.show(world, Blocks.DEFAULT_STATE);
+        }
+    }
+
+    static void ring(World world, Station at) {
+        Instrument s = at.device;
+        if (s.count < Long.MAX_VALUE) {
+            s.count++;
+        }
+        s.holdUntil = world.getTick() + 12;
+        at.show(world, "Ringing");
+        at.save(world);
+        InstrumentUse.sound(world, x(at.pos), y(at.pos), z(at.pos), s.tone.sound);
+    }
+
     private static void link(World world, Station at, Radio frame) {
         Instrument s = at.device;
-        int input = at.input(world);
+        Direction side = s.port.side(at.front);
+        int input = SignalInputs.level(world, x(at.pos), y(at.pos), z(at.pos), side);
         if ((input > 0) != s.high) {
             s.high = input > 0;
             if (s.high && s.count < Long.MAX_VALUE) {
@@ -205,10 +261,11 @@ public final class Instruments {
             }
             at.save(world);
         }
-        long target = BlockPos.offset(at.pos, at.front.opposite());
-        s.reading = Reading.measure(world, x(target), y(target), z(target), at.front, s, false, input);
+        long target = BlockPos.offset(at.pos, side);
+        s.reading = Reading.measure(world, x(target), y(target), z(target), side.opposite(), s, false, input);
+        s.text = s.reading == null ? "" : DisplayText.render(s);
         if (s.reading != null) {
-            frame.publish(at.pos, s.channel, s.reading);
+            frame.publish(at.pos, s);
         }
         at.show(world, s.reading == null ? Blocks.DEFAULT_STATE : "On");
     }
@@ -222,7 +279,9 @@ public final class Instruments {
                 String name = item == null ? "Any" : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
                 yield s.mode.label + " · Filter " + name + " · Crouch + F to change reading";
             }
-            case LINK -> channel + " · " + s.mode.label + " · " + Format.number(s.count) + " pulses";
+            case LINK -> channel + " · " + s.mode.label + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
+            case BELL -> s.tone.label + " chime · F to ring · Wrench to tune";
+            case BOARD -> channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
             case LAMP -> channel + " · " + s.colour + " · Lights at " + Format.number(Instrument.LIMITS[s.limit]);
             case CLOCK -> "Alarm " + Reading.two(s.alarm) + ":00 · Output below";
             default -> channel + " · F to tune row";
@@ -240,10 +299,17 @@ public final class Instruments {
         if (s.reading != null) {
             lines.add(s.reading.label() + (s.source == null ? "" : " · Link at " + BlockPos.toString(s.source)));
         }
+        if (!s.text.isEmpty()) {
+            lines.add(s.text.length() > 64 ? s.text.substring(0, 63) + "…" : s.text);
+        }
         switch (id) {
             case WIRELESS -> lines.add((s.receiving ? "Output " + front : "Input " + front.opposite()) + " · Range 256");
             case OBSERVER -> lines.add("Watching " + front.opposite() + " · Output " + front + " · " + s.output + " / 15");
-            case LINK -> lines.add("Source " + front.opposite() + (s.reading == null ? " unavailable" : " · Range 64"));
+            case LINK -> {
+                lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range 64"));
+                lines.add(Format.number(s.count) + " pulses · Wrench to reset");
+            }
+            case BELL -> lines.add("Rings on a rising signal from " + front.opposite());
             case LAMP -> lines.add("Output " + front + " · " + s.output + " / 15 · Wrench for colour or latch");
             case CLOCK -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {
@@ -251,7 +317,7 @@ public final class Instruments {
                     lines.add("Drive the rear cog at 30 RPM or faster");
                 } else if (s.reading == null) {
                     lines.add("No Display Link on this channel within 64 blocks");
-                } else if (s.digits < Long.toString(s.value()).length()) {
+                } else if (s.text.isEmpty() && s.digits < Long.toString(s.value()).length()) {
                     lines.add("Showing the last " + s.digits + " digits · Extend the row to see more");
                 }
             }

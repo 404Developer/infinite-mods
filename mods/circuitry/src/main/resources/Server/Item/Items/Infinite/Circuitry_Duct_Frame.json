@@ -62,7 +62,641 @@
         "GatherType": "Benches"
       }
     },
-    "VariantRotation": "Pipe"
+    "VariantRotation": "Pipe",
+    "State": {
+      "Definitions": {
+        "Panels1": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_1"
+        },
+        "Panels2": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_2"
+        },
+        "Panels3": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_3"
+        },
+        "Panels4": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_4"
+        },
+        "Panels5": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_5"
+        },
+        "Panels6": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_6"
+        },
+        "Panels7": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_7"
+        },
+        "Panels8": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_8"
+        },
+        "Panels9": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_9"
+        },
+        "Panels10": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_10"
+        },
+        "Panels11": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_11"
+        },
+        "Panels12": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_12"
+        },
+        "Panels13": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_13"
+        },
+        "Panels14": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_14"
+        },
+        "Panels15": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_15"
+        },
+        "Panels16": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_16.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_16"
+        },
+        "Panels17": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_17.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_17"
+        },
+        "Panels18": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_18.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_18"
+        },
+        "Panels19": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_19.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_19"
+        },
+        "Panels20": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_20.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_20"
+        },
+        "Panels21": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_21.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_21"
+        },
+        "Panels22": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_22.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_22"
+        },
+        "Panels23": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_23.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_23"
+        },
+        "Panels24": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_24.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_24"
+        },
+        "Panels25": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_25.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_25"
+        },
+        "Panels26": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_26.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_26"
+        },
+        "Panels27": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_27.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_27"
+        },
+        "Panels28": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_28.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_28"
+        },
+        "Panels29": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_29.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_29"
+        },
+        "Panels30": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_30.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_30"
+        },
+        "Panels31": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_31.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_31"
+        },
+        "Panels32": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_32.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_32"
+        },
+        "Panels33": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_33.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_33"
+        },
+        "Panels34": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_34.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_34"
+        },
+        "Panels35": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_35.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_35"
+        },
+        "Panels36": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_36.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_36"
+        },
+        "Panels37": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_37.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_37"
+        },
+        "Panels38": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_38.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_38"
+        },
+        "Panels39": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_39.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_39"
+        },
+        "Panels40": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_40.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_40"
+        },
+        "Panels41": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_41.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_41"
+        },
+        "Panels42": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_42.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_42"
+        },
+        "Panels43": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_43.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_43"
+        },
+        "Panels44": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_44.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_44"
+        },
+        "Panels45": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_45.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_45"
+        },
+        "Panels46": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_46.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_46"
+        },
+        "Panels47": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_47.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_47"
+        },
+        "Panels48": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_48.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_48"
+        },
+        "Panels49": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_49.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_49"
+        },
+        "Panels50": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_50.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_50"
+        },
+        "Panels51": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_51.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_51"
+        },
+        "Panels52": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_52.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_52"
+        },
+        "Panels53": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_53.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_53"
+        },
+        "Panels54": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_54.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_54"
+        },
+        "Panels55": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_55.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_55"
+        },
+        "Panels56": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_56.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_56"
+        },
+        "Panels57": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_57.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_57"
+        },
+        "Panels58": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_58.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_58"
+        },
+        "Panels59": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_59.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_59"
+        },
+        "Panels60": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_60.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_60"
+        },
+        "Panels61": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_61.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_61"
+        },
+        "Panels62": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_62.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_62"
+        },
+        "Panels63": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad_63.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Frame_Clad.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Frame_Clad_63"
+        }
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Duct_Frame_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Duct_Frame_Held.png"

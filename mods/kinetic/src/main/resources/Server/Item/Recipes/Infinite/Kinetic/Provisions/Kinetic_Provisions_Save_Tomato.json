@@ -1,0 +1,34 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Tomato_Item",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Seed_Meal",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Plant_Seeds_Tomato",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Plant_Seeds_Tomato",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Farmingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Seeds"
+      ],
+      "RequiredTierLevel": 5
+    }
+  ],
+  "TimeSeconds": 1,
+  "OutputQuantity": 1
+}

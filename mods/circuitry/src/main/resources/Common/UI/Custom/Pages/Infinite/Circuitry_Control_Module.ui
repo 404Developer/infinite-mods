@@ -1,0 +1,449 @@
+// tools/art/infinite_art/module_control_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 564);
+    Background: "Circuitry_Control_Module/Front.png";
+    $M.@Title { @Text = %circuitry.customUI.controlPanel.title; }
+    $M.@Close #Close {}
+    Label #Direction {
+      Anchor: (Left: 36, Top: 110, Width: 104, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Mode {
+      Anchor: (Left: 142, Top: 110, Width: 190, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Used {
+      Anchor: (Left: 390, Top: 110, Width: 172, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Level {
+      Anchor: (Left: 420, Top: 142, Width: 130, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Group #Bar1 {
+      Anchor: (Left: 48, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar2 {
+      Anchor: (Left: 72, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar3 {
+      Anchor: (Left: 96, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar4 {
+      Anchor: (Left: 120, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar5 {
+      Anchor: (Left: 144, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar6 {
+      Anchor: (Left: 168, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar7 {
+      Anchor: (Left: 192, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar8 {
+      Anchor: (Left: 216, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar9 {
+      Anchor: (Left: 240, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar10 {
+      Anchor: (Left: 264, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar11 {
+      Anchor: (Left: 288, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar12 {
+      Anchor: (Left: 312, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar13 {
+      Anchor: (Left: 336, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar14 {
+      Anchor: (Left: 360, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Group #Bar15 {
+      Anchor: (Left: 384, Top: 150, Width: 16, Height: 10);
+      Background: "Circuitry_Control_Module/Bar.png";
+      Visible: false;
+    }
+    Label #RunTitle {
+      Anchor: (Left: 52, Top: 178, Width: 496, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Run;
+    }
+    Label #SendTitle {
+      Anchor: (Left: 52, Top: 256, Width: 496, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Send;
+    }
+    Label #WatchTitle {
+      Anchor: (Left: 52, Top: 334, Width: 496, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Watch;
+    }
+    Button #High {
+      Anchor: (Left: 24, Top: 206, Width: 180, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Gate.png"),
+        Hovered: (Background: "Circuitry_Control_Module/GateHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/GatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NameHigh {
+        Anchor: (Left: 26, Top: 4, Width: 148, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.High;
+      }
+      Group #ChosenHigh {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Button #Low {
+      Anchor: (Left: 210, Top: 206, Width: 180, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Gate.png"),
+        Hovered: (Background: "Circuitry_Control_Module/GateHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/GatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NameLow {
+        Anchor: (Left: 26, Top: 4, Width: 148, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.Low;
+      }
+      Group #ChosenLow {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Button #Pulse {
+      Anchor: (Left: 396, Top: 206, Width: 180, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Gate.png"),
+        Hovered: (Background: "Circuitry_Control_Module/GateHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/GatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NamePulse {
+        Anchor: (Left: 26, Top: 4, Width: 148, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.Pulse;
+      }
+      Group #ChosenPulse {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Button #Charge {
+      Anchor: (Left: 24, Top: 284, Width: 132, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Meter.png"),
+        Hovered: (Background: "Circuitry_Control_Module/MeterHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/MeterPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NameCharge {
+        Anchor: (Left: 26, Top: 4, Width: 100, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.Charge;
+      }
+      Group #ChosenCharge {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Button #Progress {
+      Anchor: (Left: 164, Top: 284, Width: 132, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Meter.png"),
+        Hovered: (Background: "Circuitry_Control_Module/MeterHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/MeterPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NameProgress {
+        Anchor: (Left: 26, Top: 4, Width: 100, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.Progress;
+      }
+      Group #ChosenProgress {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Button #Active {
+      Anchor: (Left: 304, Top: 284, Width: 132, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Meter.png"),
+        Hovered: (Background: "Circuitry_Control_Module/MeterHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/MeterPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NameActive {
+        Anchor: (Left: 26, Top: 4, Width: 100, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.Active;
+      }
+      Group #ChosenActive {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Button #Stock {
+      Anchor: (Left: 444, Top: 284, Width: 132, Height: 46);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Meter.png"),
+        Hovered: (Background: "Circuitry_Control_Module/MeterHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/MeterPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NameStock {
+        Anchor: (Left: 26, Top: 4, Width: 100, Height: 38);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.controlPanel.Stock;
+      }
+      Group #ChosenStock {
+        Anchor: (Left: 10, Top: 16, Width: 14, Height: 14);
+        Background: "Circuitry_Control_Module/Lamp.png";
+        Visible: false;
+      }
+    }
+    Group #CardInput1 {
+      LayoutMode: Full;
+      Anchor: (Left: 26, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewInput1 { @Left = 6; @Top = 6; }
+      Label #NameInput1 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Input1;
+    }
+      Group #ChosenInput1 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Input1 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Group #CardInput2 {
+      LayoutMode: Full;
+      Anchor: (Left: 102, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewInput2 { @Left = 6; @Top = 6; }
+      Label #NameInput2 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Input2;
+    }
+      Group #ChosenInput2 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Input2 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Group #CardInput3 {
+      LayoutMode: Full;
+      Anchor: (Left: 178, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewInput3 { @Left = 6; @Top = 6; }
+      Label #NameInput3 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Input3;
+    }
+      Group #ChosenInput3 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Input3 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Group #CardInput4 {
+      LayoutMode: Full;
+      Anchor: (Left: 254, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewInput4 { @Left = 6; @Top = 6; }
+      Label #NameInput4 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Input4;
+    }
+      Group #ChosenInput4 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Input4 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Group #CardOutput1 {
+      LayoutMode: Full;
+      Anchor: (Left: 350, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewOutput1 { @Left = 6; @Top = 6; }
+      Label #NameOutput1 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Output1;
+    }
+      Group #ChosenOutput1 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Output1 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Group #CardOutput2 {
+      LayoutMode: Full;
+      Anchor: (Left: 426, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewOutput2 { @Left = 6; @Top = 6; }
+      Label #NameOutput2 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Output2;
+    }
+      Group #ChosenOutput2 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Output2 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Group #CardOutput3 {
+      LayoutMode: Full;
+      Anchor: (Left: 502, Top: 364, Width: 72, Height: 96);
+      Visible: false;
+      Background: "Circuitry_Control_Module/Card.png";
+      $M.@MachineSlot #PreviewOutput3 { @Left = 6; @Top = 6; }
+      Label #NameOutput3 {
+      Anchor: (Left: 4, Top: 68, Width: 64, Height: 22);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.Output3;
+    }
+      Group #ChosenOutput3 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Background: "Circuitry_Control_Module/Chosen.png";
+      Visible: false;
+    }
+      Button #Output3 {
+      Anchor: (Left: 0, Top: 0, Width: 72, Height: 96);
+      Style: (
+        Default: (Background: "Circuitry_Control_Module/Pick.png"),
+        Hovered: (Background: "Circuitry_Control_Module/PickHovered.png"),
+        Pressed: (Background: "Circuitry_Control_Module/PickPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+    Label #Detail {
+      Anchor: (Left: 34, Top: 474, Width: 532, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Hint {
+      Anchor: (Left: 34, Top: 500, Width: 532, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.controlPanel.hint;
+    }
+  }
+}

@@ -7,9 +7,11 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSounds;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.Bits;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -51,9 +53,14 @@ public final class Millstones {
             if (millstone == null) {
                 continue;
             }
-            boolean changed = millstone.grind(Math.abs(networks.speed(x, y, z)), seconds);
+            boolean changed = SignalInputs.level(world, x, y, z) == 0
+                && millstone.grind(Math.abs(networks.speed(x, y, z)), seconds);
             if (changed) {
                 KineticSounds.of(world).working(x, y, z);
+                ItemStack grain = millstone.input();
+                if (!ItemStack.isEmpty(grain) && Math.floorMod(tick + pos, 6) == 0) {
+                    Bits.spawn(world, "Kinetic_Crushing_Item", new Vector3d(x + .5, y + .95, z + .5), grain);
+                }
             }
             if (Math.floorMod(tick + (pos ^ (pos >>> 32)), LOOK_EVERY) == 0 && millstone.hasRoom()) {
                 changed |= DroppedItems.collect(world, new Vector3d(x, y + 0.6, z), new Vector3d(x + 1, y + 1.3, z + 1), millstone.port(null)) > 0;
@@ -85,11 +92,21 @@ public final class Millstones {
         return put;
     }
 
+    public static boolean filter(World world, int x, int y, int z, @Nullable ItemStack sample) {
+        if (!world.isInThread()) return false;
+        Millstone mill = at(world, x, y, z);
+        if (mill == null || !mill.select(sample)) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
     /** What the probe says of a millstone. */
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Millstone millstone = at(world, x, y, z);
         if (millstone != null) {
-            millstone.inspect(lines, Math.abs(KineticNetworks.of(world).speed(x, y, z)));
+            boolean paused = SignalInputs.level(world, x, y, z) > 0;
+            if (paused) lines.add("Mill paused by signal");
+            millstone.inspect(lines, paused ? 0 : Math.abs(KineticNetworks.of(world).speed(x, y, z)));
         }
     }
 }

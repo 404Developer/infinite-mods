@@ -40,6 +40,7 @@ public final class MiningMachines {
     public static void setup(JavaPlugin plugin) {
         MiningBeam.setup(plugin);
         type = plugin.getChunkStoreRegistry().registerComponent(MiningMachine.class, MiningMachine.ID, MiningMachine.CODEC);
+        QuarryGround.setup(plugin);
         plugin.getCodecRegistry(Interaction.CODEC).register(Prospector.ID, Prospector.class, Prospector.CODEC);
         EnergyLookup.registerComponent(type);
         ItemLookup.registerComponent(type);
@@ -100,6 +101,13 @@ public final class MiningMachines {
             return;
         }
         machine.beginTick();
+        if (machine.cutting() && QuarryWork.operator(world, pos, machine) == null) {
+            machine.plan.cutting = false;
+            machine.restartSurvey();
+            machine.status = Status.OWNER_AWAY;
+            machine.retry = Math.max(1, world.getTps());
+            BlockEntities.markChanged(world, x, y, z);
+        }
         String idle = Assemblies.idleState(world, x, y, z);
         int rate = Math.max(1, world.getTps());
         if (idle == null || SignalInputs.level(world, x, y, z) > 0) {
@@ -110,7 +118,7 @@ public final class MiningMachines {
             // A saved assembly can look complete while a chunk containing some cores is absent.
             machine.status = Status.UNLOADED;
             machine.fraction = 0;
-        } else if (machine.getAmount() < machine.kind().charge) {
+        } else if (machine.getAmount() < machine.nextCharge()) {
             machine.status = Status.NO_ENERGY;
             machine.fraction = 0;
         } else if (machine.retry > 0) {
@@ -120,7 +128,7 @@ public final class MiningMachines {
             // Validate the optical path even on the intervening ticks between paid steps.
             if (machine.fraction >= rate || machine.kind() == Kind.LASER && machine.working()) {
                 work(world, pos, machine, beams, rate);
-                if (!machine.working()) {
+                if (!machine.working() && machine.status() != Status.SCANNING) {
                     machine.fraction = 0;
                     machine.retry = Math.max(0, rate / 4 - 1);
                 }
@@ -144,6 +152,14 @@ public final class MiningMachines {
             var site = search.site();
             if (site == null) {
                 machine.status = search.status();
+                if (machine.status == Status.SCANNING) {
+                    machine.fraction = 0;
+                    return;
+                }
+                if (machine.status == Status.COMPLETE || machine.status == Status.BORDER_CHANGED) {
+                    machine.plan.cutting = false;
+                    machine.plan.resetSearch();
+                }
                 if (machine.status != Status.UNLOADED && machine.status != Status.FULL && machine.clearTarget(search.quarry())) {
                     BlockEntities.markChanged(world, x, y, z);
                 }
@@ -152,13 +168,18 @@ public final class MiningMachines {
             boolean paid = machine.fraction >= rate;
             if (paid) {
                 machine.fraction -= rate;
-                if (!machine.advance(site)) {
+                if (!machine.advance(site, () -> QuarryWork.cut(world, pos, machine, site))) {
+                    if (machine.status == Status.PROTECTED) {
+                        machine.plan.cutting = false;
+                        machine.clearTarget(true);
+                        BlockEntities.markChanged(world, x, y, z);
+                    }
                     return;
                 }
                 BlockEntities.markChanged(world, x, y, z);
             }
             if (aperture != null && machine.fraction < rate) {
-                beams.aim(world, pos, aperture, site, paid && !machine.paid());
+                beams.aim(world, pos, aperture, site, paid && !machine.paid(), machine.locked());
             }
         } while (machine.fraction >= rate);
     }
@@ -182,18 +203,31 @@ public final class MiningMachines {
             return;
         }
         boolean drill = machine.kind() == Kind.DRILL;
-        lines.add(drill ? "Drill · 3 × 3 footprint · 1–3 below" : machine.quarry() ? "Quarry · marked area · up to 3 below"
-            : "Laser · straight ahead up to 128 blocks");
+        if (machine.locked()) {
+            lines.add("Locked quarry · " + machine.width() + " × " + machine.length() + " · "
+                + (machine.depth() == QuarryPlan.FLOOR ? "to floor" : machine.depth() + " below"));
+            lines.add(machine.cutting() ? "Cutting untouched ground · stop with F or a signal"
+                : "Sampling " + (machine.filter().isEmpty() ? "any metal" : machine.filter()) + " · F to set depth or cut");
+        } else {
+            lines.add(drill ? "Drill · 3 × 3 footprint · 1–3 below" : machine.quarry() ? "Quarry · F to lock border and set depth"
+                : "Laser · straight ahead up to 128 blocks");
+        }
         if (!"None".equals(machine.target())) {
-            lines.add(machine.target() + (drill ? " ore" : " small dust") + " · " + BlockPos.toString(machine.position()));
+            lines.add((machine.cutting() ? "Terrain" : machine.target() + (drill ? " ore" : " small dust"))
+                + " · " + BlockPos.toString(machine.position()));
         }
         lines.add(switch (machine.status()) {
             case IDLE -> "Ready";
+            case SCANNING -> "Surveying the marked columns";
+            case BORDER_CHANGED -> "Restore the locked border or unlock with F";
+            case PROTECTED -> "Protected ground, fluid or occupied surface";
+            case OWNER_AWAY -> "Owner away · confirm again to cut";
+            case COMPLETE -> "Cut complete · sampling exposed deposits";
             case NO_NODE -> "No exposed deposit · use a Prospector";
-            case NO_ENERGY -> "Needs " + Format.number(machine.kind().charge) + " E for the next step";
+            case NO_ENERGY -> "Needs " + Format.number(machine.nextCharge()) + " E for the next step";
             case FULL -> "Collect the output from below";
             case PAUSED -> "Paused by signal";
-            case WORKING -> "Extracting · " + Math.round(machine.progressShare() * 100) + "%";
+            case WORKING -> (machine.cutting() ? "Cutting · " : "Extracting · ") + Math.round(machine.progressShare() * 100) + "%";
             case UNLOADED -> "Waiting for the machine and survey area to load";
             case BLOCKED -> machine.quarry() ? "Check the sightline and complete the marker border · 3–16 per side"
                 : "Clear the path to an exposed deposit";

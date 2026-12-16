@@ -25,7 +25,9 @@ import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
@@ -189,7 +191,7 @@ public final class FreightSystem {
         }
         String state = station.paused() ? "Paused" : station.activity > 0 ? "Active"
             : !station.blocked.isEmpty() ? "Blocked"
-            : station.cargo.isEmpty() || station.flight > 0 ? Blocks.DEFAULT_STATE : "Loaded";
+            : station.flight > 0 || station.cargo.isEmpty() && station.fragments.isEmpty() ? Blocks.DEFAULT_STATE : "Loaded";
         Blocks.setState(world, x(pos), y(pos), z(pos), state);
     }
 
@@ -278,10 +280,11 @@ public final class FreightSystem {
             var batch = new ArrayList<>(contents);
             ItemPort source = adjacent(world, pos, front(world, pos).opposite());
             // A tracked parcel keeps its receipt through a redirect. Never combine two receipts.
-            boolean combine = StockTicket.read(first) == null;
+            boolean combine = StockTicket.read(first) == null && OrderLabel.read(first) == null;
             while (combine && source != null && source.canExtract() && batch.size() < Parcel.SLOTS) {
                 ItemStack next = source.extract(1, box -> {
-                    if (Parcel.address(box) != Parcel.address(first) || StockTicket.read(box) != null) return false;
+                    if (Parcel.address(box) != Parcel.address(first) || StockTicket.read(box) != null
+                        || OrderLabel.read(box) != null) return false;
                     var extra = Parcel.contents(box);
                     return !extra.isEmpty() && batch.size() + extra.size() <= Parcel.SLOTS;
                 }, false);
@@ -353,7 +356,7 @@ public final class FreightSystem {
         }
         if (kind == SignalReadings.Kind.ITEMS && f.kind() <= POSTBOX) {
             int slots = f.kind() == POSTBOX ? MAIL_SLOTS : 1;
-            return new SignalReadings.Reading(kind, Math.min(slots, f.cargo.size()), slots);
+            return new SignalReadings.Reading(kind, Math.min(slots, f.cargo.size() + f.waiting()), slots);
         }
         return null;
     }
@@ -371,7 +374,9 @@ public final class FreightSystem {
             default -> "Stock network " + f.network() + " · Address " + f.address();
         });
         if (f.kind() == REQUESTER) {
-            lines.add(f.sample() == null ? "Use F with a sample to set an order" : "Order " + Format.items(f.sample()));
+            var order = f.orderLines();
+            if (order.isEmpty()) lines.add("Use F with a sample or a written shopping list");
+            for (ItemStack line : order) lines.add("Order " + Format.items(line));
         }
         if (f.kind() == LINK || f.kind() == REQUESTER) {
             List<Stock> stock = f.ledger(world, x, y, z);
@@ -381,14 +386,33 @@ public final class FreightSystem {
             }
             if (stock.size() > 4) lines.add("+" + (stock.size() - 4) + " other item types");
         } else if (!f.cargo.isEmpty()) {
+            // Show physical cargo separately from parcels awaiting the rest of their order.
             ItemStack first = f.cargo.getFirst();
-            if (Parcel.box(first)) lines.add("Parcel for " + Parcel.address(first));
+            if (Parcel.box(first)) {
+                lines.add("Parcel for " + Parcel.address(first));
+                var label = OrderLabel.read(first);
+                if (label != null) lines.add(label.description(label.part()));
+            }
             var shown = Parcel.box(first) ? Parcel.contents(first) : f.cargo;
             for (ItemStack stack : shown.subList(0, Math.min(3, shown.size()))) {
                 lines.add(Format.items(stack));
             }
             if (shown.size() > 3) lines.add("+" + (shown.size() - 3) + " more stacks");
             if (f.flight > 0) lines.add("Delivery " + (100 * f.elapsed / f.flight) + "%");
+        }
+        if (!f.fragments.isEmpty()) {
+            lines.add(f.waiting() + " held · Empty F to retrieve a part");
+            var orders = new LinkedHashMap<UUID, Integer>();
+            for (ItemStack box : f.fragments) {
+                var label = OrderLabel.read(box);
+                if (label != null) orders.merge(label.id(), 1, Integer::sum);
+            }
+            for (ItemStack box : f.fragments) {
+                var label = OrderLabel.read(box);
+                if (label == null) continue;
+                Integer arrived = orders.remove(label.id());
+                if (arrived != null) lines.add(label.description(arrived) + " · Address " + Parcel.address(box));
+            }
         }
     }
 }

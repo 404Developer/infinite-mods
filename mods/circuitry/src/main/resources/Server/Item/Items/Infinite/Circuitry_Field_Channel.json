@@ -1,0 +1,95 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Field_Channel.name",
+    "Description": "circuitry.items.Circuitry_Field_Channel.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Field_Channel.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Channel.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Field/Field_Channel.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Field_Channel",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFieldDetector": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Pulse": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Channel_Pulse.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Channel_Pulse.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#156"
+          }
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Field_Channel"
+  },
+  "Model": "Items/Infinite/Circuitry/Field_Channel_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Field_Channel_Held.png"
+}

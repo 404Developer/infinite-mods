@@ -4160,6 +4160,12 @@ def build_mechanical_fluids():
     from stock_market import build_stock_market
     from railway import build_railway
     from mobile_workshop import build_mobile_workshop
+    from rail_fittings import build_rail_fittings
+    from workshop_instruments import build_workshop_instruments
+    from farm_provisions import build_farm_provisions
+    from field_guide import build_field_guide
+    from infinite_art.timetable_screen import build_timetable_screen
+    from infinite_art import signal_desk_screen
     from blueprints import build_blueprints
     import workshop_kit
     from fan_parts import build_fan_parts
@@ -4173,6 +4179,8 @@ def build_mechanical_fluids():
         build_workshop()
         build_kinetic_fittings()
         build_instruments()
+        build_workshop_instruments()
+        signal_desk_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")
         build_valve()
         tank()
         tank(creative=True)
@@ -4190,11 +4198,15 @@ def build_mechanical_fluids():
         build_chain_conveyor()
         build_stock_market()
         build_railway()
+        build_rail_fittings()
+        build_timetable_screen()
         build_mobile_workshop()
         build_blueprints()
         workshop_kit.build()
         build_fan_parts()
         build_slopes()
+        build_farm_provisions()
+        build_field_guide()
     finally:
         shared_seed[0] = seed
 
@@ -6618,6 +6630,16 @@ def build_generator_towers():
     from industrial_storage import build_industrial_storage
     from powered_suit import build_powered_suit
     from production_addons import build_production_addons
+    from crystal_plant import build_crystal_plant
+    from field_accelerator import build_field_accelerator
+    from industrial_ducts import build_industrial_ducts
+    from module_splices import build_module_splices
+    from infinite_art.plant_screen import build_plant_screens
+    from infinite_art.accelerator_screen import build_accelerator_screens
+    from infinite_art.arcane_screen import build_arcane_screen
+    import advanced_refining
+    import arcane_devices
+    import mining_materials
     from infinite_art.upgrade_lab_screen import build_upgrade_lab_screen
     from infinite_art.forge_screen import build_forge_screen
     from infinite_art.case_screen import build_case_screen
@@ -6644,12 +6666,22 @@ def build_generator_towers():
     build_industrial_storage()
     build_powered_suit()
     build_production_addons()
+    build_module_splices()
+    build_industrial_ducts()
+    build_crystal_plant()
+    build_field_accelerator()
+    arcane_devices.save_all()
+    mining_materials.save_all()
     build_part_shapes()
     build_upgrade_lab_screen()
     build_forge_screen()
     build_case_screen()
+    build_plant_screens()
+    build_accelerator_screens()
+    build_arcane_screen()
     for screen in (processing_screen, steam_screen, field_screen, mining_screen, charger_screen, drone_screen):
         screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+    advanced_refining.build()
 
 
 # --- Signals -------------------------------------------------------------------------------------

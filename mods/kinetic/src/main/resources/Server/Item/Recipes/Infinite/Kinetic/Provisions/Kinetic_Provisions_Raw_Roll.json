@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Grain_Mix",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Dough",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Raw_Roll",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Raw_Roll",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Prepared"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 2
+}

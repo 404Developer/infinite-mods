@@ -16,6 +16,7 @@ public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
         THROUGH, TURN, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT,
+        HOLD, CLEAR, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
 
@@ -28,9 +29,16 @@ public final class RailOrders {
         if (hand == null || slot < 0 || slot >= hand.getCapacity()) return Result.NO_HAND;
         ItemStack held = hand.getItemStack(slot);
         boolean empty = ItemStack.isEmpty(held);
-        boolean wagon = !empty && WAGON.equals(held.getItemId());
+        boolean wagon = !empty && CartWorks.frame(held.getItemId());
         int line = !empty && Parcel.TAG.equals(held.getItemId()) ? Parcel.address(held) : 0;
 
+        if (rail.kind() == ASSEMBLER && empty && !crouching && (rail.car == null || rail.car.parked)) {
+            if (rail.occupied()) {
+                Train train = Train.find(world, pos, rail);
+                if (train == null || RailDispatch.aboard(train)) return Result.BUSY;
+            }
+            return CartWorks.operate(world, pos, rail);
+        }
         if (rail.car == null) {
             if (wagon) return place(world, pos, rail, hand, slot, held, crouching);
             if (line > 0 && (rail.kind() == STOP || rail.kind() == SWITCH)) return setLine(world, pos, rail, line);
@@ -44,9 +52,11 @@ public final class RailOrders {
         }
 
         Train train = Train.find(world, pos, rail);
-        if (train == null) return Result.BUSY;
+        if (train == null || RailDispatch.aboard(train)) return Result.BUSY;
         Wagon lead = train.head().wagon();
         if (empty && !crouching) {
+            if (rail.kind() == SIGNAL && rail.mode && train.head().pos() == pos && lead.phase == 0 && !lead.parked
+                && TrackPath.at(world, pos).front() == lead.out) return toggle(world, pos, rail);
             if (rail.kind() == POWERED && train.head().pos() == pos && lead.phase == 0 && !lead.parked
                 && !on(world, pos, rail)) return toggle(world, pos, rail);
             train.brake(!lead.parked);
@@ -72,9 +82,12 @@ public final class RailOrders {
         long pos = pack(x, y, z);
         Rail rail = at(world, pos);
         if (rail == null) return Result.NO_RAIL;
+        if (rail.kind() == ASSEMBLER && rail.car == null) return CartWorks.operate(world, pos, rail);
         if (rail.car != null) {
             Train train = Train.find(world, pos, rail);
-            if (train == null || rail.car.phase != 0) return Result.BUSY;
+            if (train == null || rail.car.phase != 0 || RailDispatch.aboard(train)) return Result.BUSY;
+            if (crouching && CartWorks.separate(train)) return Result.UNLINKED;
+            if (crouching && CartWorks.join(train)) return Result.COUPLED;
             if (crouching) {
                 train.line(rail.car.line % LINES + 1);
                 return Result.LINE;
@@ -97,20 +110,22 @@ public final class RailOrders {
     }
 
     private static Result toggle(World world, long pos, Rail rail) {
-        if (rail.kind() < SWITCH) return Result.NO_WAGON;
+        if (rail.kind() < SWITCH || rail.kind() == ASSEMBLER) return Result.NO_WAGON;
         rail.mode = !rail.mode;
         changed(world, pos, rail);
         return switch (rail.kind()) {
             case SWITCH -> rail.mode ? Result.TURN : Result.THROUGH;
             case POWERED -> rail.mode ? Result.POWER : Result.AUTO;
             case DETECTOR -> rail.mode ? Result.LADEN : Result.ALL;
+            case SIGNAL -> rail.mode ? Result.HOLD : Result.CLEAR;
             default -> rail.mode ? Result.UNLOAD : Result.LOAD;
         };
     }
 
     private static Result place(World world, long pos, Rail rail, ItemContainer hand, short slot,
                                 ItemStack held, boolean park) {
-        if (TrackPath.reserved(world, pos, pos)) return Result.BUSY;
+        park |= rail.kind() == ASSEMBLER;
+        if (TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, null)) return Result.BUSY;
         TrackPath path = TrackPath.at(world, pos);
         int line = rail.kind() == STOP ? rail.line() : 1;
         Direction from = rail.kind() == CURVE ? path.right() : path.front().opposite();
@@ -150,7 +165,8 @@ public final class RailOrders {
         if (rail == null || rail.occupied() || TrackPath.reserved(train.world(), behind, behind)) return Result.NO_ROOM;
         Direction out = (terminal ? head.out : head.in).opposite();
         Direction in = TrackPath.route(train.world(), behind, rail, out, head.line);
-        if (in == null) return Result.NO_ROOM;
+        if (in == null || !CartWorks.canCouple(train, behind)
+            || RailSections.reserved(train.world(), behind, rail, train)) return Result.NO_ROOM;
         if (!hand.removeItemStackFromSlot(slot, 1).succeeded()) return Result.NO_HAND;
         if (terminal) head.reverse();
         rail.car = chassis(item, in, out, head.line, true);
@@ -158,11 +174,12 @@ public final class RailOrders {
         rail.car.link = -head.link;
         changed(train.world(), behind, rail);
         restart(train);
+        sound(train.world(), train.head().pos(), "Couple");
         return Result.COUPLED;
     }
 
     private static Result collect(Train train, Wagon car, ItemContainer hand, short slot) {
-        if (car.cargo == null && car.body != null) return Result.BODY;
+        if (car.cargo == null && (car.body != null || car.fitting != null)) return Result.BODY;
         ItemStack stack = car.cargo == null ? car.frame : car.cargo;
         var added = hand.addItemStackToSlot(slot, stack);
         if (!added.succeeded()) return Result.NO_HAND;
@@ -180,6 +197,7 @@ public final class RailOrders {
         if (other != null) {
             other.wagon().link = 0;
             other.wagon().parked = true;
+            if (car.schedule != null) other.wagon().schedule = car.schedule;
         }
         train.save();
         return Result.RECOVERED;
@@ -189,6 +207,7 @@ public final class RailOrders {
         Wagon lead = train.head().wagon();
         lead.dwell = Wagon.ARRIVING;
         lead.retry = 0;
+        if (lead.schedule != null) lead.schedule.restart();
         train.save();
     }
 }

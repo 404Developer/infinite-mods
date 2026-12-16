@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Zinc_Bar",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Bar_Copper",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Brass_Billet",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Brass_Billet",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Mixer",
+      "Type": "Processing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

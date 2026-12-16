@@ -1,0 +1,45 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Carrot_Item",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Plant_Crop_Turnip_Item",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Plant_Crop_Potato_Item",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Salt",
+      "Quantity": 1
+    },
+    {
+      "ResourceTypeId": "Fuel",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Root_Stew",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Root_Stew",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Prepared"
+      ]
+    }
+  ],
+  "TimeSeconds": 5,
+  "OutputQuantity": 2
+}

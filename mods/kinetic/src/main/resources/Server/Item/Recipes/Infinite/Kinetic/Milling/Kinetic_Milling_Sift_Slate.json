@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rubble_Slate",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand_Ashen",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand_Ashen",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Soil_Slate_Gravel",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.25
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Millstone"
+    }
+  ],
+  "TimeSeconds": 3
+}

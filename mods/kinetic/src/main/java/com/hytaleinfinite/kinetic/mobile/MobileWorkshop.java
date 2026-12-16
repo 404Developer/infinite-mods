@@ -4,6 +4,7 @@ import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -22,23 +23,26 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 
-/** A separate carriage keeps ordinary gantries and loose tools passive. */
+/** Mobile tools share one job and storage implementation across linear carriers. */
 public final class MobileWorkshop {
     public static final String CAR = "Kinetic_Work_Carriage";
     public static final String DRILL = "Kinetic_Mobile_Drill";
     public static final String SAW = "Kinetic_Mobile_Saw";
     public static final String HARVESTER = "Kinetic_Mobile_Harvester";
     public static final String DEPLOYER = "Kinetic_Mobile_Deployer";
+    public static final String PLOUGH = "Kinetic_Mobile_Plough";
+    public static final String ROLLER = "Kinetic_Mobile_Roller";
     public static final String CHEST = "Kinetic_Mobile_Chest";
     public static final String TANK = "Kinetic_Mobile_Tank";
     public static final String ITEMS = "Kinetic_Portable_Item_Interface";
     public static final String FLUID = "Kinetic_Portable_Fluid_Interface";
-    private static final Set<String> TOOLS = Set.of(DRILL, SAW, HARVESTER, DEPLOYER, ITEMS, FLUID);
+    private static final Set<String> TOOLS = Set.of(DRILL, SAW, HARVESTER, DEPLOYER, PLOUGH, ROLLER, ITEMS, FLUID);
 
     private MobileWorkshop() {}
 
@@ -47,15 +51,21 @@ public final class MobileWorkshop {
     public static boolean cargo(String name) { return CHEST.equals(name) || TANK.equals(name); }
     public static boolean attachment(String name) { return tool(name) || cargo(name); }
 
+    /** Translate a preflighted load. The carrier finalizes the visit only after fitting its head. */
+    public static boolean translate(World world, long[] payload, Direction way) {
+        return HoldMove.translate(world, payload, way, false);
+    }
+
     public static void setup(KineticPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         MobileHold.type = registry.registerComponent(MobileHold.class, "KineticMobileHold", MobileHold.CODEC);
         MobileTool.type = registry.registerComponent(MobileTool.class, "KineticMobileTool", MobileTool.CODEC);
-        // Only visual timers may be rebuilt. Loaded holds are never generally movable.
+        // HoldMove transfers head settings separately from the rebuilt blocks.
         for (String tool : TOOLS) {
             BlockMotion.registerRebuildable(tool);
         }
         MobileAccess.register(plugin);
+        MobileSetting.register(plugin);
         ItemLookup.registerComponent(MobileHold.type);
         FluidLookup.registerComponent(MobileHold.type);
         SignalInputs.register(ITEMS);
@@ -121,12 +131,47 @@ public final class MobileWorkshop {
             if (!BlockMotion.movable(world, pos)) {
                 return null;
             }
+            var before = MobileTool.at(world, pos);
+            if (before == null) return null;
+            var settings = before.settings;
             Direction next = Direction.ALL[(face(world, pos).ordinal() + 1) % Direction.ALL.length];
             if (HoldMove.write(world, pos, name, Blocks.rotationFacing(next))) {
+                MobileTool.restore(world, pos, settings, false);
+                Bonds.rebind(world, pos);
                 return Message.translation("kinetic.mobile.facing").param("direction", next.toString());
             }
         }
         return null;
+    }
+
+    /** Change an idle tool. Holding a sample copies its id only. An empty hand advances the mode. */
+    @Nullable
+    public static Message configure(World world, int x, int y, int z, @Nullable ItemStack held, boolean crouch) {
+        long pos = BlockPos.pack(x, y, z);
+        String name = id(world, pos);
+        if (!ToolSettings.configurable(name)) return null;
+        var tool = MobileTool.at(world, pos);
+        if (tool == null) return null;
+        if (GantryDisplays.hidden(world, pos)) return Message.translation("kinetic.mobile.moving");
+        var settings = tool.settings;
+        if (crouch && DEPLOYER.equals(name)) {
+            settings = settings.withReach(!settings.extended());
+        } else if (!ItemStack.isEmpty(held) && (ROLLER.equals(name) || DEPLOYER.equals(name))) {
+            String wanted = held.getItemId();
+            if (settings.sample().equals(wanted)) {
+                settings = settings.withSample("");
+            } else {
+                var picked = WorkshopSupply.sample(name, settings, held);
+                if (picked == null) return Message.translation("kinetic.mobile.invalidSample");
+                settings = picked;
+            }
+        } else {
+            settings = settings.next(name);
+        }
+        MobileTool.restore(world, pos, settings, false);
+        play(world, pos, "SFX_Kinetic_Mobile_Work");
+        return Message.translation("kinetic.mobile.setting").param("choice", settings.describe(name))
+            .param("hint", settings.mode(name).hint);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -146,18 +191,23 @@ public final class MobileWorkshop {
             }
         } else if (tool(name)) {
             lines.add("Facing " + face(world, pos) + (GantryDisplays.hidden(world, pos)
-                ? " · stop the carriage to turn" : " · wrench to turn"));
-            lines.add(switch (name) {
-                case DRILL -> "Cut natural stone, soil and ore · bring a Mobile Chest";
-                case SAW -> "Cut upright trunks · fit beside a tree lane";
-                case HARVESTER -> "Point down over ripe crops · harvest and replant";
-                case DEPLOYER -> "Lay building blocks or plant seeds from a Mobile Chest";
-                default -> "Face a matching port across one air block · storage behind fixed port";
-            });
+                ? " · stop the assembly to turn" : " · wrench to turn"));
+            lines.add("Glue to a piston, pulley or gantry load · take a Mobile Chest for supplies and drops");
+            var tool = MobileTool.at(world, pos);
+            if (tool != null && ToolSettings.configurable(name)) {
+                lines.add(tool.settings.describe(name));
+                lines.add(tool.settings.mode(name).hint);
+                lines.add(ToolSettings.controls(name));
+            } else {
+                lines.add(switch (name) {
+                    case DRILL -> "Cut natural stone, soil and ore · bring a Mobile Chest";
+                    case HARVESTER -> "Aim at ripe crops · harvest and replant";
+                    default -> "Face a matching port across one air block · storage behind fixed port";
+                });
+            }
             if (socket(name)) {
                 lines.add("Power fixed port to reverse the hold's setting");
             }
-            var tool = MobileTool.at(world, pos);
             if (tool != null && !tool.status.isEmpty()) {
                 lines.add(tool.status);
             }

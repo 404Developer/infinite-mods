@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Kinetic_Brass_Ferrule",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Harvester",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Harvester",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Workbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 1
+}

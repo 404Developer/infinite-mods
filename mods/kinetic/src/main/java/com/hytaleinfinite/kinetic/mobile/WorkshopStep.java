@@ -16,9 +16,13 @@ import org.joml.Vector3d;
 
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
-/** One world-thread visit to a work carriage. Only an actual screw step may advance the frame. */
+/** Work on the real cells before their carrier makes a one-block move. */
 public final class WorkshopStep {
-    public record Result(String status, boolean moved, boolean servicing) {}
+    public record Result(String status, boolean moved, boolean servicing) {
+        public boolean ready() { return this == READY; }
+        public boolean finished() { return this == END; }
+    }
+    private static final Result READY = new Result("Ready", false, false);
     private static final Result BLOCKED = new Result("Carriage blocked · check path and cargo", false, false);
     private static final Result DOCKED = new Result("Docked", false, true);
     private static final Result WAIT = new Result("Working", false, false);
@@ -27,7 +31,28 @@ public final class WorkshopStep {
     private WorkshopStep() {}
 
     public static Result run(World world, long[] payload, Direction way, LongSet claimed, boolean end, boolean step) {
+        if (payload.length == 0) return BLOCKED;
+        var visit = prepare(world, payload, way, claimed, end, step, payload[0]);
+        if (!visit.ready()) return visit;
+        if (!HoldMove.translate(world, payload, way, true)) return BLOCKED;
+        for (long pos : payload) {
+            long next = BlockPos.offset(pos, way);
+            claimed.add(pos);
+            claimed.add(next);
+            arrived(world, next);
+        }
+        return new Result("Workshop moving " + way, true, false);
+    }
+
+    /**
+     * A piston or pulley must retain ownership of its head until the whole load is ready.
+     * Jobs may finish here but only the carrier can commit its blocks and release the next stop.
+     * The retreating tip is the sole occupied cell that can be vacated during that commit.
+     */
+    public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
+                                 boolean step, long tip) {
         var frame = new LongOpenHashSet(payload);
+        if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
         List<Long> heads = new ArrayList<>();
         List<Long> holds = new ArrayList<>();
         List<ItemContainer> boxes = new ArrayList<>();
@@ -43,7 +68,6 @@ public final class WorkshopStep {
                 }
                 holds.add(pos);
                 if (!hold.tank) {
-                    collect(world, pos, hold);
                     boxes.add(hold.items);
                 }
             } else if (tool(name)) {
@@ -52,6 +76,11 @@ public final class WorkshopStep {
                 }
                 heads.add(pos);
             }
+        }
+        // A dock can clear a full store before a cut, even when the departure lane is blocked.
+        for (long pos : holds) {
+            var hold = MobileHold.at(world, pos);
+            if (!hold.tank) collect(world, pos, hold);
         }
         var station = new Docking(world, frame, holds, way);
         boolean busy = false;
@@ -65,7 +94,7 @@ public final class WorkshopStep {
             return busy ? DOCKED : WAIT;
         }
         var freight = new ContainerPort(boxes, boxes);
-        var jobs = new WorkshopJobs(world, way, frame, claimed, freight);
+        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, holds);
         if (!end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
@@ -73,8 +102,8 @@ public final class WorkshopStep {
                     || KineticNetworks.of(world).isSwept(BlockPos.x(next), BlockPos.y(next), BlockPos.z(next))) {
                     return BLOCKED;
                 }
-                if (!frame.contains(next) && !BlockMotion.clear(world, next)
-                    && (face(world, pos) != way || !jobs.canDig(id(world, pos), next))) {
+                if (next != tip && !frame.contains(next) && !BlockMotion.clear(world, next)
+                    && !jobs.canClear(pos, next)) {
                     return BLOCKED;
                 }
             }
@@ -100,29 +129,28 @@ public final class WorkshopStep {
         // A refused or partial cut must not allow any part to overwrite what is still there.
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
-            if (!frame.contains(next) && !BlockMotion.clear(world, next)) {
+            if (next != tip && !frame.contains(next) && !BlockMotion.clear(world, next)) {
                 return BLOCKED;
             }
         }
-        if (!HoldMove.translate(world, payload, way)) {
-            return BLOCKED;
+        return READY;
+    }
+
+    /** Only a successful carrier commit starts a fresh visit. A failed cap leaves paid work completed. */
+    public static void arrived(World world, long pos) {
+        String name = id(world, pos);
+        if (CHEST.equals(name)) {
+            var hold = MobileHold.at(world, pos);
+            if (hold == null || hold.retired || hold.inTransit) return;
+            hold.collectOnArrival = true;
+            changed(world, pos);
+        } else if (tool(name)) {
+            var tool = MobileTool.at(world, pos);
+            if (tool == null) return;
+            tool.reset();
+            if (!socket(name)) tool.show("Moving", world.getTick() + Math.max(3, world.getTps() / 4));
+            changed(world, pos);
         }
-        for (long pos : payload) {
-            long next = BlockPos.offset(pos, way);
-            claimed.add(pos);
-            claimed.add(next);
-        }
-        for (long pos : heads) {
-            long next = BlockPos.offset(pos, way);
-            var tool = MobileTool.at(world, next);
-            if (tool != null) {
-                tool.reset();
-                if (!socket(id(world, next))) {
-                    tool.show("Moving", world.getTick() + Math.max(3, world.getTps() / 4));
-                }
-            }
-        }
-        return new Result("Workshop moving " + way, true, false);
     }
 
     // The real chest lands before its picture. Take loose drops once, on arrival before

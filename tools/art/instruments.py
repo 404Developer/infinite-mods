@@ -374,6 +374,91 @@ def readout(face, w, h, seed, value, tube):
     return panel
 
 
+# The split flap covers the two number slots for messages. A pair of digits
+# gives one x,y point on a 7 by 7 grid. A comma lifts the pen between strokes.
+GLYPHS = {
+    "A": "06 02 20 40 62 66,04 64",
+    "B": "00 06 56 65 64 53 03,00 50 61 62 53",
+    "C": "61 50 10 01 05 16 56 65",
+    "D": "00 06 46 64 62 40 00",
+    "E": "60 00 06 66,03 43",
+    "F": "60 00 06,03 43",
+    "G": "61 50 10 01 05 16 56 65 63 43",
+    "H": "00 06,03 63,60 66",
+    "I": "10 50,30 36,16 56",
+    "J": "30 60 65 56 16 05 04",
+    "K": "00 06,04 60,23 66",
+    "L": "00 06 66",
+    "M": "06 00 33 60 66",
+    "N": "06 00 66 60",
+    "O": "10 50 61 65 56 16 05 01 10",
+    "P": "06 00 50 61 62 53 03",
+    "Q": "10 40 51 55 46 16 05 01 10,34 66",
+    "R": "06 00 50 61 62 53 03,33 66",
+    "S": "61 50 10 01 02 13 53 64 65 56 16 05",
+    "T": "00 60,30 36",
+    "U": "00 05 16 56 65 60",
+    "V": "00 02 36 62 60",
+    "W": "00 06 33 66 60",
+    "X": "00 66,06 60",
+    "Y": "00 33 60,33 36",
+    "Z": "00 60 06 66",
+    "0": "10 50 61 65 56 16 05 01 10,05 61",
+    "1": "12 30 36,16 56",
+    "2": "01 10 50 61 62 05 06 66",
+    "3": "00 50 61 62 53 23,53 64 65 56 06",
+    "4": "56 50 40 04 64",
+    "5": "60 00 03 53 64 65 56 06",
+    "6": "50 20 02 05 16 56 65 64 53 03",
+    "7": "00 60 26",
+    "8": "13 02 01 10 50 61 62 53 13 04 05 16 56 65 64 53",
+    "9": "16 46 64 61 50 10 01 02 13 63",
+    "Dot": "36",
+    "Comma": "35 26",
+    "Colon": "32,35",
+    "Minus": "03 63",
+    "Plus": "03 63,30 36",
+    "Slash": "06 60",
+    "Question": "01 10 50 61 62 33 34,36",
+    "Bang": "30 34,36",
+    "Percent": "06 60,10 01 12 21 10,54 45 56 65 54",
+    "Hash": "02 62,04 64,20 16,50 46",
+    "Arrow": "03 63,30 63 36",
+    "Equal": "02 62,04 64",
+    "Star": "30 36,01 65,05 61",
+}
+
+
+@b.painter
+def message(face, w, h, seed, glyph):
+    """Wide luminous strokes, enamel pivots and a shadow beneath the flap joint."""
+    panel = px.fill(w, h, GRAPHITE, 0)
+    px.rect(panel, GRAPHITE, 1, 1, 2, w - 2, h // 2 - 2)
+    px.rect(panel, GRAPHITE, 3, 2, 0, w - 3, 0)
+    px.rect(panel, GRAPHITE, 2, 1, 1, w - 2, 1)
+    px.rect(panel, GRAPHITE, 2, 1, h // 2, w - 2, h // 2)
+    px.rect(panel, GRAPHITE, 1, 1, h - 2, w - 2, h - 2)
+    for x in (0, w - 2):
+        px.rivet(panel, x, h // 2 - 1, BRASS)
+
+    x, y = px.grid(w, h)
+    lit = np.zeros((h, w), dtype=bool)
+    for stroke in GLYPHS[glyph].split(","):
+        points = [((w - 1) / 2 + (int(a) - 3) * 8 / 3, (h - 1) / 2 + (int(b) - 3) * 8 / 3)
+                  for a, b in stroke.split()]
+        if len(points) == 1:
+            cx, cy = points[0]
+            lit |= (x - cx) ** 2 + (y - cy) ** 2 <= 5
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+            lit |= (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= 1.9 ** 2
+    shade = ~np.roll(lit, -1, axis=0) | ~np.roll(lit, -1, axis=1) | (y == h // 2)
+    panel[lit, :3] = TEAL(3)
+    panel[lit & shade, :3] = TEAL(2)
+    return panel
+
+
 def board(state):
     """Keep centres sixteen apart across the joint between any two modules."""
     shell = [
@@ -385,7 +470,8 @@ def board(state):
         drive(True),
         sh.standing("Body", (0, 16, 0), "+Z", shell),
         Box("Readout", (0, 16, 14), size=(32, 22, 2), shading="fullbright",
-            paint={"front": readout(state[5:], False), "*": b.plain(GRAPHITE)}),
+            paint={"front": message(state[5:]) if state.startswith("Glyph") else readout(state[5:], False),
+                   "*": b.plain(GRAPHITE)}),
     ]
     for i, side in enumerate((-1, 1)):
         parts += [
@@ -559,7 +645,7 @@ BLOCKS = {
     RADIO: (wireless, ["On", "Receive", "ReceiveOn"], "On"),
     OBSERVER: (observer, ["On"], "On"),
     LINK: (display_link, ["On"], "On"),
-    BOARD: (board, [f"Value{i:02d}" for i in range(100)], "Value24"),
+    BOARD: (board, [f"Value{i:02d}" for i in range(100)] + ["Glyph" + key for key in GLYPHS], "Value24"),
     TUBE: (tube, [f"Value{i}" for i in range(10)], "Value7"),
     LAMP: (lamp, list(LENSES)[1:], "Amber"),
     CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)], "Hour2"),

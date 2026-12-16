@@ -1,0 +1,792 @@
+package com.hytaleinfinite.kinetic.tutorial;
+
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** A spread has three illustrated stops. Keys, unlike page numbers, survive changes to the index. */
+public final class GuideBook {
+    private GuideBook() {}
+
+    public enum Section {
+        ALL("All chapters"), POWER("Rotary power"), PRODUCTION("Production"), SUPPLY("Logistics"),
+        MOTION("Moving builds"), RAIL("Railways"), TOOLS("Building tools"), SIGNAL("Signals"), INDUSTRY("Industry");
+
+        final String title;
+
+        Section(String title) { this.title = title; }
+    }
+
+    public enum Scene { DRIVE, GEARS, PRESS, BELT, PIPE, TRAVEL, HOIST, TRAIN, PULSE, PLANT, BUILD, WIND, FARM, HEAT, RING }
+
+    public record Step(String item, String caption, String text) {}
+
+    public record Lesson(String key, String title, Section section, Scene scene, String terms, String tip,
+                         List<Step> steps) {
+        public boolean available() {
+            for (Step step : steps) {
+                Item item = Item.getAssetMap().getAsset(step.item);
+                if (item == null || !step.item.equals(item.getId())) return false;
+            }
+            return true;
+        }
+
+        public boolean matches(String[] words) {
+            for (String word : words) {
+                if (!terms.contains(word)) return false;
+            }
+            return true;
+        }
+    }
+
+    private static Step step(String id, String name, String text) {
+        String item = id.startsWith("S.") ? "Signals_" + id.substring(2)
+            : id.startsWith("C.") ? "Circuitry_" + id.substring(2) : "Kinetic_" + id;
+        return new Step(item, name, text);
+    }
+
+    private static Lesson lesson(String key, String title, Section section, Scene scene, String tags, String tip,
+                                 Step a, Step b, Step c) {
+        var steps = List.of(a, b, c);
+        StringBuilder terms = new StringBuilder(title).append(" ").append(section.title).append(" ").append(tags);
+        for (Step part : steps) terms.append(' ').append(part.item).append(' ').append(part.caption);
+        return new Lesson(key, title, section, scene, normalize(terms.toString()), tip, steps);
+    }
+
+    static String normalize(String text) {
+        return text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
+    }
+
+    public static String[] search(String query) {
+        return normalize(query.substring(0, Math.min(48, query.length()))).split(" ");
+    }
+
+    /** Prefer a part's working lesson over a passing appearance in another build. */
+    public static Lesson topic(List<Lesson> book, String block) {
+        if (block.isEmpty()) return null;
+        String preferred = switch (block) {
+            case "Kinetic_Belt", "Kinetic_Funnel" -> "belt";
+            case "Kinetic_Chute" -> "chutes";
+            case "Kinetic_Boiler_Gauge" -> "steam";
+            case "Kinetic_Fluid_Tank" -> "pump";
+            case "Kinetic_Pulse_Repeater" -> "sequence";
+            case "Kinetic_Chain_Junction" -> "chain";
+            case "Kinetic_Mobile_Deployer" -> "tend";
+            case "Kinetic_Elevator_Platform" -> "lift";
+            case "Kinetic_Rail_Signal" -> "dispatch";
+            case "Circuitry_Field_Detector", "Circuitry_Field_Channel" -> "laps";
+            default -> "";
+        };
+        Lesson first = null;
+        for (var page : book) {
+            if (page.key.equals(preferred)) return page;
+            if (first == null) {
+                for (var step : page.steps) {
+                    if (block.equals(step.item)) first = page;
+                }
+            }
+        }
+        return first;
+    }
+
+    // Use single-line labels so a line break never moves the buttons or the next illustration.
+    public static List<String> lines(String text) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        int units = 0;
+        for (String word : text.split(" ")) {
+            int size = 0;
+            for (int i = 0; i < word.length(); i++) {
+                char c = word.charAt(i);
+                size += "ilIjtfr.'!,()".indexOf(c) >= 0 ? 4 : "MWmw@".indexOf(c) >= 0 ? 12
+                    : Character.isUpperCase(c) ? 10 : 8;
+            }
+            if (units > 0 && units + 4 + size > 287) {
+                lines.add(line.toString());
+                line.setLength(0);
+                units = 0;
+            }
+            if (units > 0) {
+                line.append(' ');
+                units += 4;
+            }
+            line.append(word);
+            units += size;
+        }
+        if (!line.isEmpty()) lines.add(line.toString());
+        return lines;
+    }
+
+    public static final List<Lesson> LESSONS = List.of(
+        lesson("drive", "Your first drive", Section.POWER, Scene.DRIVE,
+            "starter beginner rpm gauge crank basics power",
+            "Fit the crank to a free end. Its handle must face out.",
+            step("Shaft", "Shaft",
+                "Place a horizontal shaft on a low stand. Its two square ends are the axle. Leave room on both ends."),
+            step("Speed_Gauge", "Speed gauge",
+                "Place a Speed Gauge on one end, pointing along the axle. Stand to its side so you can see the dial."),
+            step("Hand_Crank", "Crank",
+                "Fit a Hand Crank to the other end. Hold F on the handle to turn the dial. Crouch while holding F to reverse.")),
+
+        lesson("ratio", "Changing speed", Section.POWER, Scene.GEARS,
+            "gear ratio torque overload slow stress",
+            "A red stress dial means overload. Remove a load or add power.",
+            step("Large_Cogwheel", "Large gear",
+                "Fit a Large Cogwheel to a powered shaft. Leave space around the rim."),
+            step("Cogwheel", "Small gear",
+                "Fit a small cog one block up and one across with its shaft parallel. It spins twice as fast in the opposite direction."),
+            step("Stress_Gauge", "Stress gauge",
+                "Add a Stress Gauge on the driven axle. Watch the dial as you connect another machine.")),
+
+        lesson("water", "Water wheel", Section.POWER, Scene.DRIVE,
+            "flow river starter power",
+            "A still pool gives no drive. Check that water crosses the rim.",
+            step("Water_Wheel", "Wheel",
+                "Lay a Water Wheel with its axle horizontal. Leave the paddles clear and keep the stream off the axle."),
+            step("Shaft", "Axle",
+                "Run a shaft out of the hub. Let water flow over the top of the wheel, across the shaft direction."),
+            step("Speed_Gauge", "Read speed",
+                "Add a dial in line. A running wheel gives 8 RPM. Use gears to speed up a light load.")),
+
+        lesson("wind", "Raising a windmill", Section.POWER, Scene.WIND,
+            "sail rotor glue wind",
+            "Each eight sails add 1 RPM, up to 16. Wrench to reverse.",
+            step("Windmill_Bearing", "Hub",
+                "Fix a Windmill Bearing facing out of a tower. The back feeds the drive shaft inside."),
+            step("Sail_Frame", "Frame",
+                "Build the rotor out from the nose. Glue its sails and spokes to the block on the nose with Assembly Glue."),
+            step("Sail", "Sails",
+                "Fit at least eight sails. Press F on the bearing to run. Stop it with F before changing the rotor.")),
+
+        lesson("controls", "Clutch and direction", Section.POWER, Scene.DRIVE,
+            "reverse gearbox stop speed controller",
+            "Two drives fighting each other can stall a whole line.",
+            step("Clutch", "Clutch",
+                "Put a Clutch in a straight shaft. Press F to disconnect the load while the motor keeps turning."),
+            step("Gearshift", "Gearshift",
+                "Fit a Gearshift in line. Press F to reverse the output at the same speed. Press again to return to straight drive."),
+            step("Rotation_Speed_Controller", "Controller",
+                "Place a Large Cogwheel directly above the controller, across its axle. Drive one side and set the other with F. Zero disconnects it.")),
+
+        lesson("cross", "Split a drive", Section.POWER, Scene.GEARS,
+            "gearbox lane branch torque channel distribution",
+            "If the wheels fight, disconnect one branch before reconnecting.",
+            step("Gearbox", "Corner",
+                "Feed one side of a Gearbox and take power at a right angle. Running straight through reverses direction."),
+            step("Chain_Drive", "Row",
+                "Place Chain Drives side by side in a straight line. Keep every shaft parallel to share the input."),
+            step("Valve_Handle", "One turn",
+                "For one measured turn, fit a Valve Handle to a free axle. Wrench to choose an angle. Press F to turn or crouch to reverse.")),
+
+        lesson("steam", "Steam engine", Section.POWER, Scene.PIPE,
+            "boiler burner heat gauge tank steam",
+            "A signal throttles the engine. Check heat and water first.",
+            step("Burner", "Burner",
+                "Put a Burner below your boiler. Press F with fuel to light it. Leave a side free for the crank."),
+            step("Fluid_Tank", "Boiler",
+                "Join at least four Fluid Tanks over the heat. Connect a water feed. Add a Boiler Gauge to watch the supply."),
+            step("Steam_Engine", "Engine",
+                "Mount the Steam Engine on a tank side. Fit a shaft to its crank and check rotation. Wrench the engine to reverse.")),
+
+        lesson("plate", "Press an iron plate", Section.PRODUCTION, Scene.PRESS,
+            "depot stamping plates metal iron",
+            "Leave a full block of air above the Depot for the press head.",
+            step("Depot", "Depot",
+                "Set down a Depot. Press F with an iron bar to lay it on the tray."),
+            step("Press", "Press",
+                "Put a Press two blocks above the Depot. Connect a turning shaft to either side of the Press."),
+            step("Plate_Iron", "Iron plate",
+                "Watch the head drop. Wait for it to lift and use the Depot with an empty hand to collect your plate.")),
+
+        lesson("brass", "From calcite to brass", Section.PRODUCTION, Scene.PRESS,
+            "ferrule seed wheel sleeve copper valve fitting alloy",
+            "Smelt Zinc Grit in a furnace or blast it in a fan stream.",
+            step("Zinc_Grit", "Grit",
+                "At the Workbench, sort four blocks of calcite or calcite cobble. Milling calcite rubble also gives Zinc Grit."),
+            step("Brass_Billet", "Billets",
+                "Mix one Zinc Bar and one copper bar in a heated Basin under a turning Mixer to get two Brass Billets."),
+            step("Brass_Ferrule", "Ferrules",
+                "Press a billet into a Brass Plate. Press that plate again for four Ferrules. Save two for a Seed Wheel.")),
+
+        lesson("mill", "Grinding and crushing", Section.PRODUCTION, Scene.GEARS,
+            "mill flour stone ore crushing wheels",
+            "Keep clear of the gap. Feed only materials the wheels accept.",
+            step("Millstone", "Millstone",
+                "Drive the Millstone from underneath, or mesh a small cog at its side. Feed wheat from above to make flour."),
+            step("Crushing_Wheel", "Wheel pair",
+                "For bulk work set two Crushing Wheels on parallel axles with one empty cell between them."),
+            step("Chute", "Feed",
+                "Make both rims move down into the gap. Use a Chute to drop ore from above. Collect below the wheels.")),
+
+        lesson("mix", "Heated mixing", Section.PRODUCTION, Scene.PRESS,
+            "basin liquid mixing recipe fire fierce",
+            "Check for a pause signal and at least 30 RPM at the Mixer.",
+            step("Basin", "Basin",
+                "Set a Basin on a Burner. Supply the solids and liquid for one mixing recipe before adding another."),
+            step("Mixer", "Mixer",
+                "Mount the Mixer two blocks above the Basin. Drive its top shaft or side cog at 30 RPM or faster."),
+            step("Burner", "Heat",
+                "Press F on the Burner with fuel for a hot recipe. Fire essence gives a short burst of fiercer heat.")),
+
+        lesson("fan", "Cook in an air stream", Section.PRODUCTION, Scene.HEAT,
+            "washing cooking blasting furnace campfire food",
+            "Check the direction first. A reversed fan draws air in.",
+            step("Fan", "Airflow",
+                "Fit a shaft behind a Fan. Turn it so air blows out of the front. Keep the path ahead clear."),
+            step("Depot", "Tray",
+                "Set a Depot in the stream. Leave a space for a lit campfire in the air before the tray."),
+            step("Grain_Roll", "Bake",
+                "Put a Raw Roll on the tray. The hot stream cooks it into a Grain Roll. Try a Filled Tart next.")),
+
+        lesson("craft", "An automatic crafting grid", Section.PRODUCTION, Scene.BUILD,
+            "mechanical crafter pulse empty pattern",
+            "Follow the arrows. All occupied paths must reach one exit.",
+            step("Mechanical_Crafter", "Grid",
+                "Arrange Mechanical Crafters in the shape of your recipe with their fronts facing you. Leave a path to the output."),
+            step("Gearbox", "Drive",
+                "Connect turning shafts at the backs. Press F on each face to place or take one ingredient."),
+            step("Pulse_Repeater", "Launch",
+                "Wrench the arrows into a single output path. For a pattern with gaps, send a pulse to skip empty cells.")),
+
+        lesson("saw", "The saw table", Section.PRODUCTION, Scene.PRESS,
+            "planks sawmill filter cut logs trees",
+            "Clear an unwanted saw filter with crouch + F, empty-handed.",
+            step("Mechanical_Saw", "Saw table",
+                "Look down when placing the saw to make a table. Give it a side drive. Stay clear of the blade."),
+            step("Belt", "Feed logs",
+                "Send a log across the table. Return the first cut for a second pass to make planks."),
+            step("Funnel", "Sort cuts",
+                "Collect at the exit. Crouch and press F with a desired product to set the saw filter.")),
+
+        lesson("tools", "Stationary tools", Section.PRODUCTION, Scene.PRESS,
+            "deploy tool harvest drill trees",
+            "Check the working face before adding power. Keep people clear.",
+            step("Drill", "Drill",
+                "Mount the drill facing its target with the drive shaft at the back. Leave room at the front for drops."),
+            step("Mechanical_Saw", "Saw",
+                "Face the powered saw sideways into the base of a tree. Collect the logs clear of the blade."),
+            step("Deployer", "Deployer",
+                "For assembly, aim a Deployer at a Depot or Belt. Load its hand with F and turn its gear. A signal pauses it.")),
+
+        lesson("seed", "Sow a wider row", Section.PRODUCTION, Scene.FARM,
+            "seed meal dressing farming seed wheel fertilize",
+            "Keep the seeds in the slot immediately after the Seed Wheel.",
+            step("Seed_Wheel", "Sow",
+                "Prepare five tilled beds across your path. Select the Seed Wheel with seeds in the next hotbar slot and right-click the centre bed."),
+            step("Seed_Meal", "Mix",
+                "Mill hay for four Seed Meals. Mix one with fibre, dirt and 500 mB of water in a Basin for four Field Dressings."),
+            step("Field_Dressing", "Tend",
+                "Right-click a living crop with Field Dressing. A supplied Deployer can also tend the row.")),
+
+        lesson("lunch", "Pack a harvest lunch", Section.PRODUCTION, Scene.HEAT,
+            "food harvest lunch grain roll tart root stew cooking",
+            "Bake the rolls and tarts in a stove or a hot fan stream.",
+            step("Grain_Mix", "Mix",
+                "At a Cooking Bench, make Grain Mix from wheat and corn. Add dough to one batch for rolls and apple and red berries to another for a tart."),
+            step("Root_Stew", "Stew",
+                "Heat carrot, turnip, potato and salt together to make Root Stew. A heated Mixer also works."),
+            step("Harvest_Box", "Pack",
+                "Combine one Grain Roll, one Orchard Tart and one Root Stew for two Harvest Boxes. Hold right-click to eat.")),
+
+        lesson("belt", "A working conveyor", Section.SUPPLY, Scene.BELT,
+            "belt transport funnel slope",
+            "For a slope, rise one block for each block along the run.",
+            step("Shaft", "Shafts",
+                "Place two parallel shafts at the same height, several blocks apart and side by side. Power one end."),
+            step("Belt", "Belt",
+                "Use one Belt on the first shaft, then on the second. Both shafts should turn together."),
+            step("Funnel", "Feed",
+                "Fit a Funnel to a container over the level belt. Press F to switch between sending and collecting.")),
+
+        lesson("arm", "Route a mechanical arm", Section.SUPPLY, Scene.BELT,
+            "routing wand stack transfer",
+            "Keep two blocks above the arm empty. Both ports must be near.",
+            step("Mechanical_Arm", "Arm",
+                "Power an arm through its base. Put a source on the left and a destination on the right, one or two blocks away."),
+            step("Routing_Wand", "Ports",
+                "Left-click the source with the wand. Press F on the arm. Mark the destination next, then crouch and press F on the arm."),
+            step("Item_Filter", "Filter",
+                "Left-click storage with an Item Filter to sample types. Right-click for allow or deny. Press F to apply it to the arm.")),
+
+        lesson("chutes", "Chutes and filters", Section.SUPPLY, Scene.BELT,
+            "sorting suction chute attribute",
+            "Check for a signal or a full exit before changing the filter.",
+            step("Chute", "Drop",
+                "Put one Chute below the source. For a bend, put another one block across and one or two down."),
+            step("Smart_Chute", "Sort",
+                "Wrench a Chute to join its neighbour. Press F on a Smart Chute to set a batch size. Exactly waits for the whole batch."),
+            step("Attribute_Filter", "Attributes",
+                "Right-click an Attribute Filter. Set a property and choose All or Any. Select the card in the Smart Chute.")),
+
+        lesson("parcel", "Packing and forwarding", Section.SUPPLY, Scene.BELT,
+            "freight postbox shipping redirect address",
+            "If packages stall, leave the output clear and check for a signal.",
+            step("Address_Tag", "Address",
+                "Right-click the tag to pick an address from 1 to 16. Press F on a Postbox to assign it. Keep the same address on the tag."),
+            step("Packager", "Pack",
+                "Place stock behind the Packager. Apply the tag. Press F with an empty hand or send a pulse to pack out front."),
+            step("Repackager", "Forward",
+                "Receive a parcel at a Repackager. Use a tag to send it on sealed. Crouch and press F empty-handed to restore unpacking.")),
+
+        lesson("post", "Deliver a parcel", Section.SUPPLY, Scene.BELT,
+            "packager address postbox sealed package parcel",
+            "Stay within 64 blocks. A powered Postbox pauses deliveries.",
+            step("Postbox", "Receive",
+                "Press F with the matching Address Tag on a Postbox. Place storage in front to catch arriving packages."),
+            step("Delivery_Port", "Send",
+                "Supply a Delivery Port from behind, or press F with a sealed package. A tag on the port limits which address it will accept."),
+            step("Parcel_Filter", "Sort",
+                "Before the port, place a Parcel Filter with its front toward the port. Press F to allow or deny one address.")),
+
+        lesson("pump", "Pump pressure", Section.SUPPLY, Scene.PIPE,
+            "water liquid flow pump direction network",
+            "A slow pump limits the line. Keep every arrow facing downstream.",
+            step("Mechanical_Pump", "Pump",
+                "Set the pump between a source and an empty tank. Mesh a small Cogwheel beside it on a parallel axle."),
+            step("Glass_Fluid_Pipe", "Pipe",
+                "Align the Glass Fluid Pipe with the outlet. Wrench the pump if its arrow points toward the source."),
+            step("Fluid_Tank", "Reach",
+                "Check the far tank with the Probe. Keep storage or the next driven pump within 16 blocks.")),
+
+        lesson("hose", "Lower a hose", Section.SUPPLY, Scene.HOIST,
+            "pool fill drain lava hose water depth",
+            "In Basin mode use an enclosed pool. Check the tip and flow.",
+            step("Hose_Pulley", "Pulley",
+                "Allow space below the hose. Put a shaft on one side and the fluid pipe on the other."),
+            step("Gearshift", "Depth",
+                "A positive speed lowers the hose and a negative one raises it. Stop at the depth you want."),
+            step("Mechanical_Pump", "Transfer",
+                "Wrench the hose to Basin mode. Pump away to drain connected sources at or above the tip. Reverse to fill from below.")),
+
+        lesson("orders", "Multi-item orders", Section.SUPPLY, Scene.BELT,
+            "stock sales shopping list packages",
+            "Set a delivery address with a tag before ordering.",
+            step("Stock_Link", "Stock",
+                "Put a Stock Link on top of a stocked Packager. Press F to read the ledger and set its network."),
+            step("Shopping_List", "List",
+                "At a Factory Gauge or Sale Table add up to nine lines and choose Copy. Right-click the list to check the quantities."),
+            step("Stock_Requester", "Request",
+                "Wrench a Stock Requester to match the network. Press F with the list to set the order. Empty F or a pulse sends it once.")),
+
+        lesson("trade", "Price a bundle", Section.SUPPLY, Scene.BELT,
+            "shopping list stock market shop sale trading buyer",
+            "Choose a total price for the bundle. Leave room to take payment.",
+            step("Factory_Gauge", "Stock",
+                "Press F at a Factory Gauge. Choose a sample, target and network. Put the stock to be replenished behind it."),
+            step("Shopping_List", "Copy",
+                "Make a list of the goods at the gauge or shop. Choose Copy. Right-click the written list to review it."),
+            step("Sale_Table", "Shop",
+                "Stock a Sale Table from behind. Read the list as a bundle. Set its price and open. Buyers can select payment and Buy.")),
+
+        lesson("chain", "Chain deliveries", Section.SUPPLY, Scene.BELT,
+            "spool station shipping overhead",
+            "Leave a clear level run. Check direction before sending a load.",
+            step("Chain_Conveyor", "Wheels",
+                "Place two wheels in line at the same height. Space them 2 to 32 blocks apart."),
+            step("Chain_Spool", "Join",
+                "Right-click one wheel with a Chain Spool, then the other. Positive rotation carries goods from first to second."),
+            step("Chain_Station", "Stations",
+                "Put a Chain Station below each wheel. Wrench to set send or receive. Crouch and wrench to change the cargo type.")),
+
+        lesson("gantry", "Build a moving workshop", Section.MOTION, Scene.TRAVEL,
+            "travel gantry shaft mobile carriage glue",
+            "A powered signal brakes the track. Clear the entire path.",
+            step("Gantry_Shaft", "Track",
+                "Lay six Gantry Shafts end to end. Leave one end for the power shaft. Keep the track stopped during assembly."),
+            step("Work_Carriage", "Wheels",
+                "Set a Work Carriage on the first section with the wheels against it. Mount a Mobile Chest on the red pads."),
+            step("Mobile_Drill", "Head",
+                "Mount the drill on the front of the chest facing along the track. Power the line. Wrench a shaft to reverse.")),
+
+        lesson("garden", "Harvest a strip", Section.MOTION, Scene.FARM,
+            "crop seeds planting moving deployer trees",
+            "Feed the chest first. Leave space for the harvest and logs.",
+            step("Mobile_Chest", "Supplies",
+                "Fit a Mobile Chest on a Work Carriage. Press F with seeds to stow them. A teal latch means it holds cargo."),
+            step("Mobile_Harvester", "Harvest",
+                "Aim the comb down at ripe crops beside the track. Run the carriage along the row. It harvests and replants as it goes."),
+            step("Mobile_Deployer", "Replant",
+                "Aim the jaws down at empty tilled soil. Press F with a seed to select Plant and lock the sample. Stock the matching seed.")),
+
+        lesson("tend", "Tend a moving farm", Section.MOTION, Scene.FARM,
+            "mobile deployer water fertilize saw replant trees pruning supply",
+            "Empty F changes a head's mode. Crouch + F sets jaw reach to one or two.",
+            step("Mobile_Tank", "Water",
+                "Fit a Mobile Tank to the workshop. Press F with a water canister to fill it. Budget 250 mB for each watering."),
+            step("Mobile_Deployer", "Tend",
+                "Aim the jaws down. Choose Water. For Fertilize, use a Field Dressing as a sample and stock more in the chest."),
+            step("Mobile_Saw", "Wood",
+                "Point the Saw at a living trunk. Stock matching saplings for replanting or select Prune to trim leaves.")),
+
+        lesson("road", "Plough and pave", Section.MOTION, Scene.TRAVEL,
+            "roller plow road level mobile paving",
+            "Empty F cycles modes. Wrench a tool to turn its working face.",
+            step("Mobile_Plough", "Plough",
+                "Point the Plough along the route. Cultivate tills exposed soil below it. Sweep clears brush. Strip cuts natural soil ahead."),
+            step("Mobile_Chest", "Load",
+                "Store plain blocks in the Mobile Chest. Press F with one on the Roller to select it. Repeat to clear that sample."),
+            step("Mobile_Roller", "Roller",
+                "Point the Roller down. Pave covers natural ground. Fill gaps spans dry holes up to four deep. Level also cuts raised terrain.")),
+
+        lesson("dock", "Transfer at a dock", Section.MOTION, Scene.TRAVEL,
+            "portable interface socket sleeve fluid tank",
+            "Both sockets must face across exactly one empty block.",
+            step("Portable_Item_Interface", "Socket pair",
+                "Fit an item socket on a carriage and another at a stop facing it. Put a chest behind the fixed one."),
+            step("Mobile_Chest", "Cargo",
+                "Load the moving chest with F. Wrench it to choose loading or unloading. Run the carriage and watch both sleeves meet."),
+            step("Portable_Fluid_Interface", "Water",
+                "Use a pair of fluid sockets with tanks instead of chests for liquid. A signal on the fixed socket reverses the transfer.")),
+
+        lesson("bond", "Move a glued build", Section.MOTION, Scene.TRAVEL,
+            "assembly glue chassis support disassemble",
+            "Keep the glue selection clear of the track and the ground.",
+            step("Cabin_Glue", "Join",
+                "Right-click opposite corners of a touching group with Assembly Glue. Click the first block again to cancel."),
+            step("Linear_Chassis", "Mount",
+                "Fasten the joined body to a chassis on a stopped carriage. Check all corners of its route, including the way back."),
+            step("Gantry_Carriage", "Release",
+                "Drive one short run. Once stopped, crouch and right-click the group with the glue to release the joins.")),
+
+        lesson("piston", "Extend and retract", Section.MOTION, Scene.TRAVEL,
+            "mechanical piston poles sticky motion control",
+            "Check the back of the piston for spare poles and clearance.",
+            step("Extension_Pole", "Poles",
+                "Run Extension Poles in a straight line behind the blue end. Keep the path in front open."),
+            step("Mechanical_Piston", "Drive",
+                "Put a loose load against the red end. Drive the side axle. Right-click the body with the Wrench to reverse."),
+            step("Sticky_Mechanical_Piston", "Return",
+                "Use the sticky version to bring a glued load back. It can carry a Mobile Chest or Mobile Tank.")),
+
+        lesson("rope", "Hoist a platform", Section.MOTION, Scene.HOIST,
+            "rope pulley stop control",
+            "Allow space for the hook, the whole load and its return.",
+            step("Rope_Pulley", "Anchor",
+                "Mount a Rope Pulley over the centre of your work area. Connect a shaft to either side."),
+            step("Cabin_Glue", "Platform",
+                "Glue the platform. Lower the free hook to the load, chassis or Mobile Chest. Keep the walls outside the glued area."),
+            step("Gearshift", "Stop",
+                "Reverse the drive to lift. Wrench the rope to set a stop. Crouch and wrench the rope to leave the load behind once.")),
+
+        lesson("pause", "Hold or release a load", Section.MOTION, Scene.HOIST,
+            "motion control stop pulley piston gantry pause panel",
+            "Pause before releasing a load. Check the supports under it.",
+            step("Motion_Control", "Hold",
+                "Fit a Motion Control to a drive or an attached load. Press F or use the Wrench on the panel to pause or resume."),
+            step("Gantry_Carriage", "Gantry",
+                "Put the panel on a Gantry Shaft to stop the whole track. Attach it to a carriage to stop just that load."),
+            step("Rope_Pulley", "Release",
+                "Pause a pulley or piston at its drive panel. Crouch and wrench that panel to remove the rope or arm without hauling the load back.")),
+
+        lesson("lift", "Call an elevator", Section.MOTION, Scene.HOIST,
+            "ride brake deck floor cabin controls",
+            "Put contacts at foot height just outside the car, on its centre line.",
+            step("Elevator_Pulley", "Top drive",
+                "Set the pulley above the centre of the shaft. Leave three clear blocks above the highest stop. Power either axle end."),
+            step("Elevator_Controls", "Deck",
+                "Place Controls under the pulley. Surround them with Elevator Platforms or a solid floor joined with Assembly Glue."),
+            step("Elevator_Contact", "Call",
+                "Fit contacts at two floors. Press F at a contact to call. On board, crouch and press F to choose a floor, then press F to ride.")),
+
+        lesson("bearing", "Turn a build", Section.MOTION, Scene.GEARS,
+            "rotate mechanical bearing turntable clock hands",
+            "Crouch and press F while attached to hold the angle or resume.",
+            step("Mechanical_Bearing", "Bearing",
+                "Drive the bearing from below or mesh a cog. Join the build above it with Assembly Glue. Press F to attach."),
+            step("Radial_Chassis", "Turn",
+                "Wrench the bearing to choose a fixed turn or continuous motion. For a clock, stack two Radial Chassis on a Clockwork Bearing."),
+            step("Clockwork_Bearing", "Clock",
+                "Drive the clock from below. Build hands pointing north on separate layers. Press F to attach them. Wrench for dial settings.")),
+
+        lesson("ride", "Ride a turntable", Section.MOTION, Scene.GEARS,
+            "turntable display orbit spin rider",
+            "Keep the rim clear. Crouch to stand still while the table turns.",
+            step("Turntable", "Deck",
+                "Fit a Turntable to a slow drive from below. Stand off centre to ride around it. Step off before changing the setting."),
+            step("Cogwheel", "Side gear",
+                "With little room below, mesh a small Cogwheel with the deck instead. Keep the shafts parallel."),
+            step("Shaft", "Display",
+                "Stop the shaft. Press F on the Turntable with an item to display it. Wrench to select orbit or centre and restart.")),
+
+        lesson("sequence", "Program a movement", Section.MOTION, Scene.PULSE,
+            "sequenced gearshift pulse delay blocks",
+            "A wait step needs another pulse. Check the active step with the Probe.",
+            step("Sequenced_Gearshift", "Program",
+                "Connect the input end of a Sequenced Gearshift to a drive. Press F to set a short sequence."),
+            step("Mechanical_Piston", "Travel",
+                "For a piston, start with travel by blocks. Add a delay and a return. For a rotating build use degrees instead."),
+            step("Pulse_Repeater", "Trigger",
+                "Feed a pulse into the control. Watch one complete cycle before adding another step or a wait.")),
+
+        lesson("wagon", "Your first railway", Section.RAIL, Scene.TRAIN,
+            "cargo rail tracks switch brake stop",
+            "Check the wagon line, stop storage and any active brake signal.",
+            step("Rail", "Track",
+                "Join straight rails end to end. Leave room above the track and beside the stops for cargo."),
+            step("Rail_Stop", "Stops",
+                "Fit a stop with storage beside or below it. Press F on the empty stop to set loading or unloading. Wrench to set the line."),
+            step("Cargo_Wagon", "Wagon",
+                "Use a Cargo Wagon on the track. Crouch as you place it to park. Use an empty hand on the wagon to brake or resume.")),
+
+        lesson("drive_train", "Driver and passenger", Section.RAIL, Scene.TRAIN,
+            "train controls seat ride manual",
+            "Crouch and press F empty-handed on a parked seat to uninstall.",
+            step("Train_Controls", "Driver",
+                "Press F with Train Controls on a parked, unscheduled wagon. Board empty-handed. Try Forward, Brake and Reverse on the dashboard."),
+            step("Seat", "Passenger",
+                "Fit a Seat on a second parked wagon. Press F to ride. Brake the train before leaving. A Seat also works on a station floor."),
+            step("Rail_Signal", "Signals",
+                "Start in low gear. Watch signals ahead and brake at the platform. Try the whistle and choose Exit when stopped.")),
+
+        lesson("dispatch", "Scheduled trains", Section.RAIL, Scene.TRAIN,
+            "rail timetable signal routes dispatch",
+            "Name stops distinctly and leave one clear section ahead.",
+            step("Rail_Stop", "Names",
+                "Use a Rail Timetable on two empty stops to name them. Crouch to rename a stop with a train already there."),
+            step("Rail_Timetable", "Route",
+                "Use the timetable on a stationary train. Set the destination order and waits. Check the return path before departure."),
+            step("Rail_Signal", "Sections",
+                "Point the signal arrow along the route and the lamps toward arriving trains. Press F on an empty signal to hold or release.")),
+
+        lesson("cart", "Build a custom car", Section.RAIL, Scene.TRAIN,
+            "bogie bogey assembler cart coupling",
+            "Stop first. Check the overhang on both sides of every corner.",
+            step("Train_Bogie", "Bogie",
+                "Crouch when using a Train Bogie on a rail to park it. Build a short body of up to 32 blocks above its centre."),
+            step("Cabin_Glue", "Body",
+                "Join the blocks with Assembly Glue. Use the glue on the rail to fit the body. Crouch and wrench to link or split a parked pair."),
+            step("Cart_Assembler", "Cart",
+                "Use a Cart Assembler as straight track. Park a cart there and glue a body above. Use an empty hand or pulse to assemble and go.")),
+
+        lesson("plans", "Print a blueprint", Section.TOOLS, Scene.BUILD,
+            "blueprint schematic copy mirror symmetry",
+            "A signal pauses printing. Clear obstructions before trying again.",
+            step("Blueprint", "Record",
+                "Right-click opposite corners of a small build with a Blueprint. Use it again to check the plan."),
+            step("Blueprint_Printer", "Preview",
+                "Load the Blueprint Printer. Pull missing materials from your bag. Set the offset and turn. Preview, then print."),
+            step("Symmetry_Mirror", "Mirror",
+                "Pair your own placements with a Symmetry Mirror. Link about an offset block. Supply blocks for each reflected copy.")),
+
+        lesson("copy", "Copy control settings", Section.TOOLS, Scene.BUILD,
+            "work clipboard settings tools extension reach",
+            "Aim at the same kind of control. Confirm its setting with the Probe.",
+            step("Work_Clipboard", "Read",
+                "Right-click a configured control with a Work Clipboard. Start with a Timer and note the original interval."),
+            step("Timer", "Apply",
+                "Crouch and right-click a second Timer with that clipboard. Compare both settings before connecting the second timer."),
+            step("Extension_Grip", "Reach",
+                "Right-click a distant control with the Extension Grip. To place blocks within ten paces, aim at a face with blocks in the next slot.")),
+
+        lesson("land", "Shape a small site", Section.TOOLS, Scene.BUILD,
+            "terrain guide brush placement pickup",
+            "Preview the outlined volume. Carry enough of the chosen material.",
+            step("Terrain_Tool", "Sample",
+                "Aim at a block. Left-click to cycle modes. Crouch and left-click to sample the material. Crouch and right-click to change size."),
+            step("Building_Guide", "Place",
+                "Left-click the Building Guide to choose a shape. Right-click for a preview and repeat within eight seconds to pay and build."),
+            step("Pickup_Tool", "Tidy",
+                "Select the Pickup Tool. Left-click to set a small radius and right-click near loose drops to gather them.")),
+
+        lesson("toolbox", "Keep supplies close", Section.TOOLS, Scene.BUILD,
+            "toolbox refills clipboard note grip remote build",
+            "Bring the toolbox within ten blocks for automatic refills.",
+            step("Toolbox_Brass", "Toolbox",
+                "Wrench to select a drawer. Press F with a stack to store it. Crouch and press F to link that hotbar slot for refills."),
+            step("Work_Clipboard", "Notes",
+                "Right-click away from controls to write notes. At a Blueprint Printer, copy missing materials. Share to a blank clipboard in the next slot."),
+            step("Extension_Grip", "Reach",
+                "Right-click a distant Depot to collect. Crouch and right-click to send. For building, put blocks in the next hotbar slot.")),
+
+        lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
+            "red wire power lever support gate",
+            "Check the support under each piece. Bridge gaps with solid blocks.",
+            step("S.Lever", "Lever",
+                "Place a Lever on a solid surface. Leave a straight path to a Lamp on the same surface."),
+            step("S.Wire", "Wire",
+                "Run Wire between the switch and lamp. Keep the support continuous around corners and on a wall."),
+            step("S.Lamp", "Test",
+                "Press F on the Lever. Check that the light changes both ways. Follow a dark section back toward the switch.")),
+
+        lesson("timing", "Delay a pulse", Section.SIGNAL, Scene.PULSE,
+            "repeater timing signal strength pulse wire observer",
+            "The red trace runs toward the output. A powered side input can lock a repeater.",
+            step("S.Button", "Button",
+                "Fit a Button to a solid surface. Press it to power nearby wire for one second. Run a short line to a Repeater."),
+            step("S.Repeater", "Delay",
+                "Aim the output at a Lamp. Press F on the Repeater to change the wait. Each white mark adds a tenth of a second."),
+            step("S.Observer", "Observe",
+                "Replace the Button with an Observer against a changing block. Each change sends a short pulse out the opposite face.")),
+
+        lesson("remote", "Wireless control", Section.SIGNAL, Scene.PULSE,
+            "wireless remote link channel",
+            "Check the receiver front and the sender back. Keep the pair in range.",
+            step("Wireless_Link", "Pair",
+                "Place a sender and receiver within 256 blocks. Press F to change roles. Feed the input into the sender's back."),
+            step("Remote_Control", "Tune",
+                "Crouch and press F to set the link channel. Use F with the Remote Control on a link to copy its channel."),
+            step("Indicator_Lamp", "Pulse",
+                "Left-click the remote to send a pulse. Collect it from the receiver's front. Right-click the remote to retune.")),
+
+        lesson("door", "Open a double doorway", Section.SIGNAL, Scene.PULSE,
+            "workshop door detector sliding motion trigger",
+            "Leave two blocks of height for each door and space to walk through.",
+            step("Workshop_Door", "Doors",
+                "Place two matching Workshop Doors side by side. Press F on one and check that both leaves move."),
+            step("Wireless_Link", "Receiver",
+                "Place a receiver facing the doors. Use F to change its role. Crouch and press F to tune it."),
+            step("Remote_Control", "Remote",
+                "Press F on the link with a Remote Control. Left-click the remote to send a short pulse. A steady input holds the doors open.")),
+
+        lesson("display", "Run a display board", Section.SIGNAL, Scene.PULSE,
+            "text instrument message channel number bell",
+            "Check the rear drive and the channel. Keep the reader within 64 blocks.",
+            step("Display_Link", "Reader",
+                "Put a source behind a Display Link. Press F to choose a reading and text. Use # for its value. Crouch and press F to tune."),
+            step("Display_Board", "Board",
+                "Line up the boards and drive their rear gears at 30 RPM or more. Press F to tune the row to the link."),
+            step("Workshop_Bell", "Chime",
+                "Add a Workshop Bell to announce a change. Press F to ring it or pulse its rear input. Wrench to select the tone.")),
+
+        lesson("electric", "Power a workshop", Section.INDUSTRY, Scene.PULSE,
+            "energy electricity fuel generator battery",
+            "If energy stays put, check export and import sides with the Wrench.",
+            step("C.Fuel_Generator", "Generator",
+                "Feed a Fuel Generator the same fuel you would use in a furnace. Open its panel with F and watch the energy rise."),
+            step("C.Cable", "Cable",
+                "Lay a Cable between the generator and a Battery. Check the connections at each machine with the Wrench."),
+            step("C.Battery", "Battery",
+                "Wire a machine to the Battery output. Start one job and compare the charge before and after.")),
+
+        lesson("modules", "Fit control modules", Section.INDUSTRY, Scene.BUILD,
+            "assembly frames upgrade splicing pulse",
+            "A direct signal can pause the processor. Feed the module instead.",
+            step("C.Machine_Frame", "Assemble",
+                "Press F on a controller to reveal the missing parts. Place the frames on the outlines. Let the machine finish unfolding."),
+            step("C.Control_Module", "Control",
+                "Fit one Control Module. Press F for a pulse gate or an outward slot meter. Wrench to cycle presets. Signal the module directly."),
+            step("C.Throughput_Module", "Upgrade",
+                "Try a Throughput Module on a processor. It adds Speed and Processing. Stock a second batch and leave room for both outputs.")),
+
+        lesson("quarry", "Set mining bounds", Section.INDUSTRY, Scene.TRAVEL,
+            "deep drill mining laser deposit marker quarry",
+            "Leave room for the output. Inspect the resource and selected depth.",
+            step("C.Deep_Drill", "Deep drill",
+                "Build over a deposit, leaving it exposed one to three blocks below. Fill the 3 by 3 by 3 rig with 26 frames or cores around the controller."),
+            step("C.Mining_Laser", "Laser",
+                "For a plot, put a frame behind a Mining Laser. Mark out a clear work area in front. Keep buildings and walkways outside."),
+            step("C.Area_Marker", "Bounds",
+                "Enclose a complete rectangular border at machine height. The near side must touch the laser face. Collect the dust underneath.")),
+
+        lesson("refine", "Separate a batch", Section.INDUSTRY, Scene.PIPE,
+            "refinery chambers oil fluid recipe",
+            "A full secondary outlet can hold up a whole run. Drain every layer.",
+            step("C.Refinery", "Base",
+                "Supply nine frames to the Refinery. Use F to choose a recipe and check the feed before filling the pipe."),
+            step("C.Refinery_Chamber", "Chamber",
+                "Stack a Refinery Chamber directly above it. Fit five frames. A second chamber can sit above the first."),
+            step("C.Fluid_Pipe", "Outlets",
+                "Pipe each fraction into separate storage. Watch the tanks through a small batch before automating the feed.")),
+
+        lesson("prism", "Make a Prism Wafer", Section.INDUSTRY, Scene.PIPE,
+            "prism dust gel wafer matrix cascade refinery acceleration",
+            "For a full cascade use two chambers, one dust and 2,000 mB water.",
+            step("C.Prism_Dust", "Crush",
+                "Pulverize one green crystal for two Prism Dust. Assemble a Refinery with one chamber above it."),
+            step("C.Prism_Gel", "Gel",
+                "Add one dust and 500 mB of water to the Refinery. Select the gel recipe and collect the Prism Gel."),
+            step("C.Prism_Wafer", "Wafer",
+                "Fit the second chamber. Supply gel and another 500 mB of water to make a Prism Wafer. Save it for the Field Accelerator.")),
+
+        lesson("ducts", "Run an overhead duct", Section.INDUSTRY, Scene.BELT,
+            "factory duct fan door shutter cladding",
+            "F cycles fan modes. Check the shutter and the flow direction.",
+            step("C.Duct_Fan", "Fan",
+                "Mount a fan on a source. Wrench to choose items, fluid or energy. Crouch and wrench to reverse the flow."),
+            step("C.Duct_Section", "Duct",
+                "Align the ends of straight ducts. Use frames for corners. Fit a Duct Cover on the last section against a receiving container."),
+            step("C.Duct_Cover", "Outlet",
+                "Wrench the cover to close or reopen. Try moving a single item into a chest before adding a large batch.")),
+
+        lesson("plant", "Crystal power tower", Section.INDUSTRY, Scene.PLANT,
+            "reactor prism cell heat steam cooling energy",
+            "A signal pauses the base. Empty the outlet and check the alarm.",
+            step("C.Crystal_Reactor", "Controller",
+                "Start a square three blocks across. Put the Crystal Reactor in the middle of the front edge and a Prism Rod in the centre."),
+            step("C.Prism_Rod", "Ring",
+                "Fit seven Machine Frames around the rod and controller. Add Water from the side and draw Steam below."),
+            step("C.Prism_Cell", "Prism cell",
+                "Press F, insert a Prism Cell and choose Run. Watch the heat and the outlet. Amber lights warn of rising heat.")),
+
+        lesson("ring", "Expand the crystal tower", Section.INDUSTRY, Scene.PLANT,
+            "reactor prism ring energy stack heat steam",
+            "A ring sends a heat alarm from the front. Check it before adding a tier.",
+            step("C.Prism_Ring", "Extra ring",
+                "Stack a Prism Ring directly above the Crystal Reactor, facing the same way. Each new tier adds fuel space and power."),
+            step("C.Prism_Rod", "Centre",
+                "Use one Prism Rod at the centre of each new layer. Keep a spare for the repair slot on a cooled machine."),
+            step("C.Machine_Frame", "Rim",
+                "Fill seven frame sites on each tier. Open the base with F to check the new capacity. Fit up to three extra rings.")),
+
+        lesson("reclaim", "Reuse a faded cell", Section.INDUSTRY, Scene.PLANT,
+            "reclaimer faded cell resonant star flakes",
+            "Remove finished products before loading the next cell.",
+            step("C.Faded_Cell", "Spent cell",
+                "Remove a Faded Cell from the Crystal Reactor output. Keep it separate from the fresh supply."),
+            step("C.Cell_Reclaimer", "Reclaimer",
+                "Supply the Cell Reclaimer with power. To make Star Flakes select Strip, then load a Faded Cell."),
+            step("C.Resonant_Cell", "Product",
+                "For three Resonant Cells, select Phase. Feed three Faded Cells with a Phase Crystal. Empty the output before changing jobs.")),
+
+        lesson("field", "Field accelerator", Section.INDUSTRY, Scene.RING,
+            "detector channel bend exotic matter crystal",
+            "Trace both exits of each bend. A reversed corner breaks the loop.",
+            step("C.Field_Accelerator", "Controller",
+                "Set the controller midway along the front of a 5 by 4 rectangle. Its left and right ports lead around a level, hollow loop."),
+            step("C.Field_Bend", "Bends",
+                "Fit a bend at each corner with both ports on the outline. Join the gaps with straight Field Channels. Keep everything on one level."),
+            step("C.Field_Detector", "Detector",
+                "Replace a straight with a detector. Power the controller. Select the first job with F. One Prism Wafer makes two Exotic Matter.")),
+
+        lesson("laps", "Read the field loop", Section.INDUSTRY, Scene.RING,
+            "laps phase crystal signal detector channel ring",
+            "For a Phase Crystal use at least 12 track blocks and two detectors.",
+            step("C.Field_Channel", "Rails",
+                "Keep each straight section on the same level. Count the controller as one track block. A five by four outline has 14 blocks."),
+            step("C.Field_Detector", "Detector",
+                "Fit detectors on opposite straight sides. A detector sends a signal from its display face. Wrench to select laps or speed."),
+            step("C.Phase_Crystal", "Phase",
+                "Feed one Exotic Matter and choose the Phase Crystal job. Watch the pulse make three laps. Take the crystal for research.")),
+
+        lesson("quantum", "Quantum research", Section.INDUSTRY, Scene.PLANT,
+            "exotic matter research recipe unlock wafer",
+            "A high signal pauses research. Leave room for both Echo Shards.",
+            step("C.Quantum_Research", "Station",
+                "Place the station in the middle of a three-wide front row. Fit one frame on each side and a row of three directly behind."),
+            step("C.Exotic_Matter", "Materials",
+                "Supply energy. For the first project, load two Exotic Matter and one Prism Wafer. Collect two Echo Shards."),
+            step("C.Quantum_Core", "Unlock",
+                "Use one Echo Shard with a Phase Crystal to make a Quantum Core. The completed project unlocks three more choices.")),
+
+        lesson("arcane", "Runes and habitats", Section.INDUSTRY, Scene.BUILD,
+            "loom enchanting hatchery habitat rune repair",
+            "For hatching, leave two cells above clear. Stay within 16 blocks.",
+            step("C.Rune_Loom", "Rune loom",
+                "Power a Rune Loom and press F. Choose repair, Renewal or an upgrade. Check the item and crystal costs."),
+            step("C.Rune_Crystal", "Crystal",
+                "Fit the item and the requested Rune Crystals before starting. Recover returns one crystal per rune rank."),
+            step("C.Hatchery", "Habitat",
+                "Press F at a Habitat Projector. Start with one friendly animal. Each needs a Rune Crystal and 12,000 energy.")),
+
+        lesson("archive", "Store a pattern", Section.INDUSTRY, Scene.BUILD,
+            "archive capture owner storage stone cores sharing",
+            "Only the owner controls sharing and filters for pipes.",
+            step("C.Machine_Frame", "Frame",
+                "Build a wall three blocks wide and two high. Use the Archive as its top centre and five frames or cores around it."),
+            step("C.Archive", "Claim",
+                "Press F to claim the Pattern Archive. Place plain Stone on the lid and capture it within a minute."),
+            step("C.Cable", "Charge",
+                "Connect a power source with a Cable. Check the available energy before using the pattern. Better cores give more capacity."))
+    );
+}

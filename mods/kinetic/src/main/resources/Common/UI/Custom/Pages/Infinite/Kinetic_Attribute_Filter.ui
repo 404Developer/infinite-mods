@@ -1,0 +1,392 @@
+// The hand-held attribute editor uses the six-row stock ledger face.
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 624, Height: 712);
+    Background: "Kinetic_Stock_Ledger/Front.png";
+
+    Group {
+      Anchor: (Left: 56, Top: 0, Width: 512, Height: 60);
+      Background: "Kinetic_Stock_Ledger/TopIdle.png";
+    }
+
+    Label {
+      Anchor: (Left: 156, Top: 62, Width: 312, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.attribute.title;
+    }
+
+    Button #Earlier {
+      Anchor: (Left: 50, Top: 121, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "<";
+      }
+    }
+
+    Label #Preview {
+      Anchor: (Left: 93, Top: 120, Width: 212, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Later {
+      Anchor: (Left: 305, Top: 121, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: ">";
+      }
+    }
+
+    Button #Sample {
+      Anchor: (Left: 374, Top: 120, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.attribute.sample;
+      }
+    }
+
+    Button #Reset {
+      Anchor: (Left: 476, Top: 120, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.attribute.reset;
+      }
+    }
+
+    Label {
+      Anchor: (Left: 60, Top: 174, Width: 240, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.attribute.property;
+    }
+
+    Label {
+      Anchor: (Left: 301, Top: 174, Width: 115, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.attribute.test;
+    }
+
+    Label {
+      Anchor: (Left: 425, Top: 174, Width: 144, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.attribute.setting;
+    }
+
+    Group #Active0 {
+      Anchor: (Left: 56, Top: 213, Width: 6, Height: 34);
+      Background: "Kinetic_Stock_Ledger/Sort.png";
+      Visible: false;
+    }
+
+    Label #Property0 {
+      Anchor: (Left: 67, Top: 202, Width: 235, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Test0 {
+      Anchor: (Left: 301, Top: 202, Width: 115, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rule0 {
+      Anchor: (Left: 447, Top: 210, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #State0 {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Group #Active1 {
+      Anchor: (Left: 56, Top: 273, Width: 6, Height: 34);
+      Background: "Kinetic_Stock_Ledger/Sort.png";
+      Visible: false;
+    }
+
+    Label #Property1 {
+      Anchor: (Left: 67, Top: 262, Width: 235, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Test1 {
+      Anchor: (Left: 301, Top: 262, Width: 115, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rule1 {
+      Anchor: (Left: 447, Top: 270, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #State1 {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Group #Active2 {
+      Anchor: (Left: 56, Top: 333, Width: 6, Height: 34);
+      Background: "Kinetic_Stock_Ledger/Sort.png";
+      Visible: false;
+    }
+
+    Label #Property2 {
+      Anchor: (Left: 67, Top: 322, Width: 235, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Test2 {
+      Anchor: (Left: 301, Top: 322, Width: 115, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rule2 {
+      Anchor: (Left: 447, Top: 330, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #State2 {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Group #Active3 {
+      Anchor: (Left: 56, Top: 393, Width: 6, Height: 34);
+      Background: "Kinetic_Stock_Ledger/Sort.png";
+      Visible: false;
+    }
+
+    Label #Property3 {
+      Anchor: (Left: 67, Top: 382, Width: 235, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Test3 {
+      Anchor: (Left: 301, Top: 382, Width: 115, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rule3 {
+      Anchor: (Left: 447, Top: 390, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #State3 {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Group #Active4 {
+      Anchor: (Left: 56, Top: 453, Width: 6, Height: 34);
+      Background: "Kinetic_Stock_Ledger/Sort.png";
+      Visible: false;
+    }
+
+    Label #Property4 {
+      Anchor: (Left: 67, Top: 442, Width: 235, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Test4 {
+      Anchor: (Left: 301, Top: 442, Width: 115, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rule4 {
+      Anchor: (Left: 447, Top: 450, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #State4 {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Group #Active5 {
+      Anchor: (Left: 56, Top: 513, Width: 6, Height: 34);
+      Background: "Kinetic_Stock_Ledger/Sort.png";
+      Visible: false;
+    }
+
+    Label #Property5 {
+      Anchor: (Left: 67, Top: 502, Width: 235, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Test5 {
+      Anchor: (Left: 301, Top: 502, Width: 115, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Rule5 {
+      Anchor: (Left: 447, Top: 510, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #State5 {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Button #Logic {
+      Anchor: (Left: 56, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #LogicText {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Button #Policy {
+      Anchor: (Left: 164, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PolicyText {
+        Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
+      }
+    }
+
+    Label {
+      Anchor: (Left: 273, Top: 576, Width: 94, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.attribute.page;
+    }
+
+    Button #Previous {
+      Anchor: (Left: 374, Top: 578, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "<";
+      }
+    }
+
+    Label #Page {
+      Anchor: (Left: 418, Top: 576, Width: 108, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Next {
+      Anchor: (Left: 528, Top: 578, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: ">";
+      }
+    }
+
+    Label #Status {
+      Anchor: (Left: 48, Top: 634, Width: 528, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Close {
+      Anchor: (Left: 574, Top: 64, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

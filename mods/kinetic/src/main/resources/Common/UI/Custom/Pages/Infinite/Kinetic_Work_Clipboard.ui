@@ -1,0 +1,428 @@
+// tools/art/infinite_art/clipboard_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 704, Height: 556);
+    Background: "Kinetic_Work_Clipboard/Front.png";
+
+    Label #Title {
+      Anchor: (Left: 188, Top: 32, Width: 328, Height: 38);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Notes {
+      Anchor: (Left: 96, Top: 82, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.notes;
+    }
+    }
+
+    Button #Supplies {
+      Anchor: (Left: 298, Top: 82, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.supplies;
+    }
+    }
+
+    Button #Settings {
+      Anchor: (Left: 500, Top: 82, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.settings;
+    }
+    }
+
+    Group #Line0 {
+      LayoutMode: Full;
+      Anchor: (Left: 42, Top: 138, Width: 612, Height: 44);
+      Visible: false;
+      Group #Selected0 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 2, Width: 8, Height: 40);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Marker.png";
+    }
+      Label #Number0 {
+      Anchor: (Left: 10, Top: 0, Width: 32, Height: 44);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Check0 {
+      Anchor: (Left: 44, Top: 2, Width: 38, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Check.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/CheckHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/CheckPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Group #Checked0 {
+      LayoutMode: Full;
+      Anchor: (Left: 4, Top: 4, Width: 30, Height: 30);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Tick.png";
+    }
+    }
+      Button #Row0 {
+      Anchor: (Left: 98, Top: 0, Width: 512, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Row.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Note0 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+
+    Group #Line1 {
+      LayoutMode: Full;
+      Anchor: (Left: 42, Top: 188, Width: 612, Height: 44);
+      Visible: false;
+      Group #Selected1 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 2, Width: 8, Height: 40);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Marker.png";
+    }
+      Label #Number1 {
+      Anchor: (Left: 10, Top: 0, Width: 32, Height: 44);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Check1 {
+      Anchor: (Left: 44, Top: 2, Width: 38, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Check.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/CheckHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/CheckPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Group #Checked1 {
+      LayoutMode: Full;
+      Anchor: (Left: 4, Top: 4, Width: 30, Height: 30);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Tick.png";
+    }
+    }
+      Button #Row1 {
+      Anchor: (Left: 98, Top: 0, Width: 512, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Row.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Note1 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+
+    Group #Line2 {
+      LayoutMode: Full;
+      Anchor: (Left: 42, Top: 238, Width: 612, Height: 44);
+      Visible: false;
+      Group #Selected2 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 2, Width: 8, Height: 40);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Marker.png";
+    }
+      Label #Number2 {
+      Anchor: (Left: 10, Top: 0, Width: 32, Height: 44);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Check2 {
+      Anchor: (Left: 44, Top: 2, Width: 38, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Check.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/CheckHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/CheckPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Group #Checked2 {
+      LayoutMode: Full;
+      Anchor: (Left: 4, Top: 4, Width: 30, Height: 30);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Tick.png";
+    }
+    }
+      Button #Row2 {
+      Anchor: (Left: 98, Top: 0, Width: 512, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Row.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Note2 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+
+    Group #Line3 {
+      LayoutMode: Full;
+      Anchor: (Left: 42, Top: 288, Width: 612, Height: 44);
+      Visible: false;
+      Group #Selected3 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 2, Width: 8, Height: 40);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Marker.png";
+    }
+      Label #Number3 {
+      Anchor: (Left: 10, Top: 0, Width: 32, Height: 44);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Check3 {
+      Anchor: (Left: 44, Top: 2, Width: 38, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Check.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/CheckHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/CheckPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Group #Checked3 {
+      LayoutMode: Full;
+      Anchor: (Left: 4, Top: 4, Width: 30, Height: 30);
+      Visible: false;
+      Background: "Kinetic_Work_Clipboard/Tick.png";
+    }
+    }
+      Button #Row3 {
+      Anchor: (Left: 98, Top: 0, Width: 512, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Work_Clipboard/Row.png"),
+        Hovered: (Background: "Kinetic_Work_Clipboard/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Work_Clipboard/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Note3 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+
+    Label #Empty {
+      Anchor: (Left: 72, Top: 210, Width: 556, Height: 44);
+      Visible: false;
+      Style: (FontSize: 17, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Previous {
+      Anchor: (Left: 216, Top: 342, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+
+    Label #Page {
+      Anchor: (Left: 260, Top: 342, Width: 182, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Next {
+      Anchor: (Left: 444, Top: 342, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+
+    Group #Editors {
+      LayoutMode: Full;
+      Anchor: (Left: 44, Top: 406, Width: 616, Height: 88);
+      Visible: false;
+      TextField #Draft {
+      Anchor: (Left: 0, Top: 0, Width: 614, Height: 36);
+      Padding: (Left: 10, Right: 35);
+      Decoration: (Default: (
+        ClearButtonStyle: (
+          Texture: (TexturePath: "Kinetic_Motor_Speed/Close.png"),
+          HoveredTexture: (TexturePath: "Kinetic_Motor_Speed/CloseHovered.png"),
+          PressedTexture: (TexturePath: "Kinetic_Motor_Speed/ClosePressed.png"),
+          Width: 22, Height: 22, Side: Right, Offset: 6
+        )
+      ));
+      Style: (FontSize: 16, TextColor: #fff1db);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a3c6c5);
+      PlaceholderText: %kinetic.customUI.clipboard.draft;
+      MaxLength: 40;
+    }
+      Button #Add {
+      Anchor: (Left: 0, Top: 46, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.add;
+    }
+    }
+      Button #Write {
+      Anchor: (Left: 112, Top: 46, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.write;
+    }
+    }
+      Button #Up {
+      Anchor: (Left: 216, Top: 46, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.up;
+    }
+    }
+      Button #Down {
+      Anchor: (Left: 308, Top: 46, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.down;
+    }
+    }
+    }
+
+    Group #PasteTip {
+      LayoutMode: Full;
+      Anchor: (Left: 44, Top: 406, Width: 616, Height: 36);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 616, Height: 36);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.paste;
+    }
+    }
+
+    Button #Remove {
+      Anchor: (Left: 442, Top: 452, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.remove;
+    }
+    }
+
+    Button #Share {
+      Anchor: (Left: 554, Top: 452, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.share;
+    }
+    }
+
+    Label #Hint {
+      Anchor: (Left: 46, Top: 498, Width: 610, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Close {
+      Anchor: (Left: 620, Top: 56, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

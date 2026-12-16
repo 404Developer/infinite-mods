@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -27,7 +28,12 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
+import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.SurveyInteraction;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -185,6 +191,11 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.expect(Inspector.inspect(world, x + 10, y + 1, z + SINGLE).stream().anyMatch(line -> line.startsWith("Need ")),
             "the Probe identifies the missing plank");
+        var printer = new Vector3i(x + 10, y + 1, z + SINGLE);
+        var note = ControlNotes.copy(world, printer, new ItemStack(WorkshopKit.CLIPBOARD));
+        test.expect(note != null && ClipboardBook.lines(save(note), true).size() == 1
+            && !ControlNotes.paste(world, new Vector3i(x + 10, y + 1, z + PAIR), note),
+            "a printer clipboard only lists the missing plank and never applies a printer transform to a mirror");
     }
 
     private void breakLoaded() {
@@ -358,8 +369,78 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!guard.running() && stock(guard, STONE) == 1
                     && Blocks.type(world, x + 11, y + 1, z + GUARD - 1) == BlockType.EMPTY,
                 "leaving the site disarms the printer and preserves the supply");
-            visitor.stand(from.x, from.y, from.z);
-            visitor.forgetParticles();
+            live(visitor, mirror, () -> {
+                visitor.stand(from.x, from.y, from.z);
+                visitor.forgetParticles();
+                then.run();
+            });
+        });
+    }
+
+    private void live(PretendPlayer visitor, BlueprintStation mirror, Runnable then) {
+        var ref = visitor.ref().getReference();
+        var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+        var saved = new SimpleItemContainer(bag.getCapacity());
+        Containers.copy(bag, saved);
+        bag.clear();
+        visitor.stand(x + 8.5, y + 1, z + 14.5);
+        var pos = new Vector3i(x + 10, y + 1, z + PAIR);
+        click(visitor, PAIR, "Mirror");
+        test.expect(mirror.total() == 8 && mirror.dimensions().equals("4 × 1 × 2")
+                && mirror.materials().stream().allMatch(m -> m.needed() == 4),
+            "a cross accounts for all four quadrants of a rectangular drawing");
+        var note = ControlNotes.copy(world, pos, new ItemStack(WorkshopKit.CLIPBOARD));
+        click(visitor, PAIR, "Mirror");
+        test.expect(mirror.total() == 8 && mirror.dimensions().equals("4 × 1 × 4")
+                && reload(mirror).transform().contains("Spin") && note != null
+                && ControlNotes.paste(world, pos, save(note)) && mirror.transform().contains("Cross"),
+            "quarter turns share a square pivot and clipboard settings restore both planes");
+        click(visitor, PAIR, "Link");
+        var source = new Vector3i(x + 12, y + 2, z + PAIR + 1);
+        bag.setItemStackForSlot((short) 0, new ItemStack(STAIR, 4), false);
+        test.expect(LiveMirror.linked(world, visitor.ref(), mirror, false)
+                && BuilderEdits.place(world, visitor.ref(), source, RotationTuple.NONE, bag, (short) 0, true, () -> true),
+            "the visitor pays for the source stair through the ordinary placement event");
+        test.later(4, () -> {
+            test.expect(is(12, 2, PAIR + 1, STAIR) && is(10, 2, PAIR + 1, STAIR)
+                    && is(12, 2, PAIR - 1, STAIR) && is(10, 2, PAIR - 1, STAIR) && bag.isEmpty()
+                    && Blocks.rotate(Blocks.rotation(world, x + 12, y + 2, z + PAIR - 1), 0, 0, 1).z == -1,
+                "a live build reflects three paid copies including the facing of a stair");
+            click(visitor, PAIR, "Diagonal");
+            var corner = new Vector3i(x + 13, y + 2, z + PAIR);
+            bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 2), false);
+            test.expect(LiveMirror.linked(world, visitor.ref(), mirror, true)
+                    && BuilderEdits.place(world, visitor.ref(), corner, RotationTuple.NONE, bag, (short) 0, true, () -> true),
+                "a different link applies diagonal planes to new placements");
+        });
+        test.later(8, () -> {
+            var left = bag.getItemStack((short) 0);
+            test.expect(!ItemStack.isEmpty(left) && left.getQuantity() == 1 && !is(11, 2, PAIR + 2, STONE),
+                "an incomplete set of spare blocks leaves the original alone");
+            bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 4), false);
+            var corner = new Vector3i(x + 13, y + 3, z + PAIR);
+            test.expect(BuilderEdits.place(world, visitor.ref(), corner, RotationTuple.NONE, bag, (short) 0, true, () -> true),
+                "place above the first corner with enough supplies");
+        });
+        test.later(12, () -> {
+            test.expect(is(11, 3, PAIR + 2, STONE) && is(11, 3, PAIR - 2, STONE)
+                    && is(9, 3, PAIR, STONE) && bag.isEmpty(), "diagonal planes exchange X and Z and charge only distinct cells");
+            test.place(x + 10, y + 2, z + PAIR - 2, PLANK, UP);
+            bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 4), false);
+            var blocked = new Vector3i(x + 13, y + 2, z + PAIR + 1);
+            test.expect(BuilderEdits.place(world, visitor.ref(), blocked, RotationTuple.NONE, bag, (short) 0, true, () -> true),
+                "place a stone with one of its later reflections obstructed");
+        });
+        test.later(16, () -> {
+            test.expect(new ItemStack(STONE, 3).equals(bag.getItemStack((short) 0))
+                    && is(10, 2, PAIR - 2, PLANK) && !is(12, 2, PAIR + 2, STONE),
+                "preflight the full set before spending a spare stone or touching the obstruction");
+            click(visitor, PAIR, "Rotate");
+        });
+        test.later(19, () -> {
+            test.expect(!LiveMirror.linked(world, visitor.ref(), mirror, true), "a transform change ends live placement");
+            bag.clear();
+            Containers.copy(saved, bag);
             then.run();
         });
     }

@@ -26,6 +26,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.power.Sequencer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
 import java.util.List;
@@ -43,6 +44,7 @@ public final class LinearMotion {
     public static final String ADHESIVE = "Kinetic_Adhesive_Block";
     public static final String STICKER = "Kinetic_Sticker";
     public static final String CONTACT = "Kinetic_Contact";
+    public static final String CONTROL = "Kinetic_Motion_Control";
     public static final String HEAD = "Kinetic_Piston_Head";
     public static final String STICKY_HEAD = "Kinetic_Sticky_Piston_Head";
     public static final String ROD = "Kinetic_Piston_Rod";
@@ -55,6 +57,8 @@ public final class LinearMotion {
 
     public static void setup(KineticPlugin plugin) {
         GantryDisplays.setup();
+        MotionControl.setup(plugin);
+        Blocks.onReplaced(Stroke::detached);
         var registry = plugin.getChunkStoreRegistry();
         LinearDrive.type = registry.registerComponent(LinearDrive.class, LinearDrive.ID, LinearDrive.CODEC);
         LinearPart.type = registry.registerComponent(LinearPart.class, LinearPart.ID, LinearPart.CODEC);
@@ -116,14 +120,25 @@ public final class LinearMotion {
                 }
             }
         } finally {
-            carriages.finish(world);
+            try {
+                carriages.finish(world);
+            } finally {
+                // A dormant drive might have been removed outright while its far end was unloaded.
+                long[] sections = parts.positions(world);
+                displays.finish(world, sections);
+                for (long pos : sections) {
+                    LinearPart.removeOrphan(world, pos);
+                }
+            }
         }
-        // A dormant drive might have been removed outright while its far end was unloaded.
-        long[] sections = parts.positions(world);
-        displays.finish(world, sections);
-        for (long pos : sections) {
-            LinearPart.removeOrphan(world, pos);
+    }
+
+    /** A paused panel travels with its own assembly and never brakes an unrelated carriage. */
+    public static boolean paused(World world, long[] load) {
+        for (long pos : load) {
+            if (MotionControl.paused(world, pos)) return true;
         }
+        return false;
     }
 
     /** Real poles still behind a piston, including the temporarily masked sections. */
@@ -133,7 +148,7 @@ public final class LinearMotion {
         return PISTON.equals(name) || STICKY.equals(name) ? PistonRack.count(world, base, facing(world, base).opposite()) : 0;
     }
 
-    /** Moving cap first, then the rack back to its tail. Empty at rest. */
+    /** Moving cap or hook first, then its rack or cable. Empty at rest. */
     public static List<Ref<EntityStore>> displays(World world, int x, int y, int z) {
         return PistonDisplays.of(world).entities(world, BlockPos.pack(x, y, z));
     }
@@ -193,7 +208,8 @@ public final class LinearMotion {
     }
 
     static float rpm(World world, long pos) {
-        return KineticNetworks.of(world).speed(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        float speed = KineticNetworks.of(world).speed(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return Sequencer.meter(world, pos, speed);
     }
 
     static boolean signal(World world, long pos) {
@@ -259,6 +275,9 @@ public final class LinearMotion {
     public static Message adjust(World world, int x, int y, int z, boolean crouching) {
         long pos = BlockPos.pack(x, y, z);
         String name = id(world, pos);
+        if (CONTROL.equals(name)) {
+            return MotionControl.adjust(world, pos, crouching);
+        }
         LinearPart part = isPart(name) ? LinearPart.at(world, pos) : null;
         if (part != null) {
             pos = part.owner;
@@ -291,9 +310,6 @@ public final class LinearMotion {
             key = "limit";
         } else {
             drive.reverse = !drive.reverse;
-            if (PULLEY.equals(name)) {
-                drive.travel = 0;
-            }
             key = drive.reverse ? "reversed" : "normal";
         }
         changed(world, pos);
@@ -314,6 +330,10 @@ public final class LinearMotion {
             }
         }
         switch (name) {
+            case CONTROL -> {
+                MotionControl.inspect(world, pos, lines);
+                return;
+            }
             case POLE -> lines.add("Extends piston travel by one · align behind the drive");
             case CHASSIS -> lines.add("Carries up to " + MotionGroup.REACH + " blocks " + facing(world, pos) + " · joins parallel chassis");
             case ADHESIVE -> lines.add("Bonds the load on all six sides");
@@ -340,7 +360,7 @@ public final class LinearMotion {
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));
             if (PULLEY.equals(name)) {
-                lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches glued loads, chassis or adhesive");
+                lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches glued loads, chassis, mobile holds or adhesive");
             } else {
                 int rear = poles(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
                 lines.add("Rack · " + rear + " behind · " + drive.stock() + " in the arm");

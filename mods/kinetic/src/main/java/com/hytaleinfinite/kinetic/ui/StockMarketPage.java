@@ -110,6 +110,8 @@ public final class StockMarketPage extends BlockScreen {
 
     @Override @Nonnull protected List<String> buttons() { return keys; }
 
+    @Override protected boolean requiresCurrentView(@Nonnull String button) { return "Buy".equals(button); }
+
     @Override
     protected void click(@Nonnull String button) {
         if (!keys.contains(button) || controls.contains(button) && !market.editable(playerRef.getUuid())) {
@@ -163,6 +165,9 @@ public final class StockMarketPage extends BlockScreen {
         }
         if (market.kind() == StockMarket.FILTER) {
             return word("filterHelp");
+        }
+        if (market.bundle()) {
+            return word(editing && !market.enabled() ? "bundleSetup" : "bundleHelp");
         }
         if (!editing) {
             return word("guestHelp");
@@ -221,7 +226,7 @@ public final class StockMarketPage extends BlockScreen {
             chosen = shopping(view);
             view.text("#Paper", editing ? word("paper") : word("copy") + " · " + word("list"));
             view.slots("#Product", List.of(icon(market.sample())));
-            view.text("#ItemName", name(market.sample(), 18));
+            view.text("#ItemName", market.bundle() ? word("bundle") : name(market.sample(), 18));
             view.text("#Current", Format.number(market.current()));
             if (table) {
                 view.slots("#Cost", List.of(icon(market.price())));

@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Slate_Brick_Smooth",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Slate_Gravel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Slate_Gravel",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Rubble_Slate",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Crushing"
+    }
+  ],
+  "TimeSeconds": 6
+}

@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.freight;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -59,7 +60,13 @@ public final class StockMarket implements Component<ChunkStore> {
         .append(new KeyedCodec<>("List", ShoppingListUse.LINES), (m, v) -> restore(m.lines, v),
             m -> m.lines.toArray(ItemStack[]::new))
         .documentation("Up to nine requested variants.").add()
-        .append(new KeyedCodec<>("Cargo", ShoppingListUse.LINES), (m, v) -> restore(m.cargo, v),
+        .append(new KeyedCodec<>("Bundle", Codec.BOOLEAN), (m, v) -> m.bundle = v, m -> m.bundle)
+        .documentation("Sell the entire displayed shopping list for one stated price.").add()
+        .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, n -> {
+            // A cancelled purchase may need to hold a refused return alongside existing payments.
+            if (n > DRAWER + Parcel.SLOTS) throw new IllegalArgumentException("Table drawer overflow");
+            return new ItemStack[n];
+        })), (m, v) -> restore(m.cargo, v),
             m -> m.cargo.toArray(ItemStack[]::new))
         .documentation("Payments or the parcel held at a filter.").add()
         .append(new KeyedCodec<>("Order", Codec.STRING),
@@ -86,6 +93,7 @@ public final class StockMarket implements Component<ChunkStore> {
     int target = Parcel.LIMIT;
     int mode;
     boolean switched;
+    boolean bundle;
     boolean powered;
     boolean pulse;
     @Nullable ItemStack sample;
@@ -124,6 +132,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public int pending() { return pending; }
     public int activity() { return activity; }
     public int sales() { return sales; }
+    public boolean bundle() { return kind == TABLE && bundle; }
     public int quote() { return quote; }
     public boolean powered() { return powered; }
     public boolean enabled() { return kind == FILTER ? !switched : switched; }
@@ -136,7 +145,7 @@ public final class StockMarket implements Component<ChunkStore> {
 
     public String mode() {
         if (kind == FILTER) return mode == 0 ? "Allow" : "Deny";
-        if (kind == TABLE) return enabled() ? "Open" : "Closed";
+        if (kind == TABLE) return enabled() ? (bundle ? "Bundle" : "Open") : "Closed";
         return mode == AUTO ? "Auto" : mode == PULSE ? "Pulse" : "Manual";
     }
 
@@ -147,7 +156,8 @@ public final class StockMarket implements Component<ChunkStore> {
     boolean satisfied() {
         return switch (kind) {
             case GAUGE -> sample != null && current >= target;
-            case TABLE -> enabled() && sample != null && current >= sample.getQuantity() && cargo.size() < DRAWER;
+            case TABLE -> enabled() && sample != null && current >= (bundle ? 1 : sample.getQuantity())
+                && cargo.size() < DRAWER;
             default -> !cargo.isEmpty();
         };
     }
@@ -202,6 +212,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.target = target;
         m.mode = mode;
         m.switched = switched;
+        m.bundle = bundle;
         m.powered = powered;
         m.pulse = pulse;
         m.sample = sample;

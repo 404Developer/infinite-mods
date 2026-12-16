@@ -1,0 +1,107 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Motion_Control.name",
+    "Description": "kinetic.items.Kinetic_Motion_Control.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Motion_Control.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Motion_Control_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Motion_Control_Held.png",
+  "Scale": 1.333333,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Motion_Control.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Motion_Control.blockymodel",
+    "HitboxType": "Kinetic_Motion_Control",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Paused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Mobile/Motion_Control_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Motion_Control_Paused.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Motion_Control_Press.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "SlidingPaused": {
+          "DrawType": "Empty"
+        },
+        "Sliding": {
+          "DrawType": "Empty"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.motionControl",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Motion_Control"
+          }
+        ],
+        "RequireNewClick": true
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Contact",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ]
+}

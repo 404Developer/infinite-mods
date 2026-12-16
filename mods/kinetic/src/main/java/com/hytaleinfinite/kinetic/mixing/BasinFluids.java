@@ -58,6 +58,21 @@ final class BasinFluids {
         return west.amount() > 0 || north.amount() > 0;
     }
 
+    /** The directed spout drains finished liquid only. A full receiver leaves the balance in place. */
+    boolean pour(FluidPort sink) {
+        if (!sink.canInsert()) return false;
+        for (FluidStore product : products) {
+            if (product.amount() <= 0) continue;
+            String fluid = product.fluid();
+            int sent = sink.insert(fluid, Math.min(250, product.amount()), false);
+            if (sent > 0) {
+                product.extract(fluid, sent, false);
+                return true;
+            }
+        }
+        return false;
+    }
+
     int amount() {
         return west.amount() + north.amount() + east.amount() + south.amount();
     }

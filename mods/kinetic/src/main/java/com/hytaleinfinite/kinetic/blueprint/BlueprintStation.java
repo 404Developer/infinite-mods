@@ -3,8 +3,10 @@ package com.hytaleinfinite.kinetic.blueprint;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -44,17 +46,26 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         .documentation("Adds a reflected second half.").add()
         .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), (s, v) -> Containers.copy(v, s.items), s -> s.items)
         .documentation("The scroll and the stock available for the next placement.").add()
+        .append(new KeyedCodec<>("Recipes", new ArrayCodec<>(Codec.STRING, n -> {
+            if (n > 4) throw new IllegalArgumentException("Too many recipe bookmarks");
+            return new String[n];
+        })), (s, ids) -> {
+            for (int i = 0; i < Math.min(s.saved.length, ids.length); i++) {
+                if (ids[i] != null && ids[i].length() <= 192) s.saved[i] = ids[i];
+            }
+        }, s -> s.saved)
+        .documentation("Four saved crafting blueprints, validated against the server when used.").add()
         .append(new KeyedCodec<>("Turns", Codec.INTEGER), (s, v) -> s.turns = v & 3, s -> s.turns)
         .documentation("Quarter turns about Y.").add()
-        .append(new KeyedCodec<>("Reflection", Codec.INTEGER), (s, v) -> s.mirror = Math.clamp(v, 0, 2), s -> s.mirror)
-        .documentation("None, X or Z.").add()
+        .append(new KeyedCodec<>("Reflection", Codec.INTEGER), (s, v) -> s.mirror = Math.clamp(v, 0, 4), s -> s.mirror)
+        .documentation("Original, X, Z, both planes or a four-way rotation.").add()
         .append(new KeyedCodec<>("OffsetX", Codec.INTEGER), (s, v) -> s.dx = limit(v), s -> s.dx)
         .documentation("Offset of the lowest X corner.").add()
         .append(new KeyedCodec<>("OffsetY", Codec.INTEGER), (s, v) -> s.dy = limit(v), s -> s.dy)
         .documentation("Height of the bottom layer relative to the machine.").add()
         .append(new KeyedCodec<>("OffsetZ", Codec.INTEGER), (s, v) -> s.dz = limit(v), s -> s.dz)
         .documentation("Offset of the lowest Z corner.").add()
-        .append(new KeyedCodec<>("Progress", Codec.INTEGER), (s, v) -> s.cursor = Math.clamp(v, 0, 2 * BlueprintPlan.MAX_BLOCKS),
+        .append(new KeyedCodec<>("Progress", Codec.INTEGER), (s, v) -> s.cursor = Math.clamp(v, 0, 4 * BlueprintPlan.MAX_BLOCKS),
             s -> s.cursor)
         .documentation("Cells checked in the last run. After loading, a new preview reconciles them against the world.").add()
         .build();
@@ -62,6 +73,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     public record Material(String item, int needed, int available) {}
 
     private final SimpleItemContainer items = new SimpleItemContainer((short) 10);
+    final String[] saved = {"", "", "", ""};
+    long nextCraft;
     private boolean symmetry;
     private int turns, mirror;
     private int dx = 1, dy, dz;
@@ -97,13 +110,35 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     }
 
     public boolean symmetry() { return symmetry; }
+    public String bookmark(int index) { return saved[index]; }
     public boolean running() { return running; }
     public boolean working() { return stroke > 0; }
     public ItemContainer inventory() { return items; }
     public List<ItemStack> contents() { return Containers.stacks(items); }
 
     private static int limit(int value) { return Math.clamp(value, -REACH, REACH); }
-    private int axis() { return symmetry && mirror == 0 ? 1 : mirror; }
+    int axis() { return symmetry ? Math.max(1, mirror) : Math.min(3, mirror); }
+
+    /** Editable settings only. No drawing, job, recipe or player authorisation is copied. */
+    public int[] settings() { return new int[]{turns, axis(), dx, dy, dz}; }
+
+    public static boolean validSettings(boolean symmetry, @Nullable int[] values) {
+        return values != null && values.length == 5 && values[0] >= 0 && values[0] < 4
+            && values[1] >= (symmetry ? 1 : 0) && values[1] <= (symmetry ? 4 : 3)
+            && limit(values[2]) == values[2] && limit(values[3]) == values[3] && limit(values[4]) == values[4];
+    }
+
+    public boolean configure(World world, Vector3i at, int[] values) {
+        if (!world.isInThread() || at(world, at.x, at.y, at.z) != this || running || !validSettings(symmetry, values)) return false;
+        turns = values[0];
+        mirror = values[1];
+        dx = values[2];
+        dy = values[3];
+        dz = values[4];
+        reset();
+        BlockEntities.markChanged(world, at.x, at.y, at.z);
+        return true;
+    }
 
     public boolean accepts(int slot, @Nullable ItemStack stack) {
         if (slot == 0) return !running && BlueprintPlan.read(stack) != null;
@@ -171,6 +206,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         String mode = switch (axis()) {
             case 1 -> symmetry ? "Pair X" : "Mirror X";
             case 2 -> symmetry ? "Pair Z" : "Mirror Z";
+            case 3 -> symmetry ? "Cross XZ" : "Mirror XZ";
+            case 4 -> "Spin ×4";
             default -> "Original";
         };
         return turns * 90 + "° · " + mode;
@@ -211,7 +248,14 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
             stop("Stopped · Preview to resume");
             stroke = 0;
             refreshModel = true;
+        } else if (button.equals("Stock")) {
+            if (layout == null) return;
+            int sent = RecipeBoard.stock(this, world, new Vector3i(x, y, z), player);
+            player.sendMessage(Message.translation("kinetic.blueprint.loaded").param("count", sent));
         } else if (running) {
+            return;
+        } else if (button.equals("Link") || button.equals("Diagonal")) {
+            LiveMirror.toggle(world, player, this, new Vector3i(x, y, z), button.equals("Diagonal"));
             return;
         } else if (button.equals("Preview")) {
             if (layout == null || previewDelay > 0) return;
@@ -238,7 +282,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         } else {
             switch (button) {
                 case "Rotate" -> turns = (turns + 1) & 3;
-                case "Mirror" -> mirror = symmetry ? 3 - axis() : (mirror + 1) % 3;
+                case "Mirror" -> mirror = symmetry ? axis() % 4 + 1 : (axis() + 1) % 4;
                 case "XMinus" -> dx = limit(dx - 1);
                 case "XPlus" -> dx = limit(dx + 1);
                 case "YMinus" -> dy = limit(dy - 1);
@@ -319,6 +363,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     @Override @Nonnull
     public BlueprintStation clone() {
         var copy = new BlueprintStation();
+        System.arraycopy(saved, 0, copy.saved, 0, saved.length);
         copy.symmetry = symmetry;
         copy.turns = turns;
         copy.mirror = mirror;

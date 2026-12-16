@@ -866,6 +866,398 @@
               "Weight": 1
             }
           ]
+        },
+        "GlyphA": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphA.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphB": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphB.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphC": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphC.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphD": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphD.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphE": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphE.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphF": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphF.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphG": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphG.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphH": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphH.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphI": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphI.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphJ": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphJ.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphK": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphK.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphL": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphL.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphM": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphM.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphN": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphN.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphO": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphO.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphP": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphP.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphQ": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphQ.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphR": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphR.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphS": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphS.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphT": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphT.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphU": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphU.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphV": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphV.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphW": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphW.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphX": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphX.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphY": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphY.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphZ": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphZ.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Glyph9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_Glyph9.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphDot": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphDot.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphComma": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphComma.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphColon": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphColon.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphMinus": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphMinus.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphPlus": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphPlus.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphSlash": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphSlash.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphQuestion": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphQuestion.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphBang": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphBang.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphPercent": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphPercent.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphHash": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphHash.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphArrow": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphArrow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphEqual": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphEqual.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphStar": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Display_Board_GlyphStar.png",
+              "Weight": 1
+            }
+          ]
         }
       }
     },

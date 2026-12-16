@@ -27,6 +27,10 @@ public final class WagonDisplays {
         static final ItemStack LOADED = new ItemStack("Kinetic_Cargo_Wagon_Loaded", 1);
         static final ItemStack AXLE = new ItemStack("Kinetic_Rail_Wheel", 1);
         static final ItemStack MOUNT = new ItemStack("Kinetic_Sliding_Piston_Head_Up", 1);
+        static final ItemStack BOGIE = new ItemStack("Kinetic_Train_Bogie_Frame", 1);
+        static final ItemStack CART = new ItemStack("Kinetic_Workshop_Cart_Frame", 1);
+        static final ItemStack WHEEL = new ItemStack("Kinetic_Bogie_Wheel", 1);
+        static final ItemStack RISER = new ItemStack("Kinetic_Bogie_Riser", 1);
     }
 
     private static final ItemDisplays PARTS = new ItemDisplays();
@@ -82,7 +86,7 @@ public final class WagonDisplays {
             if (w.display == 0) w.display = IDS.incrementAndGet();
             cars[count++] = w.display;
             WagonPose pose = WagonPose.at(pos, w.in, w.out, w.phase);
-            boolean mounted = w.body != null && showBody(world, bodies, w.display, w.body, pose);
+            boolean mounted = w.fitting != null || w.body != null && showBody(world, bodies, w, pose);
             showChassis(world, w, pose, mounted);
         }
         PARTS.keep(world, count == cars.length ? cars : Arrays.copyOf(cars, count));
@@ -97,8 +101,9 @@ public final class WagonDisplays {
         }
     }
 
-    private static boolean showBody(World world, Long2ObjectOpenHashMap<BodyView> bodies, long key,
-                                    WagonBody body, WagonPose pose) {
+    private static boolean showBody(World world, Long2ObjectOpenHashMap<BodyView> bodies, Wagon wagon, WagonPose pose) {
+        long key = wagon.display;
+        var body = wagon.body;
         var parts = body.parts(); // Excludes any blocks already restored during an interrupted disassembly.
         if (parts.isEmpty() || parts.size() > WagonBody.LIMIT) return false;
         BodyView view = bodies.get(key);
@@ -110,7 +115,7 @@ public final class WagonDisplays {
         view.seen = true;
         boolean complete = false;
         try {
-            complete = view.update(world, body, pose);
+            complete = view.update(world, wagon, pose);
             return complete;
         } finally {
             if (!complete) view.remove(world);
@@ -130,7 +135,8 @@ public final class WagonDisplays {
             centers = new Vector3d[size];
         }
 
-        boolean update(World world, WagonBody next, WagonPose at) {
+        boolean update(World world, Wagon wagon, WagonPose at) {
+            var next = wagon.body;
             var blocks = next.parts();
             if (next != body) {
                 for (var block : blocks) {
@@ -154,7 +160,8 @@ public final class WagonDisplays {
             double yaw = pose.turn(body.forward());
             for (int i = 0; i < parts.length; i++) {
                 var p = blocks.get(i);
-                if (!parts[i].move(world, p.id(), p.rotation(), centers[i], yaw)) return false;
+                String id = RailRiders.isSeat(p.id()) ? RailRiders.visual(world, wagon, p) : p.id();
+                if (!parts[i].move(world, id, p.rotation(), centers[i], yaw)) return false;
             }
             return true;
         }
@@ -171,6 +178,15 @@ public final class WagonDisplays {
         final double spacing = 6 / 32.0;
         var front = new Vector3d(centre).add(dx * spacing, 0, dz * spacing);
         var rear = new Vector3d(centre).add(-dx * spacing, 0, -dz * spacing);
+        if (CartWorks.rolling(w)) {
+            var chassis = CartWorks.BOGIE.equals(w.frame.getItemId()) ? Models.BOGIE : Models.CART;
+            PARTS.show(world, w.display,
+                new ItemDisplays.Shown(chassis, centre, yaw, 2f),
+                new ItemDisplays.Shown(Models.WHEEL, front, yaw, (float) w.wheel, 2f),
+                new ItemDisplays.Shown(Models.WHEEL, rear, yaw, (float) w.wheel, 2f),
+                mounted ? new ItemDisplays.Shown(Models.RISER, centre, yaw, 2f) : null);
+            return;
+        }
         // The deck is half a block below the body. The shaft and brass plate span this gap.
         var mount = mounted ? new ItemDisplays.Shown(Models.MOUNT, new Vector3d(centre).add(0, .5, 0), yaw, 1f) : null;
         // The mounting shaft occupies the ordinary wagon's display crate. The manifest stays on the wagon.

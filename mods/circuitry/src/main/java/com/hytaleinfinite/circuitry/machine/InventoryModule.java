@@ -43,7 +43,7 @@ public final class InventoryModule {
             return null;
         }
         return switch (MachineModule.kind(block.getId())) {
-            case MachineModule.Extra.HARVEST -> {
+            case MachineModule.Extra.HARVEST, MachineModule.Extra.CULTIVATION -> {
                 String crop = HarvestCrops.selected(world, x, y, z);
                 yield crop == null ? Message.translation("circuitry.placement.harvest")
                     : Message.translation("circuitry.module.harvest").param("crop", HarvestCrops.name(crop));

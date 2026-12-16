@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Seed_Meal.name",
+    "Description": "kinetic.items.Kinetic_Seed_Meal.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Seed_Meal.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Seed_Meal.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Seed_Meal.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  }
+}

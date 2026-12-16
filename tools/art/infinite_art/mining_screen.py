@@ -6,10 +6,10 @@ from . import pixel as px
 from .bank_screen import label
 from .instrument_screen import PAGES, hub, write_page
 from .pixel import AMBER, DEEP_TEAL, EMERALD, FRAME, PEARL, VIOLET
-from .screen import clear, paste, well
+from .screen import clear, paste, save, well
 from .service_screen import (AQUA, GOLD, base, beacon, cabinet, chase, cycle,
                              essentials, meter, painted, slot, slots_at)
-from .solar_screen import glass, lamp, plate
+from .solar_screen import anchor, glass, lamp, plate
 
 DRILL = "Circuitry_Deep_Drill"
 LASER = "Circuitry_Mining_Laser"
@@ -148,8 +148,31 @@ def panel(body, count):
         px.rivet(body, x, 63, FRAME)
 
 
-def controls(count):
-    yield from essentials()
+def quarry_keys(folder):
+    """Four independent keys with a separate amber cut switch."""
+    for variant, ramp in (("Survey", DEEP_TEAL), ("Cut", AMBER)):
+        for state, tone in (("", 2), ("Hovered", 3), ("Pressed", 1)):
+            cap = plate(68, 17, FRAME, cut=2)
+            paste(cap, plate(66, 15, ramp, tone, 2), 1, 1)
+            paste(cap, plate(60, 11, DEEP_TEAL, 1, 1), 4, 3)
+            save(cap, folder / f"{variant}{state}@2x.png")
+    for n, key in enumerate(("Perimeter", "Reach", "Mineral", "Excavate")):
+        base_name = LASER + ("/Cut" if n == 3 else "/Survey")
+        caption = label(key+"Label", 5, 3, 58, 11, 14, "#fbdb91" if n == 3 else "#daf7fa")
+        yield f"""Button #{key} {{
+      {anchor(10 + n*71, 204, 68, 17)}
+      Style: (
+        Default: (Background: "{base_name}.png"),
+        Hovered: (Background: "{base_name}Hovered.png"),
+        Pressed: (Background: "{base_name}Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      {caption}
+    }}"""
+
+
+def controls(count, extra):
+    yield from essentials(extra)
     left = 80 if count == 1 else 49
     for i in range(count):
         yield slot("Output"+str(i+1), left+31*i, 76)
@@ -159,11 +182,18 @@ def controls(count):
     yield label("Cost", 198, 188, 91, 12, 14, GOLD)
 
 
+def save_laser(pages):
+    extra = 21
+    body = cabinet(lambda img: panel(img, 3), extra)
+    ui = [*controls(3, extra), *meter(body, pages/LASER, 101, 191), *quarry_keys(pages/LASER)]
+    write_page(pages, LASER, "miningLaser", laser, body, ui)
+
+
 def save_all(pages):
-    for name, title, head, count in ((DRILL, "deepDrill", drill, 1), (LASER, "miningLaser", laser, 3)):
-        body = cabinet(lambda img: panel(img, count))
-        ui = [*controls(count), *meter(body, pages/name, 101, 191)]
-        write_page(pages, name, title, head, body, ui)
+    body = cabinet(lambda img: panel(img, 1))
+    ui = [*controls(1, 0), *meter(body, pages/DRILL, 101, 191)]
+    write_page(pages, DRILL, "deepDrill", drill, body, ui)
+    save_laser(pages)
 
 
 if __name__ == "__main__":

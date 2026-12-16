@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.machine;
 
-import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
@@ -19,6 +18,7 @@ import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -44,15 +44,21 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         .append(new KeyedCodec<>("Output", SimpleItemContainer.CODEC), (m, v) -> Containers.copy(v, m.output), m -> m.output)
         .documentation("What it has ground.")
         .add()
-        .append(new KeyedCodec<>("Progress", Codec.FLOAT), (m, v) -> m.progress = v, m -> m.progress)
+        .append(new KeyedCodec<>("Progress", Codec.FLOAT), (m, v) -> m.progress = Float.isFinite(v) ? Math.max(0, v) : 0, m -> m.progress)
         .documentation("How far it's got with what it's grinding, in seconds of its recipe's time.")
         .add()
+        .append(new KeyedCodec<>("Job", Codec.STRING), (m, v) -> m.job = v, m -> m.job)
+        .documentation("The recipe owning any unfinished work.").add()
+        .append(new KeyedCodec<>("Sample", Codec.STRING), (m, v) -> m.sample = v, m -> m.sample)
+        .documentation("Optional ingredient selection for a shared feed.").add()
         .build();
 
     private String recipes = "Kinetic_Millstone";
     private final SimpleItemContainer input = new SimpleItemContainer((short) 1);
     private final SimpleItemContainer output = new SimpleItemContainer(OUTPUT_SLOTS);
     private float progress;
+    private String job = "";
+    private String sample = "";
     /** What it's grinding, once it has made sure there's room for what comes of it. */
     @Nullable
     private CraftingRecipe grinding;
@@ -69,6 +75,8 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         Containers.copy(other.input, input);
         Containers.copy(other.output, output);
         progress = other.progress;
+        job = other.job;
+        sample = other.sample;
     }
 
     @Override
@@ -78,7 +86,27 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
 
     /** Whether it can grind a thing, however many of it that takes. */
     public boolean grinds(@Nullable ItemStack stack) {
-        return MachineRecipes.find(recipes, stack) != null;
+        return !ItemStack.isEmpty(stack) && (sample.isEmpty() || sample.equals(stack.getItemId()))
+            && MachineRecipes.find(recipes, stack) != null;
+    }
+
+    public String sample() {
+        return sample;
+    }
+
+    boolean select(@Nullable ItemStack stack) {
+        if (!ItemStack.isEmpty(stack) && MachineRecipes.find(recipes, stack) == null) return false;
+        sample = ItemStack.isEmpty(stack) ? "" : stack.getItemId();
+        return true;
+    }
+
+    @Nullable
+    ItemStack input() {
+        return input.getItemStack((short) 0);
+    }
+
+    double fraction() {
+        return grinding != null && grinding.getTimeSeconds() > 0 ? Math.clamp(progress / grinding.getTimeSeconds(), 0, 1) : 0;
     }
 
     /**
@@ -91,6 +119,7 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         if (recipe == null || stack.getQuantity() < needed(recipe)) {
             grinding = null;
             progress = 0;
+            job = "";
             full = false;
             return false;
         }
@@ -98,10 +127,10 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
             return false;
         }
         if (grinding != recipe) {
-            if (grinding != null) {
-                progress = 0; // Something else was put in.
-            }
-            full = !output.canAddItemStacks(CraftingManager.getOutputItemStacks(recipe));
+            if (!job.isEmpty() && !job.equals(recipe.getId())) progress = 0;
+            job = recipe.getId();
+            // Reserve the largest possible yield. Only roll once, after the mill has finished.
+            full = !output.canAddItemStacks(MachineRecipes.made(recipe, () -> 0L));
             if (full) {
                 return false;
             }
@@ -112,14 +141,14 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         if (progress < time) {
             return true;
         }
-        List<ItemStack> made = CraftingManager.getOutputItemStacks(recipe);
-        full = !output.canAddItemStacks(made);
+        full = !output.canAddItemStacks(MachineRecipes.made(recipe, () -> 0L));
         if (full) {
             progress = time;
             return false;
         }
-        input.removeItemStackFromSlot((short) 0, needed(recipe));
-        output.addItemStacks(made);
+        List<ItemStack> made = MachineRecipes.made(recipe, ThreadLocalRandom.current());
+        if (!input.removeItemStackFromSlot((short) 0, needed(recipe)).succeeded()) return false;
+        if (!made.isEmpty()) output.addItemStacks(made);
         // What's left of this tick goes into the next one, which first makes sure of room again.
         progress = Math.min(progress - time, time);
         grinding = null;
@@ -139,7 +168,11 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
     /** Takes out all it has ground; or, if that's nothing and {@code orInput}, what it hasn't. */
     @Nonnull
     List<ItemStack> takeAll(boolean orInput) {
-        return output.isEmpty() && orInput ? takeAll(input) : takeAll(output);
+        if (!output.isEmpty() || !orInput) return takeAll(output);
+        grinding = null;
+        progress = 0;
+        job = "";
+        return takeAll(input);
     }
 
     private static List<ItemStack> takeAll(SimpleItemContainer container) {
@@ -183,6 +216,7 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         for (ItemStack made : Containers.stacks(output)) {
             lines.add("Ground: " + Format.items(made));
         }
+        if (!sample.isEmpty()) lines.add("Feed only · " + sample.replace('_', ' ') + " · crouch + F empty to clear");
     }
 
     @Override

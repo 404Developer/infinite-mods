@@ -1,0 +1,248 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.kinetic.rail.Rail.*;
+import static com.hytaleinfinite.kinetic.rail.Railways.*;
+
+/** World-thread train orders. The same service and section rules apply after a reload. */
+public final class RailDispatch {
+    public static final String TIMETABLE = "Kinetic_Rail_Timetable";
+    private static final String NAME_PAGE = TIMETABLE + "_Stop";
+
+    private RailDispatch() {}
+
+    static void setup(JavaPlugin plugin) {
+        SignalInputs.register(TRACK.get(SIGNAL));
+        Inspector.register(RailDispatch::inspect);
+        BlockScreen.register(TIMETABLE, (player, world, pos) -> TimetablePage.open(player, world, pos, false));
+        BlockScreen.register(NAME_PAGE, (player, world, pos) -> TimetablePage.open(player, world, pos, true));
+    }
+
+    static boolean open(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i pos,
+                        @Nullable ItemStack held, boolean crouching) {
+        if (ItemStack.isEmpty(held) || !TIMETABLE.equals(held.getItemId())) return false;
+        Rail rail = Rail.at(world, pos.x, pos.y, pos.z);
+        if (rail == null) return false;
+        boolean naming = rail.kind() == STOP && (crouching || !rail.occupied());
+        if (!BlockScreen.open(naming ? NAME_PAGE : TIMETABLE, entity, entities.getStore(), world, pos)) {
+            PlayerRef player = entities.getComponent(entity, PlayerRef.getComponentType());
+            if (player != null) player.sendMessage(Message.translation("kinetic.rail.timetableHelp"));
+        }
+        return true;
+    }
+
+    static boolean aboard(Train train) {
+        return RailRiders.occupied(train.world(), train.head().wagon())
+            || train.tail() != null && RailRiders.occupied(train.world(), train.tail().wagon());
+    }
+
+    @Nullable
+    static Train editable(World world, long pos) {
+        Rail rail = at(world, pos);
+        if (rail == null || !rail.parked() || rail.phase() != 0 || rail.car.manual) return null;
+        Train train = Train.find(world, pos, rail);
+        if (train == null || aboard(train)) return null;
+        Train.Car other = train.tail() == null || train.head().pos() != pos ? train.head() : train.tail();
+        return !other.wagon().parked || other.wagon().manual || other.wagon().phase != 0 ? null : train;
+    }
+
+    public static boolean name(World world, long pos, String label) {
+        if (!world.isInThread()) return false;
+        Rail rail = at(world, pos);
+        String name = RailSchedule.clean(label);
+        if (rail == null || rail.kind() != STOP || name.isEmpty()
+            || rail.occupied() && editable(world, pos) == null) return false;
+        rail.name = name;
+        changed(world, pos, rail);
+        return true;
+    }
+
+    /** Install a fresh copy on the head. A null order restores numbered-line service. */
+    public static boolean program(World world, long pos, @Nullable RailSchedule schedule) {
+        if (!world.isInThread() || schedule != null && schedule.next() == null) return false;
+        Train train = editable(world, pos);
+        if (train == null) return false;
+        Wagon head = train.head().wagon();
+        head.schedule = schedule == null ? null : new RailSchedule(schedule.visits(), schedule.repeat());
+        head.dwell = Wagon.ARRIVING;
+        head.retry = 0;
+        if (train.tail() != null) train.tail().wagon().schedule = null;
+        train.brake(true);
+        return true;
+    }
+
+    @Nullable
+    public static RailSchedule order(World world, long pos) {
+        Rail rail = at(world, pos);
+        Train train = rail == null ? null : Train.find(world, pos, rail);
+        return train == null ? null : train.head().wagon().schedule;
+    }
+
+    static String aspect(World world, long pos, Rail rail) {
+        return RailSections.lamp(world, pos, rail).state;
+    }
+
+    @Nullable
+    static String blocked(Train train, long target, Rail next, Direction to) {
+        var aspect = RailSections.admit(train, target);
+        return switch (aspect) {
+            case CLEAR, APPROACH -> null;
+            default -> aspect.description;
+        };
+    }
+
+    /** A powered platform always holds a train. A pulse order also remembers seeing that power. */
+    static void pulse(Train train) {
+        Wagon lead = train.head().wagon();
+        var order = lead.schedule;
+        if (order == null || order.remaining >= 0 || lead.dwell == Wagon.SERVED) return;
+        var call = order.next();
+        if (call != null && call.action() == RailSchedule.Action.SIGNAL
+            && call.station().equalsIgnoreCase(train.head().rail().name)) {
+            order.remaining = call.seconds() * train.world().getTps();
+            train.save();
+        }
+    }
+
+    /** Null gives permission to leave. Empty text holds the train during ordinary platform dwell. */
+    @Nullable
+    static String service(Train train) {
+        Wagon lead = train.head().wagon();
+        RailSchedule order = lead.schedule;
+        var call = order.next();
+        if (call == null) return "Invalid timetable · Park and replace the route";
+        var rail = train.head().rail();
+        if (rail.kind() == STOP && call.station().equalsIgnoreCase(rail.name) && lead.dwell != Wagon.SERVED) {
+            if (lead.dwell == Wagon.ARRIVING) {
+                lead.dwell = 0;
+                lead.boost = 0;
+                if (train.tail() != null) train.tail().wagon().boost = 0;
+                train.save();
+                sound(train.world(), train.head().pos(), "Arrive");
+            }
+            if (order.remaining < 0) {
+                if (lead.retry > 0) {
+                    lead.retry--;
+                    return lead.status;
+                }
+                String waiting = exchange(train, call.action());
+                if (waiting != null) {
+                    lead.retry = 7;
+                    return waiting;
+                }
+                order.remaining = call.seconds() * train.world().getTps();
+                train.save();
+            }
+            if (order.remaining > 0) {
+                order.remaining--;
+                train.head().save(train.world());
+                return "";
+            }
+            lead.dwell = Wagon.SERVED;
+            lead.retry = 0;
+            if (!order.advance()) {
+                lead.dwell = Wagon.ARRIVING;
+                train.brake(true);
+                return "Timetable complete · F to repeat";
+            }
+            // Consecutive tasks can unload and then take on another cargo at the same platform.
+            if (order.visits().size() > 1 && order.next().station().equalsIgnoreCase(rail.name)) {
+                lead.dwell = Wagon.ARRIVING;
+                train.save();
+                return "";
+            }
+            train.save();
+        }
+        return navigate(train, order);
+    }
+
+    @Nullable
+    private static String exchange(Train train, RailSchedule.Action action) {
+        if (action == RailSchedule.Action.VISIT) return null;
+        if (action == RailSchedule.Action.SIGNAL) return "Waiting for a pulse at the stop";
+        boolean unload = action == RailSchedule.Action.UNLOAD;
+        RailService.transfer(train.world(), train.head().pos(), unload, train.head());
+        if (train.tail() != null) RailService.transfer(train.world(), train.head().pos(), unload, train.tail());
+        boolean first = train.head().wagon().cargo != null;
+        boolean second = train.tail() != null && train.tail().wagon().cargo != null;
+        if (unload) return first || second ? "Output blocked · Make room beside or below the stop" : null;
+        if (action == RailSchedule.Action.FILL) {
+            return first && (train.tail() == null || second) ? null : "Waiting for cargo in every car";
+        }
+        return first || second ? null : Train.NO_SUPPLY;
+    }
+
+    /** Choose the nearer reachable platform once, then retain that path across the intervening turns. */
+    @Nullable
+    private static String navigate(Train train, RailSchedule order) {
+        World world = train.world();
+        var head = train.head();
+        var front = head.wagon().out;
+        long next = offset(head.pos(), front);
+        String station = order.next().station();
+        if (order.plan != null) {
+            Direction to = order.plan.exit(next, front.opposite());
+            Rail track = at(world, next);
+            if (track != null && to != null && order.plan.reaches(world, station)) {
+                TrackPath path = TrackPath.at(world, next);
+                if (to == path.exit(track, front.opposite(), true)
+                    || to == path.exit(track, front.opposite(), false) && !high(world, next)) return null;
+            }
+            order.plan = null;
+        }
+        String missing = "No loaded route to " + station + " · Check the track and points";
+        if (world.getTick() < order.retry) return missing;
+        var ahead = TrackPath.plan(world, head.pos(), front, station);
+        var last = train.tail() == null ? head : train.tail();
+        var behind = TrackPath.plan(world, last.pos(), last.wagon().in, station);
+        if (ahead == null && behind == null) {
+            order.retry = world.getTick() + 15;
+            return missing;
+        }
+        if (behind != null && (ahead == null || behind.exits().size() < ahead.exits().size())) {
+            order.plan = behind;
+            train.reverse();
+            return "";
+        }
+        order.plan = ahead;
+        return null;
+    }
+
+    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        long pos = pack(x, y, z);
+        Rail rail = at(world, pos);
+        if (rail == null) return;
+        if (rail.kind() == SIGNAL) {
+            lines.add(TrackPath.at(world, pos).front() + " · " + RailSections.lamp(world, pos, rail).description);
+            lines.add("F on empty signal to hold or release · Power holds red");
+        }
+        if (rail.kind() == STOP) {
+            lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to name");
+        }
+        if (!rail.occupied()) return;
+        var timetable = order(world, pos);
+        if (timetable != null && timetable.next() != null) {
+            var call = timetable.next();
+            lines.add((timetable.repeat() ? "Loop " : "Trip ") + (timetable.index() + 1) + "/" + timetable.visits().size()
+                + " · " + call.station() + " · " + call.action().label
+                + (timetable.remaining < 0 ? "" : " · " + Math.ceilDiv(timetable.remaining, world.getTps()) + " s"));
+        }
+        if (rail.parked()) lines.add("F with timetable to edit a route");
+    }
+}

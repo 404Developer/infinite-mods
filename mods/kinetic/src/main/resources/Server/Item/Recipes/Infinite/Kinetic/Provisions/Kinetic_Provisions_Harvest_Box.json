@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Grain_Roll",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Orchard_Tart",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Root_Stew",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Harvest_Box",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Harvest_Box",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Prepared"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 2
+}

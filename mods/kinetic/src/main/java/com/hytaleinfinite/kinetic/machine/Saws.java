@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSounds;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -29,7 +30,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
-/** A sideways saw cuts only the tree at its face. Hytale handles the unsupported crown and its drops. */
+/** A sideways saw cuts the tree at its face. An upright saw feeds items across the blade. */
 public final class Saws {
     private static final ItemDisplays DISPLAYS = new ItemDisplays();
     private static ComponentType<ChunkStore, Saw> type;
@@ -67,7 +68,7 @@ public final class Saws {
                 continue;
             }
             float signed = KineticNetworks.of(world).speed(x, y, z);
-            float rpm = Math.abs(signed);
+            float rpm = SignalInputs.level(world, x, y, z) == 0 ? Math.abs(signed) : 0;
             Direction out = face == Direction.UP ? exit(world, x, y, z, signed) : null;
             boolean changed = false;
             if (out != null && saw.load.isEmpty() && Math.floorMod(world.getTick() + pos, 5) == 0) {
@@ -84,12 +85,10 @@ public final class Saws {
                     } else if (face.dy == 0) {
                         int bx = x + face.dx, bz = z + face.dz;
                         if (timber(Blocks.type(world, bx, y, bz))) {
-                            Drills.step(world, drive, x, y, z, bx, y, bz, rpm);
+                            changed |= Drills.step(world, drive, x, y, z, bx, y, bz, rpm, true);
                             KineticSounds.of(world).working(x, y, z);
                         } else {
-                            drive.working = null;
-                            drive.progress = 0;
-                            drive.wait = Drills.IDLE;
+                            changed |= drive.reset();
                         }
                     }
                     if (--drive.hurting <= 0) {
@@ -291,6 +290,7 @@ public final class Saws {
             return;
         }
         Direction face = Drills.front(world, x, y, z);
+        if (SignalInputs.level(world, x, y, z) > 0) lines.add("Saw paused by signal");
         if (face == Direction.UP) {
             float rpm = KineticNetworks.of(world).speed(x, y, z);
             lines.add("Saw table: " + (saw.load.isEmpty() ? "ready" : saw.cut ? "unloading" : "feeding")
@@ -300,6 +300,11 @@ public final class Saws {
             lines.add("Saw: turn it sideways for trees or face up to cut items");
         } else {
             lines.add("Tree saw: " + saw.drive.progress * 10 + "% through");
+            if (face != null) {
+                long root = BlockPos.pack(x + face.dx, y, z + face.dz);
+                int logs = TreeFelling.logs(world, root).length;
+                if (logs > 1) lines.add("Crown cut · " + logs + " wood blocks from the top down");
+            }
         }
     }
 }

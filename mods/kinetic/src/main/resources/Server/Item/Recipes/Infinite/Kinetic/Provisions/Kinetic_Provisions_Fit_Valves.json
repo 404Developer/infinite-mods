@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Fluid_Pipe",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Kinetic_Brass_Ferrule",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Fluid_Valve",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Fluid_Valve",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Workbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Workbench_Tinkering"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 2
+}

@@ -1,6 +1,8 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -14,6 +16,7 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import com.hytaleinfinite.kinetic.ui.BlueprintPage;
 import java.util.List;
 import org.joml.Vector3i;
@@ -91,7 +94,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.expect(first.header(false) && first.visible().contains("#Empty") && !first.visible().contains("#Materials")
             && "0 / 0".equals(first.labels().get("#Progress")), "an empty printer shows survey instructions");
         test.expect(first.controls().containsAll(List.of("#Plan", "#Supply0", "#Supply8", "#Hotbar", "#Storage",
-                "#Print", "#Stop", "#Preview", "#Rotate", "#Mirror", "#Next", "#Previous", "#Close"))
+                "#Print", "#Stop", "#Preview", "#Rotate", "#Mirror", "#Next", "#Previous", "#Close",
+                "#Recipes", "#Save", "#Craft", "#Stock", "#Board4", "#Link", "#Diagonal"))
             && first.controls().stream().noneMatch(id -> id.startsWith("#Icon")),
             "the controls bind actual stock and leave the checklist read-only");
         twin.inventory().setItemStackForSlot((short) 0, plan);
@@ -224,7 +228,83 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(66, () -> {
             test.expect(!player.hasPage() && station(10).offset().equals("X 1  Y 0  Z 0"),
                 "moving out of reach closes the drafting controls before another change");
-            done.run();
+            recipes(player, printer, bag, bar, done);
         });
+    }
+
+    private void recipes(PretendPlayer player, BlueprintStation printer, ItemContainer bag, ItemContainer bar, Runnable done) {
+        String casing = "Kinetic_Riveted_Casing";
+        String stairs = "Kinetic_Riveted_Stairs";
+        var catalog = RecipeBoard.catalog();
+        if (!test.expect(catalog.size() > 4 && catalog.getFirst().product().equals(new ItemStack(stairs, 4))
+                && catalog.getFirst().cost().equals(List.of(new ItemStack(casing, 3))),
+                "the board reads the actual four-stair Workbench recipe and other utility crafts")) {
+            done.run();
+            return;
+        }
+        var recipe = catalog.getFirst();
+        player.stand(x + 4.5, y, z + 6.5);
+        bag.clear();
+        bar.clear();
+        var marked = new ItemStack("Rock_Basalt").withMetadata("Test", Codec.INTEGER, 1);
+        bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 5));
+        bag.setItemStackForSlot((short) 1, marked);
+        bag.setItemStackForSlot((short) 2, new ItemStack(casing, 6));
+        printer.inventory().setItemStackForSlot((short) 0, survey());
+        player.open(open(player.ref(), 4));
+        test.later(3, () -> player.click("Stock"));
+        test.later(7, () -> {
+            test.expect(printer.contents().size() == 2 && printer.contents().contains(new ItemStack(STONE, 2))
+                    && marked.equals(bag.getItemStack((short) 1)) && new ItemStack(STONE, 3).equals(bag.getItemStack((short) 0)),
+                "load supplies only the missing blocks and leaves marked and surplus items untouched");
+            player.click("Recipes");
+        });
+        test.later(11, () -> {
+            test.expect(player.seen().contains("#Board") && !player.seen().contains("#Draft")
+                    && "6 / 3".equals(player.text("Count0")) && player.slots("Output").equals(List.of("4 " + stairs)),
+                "the board displays personal ingredients and a real batch size");
+            player.click("Craft");
+        });
+        test.later(15, () -> {
+            test.expect(player.text("Status").contains("Save") && bag.getItemStack((short) 2).getQuantity() == 6,
+                "a recipe must be saved before it can spend ingredients");
+            player.click("Save");
+        });
+        test.later(19, () -> {
+            var encoded = BlueprintStation.CODEC.encode(printer, new ExtraInfo());
+            var restored = BlueprintStation.CODEC.decode(encoded, new ExtraInfo());
+            test.expect(recipe.id().equals(restored.bookmark(0)) && recipe.id().equals(printer.clone().bookmark(0))
+                && restored.bookmark(1).isEmpty(), "saved recipes survive clone and reload separately from the drawing");
+            player.click("NextOne");
+        });
+        test.later(23, () -> {
+            test.expect(!player.slots("Output").equals(List.of("4 " + stairs)), "browse without rewriting the saved plan");
+            player.click("Board1");
+        });
+        test.later(27, () -> player.click("Craft"));
+        test.later(32, () -> {
+            test.expect("3 / 3".equals(player.text("Count0")) && count(stairs, bag, bar) == 4
+                    && count(casing, bag, bar) == 3, "redo the saved recipe from the bag exactly once");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(36, () -> player.open(open(player.ref(), 4)));
+        test.later(40, () -> player.click("Recipes"));
+        test.later(64, () -> player.click("Craft"));
+        test.later(68, () -> {
+            test.expect(count(stairs, bag, bar) == 8 && count(casing, bag, bar) == 0,
+                "a reopened board remembers the recipe and charges another complete batch");
+            player.click("Craft");
+        });
+        test.later(72, () -> {
+            test.expect(count(stairs, bag, bar) == 8 && printer.contents().size() == 2,
+                "missing ingredients never create free stairs or consume the printer's supply");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(76, done);
+    }
+
+    private static int count(String id, ItemContainer... pockets) {
+        return List.of(pockets).stream().flatMap(p -> Containers.stacks(p).stream())
+            .filter(stack -> id.equals(stack.getItemId())).mapToInt(ItemStack::getQuantity).sum();
     }
 }

@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Hay",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Seed_Meal",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Seed_Meal",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Millstone",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 4
+}

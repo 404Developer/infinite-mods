@@ -75,7 +75,7 @@ public final class SequencerPage extends BlockScreen {
         Sequencer s = Sequencer.get(world, x, y, z);
         int last = button.length() - 1;
         int index = button.charAt(last) - '0';
-        if (index < 0 || index >= Sequencer.SIZE || s.playing() >= 0) {
+        if (index < 0 || index >= Sequencer.SIZE || s == null || s.playing() >= 0) {
             return;
         }
         for (int i = 0; i < index; i++) {
@@ -150,10 +150,11 @@ public final class SequencerPage extends BlockScreen {
                 : s.stopped().isEmpty() ? "Ready   /   End finishes the program" : s.stopped();
         } else {
             Step step = s.current();
-            String output = step.mode().turns() ? "   /   " + Format.number(Math.abs(networks.speed(x, y, z)) * step.factor()) + " RPM" : "";
-            status = "Step " + (playing + 1) + "   /   " + (waiting ? "Waiting for a pulse" : step.mode().label) + output;
+            String output = step.mode().turns() ? "   /   " + Format.number(s.output(world, x, y, z)) + " RPM" : "";
+            String action = waiting ? "Waiting for a pulse" : step.mode().label + " " + Math.round(s.fraction() * 100) + "%";
+            status = "Step " + (playing + 1) + "   /   " + action + output;
             pulse = waiting;
-            help = waiting ? "Continue to send a pulse" : "Stop to edit the program";
+            help = waiting ? "Continue or send a new pulse" : "Stop to edit the program";
         }
         view.text("#Status", status);
         view.text("#Help", help);

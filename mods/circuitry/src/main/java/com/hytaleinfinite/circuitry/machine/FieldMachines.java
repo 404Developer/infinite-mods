@@ -140,8 +140,8 @@ public final class FieldMachines {
         m.frameWait = Math.max(0, world.getTps() / 5 - 1);
         m.extended = false;
         for (Direction side : Direction.ALL) {
-            if (side.dy == 0 && side != front && MachineModule.attachment(world,
-                    BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), side) == MachineModule.Extra.RANGE) {
+            if (side.dy == 0 && side != front && MachineModule.includes(MachineModule.attachment(world,
+                    BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), side), MachineModule.Extra.RANGE)) {
                 m.extended = true;
                 break;
             }

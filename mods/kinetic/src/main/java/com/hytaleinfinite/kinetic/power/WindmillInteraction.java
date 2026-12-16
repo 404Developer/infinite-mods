@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -39,11 +40,17 @@ public final class WindmillInteraction extends BlockInteraction {
             return false;
         }
         Ref<EntityStore> entity = context.getEntity();
+        if (entity == null || !nearby(commandBuffer, entity, block)) return false;
         Message message = Windmills.use(world, block.x, block.y, block.z, entity);
-        PlayerRef player = entity == null ? null : commandBuffer.getComponent(entity, PlayerRef.getComponentType());
+        PlayerRef player = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
         if (message != null && player != null) {
             player.sendMessage(message);
         }
         return true;
+    }
+
+    static boolean nearby(CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
+        var pose = entities.getComponent(entity, TransformComponent.getComponentType());
+        return pose != null && pose.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) <= 144;
     }
 }

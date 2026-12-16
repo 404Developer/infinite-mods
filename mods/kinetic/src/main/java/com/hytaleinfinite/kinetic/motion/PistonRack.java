@@ -249,11 +249,13 @@ final class PistonRack extends BlockTracker {
         if (!outward && drive.length == 0) {
             drive.status = "Home";
             drive.travel = 0;
+            arm.atLimit(claimed, false);
             return;
         }
         if (outward && (rear == 0 || drive.length >= drive.limit)) {
             drive.status = drive.length == 0 ? "Fit poles behind the piston" : "Travel limit";
             approachRest(drive, rate);
+            arm.atLimit(claimed, true);
             return;
         }
         long next = offset(base, face, drive.length + 1);
@@ -321,8 +323,8 @@ final class PistonRack extends BlockTracker {
         drive.status = outward ? "Extending" : "Retracting";
     }
 
-    private static void approachRest(LinearDrive drive, double rate) {
+    static void approachRest(LinearDrive drive, double rate) {
         double remaining = Math.max(0, Math.abs(drive.travel) - Math.abs(rate));
-        drive.travel = Math.copySign(remaining, drive.travel);
+        drive.travel = remaining < EPSILON ? 0 : Math.copySign(remaining, drive.travel);
     }
 }

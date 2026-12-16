@@ -1,0 +1,80 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "Billboard",
+  "LinearFiltering": false,
+  "ParticleRotateWithSpawner": false,
+  "LightInfluence": 0,
+  "MaxConcurrentParticles": 5,
+  "ParticleLifeSpan": {
+    "Min": 0.46,
+    "Max": 0.78
+  },
+  "SpawnRate": {
+    "Min": 4,
+    "Max": 6
+  },
+  "TotalParticles": {
+    "Min": -1,
+    "Max": -1
+  },
+  "EmitOffset": {
+    "X": {
+      "Min": -0.48,
+      "Max": 0.48
+    },
+    "Y": {
+      "Min": -0.18,
+      "Max": 0.04
+    },
+    "Z": {
+      "Min": -0.48,
+      "Max": 0.48
+    }
+  },
+  "InitialVelocity": {
+    "Speed": {
+      "Min": 0.44,
+      "Max": 0.75
+    },
+    "Yaw": {
+      "Min": -180,
+      "Max": 180
+    },
+    "Pitch": {
+      "Min": 31,
+      "Max": 68
+    }
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Circuitry_Prism_Glint.png",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "UVOption": "RandomFlipUV",
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Opacity": 1,
+      "Scale": {
+        "X": {
+          "Min": 0.11,
+          "Max": 0.21
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Opacity": 0
+      },
+      "20": {
+        "Opacity": 1
+      },
+      "62": {
+        "Opacity": 0.85
+      },
+      "100": {
+        "Opacity": 0
+      }
+    }
+  }
+}

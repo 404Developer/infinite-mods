@@ -36,6 +36,10 @@ public final class BurnerInteraction extends BlockInteraction {
         if (entity == null) {
             return false;
         }
+        var hand = context.getHeldItemContainer();
+        short slot = context.getHeldItemSlot();
+        if (ItemStack.isEmpty(held) || hand == null || slot < 0 || slot >= hand.getCapacity()
+                || !held.equals(hand.getItemStack(slot))) return false;
         int put = Burners.use(world, block.x, block.y, block.z, held);
         Hands.swap(commandBuffer, context, entity, held, put, List.of(), block);
         return put > 0;

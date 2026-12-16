@@ -1,0 +1,775 @@
+"""Rolling stock, station equipment and workshop furnishings for the miniature railway."""
+
+import math
+
+import numpy as np
+
+import build as b
+import railway as rail
+from infinite_art import anim, pixel as px, screen, shapes as sh
+from infinite_art.model import Node, hitbox_json, quat, save_png, write_json
+from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
+from infinite_art.render import render_icon
+from railway import SIGNS, model, part
+
+FOLDER = "Blocks/Infinite/Kinetic/Railway/"
+SIDES = ((-1, "West"), (1, "East"))
+ORIGIN = (0, 0, 0)
+RECIPES = {
+    "Seat": (1, ("Wood_Planks", 2), ("Ingredient_Leather_Light", 1), ("Ingredient_Fibre", 2)),
+    "Train_Controls": (1, ("Kinetic_Seat", 1), ("Kinetic_Plate_Bronze", 1),
+                       ("Kinetic_Cogwheel", 1), ("Kinetic_Contact", 1)),
+    "Rail_Timetable": (1, ("Ingredient_Fibre", 3), ("Kinetic_Plate_Copper", 1), ("Ingredient_Leather_Light", 1)),
+    "Rail_Signal": (1, ("Kinetic_Rail", 1), ("Kinetic_Contact", 1), ("Ingredient_Crystal_Red", 1),
+                    ("Kinetic_Plate_Bronze", 1)),
+    "Workshop_Cart": (1, ("Kinetic_Shaft", 2), ("Kinetic_Plate_Iron", 2), ("Wood_Planks", 2)),
+    "Train_Bogie": (1, ("Kinetic_Workshop_Cart", 1), ("Kinetic_Cogwheel", 2), ("Kinetic_Plate_Bronze", 2)),
+    "Cart_Assembler": (1, ("Kinetic_Rail", 1), ("Kinetic_Cogwheel", 2), ("Kinetic_Plate_Iron", 2),
+                       ("Kinetic_Contact", 1)),
+    "Workshop_Door": (2, ("Kinetic_Plate_Iron", 3), ("Kinetic_Cogwheel", 1), ("Kinetic_Plate_Copper", 1)),
+}
+
+
+def common(path):
+    return b.KINETIC / "Common" / path
+
+
+def item_file(name):
+    return b.KINETIC / f"Server/Item/Items/Infinite/Kinetic_{name}.json"
+
+
+def public_item(name, body, pitch, yaw):
+    key = "Kinetic_" + name
+    icon = f"Icons/ItemsGenerated/{key}.png"
+    save_png(render_icon(body, pitch=pitch, yaw=yaw), common(icon))
+    count, *ingredients = RECIPES[name]
+    return {
+        "TranslationProperties": {attr: f"kinetic.items.{key}.{attr.lower()}" for attr in ("Name", "Description")},
+        "Icon": icon,
+        "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
+        "PlayerAnimationsId": "Block",
+        **b.held_item(b.KINETIC, key, body, miniature=True, center_height=True),
+        "Categories": ["Infinite.Logistics"],
+        "Recipe": {
+            "Input": [{("ResourceTypeId" if item == "Wood_Planks" else "ItemId"): item, "Quantity": n}
+                      for item, n in ingredients],
+            "OutputQuantity": count,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        },
+    }
+
+
+def display(name, pieces, parent):
+    """Props share the parent icon and name. Their pivot must survive the trip through the item atlas."""
+    key = "Kinetic_" + name
+    body = model(pieces)
+    rail.check(key, body)
+    write_json(item_file(name), {
+        "TranslationProperties": {"Name": f"kinetic.items.Kinetic_{parent}.name"},
+        "Variant": True, "Icon": f"Icons/ItemsGenerated/Kinetic_{parent}.png",
+        **b.held_item(b.KINETIC, key, body),
+        "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
+    })
+
+
+def motion(offsets, frames):
+    """Take each sliding part from its source offset to its modelled end position."""
+    tracks = {}
+    for name, start in offsets.items():
+        keys = []
+        for i in range(frames + 1):
+            f = .5 - .5 * math.cos(math.pi * i / frames)
+            keys.append(anim._offset(i, [v * (1 - f) for v in start]))
+        tracks[name] = anim._track(position=keys)
+    return {"formatVersion": 1, "duration": frames, "holdLastKeyframe": True, "nodeAnimations": tracks}
+
+
+def poses(body, clip):
+    tracks = clip["nodeAnimations"]
+    assert all(body.find(key) for key in tracks)
+    for i in range(len(next(iter(tracks.values()))["position"])):
+        yield {key: tuple(row["position"][i]["delta"][c] for c in "xyz") for key, row in tracks.items()}
+
+
+def block(name, states, build, hint, component=None, interaction="KineticRailUse", *, pitch=27, yaw=-33):
+    """One mesh per distinct pose, one texture per finish and a collision profile for each physical state."""
+    key = "Kinetic_" + name
+    data = {
+        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
+        "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#235CA3",
+        "Gathering": {"Breaking": {"GatherType": "Benches"}},
+        "InteractionHint": "kinetic.interactionHints." + hint,
+        "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": interaction}]}},
+    }
+    if component:
+        data["BlockEntity"] = {"Components": component}
+    variants, meshes, paints, bounds = {}, {}, {}, {}
+    for state in ("", *states):
+        body, boxes, clip = build(state)
+        suffix = "_" + state if state else ""
+        base = FOLDER + name + suffix
+        body.pack()
+        b.write_report(key + suffix, body, px.KINETIC + (px.EMERALD, px.AMBER), poses(body, clip) if clip else ())
+        lo, hi = body.bounds()
+        height = 64 if name == "Workshop_Door" else 32
+        assert np.all(lo >= np.array([-16, 0, -16]) - .001) and np.all(hi <= np.array([16, height, 16]) + .001)
+        mesh = body.to_json()
+        path = next((p for p, m in meshes.items() if m == mesh), None)
+        if not path:
+            path = base + ".blockymodel"
+            b.write_small_json(common(path), mesh)
+            meshes[path] = mesh
+        image = next((p for p, t in paints.items() if np.array_equal(body.texture, t)), None)
+        if not image:
+            image = base + ".png"
+            save_png(body.texture, common(image))
+            paints[image] = body.texture
+        hit = next((k for k, group in bounds.items() if boxes == group), None)
+        if not hit:
+            hit = key + suffix
+            write_json(b.KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{hit}.json", hitbox_json(boxes))
+            bounds[hit] = boxes
+        look = {"CustomModel": path, "CustomModelTexture": [{"Texture": image, "Weight": 1}],
+                "HitboxType": hit, "InteractionHitboxType": hit}
+        if clip:
+            b.write_small_json(common(base + ".blockyanim"), clip)
+            look.update(CustomModelAnimation=base + ".blockyanim", CustomModelAnimationSpeed=1, Looping=False)
+        if state:
+            variants[state] = look
+        else:
+            data.update(look)
+            item = public_item(name, body, pitch, yaw)
+    data["State"] = {"Definitions": variants}
+    item["BlockType"] = data
+    write_json(item_file(name), item)
+
+
+@b.painter
+def quilt(face, w, h, seed, colour):
+    """Diamond quilting with two rows of piping and recessed knots."""
+    x, y = px.grid(w, h)
+    a, d = (x + y + 2) % 8, (x - y + 2) % 8
+    tones = np.select([(a == 0) | (d == 0), (a == 1) | (d == 7)], [1, 3], default=2)
+    img = px.image(colour, tones)
+    px.raised(img, colour, 0, 0, w - 1, h - 1, 4, 0)
+    for y in range(4, h - 2, 4):
+        for x in range(2 + y % 8, w - 2, 8):
+            px.put(img, colour, 0, x, y)
+            px.put(img, COPPER, 3, x, y + 1)
+    return img
+
+
+@b.painter
+def gauge(face, w, h, seed, boarded):
+    img = px.fill(w, h, GRAPHITE, 1)
+    px.raised(img, BRASS, 0, 0, w - 1, h - 1, 4, 1)
+    for x in (1, 3, 5, 7, 9):
+        px.put(img, IVORY if x < 8 else RED, 3, x, 1 + abs(5 - x) // 2)
+    for i in range(3):
+        px.put(img, TEAL if boarded else BRASS, 3, 5 + (i if boarded else -i), 5 - i)
+    return img
+
+
+@b.painter
+def nameplate(face, w, h, seed, on):
+    img = px.fill(w, h, GRAPHITE, 1)
+    px.raised(img, BRASS, 0, 0, w - 1, h - 1, 4, 1)
+    for x in (1, w - 2):
+        px.put(img, STEEL, 3, x, 2)
+    for i in range(-3, 4):
+        px.rect(img, TEAL if on else RED, 3, w // 2 + i, 1 + abs(i) // 3, w // 2 + i, 3 - abs(i) // 3)
+    return img
+
+
+def chair(driver, state):
+    """Feet rest on the wagon deck. The padded seat meets the mount at 12/32."""
+    b._made[0] = 89400 if driver else 89000
+    occupied = state == "Occupied"
+    fabric = COBALT if driver else RED
+    pieces = [
+        *sh.slab("Pedestal", sh.rounded(18, 20), 0, 2, b.metal(GRAPHITE, 2)),
+        part("Stand", (0, 4, -2), (10, 4, 8), COBALT),
+        part("Collar", (0, 5.5, -2), (12, 1, 10), BRASS),
+        part("Base", (0, 7, -2), (24, 2, 20), COPPER, top=rail.planking()),
+        part("Piping", (0, 8.5, -1), (20, 1, 17), BRASS),
+        part("Cushion", (0, 10.5, -1), (20, 3, 17), fabric, top=quilt(fabric)),
+        part("ChairBack", (0, 19, -11), (20, 22, 3), COPPER, back=rail.planking()),
+        part("Quilting", (0, 20, -8.5), (18, 16, 2), fabric, front=quilt(fabric)),
+        part("Crown", (0, 30, -11.5), (24, 2, 5), BRASS),
+        part("Headrest", (0, 29.5, -8), (16, 3, 2), fabric),
+        part("Reservation", (0, 23.5, -13), (13, 5, 1), GRAPHITE, back=nameplate(occupied), lit=True),
+    ]
+    hit = [((-9, 0, -10), (9, 2, 10)), ((-6, 2, -7), (6, 6, 3)), ((-12, 6, -12), (12, 8, 8)),
+           ((-10, 8, -9.5), (10, 12, 7.5)), ((-13, 8, -13), (13, 31, -7.5)),
+           ((-6.5, 21, -14), (6.5, 26, -13))]
+    moves = {}
+    for s in SIGNS:
+        x = 11.5 * s
+        pieces += [
+            part("Post", (x, 18.5, -11), (3, 21, 4), COBALT),
+            part("Brace", (x, 12.5, 5), (3, 9, 3), STEEL),
+            part("Grip", (x, 18, -1), (3, 2, 16), BRASS),
+            part("GripPad", (x, 19.5, -2), (3, 1, 10), fabric),
+            part("Stud", (x, 23, -8.5), (2, 2, 1), BRASS),
+            part("Catch", (x, 17.5, 7.5), (3, 3, 1), GRAPHITE),
+            part("Lamp", (x, 17.5, 8.5), (2, 2, 1), TEAL if occupied else RED, lit=True),
+        ]
+        hit.append(((x - 1.5, 8, -9), (x + 1.5, 20, 9)))
+    if driver:
+        pieces.extend([
+            part("DashFoot", (0, 1, 13), (22, 2, 6), GRAPHITE),
+            part("InstrumentCase", (0, 18, 13.5), (24, 9, 5), COBALT, front=rail.enamel()),
+            part("InstrumentLip", (0, 23, 13.5), (24, 1, 5), BRASS),
+            part("Speedometer", (0, 18.5, 10.5), (11, 7, 1), GRAPHITE, back=gauge(occupied), lit=occupied),
+            part("Bell", (-8, 24.5, 13.5), (4, 2, 4), BRASS),
+            part("Striker", (-8, 26, 13.5), (2, 1, 2), STEEL),
+            part("Quadrant", (8, 24.5, 13.5), (6, 2, 5), GRAPHITE),
+            Node("Throttle", (8, 25.5, 12 if occupied else 15), children=[
+                part("Rod", (0, 1.5, 0), (1, 3, 1), STEEL),
+                part("Knob", (0, 4, 0), (4, 2, 2), RED),
+            ]),
+        ])
+        for s in SIGNS:
+            pieces.extend([
+                part("ConsoleLeg", (9 * s, 7.75, 13.5), (3, 12, 3), COBALT),
+                part("ConsoleBoot", (9 * s, 3, 13.5), (4, 2, 4), BRASS),
+                part("Beacon", (8.5 * s, 18, 10.5), (3, 4, 1), TEAL if occupied else RED, lit=True),
+            ])
+            hit.append(((9 * s - 2, 2, 11.5), (9 * s + 2, 14, 15.5)))
+        moves["Throttle"] = (0, 0, 3)
+        hit.extend([((-11, 0, 10), (11, 2, 16)), ((-12, 13.5, 10), (12, 23.5, 16)),
+                    ((5, 23.5, 11), (11, 30.5, 16)), ((-10, 23.5, 11.5), (-6, 26.5, 15.5))])
+    else:
+        hit.append(((-3.5, 14, -15), (3.5, 21, -13)))
+        pieces.append(Node("Ticket", (0, 16 if occupied else 19, -13.5), children=[
+            part("Tab", (0, 0, 0), (7, 4, 1), BRASS), part("TicketStub", (0, 0, -.75), (5, 2, 1), IVORY)
+        ]))
+        moves["Ticket"] = (0, 3, 0)
+    return model(pieces), hit, motion(moves, 12) if occupied else None
+
+
+@b.painter
+def timetable(face, w, h, seed):
+    """A route drawn along the spine with a ruled time column and a conductor's punch."""
+    img = px.image(IVORY, 2 + px.tiles(*px.grid(w, h), seed, 4, 2, .15))
+    px.raised(img, IVORY, 0, 0, w - 1, h - 1, 3, 0)
+    px.rect(img, COBALT, 2, 1, 1, w - 2, 4)
+    for i in range(4):
+        px.rect(img, IVORY, 3, 3 + i * 3, 2, 4 + i * 3, 3)
+    px.rect(img, RED, 2, 4, 7, 4, 20)
+    for i, y in enumerate((8, 12, 16, 20)):
+        px.rect(img, COBALT, 2, 3, y - 1, 5, y + 1)
+        px.put(img, IVORY, 3, 4, y)
+        px.rect(img, GRAPHITE, 2, 7, y, 10 + i % 2, y)
+        px.rect(img, RED if i == 1 else TEAL, 1, 13, y - 1, 14, y)
+    return img
+
+
+def ledger():
+    b._made[0] = 88800
+    return model([
+        part("Cover", (0, 14, 0), (20, 28, 2), COBALT, back=rail.enamel()),
+        part("Pages", (0, 14, 2), (16, 24, 2), IVORY, front=timetable()),
+        part("Spine", (-9, 14, 2), (2, 24, 2), RED),
+        part("Ribbon", (4, 1, 1.5), (3, 4, 1), RED),
+        *[part("Ring", (-9, y, 1.5), (4, 2, 4), BRASS) for y in (5, 12, 19, 24)],
+        *[part("Corner", (8, y, 1.5), (4, 2, 1), BRASS) for y in (1, 27)],
+    ])
+
+
+@b.painter
+def shutter(face, w, h, seed, index, side, upper):
+    """Continuous brass chevrons and kick plates across the nested slats."""
+    x, y = px.grid(w, h)
+    board = px.image(COBALT, 2 + px.tiles(x, y, seed, 2, 4, .3))
+    px.raised(board, COBALT, 0, 0, w - 1, h - 1, 3, 0)
+    u = (w - 1 - x if (side < 0) == (face == "front") else x) + index * w
+    if upper:
+        board[(y == 3) | (y == 4), :3] = BRASS(3)
+    else:
+        row = 5 + np.abs(7 - u)
+        board[(y == row + 2), :3] = GRAPHITE(1)
+        board[(y == row) | (y == row + 1), :3] = BRASS(3)
+        board[(y == row) & (u % w != 0), :3] = BRASS(4)
+        board[(y >= h - 9) & (y < h - 4), :3] = GRAPHITE(1)
+        board[(y >= h - 9) & (y < h - 4) & ((u + y) % 6 < 3), :3] = COPPER(3)
+    for y in (1, h - 2):
+        px.put(board, STEEL, 3, 1, y)
+    return board
+
+
+def doorway(state):
+    """Five interlocking steel leaves withdraw into each jamb, wholly within the door's footprint."""
+    b._made[0] = 91000
+    opened = state in ("Open", "Opening")
+    pieces = [part("Lintel", (0, 63.5, 0), (32, 1, 16), BRASS)]
+    moves = {}
+    hit = [((-16, 63, -8), (16, 64, 8))]
+    if state in ("", "Opening"):
+        hit.append(((-13, 0, -5), (13, 63, 5)))
+    for s, side in SIDES:
+        x = 14.5 * s
+        hit.append(((x - 1.5, 0, -9), (x + 1.5, 63, 9)))
+        for d in SIGNS:
+            pieces.extend([
+                part("Jamb", (x, 31.5, d * 7), (3, 63, 2), GRAPHITE),
+                part("JambEdge", (15 * s, 30.5, d * 8.5), (2, 49, 1), BRASS),
+                part("Lock", (x, 58, d * 8.5), (3, 6, 1), COBALT),
+                part("Light", (x, 58, d * 9.5), (2, 3, 1), TEAL if opened else RED, lit=True),
+                part("Foot", (x, 3, d * 8.5), (3, 6, 1), STEEL),
+            ])
+        for i in range(5):
+            name = side + "Leaf" + str(i)
+            closed = s * (1.5 + 2.75 * i)
+            lower = shutter(i, s, False)
+            upper = shutter(i, s, True)
+            leaf = [
+                part("Panel", (0, 18, 0), (3, 36, 2), COBALT, front=lower, back=lower),
+                part("Rail", (0, 37, 0), (3, 2, 2), BRASS),
+                part("Rail", (0, 54, 0), (3, 2, 2), BRASS),
+                part("Brow", (0, 59, 0), (3, 8, 2), COBALT, front=upper, back=upper),
+                part("Mullion", (0, 45.5, 0), (2 if i in (0, 4) else 1, 15, 1), STEEL),
+            ]
+            # Door hardware sits on the outer faces of the stack and passes behind the end trim.
+            if i in (0, 4):
+                face = 1 if i == 0 else -1
+                leaf.append(part("Pull", (0, 29, face * 1.5), (1, 10, 1), BRASS))
+            moves[name] = (closed - x if opened else x - closed, 0, 0)
+            pieces.append(Node(name, (x if opened else closed, 0, 4 - i * 2), children=leaf))
+    # Twelve 30 Hz world ticks match 24 animation frames and the door motor sound.
+    clip = motion(moves, 24) if state in ("Opening", "Closing") else None
+    return model(pieces), hit, clip
+
+
+@b.painter
+def aspect(face, w, h, seed, colour, on):
+    lens = colour if on else GRAPHITE
+    img = px.fill(w, h, lens, 2 if on else 1)
+    px.raised(img, lens, 0, 0, w - 1, h - 1, 3, 1 if on else 0)
+    px.put(img, IVORY if on else STEEL, 3 if on else 1, 1, 1)
+    return img
+
+
+@b.painter
+def direction(face, w, h, seed):
+    plate = px.fill(w, h, COBALT, 1)
+    for x in range(w):
+        y = 1 + int(abs(x - 2.5))
+        px.rect(plate, IVORY, 3, x, y, x, y + 1)
+    px.rect(plate, IVORY, 3, 2, 2, 3, h - 2)
+    return plate
+
+
+def signal(state):
+    """Right of the approaches, aspect lamps face +Z. The repeater shoe is visible from the side."""
+    b._made[0] = 92200
+    row = ("", "Approach", "Clear").index(state)
+    colours = (RED, px.AMBER, px.EMERALD)
+    pieces = rail.sleepers(6) + rail.rails(6, False) + [
+        part("Approach", (0, 3, 10), (6, 2, 10), COBALT, top=direction()),
+        part("Footing", (13, 1.5, 0), (4, 3, 7), GRAPHITE),
+        part("Flange", (12.5, 3.5, 0), (7, 1, 6), BRASS),
+        part("Mast", (12, 7, 0), (3, 6, 3), STEEL),
+        part("Collar", (12, 8.5, 0), (4, 1, 4), COBALT),
+        part("Backboard", (12, 20, -.5), (6, 20, 5), GRAPHITE),
+        part("Shell", (12, 20, -3.5), (4, 18, 1), COBALT),
+        part("Shield", (12, 20, -4.5), (2, 14, 1), BRASS),
+        part("Crown", (12, 30.5, 0), (6, 1, 6), BRASS),
+        part("Cap", (12, 31.5, 0), (4, 1, 4), COBALT),
+        Node("Shoe", (15.5, 26 - row * 6, 0), children=[
+            part("Repeater", ORIGIN, (1, 4, 4), colours[row], right=rail.glass(colours[row]), lit=True),
+        ]),
+    ]
+    for i, colour in enumerate(colours):
+        y = 26 - 6 * i
+        pieces.extend([
+            part("Rim", (12, y, 2.5), (6, 6, 1), BRASS if i == row else STEEL, tone=2 if i == row else 1),
+            part("Lens", (12, y, 3.5), (4, 4, 1), colour if row == i else GRAPHITE,
+                 front=aspect(colour, row == i), lit=row == i),
+            part("Visor", (12, y + 2.5, 4.5), (6, 1, 3), GRAPHITE),
+        ])
+    body = model(pieces)
+    hit = rail.surfaces(6, body) + [
+        ((11, 0, -3.5), (15, 3, 3.5)), ((9, 3, -3), (16, 4, 3)),
+        ((10, 4, -2), (14, 10, 2)), ((9, 10, -5), (16, 31, 4)), ((10, 31, -2), (14, 32, 2)),
+        *[((9, y, 4), (15, y + 1, 6)) for y in (16, 22, 28)],
+    ]
+    return body, hit, motion({"Shoe": (0, 6 * row, 0)}, 6) if row else None
+
+
+@b.painter
+def chequer(face, w, h, seed):
+    x, y = px.grid(w, h)
+    img = px.fill(w, h, GRAPHITE, 1)
+    img[(x + y) % 6 < 3, :3] = BRASS(3)
+    px.raised(img, GRAPHITE, 0, 0, w - 1, h - 1)
+    return img
+
+
+def cart_works(state):
+    """Locking jaws on cross slides. The pads stop at the flat sides of a car's underframe."""
+    b._made[0] = 92600
+    locked = state == "On"
+    pieces = rail.sleepers(7) + rail.rails(7, False)
+    moves, supports = {}, []
+    lamp = RED if locked else TEAL
+    for s, side in SIDES:
+        x = 13.5 * s
+        jaw = side + "Jaw"
+        pieces += [
+            part("Anvil", (x, 2, 0), (5, 4, 17), COBALT),
+            part("Guide", (s * 12, 5, 0), (8, 2, 15), STEEL),
+            part("Gearbed", (s * 12, 6.5, 0), (8, 1, 12), GRAPHITE),
+            Node(jaw, (s * (10 if locked else 14), 7, 0), children=[
+                part("Shoe", (0, .5, 0), (4, 1, 11), BRASS),
+                part("Jaw", (0, 5, 0), (3, 8, 10), COBALT),
+                part("Gripper", (-1.5 * s, 7, 0), (1, 3, 8), GRAPHITE),
+                part("Lid", (0, 9.5, 0), (4, 1, 10), BRASS, top=chequer()),
+                part("Indicator", (0, 5, 5.5), (3, 3, 1), lamp, lit=True),
+                part("Indicator", (0, 5, -5.5), (3, 3, 1), lamp, lit=True),
+                part("Badge", (1.5 * s, 5, 0), (1, 4, 6), GRAPHITE, left=chequer(), right=chequer()),
+            ]),
+        ]
+        for z in SIGNS:
+            pieces.append(part("Ram", (12 * s, 6.5, 6.5 * z), (8, 1, 1), BRASS))
+        moves[jaw] = (4 * s, 0, 0)
+        supports.extend([
+            ((x - 2.5, 0, -8.5), (x + 2.5, 4, 8.5)),
+            ((12 * s - 4, 4, -7.5), (12 * s + 4, 7, 7.5)),
+            ((12 * s - 4, 7, -6), (12 * s + 4, 17, 6)),
+        ])
+    body = model(pieces)
+    return body, rail.surfaces(7, body) + supports, motion(moves, 12) if locked else None
+
+
+@b.painter
+def spider(face, w, h, seed):
+    img = px.fill(w, h, GRAPHITE, 1)
+    for i in range(w):
+        for j in range(h):
+            if i == j or i + j == w - 1:
+                px.put(img, COPPER, 3, i, j)
+    return img
+
+
+def wheelset():
+    """Rolling radius four, gauge ten. Paired counterweights make the pitch visible even at walking pace."""
+    b._made[0] = 93200
+    pieces = [part("Shaft", ORIGIN, (7, 2, 2), STEEL)]
+    for s in SIGNS:
+        pieces.append(sh.standing("Wheel", ORIGIN, "-X" if s < 0 else "+X", [
+            *sh.slab("Tyre", sh.rounded(8, 8, (3, 1, 1)), 3.5, 5.5, b.metal(STEEL, 1)),
+            part("Spider", (0, 6, 0), (4, 1, 4), GRAPHITE, top=spider()),
+            *[part("Rim", (0, 6, 2.5 * v), (2, 1, 1), RED) for v in SIGNS],
+            *[part("Rim", (2.5 * v, 6, 0), (1, 1, 2), COBALT) for v in SIGNS],
+            part("Journal", (0, 7, 0), (2, 1, 2), BRASS),
+            part("Balance", (0, 7, 1.5), (2, 1, 1), RED),
+            part("Pin", (0, 7, -1.5), (1, 1, 1), IVORY),
+        ]))
+    return pieces
+
+
+@b.painter
+def suspension(face, w, h, seed):
+    img = px.fill(w, h, GRAPHITE, 0)
+    for row in range(3):
+        px.rect(img, STEEL, 3 - row, 2 + row * 2, 1 + row, w - 3 - row * 2, 1 + row)
+        px.put(img, STEEL, 2 - row, 1 + row * 2, row)
+        px.put(img, STEEL, 2 - row, w - 2 - row * 2, row)
+    for x in (0, w - 2):
+        px.rivet(img, x, 1, COPPER)
+    px.rect(img, BRASS, 2, w // 2 - 1, 0, w // 2, h - 1)
+    px.rivet(img, w // 2 - 1, 1)
+    return img
+
+
+@b.painter
+def kingpin(face, w, h, seed):
+    x, y = px.grid(w, h)
+    r = np.hypot(x + .5 - w / 2, y + .5 - h / 2)
+    img = px.image(BRASS, np.select([r < 2, r < 3, r < 4], [2, 0, 4], default=2))
+    for a in range(1, 8, 2):
+        px.rivet(img, round(w / 2 - 1 + 5 * math.cos(a * math.pi / 4)),
+                 round(h / 2 - 1 + 5 * math.sin(a * math.pi / 4)), STEEL)
+    return img
+
+
+def frame(bogie):
+    """The top stays below the freight station lintel. Mounts add their own eight-unit bolster."""
+    b._made[0] = 93600 if bogie else 94000
+    enamel = COBALT if bogie else RED
+    pieces = [
+        part("Spine", (0, 3.5, 0), (5, 3, 20), GRAPHITE),
+        *sh.slab("Pan", sh.rounded(16, 18, (2, 1)), 5, 7, b.metal(enamel)),
+        part("Beam", (0, 9, 0), (14, 4, 14), STEEL if bogie else COPPER, front=rail.planking(), back=rail.planking()),
+    ]
+    for s in SIGNS:
+        pieces.extend([
+            part("Cap", (0, -2, 6 * s), (6, 1, 5), STEEL),
+            *[part("Yoke", (0, .5, 6 * s + k), (6, 4, 1), GRAPHITE) for k in (-2, 2)],
+            # Short heads and inset corners clear coupled cars on consecutive opposite bends.
+            part("Drawbar", (0, 3.5, 10.5 * s), (5, 2, 1), STEEL),
+            part("Hitch", (0, 3.5, 11.5 * s), (3, 3, 1), BRASS),
+            part("End", (0, 8.5, 8 * s), (10, 3, 2), enamel),
+            part("Spring", (7.5 * s, 9, 0), (1, 4, 14), GRAPHITE, left=suspension(), right=suspension()),
+        ])
+        for k in SIGNS:
+            lamp = IVORY if s < 0 else RED
+            pieces.append(part("Light", (3.5 * k, 8.5, 9.5 * s), (3, 3, 1), lamp,
+                               front=rail.glass(lamp), back=rail.glass(lamp), lit=True))
+    if bogie:
+        pieces += [
+            *sh.slab("BaseRing", sh.disc(16), 11, 12, b.metal(BRASS)),
+            *sh.slab("Turntable", sh.disc(14), 12, 14, b.metal(GRAPHITE)),
+            *sh.slab("Shoulder", sh.disc(16), 14, 15, b.metal(COBALT, 3)),
+            part("Bearing", (0, 15.5, 0), (12, 1, 12), BRASS, top=kingpin()),
+        ]
+        for s in SIGNS:
+            pieces += [
+                part("Key", (7.5 * s, 13, 0), (1, 2, 3), STEEL),
+                part("Key", (0, 13, 7.5 * s), (3, 2, 1), STEEL),
+            ]
+    else:
+        pieces += [
+            *sh.slab("Floor", sh.rounded(16, 18), 11, 13, b.metal(COPPER)),
+            part("Bed", (0, 14.5, 0), (12, 3, 14), COPPER, top=rail.planking()),
+        ]
+        for s in SIGNS:
+            pieces += [
+                part("Rim", (7 * s, 14, 0), (2, 2, 14), RED, left=rail.enamel(), right=rail.enamel()),
+                part("EndTrim", (0, 14.5, 8 * s), (12, 3, 2), RED),
+                part("Rail", (7 * s, 15.5, 0), (2, 1, 14), BRASS),
+                *[part("Clamp", (6.5 * s, 14, 7.5 * k), (1, 2, 1), BRASS) for k in SIGNS],
+            ]
+    return pieces
+
+
+def riser():
+    """Fore and aft pads straddle the station's lintel when the bogie is docked."""
+    b._made[0] = 94300
+    pieces = [part("Socket", (0, 16.5, 0), (6, 1, 22), STEEL)]
+    for s in SIGNS:
+        z = 10 * s
+        pieces += [
+            part("Saddle", (0, 18, z), (8, 2, 2), COBALT),
+            part("Thrust", (0, 20.5, z), (6, 3, 2), GRAPHITE),
+            *[part("Strip", (3.5 * k, 20.5, z), (1, 3, 2), BRASS) for k in SIGNS],
+            part("Mount", (0, 23, z), (8, 2, 2), BRASS),
+        ]
+    return pieces
+
+
+def rolling_stock(bogie, mounted=False):
+    parts = frame(bogie)
+    if mounted:
+        parts.extend(riser())
+    for name, z in (("Leading", -6), ("Trailing", 6)):
+        parts.append(Node(name, (0, 0, z), children=wheelset()))
+    return model(parts)
+
+
+def car(name, bogie):
+    body = rolling_stock(bogie)
+    roll = [{key: quat("x", a) for key in ("Leading", "Trailing")} for a in (15, 30, 45, 60, 90)]
+    rail.check(name, body, roll)
+    item = public_item(name, body, 27, -127)
+    item["MaxStack"] = 16
+    write_json(item_file(name), item)
+    display(name + "_Frame", frame(bogie), name)
+
+
+def furnishings():
+    block("Seat", ("Occupied",), lambda s: chair(False, s), "seat")
+    block("Train_Controls", ("Occupied",), lambda s: chair(True, s), "seat", yaw=-39, pitch=34)
+    block("Workshop_Door", ("Opening", "Open", "Closing"), doorway, "workshopDoor",
+          {"KineticWorkshopDoor": {}}, "KineticWorkshopDoorUse", pitch=11, yaw=-23)
+    b._made[0] = 93900
+    display("Seat_Pivot", [part("Pivot", ORIGIN, (4, 1, 4), BRASS, tone=1)], "Seat")
+
+
+def railway():
+    block("Rail_Signal", ("Approach", "Clear"), signal, "railSignal", {"KineticRail": {"Kind": 6}}, pitch=22)
+    block("Cart_Assembler", ("On",), cart_works, "cartAssembler", {"KineticRail": {"Kind": 7}}, pitch=37)
+    book = ledger()
+    rail.check("Rail_Timetable", book)
+    item = public_item("Rail_Timetable", book, 19, -27)
+    item["MaxStack"] = 1
+    write_json(item_file("Rail_Timetable"), item)
+    car("Train_Bogie", True)
+    car("Workshop_Cart", False)
+    display("Bogie_Wheel", wheelset(), "Train_Bogie")
+    display("Bogie_Riser", riser(), "Train_Bogie")
+
+
+# A shallow, bottom-anchored instrument desk leaves the track visible while driving.
+PANEL = "Kinetic_Train_Controls"
+BUTTONS = ("ReverseFast", "Reverse", "Brake", "Forward", "ForwardFast", "Whistle", "Close")
+DIAL = (47, 46)
+SIZE = (386, 92)
+
+
+def desk():
+    img = screen.clear(*SIZE)
+    panel = screen.relief(screen.box(376, 80, 7), COBALT, screen.tiled(376, 80, 721, 2, 12, 4, .16),
+                          4, 1, (GRAPHITE, 0))
+    screen.paste(img, panel, 5, 6)
+    for y in (3, 83):
+        screen.paste(img, screen.relief(screen.box(352, 6, 2), BRASS, 3, 4, 1, (BRASS, 0)), 22, y)
+        for x in range(92, 374, 26):
+            px.rivet(img, x, y + 2, BRASS)
+    for x in (5, 376):
+        screen.paste(img, screen.relief(screen.box(5, 64, 1), BRASS, 2, 4, 1, (BRASS, 0)), x, 14)
+        for y in (18, 72):
+            px.screw(img, x + 1, y, STEEL)
+    # Five detents and the status glass.
+    screen.paste(img, screen.well(226, 20, GRAPHITE, 0, (COBALT, 0), (STEEL, 3), 3), 91, 12)
+    screen.paste(img, screen.well(226, 34, GRAPHITE, 1, (COBALT, 0), (COBALT, 4), 3), 91, 46)
+    screen.paste(img, screen.well(195, 5, GRAPHITE, 0, (COBALT, 0), (COBALT, 4), 2), 106, 36)
+    for x in range(116, 293, 44):
+        screen.paste(img, screen.relief(screen.disc(11), STEEL, 1, 3, 0, (GRAPHITE, 0)), x - 5, 33)
+        screen.paste(img, screen.well(7, 7, GRAPHITE, 0, (GRAPHITE, 0), (STEEL, 2), 2), x - 3, 35)
+    screen.paste(img, screen.well(54, 68, GRAPHITE, 1, (COBALT, 0), (COBALT, 4), 3), 320, 12)
+    # The dial reads signed throttle. The two live labels below it read speed and heading.
+    cx, cy = DIAL
+    for r, metal, tone in ((44, GRAPHITE, 1), (42, BRASS, 3), (37, GRAPHITE, 2), (35, IVORY, 2)):
+        bezel = screen.relief(screen.disc(2 * r + 1), metal, tone, metal.top, 1, (metal, 0))
+        screen.paste(img, bezel, cx - r, cy - r)
+    for angle in range(0, 360, 45):
+        a = math.radians(angle)
+        px.screw(img, cx + round(40 * math.sin(a)) - 1, cy + round(40 * math.cos(a)) - 1, BRASS)
+    for step in range(-10, 11):
+        a = math.radians(step * 7)
+        colour = RED if step < -7 else (TEAL if step > 7 else GRAPHITE)
+        for d in range(26 if step % 5 == 0 else 29, 33):
+            px.put(img, colour, 2, cx + round(d * math.sin(a)), cy - round(d * math.cos(a)))
+    screen.paste(img, screen.well(55, 15, GRAPHITE, 0, (GRAPHITE, 0), (STEEL, 2), 3), 20, 49)
+    screen.paste(img, screen.well(36, 11, COBALT, 1, (COBALT, 0), (STEEL, 2), 2), 29, 65)
+    return img
+
+
+def pointer(index):
+    img = screen.clear(55, 34)
+    angle = math.radians((index - 2) * 35)
+    for d in range(25):
+        x, y = 27 + round(d * math.sin(angle)), 27 - round(d * math.cos(angle))
+        px.rect(img, RED, 1, x - 1, y, x + 1, y + 1)
+        px.put(img, RED, 3, x, y)
+        img[y:y + 2, x - 1:x + 2, 3] = 1
+    screen.paste(img, screen.relief(screen.disc(9), BRASS, 3, 4, 1, (GRAPHITE, 0)), 23, 23)
+    px.rivet(img, 26, 26, STEEL)
+    return img
+
+
+def lever():
+    img = screen.clear(30, 15)
+    screen.paste(img, screen.relief(screen.box(8, 7), STEEL, 2, 4, 0, (GRAPHITE, 0)), 11, 6)
+    screen.paste(img, screen.relief(screen.box(26, 9, 3), TEAL, 2, 3, 0, (GRAPHITE, 0)), 2, 0)
+    px.rect(img, IVORY, 3, 7, 2, 22, 2)
+    px.rect(img, TEAL, 3, 2, 13, 27, 14)
+    img[13:15, 2:28, 3] = 1
+    return img
+
+
+def button_face(index, look):
+    w = 40 if index < 5 else 48
+    key = (BRASS, BRASS, RED, BRASS, BRASS, TEAL, RED)[index]
+    tone = {"": 2, "Hovered": 3, "Pressed": 1}[look]
+    img = screen.relief(screen.box(w, 28, 3), key, tone, key.top, 0, (GRAPHITE, 0))
+    dy = int(look == "Pressed")
+    screen.paste(img, screen.well(w - 4, 12, GRAPHITE, 1, (GRAPHITE, 0), (key, 3), 1), 2, 13 + dy)
+    mid = w // 2
+    # Double chevrons for full speed, brake shoes at the centre and a brass whistle on the right.
+    if index in (0, 1, 3, 4):
+        direction = -1 if index < 2 else 1
+        for offset in ((-4, 4) if index in (0, 4) else (0,)):
+            for y in range(-4, 5):
+                x = mid + offset + direction * (2 - abs(y))
+                px.rect(img, GRAPHITE, 1, x - 1, 7 + y + dy, x + 1, 7 + y + dy)
+    elif index == 2:
+        for x in (mid - 5, mid + 1):
+            px.rect(img, IVORY, 3, x, 3 + dy, x + 3, 11 + dy)
+    elif index == 5:
+        px.rect(img, GRAPHITE, 1, mid - 8, 5 + dy, mid + 2, 9 + dy)
+        px.rect(img, BRASS, 4, mid - 7, 6 + dy, mid + 1, 8 + dy)
+        for x in range(5):
+            px.rect(img, GRAPHITE, 1, mid + 2 + x, 6 - x + dy, mid + 2 + x, 8 + x + dy)
+        for y in (4, 7, 10):
+            px.rect(img, IVORY, 3, mid + 9, y + dy, mid + 11, y + dy)
+    else:
+        for x in range(-4, 5):
+            for sign in SIGNS:
+                px.rect(img, IVORY, 3, mid + x - 1, 7 + x * sign + dy, mid + x + 1, 7 + x * sign + dy)
+    return img
+
+
+def dashboard():
+    from infinite_art.control_screen import anchor, label
+
+    pages = common("UI/Custom/Pages/Infinite")
+    folder = pages / PANEL
+    screen.save(desk(), folder / "Desk@2x.png")
+    screen.save(lever(), folder / "Lever@2x.png")
+    rows = [
+        label("", 20, 49, 55, 15, 18, "#a8f5ed", " #Speed"),
+        label("", 29, 65, 36, 11, 14, "#fff1d5", " #Direction"),
+        label("", 94, 12, 220, 20, 16, "#fff1d5", " #Status"),
+    ]
+    for i in range(5):
+        screen.save(pointer(i), folder / f"Needle{i}@2x.png")
+        rows.append(f"""Group #Selected{i} {{
+          Visible: false;
+          LayoutMode: Full;
+          {anchor(0, 0, *SIZE)}
+          Group {{ {anchor(20, 19, 55, 34)} Background: "{PANEL}/Needle{i}.png"; }}
+          Group {{ {anchor(101 + 44 * i, 31, 30, 15)} Background: "{PANEL}/Lever.png"; }}
+        }}""")
+    for i, name in enumerate(BUTTONS):
+        for look in screen.LOOKS:
+            screen.save(button_face(i, look), folder / f"{name}{look}@2x.png")
+        path = f"{PANEL}/{name}"
+        x, y, w = (96 + 44 * i, 49, 40) if i < 5 else (323, 15 + 34 * (i - 5), 48)
+        text = "%kinetic.customUI.cab." + name[0].lower() + name[1:]
+        rows.append(f"""Button #{name} {{
+          {anchor(x, y, w, 28)}
+          Style: (
+            Default: (Background: "{path}.png"),
+            Hovered: (Background: "{path}Hovered.png"),
+            Pressed: (Background: "{path}Pressed.png"),
+            Sounds: $C.@{"ButtonsCancel" if name == "Close" else "ButtonSounds"}
+          );
+          {label(text, 1, 13, w - 2, 12, 14)}
+        }}""")
+    controls = "\n\n        ".join(rows)
+    layout = f"""// tools/art/rail_fittings.py
+$C = "../../Common.ui";
+
+Group {{
+  LayoutMode: Full;
+  Group {{
+    Anchor: (Left: 0, Right: 0, Bottom: 22, Height: {2 * SIZE[1]});
+    LayoutMode: Middle;
+    Group {{
+      LayoutMode: Full;
+      Anchor: (Width: {2 * SIZE[0]}, Height: {2 * SIZE[1]});
+      Background: "{PANEL}/Desk.png";
+
+      {controls}
+    }}
+  }}
+}}
+"""
+    (pages / (PANEL + ".ui")).write_text(layout, encoding="utf-8", newline="\n")
+
+
+def build_rail_fittings():
+    seed = b._made[0]
+    try:
+        furnishings()
+        railway()
+        dashboard()
+    finally:
+        b._made[0] = seed
+
+
+if __name__ == "__main__":
+    build_rail_fittings()

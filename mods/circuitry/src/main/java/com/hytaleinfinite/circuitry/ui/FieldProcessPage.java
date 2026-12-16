@@ -1,0 +1,74 @@
+package com.hytaleinfinite.circuitry.ui;
+
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.circuitry.accelerator.FieldDevice;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nonnull;
+import org.joml.Vector3i;
+
+/** Shared recipe deck for the field controller and its research station. */
+abstract class FieldProcessPage<T extends FieldDevice> extends AdvancedPage<T> {
+    private int displayed = -1;
+
+    FieldProcessPage(PlayerRef player, World world, Vector3i pos, String id, T device, Finder<T> finder,
+                     List<String> actions) {
+        super(player, world, pos, id, device, finder, actions, trays(device));
+    }
+
+    private static List<Slot> trays(FieldDevice device) {
+        List<Slot> trays = new ArrayList<>();
+        for (short i = 0; i < device.input().getCapacity(); i++) {
+            int slot = i;
+            trays.add(new Slot("Input" + (i + 1), device.input(), i, stack -> device.takes(slot, stack)));
+        }
+        trays.add(Slot.output("Output", device.output(), 0));
+        return trays;
+    }
+
+    @Override
+    protected void click(@Nonnull String button) {
+        T device = block();
+        switch (button) {
+            case "Next" -> {
+                if (displayed != device.recipe()) {
+                    tell("panel.updated");
+                    return;
+                }
+                if (!restart(button, device.progressShare())) return;
+                device.cycleRecipe();
+            }
+            case "Run", "Stop" -> {
+                clearNotice();
+                // Two operators pressing Stop must leave the station stopped.
+                if (button.equals("Run") == device.enabled()) return;
+                device.toggle();
+            }
+            default -> {
+                super.click(button);
+                return;
+            }
+        }
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    protected final void process(View view, T device, boolean warning, String detail) {
+        if (displayed != device.recipe() || device.progressShare() == 0) cancelRestart();
+        displayed = device.recipe();
+        switchState(view, device.enabled());
+        instruments(view, device.working(), warning, device.statusText(), detail);
+        progress(view, device.progressShare());
+        view.text("#Recipe", device.recipeName());
+        view.text("#Index", words("fieldLoop.selected")
+            .replace("{index}", Integer.toString(displayed + 1))
+            .replace("{count}", Integer.toString(device.recipeCount())));
+        view.text("#Ingredients", device.ingredients());
+        view.text("#Product", device.product());
+        view.text("#In", Format.number(device.inPerTick()) + " E/t");
+        view.text("#Used", Format.number(device.usedPerTick()) + " E/t");
+        view.text("#Cost", words("fieldLoop.rate").replace("{rate}", Format.number(device.cost())));
+    }
+}

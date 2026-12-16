@@ -50,12 +50,26 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
         Direction clicked = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
         Direction support = support(world, target.x, target.y, target.z, id, clicked);
-        if (support == null) {
+        // Resolve the physical face first. Older saves may have more plugs than active slots,
+        // but a new player placement needs room for the whole fitting on that exact controller.
+        Direction side = support != null ? support : clicked;
+        var fitting = MachineModule.kind(id);
+        var machine = fitting == null || side == null ? null : processor(world, target.x, target.y, target.z, side);
+        if (support == null || machine != null && !machine.canFit(id)) {
             event.setCancelled(true);
             Blocks.resend(world, target.x, target.y, target.z);
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null) {
-                player.sendMessage(Message.translation(hint(id)));
+                if (machine != null && fitting != null && machine.accepts(fitting) && !machine.hasRoom(fitting)) {
+                    if (fitting == MachineModule.Extra.CONTROL && machine.controlModules() > 0) {
+                        player.sendMessage(Message.translation("circuitry.placement.singleControl"));
+                    } else {
+                        player.sendMessage(Message.translation("circuitry.placement.slots")
+                            .param("need", fitting.slots()).param("used", machine.slotsUsed()).param("limit", machine.moduleLimit()));
+                    }
+                } else {
+                    player.sendMessage(Message.translation(hint(id)));
+                }
             }
             return;
         }
@@ -69,9 +83,11 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         return switch (MachineModule.kind(id)) {
             case MachineModule.Kind.CAPACITOR -> "circuitry.placement.capacitor";
             case MachineModule.Extra.RANGE -> "circuitry.placement.range";
-            case MachineModule.Extra.YIELD, MachineModule.Extra.RECOVERY -> "circuitry.placement.yield";
-            case MachineModule.Extra.HARVEST -> "circuitry.placement.harvest";
+            case MachineModule.Extra extra when MachineModule.includes(extra, MachineModule.Extra.YIELD) -> "circuitry.placement.yield";
+            case MachineModule.Extra.HARVEST, MachineModule.Extra.CULTIVATION -> "circuitry.placement.harvest";
+            case MachineModule.Extra.IRRIGATION -> "circuitry.placement.irrigation";
             case MachineModule.Extra.FLUID -> "circuitry.placement.fluid";
+            case MachineModule.Extra extra when MachineModule.chillerCompatible(extra) -> "circuitry.placement.chillerSplice";
             case MachineModule.Extra extra -> "circuitry.placement.processor";
             default -> "circuitry.placement.module";
         };
@@ -89,7 +105,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         return RotationTuple.get(Blocks.rotationFacing(outward));
     }
 
-    /** Prefer the face actually clicked. Aiming at the floor beside a machine also snaps to its side. */
+    /** Resolve mounting geometry even for a dormant over-capacity plug. Never swap the clicked host. */
     @Nullable
     public static Direction support(World world, int x, int y, int z, String id, @Nullable Direction clicked) {
         if (SteamTurbines.BOILER.equals(id)) {
@@ -104,6 +120,15 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             return null;
         }
         var upgrade = MachineModule.kind(id);
+        if (upgrade == null) {
+            return null;
+        }
+        if (clicked != null) {
+            var machine = processor(world, x, y, z, clicked);
+            if (machine != null) {
+                return compatible(machine, upgrade) ? clicked : null;
+            }
+        }
         if (upgrade instanceof MachineModule.Extra extra) {
             if (clicked != null && accepts(world, x, y, z, clicked, extra)) {
                 return clicked;
@@ -116,7 +141,7 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             return null;
         }
         boolean capacitor = Batteries.CAPACITOR.equals(id);
-        if (clicked != null && (processor(world, x, y, z, clicked) != null || generator(world, x, y, z, clicked) != null
+        if (clicked != null && (generator(world, x, y, z, clicked) != null
                 || largeGenerator(world, x, y, z, clicked) != null || chiller(world, x, y, z, clicked) != null
                 || capacitor && Batteries.socket(world, x, y, z, clicked))) {
             return clicked;
@@ -129,7 +154,8 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
             }
         }
         for (Direction side : SIDES) {
-            if (processor(world, x, y, z, side) != null || generator(world, x, y, z, side) != null
+            var machine = processor(world, x, y, z, side);
+            if (machine != null || generator(world, x, y, z, side) != null
                     || largeGenerator(world, x, y, z, side) != null || chiller(world, x, y, z, side) != null) {
                 return side;
             }
@@ -138,19 +164,30 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
     }
 
     private static boolean accepts(World world, int x, int y, int z, Direction side, MachineModule.Extra extra) {
-        if (extra == MachineModule.Extra.RANGE) {
-            return field(world, x, y, z, side) != null;
-        }
-        if (extra == MachineModule.Extra.HARVEST || extra == MachineModule.Extra.FLUID) {
+        if (MachineModule.includes(extra, MachineModule.Extra.RANGE)
+                || extra == MachineModule.Extra.HARVEST || extra == MachineModule.Extra.FLUID) {
             var field = field(world, x, y, z, side);
             if (field != null) {
-                return extra == MachineModule.Extra.HARVEST ? field.kind() == FieldMachine.Kind.BREAKER
-                    : field.kind() == FieldMachine.Kind.FERTILIZER;
+                return accepts(field, extra);
             }
         }
         var machine = processor(world, x, y, z, side);
-        return machine != null && machine.accepts(extra)
-            && (extra != MachineModule.Extra.CONTROL || machine.controlModules() == 0);
+        return machine != null ? compatible(machine, extra)
+            : MachineModule.chillerCompatible(extra) && chiller(world, x, y, z, side) != null;
+    }
+
+    private static boolean compatible(PoweredMachine host, MachineModule.Upgrade kind) {
+        return host.accepts(kind) && (kind != MachineModule.Extra.CONTROL || host.controlModules() == 0);
+    }
+
+    static boolean accepts(FieldMachine field, MachineModule.Upgrade kind) {
+        if (MachineModule.includes(kind, MachineModule.Extra.HARVEST)) {
+            return field.kind() == FieldMachine.Kind.BREAKER;
+        }
+        if (MachineModule.includes(kind, MachineModule.Extra.FLUID)) {
+            return field.kind() == FieldMachine.Kind.FERTILIZER;
+        }
+        return kind == MachineModule.Extra.RANGE;
     }
 
     /** Keep the working face clear for the near edge of the frame. Only the controller owns range. */

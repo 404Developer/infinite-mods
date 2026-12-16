@@ -56,6 +56,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         if (pos != null) {
             Yard yard = yard(buffer.getExternalData().getWorld());
             long key = BlockPos.pack(pos.x, pos.y, pos.z);
+            RailSections.remove(buffer.getExternalData().getWorld(), key);
             yard.cars.remove(key);
             yard.bodies.remove(key);
             yard.dirty.remove(key);
@@ -64,9 +65,10 @@ final class RailTraffic extends RefSystem<ChunkStore> {
 
     void changed(World world, long pos, Rail rail) {
         Yard yard = yard(world);
+        RailSections.index(world, pos, rail);
         if (rail.occupied()) yard.cars.add(pos);
         else yard.cars.remove(pos);
-        if (rail.body() != null) yard.bodies.add(pos);
+        if (rail.body() != null || rail.fitting() != null) yard.bodies.add(pos);
         else yard.bodies.remove(pos);
         if (rail.kind() >= Rail.SWITCH) yard.dirty.add(pos);
     }
@@ -78,10 +80,10 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         for (long pos : yard.bodies) {
             if (pos == lead || pos == mate || Math.abs(BlockPos.x(pos) - BlockPos.x(lead)) > 10
                     || Math.abs(BlockPos.z(pos) - BlockPos.z(lead)) > 10
-                    || Math.abs(BlockPos.y(pos) - BlockPos.y(lead)) > 3) continue;
+                    || Math.abs(BlockPos.y(pos) - BlockPos.y(lead)) > 4) continue;
             Rail other = Railways.at(world, pos);
-            if (other == null || other.body() == null) continue;
-            if (WagonClearance.intersects(pos, other.car, cells)) return true;
+            if (other == null || other.body() == null && other.fitting() == null) continue;
+            if (RailRiders.intersects(world, pos, other.car, cells)) return true;
         }
         return false;
     }
@@ -102,13 +104,19 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                 }
             }
         }
+        RailSections.refresh(world, yard.dirty);
         if (!yard.dirty.isEmpty()) {
             long[] refresh = yard.dirty.toLongArray();
             yard.dirty.clear();
             for (long pos : refresh) Railways.refresh(world, pos);
         }
         if (!yard.cars.isEmpty() || yard.showing) {
-            WagonDisplays.show(world, yard.cars.toLongArray());
+            long[] visible = yard.cars.toLongArray();
+            for (long pos : visible) {
+                Rail rail = Railways.at(world, pos);
+                if (rail != null && rail.car != null) RailRiders.observe(world, pos, rail.car);
+            }
+            WagonDisplays.show(world, visible);
             yard.showing = !yard.cars.isEmpty();
         }
     }

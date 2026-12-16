@@ -1,0 +1,128 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mobile_Roller.name",
+    "Description": "kinetic.items.Kinetic_Mobile_Roller.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mobile_Roller.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mobile_Roller_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mobile_Roller_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Mobile/Mobile_Roller.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Mobile/Mobile_Roller.blockymodel",
+    "HitboxType": "Kinetic_Mobile_Roller",
+    "VariantRotation": "DoublePipe",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Mobile_Roller.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Mobile_Roller_Chips",
+              "TargetNodeName": "Cut",
+              "Scale": 1
+            }
+          ]
+        },
+        "Moving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Mobile/Mobile_Roller_Moving.blockyanim",
+          "CustomModelAnimationSpeed": 0.5,
+          "Looping": true
+        },
+        "Sliding": {
+          "DrawType": "Empty"
+        },
+        "SlidingWorking": {
+          "DrawType": "Empty",
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Mobile_Roller_Chips",
+              "TargetNodeName": "Cut",
+              "Scale": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticMobileTool": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.mobileSetting",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Mobile_Setting"
+          }
+        ],
+        "RequireNewClick": true
+      }
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Rugged_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Belt",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ]
+}

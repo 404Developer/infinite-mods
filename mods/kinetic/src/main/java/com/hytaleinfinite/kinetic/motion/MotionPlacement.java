@@ -30,7 +30,7 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 /** Snap mechanical parts to one another. Crouching preserves the requested manual placement. */
 public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     private static final Set<String> PARTS = Set.of(PISTON, STICKY, GANTRY, CARRIAGE, POLE, CHASSIS, STICKER, CONTACT,
-        MobileWorkshop.CAR);
+        MobileWorkshop.CAR, CONTROL);
 
     MotionPlacement() {
         super(PlaceBlockEvent.class);
@@ -81,6 +81,24 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
     public static RotationTuple align(World world, Vector3i at, String name, Direction toward) {
         long pos = BlockPos.pack(at.x, at.y, at.z);
         Direction front = toward;
+        if (CONTROL.equals(name)) {
+            // Aim the button toward the player when looking straight at the support. At an
+            // angle, prefer an exposed drive face, then a nearby structure over empty air.
+            Direction mount = null;
+            for (Direction side : Direction.ALL) {
+                long near = BlockPos.offset(pos, side);
+                String other = id(world, near);
+                if (other.isEmpty() || empty(world, near)) continue;
+                if (side == toward.opposite()) return turn(toward);
+                if (isActuator(other) || GANTRY.equals(other) || CARRIAGE.equals(other)
+                        || CHASSIS.equals(other) || MobileWorkshop.CAR.equals(other)) {
+                    mount = side.opposite();
+                } else if (mount == null) {
+                    mount = side.opposite();
+                }
+            }
+            return turn(mount == null ? toward : mount);
+        }
         if (MobileWorkshop.socket(name)) {
             for (Direction side : Direction.ALL) {
                 long other = offset(pos, side, 2);

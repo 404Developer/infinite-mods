@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Duct_Fan.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Circuitry_Duct_Fan.png",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Transmission/Duct_Energy_Pulse.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Transmission/Duct_Energy_Pulse.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

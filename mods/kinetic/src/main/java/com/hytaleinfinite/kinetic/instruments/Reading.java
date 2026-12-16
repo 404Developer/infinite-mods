@@ -35,7 +35,7 @@ record Reading(long value, String unit) {
     static Reading measure(World world, int x, int y, int z, Direction face, Instrument sensor, boolean observer,
                            int input) {
         Mode mode = sensor.mode;
-        if (mode == Mode.SIGNAL) {
+        if (mode == Mode.SIGNAL || mode == Mode.TEXT) {
             return signal(input);
         }
         if (mode == Mode.PULSES) {
@@ -48,7 +48,7 @@ record Reading(long value, String unit) {
         String id = block.getId();
         String filter = sensor.filter;
         if (mode == Mode.AUTO) {
-            if (!observer && (id.equals(Instruments.OBSERVER) || id.equals(Instruments.CLOCK))) {
+            if (!observer && (id.equals(Instruments.OBSERVER) || id.equals(Instruments.CLOCK) || id.equals(Instruments.BELL))) {
                 Instrument other = Instrument.at(world, x, y, z);
                 return other == null ? null : other.reading;
             }

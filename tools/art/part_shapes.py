@@ -26,6 +26,9 @@ FAMILIES = {
     "electrical": ("Large_Battery", "Transmission_Pole"),
     "forge": ("Atomic_Forge",),
     "augmentation": ("Research_Station", "Augmentation_Station"),
+    "crystal_plant": ("Crystal_Reactor", "Prism_Ring"),
+    "quantum": ("Quantum_Research",),
+    "arcane": ("Archive",),
 }
 TRANSITIONS = {"Fit", "Unfold", "Fold"}
 

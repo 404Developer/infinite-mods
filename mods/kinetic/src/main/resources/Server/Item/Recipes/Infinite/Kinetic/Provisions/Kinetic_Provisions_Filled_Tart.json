@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Grain_Mix",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Plant_Fruit_Apple",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Plant_Fruit_Berries_Red",
+      "Quantity": 3
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Filled_Tart",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Filled_Tart",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Prepared"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 1
+}

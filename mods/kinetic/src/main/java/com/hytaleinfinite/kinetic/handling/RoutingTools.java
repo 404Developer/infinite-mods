@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.ui.AttributePage;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -205,6 +206,8 @@ public class RoutingTools extends BlockInteraction {
             if (this instanceof Clear && WAND.equals(held.getItemId())) {
                 var next = held.withMetadata(DIMENSION, Codec.STRING, "").withMetadata(MARK, Codec.LONG, 0L);
                 changed = update(context, player, held, titled(next, "Unmarked"), "Mark cleared · F resets the machine's route");
+            } else if (!(this instanceof Clear) && ATTRIBUTE.equals(held.getItemId()) && !crouching(entities, entity)) {
+                changed = AttributePage.open(player, entities.getExternalData().getWorld(), context);
             } else if (!(this instanceof Clear) && card(held)) {
                 var rule = HandlingFilter.read(held).change(crouching(entities, entity));
                 changed = update(context, player, held, write(held, rule), rule.describe());

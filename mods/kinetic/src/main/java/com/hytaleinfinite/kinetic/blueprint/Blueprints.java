@@ -30,6 +30,8 @@ public final class Blueprints {
     private Blueprints() {}
 
     public static void setup(KineticPlugin plugin) {
+        LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
+        plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());
         BlueprintStation.type = plugin.getChunkStoreRegistry().registerComponent(
             BlueprintStation.class, BlueprintStation.ID, BlueprintStation.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC)
@@ -57,6 +59,7 @@ public final class Blueprints {
         plugin.getChunkStoreRegistry().registerSystem(stations);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(BlueprintStation.type, BlueprintStation::contents) {});
         WorldTicks.register(world -> {
+            world.getEntityStore().getStore().getResource(LiveMirror.type).tick(world);
             for (long pos : stations.positions(world)) {
                 int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
                 var station = BlueprintStation.at(world, x, y, z);
@@ -94,6 +97,8 @@ public final class Blueprints {
                 if (shortage > 0) lines.add("Need " + Format.items(new ItemStack(row.item(), shortage)));
             }
         }
+        if (station.symmetry()) lines.add("Link for live building · Offset sets the centre");
+        lines.add("Recipe board · Save a craft and repeat from inventory");
         lines.add("Wrench to rotate · Crouch to mirror");
     }
 }

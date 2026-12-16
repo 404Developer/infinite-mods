@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
@@ -60,13 +61,17 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
         new Plan("Augmentation_Station", 10, hit(0, 8, 2), hit(32, 29, 0), hit(-32, 37, -31),
             gap(0, 15, 2), gap(11, 25, -10), gap(44, 57, 2)),
         new Plan("Atomic_Forge", 8, hit(0, 24, 0), hit(0, 20, 30), hit(30, 16, 30),
-            gap(13, 27, 13), gap(24, 26, 26), gap(43, 6, 43))
+            gap(13, 27, 13), gap(24, 26, 26), gap(43, 6, 43)),
+        new Plan("Crystal_Reactor", 8, hit(0, 18, -32), gap(15, 16, -32), hit(0, 10, -9), gap(42, 21, 9)),
+        new Plan("Prism_Ring", 8, hit(22, 15, -32), gap(-15, 16, -32), hit(0, 10, -9), gap(45, 18, -14)),
+        new Plan("Quantum_Research", 5, hit(0, 6, 12), hit(33, 21, -10), gap(23, 21, 8), gap(34, 16, -38)),
+        new Plan("Archive", 5, hit(0, 30, 1), hit(32, -30, 12), gap(32, 30, 2), gap(45, 18, 14))
     );
 
     int schedule() {
         // Two floors and two rounds. Stagger the last part placements so the fits start on different ticks.
         int settle = 6 * world.getTps() + 18;
-        int round = settle + 54;
+        int round = settle + PLANS.size() * 2 + 10;
         test.step(0, this::clear);
         for (int yaw = 0; yaw < 4; yaw++) {
             for (int i = 0; i < PLANS.size(); i++) {
@@ -83,7 +88,7 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
 
     private void clear() {
         for (int dy : new int[]{8, 7, 6, 3, 2, 1}) {
-            for (int dx = 1; dx <= 25; dx++) {
+            for (int dx = 0; dx <= 29; dx++) {
                 for (int dz = 1; dz <= 28; dz++) {
                     var type = Blocks.type(world, x + dx, y + dy, z + dz);
                     if (type != null && type != BlockType.EMPTY) {
@@ -109,7 +114,9 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
             this.index = index;
             this.yaw = yaw;
             plan = PLANS.get(index);
-            var p = new Vector3i(x + 3 + index % 5 * 5, y + 1 + yaw % 2 * 5, z + 3 + index / 5 * 6);
+            int floor = y + 1 + yaw % 2 * 5;
+            int height = plan.name.equals("Archive") ? 1 : 0;
+            var p = new Vector3i(x + 2 + index % 6 * 5, floor + height, z + 3 + index / 6 * 6);
             controller = new Cell(p, "Circuitry_" + plan.name, FACES.get(yaw));
             owner = BlockPos.pack(p.x, p.y, p.z);
         }
@@ -288,14 +295,26 @@ record MachineShapeTests(SelfTest test, World world, int x, int y, int z) {
                 return false;
             }
             Box[] boxes = boxes(cell);
+            Box[] expected = resting;
             if (cell != controller) {
-                return boxes.length == 1 && Math.abs(boxes[0].getVolume() - 1) < 1e-6;
+                // A loose prism rod has its own shape. All parts must recover their original facing and geometry.
+                var base = BlockType.getAssetMap().getAsset(cell.id);
+                var facing = SignalPlacement.along(cell.facing.dx, cell.facing.dz);
+                if (base == null || Blocks.rotation(world, p.x, p.y, p.z).index() != facing.index()) {
+                    return false;
+                }
+                var shape = BlockBoundingBoxes.getAssetMap().getAsset(base.getHitboxTypeIndex());
+                if (shape == null) {
+                    return boxes.length == 1 && Math.abs(boxes[0].getVolume() - 1) < 1e-6;
+                }
+                var variant = shape.get(facing.index());
+                expected = variant.hasDetailBoxes() ? variant.getDetailBoxes() : new Box[] {variant.getBoundingBox()};
             }
-            if (boxes.length == 0 || boxes.length != resting.length) {
+            if (boxes.length == 0 || boxes.length != expected.length) {
                 return false;
             }
-            for (int i = 0; i < resting.length; i++) {
-                if (!inside(boxes[i]) || !boxes[i].min.equals(resting[i].min) || !boxes[i].max.equals(resting[i].max)) {
+            for (int i = 0; i < expected.length; i++) {
+                if (!inside(boxes[i]) || !boxes[i].min.equals(expected[i].min) || !boxes[i].max.equals(expected[i].max)) {
                     return false;
                 }
             }

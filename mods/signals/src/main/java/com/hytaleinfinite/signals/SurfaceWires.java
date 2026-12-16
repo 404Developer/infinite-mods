@@ -18,12 +18,9 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -110,14 +107,14 @@ public final class SurfaceWires implements Component<ChunkStore> {
         return result;
     }
 
-    private enum Support { PRESENT, MISSING, UNLOADED }
+    enum Support { PRESENT, MISSING, UNLOADED }
 
     static boolean canFit(World world, Vector3i at, Direction side) {
         return support(world, pack(at.x, at.y, at.z), side) == Support.PRESENT;
     }
 
     /** Require the central six-texel pad to rest on a real, flush solid face. */
-    private static Support support(World world, long pos, Direction side) {
+    static Support support(World world, long pos, Direction side) {
         int x = x(pos) + side.dx, y = y(pos) + side.dy, z = z(pos) + side.dz;
         if (y < 0 || !world.getChunkStore().canContainSection(ChunkUtil.chunkCoordinate(x),
                 ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) {
@@ -127,8 +124,17 @@ public final class SurfaceWires implements Component<ChunkStore> {
         if (b == null || b.isUnknown()) {
             return Support.UNLOADED;
         }
-        if (b.getMaterial() != BlockMaterial.Solid || SignalPart.of(b) != null) {
+        if (b.getMaterial() != BlockMaterial.Solid || SignalPart.of(b) != null || Blocks.template(b, SignalSensor.type) != null
+                || SignalMounts.mounted(Blocks.template(b, SignalLogic.type))) {
             return Support.MISSING;
+        }
+        // A tread supports the run above its high half even though a stair isn't a conductor.
+        if (side == Direction.DOWN && "Stairs".equals(b.getHitboxType())) {
+            return Support.PRESENT;
+        }
+        long origin = Blocks.origin(world, x, y, z);
+        if (Blocks.sectionRef(world, x(origin), y(origin), z(origin)) == null) {
+            return Support.UNLOADED;
         }
         int axis = side.axis();
         int u = (axis + 1) % 3, v = (axis + 2) % 3;
@@ -167,11 +173,11 @@ public final class SurfaceWires implements Component<ChunkStore> {
         faces &= ~lost;
         if (faces == 0) {
             // Clear contents first so the break system cannot also refund these pieces.
-            boolean gone = BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, BlockType.EMPTY_ID,
-                BlockType.EMPTY, 0, FillerBlockUtil.NO_FILLER, SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_BREAK_FILLER);
-            if (!gone && at(world, x, y, z) == this) {
-                faces = lost;
-                SignalNetwork.of(world).changed(pos);
+            if (!SignalMounts.clear(world, pos)) {
+                if (at(world, x, y, z) == this) {
+                    faces = lost;
+                    SignalNetwork.of(world).changed(pos);
+                }
                 return 0;
             }
         } else {

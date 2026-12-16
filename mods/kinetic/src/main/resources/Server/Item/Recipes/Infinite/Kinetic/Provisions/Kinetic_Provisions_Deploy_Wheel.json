@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Shaft",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Brass_Ferrule",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Seed_Wheel",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Seed_Wheel",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Deployer",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 2
+}

@@ -24,7 +24,7 @@ final class Radio {
     private static final Map<World, Map<Button, Pulse>> PRESSES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private record Transmission(long position, int level) {}
-    record Message(long position, Reading reading) {}
+    record Message(long position, Reading reading, int line, String text, boolean letteringOnly) {}
 
     private final Map<Integer, List<Transmission>> power = new HashMap<>();
     private final Map<Integer, List<Message>> data = new HashMap<>();
@@ -74,18 +74,29 @@ final class Radio {
         return best;
     }
 
-    void publish(long from, int channel, Reading reading) {
-        data.computeIfAbsent(channel, unused -> new ArrayList<>()).add(new Message(from, reading));
+    void publish(long from, Instrument link) {
+        data.computeIfAbsent(link.channel, unused -> new ArrayList<>())
+            .add(new Message(from, link.reading, link.line, link.text, link.mode == Instrument.Mode.TEXT));
     }
 
     /** A whole row listens at its rightmost digit. At equal distance the packed position wins. */
     @Nullable
     Message nearest(long to, int channel) {
+        return nearest(to, channel, -1);
+    }
+
+    /** A board can receive one addressed line over its sign's general programme.
+     * Numeric tubes and lamps ignore message-only links. */
+    @Nullable
+    Message nearest(long to, int channel, int line) {
         Message best = null;
         long limit = DISPLAY_RANGE * DISPLAY_RANGE;
         var links = data.get(channel);
         if (links != null) {
             for (var link : links) {
+                if (line < 0 ? link.letteringOnly : link.line != line) {
+                    continue;
+                }
                 long distance = distance(to, link.position);
                 if (distance < limit || distance == limit && (best == null || link.position < best.position)) {
                     best = link;

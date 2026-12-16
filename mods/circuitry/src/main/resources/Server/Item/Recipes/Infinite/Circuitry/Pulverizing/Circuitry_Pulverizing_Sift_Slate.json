@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rubble_Slate",
+      "Quantity": 4
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Sand_Ashen",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Sand_Ashen",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

@@ -32,6 +32,15 @@ public final class WorkshopUse extends SimpleInstantInteraction {
 
     record Hand(World world, PlayerRef player, ItemContainer bar, short slot, ItemStack item,
                 boolean creative, boolean crouch, @Nullable InteractionContext context) {
+        Hand detached() { return new Hand(world, player, bar, slot, item, creative, crouch, null); }
+
+        boolean holding() {
+            var ref = WorkshopKit.live(world, player);
+            var hotbar = ref == null ? null : ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+            return hotbar != null && hotbar.getInventory() == bar && hotbar.getActiveSlot() == slot
+                && item.equals(bar.getItemStack(slot));
+        }
+
         boolean fail(String key) {
             player.sendMessage(Message.translation("kinetic.workshop." + key));
             return false;
@@ -127,16 +136,16 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
         var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? WorkshopAim.REACH : 6);
         if (target == null) {
+            if (id.equals(WorkshopKit.CLIPBOARD)) return ClipboardPage.open(hand);
             return hand.fail(switch (id) {
                 case WorkshopKit.GRIP -> "reach";
-                case WorkshopKit.CLIPBOARD -> "control";
                 case WorkshopKit.HELMET -> "turn";
                 default -> "polish";
             });
         }
         return switch (id) {
             case WorkshopKit.HELMET -> Headgear.fill(hand, target);
-            case WorkshopKit.GRIP -> DepotTools.grip(hand, target);
+            case WorkshopKit.GRIP -> ExtensionGrip.use(hand, target);
             case WorkshopKit.CLOTH -> DepotTools.polish(hand, target);
             case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target);
             default -> false;

@@ -47,10 +47,33 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
     public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<EntityStore> store,
                                @Nonnull CommandBuffer<EntityStore> buffer) {}
 
+    private static ContainerPort preview(ContainerPort freight) {
+        List<ItemContainer> trial = new ArrayList<>();
+        for (var store : freight.into()) {
+            var copy = new SimpleItemContainer(store.getCapacity());
+            Containers.copy(store, copy);
+            trial.add(copy);
+        }
+        return new ContainerPort(trial, List.of());
+    }
+
+    /** Branches and trunks compete for the same free cargo slots. */
+    static boolean fitsTree(ContainerPort freight, BlockType[] timber) {
+        var capacity = preview(freight);
+        for (var cell : timber) {
+            if (!reserve(capacity, cell, false, 1)) return false;
+        }
+        return true;
+    }
+
     /** Check the largest possible yield without rolling the actual harvest or reserving real slots. */
     static boolean fits(ContainerPort freight, BlockType type, boolean crop, int cells) {
+        return reserve(preview(freight), type, crop, cells);
+    }
+
+    private static boolean reserve(ContainerPort test, BlockType type, boolean crop, int cells) {
         var gathering = type.getGathering();
-        if (gathering == null || freight.into().isEmpty()) {
+        if (gathering == null || test.into().isEmpty()) {
             return false;
         }
         String item;
@@ -69,13 +92,6 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
         } else {
             return false;
         }
-        List<ItemContainer> trial = new ArrayList<>();
-        for (var store : freight.into()) {
-            var copy = new SimpleItemContainer(store.getCapacity());
-            Containers.copy(store, copy);
-            trial.add(copy);
-        }
-        var test = new ContainerPort(trial, List.of());
         var possible = new ArrayList<ItemStack>();
         if (list != null && !list.isBlank()) {
             var table = ItemDropList.getAssetMap().getAsset(list);

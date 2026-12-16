@@ -63,8 +63,8 @@ public final class PoweredMachines {
             } else {
                 var feed = machine.isCentrifuge() && !machine.input().isEmpty() ? machine.feed(world, x, y, z) : null;
                 machine.work(seconds, feed);
-                machine.finishControl(world);
             }
+            machine.finishControl(world);
             if (machine.status() == PoweredMachine.Status.WORKING) {
                 BlockEntities.markChanged(world, x, y, z);
             }

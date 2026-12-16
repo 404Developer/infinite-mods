@@ -1,0 +1,135 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Rune_Loom.name",
+    "Description": "circuitry.items.Circuitry_Rune_Loom.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Rune_Loom.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Rune_Crystal",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Devices/Rune_Loom.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Devices/Rune_Loom.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Rune_Loom",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryArcane": {
+          "Kind": "RUNE"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Devices/Rune_Loom_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Devices/Rune_Loom_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Devices/Rune_Loom_On.blockyanim",
+          "Looping": true,
+          "AmbientSoundEventId": "SFX_Circuitry_Rune_Loom",
+          "Light": {
+            "Color": "#154"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Rune_Loom",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Rune_Loom"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "Model": "Items/Infinite/Circuitry/Rune_Loom_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Rune_Loom_Held.png",
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  }
+}

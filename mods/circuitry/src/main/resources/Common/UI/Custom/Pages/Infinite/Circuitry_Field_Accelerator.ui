@@ -1,0 +1,530 @@
+// tools/art/infinite_art/advanced_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 864, Height: 854);
+    Background: "Circuitry_Field_Accelerator/Front.png";
+    Group #TopIdle {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/TopIdle.png";
+      Visible: false;
+    }
+    Group #Top1 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top1.png";
+      Visible: false;
+    }
+    Group #Top2 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top2.png";
+      Visible: false;
+    }
+    Group #Top3 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top3.png";
+      Visible: false;
+    }
+    Group #Top4 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top4.png";
+      Visible: false;
+    }
+    Group #Top5 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top5.png";
+      Visible: false;
+    }
+    Group #Top6 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top6.png";
+      Visible: false;
+    }
+    Group #Top7 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top7.png";
+      Visible: false;
+    }
+    Group #Top8 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top8.png";
+      Visible: false;
+    }
+    Group #Top9 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top9.png";
+      Visible: false;
+    }
+    Group #Top10 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top10.png";
+      Visible: false;
+    }
+    Group #Top11 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top11.png";
+      Visible: false;
+    }
+    Group #Top12 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top12.png";
+      Visible: false;
+    }
+    Group #Top13 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top13.png";
+      Visible: false;
+    }
+    Group #Top14 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top14.png";
+      Visible: false;
+    }
+    Group #Top15 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top15.png";
+      Visible: false;
+    }
+    Group #Top16 {
+      Anchor: (Left: 168, Top: 14, Width: 264, Height: 80);
+      Background: "Circuitry_Field_Accelerator/Top16.png";
+      Visible: false;
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 60, Width: 864, Height: 794);
+      $M.@Title { @Text = %circuitry.customUI.fieldLoop.title; }
+      Group #Active1 {
+        Anchor: (Left: 30, Top: 108, Width: 16, Height: 16);
+        Background: "Circuitry_Field_Accelerator/Active.png";
+        Visible: false;
+      }
+      Group #Active2 {
+        Anchor: (Left: 554, Top: 108, Width: 16, Height: 16);
+        Background: "Circuitry_Field_Accelerator/Active.png";
+        Visible: false;
+      }
+      Group #Alert1 {
+        Anchor: (Left: 30, Top: 108, Width: 16, Height: 16);
+        Background: "Circuitry_Field_Accelerator/Alert.png";
+        Visible: false;
+      }
+      Group #Alert2 {
+        Anchor: (Left: 554, Top: 108, Width: 16, Height: 16);
+        Background: "Circuitry_Field_Accelerator/Alert.png";
+        Visible: false;
+      }
+      Label #Status {
+        Anchor: (Left: 50, Top: 102, Width: 500, Height: 28);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Advice {
+        Anchor: (Left: 28, Top: 130, Width: 544, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@Pockets #Storage { @Top = 458; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 702; @Height = 56; }
+      Label #EnergyLabel {
+        Anchor: (Left: 628, Top: 48, Width: 168, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.panel.power;
+      }
+      Group { LayoutMode: Full; Anchor: (Left: 264, Top: 0, Width: 600, Height: 80); $M.@Close #Close {} }
+      Label #Stored {
+        Anchor: (Left: 624, Top: 104, Width: 218, Height: 38);
+        Style: (FontSize: 24, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Energy1 {
+        Anchor: (Left: 638, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy2 {
+        Anchor: (Left: 654, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy3 {
+        Anchor: (Left: 670, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy4 {
+        Anchor: (Left: 686, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy5 {
+        Anchor: (Left: 702, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy6 {
+        Anchor: (Left: 718, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy7 {
+        Anchor: (Left: 734, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy8 {
+        Anchor: (Left: 750, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy9 {
+        Anchor: (Left: 766, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy10 {
+        Anchor: (Left: 782, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy11 {
+        Anchor: (Left: 798, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Group #Energy12 {
+        Anchor: (Left: 814, Top: 148, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Energy.png";
+        Visible: false;
+      }
+      Label #Capacity {
+        Anchor: (Left: 624, Top: 162, Width: 218, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #InLabel {
+        Anchor: (Left: 622, Top: 196, Width: 66, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.machine.in;
+      }
+      Label #In {
+        Anchor: (Left: 690, Top: 196, Width: 150, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #UsedLabel {
+        Anchor: (Left: 622, Top: 226, Width: 66, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.machine.used;
+      }
+      Label #Used {
+        Anchor: (Left: 690, Top: 226, Width: 150, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: End, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #SidesLabel {
+        Anchor: (Left: 624, Top: 476, Width: 218, Height: 24);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.panel.sides;
+      }
+      Group { LayoutMode: Full; Anchor: (Left: 618, Top: 226, Width: 232, Height: 368); $M.@Side #LeftSide { @Name = %circuitry.customUI.sides.left; @Left = 2; } $M.@Side #TopSide { @Name = %circuitry.customUI.sides.top; @Left = 78; } $M.@Side #RightSide { @Name = %circuitry.customUI.sides.right; @Left = 154; } }
+      Group { LayoutMode: Full; Anchor: (Left: 618, Top: 316, Width: 232, Height: 368); $M.@Side #FrontSide { @Name = %circuitry.customUI.sides.front; @Left = 2; } $M.@Side #BottomSide { @Name = %circuitry.customUI.sides.bottom; @Left = 78; } $M.@Side #BackSide { @Name = %circuitry.customUI.sides.back; @Left = 154; } }
+      Label #SidesHint {
+        Anchor: (Left: 622, Top: 694, Width: 222, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.panel.cycle;
+      }
+      Label #Recipe {
+        Anchor: (Left: 28, Top: 168, Width: 238, Height: 26);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #decaff, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Index {
+        Anchor: (Left: 270, Top: 168, Width: 164, Height: 26);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Next {
+        Anchor: (Left: 448, Top: 162, Width: 134, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Field_Accelerator/Key67.png"),
+          Hovered: (Background: "Circuitry_Field_Accelerator/Key67Hovered.png"),
+          Pressed: (Background: "Circuitry_Field_Accelerator/Key67Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #NextText {
+          Anchor: (Left: 8, Top: 6, Width: 116, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.fieldLoop.next;
+        }
+      }
+      $M.@MachineSlot #Input1 { @Left = 128; @Top = 242; }
+      Label #Input1Label {
+        Anchor: (Left: 26, Top: 210, Width: 266, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.fieldLoop.feed;
+      }
+      $M.@MachineSlot #Output { @Left = 410; @Top = 242; }
+      Label #OutputLabel {
+        Anchor: (Left: 308, Top: 210, Width: 266, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.panel.output;
+      }
+      Label #Ingredients {
+        Anchor: (Left: 26, Top: 322, Width: 310, Height: 26);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Product {
+        Anchor: (Left: 364, Top: 322, Width: 206, Height: 26);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #ProgressLabel {
+        Anchor: (Left: 28, Top: 364, Width: 106, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.fieldLoop.charge;
+      }
+      Group #Progress1 {
+        Anchor: (Left: 144, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress2 {
+        Anchor: (Left: 174, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress3 {
+        Anchor: (Left: 204, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress4 {
+        Anchor: (Left: 234, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress5 {
+        Anchor: (Left: 264, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress6 {
+        Anchor: (Left: 294, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress7 {
+        Anchor: (Left: 324, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress8 {
+        Anchor: (Left: 354, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress9 {
+        Anchor: (Left: 384, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress10 {
+        Anchor: (Left: 414, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress11 {
+        Anchor: (Left: 444, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Group #Progress12 {
+        Anchor: (Left: 474, Top: 370, Width: 28, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Progress.png";
+        Visible: false;
+      }
+      Label #Percent {
+        Anchor: (Left: 506, Top: 362, Width: 64, Height: 28);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Run {
+        Anchor: (Left: 20, Top: 402, Width: 186, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Field_Accelerator/Key93.png"),
+          Hovered: (Background: "Circuitry_Field_Accelerator/Key93Hovered.png"),
+          Pressed: (Background: "Circuitry_Field_Accelerator/Key93Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #RunText {
+          Anchor: (Left: 8, Top: 6, Width: 168, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.panel.run;
+        }
+        Group #RunLit {
+          Anchor: (Left: 74, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Field_Accelerator/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Stop {
+        Anchor: (Left: 206, Top: 402, Width: 186, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Field_Accelerator/Key93Amber.png"),
+          Hovered: (Background: "Circuitry_Field_Accelerator/Key93AmberHovered.png"),
+          Pressed: (Background: "Circuitry_Field_Accelerator/Key93AmberPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #StopText {
+          Anchor: (Left: 8, Top: 6, Width: 168, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.panel.stop;
+        }
+        Group #StopLit {
+          Anchor: (Left: 74, Top: 28, Width: 36, Height: 8);
+          Background: "Circuitry_Field_Accelerator/Selected.png";
+          Visible: false;
+        }
+      }
+      Button #Reverse {
+        Anchor: (Left: 392, Top: 402, Width: 188, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Field_Accelerator/Key94.png"),
+          Hovered: (Background: "Circuitry_Field_Accelerator/Key94Hovered.png"),
+          Pressed: (Background: "Circuitry_Field_Accelerator/Key94Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #ReverseText {
+          Anchor: (Left: 8, Top: 6, Width: 170, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Label #SpeedLabel {
+        Anchor: (Left: 624, Top: 276, Width: 104, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.upgrades.speed;
+      }
+      Label #Speed {
+        Anchor: (Left: 730, Top: 276, Width: 110, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #LapsLabel {
+        Anchor: (Left: 624, Top: 318, Width: 104, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.fieldLoop.laps;
+      }
+      Label #Laps {
+        Anchor: (Left: 730, Top: 318, Width: 110, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #LengthLabel {
+        Anchor: (Left: 624, Top: 344, Width: 104, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.fieldLoop.length;
+      }
+      Label #Length {
+        Anchor: (Left: 730, Top: 344, Width: 110, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #DetectorsLabel {
+        Anchor: (Left: 624, Top: 370, Width: 104, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.fieldLoop.detectors;
+      }
+      Label #Detectors {
+        Anchor: (Left: 730, Top: 370, Width: 110, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #DirectionLabel {
+        Anchor: (Left: 624, Top: 396, Width: 104, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.fieldLoop.direction;
+      }
+      Label #Direction {
+        Anchor: (Left: 730, Top: 396, Width: 110, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #CostLabel {
+        Anchor: (Left: 624, Top: 422, Width: 104, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.panel.cost;
+      }
+      Label #Cost {
+        Anchor: (Left: 730, Top: 422, Width: 110, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Pulse1 {
+        Anchor: (Left: 638, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse2 {
+        Anchor: (Left: 654, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse3 {
+        Anchor: (Left: 670, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse4 {
+        Anchor: (Left: 686, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse5 {
+        Anchor: (Left: 702, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse6 {
+        Anchor: (Left: 718, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse7 {
+        Anchor: (Left: 734, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse8 {
+        Anchor: (Left: 750, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse9 {
+        Anchor: (Left: 766, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse10 {
+        Anchor: (Left: 782, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse11 {
+        Anchor: (Left: 798, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+      Group #Pulse12 {
+        Anchor: (Left: 814, Top: 302, Width: 14, Height: 10);
+        Background: "Circuitry_Field_Accelerator/Pulse.png";
+        Visible: false;
+      }
+    }
+  }
+}

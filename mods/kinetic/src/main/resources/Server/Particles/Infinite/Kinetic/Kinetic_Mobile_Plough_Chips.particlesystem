@@ -1,0 +1,8 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Mobile_Plough_Chips"
+    }
+  ],
+  "CullDistance": 36
+}

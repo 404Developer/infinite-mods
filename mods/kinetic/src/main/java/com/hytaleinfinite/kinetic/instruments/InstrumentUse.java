@@ -16,8 +16,11 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -48,16 +51,23 @@ public final class InstrumentUse extends BlockInteraction {
         if (player == null || !withinReach(entities, entity, at)) {
             return false;
         }
-        if (!ItemStack.isEmpty(held) && RemoteControl.ITEM.equals(held.getItemId())
-            && WIRELESS.equals(block(world, at.x, at.y, at.z))) {
+        String id = block(world, at.x, at.y, at.z);
+        boolean crouch = crouching(entities, entity);
+        if (LINK.equals(id) && !crouch) {
+            return BlockScreen.open(LINK, entity, entities.getStore(), world, at);
+        }
+        if (!ItemStack.isEmpty(held) && RemoteControl.ITEM.equals(held.getItemId()) && WIRELESS.equals(id)) {
             var link = Instrument.at(world, at.x, at.y, at.z);
             if (link == null || !RemoteControl.tune(context, player, link.channel)) {
                 return false;
             }
         } else {
-            String result = adjust(world, at.x, at.y, at.z, crouching(entities, entity), held, false);
+            String result = adjust(world, at.x, at.y, at.z, crouch, held, false);
             if (result == null) {
                 return false;
+            }
+            if (BELL.equals(id) && !crouch) {
+                return true;
             }
             player.sendMessage(Message.raw(result));
         }
@@ -114,23 +124,23 @@ public final class InstrumentUse extends BlockInteraction {
                     s.mode = s.mode.next(false);
                 }
             }
+            case BELL -> {
+                if (wrench || crouch) {
+                    var tones = Instrument.Tone.values();
+                    s.tone = tones[Math.floorMod(s.tone.ordinal() + (crouch ? -1 : 1), tones.length)];
+                } else if (world.getTick() >= s.holdUntil) {
+                    ring(world, new Station(BlockPos.pack(x, y, z), id, front(world, x, y, z), s));
+                    return setting(id, s);
+                } else {
+                    return null;
+                }
+            }
             case BOARD, TUBE -> {
                 int channel = Instrument.tune(s.channel, crouch || wrench);
-                Direction front = front(world, x, y, z);
-                Direction right = Direction.of(front.dz, 0, -front.dx);
-                for (Direction way : new Direction[]{right, right.opposite()}) {
-                    for (int i = 1; i < 20; i++) {
-                        int nx = x + i * way.dx, nz = z + i * way.dz;
-                        var next = Instrument.at(world, nx, y, nz);
-                        if (next == null || next.channel != s.channel || !id.equals(block(world, nx, y, nz))
-                            || front != front(world, nx, y, nz)) {
-                            break;
-                        }
-                        next.channel = channel;
-                        BlockEntities.markChanged(world, nx, y, nz);
-                    }
+                if (!tuneRow(world, x, y, z, id, s.channel, channel, BOARD.equals(id) && !wrench)) {
+                    return "Sign too large to tune together · Wrench to tune a single row";
                 }
-                s.channel = channel;
+                return setting(id, s);
             }
             case LAMP -> {
                 if (wrench) {
@@ -151,8 +161,83 @@ public final class InstrumentUse extends BlockInteraction {
         return setting(id, s);
     }
 
+    /** Change only a loaded rectangle. Check its shape before changing any channel. */
+    private static boolean tuneRow(World world, int x, int y, int z, String id, int old, int channel, boolean sign) {
+        Direction face = front(world, x, y, z);
+        Direction right = Direction.of(face.dz, 0, -face.dx);
+        long here = BlockPos.pack(x, y, z);
+        long left = here;
+        for (int distance = 0; ; distance++) {
+            long next = BlockPos.offset(left, right.opposite());
+            if (cell(world, next, id, old, face) == null) {
+                break;
+            }
+            if (distance >= 63) {
+                return false;
+            }
+            left = next;
+        }
+        var cells = new ArrayList<Station>();
+        for (long pos = left; ; pos = BlockPos.offset(pos, right)) {
+            Station at = cell(world, pos, id, old, face);
+            if (at == null) {
+                break;
+            }
+            if (cells.size() >= 64) {
+                return false;
+            }
+            cells.add(at);
+        }
+        int width = cells.size();
+        if (sign) {
+            for (Direction side : new Direction[]{Direction.UP, Direction.DOWN}) {
+                long start = left;
+                while (true) {
+                    start = BlockPos.offset(start, side);
+                    if (cell(world, BlockPos.offset(start, right.opposite()), id, old, face) != null) {
+                        break;
+                    }
+                    var row = new ArrayList<Station>(width);
+                    long pos = start;
+                    while (row.size() < width) {
+                        Station at = cell(world, pos, id, old, face);
+                        if (at == null) {
+                            break;
+                        }
+                        row.add(at);
+                        pos = BlockPos.offset(pos, right);
+                    }
+                    if (row.size() != width || cell(world, pos, id, old, face) != null) {
+                        break;
+                    }
+                    if (cells.size() + width > 256) {
+                        return false;
+                    }
+                    cells.addAll(row);
+                }
+            }
+        }
+        for (Station at : cells) {
+            at.device().channel = channel;
+            at.save(world);
+        }
+        return true;
+    }
+
+    @Nullable
+    private static Station cell(World world, long pos, String id, int channel, Direction face) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var s = Instrument.at(world, x, y, z);
+        return s != null && s.channel == channel && id.equals(block(world, x, y, z)) && face == front(world, x, y, z)
+            ? new Station(pos, id, face, s) : null;
+    }
+
     static void click(World world, int x, int y, int z) {
-        int index = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Shift", -1);
+        sound(world, x, y, z, "SFX_Kinetic_Shift");
+    }
+
+    static void sound(World world, int x, int y, int z, String event) {
+        int index = SoundEvent.getAssetMap().getIndexOrDefault(event, -1);
         if (index >= 0) {
             SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x + .5, y + .5, z + .5, world.getEntityStore().getStore());
         }

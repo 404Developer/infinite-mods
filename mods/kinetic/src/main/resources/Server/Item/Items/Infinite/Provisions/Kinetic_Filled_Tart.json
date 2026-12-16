@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Filled_Tart.name",
+    "Description": "kinetic.items.Kinetic_Filled_Tart.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Filled_Tart.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Filled_Tart.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Filled_Tart.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  }
+}

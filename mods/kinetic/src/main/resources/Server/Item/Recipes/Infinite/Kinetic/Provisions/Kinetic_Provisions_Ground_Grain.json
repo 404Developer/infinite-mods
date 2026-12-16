@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Flour",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Corn_Kernels",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Grain_Mix",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Grain_Mix",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Ingredients"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 3
+}

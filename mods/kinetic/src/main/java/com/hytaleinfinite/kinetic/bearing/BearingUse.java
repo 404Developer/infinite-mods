@@ -7,6 +7,7 @@ import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
@@ -56,6 +57,12 @@ public final class BearingUse extends BlockInteraction {
             return false;
         }
         if (part.kind() != Bearing.Kind.TABLE) {
+            var movement = entities.getComponent(entity, MovementStatesComponent.getComponentType());
+            if (movement != null && movement.getMovementStates().crouching
+                && Bearings.clutch(world, at.x, at.y, at.z)) {
+                player.sendMessage(Message.translation(part.held() ? "kinetic.bearing.held" : "kinetic.bearing.resumed"));
+                return true;
+            }
             boolean changed = Bearings.toggle(world, at.x, at.y, at.z);
             if (!changed) {
                 player.sendMessage(Message.raw(part.kind() == Bearing.Kind.CLOCKWORK

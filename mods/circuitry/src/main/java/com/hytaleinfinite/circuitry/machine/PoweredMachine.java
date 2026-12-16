@@ -142,6 +142,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private long energyPerTick = 32;
     private long capacity = 10_000;
     private long maxTransfer = 256;
+    private int moduleCount;
+    private int slotsUsed;
     private int speedModules;
     private int efficiencyModules;
     private int capacitors;
@@ -149,8 +151,6 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     private int processingModules;
     private int splicedModules;
     private int inventoryModules;
-    private int recoveryModules;
-    private int tandemModules;
     private int fluidModules;
     private boolean controlled;
     private boolean gated;
@@ -174,6 +174,9 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     /** What it's making, once it has made sure there's room for it. */
     @Nullable
     private CraftingRecipe making;
+    // An incomplete Assembler order may wait indefinitely for a last fitting or joining part.
+    @Nullable
+    private Unmatched unmatched;
     private Status status = Status.IDLE;
     /** Ticks since it loaded, the last of them that it worked on, and how much energy went in and was used on each. */
     private long ticks;
@@ -194,6 +197,8 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         this();
         copySettingsFrom(other);
         energy = other.energy;
+        moduleCount = other.moduleCount;
+        slotsUsed = other.slotsUsed;
         speedModules = other.speedModules;
         efficiencyModules = other.efficiencyModules;
         capacitors = other.capacitors;
@@ -201,8 +206,10 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         processingModules = other.processingModules;
         splicedModules = other.splicedModules;
         inventoryModules = other.inventoryModules;
-        recoveryModules = other.recoveryModules;
-        tandemModules = other.tandemModules;
+        controlled = other.controlled;
+        gated = other.gated;
+        control = other.control;
+        controlPos = other.controlPos;
         fluidModules = other.fluidModules;
         moduleLimit = other.moduleLimit;
         parallelWork = other.parallelWork;
@@ -233,61 +240,62 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
 
     // Derived from the installed modules before work begins. Never persist a neighbour's bonus.
     void clearModules(int bonusSlots) {
+        moduleCount = slotsUsed = 0;
         speedModules = efficiencyModules = capacitors = 0;
         yieldModules = processingModules = splicedModules = inventoryModules = 0;
-        recoveryModules = tandemModules = fluidModules = 0;
+        fluidModules = 0;
         controlled = gated = false;
         control = null;
         moduleLimit = MachineModule.LIMIT + bonusSlots;
     }
 
     boolean accepts(MachineModule.Upgrade kind) {
-        if (kind == MachineModule.Extra.YIELD || kind == MachineModule.Extra.RECOVERY) {
+        if (MachineModule.includes(kind, MachineModule.Extra.YIELD)) {
             return isCentrifuge() || recipes.equals("Circuitry_Pulverizer") || recipes.equals("Circuitry_Grinder");
         }
         if (kind == MachineModule.Extra.FLUID) {
             return isCentrifuge();
         }
-        return kind != MachineModule.Extra.RANGE && kind != MachineModule.Extra.HARVEST;
+        return !MachineModule.includes(kind, MachineModule.Extra.RANGE) && kind != MachineModule.Extra.HARVEST;
+    }
+
+    /** Reject the entire fitting when even one of its effects or slots is unavailable. */
+    public boolean canFit(String id) {
+        var kind = MachineModule.kind(id);
+        return kind != null && hasRoom(kind);
+    }
+
+    boolean hasRoom(MachineModule.Upgrade kind) {
+        return accepts(kind) && slotsUsed + kind.slots() <= moduleLimit
+            && !(kind == MachineModule.Extra.CONTROL && controlled);
     }
 
     boolean fit(MachineModule.Upgrade kind) {
-        if (!accepts(kind) || moduleCount() >= moduleLimit) {
+        if (!hasRoom(kind)) {
             return false;
         }
-        switch (kind) {
-            case MachineModule.Kind.SPEED -> speedModules++;
-            case MachineModule.Kind.EFFICIENCY -> efficiencyModules++;
-            case MachineModule.Kind.CAPACITOR -> capacitors++;
-            case MachineModule.Extra.YIELD -> yieldModules++;
-            case MachineModule.Extra.PROCESSING -> processingModules++;
-            case MachineModule.Extra.SPLICED -> splicedModules++;
-            case MachineModule.Extra.INVENTORY -> inventoryModules++;
-            case MachineModule.Extra.TANDEM -> tandemModules++;
-            case MachineModule.Extra.RECOVERY -> recoveryModules++;
-            case MachineModule.Extra.FLUID -> fluidModules++;
-            case MachineModule.Extra.CONTROL -> {
-                if (controlled) {
-                    return false;
-                }
-                controlled = true;
-            }
-            case MachineModule.Extra.RANGE, MachineModule.Extra.HARVEST -> { return false; }
-        }
+        moduleCount++;
+        slotsUsed += kind.slots();
+        if (Integer.bitCount(kind.effects()) > 1) splicedModules++;
+        if (MachineModule.speed(kind)) speedModules++;
+        if (MachineModule.efficiency(kind)) efficiencyModules++;
+        if (MachineModule.capacitor(kind)) capacitors++;
+        if (MachineModule.includes(kind, MachineModule.Extra.YIELD)) yieldModules++;
+        if (MachineModule.includes(kind, MachineModule.Extra.PROCESSING)) processingModules++;
+        if (kind == MachineModule.Extra.INVENTORY) inventoryModules++;
+        if (kind == MachineModule.Extra.FLUID) fluidModules++;
+        if (kind == MachineModule.Extra.CONTROL) controlled = true;
         return true;
     }
 
-    public int moduleCount() {
-        return speedModules + efficiencyModules + capacitors + yieldModules + processingModules + splicedModules
-            + inventoryModules + recoveryModules + tandemModules + fluidModules + controlModules();
-    }
-
+    public int moduleCount() { return moduleCount; }
+    public int slotsUsed() { return slotsUsed; }
     public int moduleLimit() { return moduleLimit; }
-    public int speedModules() { return speedModules + splicedModules; }
-    public int efficiencyModules() { return efficiencyModules + splicedModules + tandemModules; }
+    public int speedModules() { return speedModules; }
+    public int efficiencyModules() { return efficiencyModules; }
     public int capacitors() { return capacitors; }
-    public int yieldModules() { return yieldModules + recoveryModules; }
-    public int processingModules() { return processingModules + recoveryModules + tandemModules; }
+    public int yieldModules() { return yieldModules; }
+    public int processingModules() { return processingModules; }
     public int splicedModules() { return splicedModules; }
     public int inventoryModules() { return inventoryModules; }
     public int fluidModules() { return fluidModules; }
@@ -306,9 +314,13 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         gated = !run;
     }
 
+    boolean controlledBy(long pos) {
+        return controlled && controlPos == pos;
+    }
+
     void finishControl(World world) {
-        if (controlled && status == Status.WORKING && progress == 0) {
-            MachineModule.completed(world, controlPos);
+        if (controlled) {
+            MachineModule.report(world, controlPos, this);
         }
     }
 
@@ -421,6 +433,21 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
     /** A matching recipe and the exact amounts to remove from its slots when the work finishes. */
     private record Batch(CraftingRecipe recipe, int[] amounts, boolean wash) {}
 
+    /** The recipe list changes on asset reload. Replacing even one stack invalidates a failed search. */
+    private record Unmatched(List<CraftingRecipe> recipes, List<ItemStack> stacks) {
+        boolean unchanged(List<CraftingRecipe> available, SimpleItemContainer tray, int slots) {
+            if (recipes != available || stacks.size() != slots) {
+                return false;
+            }
+            for (short i = 0; i < slots; i++) {
+                if (stacks.get(i) != tray.getItemStack(i)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
     private boolean inProgress(@Nullable CraftingRecipe recipe) {
         return progress > 0 && recipe != null && progressRecipe.equals(recipe.getId());
     }
@@ -447,12 +474,18 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         }
 
         if (input.isEmpty()) {
+            unmatched = null;
             status = Status.IDLE;
             return null;
         }
+        List<CraftingRecipe> available = MachineRecipes.of(recipes);
+        if (unmatched != null && unmatched.unchanged(available, input, inputSlots())) {
+            status = Status.TOO_FEW;
+            return null;
+        }
+        unmatched = null;
         List<ItemStack> held = ingredientsOnHand();
         // Finish a job already in progress even if another ingredient has just arrived.
-        List<CraftingRecipe> available = MachineRecipes.of(recipes);
         CraftingRecipe current = making;
         if (current == null && progress > 0) {
             current = available.stream().filter(this::inProgress).findFirst().orElse(null);
@@ -474,6 +507,7 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
                 return new Batch(recipe, amounts, false);
             }
         }
+        unmatched = new Unmatched(available, held);
         status = Status.TOO_FEW;
         return null;
     }
@@ -853,17 +887,16 @@ public final class PoweredMachine implements Component<ChunkStore>, EnergyStorag
         if (isCentrifuge()) {
             lines.add(separated.amount() == 0 ? "Fluid output empty" : "Fluid output · " + outlet());
         }
+        lines.add("Modules " + slotsUsed + " / " + moduleLimit + " slots · " + moduleCount + " fitted");
         if (moduleCount() > 0 || moduleLimit > MachineModule.LIMIT) {
-            lines.add("Modules " + moduleCount() + " / " + moduleLimit);
             lines.add("Speed ×" + Format.number(speedFactor()) + " · " + Format.number(workCost()) + " E per tick");
             lines.add(speedModules + " speed · " + efficiencyModules + " efficiency · " + splicedModules
                 + " spliced · " + capacitors + " capacitors");
             if (processingModules() + yieldModules() + inventoryModules > 0) {
                 lines.add(processingModules() + " extra batches · " + yieldModules() + " yield · " + inventoryModules + " inventory");
             }
-            if (recoveryModules + tandemModules + fluidModules + controlModules() > 0) {
-                lines.add(recoveryModules + " recovery · " + tandemModules + " tandem · " + fluidModules
-                    + " fluid · " + controlModules() + " control");
+            if (fluidModules + controlModules() > 0) {
+                lines.add(fluidModules + " fluid · " + controlModules() + " control");
             }
             if (processingModules() > 0) {
                 lines.add("Up to " + (1 + processingModules()) + " batches per cycle with enough materials and room");

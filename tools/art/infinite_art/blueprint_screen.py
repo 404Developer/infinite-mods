@@ -124,6 +124,37 @@ def hidden(name, x, y, w, h, contents="", picture=""):
     }}"""
 
 
+def drafting():
+    yield label(KEY + "plan", 4, 1, 32, 12, 14, GOLD)
+    yield grid("Plan", 6, 13)
+    yield label("", 37, 2, 78, 17, 15, AQUA, " #Dimensions")
+    yield label("", 115, 2, 89, 17, 15, AQUA, " #Transform")
+    yield button("Rotate", "Action", KEY + "rotate", 52, 21)
+    yield button("Mirror", "Action", KEY + "mirror", 134, 21)
+    yield label(KEY + "offset", 4, 46, 58, 17, 15, GOLD)
+    yield label("", 64, 46, 138, 17, 16, AQUA, " #Offset")
+    for i, axis in enumerate("XYZ"):
+        x = 7 + 66 * i
+        yield button(axis + "Minus", "Small", "-", x, 67)
+        yield label(axis, x + 21, 67, 17, 18, 15)
+        yield button(axis + "Plus", "Small", "+", x + 38, 67)
+
+
+def recipe_board():
+    yield label(KEY + "recipes", 6, 1, 196, 13, 15, GOLD)
+    yield grid("Output", 6, 14)
+    yield label("", 35, 13, 169, 15, 16, AQUA, " #Product")
+    yield label("", 35, 28, 169, 14, 14, "#fffaec", " #Saved")
+    for name, text, x in (("BackFive", "-5", 6), ("BackOne", "<", 30),
+                          ("NextOne", ">", 157), ("NextFive", "+5", 181)):
+        yield button(name, "Small", text, x, 46)
+    yield label("", 52, 46, 104, 19, 16, AQUA, " #RecipeIndex")
+    for i in range(4):
+        yield button(f"Board{i+1}", "Small", str(i+1), 6 + 23*i, 68)
+    yield button("Save", "Action", "", 98, 68, dynamic=True)
+    yield button("Craft", "Go", KEY + "craft", 150, 67)
+
+
 def controls(folder):
     mirror = folder == MIRROR
     for i in range(17):
@@ -131,19 +162,13 @@ def controls(folder):
         yield hidden(name, 140, 0, 256, 28, picture=folder + "/" + name)
     title = KEY + ("mirrorTitle" if mirror else "printerTitle")
     yield label(title, 193, 30, 150, 16, 18, "#3a2205")
-    yield label(KEY + "plan", 22, 61, 32, 12, 14, GOLD)
-    yield grid("Plan", 24, 73)
-    yield label("", 55, 62, 78, 17, 15, AQUA, " #Dimensions")
-    yield label("", 133, 62, 89, 17, 15, AQUA, " #Transform")
-    yield button("Rotate", "Action", KEY + "rotate", 70, 81)
-    yield button("Mirror", "Action", KEY + "mirror", 152, 81)
-    yield label(KEY + "offset", 22, 106, 58, 17, 15, GOLD)
-    yield label("", 82, 106, 138, 17, 16, AQUA, " #Offset")
-    for i, axis in enumerate("XYZ"):
-        x = 25 + 66 * i
-        yield button(axis + "Minus", "Small", "-", x, 127)
-        yield label(axis, x + 21, 127, 17, 18, 15)
-        yield button(axis + "Plus", "Small", "+", x + 38, 127)
+    yield button("Recipes", "Swap", "", 21, 5, dynamic=True)
+    yield button("Stock", "Go", KEY + "load", 78, 5)
+    yield hidden("MirrorTools", 405, 5, 110, 21, "\n      ".join((
+        button("Link", "Go", "", 0, 0, dynamic=True),
+        button("Diagonal", "Swap", "", 57, 0, dynamic=True))))
+    yield hidden("Draft", 18, 60, 208, 94, "\n      ".join(drafting()))
+    yield hidden("Board", 18, 60, 208, 94, "\n      ".join(recipe_board()))
 
     fields = [label(KEY + "material", 4, 3, 131, 13, 14, GOLD),
               label(KEY + "counts", 137, 3, 68, 13, 14, GOLD)]
@@ -162,17 +187,20 @@ def controls(folder):
     yield hidden("Empty", 23, 165, 198, 164, "\n      ".join(empty), PAPER + "/Empty")
 
     yield label(KEY + "stock", 246, 61, 79, 13, 14, GOLD)
-    yield label(KEY + "previewTip", 326, 61, 189, 13, 13)
+    yield label(KEY + "previewTip", 326, 61, 189, 13, 13, element=" #PreviewTip")
+    yield hidden("StockTip", 326, 61, 189, 13, label(KEY + "stockTip", 0, 0, 189, 13, 13))
     for i in range(9):
         yield grid(f"Supply{i}", 246 + i * 30, 75)
     yield label("", 245, 108, 270, 18, 16, "#fff1d5", " #Status")
+    yield hidden("Ingredients", 242, 130, 109, 21, label(KEY + "ingredients", 0, 0, 109, 21, 15, GOLD))
     for i, (name, style) in enumerate((("Preview", "Swap"), ("Print", "Go"), ("Stop", "Stop"))):
         yield button(name, style, KEY + name.lower(), 242 + i * 56, 130)
     yield label("", 413, 129, 102, 15, 15, AQUA, " #Progress")
     for i in range(16):
         yield hidden(f"Fill{i}", 416 + 6 * i, 145, 5, 4, picture=PAPER + "/Fill")
     yield label(KEY + "inventory", 246, 165, 79, 13, 14, GOLD)
-    yield label(KEY + "transfer", 326, 165, 189, 13, 13)
+    yield label(KEY + "transfer", 326, 165, 189, 13, 13, element=" #TransferTip")
+    yield hidden("BagTip", 326, 165, 189, 13, label(KEY + "bagTip", 0, 0, 189, 13, 13))
     yield grid("Storage", 246, 180, 9, 118)
     yield grid("Hotbar", 246, 305, 9)
     yield f"""Button #Close {{

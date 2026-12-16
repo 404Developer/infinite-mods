@@ -37,6 +37,10 @@ import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.fan.FanNozzles;
+import com.hytaleinfinite.kinetic.farm.FarmSupplies;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.machine.ProductionControls;
+import com.hytaleinfinite.kinetic.tutorial.FieldGuide;
 import com.hytaleinfinite.kinetic.blueprint.Blueprints;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
 import com.hytaleinfinite.kinetic.elevator.CabinFrames;
@@ -218,6 +222,10 @@ public final class KineticPlugin extends JavaPlugin {
         Blueprints.setup(this);
         FanNozzles.setup(this);
         burnerType = getChunkStoreRegistry().registerComponent(Burner.class, Burner.ID, Burner.CODEC);
+        ItemLookup.registerComponent(burnerType);
+        FarmSupplies.setup(this);
+        ProductionControls.setup();
+        FieldGuide.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
@@ -233,6 +241,7 @@ public final class KineticPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, MotorSpeedPage.class, MotorSpeedPage.ID, MotorSpeedPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, ControllerPage.class, ControllerPage.ID, ControllerPage::open);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, SequencerPage.class, SequencerPage.ID, SequencerPage::open);
+        Gadgets.setup(this);
     }
 
     @Override
@@ -367,6 +376,7 @@ public final class KineticPlugin extends JavaPlugin {
         Blueprints.start(this);
         Bearings.start(this);
         FanNozzles.start(this);
+        Gadgets.start(this);
         Inspector.register(Burners::inspect);
 
         BlockTracker basins = new BlockTracker(basinType) {};

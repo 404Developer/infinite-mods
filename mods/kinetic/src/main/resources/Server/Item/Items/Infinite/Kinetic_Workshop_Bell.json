@@ -1,0 +1,103 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Workshop_Bell.name",
+    "Description": "kinetic.items.Kinetic_Workshop_Bell.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Workshop_Bell.png",
+  "IconProperties": {
+    "Scale": 0.74,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -6
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Workshop_Bell_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Workshop_Bell_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Workshop_Bell.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Workshop_Bell.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Workshop_Bell",
+    "State": {
+      "Definitions": {
+        "Ringing": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Workshop_Bell_Ring.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Workshop_Bell_Ringing.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C08922",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {}
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.instrument"
+  }
+}

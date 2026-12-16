@@ -337,7 +337,19 @@
     },
     "BlockEntity": {
       "Components": {
-        "CircuitryLight": {}
+        "CircuitryLight": {},
+        "CircuitryDoorAccess": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.industrialDoor",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Circuitry_FixturesUse"
+          }
+        ]
       }
     }
   },

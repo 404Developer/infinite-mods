@@ -5,6 +5,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -49,7 +50,7 @@ final class Gantry {
         }
         LinearDrive first = LinearDrive.at(world, start(world, socket, positive(world, socket)));
         if (first != null && first.passage != null && first.passage.loads.containsKey(car)) {
-            return first.passage.offset;
+            return first.passage.displacement(car);
         }
         return 0;
     }
@@ -81,23 +82,24 @@ final class Gantry {
             return;
         }
         float rate = rpm(world, base) * facing(world, base).sign();
-        boolean braked = false, ready = true, servicing = false;
+        boolean braked = false, manual = false, ready = true, servicing = false;
         LongArrayList track = new LongArrayList();
         for (long pos = base; shaft(world, pos, axis); pos = BlockPos.offset(pos, axis)) {
             track.add(pos);
             braked |= signal(world, pos);
+            manual |= MotionControl.brakes(world, pos);
             LinearDrive drive = LinearDrive.at(world, pos);
             ready &= drive != null && rpm(world, pos) * facing(world, pos).sign() == rate;
             servicing |= drive != null && drive.servicing != 0;
         }
-        double distance = ready && !braked ? first.distance(rate, world.getTps()) : 0;
+        double distance = ready && !braked && !manual ? first.distance(rate, world.getTps()) : 0;
         int step = distance == 0 ? 0 : first.advance(rate, world.getTps());
         // Only a successful translation starts a passage. Blocked and docked cars stop at the endpoint.
         Passage previous = first.passage;
         if (previous != null && (step != 0 || !previous.advance(world, axis, track, distance, claimed))) {
             first.passage = null;
         }
-        if (step == 0 && !world.getPlayerRefs().isEmpty() && ((world.getTick() + base) & 7) == 0) {
+        if (!manual && step == 0 && !world.getPlayerRefs().isEmpty() && ((world.getTick() + base) & 7) == 0) {
             // Fit the rig while the screw is still, so its very first step only changes position.
             for (long shaft : track) {
                 for (Direction side : Direction.ALL) {
@@ -106,7 +108,7 @@ final class Gantry {
                     if (!claimed.contains(car) && MobileWorkshop.CAR.equals(id(world, car))
                         && facing(world, car) == side && !GantryDisplays.hidden(world, car)) {
                         long[] load = MotionGroup.carriage(world, car, shaft, true, GantryDisplays.parkedLoad(world, car));
-                        if (load.length != 0 && supported(world, load, axis, true)) {
+                        if (load.length != 0 && !paused(world, load) && supported(world, load, axis, true)) {
                             GantryDisplays.fit(world, load, axis);
                         }
                     }
@@ -117,7 +119,7 @@ final class Gantry {
             for (long pos : track) {
                 LinearDrive drive = LinearDrive.at(world, pos);
                 if (drive != null) {
-                    drive.status = braked ? "Signal brake" : "Stopped";
+                    drive.status = manual ? MotionControl.STOP : braked ? "Signal brake" : "Stopped";
                 }
             }
             return;
@@ -149,16 +151,13 @@ final class Gantry {
                     continue;
                 }
                 boolean workshop = MobileWorkshop.CAR.equals(id(world, car));
-                if (!workshop && step == 0) {
-                    continue;
-                }
-                if (!workshop && i == 0) {
-                    drive.status = "End of track";
-                    continue;
-                }
                 Load last = previous == null ? null : previous.loads.get(car);
                 long[] prior = last != null ? last.cells : GantryDisplays.parkedLoad(world, car);
                 long[] load = MotionGroup.carriage(world, car, pos, workshop, prior);
+                if (paused(world, load)) {
+                    drive.status = MotionControl.STOP;
+                    continue;
+                }
                 if (load.length == 0 || !supported(world, load, way, i == 0)) {
                     if (workshop) {
                         drive.status = "Check load, anchors and track";
@@ -167,7 +166,11 @@ final class Gantry {
                     }
                     continue;
                 }
-                if (workshop) {
+                if (workshop || MotionGroup.tools(world, load)) {
+                    if (!MotionGroup.singleCarrier(world, load, car)) {
+                        drive.status = "Use one carrier per working assembly";
+                        continue;
+                    }
                     var result = WorkshopStep.run(world, load, way, claimed, i == 0, step != 0);
                     drive.status = result.status();
                     if (result.servicing()) {
@@ -176,6 +179,9 @@ final class Gantry {
                     if (!result.moved()) {
                         continue;
                     }
+                } else if (step == 0 || i == 0) {
+                    drive.status = "End of track";
+                    continue;
                 } else if (!MotionGroup.move(world, load, way, claimed)) {
                     blocked = true;
                     continue;
@@ -205,6 +211,7 @@ final class Gantry {
     static final class Passage {
         private final Direction axis;
         private final Map<Long, Load> loads = new LinkedHashMap<>();
+        private Long2DoubleOpenHashMap braking;
         private double offset;
         private long tick;
 
@@ -212,6 +219,10 @@ final class Gantry {
             this.axis = axis;
             this.offset = offset;
             this.tick = tick;
+        }
+
+        private double displacement(long car) {
+            return braking == null ? offset : braking.getOrDefault(car, offset);
         }
 
         void add(World world, long[] sources, long[] cells, Direction side, int section) {
@@ -237,8 +248,18 @@ final class Gantry {
             if (remaining <= 1e-9) {
                 return false;
             }
+            loads.values().removeIf(load -> {
+                if (!load.intact(world, track, claimed)) return true;
+                long car = load.cells[0];
+                if ((braking == null || !braking.containsKey(car)) && !load.stopped(world)) return false;
+                // A panel on just one load must not change the screw speed for all the others.
+                double coast = Math.abs(displacement(car)) - Math.max(speed, 1.0 / 6);
+                if (coast <= 1e-9) return true;
+                if (braking == null) braking = new Long2DoubleOpenHashMap();
+                braking.put(car, Math.copySign(coast, offset));
+                return false;
+            });
             offset = Math.copySign(remaining, offset);
-            loads.values().removeIf(load -> !load.intact(world, track, claimed));
             for (Load load : loads.values()) {
                 for (long cell : load.cells) {
                     claimed.add(cell);
@@ -246,7 +267,7 @@ final class Gantry {
                 for (long cell : load.vacated) {
                     claimed.add(cell);
                 }
-                GantryDisplays.show(world, load.cells, load.cells, axis, offset);
+                GantryDisplays.show(world, load.cells, load.cells, axis, displacement(load.cells[0]));
             }
             return !loads.isEmpty();
         }
@@ -254,6 +275,13 @@ final class Gantry {
 
     /** Remember the committed shape. Rediscovering neighbours in flight could pick up new cargo. */
     private record Load(long[] cells, String[] names, long[] vacated, Direction side, int section) {
+        boolean stopped(World world) {
+            for (int i = 0; i < cells.length; i++) {
+                if (CONTROL.equals(names[i]) && MotionControl.paused(world, cells[i])) return true;
+            }
+            return false;
+        }
+
         boolean intact(World world, LongArrayList track, LongSet claimed) {
             // A failed display falls back to the placed load. Avoid respawning parts every frame.
             if (!GantryDisplays.hidden(world, cells[0]) || section >= track.size()

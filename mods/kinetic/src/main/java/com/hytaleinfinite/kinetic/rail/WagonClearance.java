@@ -1,7 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
-import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -20,33 +20,36 @@ final class WagonClearance {
         var tail = train.tail();
         var cells = new LongOpenHashSet();
         // A freshly coupled trailer may have no boost of its own. Both move by the lead's step.
-        int step = head.wagon().boost > 0 ? 2 : 1;
-        if (!route(cells, head, nextExit, step)) return false;
-        if (tail != null && !route(cells, tail, nextExit == null ? null : head.wagon().out, step)) return false;
+        int step = train.pace();
         var world = train.world();
+        if (!route(world, cells, head, nextExit, step)) return false;
+        if (tail != null && !route(world, cells, tail, nextExit == null ? null : head.wagon().out, step)) return false;
         if (Railways.intersects(world, head.pos(), tail == null ? head.pos() : tail.pos(), cells)) return false;
         var networks = KineticNetworks.of(world);
         for (long cell : cells) {
-            if (networks.isSwept(x(cell), y(cell), z(cell)) || !BlockMotion.clear(world, cell)) return false;
+            if (networks.isSwept(x(cell), y(cell), z(cell)) || !RailRiders.clear(train, cell)) return false;
         }
         return true;
     }
 
-    private static boolean route(LongSet cells, Train.Car car, @Nullable Direction nextExit, int step) {
+    private static boolean route(World world, LongSet cells, Train.Car car, @Nullable Direction nextExit, int step) {
         var w = car.wagon();
-        if (w.body == null) return true;
-        if (w.body.standing != 0) return false;
+        var sweep = RailRiders.withSeats(world, w);
+        if (sweep == null) return true;
+        if (sweep.standing != 0) return false;
         int end = w.phase < 0 ? Math.min(0, w.phase + step) : w.phase == 0 ? HALF : Math.min(HALF, w.phase + step);
-        if (!span(cells, w.body, car.pos(), w.in, w.out, w.phase, end)) return false;
+        if (!span(cells, sweep, car.pos(), w.in, w.out, w.phase, end)) return false;
         if (end < HALF || nextExit == null) return true;
         long next = offset(car.pos(), w.out);
         return x(next) - x(car.pos()) == w.out.dx && z(next) - z(car.pos()) == w.out.dz
-            && span(cells, w.body, next, w.out.opposite(), nextExit, -HALF, 0);
+            && span(cells, sweep, next, w.out.opposite(), nextExit, -HALF, 0);
     }
 
-    static boolean intersects(long pos, Wagon car, LongSet cells) {
+    static boolean intersects(World world, long pos, Wagon car, LongSet cells) {
+        var sweep = RailRiders.withSeats(world, car);
+        if (sweep == null) return false;
         var occupied = new LongOpenHashSet();
-        if (!span(occupied, car.body, pos, car.in, car.out, car.phase, car.phase)) return true;
+        if (!span(occupied, sweep, pos, car.in, car.out, car.phase, car.phase)) return true;
         for (long cell : occupied) if (cells.contains(cell)) return true;
         return false;
     }

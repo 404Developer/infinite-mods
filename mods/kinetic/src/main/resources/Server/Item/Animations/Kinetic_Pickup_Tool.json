@@ -1,0 +1,19 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Adjust": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Gadget_Adjust_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Gadget_Adjust.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Gadget_Adjust.blockyanim",
+      "BlendingDuration": 0.03,
+      "Looping": false
+    },
+    "Operate": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Pickup_Tool_Operate_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Pickup_Tool_Operate.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Pickup_Tool_Operate.blockyanim",
+      "BlendingDuration": 0.03,
+      "Looping": false
+    }
+  }
+}

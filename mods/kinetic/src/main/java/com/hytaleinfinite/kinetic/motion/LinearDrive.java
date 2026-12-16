@@ -33,6 +33,10 @@ public final class LinearDrive implements Component<ChunkStore> {
         .documentation("A missing part stops the drive until it is reset.").add()
         .append(new KeyedCodec<>("Loaded", Codec.BOOLEAN), (d, v) -> d.loaded = v, d -> d.loaded)
         .documentation("The hook is carrying a load. A free hook stops at a landing.").add()
+        .append(new KeyedCodec<>("MovingLoad", Codec.INTEGER), (d, v) -> d.resumeLoad = Math.clamp(v, 0, 2), LinearDrive::movingLoad)
+        .documentation("Recheck an attached load (1) or a piston push row (2) when restoring a partial stroke.").add()
+        .append(new KeyedCodec<>("WorkStop", Codec.BOOLEAN), (d, v) -> d.workStop = v, d -> d.workStop)
+        .documentation("A committed tool load may service the final stop before this drive rests.").add()
         .append(new KeyedCodec<>("Release", Codec.BOOLEAN), (d, v) -> d.release = v, d -> d.release)
         .documentation("Leave cargo behind on this return trip. Resets at home.").add()
         .append(new KeyedCodec<>("Held", Codec.BOOLEAN), (d, v) -> d.held = v, d -> d.held)
@@ -49,6 +53,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     boolean reverse;
     boolean tripped;
     boolean loaded;
+    boolean workStop;
     boolean release;
     boolean held;
     boolean powered;
@@ -58,6 +63,16 @@ public final class LinearDrive implements Component<ChunkStore> {
     // Only the first section of a lead screw owns the last committed passage. On load the
     // placed blocks are already authoritative, so neither save nor clone the moving picture.
     Gantry.Passage passage;
+    // A snapshot of this step only. The actual passengers are the placed blocks and their bonds.
+    StrokeLoad cargo;
+    int resumeLoad;
+    boolean waitingForMasks;
+
+    int movingLoad() {
+        if (travel >= 0) return 0;
+        if (cargo == null) return resumeLoad;
+        return cargo.pushing ? 2 : 1;
+    }
 
     @Nullable
     public static LinearDrive at(World world, int x, int y, int z) {
@@ -70,8 +85,8 @@ public final class LinearDrive implements Component<ChunkStore> {
     }
 
     public int length() { return length; }
-    /** Actual piston head offset, including the current fraction of a block. */
-    public double position() { return stock < 0 ? length : length + travel; }
+    /** Actual piston head or hook offset, including the current fraction of a block. */
+    public double position() { return length + travel; }
     /** Real poles held in the arm and available to return on retraction. */
     public int stock() { return Math.max(0, stock); }
     public int limit() { return limit; }
@@ -119,6 +134,8 @@ public final class LinearDrive implements Component<ChunkStore> {
         copy.reverse = reverse;
         copy.tripped = tripped;
         copy.loaded = loaded;
+        copy.workStop = workStop;
+        copy.resumeLoad = movingLoad();
         copy.release = release;
         copy.held = held;
         copy.powered = powered;

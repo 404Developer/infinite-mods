@@ -84,23 +84,27 @@ final class WireRun {
     }
 
     Path path(World world) {
+        boolean blocked = false;
         for (long cell : crossed) {
             int x = x(cell), y = y(cell), z = z(cell);
             var block = Blocks.type(world, x, y, z);
             if (block == null) {
                 return Path.UNLOADED;
             }
-            if (!Blocks.isClear(block)) {
+            // An unloaded section suspends the whole span, even if the other end
+            // can already see an obstruction. The answer must agree in both directions.
+            if (!blocked && !Blocks.isClear(block)) {
                 for (var box : Blocks.boxes(world, x, y, z)) {
                     if (Intersectiond.intersectLineSegmentAab(begin.x, begin.y, begin.z, end.x, end.y, end.z,
                             x + box.min.x, y + box.min.y, z + box.min.z, x + box.max.x, y + box.max.y, z + box.max.z,
                             new Vector2d()) != Intersectiond.OUTSIDE) {
-                        return Path.BLOCKED;
+                        blocked = true;
+                        break;
                     }
                 }
             }
         }
-        return Path.CLEAR;
+        return blocked ? Path.BLOCKED : Path.CLEAR;
     }
 
     @Nullable

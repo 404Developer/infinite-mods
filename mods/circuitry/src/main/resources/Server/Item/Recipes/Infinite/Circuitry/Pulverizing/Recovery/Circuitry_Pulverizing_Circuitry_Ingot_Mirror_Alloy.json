@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Ingot_Mirror_Alloy",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Dust_Small_Silver",
+    "Quantity": 3
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Dust_Small_Silver",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Circuitry_Dust_Small_Mithril",
+      "Quantity": 3
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 3.5
+}

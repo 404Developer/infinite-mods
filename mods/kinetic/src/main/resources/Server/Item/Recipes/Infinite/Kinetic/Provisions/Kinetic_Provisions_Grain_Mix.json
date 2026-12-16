@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Crop_Wheat_Item",
+      "Quantity": 3
+    },
+    {
+      "ItemId": "Plant_Crop_Corn_Item",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Grain_Mix",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Grain_Mix",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Cookingbench",
+      "Type": "Crafting",
+      "Categories": [
+        "Ingredients"
+      ]
+    }
+  ],
+  "TimeSeconds": 2,
+  "OutputQuantity": 1
+}

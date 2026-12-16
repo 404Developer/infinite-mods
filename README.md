@@ -18,6 +18,19 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
+For illustrated instructions, open the [Infinite Field Guide](https://github.com/404Developer/infinite-docs).
+Search for an item to find its controls, ingredients, uses and assembly plan. The guide marks
+features that require a development build.
+
+- **Rail service** (Kinetic). Build a carriage on a parked bogie, add a driver's seat
+  and use the Rail Timetable to name stops. Try a short drive before scheduling a route.
+- **Moving tools** (Kinetic). Bond a drill and a Mobile Chest to one drive. Leave room for
+  the entire load to travel. Empty the chest if the drill runs out of space.
+- **Advanced industry** (Circuitry). Follow the assembly outlines for the Crystal Reactor
+  and Field Accelerator. The Probe identifies missing parts. Start with a short loop before
+  using the accelerator's products at the Quantum Research station.
+- **Wire supports** (Signals). Keep a solid backing behind mounted wires. Removing a
+  support releases the affected pieces. Long circuits resume when both sides are loaded.
 - **Assembly Glue** (Kinetic). Right-click opposite corners of a build to join blocks that
   touch face to face. Include only the parts you want to move. Click the first corner again to
   cancel, or crouch and right-click the finished build to release it.

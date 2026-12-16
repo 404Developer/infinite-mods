@@ -73,12 +73,19 @@ final class SelfTest {
     private static final int[] LAB_HEIGHTS = {18, 40, 72, 104, 136, 168, 200, 232, 264, 296};
     private static final int WORKS = OX + 192;
     private static final int MOVING = OX + 256;
+    private static final int RAIL_YARD = OX + 320;
+    private static final int FACTORY = OX + 384;
+    // Both rigs measure loose items, including any that would fall from a station above them.
+    private static final int FREIGHT_LOOP = OX + 448;
+    private static final int LIFT_TESTS = OX + 512;
 
     private record Yard(int x, int[] heights) {}
 
     // One entry per chunk. The lab and the works use two workshop floors in each section.
     private static final List<Yard> YARDS = List.of(new Yard(OX, TEST_HEIGHTS), new Yard(YARD, YARD_HEIGHTS),
-        new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS));
+        new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS),
+        new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
+        new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -316,6 +323,7 @@ final class SelfTest {
         last = Math.max(last, new FixtureTests(this, world, YARD + 2, 178, OZ + 2).schedule());
         last = Math.max(last, scheduleLab(114));
         last = Math.max(last, scheduleWorkshops(114));
+        last = Math.max(last, scheduleStations(114));
         screens.towerDeck = new Vector3i(OX + 12, 48, OZ + 5);
         screens.industrialChiller = new Vector3i(OX + 4, 45, OZ + 10);
         screens.fedGenerator = new Vector3i(OX + 6, 39, OZ + 8);
@@ -439,6 +447,82 @@ final class SelfTest {
         var picker = new CropPickerTests(this, world, MOVING + 2, 194, OZ + 2);
         last = Math.max(last, picker.schedule());
         screens.visit(picker::use);
+        scheduleOrigin = 0;
+        return start + last;
+    }
+
+    /** Rail, building and production stations run in parallel on separate floors. */
+    /** Restore the empty space expected by a station on repeat runs in the same lab world. */
+    private void clearStation(int x, int y, int z, int width, int height, int depth) {
+        for (int dy = height - 1; dy >= 0; dy--) {
+            for (int dx = 0; dx < width; dx++) {
+                for (int dz = 0; dz < depth; dz++) {
+                    var block = Blocks.type(world, x + dx, y + dy, z + dz);
+                    if (block != null && block != BlockType.EMPTY) {
+                        Blocks.place(world, x + dx, y + dy, z + dz, "air", Direction.UP);
+                    }
+                }
+            }
+        }
+    }
+
+    private int scheduleStations(int start) {
+        scheduleOrigin = start;
+        int last = 0;
+        var railDriver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);
+        last = Math.max(last, railDriver.schedule());
+        screens.visit(railDriver::use);
+        var railSchedule = new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2);
+        last = Math.max(last, railSchedule.schedule());
+        screens.visit(railSchedule::use);
+        last = Math.max(last, new CartWorksTests(this, world, RAIL_YARD + 2, 274, OZ + 2).schedule());
+        var rotation = new RotationTests(this, world, RAIL_YARD + 2, 290, OZ + 2);
+        last = Math.max(last, rotation.schedule());
+        screens.visit(rotation::use);
+        last = Math.max(last, new MobileSurfaceTests(this, world, RAIL_YARD + 2, 306, OZ + 2).schedule());
+        last = Math.max(last, new StationaryProductionTests(this, world, RAIL_YARD + 2, 114, OZ + 2).schedule());
+        last = Math.max(last, new LinearControlTests(this, world, LIFT_TESTS + 2, 130, OZ + 2).schedule());
+        var workshopInstruments = new WorkshopInstrumentTests(this, world, RAIL_YARD + 2, 146, OZ + 2);
+        last = Math.max(last, workshopInstruments.schedule());
+        screens.visit(workshopInstruments::use);
+        var logistics = new LogisticsCompletionTests(this, world, RAIL_YARD + 2, 162, OZ + 2);
+        last = Math.max(last, logistics.schedule());
+        screens.visit(logistics::use);
+        step(0, () -> clearStation(RAIL_YARD + 2, 178, OZ + 2, 28, 5, 28));
+        var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
+        last = Math.max(last, gadgets.schedule());
+        screens.visit(gadgets::use);
+        var farmSupplies = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
+        last = Math.max(last, farmSupplies.schedule());
+        screens.visit(farmSupplies::use);
+        last = Math.max(last, new PressureNetworkTests(this, world, RAIL_YARD + 2, 210, OZ + 2).schedule());
+        step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
+        var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);
+        last = Math.max(last, guide.schedule());
+        screens.visit(guide::use);
+        last = Math.max(last, new ReactorTests(this, world, FACTORY + 2, 2, OZ + 2).schedule());
+        last = Math.max(last, new AcceleratorTests(this, world, FACTORY + 2, 18, OZ + 2).schedule());
+        var advancedScreens = new AdvancedScreenTests(this, world, screens, FACTORY + 2, 34, OZ + 2);
+        last = Math.max(last, advancedScreens.schedule());
+        screens.visit(advancedScreens::use);
+        var arcane = new ArcaneTests(this, world, FACTORY + 2, 50, OZ + 2);
+        last = Math.max(last, arcane.schedule());
+        screens.visit(arcane::use);
+        step(0, () -> clearStation(FACTORY + 9, 178, OZ + 4, 8, 14, 13));
+        var quarryDepth = new QuarryDepthTests(this, world, FACTORY + 2, 178, OZ + 2);
+        last = Math.max(last, quarryDepth.schedule());
+        screens.visit(quarryDepth::use);
+        var advancedProduction = new AdvancedProductionTests(this, world, FACTORY + 2, 82, OZ + 2);
+        last = Math.max(last, advancedProduction.schedule());
+        screens.visit(advancedProduction::use);
+        var ducts = new IndustrialDuctTests(this, world, FACTORY + 2, 98, OZ + 2);
+        last = Math.max(last, ducts.schedule());
+        screens.visit(ducts::use);
+        var splice = new ModuleSpliceTests(this, world, FACTORY + 2, 114, OZ + 2);
+        last = Math.max(last, splice.schedule());
+        screens.visit(splice::use);
+        last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
+        last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());
         scheduleOrigin = 0;
         return start + last;
     }

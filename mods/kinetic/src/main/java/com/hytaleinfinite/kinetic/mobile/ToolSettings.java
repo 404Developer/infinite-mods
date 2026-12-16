@@ -1,0 +1,88 @@
+package com.hytaleinfinite.kinetic.mobile;
+
+import java.util.List;
+
+import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
+
+/** A mounted head keeps its own immutable selection. A filter sample is never a supply of items. */
+record ToolSettings(String operation, String sample, boolean extended) {
+    static final ToolSettings DEFAULT = new ToolSettings("", "", false);
+
+    enum Mode {
+        TILL("Cultivate", "Turn exposed dirt and grass into farmland beneath the blade"),
+        SWEEP("Sweep", "Clear light brush and snow into a Mobile Chest"),
+        STRIP("Strip", "Cut a layer of natural soil in the blade's direction"),
+        PAVE("Pave", "Face down to replace natural ground or fill dry gaps up to four blocks deep"),
+        FILL("Fill gaps", "Fill only dry gaps with a solid bottom up to four blocks down"),
+        LEVEL("Level", "Shave raised terrain ahead and fill dips from a Mobile Chest"),
+        TREE("Fell trees", "Face a rooted trunk · allow space for the whole tree"),
+        REPLANT("Replant trees", "Fell a tree and use a matching sapling from cargo"),
+        PRUNE("Prune", "Trim individual leaf blocks without cutting trunks"),
+        AUTO("Automatic", "Plant seed packets on farmland or place simple blocks on solid ground"),
+        BUILD("Build", "Set one supported building block from a Mobile Chest"),
+        PLANT("Plant", "Sow seed packets or plant saplings in suitable soil"),
+        DRESS("Fertilize", "Spend one Field Dressing to advance a growing crop"),
+        WATER("Water", "Supply 250 mB of water from a Mobile Tank per dry plot"),
+        FEED("Supply", "Deliver one matching item to an adjacent input");
+
+        final String title;
+        final String hint;
+
+        Mode(String title, String hint) {
+            this.title = title;
+            this.hint = hint;
+        }
+    }
+
+    private static final List<Mode> PLOUGH_MODES = List.of(Mode.TILL, Mode.SWEEP, Mode.STRIP);
+    private static final List<Mode> ROLLER_MODES = List.of(Mode.PAVE, Mode.FILL, Mode.LEVEL);
+    private static final List<Mode> SAW_MODES = List.of(Mode.TREE, Mode.REPLANT, Mode.PRUNE);
+    private static final List<Mode> DEPLOYER_MODES = List.of(Mode.AUTO, Mode.BUILD, Mode.PLANT, Mode.DRESS, Mode.WATER, Mode.FEED);
+
+    private static List<Mode> modes(String name) {
+        return switch (name) {
+            case PLOUGH -> PLOUGH_MODES;
+            case ROLLER -> ROLLER_MODES;
+            case SAW -> SAW_MODES;
+            case DEPLOYER -> DEPLOYER_MODES;
+            default -> List.of();
+        };
+    }
+
+    static boolean configurable(String name) {
+        return !modes(name).isEmpty();
+    }
+
+    Mode mode(String name) {
+        var options = modes(name);
+        for (Mode choice : options) {
+            if (choice.name().equals(operation)) return choice;
+        }
+        return options.getFirst();
+    }
+
+    ToolSettings next(String name) {
+        List<Mode> options = modes(name);
+        Mode choice = options.get((options.indexOf(mode(name)) + 1) % options.size());
+        return new ToolSettings(choice.name(), "", extended);
+    }
+
+    ToolSettings withMode(String value) { return new ToolSettings(value, sample, extended); }
+    ToolSettings withSample(String value) { return new ToolSettings(operation, value, extended); }
+    ToolSettings withReach(boolean value) { return new ToolSettings(operation, sample, value); }
+
+    boolean accepts(String id) { return sample.isEmpty() || id.equals(sample); }
+
+    String describe(String name) {
+        return mode(name).title + (DEPLOYER.equals(name) ? " · reach " + (extended ? 2 : 1) : "")
+            + (sample.isEmpty() ? "" : " · " + sample.replace('_', ' '));
+    }
+
+    static String controls(String name) {
+        return switch (name) {
+            case DEPLOYER -> "F mode · F with sample to filter · crouch + F reach";
+            case ROLLER -> "F mode · F with paving sample to lock or clear it";
+            default -> "F changes mode";
+        };
+    }
+}

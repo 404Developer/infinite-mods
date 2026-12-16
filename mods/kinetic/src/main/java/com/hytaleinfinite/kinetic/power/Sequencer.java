@@ -7,12 +7,19 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticControl;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticShape;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 /** Five instructions and a playhead on each placed sequenced gearshift. */
@@ -94,6 +101,8 @@ public final class Sequencer implements Component<ChunkStore> {
     }
 
     private static ComponentType<ChunkStore, Sequencer> type;
+    private static final Map<World, Stroke> STROKES = Collections.synchronizedMap(new WeakHashMap<>());
+    private record Stroke(long tick, Long2DoubleOpenHashMap limits) {}
     private static final Step END = new Step(Mode.END);
     private Step[] steps = {new Step(Mode.TURN), END, END, END, END};
     private int playing = -1;
@@ -101,12 +110,24 @@ public final class Sequencer implements Component<ChunkStore> {
     private boolean signalHigh;
     private double progress;
     private String stopped = "";
+    private long selectedAt = Long.MIN_VALUE;
 
     public static void register(ComponentType<ChunkStore, Sequencer> component) {
         type = component;
         KineticControl.register(KineticShape.SEQUENCER, (world, x, y, z) -> {
             Sequencer s = get(world, x, y, z);
             return s == null ? null : new KineticControl(s.current().factor(), s.frontInput);
+        });
+        Inspector.register((world, x, y, z, lines) -> {
+            var s = get(world, x, y, z);
+            if (s == null) return;
+            if (s.playing < 0) {
+                lines.add(s.stopped.isEmpty() ? "F to edit or run · a rising signal also starts the program" : s.stopped);
+            } else {
+                var step = s.current();
+                lines.add("Step " + (s.playing + 1) + " · " + (step.mode() == Mode.WAIT
+                    ? "Send a fresh pulse or press Continue" : step.mode().label + " " + Math.round(s.fraction() * 100) + "%"));
+            }
         });
     }
 
@@ -135,9 +156,13 @@ public final class Sequencer implements Component<ChunkStore> {
         return stopped;
     }
 
+    public float output(World world, int x, int y, int z) {
+        return KineticNetworks.of(world).endSpeed(x, y, z, frontInput) * current().factor();
+    }
+
     public static boolean set(World world, int x, int y, int z, int index, Step step) {
         Sequencer s = get(world, x, y, z);
-        if (s == null || s.playing >= 0 || index < 0 || index >= SIZE) {
+        if (s == null || s.playing >= 0 || index < 0 || index >= SIZE || step == null) {
             return false;
         }
         s.steps[index] = step;
@@ -186,6 +211,7 @@ public final class Sequencer implements Component<ChunkStore> {
 
     private void select(World world, int x, int y, int z, int next) {
         playing = next >= 0 && next < SIZE && steps[next].mode() != Mode.END ? next : -1;
+        selectedAt = world.getTick();
         progress = 0;
         stopped = "";
         BlockEntities.markChanged(world, x, y, z);
@@ -194,6 +220,7 @@ public final class Sequencer implements Component<ChunkStore> {
     }
 
     public static void tick(World world, BlockTracker tracker) {
+        STROKES.remove(world);
         double seconds = 1.0 / Math.max(1, world.getTps());
         for (long pos : tracker.positions(world)) {
             int x = BlockPos.x(pos);
@@ -209,26 +236,66 @@ public final class Sequencer implements Component<ChunkStore> {
     private void advance(World world, int x, int y, int z, double seconds) {
         KineticNetworks networks = KineticNetworks.of(world);
         Step step = current();
+        // A pulse can arrive either side of the network solve. Count the first
+        // moving tick, but do not confuse an unsolved output with a lost drive.
+        if (selectedAt == world.getTick() && (!step.mode().turns() || networks.speed(x, y, z) == 0)) return;
         float input = networks.endSpeed(x, y, z, frontInput);
-        if (input == 0 || step.mode().turns() && networks.speed(x, y, z) == 0) {
+        if (!Float.isFinite(input) || input == 0 || step.mode().turns() && networks.speed(x, y, z) == 0) {
             select(world, x, y, z, -1);
             stopped = "Stopped - check drive and load";
             return;
         }
         // Integrate the actual output. A change of drive speed doesn't restart the stroke.
         double rpm = Math.abs(input * step.factor());
-        switch (step.mode()) {
-            case TURN -> progress += rpm * 6 * seconds;
-            case MOVE -> progress += rpm * 20 / 512 * seconds;
-            case DELAY -> progress += 20 * seconds;
-            case WAIT -> { return; }
-            case END -> { select(world, x, y, z, -1); return; }
+        if (step.mode() == Mode.WAIT) return;
+        double stride = switch (step.mode()) {
+            case TURN -> rpm * 6 * seconds;
+            case MOVE -> Math.min(9.8, rpm / 25.6) * seconds;
+            case DELAY -> 20 * seconds;
+            default -> 0;
+        };
+        double remaining = Math.max(0, step.amount() - progress);
+        if (step.mode().turns() && remaining < stride - 1e-9) {
+            // Consumers run after this tick. The last piece of a stroke can be shorter
+            // than a full tick, even after the next instruction has been selected.
+            double full = step.mode() == Mode.TURN ? rpm * 6 * seconds : rpm / 25.6 * seconds;
+            finish(world, x, y, z, remaining / full);
         }
+        progress += stride;
         if (progress + 1e-8 >= step.amount()) {
             select(world, x, y, z, playing + 1);
         } else {
             BlockEntities.markChanged(world, x, y, z);
         }
+    }
+
+    /** Limit only the connected output line, never the input shaft or a separate network. */
+    private void finish(World world, int x, int y, int z, double share) {
+        var networks = KineticNetworks.of(world);
+        var node = networks.node(x, y, z);
+        var block = KineticBlock.of(Blocks.type(world, x, y, z));
+        if (node == null || block == null) return;
+        var face = block.front(Blocks.rotation(world, x, y, z));
+        if (frontInput) face = face.opposite();
+        var stroke = STROKES.computeIfAbsent(world, w -> new Stroke(w.getTick(), new Long2DoubleOpenHashMap()));
+        long pos = BlockPos.pack(x, y, z);
+        for (int i = 1; i < node.network().size(); i++) {
+            pos = BlockPos.offset(pos, face);
+            var next = networks.node(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (next == null || next.network() != node.network()) break;
+            var limits = stroke.limits();
+            limits.put(pos, Math.min(share, limits.getOrDefault(pos, 1.0)));
+        }
+    }
+
+    /** Effective shaft rate for integrating an attached mechanism during this tick only. */
+    public static float meter(World world, long pos, float rpm) {
+        var stroke = STROKES.get(world);
+        if (stroke == null || stroke.tick() != world.getTick()) return rpm;
+        double rate = rpm * stroke.limits().getOrDefault(pos, 1.0);
+        float result = (float) rate;
+        // Never round a stop down across the last linear cell boundary.
+        return Math.abs(result) < Math.abs(rate) ? Math.copySign(Math.nextUp(Math.abs(result)), rpm) : result;
     }
 
     private int[] write() {
@@ -260,6 +327,8 @@ public final class Sequencer implements Component<ChunkStore> {
         copy.frontInput = frontInput;
         copy.signalHigh = signalHigh;
         copy.progress = progress;
+        copy.stopped = stopped;
+        copy.selectedAt = selectedAt;
         return copy;
     }
 }

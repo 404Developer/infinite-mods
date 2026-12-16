@@ -14,14 +14,19 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.UUID;
 import javax.annotation.Nonnull;
+import org.joml.Vector3i;
 
 /** Channel belongs to the handset, including after handing it to another player. */
 public class RemoteControl extends SimpleInstantInteraction {
     public static final String ITEM = "Kinetic_Remote_Control";
+    public static final int KEYS = 6;
     private static final String CHANNEL = "KineticChannel";
+    private static final String ACTIVE = "KineticKey";
+    private static final String LABEL = "KineticLabel";
 
     public static final BuilderCodec<RemoteControl> CODEC = BuilderCodec
         .builder(RemoteControl.class, RemoteControl::new, SimpleInstantInteraction.CODEC)
@@ -33,24 +38,70 @@ public class RemoteControl extends SimpleInstantInteraction {
             .documentation("Tune the held remote control.").build();
     }
 
+    public static int active(ItemStack stack) {
+        var key = stack.getFromMetadataOrNull(ACTIVE, Codec.INTEGER);
+        return key == null ? 0 : Math.clamp(key, 0, KEYS - 1);
+    }
+
     public static int channel(ItemStack stack) {
-        var value = stack.getFromMetadataOrNull(CHANNEL, Codec.INTEGER);
-        return value == null ? 1 : Math.clamp(value, 1, Instrument.CHANNELS);
+        return channel(stack, active(stack));
+    }
+
+    /** Key A retains the original channel field so pre-existing handsets keep their tuning. */
+    private static String field(int key) {
+        return key == 0 ? CHANNEL : CHANNEL + key;
+    }
+
+    public static int channel(ItemStack stack, int key) {
+        java.util.Objects.checkIndex(key, KEYS);
+        var value = stack.getFromMetadataOrNull(field(key), Codec.INTEGER);
+        return value == null ? key + 1 : Math.clamp(value, 1, Instrument.CHANNELS);
+    }
+
+    static String keyName(int key) {
+        return Character.toString('A' + key);
+    }
+
+    public static String label(ItemStack stack, int key) {
+        java.util.Objects.checkIndex(key, KEYS);
+        String name = stack.getFromMetadataOrNull(LABEL + key, Codec.STRING);
+        return name == null ? "" : clean(name);
+    }
+
+    private static String clean(String name) {
+        String raw = name.substring(0, Math.min(12, name.length()));
+        return raw.replaceAll("[^a-zA-Z0-9 .+-]", "").strip();
+    }
+
+    public static ItemStack named(ItemStack stack, String name) {
+        return describe(stack.withMetadata(LABEL + active(stack), Codec.STRING, clean(name)));
+    }
+
+    public static ItemStack select(ItemStack stack, int key) {
+        java.util.Objects.checkIndex(key, KEYS);
+        return describe(stack.withMetadata(ACTIVE, Codec.INTEGER, key));
     }
 
     public static ItemStack tuned(ItemStack stack, int channel) {
         int selected = Math.clamp(channel, 1, Instrument.CHANNELS);
-        var title = Message.join(stack.getItem().getTranslationMessage(), Message.raw(" · Channel " + selected));
+        return describe(stack.withMetadata(field(active(stack)), Codec.INTEGER, selected));
+    }
+
+    private static ItemStack describe(ItemStack stack) {
+        int key = active(stack);
+        String name = label(stack, key);
+        String suffix = keyName(key) + (name.isEmpty() ? "" : " " + name) + " · Channel " + channel(stack);
+        var title = Message.join(stack.getItem().getTranslationMessage(), Message.raw(" · " + suffix));
         var display = new ItemDisplayMetadata(title, stack.getItem().getDescriptionTranslationMessage());
-        return stack.withMetadata(CHANNEL, Codec.INTEGER, selected).withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
+        return stack.withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
     }
 
     static boolean tune(InteractionContext context, PlayerRef player, int channel) {
         var hand = context.getHeldItemContainer();
         var held = context.getHeldItem();
         short slot = context.getHeldItemSlot();
-        if (hand == null || slot < 0 || slot >= hand.getCapacity() || ItemStack.isEmpty(held)
-            || !ITEM.equals(held.getItemId()) || !held.equals(hand.getItemStack(slot))) {
+        if (hand == null || slot < 0 || slot >= hand.getCapacity() || !isHandset(held)
+            || !held.equals(hand.getItemStack(slot))) {
             return false;
         }
         if (channel(held) != channel) {
@@ -60,14 +111,18 @@ public class RemoteControl extends SimpleInstantInteraction {
             }
             context.setHeldItem(next);
         }
-        player.sendMessage(Message.raw("Remote tuned to channel " + channel + " · Left click to send"));
+        player.sendMessage(Message.raw("Key " + keyName(active(held)) + " · Channel " + channel + " · Left click to send"));
         return true;
     }
 
     public static void press(World world, long position, UUID player, ItemStack held) {
-        if (!ItemStack.isEmpty(held) && ITEM.equals(held.getItemId())) {
+        if (isHandset(held)) {
             Radio.press(world, position, player, channel(held));
         }
+    }
+
+    static boolean isHandset(ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && ITEM.equals(stack.getItemId()) && stack.getQuantity() == 1;
     }
 
     // The native press gesture is the success branch. Wait for the server to validate the held slot.
@@ -85,7 +140,7 @@ public class RemoteControl extends SimpleInstantInteraction {
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         context.getState().state = InteractionState.Failed;
-        if (entity == null || entities == null || ItemStack.isEmpty(held) || !ITEM.equals(held.getItemId())
+        if (entity == null || entities == null || !isHandset(held)
             || hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) {
             return;
         }
@@ -98,8 +153,13 @@ public class RemoteControl extends SimpleInstantInteraction {
         var at = transform.getPosition();
         int x = (int) Math.floor(at.x()), y = (int) Math.floor(at.y()), z = (int) Math.floor(at.z());
         if (this instanceof Tune) {
-            int next = Instrument.tune(channel(held), InstrumentUse.crouching(entities, entity));
-            if (!tune(context, player, next)) {
+            if (InstrumentUse.crouching(entities, entity)) {
+                var next = select(held, (active(held) + 1) % KEYS);
+                if (!hand.replaceItemStackInSlot(slot, held, next).succeeded()) {
+                    return;
+                }
+                context.setHeldItem(next);
+            } else if (!BlockScreen.open(ITEM, entity, entities.getStore(), world, new Vector3i(x, y, z))) {
                 return;
             }
         } else {

@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "DressCrop": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Farm_DressCrop_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Farm_DressCrop.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Farm_DressCrop.blockyanim",
+      "Looping": false,
+      "BlendingDuration": 0.04
+    }
+  }
+}

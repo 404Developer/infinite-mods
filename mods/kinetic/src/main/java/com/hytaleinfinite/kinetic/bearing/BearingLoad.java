@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
@@ -28,6 +29,7 @@ final class BearingLoad {
     private static final String GLUE = "Kinetic_Adhesive_Block";
     private static final String LINEAR = "Kinetic_Linear_Chassis";
     private final List<Piece> pieces;
+    private final boolean hasControl;
 
     // A nonzero group identifies pieces bonded together at attachment. It is local to this selection.
     private record Piece(int x, int y, int z, String block, int group) {
@@ -43,6 +45,14 @@ final class BearingLoad {
 
     private BearingLoad(List<Piece> pieces) {
         this.pieces = List.copyOf(pieces);
+        hasControl = pieces.stream().anyMatch(p -> LinearMotion.CONTROL.equals(p.block));
+    }
+
+    boolean paused(World world, long pivot, int index) {
+        if (!hasControl) return false;
+        long[] cells = new long[pieces.size()];
+        for (int i = 0; i < cells.length; i++) cells[i] = pieces.get(i).at(pivot, index);
+        return LinearMotion.paused(world, cells);
     }
 
     int size() {
@@ -110,7 +120,11 @@ final class BearingLoad {
         long root = BlockPos.offset(pivot, 0, height, 0);
         String center = block(world, root);
         if (height == 2 && !Bearings.CHASSIS.equals(center) && !GLUE.equals(center)) {
-            return EMPTY; // An upper hand needs its own hub. Never pick up an unrelated ceiling.
+            // An explicit glue joint is also a hub. Never annex a loose ceiling block.
+            if (center == null) return EMPTY;
+            long[] hand = Bonds.group(world, root);
+            if (hand.length == 0) return null;
+            if (hand.length == 1) return EMPTY;
         }
         if (center == null) {
             return null;
@@ -202,6 +216,7 @@ final class BearingLoad {
     @Nullable
     private static String block(World world, long pos) {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        if (type != null && LinearMotion.CONTROL.equals(Blocks.withoutState(type).getId())) return LinearMotion.CONTROL;
         return type == null || Blocks.isClear(type) ? null : type.getId();
     }
 
@@ -259,7 +274,9 @@ final class BearingLoad {
                     || !inside(BlockPos.x(to[i]) - px, BlockPos.y(to[i]) - py, BlockPos.z(to[i]) - pz)) {
                     return; // An offset crossed a signed packed-coordinate boundary.
                 }
-                rotations[i] = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)).index();
+                var facing = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
+                if (facing == null) return;
+                rotations[i] = facing.index();
                 ids[i] = piece.block;
                 moves.put(cell, to[i]);
                 // A negative arc traverses the positive arc from its other end.
@@ -276,8 +293,12 @@ final class BearingLoad {
             valid = true;
         }
 
-        boolean show(World world, double turns) {
-            return DoorDisplays.show(world, pivot, from, ids, rotations, turns);
+        boolean show(World world, long view, double turns) {
+            return valid && DoorDisplays.show(world, view, from, ids, rotations, turns);
+        }
+
+        int direction() {
+            return step;
         }
 
         long[] cells() {
@@ -341,6 +362,10 @@ final class BearingLoad {
         }
 
         Result advance(World world, LongOpenHashSet touched, boolean commit) {
+            return advance(world, touched, commit, null);
+        }
+
+        Result advance(World world, LongOpenHashSet touched, boolean commit, @Nullable Turn landed) {
             if (!valid) {
                 return Result.BLOCKED;
             }
@@ -356,7 +381,7 @@ final class BearingLoad {
                 }
             }
             for (long cell : swept) {
-                if (touched.contains(cell)) {
+                if (touched.contains(cell) && (landed == null || !landed.swept.contains(cell))) {
                     return Result.BLOCKED;
                 }
             }
@@ -377,10 +402,6 @@ final class BearingLoad {
             touched.addAll(swept);
             return commit ? Result.MOVED : Result.CLEAR;
         }
-    }
-
-    Result rotate(World world, long pivot, int turn, int step, LongOpenHashSet touched) {
-        return new Turn(world, pivot, turn, step).advance(world, touched, true);
     }
 
     // Only finite local offsets are cached. No references to a world or a block survive a tick here.

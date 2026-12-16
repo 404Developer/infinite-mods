@@ -120,7 +120,19 @@ public final class StockMarketSystem {
             m.blocked = "Check rear inventory";
             return null;
         }
-        m.current = StockNetwork.count(stock, m.sample);
+        if (m.bundle()) {
+            int sets = Integer.MAX_VALUE;
+            for (ItemStack line : m.lines) {
+                int count = StockNetwork.count(stock, line);
+                sets = Math.min(sets, count / line.getQuantity());
+                if (count < line.getQuantity() && m.blocked.isEmpty()) {
+                    m.blocked = "Short " + Format.items(line.withQuantity(line.getQuantity() - count));
+                }
+            }
+            m.current = m.lines.isEmpty() ? 0 : sets;
+        } else {
+            m.current = StockNetwork.count(stock, m.sample);
+        }
         return stock;
     }
 
@@ -146,7 +158,13 @@ public final class StockMarketSystem {
             lines = List.of(m.sample.withQuantity(Math.min(room, deficit)));
         }
         StockNetwork.Dispatch result = StockNetwork.send(world, pos, m.network, m.address, lines, ticket);
-        if (result.items() == 0) return m.blocked = result.problem();
+        if (result.items() == 0) {
+            if (shopping && result.missing() != null) {
+                m.receipt = "Short " + Format.items(result.missing());
+                FreightSystem.changed(world, pos);
+            }
+            return m.blocked = result.problem();
+        }
         if (ticket != null) {
             // A manual top-up can land between a rising edge and its scheduled tick.
             m.pulse = false;
@@ -196,10 +214,14 @@ public final class StockMarketSystem {
         if (m.kind() == FILTER) {
             lines.add("Address " + m.address + " · In " + front.opposite() + " · Out " + front);
         } else {
-            lines.add("Store " + front.opposite() + " · " + (m.sample == null ? "Select a product with F"
+            if (m.bundle()) lines.add("Store " + front.opposite() + " · " + m.current + " complete bundles");
+            else lines.add("Store " + front.opposite() + " · " + (m.sample == null ? "Select a product with F"
                 : Format.items(m.sample.withQuantity(1)) + " · " + m.current + " stocked"));
             if (m.kind() == TABLE) {
-                if (m.sample != null && m.price != null) lines.add(Format.items(m.sample) + " for " + Format.items(m.price));
+                if (m.bundle()) for (ItemStack line : m.lines) lines.add(Format.items(line));
+                if (m.sample != null && m.price != null) {
+                    lines.add((m.bundle() ? "Bundle" : Format.items(m.sample)) + " for " + Format.items(m.price));
+                }
                 lines.add(m.sales + " sold · Drawer " + m.cargo.size() + " / " + DRAWER);
             } else {
                 lines.add("Network " + m.network + " · Address " + m.address);

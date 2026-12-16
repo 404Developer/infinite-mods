@@ -28,6 +28,8 @@ public final class MotionGroup {
     private final World world;
     private final long[] excluded;
     private boolean workshop;
+    private boolean carriesHolds;
+    private boolean hasTool;
     private LongSet previous;
     private final LongLinkedOpenHashSet blocks = new LongLinkedOpenHashSet();
     private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
@@ -43,17 +45,25 @@ public final class MotionGroup {
         return group.add(root) ? group.collect() : NONE;
     }
 
-    /** Only this carriage can continue its masked load. Only the work carriage can take fitted boxes. */
+    /** Only this carriage can continue its masked load. Both kinds can carry fitted boxes. */
     static long[] carriage(World world, long car, long shaft, boolean workshop, @Nullable long[] previous) {
         MotionGroup group = new MotionGroup(world, shaft);
+        group.carriesHolds = true;
         group.workshop = workshop;
         group.previous = previous == null ? null : new LongOpenHashSet(previous);
         return group.add(car) ? group.collect() : NONE;
     }
 
-    /** Only the piston nose can pick up an unconnected row. A wing hitting terrain stops the whole load. */
-    static long[] push(World world, long root, Direction direction) {
+    /** Only a piston pushing outward can pick up an unconnected row. A wing hitting terrain stops the whole load. */
+    static long[] stroke(World world, long root, Direction direction, boolean pushing, @Nullable StrokeLoad previous) {
         MotionGroup group = new MotionGroup(world, BlockPos.offset(root, direction.opposite()));
+        group.carriesHolds = true;
+        group.previous = previous == null ? null : previous.members();
+        if (!group.add(root)) return NONE;
+        long[] attached = group.collect();
+        // A drill bit, even directly in line with the piston, must see its target as terrain.
+        // Only the assembly attached to the nose may run jobs. A separate loose tool is a stop.
+        if (!pushing || attached.length == 0 || group.hasTool) return attached;
         long pos = root;
         for (int i = 0; i < PUSH; i++) {
             if (!group.add(pos)) {
@@ -64,7 +74,9 @@ public final class MotionGroup {
                 pos = BlockPos.offset(pos, direction);
             } while (group.blocks.contains(pos));
             if (empty(world, pos)) {
-                return group.collect();
+                if (i == 0) return attached;
+                long[] row = group.collect();
+                return group.hasTool ? NONE : row;
             }
         }
         return NONE;
@@ -104,9 +116,11 @@ public final class MotionGroup {
         if (excluded(pos) || blocks.size() >= BlockMotion.MAX_BLOCKS) {
             return false;
         }
-        if (workshop && MobileWorkshop.cargo(id(world, pos))) {
+        String name = id(world, pos);
+        if (CONTROL.equals(name) && MotionControl.fixed(world, pos)) return false;
+        if (carriesHolds && MobileWorkshop.cargo(name)) {
             MobileHold hold = MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            if (hold == null || hold.tank() != MobileWorkshop.TANK.equals(id(world, pos)) || !PistonRack.loose(world, pos)) {
+            if (hold == null || hold.tank() != MobileWorkshop.TANK.equals(name) || !PistonRack.loose(world, pos)) {
                 return false;
             }
         } else if (!BlockMotion.movable(world, pos)) {
@@ -122,6 +136,7 @@ public final class MotionGroup {
             }
         }
         blocks.add(pos);
+        hasTool |= MobileWorkshop.tool(name);
         pending.enqueue(pos);
         return true;
     }
@@ -149,6 +164,11 @@ public final class MotionGroup {
                     continue;
                 }
                 if (CONTACT.equals(neighbour) && facing(world, near) == side.opposite()) {
+                    continue;
+                }
+                if (CONTROL.equals(neighbour)) {
+                    // Only the mounting face travels. A drive panel beside a passing load stays put.
+                    if (facing(world, near) == side && !add(near)) return NONE;
                     continue;
                 }
                 if (STICKER.equals(neighbour)) {
@@ -186,8 +206,35 @@ public final class MotionGroup {
                 return false;
             }
             // A drill caps its mounting row. The rock touching its tip is a job, never cargo.
-            if (workshop && MobileWorkshop.attachment(id(world, pos))) {
+            String name = id(world, pos);
+            if (MobileWorkshop.tool(name) || workshop && MobileWorkshop.cargo(name)) {
                 break;
+            }
+        }
+        return true;
+    }
+
+    static boolean tools(World world, long[] cells) {
+        for (long pos : cells) {
+            if (MobileWorkshop.tool(id(world, pos))) return true;
+        }
+        return false;
+    }
+
+    /** Reject competing carriers before any timed action, pickup or inventory transfer. */
+    static boolean singleCarrier(World world, long[] load, long mount) {
+        for (long pos : load) {
+            String name = id(world, pos);
+            if ((CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && pos != mount) return false;
+            for (Direction side : Direction.ALL) {
+                long near = BlockPos.offset(pos, side);
+                if (near == mount) continue;
+                String other = id(world, near);
+                if (other.isEmpty()) return false;
+                if (isActuator(other) && travel(world, near, other) == side.opposite()) return false;
+                if ((HEAD.equals(other) || STICKY_HEAD.equals(other) || HOOK.equals(other)
+                        || CARRIAGE.equals(other) || MobileWorkshop.CAR.equals(other))
+                        && facing(world, near) == side.opposite()) return false;
             }
         }
         return true;
@@ -199,7 +246,7 @@ public final class MotionGroup {
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
             if (claimed.contains(pos) || claimed.contains(next) || swept(world, next)
-                || next != tip && !sources.contains(next) && !BlockMotion.clear(world, next)) {
+                || (next == tip || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.clear(world, next))) {
                 return false;
             }
         }
@@ -208,13 +255,10 @@ public final class MotionGroup {
 
     /** Claim both ends for this tick. Commit the glue only once the rest of the mechanism is fitted. */
     static boolean move(World world, long[] payload, Direction way, LongSet claimed) {
-        for (long pos : payload) {
-            long next = BlockPos.offset(pos, way);
-            if (claimed.contains(pos) || claimed.contains(next) || swept(world, next)) {
-                return false;
-            }
-        }
-        if (!BlockMotion.translate(world, payload, way)) {
+        // Holds are detached inside translate. Validate their destinations while every
+        // inventory is still installed, including overlap between two adjacent holds.
+        if (payload.length == 0 || !canMove(world, payload, way, payload[0], claimed)
+                || !MobileWorkshop.translate(world, payload, way)) {
             return false;
         }
         for (long pos : payload) {
@@ -242,10 +286,12 @@ public final class MotionGroup {
     /** A refused cap normally rolls back without touching glue. If the return path closed, keep the landed bonds. */
     static boolean rollback(World world, long[] payload, Direction way) {
         long[] to = shifted(payload, way);
-        if (BlockMotion.translate(world, to, way.opposite())) {
+        if (canMove(world, to, way.opposite(), to[0], new LongOpenHashSet())
+                && MobileWorkshop.translate(world, to, way.opposite())) {
             return true;
         }
         Bonds.relocate(world, payload, to);
+        GantryDisplays.reveal(world, to);
         return false;
     }
 

@@ -2,6 +2,8 @@ package com.hytaleinfinite.signals;
 
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
@@ -22,25 +24,64 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
  * a required wire support can suspend a circuit.
  * Each end remembers the crossing so either section can be the first one back after a save.
  */
-final class SignalBoundary {
+public final class SignalBoundary {
     static final String PAUSED = "Paused · Waiting for the rest of the circuit";
     private static final int ALL = 63;
     private static final Ports RECEIVER = new Ports(ALL, 0, 0);
     private static final Ports PROVIDER = new Ports(0, ALL, 0);
     private static final Ports BOTH = new Ports(ALL, ALL, 0);
 
+    public static void setup(JavaPlugin plugin) {
+        SignalHistory.setup(plugin);
+    }
+
+    /** The live network owns its contacts. A new instance can evaluate a detached circuit. */
+    public static boolean paused(World world, int x, int y, int z) {
+        return SignalNetwork.of(world).boundary.sleeping(pack(x, y, z));
+    }
+
     // Contact only governs which clocks to hold. Strength and channel isolation still belong
     // to the wire solver. A crossing or a bundle pauses as one physical piece.
-    record Ports(int input, int output, int strong, int mounts, int colour, int required) {
-        Ports(int input, int output, int strong) {
+    public enum Line { PLAIN, ROUTED, BUNDLE, SELECTOR, BUNDLED_GATE }
+
+    public record Ports(int input, int output, int strong, int mounts, int colour, int required, int watched, Line line) {
+        public Ports(int input, int output, int strong, int mounts, int colour, int required, int watched) {
+            this(input, output, strong, mounts, colour, required, watched, Line.PLAIN);
+        }
+
+        public Ports(int input, int output, int strong, int mounts, int colour, int required) {
+            this(input, output, strong, mounts, colour, required, 0);
+        }
+
+        public Ports(int input, int output, int strong) {
             this(input, output, strong, 0, 0, 0);
         }
 
         boolean wire() { return mounts != 0; }
+
+        boolean routed() { return line == Line.ROUTED || line == Line.SELECTOR || line == Line.BUNDLED_GATE; }
+
+        /** A bundle has no scalar terminal. Its tap accepts a bundle only at the back. */
+        boolean accepts(Ports other, Direction side) {
+            return switch (line) {
+                case BUNDLE -> other.colour > 0 || other.line == Line.BUNDLE
+                    || other.line == Line.SELECTOR || other.line == Line.BUNDLED_GATE;
+                case BUNDLED_GATE -> other.line == Line.BUNDLE;
+                case SELECTOR -> (input & bit(side)) != 0 ? other.line == Line.BUNDLE
+                    : other.colour == 0 && (other.line == Line.PLAIN || other.line == Line.ROUTED);
+                default -> true;
+            };
+        }
     }
 
     private static int bit(Direction d) {
         return 1 << d.ordinal();
+    }
+
+    /** Read the physical ports of a placed block without accessing or changing its circuit. */
+    @Nullable
+    public static Ports ports(World world, long pos) {
+        return ports(world, pos, Blocks.type(world, x(pos), y(pos), z(pos)));
     }
 
     @Nullable
@@ -48,52 +89,78 @@ final class SignalBoundary {
         SignalLogic logic = Blocks.template(type, SignalLogic.type);
         SignalPart part = SignalPart.of(type);
         if (logic == null && part == null) {
-            boolean input = SignalInputs.receiver(type) != null;
+            if (Blocks.template(type, SignalSensor.type) != null) {
+                SignalSensor sensor = SignalSensor.at(world, pos);
+                int support = sensor != null && sensor.mounted ? bit(Direction.DOWN) : 0;
+                var kind = Sensors.kind(world, pos);
+                if (kind != null && (kind.wire() || kind == Sensors.Kind.READER)) {
+                    Direction front = Sensors.front(world, pos);
+                    int back = bit(front.opposite());
+                    // The reader monitors an ordinary container. It has no signal input port.
+                    return kind.wire() ? new Ports(back, bit(front), 0, 0, 0, support)
+                        : new Ports(0, bit(front), 0, 0, 0, support | back, back);
+                }
+                return new Ports(0, ALL, 0, 0, 0, support);
+            }
+            var receiver = SignalInputs.receiver(type);
             boolean output = SignalOutputs.source(type) != null;
-            return input ? output ? BOTH : RECEIVER : output ? PROVIDER : null;
+            if (receiver instanceof SignalInputs.Directional directional) {
+                Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x(pos), y(pos), z(pos)), 0, 0, 1));
+                int input = 0;
+                for (Direction face : Direction.ALL) {
+                    if (directional.accepts(front, face)) input |= bit(face);
+                }
+                return new Ports(input, output ? ALL : 0, 0);
+            }
+            return receiver != null ? output ? BOTH : RECEIVER : output ? PROVIDER : null;
         }
         var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
         Direction normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
         int support = bit(normal.opposite());
+        SignalPart saved = part == null ? null : BlockEntities.get(SignalPart.type, world, x(pos), y(pos), z(pos));
+        SignalLogic control = logic == null ? null : SignalLogic.at(world, x(pos), y(pos), z(pos));
+        int required = saved != null && saved.mounted || control != null && control.mounted ? support : 0;
         if (part != null && part.source() || logic != null && logic.kind == SignalLogic.Kind.PLATE) {
-            return new Ports(0, ALL, support);
+            return new Ports(0, ALL, support, 0, 0, required);
         }
         Direction front = Direction.of(Blocks.rotate(rotation, 0, 0, 1));
         int back = bit(front.opposite());
         if (part != null) {
             if (part.selector()) {
-                return new Ports(back, part.tap ? bit(front) : 0, 0, support, 0, 0);
+                return new Ports(back, part.tap ? bit(front) : 0, 0, support, 0, required, 0, Line.SELECTOR);
             }
-            if (!part.junction) {
+            if (!part.routed()) {
                 int mounts = SurfaceWires.ITEM.equals(Blocks.withoutState(type).getId())
                     ? SurfaceWires.installed(world, x(pos), y(pos), z(pos)) : 0;
-                return new Ports(ALL, ALL, 0, mounts == 0 ? support : mounts, part.channel, mounts);
+                return new Ports(ALL, ALL, 0, mounts == 0 ? support : mounts, part.channel, mounts == 0 ? required : mounts,
+                    0, part.bundled ? Line.BUNDLE : Line.PLAIN);
             }
-            SignalPart saved = BlockEntities.get(SignalPart.type, world, x(pos), y(pos), z(pos));
             int open = 0;
             for (int i = 0; i < SignalPart.LOCAL.length; i++) {
                 Direction d = SignalPart.LOCAL[i];
-                if (saved == null || (saved.closed & 1 << i) == 0) {
+                if (!part.junction || saved == null || (saved.closed & 1 << i) == 0) {
                     open |= bit(Direction.of(Blocks.rotate(rotation, d.dx, d.dy, d.dz)));
                 }
             }
-            return new Ports(open, open, 0, support, 0, 0);
+            return new Ports(open, open, 0, support, 0, required, 0, Line.ROUTED);
         }
         if (logic.kind == SignalLogic.Kind.TORCH) {
-            return new Ports(support, ALL ^ support, bit(Direction.UP));
+            return new Ports(support, ALL ^ support, bit(Direction.UP), 0, 0, required);
         }
         if (logic.kind == SignalLogic.Kind.OBSERVER) {
-            return new Ports(bit(normal), support, support, 0, 0, bit(normal));
+            return new Ports(bit(normal), support, support, 0, 0, bit(normal), bit(normal));
         }
         if (logic.kind == SignalLogic.Kind.DAYLIGHT) {
-            return PROVIDER;
+            return new Ports(0, ALL, 0, 0, 0, required);
         }
         int input = logic.gateRear() || logic.repeaterOrComparator() ? back : 0;
         if (logic.gateSides() || logic.repeaterOrComparator()) {
             input |= ALL & ~(back | bit(front) | support | bit(normal));
         }
         int output = logic.kind == SignalLogic.Kind.LATCH ? bit(front) | back : bit(front);
-        return new Ports(input, output, logic.kind == SignalLogic.Kind.BUNDLED_GATE ? 0 : output);
+        return logic.kind == SignalLogic.Kind.BUNDLED_GATE
+            ? new Ports(input, output, 0, support, 0, required, 0, Line.BUNDLED_GATE)
+            : new Ports(input, output, output, 0, 0, required);
     }
 
     private static final int MASK = ChunkUtil.SIZE_MASK;
@@ -114,6 +181,10 @@ final class SignalBoundary {
         }
 
         boolean joins(Grid grid, long from, Ports a, Ports b) {
+            // An observer depends on a changing lamp or wire even if that face never emits power.
+            if (second == null && ((a.watched & bit(first)) != 0 || (b.watched & bit(first.opposite())) != 0)) {
+                return true;
+            }
             if (a.wire() && b.wire()) {
                 if (a.colour != 0 && b.colour != 0 && a.colour != b.colour) {
                     return false;
@@ -129,26 +200,47 @@ final class SignalBoundary {
                     if (first == second) {
                         return false;
                     }
-                    int rise = axis | bit(second) | bit(second.opposite());
-                    return (shared & rise) != 0
-                        || (a.mounts & bit(first)) != 0 && (b.mounts & bit(second.opposite())) != 0
-                        || (a.mounts & bit(second)) != 0 && (b.mounts & bit(first.opposite())) != 0;
+                    return bend(grid, from, a, b, first, second)
+                        || bend(grid, from, a, b, second, first);
                 }
             }
             if (second == null) {
-                return (a.output & bit(first)) != 0 && (b.input & bit(first.opposite())) != 0
-                    || (b.output & bit(first.opposite())) != 0 && (a.input & bit(first)) != 0;
+                return terminal(a, b, first);
             }
+            if (a.line == Line.BUNDLE || b.line == Line.BUNDLE
+                    || a.line == Line.BUNDLED_GATE || b.line == Line.BUNDLED_GATE) return false;
             return through(grid, from, a, b, first, second)
                 || first != second && through(grid, from, a, b, second, first);
+        }
+
+        // The two intermediate cells are the support of the higher wire and the space
+        // above the lower wire. A diagonal shortcut through a roof is not a circuit.
+        private static boolean bend(Grid grid, long from, Ports a, Ports b, Direction base, Direction above) {
+            long support = offset(from, base), outer = offset(from, above);
+            int shared = a.mounts & b.mounts;
+            if (!a.routed() && (shared & bit(above.opposite())) != 0 && terminal(a, b, base)
+                    || !b.routed() && (shared & bit(base)) != 0 && terminal(a, b, above)) {
+                if (grid.step(support, outer)) return true;
+            }
+            // Around the outside of the same cube, both strips must reach a clear elbow.
+            return !a.routed() && !b.routed() && a.accepts(b, above) && b.accepts(a, base.opposite())
+                && (a.mounts & bit(base)) != 0 && (b.mounts & bit(above.opposite())) != 0
+                && (a.output & bit(above)) != 0 && (b.output & bit(base.opposite())) != 0
+                && grid.clear(outer);
+        }
+
+        private static boolean terminal(Ports a, Ports b, Direction side) {
+            if (!a.accepts(b, side) || !b.accepts(a, side.opposite())) return false;
+            return (a.output & bit(side)) != 0 && (b.input & bit(side.opposite())) != 0
+                || (b.output & bit(side.opposite())) != 0 && (a.input & bit(side)) != 0;
         }
 
         private static boolean through(Grid grid, long from, Ports a, Ports b, Direction out, Direction in) {
             int left = bit(out), right = bit(in.opposite());
             // A wire can power a receiver through a solid, but never a second wire.
-            boolean forward = (b.input & right) != 0 && ((a.strong & left) != 0
+            boolean forward = b.line != Line.SELECTOR && (b.input & right) != 0 && ((a.strong & left) != 0
                 || a.wire() && !b.wire() && (a.output & left) != 0);
-            boolean reverse = (a.input & left) != 0 && ((b.strong & right) != 0
+            boolean reverse = a.line != Line.SELECTOR && (a.input & left) != 0 && ((b.strong & right) != 0
                 || b.wire() && !a.wire() && (b.output & right) != 0);
             return (forward || reverse) && grid.conducts(offset(from, out));
         }
@@ -175,10 +267,13 @@ final class SignalBoundary {
         return links;
     }
 
-    interface Grid {
+    public interface Grid {
         boolean loaded(long pos);
         default boolean awaiting(long pos) { return false; }
         boolean conducts(long pos);
+        /** Detached graphs without terrain describe unobstructed wire steps. */
+        default boolean step(long support, long overhead) { return true; }
+        default boolean clear(long pos) { return !conducts(pos); }
         void save(long pos, int mask);
     }
 
@@ -191,26 +286,91 @@ final class SignalBoundary {
     private final LongArrayList queue = new LongArrayList();
     private final SignalTerrain terrain = new SignalTerrain();
 
+    // Section availability is independent of block-entity registration. Keep a short list of
+    // components which were readable as blocks before their saved data became available.
+    private final LongOpenHashSet pending = new LongOpenHashSet();
+    private final LongOpenHashSet retry = new LongOpenHashSet();
+    private final LongOpenHashSet removals = new LongOpenHashSet();
+    private final Long2IntOpenHashMap held = new Long2IntOpenHashMap();
+    private final Long2ObjectOpenHashMap<LongOpenHashSet> sections = new Long2ObjectOpenHashMap<>();
+
+    void removed(long pos) {
+        // Resource writes wait for the normal world tick, outside chunk-store processing.
+        removals.add(pos);
+    }
+
+    boolean awaiting(long pos) {
+        return pending.contains(pos);
+    }
+
+    private static boolean ready(World world, long pos, BlockType type) {
+        int x = x(pos), y = y(pos), z = z(pos);
+        if (SignalPart.of(type) != null) {
+            if (BlockEntities.get(SignalPart.type, world, x, y, z) == null) return false;
+            if (SurfaceWires.ITEM.equals(Blocks.withoutState(type).getId()) && SurfaceWires.at(world, x, y, z) == null) {
+                return false;
+            }
+        }
+        if (Blocks.template(type, SignalLogic.type) != null && SignalLogic.at(world, x, y, z) == null) return false;
+        if (Blocks.template(type, SignalTimer.type) != null && SignalTimer.at(world, x, y, z) == null) return false;
+        if (Blocks.template(type, SignalSensor.type) != null && SignalSensor.at(world, pos) == null) return false;
+        if (type.getBlockEntity() == null) return true;
+        var ref = BlockModule.getBlockEntity(world, x, y, z);
+        return ref != null && ref.isValid();
+    }
+
     /** Called before releases and due control outputs. Idle circuits do no graph walks. */
     boolean refresh(World world, LongOpenHashSet edits, boolean terrainChanged) {
-        boolean changed = terrainChanged && !edges.isEmpty();
+        // A peer seen by awaiting() can be replaced with air before its first edit.
+        // In that case update(null) has no old contact to remove, but the line must wake.
+        boolean changed = !retry.isEmpty() || terrainChanged && (!edges.isEmpty() || !paused.isEmpty());
+        edits.addAll(pending);
+        edits.addAll(retry);
+        retry.clear();
+        // An unloading section can already have lost its parent pointer by the time the
+        // entity removal is delivered. Check once per inhabited section, never per wire.
+        var occupied = sections.long2ObjectEntrySet().fastIterator();
+        while (occupied.hasNext()) {
+            var entry = occupied.next();
+            if (!loaded(world, entry.getLongKey())) edits.addAll(entry.getValue());
+        }
         if (!edits.isEmpty()) {
-            var it = edits.iterator();
-            while (it.hasNext()) {
+            SignalHistory history = SignalHistory.of(world);
+            for (var it = edits.iterator(); it.hasNext();) {
                 long pos = it.nextLong();
                 BlockType type = Blocks.type(world, x(pos), y(pos), z(pos));
-                if (Blocks.template(type, SignalTimer.type) != null) {
-                    SignalTimer.rejoin(world, pos);
-                }
                 Ports now = ports(world, pos, type);
+                if (removals.contains(pos)) {
+                    history.forget(pos);
+                    held.remove(pos);
+                    deferred.remove(pos);
+                }
                 int mask = 0;
-                if (now != null && rim(pos)) {
-                    mask = read(world, pos, type);
+                if (now != null && !ready(world, pos, type)) {
+                    changed |= pending.add(pos);
+                    mask = edges.get(pos);
+                } else {
+                    changed |= pending.remove(pos);
+                    if (now != null) {
+                        SignalTimer timer = SignalTimer.at(world, x(pos), y(pos), z(pos));
+                        boolean own = timer != null || SignalPart.of(type) != null || Blocks.template(type, SignalLogic.type) != null;
+                        SignalHistory.Entry row = own ? null : history.restore(world, pos, type);
+                        if (own) history.forget(pos);
+                        if (timer != null) SignalTimer.rejoin(world, pos);
+                        int faces = timer != null ? timer.faces : row == null ? 0 : row.faces();
+                        if (faces == 0) held.remove(pos);
+                        else held.put(pos, faces);
+                        if (rim(pos)) mask = own ? read(world, pos, type) : row == null ? 0 : row.links();
+                    } else {
+                        held.remove(pos);
+                        if (type != null) history.forget(pos);
+                    }
                 }
                 changed |= update(pos, now, mask);
             }
+            removals.clear();
         }
-        if (!changed && !watched.isEmpty()) {
+        if (!changed) {
             var it = watched.iterator();
             while (it.hasNext()) {
                 long pos = it.nextLong();
@@ -220,7 +380,7 @@ final class SignalBoundary {
                 }
             }
         }
-        if (!changed || edges.isEmpty() && watched.isEmpty() && paused.isEmpty()) {
+        if (!changed || edges.isEmpty() && watched.isEmpty() && paused.isEmpty() && pending.isEmpty()) {
             return false;
         }
         terrain.clear();
@@ -230,17 +390,27 @@ final class SignalBoundary {
             }
 
             public boolean awaiting(long pos) {
-                // Section blocks can be readable a step before their entities join the
-                // network. A real removal leaves an empty or unrelated block instead.
-                return ports(world, pos, Blocks.type(world, x(pos), y(pos), z(pos))) != null;
+                // A block may precede its entity. Recheck even if it is replaced with
+                // ordinary terrain before it ever delivers an entity-added event.
+                if (ports(world, pos) == null) return false;
+                retry.add(pos);
+                return true;
             }
 
             public boolean conducts(long pos) {
                 return terrain.conducts(world, pos);
             }
 
+            public boolean step(long support, long overhead) {
+                return terrain.step(world, support, overhead) != SignalTerrain.Cell.OPEN;
+            }
+
+            public boolean clear(long pos) {
+                return Blocks.isClear(Blocks.type(world, x(pos), y(pos), z(pos)));
+            }
+
             public void save(long pos, int mask) {
-                write(world, pos, mask);
+                if (!pending.contains(pos)) write(world, pos, mask);
             }
         });
     }
@@ -256,25 +426,35 @@ final class SignalBoundary {
         return nearEdge(x(pos)) || nearEdge(y(pos)) || nearEdge(z(pos));
     }
 
-    boolean update(long pos, @Nullable Ports ports, int mask) {
+    /** Add or remove a placed contact. The mask belongs to this endpoint in its last complete solve. */
+    public boolean update(long pos, @Nullable Ports ports, int mask) {
         if (ports == null) {
             edges.remove(pos);
             deferred.remove(pos);
-            return contacts.remove(pos) != null;
+            if (contacts.remove(pos) == null) return false;
+            long key = section(pos);
+            var occupied = sections.get(key);
+            occupied.remove(pos);
+            if (occupied.isEmpty()) sections.remove(key);
+            return true;
         }
-        boolean changed = !ports.equals(contacts.put(pos, ports));
+        Ports old = contacts.put(pos, ports);
+        if (old == null) sections.computeIfAbsent(section(pos), ignored -> new LongOpenHashSet()).add(pos);
+        boolean changed = !ports.equals(old);
         if (rim(pos)) {
             changed |= edges.put(pos, mask) != mask;
         }
         return changed;
     }
 
-    boolean rebuild(Grid grid) {
+    /** Reconcile known crossings and hold all remaining pieces of an interrupted line. */
+    public boolean rebuild(Grid grid) {
         boolean sleepingBefore = !paused.isEmpty();
         watched.clear();
         missing.clear();
         paused.clear();
         queue.clear();
+        for (long pos : pending) pause(pos);
         var it = edges.long2IntEntrySet().fastIterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -297,7 +477,7 @@ final class SignalBoundary {
                 }
                 // A support and an observer target can be ordinary terrain. They have
                 // no entity to announce a change of section availability.
-                if (required) {
+                if (required || known) {
                     watched.add(section(next));
                 }
                 if (!grid.loaded(next)) {
@@ -315,6 +495,19 @@ final class SignalBoundary {
                     pause(pos);
                 } else if (peer != null && link.joins(grid, pos, here, peer)) {
                     mask |= 1 << i;
+                    if (link.second != null && link.first != link.second) {
+                        // One side of the elbow can still conduct when the unused
+                        // alternative is unloaded. Watch both without stalling that path.
+                        available(grid, offset(pos, link.first));
+                        available(grid, offset(pos, link.second));
+                    }
+                } else if (peer != null && known && link.second != null && link.first != link.second
+                        && cornerMissing(grid, pos, link)) {
+                    // At a two-axis seam the wires can both be loaded without the tread,
+                    // outer elbow or powered cube that actually carries their connection.
+                    mask |= 1 << i;
+                    pause(pos);
+                    pause(next);
                 }
             }
             if (mask != previous) {
@@ -338,19 +531,42 @@ final class SignalBoundary {
         return sleepingBefore || !paused.isEmpty();
     }
 
+    private boolean cornerMissing(Grid grid, long pos, Link link) {
+        long first = offset(pos, link.first), second = offset(pos, link.second);
+        return !available(grid, first) | !available(grid, second);
+    }
+
+    private boolean available(Grid grid, long pos) {
+        watched.add(section(pos));
+        if (grid.loaded(pos)) return true;
+        missing.add(section(pos));
+        return false;
+    }
+
     private void pause(long pos) {
         if (paused.add(pos)) {
             queue.add(pos);
         }
     }
 
-    boolean sleeping(long pos) {
+    public boolean sleeping(long pos) {
         return !paused.isEmpty() && paused.contains(pos);
+    }
+
+    /** Called for a fresh receiver before providers sample the previous circuit.
+     * Only a matching saved fixture can contribute a prior level here. */
+    void restoreInput(long pos, Long2IntOpenHashMap inputs) {
+        int faces = held.get(pos);
+        if (faces == 0) inputs.remove(pos);
+        else inputs.put(pos, faces);
     }
 
     /** Preserve the maximum and every face. On waking, even a low receiver needs its
      * initial callback if the first solve after load was held back. */
     boolean defer(long pos, Long2IntOpenHashMap inputs, Long2IntOpenHashMap next, LongOpenHashSet fresh) {
+        // A cold restore can arrive all at once or one section at a time. A receiver
+        // gets its saved prior level either way, so a steady high never looks like a rise.
+        if (!inputs.containsKey(pos) && held.containsKey(pos)) inputs.put(pos, held.get(pos));
         if (sleeping(pos)) {
             if (inputs.containsKey(pos)) {
                 next.put(pos, inputs.get(pos));
@@ -366,6 +582,20 @@ final class SignalBoundary {
         return false;
     }
 
+    /** Only persist changes, including handoffs that preserve the maximum input. */
+    void remember(World world, long pos, int faces) {
+        if (held.get(pos) == faces) return;
+        if (faces == 0) held.remove(pos);
+        else held.put(pos, faces);
+        SignalTimer timer = SignalTimer.at(world, x(pos), y(pos), z(pos));
+        if (timer == null) {
+            SignalHistory.of(world).remember(world, pos, edges.get(pos), faces);
+        } else {
+            timer.faces = faces;
+            BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
+        }
+    }
+
     private int read(World world, long pos, BlockType type) {
         int x = x(pos), y = y(pos), z = z(pos);
         if (SignalPart.of(type) != null) {
@@ -377,11 +607,10 @@ final class SignalBoundary {
             return logic == null ? 0 : logic.boundary;
         }
         SignalTimer timer = SignalTimer.at(world, x, y, z);
-        // Receivers supplied by another mod have their own save format.
-        return timer == null ? edges.get(pos) : timer.boundary;
+        return timer == null ? 0 : timer.boundary;
     }
 
-    private static void write(World world, long pos, int mask) {
+    private void write(World world, long pos, int mask) {
         int x = x(pos), y = y(pos), z = z(pos);
         SignalPart part = BlockEntities.get(SignalPart.type, world, x, y, z);
         if (part != null) {
@@ -393,6 +622,7 @@ final class SignalBoundary {
             } else {
                 SignalTimer timer = SignalTimer.at(world, x, y, z);
                 if (timer == null) {
+                    SignalHistory.of(world).remember(world, pos, mask, held.get(pos));
                     return;
                 }
                 timer.boundary = mask;

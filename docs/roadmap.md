@@ -129,7 +129,7 @@ Mechanical power.
 - [x] Set and reset memory and a latch that toggles on each pulse
 - [x] Wireless signals on 16 channels and a handheld pulse transmitter
 - [x] Filtered block and inventory sensing, numeric displays, indicator lamps and timed alarms
-- [ ] Multi-button remotes and text displays
+- [x] Six commands per remote and linked text displays that span multiple rows
 
 **Processing**
 - [x] Millstone
@@ -144,10 +144,10 @@ Mechanical power.
 - [x] Saw filters, alternate cuts and stone cutting
 - [x] Mixing and compacting in a Basin with two liquid inputs, two outputs and a product filter
 - [x] Stationary Harvester with a shared drive for a row of crops
-- [ ] Plough
+- [x] Mobile Plough for field work and Mobile Roller for paving
 - [x] Deployer applies parts on depots and belts, including three assembly sequences with the press
 - [x] Mechanical Crafter with directional routing, blank covers and 161 layouts
-- [ ] Deployer interaction with tools and the surrounding world
+- [x] Deployer uses tools, places blocks, tends crops and fuels burners
 
 **Logistics and fluids**
 - [x] Chutes, depots
@@ -166,7 +166,8 @@ Mechanical power.
 - [x] A shaft-driven hose pulley for drawing and placing fluid at the nozzle
 - [x] Encased pipe junctions, glass sections with animated fluid flow and a filter for six industrial liquids
 - [x] Portable item and fluid interfaces for work carriages
-- [ ] Open pipe ends and large area filling
+- [x] Hose Pulley fills enclosed basins and drains connected sources from the top down
+- [ ] Open pipe ends and larger outdoor filling jobs
 - [x] Packager, Repackager, address tags, Delivery Ports, Postboxes and two sizes of package
 - [x] Stock Link with live ledger and a Stock Requester for orders by sample
 - [x] Shopping lists, multi-item orders, Factory Gauges with stock targets and Sale Tables
@@ -181,14 +182,17 @@ Mechanical power.
 - [x] Work Carriage with mobile drills, saws, harvesters, deployers, storage and tanks
 - [x] Coupled freight wagons, station stops, switch rails, powered rails and occupancy detectors
 - [x] Custom block bodies on freight wagons with removable mounts
-- [ ] Cart assembly and continuous passenger travel on rail vehicles built from blocks
-- [ ] Train timetables, signals protecting occupied sections and route planning
+- [x] Cart Assembler, glued wagon bodies, paired bogies and passenger seats
+- [x] Train Controls, named stops, repeating timetables, route planning and signals that protect occupied sections
 
 **Equipment and building**
 - [x] Blueprint survey, printer and mirrored construction with material costs
 - [x] Engineer Goggles, Diving Helmet, Extension Grip, toolboxes, clipboard and polishing
-- [ ] Item cannon, underwater suit and extended reach for more interactions
+- [x] Extension Grip for remote placement, controls and item transfers
+- [x] Terrain brushes, paid construction, saved crafting plans and the Field Guide
+- [ ] Item cannon and underwater suit
 - [x] Six workshop finishes with corner rails, braces, grates, strip lights, service shutters and floor hatches
+- [x] Brass, pressed fittings, crop supplies, prepared foods and workshop furnishings
 - [ ] Further alloys, parts and furnishings
 
 ## Circuitry
@@ -208,7 +212,8 @@ Electric industry.
   The screen shows movement, generation, stored energy and output.
 - [x] Steam Boiler attachments divert fuel heat from the Large, Bio and Lava Generators
 - [x] Four-block Steam Turbine with shared fluid tanks along connected axles and water return
-- [ ] Reactor: a multiblock with fuel rods, heat and cooling
+- [x] Crystal Reactor with adjustable rods, coolant, signal controls and fault repair
+- [x] Cell processing and recovery of spent fuel
 
 **Storage and transport**
 - [x] Single-block Battery and High Capacity Battery with 100,000 E and 1,000,000 E of storage
@@ -223,7 +228,8 @@ Electric industry.
 - [x] Fluid pipes with extraction, tanks and pumps above renewable water and finite lava sources
 - [x] Lower a pump intake across an air gap to reach a pool
 - [x] Machine Reader with automatic selection and individual measurement modes
-- [ ] Windowed pipes that show moving items and framed pipes
+- [x] Framed ducts for items, fluids and energy with individual face controls
+- [ ] Windowed pipes that show moving items
 - [x] Transmission poles and terminals with individually removable links
 - [x] Linked drone stations with buffered deliveries, address selection and item filters
 
@@ -255,7 +261,10 @@ Electric industry.
 - [x] Tree cutting, planting, terrain placement, fertilizing and harvesting in front of powered machines
 - [x] Area Markers and Range Modules for field machines
 - [x] Prospector, natural ore seams, craftable nodes, Deep Drill and Mining Laser
-- [ ] Particle accelerator, lake drainage and creature spawner control
+- [x] Field Accelerator, detectors, exotic materials and Quantum Research
+- [x] Habitat Projector with controlled hatching
+- [x] Pump intake for draining reachable lava and drawing renewable water
+- [ ] Draining renewable lakes
 
 **Equipment**
 - [x] Charge Station for equipment, batteries and fluid containers
@@ -286,7 +295,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
   both inputs release together. Delay feedback by at least one step and report rapid changes.
 - [x] Save pending logic changes, latch state and clock phase. Pause incomplete circuits at
   unloaded chunk edges.
-- [ ] Repeat the full trace comparison across chunk borders, changes in server speed and reloads.
+- [x] Repeat circuit traces across chunk borders, changes in server speed and reloads.
 
 **Basic circuits**
 
@@ -296,7 +305,7 @@ step. This takes priority over reproducing quirks that depend on location or upd
 - [x] Buttons with a one-second pulse and lamps with a four-step turn-off delay
 - [x] Wire climbs one block at a time. Adding or removing a solid cover changes the connection.
 - [x] Strong power through the block holding a switch and weak power from a wire into a block
-- [ ] Directional updates and consistent update order for every component
+- [x] Directional updates, consistent update order and removal of unsupported components
 - [x] Inverting torches, repeaters with adjustable delay and locking, comparators with compare
   and subtract modes, including chest fullness and the input, fuel and output trays of furnaces
 - [x] Pressure plates for players and creatures

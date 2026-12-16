@@ -48,6 +48,7 @@ final class BlueprintPlacement {
     static Step place(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z,
                       int index, Vector3i target) {
         var cell = job.layout.cells().get(index);
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         long pos = BlockPos.pack(target.x, target.y, target.z);
         if (!BlockMotion.clear(world, pos)) {
             return BlockMotion.occupied(world, pos) ? Step.OCCUPIED : Step.BLOCKED;
@@ -66,11 +67,12 @@ final class BlueprintPlacement {
         // Use the same player-scoped event as a manual build. A listener may cancel, redirect, rotate
         // or even change the block or inventory while handling it. Never follow a redirected target.
         var event = new PlaceBlockEvent(world.getChunkStore(), stock.withQuantity(1), new Vector3i(target), cell.rotation());
-        player.getStore().invoke(player, event);
+        LiveMirror.generated(player, event);
         if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !cell.rotation().equals(event.getRotation())) {
             return Step.DENIED;
         }
-        if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+                || BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                 || !player.equals(BlueprintPreview.nearby(world, job.viewer, x, y, z, BlueprintStation.REACH))
                 || SignalInputs.level(world, x, y, z) != 0 || !BlockMotion.clear(world, pos)
                 || !stock.equals(items.getItemStack(slot))) return Step.CHANGED;

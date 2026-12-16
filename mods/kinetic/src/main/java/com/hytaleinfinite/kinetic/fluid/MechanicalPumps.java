@@ -7,9 +7,11 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -58,6 +60,7 @@ public final class MechanicalPumps {
     private boolean reorder;
     private int fraction;
     private int recheck;
+    private int priority;
 
     private MechanicalPumps() {
         filters.defaultReturnValue(FluidPipe.ALL);
@@ -83,6 +86,13 @@ public final class MechanicalPumps {
         Inspector.register(MechanicalPumps::inspect);
         WrenchInteraction.register((world, buffer, player, pos) -> {
             if (reverse(world, pos.x, pos.y, pos.z)) {
+                PlayerRef viewer = buffer.getComponent(player, PlayerRef.getComponentType());
+                var pump = MechanicalPump.at(world, pos.x, pos.y, pos.z);
+                Direction out = pump == null ? null : outlet(world, pos.x, pos.y, pos.z, pump);
+                if (viewer != null && out != null) {
+                    viewer.sendMessage(Message.translation("kinetic.pump.direction")
+                        .param("inlet", out.opposite().name()).param("outlet", out.name()));
+                }
                 return true;
             }
             FluidPipe pipe = FluidPipe.at(world, pos.x, pos.y, pos.z);
@@ -228,6 +238,15 @@ public final class MechanicalPumps {
         return block == null ? null : block.front(Blocks.rotation(world, x, y, z));
     }
 
+    @Nullable
+    private static Direction outlet(World world, int x, int y, int z, MechanicalPump pump) {
+        Direction axis = front(world, x, y, z);
+        if (axis == null) return null;
+        float speed = KineticNetworks.of(world).speed(x, y, z);
+        boolean reversed = speed == 0 ? Blocks.state(world, x, y, z).startsWith(KineticAnimation.REVERSE_STATE) : speed < 0;
+        return reversed != pump.flipped() ? axis.opposite() : axis;
+    }
+
     static boolean connects(World world, long pos, Direction d) {
         long beside = BlockPos.offset(pos, d);
         int x = x(beside), y = y(beside), z = z(beside);
@@ -316,8 +335,12 @@ public final class MechanicalPumps {
         while (fraction >= rate) {
             fraction -= rate;
             traffic.clear();
-            for (long pos : order) {
-                transfer(world, pos);
+            if (order.length > 0) {
+                // Snapshot every drive first. Relay direction and speed must not depend on block order.
+                var pressure = new PumpPressure((at, side) -> storage(world, at, side), this::passed);
+                for (long pos : order) prepare(world, pos, pressure);
+                int first = Math.floorMod(priority++, order.length);
+                for (int i = 0; i < order.length; i++) pressure.run(order[(i + first) % order.length]);
             }
             var updates = activeWindows.iterator();
             while (updates.hasNext()) {
@@ -338,7 +361,7 @@ public final class MechanicalPumps {
         }
     }
 
-    private void transfer(World world, long pos) {
+    private void prepare(World world, long pos, PumpPressure pressure) {
         int x = x(pos), y = y(pos), z = z(pos);
         MechanicalPump pump = MechanicalPump.at(world, x, y, z);
         Direction front = front(world, x, y, z);
@@ -349,6 +372,7 @@ public final class MechanicalPumps {
         float speed = node == null ? 0 : node.speed();
         show(world, x, y, z, front, node, pump.flipped());
         pump.moved = 0;
+        pump.relaying = false;
         int limit = MechanicalPump.rate(speed);
         if (limit == 0) {
             pump.status = "Stopped";
@@ -359,7 +383,7 @@ public final class MechanicalPumps {
             path = PumpPath.trace(pos, front, pipes, filters);
             paths.put(pos, path);
         }
-        path.transfer((at, side) -> storage(world, at, side), pump, (speed < 0) != pump.flipped(), limit, this::passed);
+        pressure.add(pos, pump, path, (speed < 0) != pump.flipped(), limit);
     }
 
     /** Tank sections can share one reservoir even when each is a separate placed block. */
@@ -371,6 +395,8 @@ public final class MechanicalPumps {
             return null;
         }
         KineticTank tank = KineticTank.at(world, x, y, z);
+        HosePulley hose = tank == null ? HosePulley.at(world, x, y, z) : null;
+        if (hose != null) return new PumpPath.Storage(hose, port);
         Object identity = tank != null && tank.volume != null ? tank.volume : Blocks.base(world, x, y, z);
         return new PumpPath.Storage(identity, port);
     }
@@ -404,15 +430,15 @@ public final class MechanicalPumps {
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         MechanicalPump pump = MechanicalPump.at(world, x, y, z);
         if (pump != null) {
-            Direction front = front(world, x, y, z);
+            Direction out = outlet(world, x, y, z, pump);
             float speed = KineticNetworks.of(world).speed(x, y, z);
-            if (front != null) {
-                boolean reversed = speed == 0 ? Blocks.state(world, x, y, z).startsWith(KineticAnimation.REVERSE_STATE) : speed < 0;
-                Direction out = reversed != pump.flipped() ? front.opposite() : front;
+            if (out != null) {
                 lines.add("Intake " + out.opposite() + " · outlet " + out + " · reach " + PumpPath.RANGE + " blocks each way");
             }
             String status = pump.moved == 0 ? pump.status : pump.fluid;
             lines.add(status + " · " + pump.moved * 20 + " / " + MechanicalPump.rate(speed) * 20 + " mB/s");
+            lines.add(pump.relaying ? "Relaying pressure · slowest pump limits the line"
+                : "Wrench to reverse · line up powered arrows to extend reach");
             return;
         }
         FluidPipe pipe = FluidPipe.at(world, x, y, z);

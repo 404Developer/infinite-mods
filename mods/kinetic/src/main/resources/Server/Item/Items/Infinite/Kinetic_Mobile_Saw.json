@@ -79,6 +79,17 @@
       "Components": {
         "KineticMobileTool": {}
       }
+    },
+    "InteractionHint": "kinetic.interactionHints.mobileSetting",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Mobile_Setting"
+          }
+        ],
+        "RequireNewClick": true
+      }
     }
   },
   "Recipe": {

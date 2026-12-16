@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Star_Flakes.name",
+    "Description": "circuitry.items.Circuitry_Star_Flakes.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Star_Flakes.png",
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Star_Flakes_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Star_Flakes_Held.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

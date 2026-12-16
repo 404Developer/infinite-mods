@@ -1,0 +1,235 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Crystal_Reactor.name",
+    "Description": "circuitry.items.Circuitry_Crystal_Reactor.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Crystal_Reactor.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Logic_Array",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Prism_Matrix",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Battery_Cell",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Crystal_Reactor",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "InteractionHitboxType": "Circuitry_Crystal_Reactor",
+    "BlockEntity": {
+      "Components": {
+        "CircuitryCrystalReactor": {},
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame",
+            "R": "Circuitry_Prism_Rod"
+          },
+          "Layers": [
+            [
+              "FFF",
+              "FRF",
+              "F*F"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Screen": "Circuitry_Crystal_Reactor",
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam"
+        },
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Export",
+            "Up": "Export",
+            "North": "Export",
+            "South": "Export",
+            "West": "Export",
+            "East": "Export"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor"
+        },
+        "Fault": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Fault.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Fault.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Working.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#439"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Prism_Glint",
+              "TargetNodeName": "Focus"
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Circuitry_Crystal_Reactor",
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor"
+        },
+        "Warning": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Warning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Warning.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Crystal_Reactor_Warning.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#922"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Prism_Flare",
+              "TargetNodeName": "Focus"
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Circuitry_Crystal_Reactor_Warning",
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor"
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "FluidPort",
+      "ItemPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Crystal_Reactor_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Crystal_Reactor_Held.png",
+  "Scale": 0.336842
+}

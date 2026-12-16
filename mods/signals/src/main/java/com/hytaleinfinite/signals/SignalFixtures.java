@@ -132,8 +132,13 @@ final class SignalFixtures {
         if (base == null) {
             return;
         }
-        if ((SignalPart.of(base) != null || Blocks.template(base, SignalTimer.type) != null) && sleeping(world, x, y, z)) {
+        if ((SignalPart.of(base) != null || Blocks.template(base, SignalTimer.type) != null
+                || SignalInputs.receiver(base) != null) && sleeping(world, x, y, z)) {
             lines.add(SignalBoundary.PAUSED);
+            var timer = SignalTimer.at(world, x, y, z);
+            if (timer != null && timer.remaining > 0) {
+                lines.add("Saved countdown · " + timer.remaining + (timer.remaining == 1 ? " step" : " steps"));
+            }
             if (GATE.equals(base.getId()) || HATCH.equals(base.getId())) {
                 return;
             }

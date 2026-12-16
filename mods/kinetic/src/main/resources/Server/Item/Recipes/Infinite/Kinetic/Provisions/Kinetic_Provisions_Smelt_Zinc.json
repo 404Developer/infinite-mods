@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Zinc_Grit",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Zinc_Bar",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Zinc_Bar",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Furnace",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 12
+}

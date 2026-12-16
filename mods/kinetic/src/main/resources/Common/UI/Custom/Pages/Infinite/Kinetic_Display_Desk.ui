@@ -1,0 +1,1100 @@
+// tools/art/infinite_art/signal_desk_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 700, Height: 632);
+    Background: "Kinetic_Signal_Desk/Kinetic_Display_Desk.png";
+
+    Label {
+      Anchor: (Left: 222, Top: 42, Width: 256, Height: 32);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.displayTitle;
+    }
+
+    Group #Online {
+      Anchor: (Left: 38, Top: 50, Width: 18, Height: 18);
+      Background: "Kinetic_Signal_Desk/Online.png";
+      Visible: false;
+    }
+
+    Label #Source {
+      Anchor: (Left: 42, Top: 96, Width: 302, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #LiveValue {
+      Anchor: (Left: 356, Top: 96, Width: 302, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Side0 {
+      Anchor: (Left: 40, Top: 138, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.side0;
+      }
+      Group #SideLit0 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Side1 {
+      Anchor: (Left: 144, Top: 138, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.side1;
+      }
+      Group #SideLit1 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Side2 {
+      Anchor: (Left: 248, Top: 138, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.side2;
+      }
+      Group #SideLit2 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Side3 {
+      Anchor: (Left: 352, Top: 138, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.side3;
+      }
+      Group #SideLit3 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Side4 {
+      Anchor: (Left: 456, Top: 138, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.side4;
+      }
+      Group #SideLit4 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Side5 {
+      Anchor: (Left: 560, Top: 138, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.side5;
+      }
+      Group #SideLit5 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode0 {
+      Anchor: (Left: 40, Top: 182, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode0;
+      }
+      Group #ModeLit0 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode1 {
+      Anchor: (Left: 144, Top: 182, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode1;
+      }
+      Group #ModeLit1 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode2 {
+      Anchor: (Left: 248, Top: 182, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode2;
+      }
+      Group #ModeLit2 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode3 {
+      Anchor: (Left: 352, Top: 182, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode3;
+      }
+      Group #ModeLit3 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode4 {
+      Anchor: (Left: 456, Top: 182, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode4;
+      }
+      Group #ModeLit4 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode5 {
+      Anchor: (Left: 560, Top: 182, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode5;
+      }
+      Group #ModeLit5 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode6 {
+      Anchor: (Left: 40, Top: 220, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode6;
+      }
+      Group #ModeLit6 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode7 {
+      Anchor: (Left: 144, Top: 220, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode7;
+      }
+      Group #ModeLit7 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode8 {
+      Anchor: (Left: 248, Top: 220, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode8;
+      }
+      Group #ModeLit8 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode9 {
+      Anchor: (Left: 352, Top: 220, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode9;
+      }
+      Group #ModeLit9 {
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Button #Mode10 {
+      Anchor: (Left: 456, Top: 220, Width: 204, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Message.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MessageHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MessagePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 200, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.mode10;
+      }
+      Group #ModeLit10 {
+        Anchor: (Left: 6, Top: 26, Width: 192, Height: 4);
+        Background: "Kinetic_Signal_Desk/Press.png";
+        Visible: false;
+      }
+    }
+
+    Label {
+      Anchor: (Left: 38, Top: 262, Width: 102, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.channel;
+    }
+
+    Label {
+      Anchor: (Left: 38, Top: 300, Width: 102, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.row;
+    }
+
+    Button #Ch1 {
+      Anchor: (Left: 146, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "1";
+      }
+      Group #Tuned1 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch2 {
+      Anchor: (Left: 178, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "2";
+      }
+      Group #Tuned2 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch3 {
+      Anchor: (Left: 210, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "3";
+      }
+      Group #Tuned3 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch4 {
+      Anchor: (Left: 242, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "4";
+      }
+      Group #Tuned4 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch5 {
+      Anchor: (Left: 274, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "5";
+      }
+      Group #Tuned5 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch6 {
+      Anchor: (Left: 306, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "6";
+      }
+      Group #Tuned6 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch7 {
+      Anchor: (Left: 338, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "7";
+      }
+      Group #Tuned7 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch8 {
+      Anchor: (Left: 370, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "8";
+      }
+      Group #Tuned8 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch9 {
+      Anchor: (Left: 402, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "9";
+      }
+      Group #Tuned9 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch10 {
+      Anchor: (Left: 434, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "10";
+      }
+      Group #Tuned10 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch11 {
+      Anchor: (Left: 466, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "11";
+      }
+      Group #Tuned11 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch12 {
+      Anchor: (Left: 498, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "12";
+      }
+      Group #Tuned12 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch13 {
+      Anchor: (Left: 530, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "13";
+      }
+      Group #Tuned13 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch14 {
+      Anchor: (Left: 562, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "14";
+      }
+      Group #Tuned14 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch15 {
+      Anchor: (Left: 594, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "15";
+      }
+      Group #Tuned15 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Ch16 {
+      Anchor: (Left: 626, Top: 262, Width: 30, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Channel.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/ChannelHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ChannelPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 26, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "16";
+      }
+      Group #Tuned16 {
+        Anchor: (Left: 6, Top: 26, Width: 18, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line0 {
+      Anchor: (Left: 146, Top: 300, Width: 88, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/All.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/AllHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/AllPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 84, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.all;
+      }
+      Group #LineLit0 {
+        Anchor: (Left: 6, Top: 26, Width: 76, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line1 {
+      Anchor: (Left: 244, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "1";
+      }
+      Group #LineLit1 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line2 {
+      Anchor: (Left: 296, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "2";
+      }
+      Group #LineLit2 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line3 {
+      Anchor: (Left: 348, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "3";
+      }
+      Group #LineLit3 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line4 {
+      Anchor: (Left: 400, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "4";
+      }
+      Group #LineLit4 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line5 {
+      Anchor: (Left: 452, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "5";
+      }
+      Group #LineLit5 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line6 {
+      Anchor: (Left: 504, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "6";
+      }
+      Group #LineLit6 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line7 {
+      Anchor: (Left: 556, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "7";
+      }
+      Group #LineLit7 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Button #Line8 {
+      Anchor: (Left: 608, Top: 300, Width: 48, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Row.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "8";
+      }
+      Group #LineLit8 {
+        Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+    Label {
+      Anchor: (Left: 40, Top: 342, Width: 620, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.legend;
+    }
+
+    TextField #Edit {
+      Anchor: (Left: 44, Top: 382, Width: 514, Height: 30);
+      Padding: (Left: 6, Right: 32);
+      Decoration: (Default: (
+        ClearButtonStyle: (
+          Texture: (TexturePath: "Kinetic_Motor_Speed/Close.png"),
+          HoveredTexture: (TexturePath: "Kinetic_Motor_Speed/CloseHovered.png"),
+          PressedTexture: (TexturePath: "Kinetic_Motor_Speed/ClosePressed.png"),
+          Width: 20, Height: 20, Side: Right, Offset: 6
+        )
+      ));
+      Style: (FontSize: 16, TextColor: #fff7dc);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a3c6c5);
+      PlaceholderText: %kinetic.customUI.desk.message;
+      MaxLength: 96;
+    }
+
+    Label #Count {
+      Anchor: (Left: 572, Top: 380, Width: 86, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 38, Top: 424, Width: 102, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.normal;
+    }
+
+    Label #Normal {
+      Anchor: (Left: 148, Top: 424, Width: 316, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Write {
+      Anchor: (Left: 478, Top: 424, Width: 92, Height: 36);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Write.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/WriteHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/WritePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: 0, Width: 88, Height: 34);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.set;
+      }
+    }
+
+    Button #Erase {
+      Anchor: (Left: 578, Top: 424, Width: 84, Height: 36);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Erase.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/EraseHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ErasePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: 0, Width: 80, Height: 34);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.clear;
+      }
+    }
+
+    Label {
+      Anchor: (Left: 38, Top: 466, Width: 102, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.high;
+    }
+
+    Label #High {
+      Anchor: (Left: 148, Top: 466, Width: 316, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #WriteHigh {
+      Anchor: (Left: 478, Top: 466, Width: 92, Height: 36);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Write.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/WriteHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/WritePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: 0, Width: 88, Height: 34);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.set;
+      }
+    }
+
+    Button #EraseHigh {
+      Anchor: (Left: 578, Top: 466, Width: 84, Height: 36);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Erase.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/EraseHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/ErasePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: 0, Width: 80, Height: 34);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.clear;
+      }
+    }
+
+    Label #Flap0 {
+      Anchor: (Left: 46, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap1 {
+      Anchor: (Left: 90, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap2 {
+      Anchor: (Left: 134, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap3 {
+      Anchor: (Left: 178, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap4 {
+      Anchor: (Left: 222, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap5 {
+      Anchor: (Left: 266, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap6 {
+      Anchor: (Left: 310, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap7 {
+      Anchor: (Left: 354, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap8 {
+      Anchor: (Left: 398, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap9 {
+      Anchor: (Left: 442, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap10 {
+      Anchor: (Left: 486, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap11 {
+      Anchor: (Left: 530, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap12 {
+      Anchor: (Left: 574, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #Flap13 {
+      Anchor: (Left: 618, Top: 524, Width: 36, Height: 44);
+      Style: (FontSize: 27, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 36, Top: 576, Width: 628, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.hint;
+    }
+
+    Button #Close {
+      Anchor: (Left: 634, Top: 44, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

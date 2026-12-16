@@ -80,10 +80,20 @@ public final class Basins {
             if (basin == null) {
                 continue;
             }
-            Direction spout = spoutWay(world, x, y, z);
+            boolean manual = basin.route.dy == 0;
+            Direction spout = manual ? basin.route : basin.route == Direction.DOWN ? null : spoutWay(world, x, y, z);
+            // A temporarily obstructed manual outlet still owns its queue, but retracts visually.
             basin.spout(spout);
+            if (manual && !Blocks.isClear(Blocks.type(world, x + spout.dx, y, z + spout.dz))) spout = null;
             ItemPort into = spout == null ? null : ItemLookup.find(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
             boolean changed = !basin.isPoured() && basin.pour(into);
+            if (manual && spout != null) {
+                if (into != null && into.canInsert()) changed |= basin.flush(into);
+                if (basin.fluids.amount() > 0) {
+                    var target = FluidLookup.find(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
+                    if (target != null) changed |= basin.fluids.pour(target);
+                }
+            }
             if (Math.floorMod(tick + (pos ^ (pos >>> 32)), LOOK_EVERY) == 0) {
                 Vector3d min = new Vector3d(x + 0.1, y + Basin.FLOOR, z + 0.1);
                 changed |= DroppedItems.collect(world, min, new Vector3d(x + 0.9, y + 1.3, z + 0.9), basin.port(null)) > 0;
@@ -97,6 +107,17 @@ public final class Basins {
                 BlockEntities.markChanged(world, x, y, z);
             }
         }
+    }
+
+    /** Wrench a side to select it, or the top for storage. Repeat the same choice for automatic routing. */
+    public static boolean route(World world, int x, int y, int z, Direction face) {
+        if (!world.isInThread() || face == null) return false;
+        Basin basin = at(world, x, y, z);
+        if (basin == null) return false;
+        Direction selected = face.dy == 0 ? face : Direction.DOWN;
+        basin.route = basin.route == selected ? Direction.UP : selected;
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
     }
 
     /** The state that shows a basin with posts or without, and its spout out that way or none. */

@@ -12,6 +12,8 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -24,7 +26,9 @@ public final class BlueprintPage extends BlockScreen {
     public static final String ID = "Kinetic_Blueprint";
     private static final int ROWS = 4;
     private static final List<String> BUTTONS = List.of("Rotate", "Mirror", "XMinus", "XPlus",
-        "YMinus", "YPlus", "ZMinus", "ZPlus", "Preview", "Print", "Stop", "Previous", "Next");
+        "YMinus", "YPlus", "ZMinus", "ZPlus", "Preview", "Print", "Stop", "Previous", "Next",
+        "Stock", "Link", "Diagonal", "Recipes", "BackFive", "BackOne", "NextOne", "NextFive",
+        "Board1", "Board2", "Board3", "Board4", "Save", "Craft");
     private final BlueprintStation station;
     private final List<Slot> slots;
     private int page;
@@ -32,10 +36,18 @@ public final class BlueprintPage extends BlockScreen {
     private long lastUpdate;
     private int cursor;
     @Nullable private ItemStack plan;
+    private final Vector3i at;
+    private List<RecipeBoard> catalog = List.of();
+    private int choice;
+    private int bookmark;
+    private int shownBookmark, shownChoice;
+    private String shownId = "";
+    private String feedback = "";
 
     private BlueprintPage(PlayerRef player, World world, Vector3i pos, BlueprintStation station) {
         super(player, world, pos, "Pages/Infinite/" + (station.symmetry() ? "Kinetic_Symmetry_Mirror" : ID) + ".ui");
         this.station = station;
+        at = new Vector3i(pos);
         var inputs = new ArrayList<Slot>();
         inputs.add(slot("Plan", 0));
         for (int i = 0; i < 9; i++) {
@@ -85,19 +97,83 @@ public final class BlueprintPage extends BlockScreen {
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
 
     @Override
+    protected boolean requiresCurrentView(@Nonnull String button) {
+        return button.equals("Save") || button.equals("Craft") || button.equals("Stock");
+    }
+
+    @Override
     protected boolean sampleClick(@Nullable Slot slot, @Nullable ItemStack carried) {
+        if (!catalog.isEmpty()) return true;
         // A job may wait for additional stock or for a signal to clear. Its drawing stays locked.
         return slot != null && slot.slot() == 0 && station.running();
     }
 
     @Override
     protected void click(@Nonnull String button) {
+        if (button.equals("Stock") && (!catalog.isEmpty()
+                || !Objects.equals(plan, station.inventory().getItemStack((short) 0)))) return;
+        if (button.equals("Recipes")) {
+            if (catalog.isEmpty()) {
+                catalog = RecipeBoard.catalog();
+                choice = 0;
+                if (!catalog.isEmpty()) select(0);
+            } else {
+                catalog = List.of();
+            }
+            page = 0;
+            return;
+        }
+        if (!catalog.isEmpty()) {
+            if ((button.equals("Save") || button.equals("Craft"))
+                    && (shownBookmark != bookmark || shownChoice != choice)) return;
+            var entry = catalog.get(choice);
+            feedback = "";
+            switch (button) {
+                case "Board1", "Board2", "Board3", "Board4" -> select(button.charAt(5) - '1');
+                case "BackFive" -> shift(-5);
+                case "BackOne" -> shift(-1);
+                case "NextOne" -> shift(1);
+                case "NextFive" -> shift(5);
+                case "Save" -> feedback = entry.pin(world, at, station, playerRef, bookmark, shownId)
+                    ? "Saved to board " + (bookmark + 1) : "Board changed · Check the slot";
+                case "Craft" -> feedback = entry.craft(world, at, station, playerRef, bookmark);
+                case "Stop" -> station.click(world, x, y, z, playerRef, "Stop");
+                case "Previous", "Next" -> select(Math.floorMod(bookmark + (button.equals("Next") ? 1 : -1), 4));
+                default -> { }
+            }
+            return;
+        }
         switch (button) {
             case "Previous" -> page = Math.floorMod(page - 1, pages);
             case "Next" -> page = (page + 1) % pages;
             default -> {
                 if (BUTTONS.contains(button)) {
                     station.click(world, x, y, z, playerRef, button);
+                }
+            }
+        }
+    }
+
+    private void shift(int by) {
+        choice = Math.floorMod(choice + by, catalog.size());
+    }
+
+    private void select(int index) {
+        bookmark = index;
+        feedback = "";
+        String saved = station.bookmark(index);
+        for (int i = 0; i < catalog.size(); i++) {
+            if (saved.equals(catalog.get(i).id())) {
+                choice = i;
+                return;
+            }
+        }
+        for (var row : station.materials()) {
+            if (row.available() >= row.needed()) continue;
+            for (int i = 0; i < catalog.size(); i++) {
+                if (row.item().equals(catalog.get(i).product().getItemId())) {
+                    choice = i;
+                    return;
                 }
             }
         }
@@ -112,6 +188,23 @@ public final class BlueprintPage extends BlockScreen {
     @Override
     protected void show(@Nonnull View view) {
         lastUpdate = world.getTick();
+        boolean crafting = !catalog.isEmpty();
+        view.visible("#Draft", !crafting);
+        view.visible("#Board", crafting);
+        view.visible("#MirrorTools", station.symmetry() && !crafting);
+        view.visible("#Stock", !crafting);
+        view.visible("#PreviewTip", !crafting);
+        view.visible("#TransferTip", !crafting);
+        view.visible("#StockTip", crafting);
+        view.visible("#BagTip", crafting);
+        view.visible("#Preview", !crafting);
+        view.visible("#Print", !crafting);
+        view.visible("#Ingredients", crafting);
+        view.text("#RecipesText", crafting ? "Drawing" : "Recipes");
+        if (station.symmetry()) {
+            view.text("#LinkText", LiveMirror.linked(world, playerRef, station, false) ? "Unlink" : "Link");
+            view.text("#DiagonalText", LiveMirror.linked(world, playerRef, station, true) ? "Unlink" : "Link 45°");
+        }
         var current = station.inventory().getItemStack((short) 0);
         if (!Objects.equals(current, plan)) {
             page = 0;
@@ -126,12 +219,28 @@ public final class BlueprintPage extends BlockScreen {
         view.text("#Dimensions", station.dimensions());
         view.text("#Transform", station.transform());
         view.text("#Offset", station.offset());
-        var rows = station.materials();
+        List<BlueprintStation.Material> rows;
+        if (crafting) {
+            var entry = catalog.get(choice);
+            rows = entry.materials(world, at, playerRef);
+            shownBookmark = bookmark;
+            shownChoice = choice;
+            shownId = station.bookmark(bookmark);
+            view.slots("#Output", List.of(entry.product()));
+            view.text("#Product", entry.product().getQuantity() + " × " + materialName(entry.product().getItemId()));
+            view.text("#RecipeIndex", (choice + 1) + " / " + catalog.size());
+            String name = catalog.stream().filter(candidate -> candidate.id().equals(shownId))
+                .map(candidate -> materialName(candidate.product().getItemId())).findFirst().orElse(shownId.isEmpty() ? "Empty" : "Unavailable");
+            view.text("#Saved", "Board " + (bookmark + 1) + " · " + name);
+            view.text("#SaveText", shownId.isEmpty() || shownId.equals(entry.id()) ? "Save" : "Replace");
+        } else {
+            rows = station.materials();
+        }
         pages = Math.max(1, Math.ceilDiv(rows.size(), ROWS));
         page = Math.min(page, pages - 1);
         view.visible("#Empty", rows.isEmpty());
         view.visible("#Materials", !rows.isEmpty());
-        view.text("#Page", (page + 1) + " / " + pages);
+        view.text("#Page", crafting ? "Board " + (bookmark + 1) + " / 4" : (page + 1) + " / " + pages);
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
             boolean visible = index < rows.size();
@@ -157,7 +266,9 @@ public final class BlueprintPage extends BlockScreen {
                 || !Objects.equals(plan, station.inventory().getItemStack((short) 0))) {
             show(view);
         }
-        view.text("#Status", station.status());
+        view.text("#Status", catalog.isEmpty() ? station.status()
+            : !feedback.isEmpty() ? feedback : catalog.get(choice).id().equals(shownId)
+            ? "Craft again using items in your bag" : "Pick a board and save this recipe");
         int frame = station.working() ? (int) (tick % 30 * 16 / 30) + 1 : 0;
         view.visible("#TopIdle", frame == 0);
         for (int i = 1; i <= 16; i++) {

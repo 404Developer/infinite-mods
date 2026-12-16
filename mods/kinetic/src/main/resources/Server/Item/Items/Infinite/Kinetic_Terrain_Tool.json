@@ -1,0 +1,100 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Terrain_Tool.name",
+    "Description": "kinetic.items.Kinetic_Terrain_Tool.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Terrain_Tool.png",
+  "IconProperties": {
+    "Scale": 0.74,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -6
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Terrain_Tool_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Terrain_Tool_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Gearbox",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Control_Circuit",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Kinetic_Terrain_Tool",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticGadgetAdjust",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.25,
+            "Effects": {
+              "ItemAnimationId": "Adjust",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ],
+      "ClickQueuingTimeout": 0.25
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticGadgetUse",
+          "Next": {
+            "Type": "Condition",
+            "Crouching": false,
+            "Next": {
+              "Type": "Simple",
+              "RunTime": 0.3,
+              "Effects": {
+                "ItemAnimationId": "Operate",
+                "ClearAnimationOnFinish": true
+              }
+            },
+            "Failed": {
+              "Type": "Simple",
+              "RunTime": 0.25,
+              "Effects": {
+                "ItemAnimationId": "Adjust",
+                "ClearAnimationOnFinish": true
+              }
+            }
+          }
+        }
+      ],
+      "ClickQueuingTimeout": 0.3
+    }
+  }
+}

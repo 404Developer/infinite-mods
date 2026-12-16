@@ -26,7 +26,7 @@ import org.joml.Vector3d;
 
 import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
-/** One continuous rack shared by all viewers. Only the moving picture is transient. */
+/** One continuous rack or cable shared by all viewers. Only the moving picture is transient. */
 final class PistonDisplays {
     private static final String SLIDING = "Sliding";
     private static final Map<World, PistonDisplays> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
@@ -75,19 +75,29 @@ final class PistonDisplays {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (SLIDING.equals(Blocks.state(world, x, y, z))) {
             switch (id(world, pos)) {
-                case HEAD, STICKY_HEAD, ROD, POLE -> Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
+                case HEAD, STICKY_HEAD, ROD, POLE, ROPE, HOOK -> Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
                 default -> {}
             }
         }
     }
 
     static void show(World world, long base, Direction face, LinearDrive drive, int rear, boolean sticky) {
+        show(world, base, face, drive, rear, sticky ? STICKY : PISTON);
+    }
+
+    static void cable(World world, long base, LinearDrive drive) {
+        show(world, base, Direction.DOWN, drive, 0, PULLEY);
+    }
+
+    private static void show(World world, long base, Direction face, LinearDrive drive, int rear, String name) {
         PistonDisplays scene = of(world);
         Line line = scene.lines.computeIfAbsent(base, ignored -> new Line());
         double head = drive.position();
-        int total = drive.length + rear;
-        for (int i = 0; i <= total; i++) {
-            String part = i == 0 ? sticky ? STICKY_HEAD : HEAD : i <= head ? ROD : POLE;
+        boolean cable = PULLEY.equals(name);
+        // The cable winds through the housing. One extra section emerges as the hook crosses a cell.
+        int count = cable ? (int) Math.ceil(head) : drive.length + rear + 1;
+        for (int i = 0; i < count; i++) {
+            String part = i == 0 ? section(name, true) : cable ? ROPE : i <= head ? ROD : POLE;
             String item = "Kinetic_Sliding_" + part.substring("Kinetic_".length()) + "_" + SUFFIX[face.ordinal()];
             double along = head - i;
             Vector3d center = new Vector3d(BlockPos.x(base) + .5 + face.dx * along,
@@ -102,7 +112,7 @@ final class PistonDisplays {
                 continue;
             }
             long pos = offset(base, face, i);
-            String expected = i < 0 ? POLE : section(sticky ? STICKY : PISTON, i == drive.length);
+            String expected = i < 0 ? POLE : section(name, i == drive.length);
             if (!expected.equals(id(world, pos))
                 || !Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), SLIDING)) {
                 return;
@@ -113,7 +123,7 @@ final class PistonDisplays {
                 scene.visibleRack.add(offset(base, face, i));
             }
         }
-        line.trim(world, total + 1);
+        line.trim(world, count);
         line.used = true;
     }
 

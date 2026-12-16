@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -58,12 +59,21 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         }
         World world = store.getExternalData().getWorld();
         Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
+        var mount = hit == null ? RotationTuple.NONE : facing(world, target, hit);
+        if (hit != null && SurfaceWires.at(world, hit.x, hit.y, hit.z) != null) {
+            var contact = BlockHit.of(world, buffer, chunk.getReferenceTo(index), hit);
+            Direction extension = contact == null ? null : SurfacePlacement.extension(world, hit, target, contact);
+            if (extension != null) {
+                mount = RotationTuple.get(Blocks.rotationFacing(extension.opposite()));
+            }
+        }
         if (logic != null && logic.directional() || part != null && part.selector()) {
             HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
             if (head != null) {
                 var look = head.getDirection();
-                var mount = hit == null ? RotationTuple.NONE : facing(world, target, hit);
                 event.setRotation(mounted(Direction.of(Blocks.rotate(mount, 0, 1, 0)), look.x(), look.y(), look.z()));
+            } else {
+                event.setRotation(mount);
             }
         } else if (logic != null && logic.kind == SignalLogic.Kind.OBSERVER) {
             Direction watch = hit == null ? null : Direction.of(hit.x - target.x, hit.y - target.y, hit.z - target.z);
@@ -78,11 +88,8 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
                     : Direction.of(Blocks.rotate(along(look.x(), look.z()), 0, 0, 1));
             }
             event.setRotation(RotationTuple.get(Blocks.rotationFacing(watch)));
-        } else if (hit != null && logic != null) {
-            Direction side = Direction.of(target.x - hit.x, target.y - hit.y, target.z - hit.z);
-            event.setRotation(RotationTuple.get(Blocks.rotationFacing(side == null ? Direction.UP : side)));
         } else if (hit != null) {
-            event.setRotation(facing(world, target, hit));
+            event.setRotation(mount);
         }
     }
 

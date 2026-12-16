@@ -1,0 +1,33 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Range_Module",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Harvest_Module",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Mirror_Alloy",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Cultivation_Module",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Cultivation_Module",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 3.2
+}

@@ -23,14 +23,18 @@ public final class Rail implements Component<ChunkStore> {
     public static final int POWERED = 3;
     public static final int DETECTOR = 4;
     public static final int STOP = 5;
+    public static final int SIGNAL = 6;
+    public static final int ASSEMBLER = 7;
     public static final int LINES = 16;
     static final int[] DELAYS = {15, 60, 150};
     static ComponentType<ChunkStore, Rail> type;
 
     public static final BuilderCodec<Rail> CODEC = BuilderCodec.builder(Rail.class, Rail::new)
         .documentation("A piece of freight track and its resident wagon.")
-        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, STOP), r -> r.kind)
-        .documentation("Straight, bend, switch, powered, detector or stop.").add()
+        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, ASSEMBLER), r -> r.kind)
+        .documentation("Straight, bend, switch, powered, detector, stop, signal or cart assembler.").add()
+        .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
+        .documentation("Station name shown on timetables.").add()
         .append(new KeyedCodec<>("Mode", Codec.BOOLEAN), (r, v) -> r.mode = v, r -> r.mode)
         .documentation("Manual diversion, power, laden detection or unloading.").add()
         .append(new KeyedCodec<>("Line", Codec.INTEGER), (r, v) -> r.line = Math.clamp(v, 0, LINES), r -> r.line)
@@ -42,6 +46,7 @@ public final class Rail implements Component<ChunkStore> {
         .build();
 
     private int kind;
+    String name = "";
     boolean mode;
     int line;
     int delay;
@@ -53,12 +58,15 @@ public final class Rail implements Component<ChunkStore> {
     }
 
     public int kind() { return kind; }
+    public String name() { return name; }
     public boolean mode() { return mode; }
     public int line() { return kind == STOP ? Math.max(1, line) : line; }
     public int dwell() { return DELAYS[delay]; }
     public boolean occupied() { return car != null; }
     public boolean coupled() { return car != null && car.link != 0; }
     public boolean parked() { return car != null && car.parked; }
+    @Nullable public ItemStack frame() { return car == null ? null : car.frame; }
+    @Nullable public ItemStack fitting() { return car == null ? null : car.fitting; }
     public int wagonLine() { return car == null ? 0 : car.line; }
     public int phase() { return car == null ? 0 : car.phase; }
     @Nullable public Direction heading() { return car == null ? null : car.out; }
@@ -74,6 +82,7 @@ public final class Rail implements Component<ChunkStore> {
         if (car == null) return List.of();
         var result = new ArrayList<ItemStack>();
         result.add(car.frame);
+        if (car.fitting != null) result.add(car.fitting);
         if (car.cargo != null) result.add(car.cargo);
         if (car.body != null) {
             for (var part : car.body.parts()) result.add(part.item());
@@ -85,6 +94,7 @@ public final class Rail implements Component<ChunkStore> {
     public Rail clone() {
         Rail copy = new Rail();
         copy.kind = kind;
+        copy.name = name;
         copy.mode = mode;
         copy.line = line;
         copy.delay = delay;

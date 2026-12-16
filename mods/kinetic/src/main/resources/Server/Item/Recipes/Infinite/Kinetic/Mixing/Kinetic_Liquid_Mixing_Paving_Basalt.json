@@ -1,0 +1,39 @@
+{
+  "Input": [
+    {
+      "ItemId": "Soil_Basalt_Gravel",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Soil_Clay",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Basalt_Brick_Smooth",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Basalt_Brick_Smooth",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

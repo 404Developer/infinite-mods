@@ -14,6 +14,8 @@ import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -34,7 +36,8 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
         }
     }
 
-    public enum Status { IDLE, NO_NODE, NO_ENERGY, FULL, PAUSED, WORKING, UNLOADED, BLOCKED }
+    public enum Status { IDLE, NO_NODE, NO_ENERGY, FULL, PAUSED, WORKING, UNLOADED, BLOCKED,
+        SCANNING, BORDER_CHANGED, PROTECTED, OWNER_AWAY, COMPLETE }
 
     public static final BuilderCodec<MiningMachine> CODEC = BuilderCodec.builder(MiningMachine.class, MiningMachine::new)
         .documentation("Extracts ore or fine dust from a mineral deposit.")
@@ -54,6 +57,8 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
         .documentation("Whether the laser is following a marked perimeter.").add()
         .append(new KeyedCodec<>("Steps", Codec.INTEGER), (m, v) -> m.steps = v, m -> m.steps)
         .documentation("Work already paid for at this deposit.").add()
+        .append(new KeyedCodec<>("Plot", QuarryPlan.CODEC), (m, v) -> m.plan = v, m -> m.plan)
+        .documentation("Laser ownership, perimeter and depth selection.").add()
         .afterDecode(MiningMachine::validate)
         .build();
 
@@ -68,6 +73,7 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
     private String metal = "";
     private long position;
     private boolean quarry;
+    QuarryPlan plan = new QuarryPlan();
     int cursor;
     int fraction;
     int retry;
@@ -80,10 +86,18 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
     public float usedPerTick() { return used.perTick(ticks); }
     public float progressShare() { return steps / (float) kind.steps; }
     public int cost() { return kind.steps * kind.charge; }
+    int nextCharge() { return cutting() ? cost() : kind.charge; }
     public int outputSlots() { return kind.slots; }
     public SimpleItemContainer output() { return output; }
     public String target() { return metal.isEmpty() ? "None" : metal; }
     public boolean quarry() { return quarry; }
+    public boolean locked() { return plan.locked(); }
+    public boolean cutting() { return plan.cutting; }
+    public boolean permits(UUID player) { return plan.permits(player); }
+    public int width() { return plan.width; }
+    public int length() { return plan.length; }
+    public int depth() { return plan.depth; }
+    public String filter() { return plan.filter; }
     public long inputLimit() { return kind.limit; }
     long position() { return position; }
 
@@ -131,9 +145,22 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
 
     boolean paid() { return steps > 0; }
 
-    /** A final step commits exactly one item before taking its charge. Only the world thread calls this. */
+    void restartSurvey() {
+        clearTarget(locked());
+        plan.resetSearch();
+        cursor = 0;
+        retry = 0;
+        fraction = 0;
+        status = Status.IDLE;
+    }
+
+    /** Sampling pays by step. Excavation reserves its full price until the owner's cut succeeds. */
     boolean advance(MiningTargets.Site site) {
-        if (energy < kind.charge) {
+        return advance(site, () -> false);
+    }
+
+    boolean advance(MiningTargets.Site site, BooleanSupplier cut) {
+        if (energy < nextCharge()) {
             status = Status.NO_ENERGY;
             return false;
         }
@@ -141,6 +168,10 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
             steps = 0;
         }
         if (steps + 1 == kind.steps) {
+            if (cutting() && !cut.getAsBoolean()) {
+                status = Status.PROTECTED;
+                return false;
+            }
             var added = output.addItemStack(new ItemStack(site.product()), false, false, true);
             if (!added.succeeded() || !ItemStack.isEmpty(added.getRemainder())) {
                 status = Status.FULL;
@@ -152,8 +183,11 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
         quarry = site.quarry();
         cursor = site.index();
         status = Status.WORKING;
-        energy -= kind.charge;
-        used.add(ticks, kind.charge);
+        if (!cutting() || steps + 1 == kind.steps) {
+            int spent = nextCharge();
+            energy -= spent;
+            used.add(ticks, spent);
+        }
         if (++steps == kind.steps) {
             steps = 0;
             cursor = (cursor + 1) % site.count();
@@ -172,10 +206,14 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
 
     private void validate() {
         setEnergy(energy);
+        if (kind != Kind.LASER) {
+            plan = new QuarryPlan();
+        }
         cursor = Math.max(0, cursor);
         if (metal.isEmpty()) {
             clearTarget(quarry && kind == Kind.LASER);
-        } else if (!Deposits.METALS.contains(metal) || steps < 0 || steps >= kind.steps || quarry && kind != Kind.LASER) {
+        } else if (!(cutting() ? QuarryGround.terrain(metal) : Deposits.METALS.contains(metal))
+                || steps < 0 || steps >= kind.steps || quarry && kind != Kind.LASER) {
             clearTarget(false);
         }
     }
@@ -184,6 +222,7 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
     public void copySettingsFrom(@Nonnull MiningMachine template) {
         if (kind != template.kind) {
             configure(template.kind);
+            plan = new QuarryPlan();
             cursor = 0;
             clearTarget(false);
         }
@@ -201,6 +240,7 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
         copy.quarry = quarry;
         copy.steps = steps;
         copy.status = status;
+        copy.plan = plan.copy();
         Containers.copy(output, copy.output);
         return copy;
     }

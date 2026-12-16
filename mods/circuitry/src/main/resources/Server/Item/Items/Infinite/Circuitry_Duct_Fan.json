@@ -46,10 +46,10 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.blockymodel",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Idle.blockymodel",
     "CustomModelTexture": [
       {
-        "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.png",
+        "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Idle.png",
         "Weight": 1
       }
     ],
@@ -63,8 +63,77 @@
       }
     },
     "VariantRotation": "Pipe",
-    "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.blockyanim",
-    "Looping": true
+    "BlockEntity": {
+      "Components": {
+        "CircuitryDuctDrive": {}
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.ductDrive",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Circuitry_FixturesUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Blocked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Blocked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#210"
+          }
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#142"
+          },
+          "AmbientSoundEventId": "SFX_Circuitry_Duct_Fan",
+          "HitboxType": "Circuitry_Duct_Fan_Working"
+        },
+        "Connected": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_Connected.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Fan_Connected"
+        },
+        "ConnectedBlocked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_ConnectedBlocked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Fan_ConnectedBlocked.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#210"
+          },
+          "HitboxType": "Circuitry_Duct_Fan_ConnectedBlocked"
+        }
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Duct_Fan_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Duct_Fan_Held.png",

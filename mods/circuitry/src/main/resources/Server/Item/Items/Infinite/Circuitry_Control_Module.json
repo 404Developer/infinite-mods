@@ -91,7 +91,21 @@
       }
     },
     "VariantRotation": "Pipe",
-    "InteractionHitboxType": "Circuitry_Control_Module"
+    "InteractionHitboxType": "Circuitry_Control_Module",
+    "InteractionHint": "circuitry.interactionHints.controlPanel",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Control_Module"
+            }
+          }
+        ]
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Control_Module_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Control_Module_Held.png",

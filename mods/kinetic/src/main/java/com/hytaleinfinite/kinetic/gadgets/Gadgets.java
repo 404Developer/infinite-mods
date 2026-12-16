@@ -1,0 +1,253 @@
+package com.hytaleinfinite.kinetic.gadgets;
+
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.HashMap;
+import java.util.Map;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** Workshop hand tools. Settings persist on the item, while confirmations belong to one live player and world. */
+public final class Gadgets {
+    public static final String TERRAIN = "Kinetic_Terrain_Tool";
+    public static final String GUIDE = "Kinetic_Building_Guide";
+    public static final String PICKUP = "Kinetic_Pickup_Tool";
+    public static final String DOOR = "Kinetic_Workshop_Door";
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+    private static ResourceType<EntityStore, Sessions> sessions;
+
+    private Gadgets() {}
+
+    public static void setup(JavaPlugin plugin) {
+        sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
+        var registry = plugin.getCodecRegistry(Interaction.CODEC);
+        registry.register("KineticGadgetAdjust", Adjust.class, Adjust.CODEC);
+        registry.register("KineticGadgetUse", Use.class, Use.CODEC);
+        registry.register("KineticWorkshopDoorUse", DoorUse.class, DoorUse.CODEC);
+        WrenchInteraction.register(Gadgets::wrench);
+        Inspector.register((world, x, y, z, lines) -> {
+            var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+            if (block == null || !ToolPlan.wrenchable(block.getId())) return;
+            if (ToolPlan.drive(block.getId()) && KineticNetworks.of(world).speed(x, y, z) != 0) {
+                lines.add("Stop the drive to use the wrench.");
+            } else {
+                lines.add("Wrench to rotate · Crouch and wrench twice to dismantle.");
+            }
+        });
+        WorkshopDoor.setup(plugin);
+    }
+
+    public static void start(JavaPlugin plugin) {
+        WorkshopDoor.start(plugin);
+        WorldTicks.register(Gadgets::tick);
+    }
+
+    public static final class Sessions implements Resource<EntityStore> {
+        private final Map<Ref<EntityStore>, Session> players = new HashMap<>();
+
+        @Override
+        public Sessions clone() { return new Sessions(); }
+    }
+
+    private static final class Session {
+        long next;
+        long expires;
+        long refresh;
+        Request pending;
+        Preview preview;
+    }
+
+    private record Request(GadgetHand hand, GadgetHand.Aim aim, boolean primary, ToolPlan.Block anchor) {}
+    private record Preview(GadgetHand hand, ToolPlan plan) {}
+
+    public static final class Use extends BlockInteraction {
+        public static final BuilderCodec<Use> CODEC = BuilderCodec.builder(Use.class, Use::new, SimpleBlockInteraction.CODEC)
+            .documentation("Preview, commit or operate a workshop tool.").build();
+
+        @Override
+        protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+            return input(world, entities, context, block, false);
+        }
+    }
+
+    public static final class Adjust extends BlockInteraction {
+        public static final BuilderCodec<Adjust> CODEC = BuilderCodec.builder(Adjust.class, Adjust::new, SimpleBlockInteraction.CODEC)
+            .documentation("Change a workshop tool's mode or material.").build();
+
+        @Override
+        protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+            return input(world, entities, context, block, true);
+        }
+    }
+
+    public static final class DoorUse extends BlockInteraction {
+        public static final BuilderCodec<DoorUse> CODEC = BuilderCodec.builder(DoorUse.class, DoorUse::new, SimpleBlockInteraction.CODEC)
+            .documentation("Use the handle on a sliding workshop door.").build();
+
+        @Override
+        protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+            var ref = context.getEntity();
+            var player = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
+            if (player == null || !ref.equals(player.getReference()) || !GadgetHand.visible(world, ref, block)
+                    || WorkshopDoor.at(world, block.x, block.y, block.z) == null) return false;
+            if (!WorkshopDoor.toggle(world, block.x, block.y, block.z)) {
+                player.sendMessage(Message.raw("This door is controlled by a signal."));
+            }
+            return true;
+        }
+    }
+
+    private static boolean input(World world, CommandBuffer<EntityStore> entities, InteractionContext context,
+                                 Vector3i block, boolean primary) {
+        var ref = context.getEntity();
+        var player = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
+        var hand = player == null ? null : GadgetHand.read(world, player);
+        return hand != null && hand.ref().equals(ref) && GadgetSettings.known(hand.tool().getItemId())
+            && hand.slot() == context.getHeldItemSlot() && hand.bar() == context.getHeldItemContainer()
+            && hand.tool().equals(context.getHeldItem()) && enqueue(hand, block, primary);
+    }
+
+    private static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> ref, Vector3i at) {
+        var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+        if (block == null || !DOOR.equals(block.getId()) && !ToolPlan.wrenchable(block.getId())) return false;
+        var player = entities.getComponent(ref, PlayerRef.getComponentType());
+        var hand = player == null ? null : GadgetHand.read(world, player);
+        return hand != null && hand.ref().equals(ref) && WrenchInteraction.ID.equals(hand.tool().getItemId())
+            && enqueue(hand, at, false);
+    }
+
+    /** Server entry point shared with the live player tests. */
+    public static boolean use(World world, PlayerRef player, Vector3i at, boolean primary) {
+        var hand = GadgetHand.read(world, player);
+        return hand != null && enqueue(hand, at, primary);
+    }
+
+    private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {
+        String id = hand.tool().getItemId();
+        boolean wrench = WrenchInteraction.ID.equals(id);
+        if (wrench ? primary : !GadgetSettings.known(id)) return false;
+        World world = hand.world();
+        var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
+        if (session.pending != null || world.getTick() < session.next) return false;
+        var aim = hand.aim(at);
+        if (aim == null) return false;
+        var anchor = ToolPlan.block(world, aim.pos());
+        if (anchor == null || anchor.empty()) return false;
+        if (wrench && !ToolPlan.wrenchable(anchor.id())) {
+            if (WorkshopDoor.at(world, at.x, at.y, at.z) == null) return false;
+            var mode = WorkshopDoor.cycle(world, at.x, at.y, at.z);
+            if (mode == null) return false;
+            session.preview = null;
+            session.next = world.getTick() + Math.max(1, world.getTps() / 4);
+            hand.tell("Workshop door · " + mode);
+            sound(world, aim.pos(), "Shift");
+            return true;
+        }
+        session.pending = new Request(hand, aim, primary, anchor);
+        session.next = world.getTick() + Math.max(1, world.getTps() / 4);
+        return true;
+    }
+
+    // Inventory changes and cancellable block events run outside ECS command processing.
+    private static void tick(World world) {
+        var store = world.getEntityStore().getStore();
+        var players = store.getResource(sessions).players;
+        if (players.isEmpty()) return;
+        long now = world.getTick();
+        var iterator = players.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            var session = entry.getValue();
+            if (!entry.getKey().isValid()) {
+                iterator.remove();
+                continue;
+            }
+            try {
+                if (session.preview != null && (now >= session.expires || !session.preview.hand.valid())) {
+                    session.preview = null;
+                }
+                var request = session.pending;
+                if (request != null) {
+                    session.pending = null;
+                    run(session, request);
+                }
+                if (session.preview != null && now >= session.refresh) {
+                    session.preview.plan.draw(entry.getKey());
+                    session.refresh = now + Math.max(1, world.getTps());
+                }
+                if (session.pending == null && session.preview == null && now >= session.next) iterator.remove();
+            } catch (RuntimeException | LinkageError error) {
+                iterator.remove();
+                LOGGER.atSevere().withCause(error).log("Workshop tool action failed");
+            }
+        }
+    }
+
+    private static void run(Session session, Request request) {
+        var hand = request.hand;
+        var world = hand.world();
+        var aim = request.aim;
+        var at = aim.block();
+        var previous = session.preview;
+        session.preview = null;
+        if (!hand.valid() || !GadgetHand.visible(world, hand.ref(), at)
+                || !request.anchor.equals(ToolPlan.block(world, aim.pos()))) return;
+        var settings = GadgetSettings.read(hand.tool());
+        boolean wrench = WrenchInteraction.ID.equals(settings.id());
+        if (!wrench && (request.primary || hand.crouch())) {
+            settings.adjust(hand, at, request.primary);
+            return;
+        }
+        if (PICKUP.equals(settings.id())) {
+            Pickup.collect(hand, aim.pos(), settings);
+            return;
+        }
+        var plan = ToolPlan.prepare(hand, aim, settings);
+        if (plan == null) return;
+        var preview = new Preview(hand, plan);
+        if (wrench && !hand.crouch() || preview.equals(previous)) {
+            ToolEdits.commit(hand, aim, settings, plan);
+            return;
+        }
+        session.preview = preview;
+        session.expires = world.getTick() + 8L * world.getTps();
+        session.refresh = 0;
+        hand.tell(plan.description(hand.creative()) + " · Repeat within 8s to confirm.");
+        sound(world, aim.pos(), "Shift");
+    }
+
+    static void sound(World world, long pos, String name) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_" + name, -1);
+        if (sound >= 0) {
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, BlockPos.x(pos) + .5, BlockPos.y(pos) + .5,
+                BlockPos.z(pos) + .5, .8f, 1f, world.getEntityStore().getStore());
+        }
+    }
+}

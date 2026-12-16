@@ -25,7 +25,7 @@ final class BlueprintPreview {
     static final String OUTLINE = "Kinetic_Blueprint_Outline";
     private static final String OBSTRUCTION = "Infinite_Outline_In_The_Way";
     private static final int REFRESH = 36;
-    private static final int BATCH = 16;
+    private static final int BATCH = Math.ceilDiv(4 * BlueprintPlan.MAX_BLOCKS, REFRESH);
 
     final PlayerRef viewer;
     final BlueprintPlan layout;

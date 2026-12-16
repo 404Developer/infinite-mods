@@ -290,3 +290,5 @@ items.Signals_Utility_Dispenser.name = Utility Dispenser
 items.Signals_Utility_Dispenser.description = Press F to load, or use an empty hand to collect. Use the Infinite Wrench to choose a task. Each pulse moves or drops an item, plants a seed, or fills or empties a canister.
 items.Signals_Target_Pad.name = Target Pad
 items.Signals_Target_Pad.description = Scores projectile and item hits on the front rings. The center gives 15 and the edge gives 1. Press F to test a spot or use the Infinite Wrench to set pulse length.
+
+mount.backing = Place this on a solid face, or extend a supported run.

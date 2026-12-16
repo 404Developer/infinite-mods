@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Raw_Roll",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Grain_Roll",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Grain_Roll",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Smoking",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 7.5
+}

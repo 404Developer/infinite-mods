@@ -1,0 +1,71 @@
+package com.hytaleinfinite.circuitry.accelerator;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import java.util.List;
+
+/** Each station keeps its discoveries across assembly repairs, power cuts, saves and operator changes. */
+public final class QuantumResearch extends FieldDevice {
+    public static final String ID = "CircuitryQuantumResearch";
+    private static final List<Process> PROJECTS = List.of(
+        new Process("echo", "Echo mapping", EXOTIC, 2, WAFER, ECHO, 2, 64, 3, 0),
+        new Process("bond", "Phase binding", PHASE, 1, ECHO, CORE, 1, 96, 4, 1),
+        new Process("prism", "Prism weaving", CORE, 1, "Circuitry_Core_Carbon", "Circuitry_Core_Prism", 2, 160, 6, 2),
+        new Process("tandem", "Twin imprint", ECHO, 2, MATRIX, "Circuitry_Tandem_Module", 1, 112, 4, 2),
+        new Process("recovery", "Recovery imprint", PHASE, 1, MATRIX, "Circuitry_Recovery_Module", 1, 112, 4, 2)
+    );
+    public static final BuilderCodec<QuantumResearch> CODEC = codec(QuantumResearch.class, QuantumResearch::new)
+        .append(new KeyedCodec<>("Tier", Codec.INTEGER), (m, v) -> m.tier = Math.clamp(v, 0, 2), QuantumResearch::tier).add()
+        .afterDecode(m -> m.validate())
+        .build();
+
+    private int tier;
+
+    public QuantumResearch() {
+        super(PROJECTS, 2);
+    }
+
+    private void validate() {
+        validate(6);
+        if (locked() || work >= process().duration()) {
+            work = 0;
+        }
+    }
+
+    public int tier() { return tier; }
+    @Override public boolean locked() { return process().tier() > tier; }
+    @Override public float progressShare() { return (float) (work / process().duration()); }
+
+    public String unlockText() {
+        return switch (tier) {
+            case 0 -> "Map an echo to unlock Phase binding";
+            case 1 -> "Bind a phase to unlock all projects";
+            default -> "All five projects unlocked";
+        };
+    }
+
+    boolean tick(int tps, float quality, boolean signal) {
+        boolean changed = begin();
+        status = quality <= 0 ? Status.BUILD : check(signal);
+        if (!working()) {
+            return changed;
+        }
+        double speed = 1 + Math.clamp(quality - 1, 0, 6) * .2;
+        if (advance(speed / Math.max(1, tps), process().duration())) {
+            if (recipe() == 0) {
+                tier = Math.max(1, tier);
+            } else if (recipe() == 1) {
+                tier = 2;
+            }
+        }
+        return true;
+    }
+
+    @Override public QuantumResearch clone() {
+        var copy = new QuantumResearch();
+        copyTo(copy);
+        copy.tier = tier;
+        return copy;
+    }
+}

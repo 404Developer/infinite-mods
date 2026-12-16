@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -19,15 +20,19 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
-import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.Batteries;
+import com.hytaleinfinite.circuitry.ui.ModuleControlPage;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.StringJoiner;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -36,10 +41,82 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     public static final int LIMIT = 4;
     static final long EXTRA_CAPACITY = 2_000_000;
     static final long EXTRA_INPUT = 2_000;
-    // Generator and chiller sockets take only the three standard fittings.
-    sealed interface Upgrade permits Kind, Extra {}
-    enum Kind implements Upgrade { SPEED, EFFICIENCY, CAPACITOR }
-    enum Extra implements Upgrade { YIELD, PROCESSING, SPLICED, RANGE, INVENTORY, CONTROL, FLUID, HARVEST, RECOVERY, TANDEM }
+    /** A single plug can carry several distinct effects. The widest circuits need a second slot. */
+    sealed interface Upgrade permits Kind, Extra {
+        int effects();
+
+        default int slots() { return Integer.bitCount(effects()) > 3 ? 2 : 1; }
+    }
+
+    // Generators still take only these three physical fittings.
+    enum Kind implements Upgrade {
+        SPEED(1), EFFICIENCY(2), CAPACITOR(4);
+
+        private final int effects;
+        Kind(int effects) { this.effects = effects; }
+        @Override public int effects() { return effects; }
+    }
+
+    enum Extra implements Upgrade {
+        PROCESSING(8), YIELD(16), RANGE(32), HARVEST(64), FLUID(128), INVENTORY(256), CONTROL(512),
+        CULTIVATION(RANGE, HARVEST), IRRIGATION(RANGE, FLUID),
+
+        SPLICED(Kind.SPEED, Kind.EFFICIENCY), DRIVE(Kind.SPEED, Kind.CAPACITOR), RESERVE(Kind.EFFICIENCY, Kind.CAPACITOR),
+        THROUGHPUT(Kind.SPEED, PROCESSING), TANDEM(Kind.EFFICIENCY, PROCESSING), BUFFER(Kind.CAPACITOR, PROCESSING),
+        EXTRACTION(Kind.SPEED, YIELD), SALVAGE(Kind.EFFICIENCY, YIELD), COLLECTION(Kind.CAPACITOR, YIELD),
+        RECOVERY(PROCESSING, YIELD),
+
+        DYNAMO(SPLICED, Kind.CAPACITOR), PRECISION(SPLICED, PROCESSING), MOMENTUM(DRIVE, PROCESSING),
+        ECONOMY(RESERVE, PROCESSING), PROSPECTOR(SPLICED, YIELD), EXCAVATION(DRIVE, YIELD),
+        CONCENTRATION(RESERVE, YIELD), SIFTING(Kind.SPEED, RECOVERY), RECLAMATION(Kind.EFFICIENCY, RECOVERY),
+        SORTING(Kind.CAPACITOR, RECOVERY),
+
+        INDUSTRY(DYNAMO, PROCESSING), REFINEMENT(DYNAMO, YIELD), PRODUCTION(SPLICED, RECOVERY),
+        SEPARATION(DRIVE, RECOVERY), PURIFICATION(RESERVE, RECOVERY), MASTERY(INDUSTRY, YIELD);
+
+        private final int effects;
+        Extra(int effects) { this.effects = effects; }
+        Extra(Upgrade first, Upgrade second) { this(first.effects() | second.effects()); }
+        @Override public int effects() { return effects; }
+    }
+
+    private static final Map<String, Upgrade> UPGRADES = upgrades();
+
+    private static Map<String, Upgrade> upgrades() {
+        Map<String, Upgrade> result = new HashMap<>();
+        result.put("Circuitry_Speed_Module", Kind.SPEED);
+        result.put("Circuitry_Efficiency_Module", Kind.EFFICIENCY);
+        result.put(Batteries.CAPACITOR, Kind.CAPACITOR);
+        for (Extra extra : Extra.values()) {
+            String name = extra.name().charAt(0) + extra.name().substring(1).toLowerCase(Locale.ROOT);
+            result.put("Circuitry_" + name + "_Module", extra);
+        }
+        return Map.copyOf(result);
+    }
+
+    static boolean includes(@Nullable Upgrade fitting, Upgrade effect) {
+        return fitting != null && (fitting.effects() & effect.effects()) == effect.effects();
+    }
+
+    static boolean speed(@Nullable Upgrade fitting) { return includes(fitting, Kind.SPEED); }
+    static boolean efficiency(@Nullable Upgrade fitting) { return includes(fitting, Kind.EFFICIENCY); }
+    static boolean capacitor(@Nullable Upgrade fitting) { return includes(fitting, Kind.CAPACITOR); }
+    static boolean chillerCompatible(@Nullable Upgrade fitting) {
+        return fitting != null && (fitting.effects() & ~Extra.DYNAMO.effects()) == 0;
+    }
+
+    private static String effects(Upgrade kind) {
+        StringJoiner effects = new StringJoiner(" · ");
+        if (speed(kind)) effects.add("Speed");
+        if (efficiency(kind)) effects.add("Efficiency");
+        if (capacitor(kind)) effects.add("Capacitor");
+        if (includes(kind, Extra.PROCESSING)) effects.add("Extra batch");
+        if (includes(kind, Extra.YIELD)) effects.add("Yield");
+        if (includes(kind, Extra.RANGE)) effects.add("Range");
+        if (includes(kind, Extra.HARVEST)) effects.add("Harvest");
+        if (includes(kind, Extra.FLUID)) effects.add("Water");
+        return effects.toString();
+    }
 
     /** A pulse needs a new rising edge. The last settled level tells the player how to make one. */
     public enum Control {
@@ -58,13 +135,11 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
         String wrenchHint() {
             return this == PULSE_ON || this == PULSE_OFF
                 ? "For continuous work, set the module to Run high with the Infinite Wrench"
-                : "Use the Infinite Wrench to cycle through high, low, pulse and four meters";
+                : "Press F for all modes and slot meters · Infinite Wrench cycles the presets";
         }
     }
 
-    private static final String CONTROL = "Circuitry_Control_Module";
-    private static final String FLUID = "Circuitry_Fluid_Module";
-    private static final String[] CONTROL_MODES = {"high", "low", "pulse", "charge", "progress", "active", "stock"};
+    public static final int MAX_PULSES = 16;
     private static final int FLOW = 100;
 
     public static final BuilderCodec<MachineModule> CODEC = BuilderCodec.builder(MachineModule.class, MachineModule::new)
@@ -76,6 +151,8 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
         .documentation("Last settled signal level, to avoid retriggering on reload.").add()
         .append(new KeyedCodec<>("Pending", Codec.BOOLEAN), (m, v) -> m.pending = v, m -> m.pending)
         .documentation("A single cycle has been requested and has not yet finished.").add()
+        .append(new KeyedCodec<>("Queued", Codec.INTEGER), (m, v) -> m.queued = Math.clamp(v, 0, MAX_PULSES - 1), m -> m.queued)
+        .documentation("Additional rising edges waiting behind the pending cycle.").add()
         .build();
 
     private static ComponentType<ChunkStore, MachineModule> type;
@@ -84,6 +161,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     private boolean bank;
     private boolean high;
     private boolean pending;
+    private int queued;
     private Pump pump;
     int slot;
     @Nullable
@@ -92,8 +170,9 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(MachineModule.class, "CircuitryModule", CODEC);
         plugin.getEntityStoreRegistry().registerSystem(new ModulePlacement());
-        SignalInputs.register(CONTROL);
-        SignalOutputs.register(CONTROL, MachineModule::signal);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, ModuleControlPage.class, ModuleControlPage.ID, ModuleControlPage::placed);
+        SignalInputs.register(ModuleControlPage.ID);
+        SignalOutputs.register(ModuleControlPage.ID, MachineModule::signal);
         FluidLookup.registerComponent(type);
         InventoryModule.setup();
         HarvestCrops.setup(plugin);
@@ -108,22 +187,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
 
     @Nullable
     static Upgrade kind(@Nullable String id) {
-        return switch (id) {
-            case "Circuitry_Speed_Module" -> Kind.SPEED;
-            case "Circuitry_Efficiency_Module" -> Kind.EFFICIENCY;
-            case Batteries.CAPACITOR -> Kind.CAPACITOR;
-            case "Circuitry_Yield_Module" -> Extra.YIELD;
-            case "Circuitry_Processing_Module" -> Extra.PROCESSING;
-            case "Circuitry_Spliced_Module" -> Extra.SPLICED;
-            case "Circuitry_Range_Module" -> Extra.RANGE;
-            case "Circuitry_Inventory_Module" -> Extra.INVENTORY;
-            case CONTROL -> Extra.CONTROL;
-            case FLUID -> Extra.FLUID;
-            case "Circuitry_Harvest_Module" -> Extra.HARVEST;
-            case "Circuitry_Recovery_Module" -> Extra.RECOVERY;
-            case "Circuitry_Tandem_Module" -> Extra.TANDEM;
-            case null, default -> null;
-        };
+        return id == null ? null : UPGRADES.get(id);
     }
 
     /** Read the saved mounting direction before a tower burns, even on the first tick after loading. */
@@ -154,7 +218,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
 
     @Nullable
     FieldMachine harvester(World world, int x, int y, int z) {
-        if (mountedAs(world, x, y, z) != Extra.HARVEST) {
+        if (!includes(mountedAs(world, x, y, z), Extra.HARVEST)) {
             return null;
         }
         FieldMachine machine = ModulePlacement.field(world, x, y, z, fitted);
@@ -212,7 +276,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
             if (module.bank) {
                 continue;
             }
-            PoweredMachine machine = kind == Extra.RANGE || kind == Extra.HARVEST
+            PoweredMachine machine = includes(kind, Extra.RANGE) || kind == Extra.HARVEST
                 ? null : ModulePlacement.processor(world, x, y, z, side);
             boolean working = false;
             if (machine != null && machine.fit(kind)) {
@@ -221,34 +285,36 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 if (kind == Extra.CONTROL) {
                     boolean enabled = module.allow(world, x, y, z);
                     machine.control(pos, enabled, module.control());
-                    working = module.mode() < 3 ? enabled : module.reading(machine) > 0;
+                    // The active state follows this tick's completed rack, inventory and work.
+                    continue;
                 } else if (kind == Extra.FLUID) {
                     working = module.transfer(world, x, y, z, machine, null);
                 }
-            } else if (kind == Extra.RANGE || kind == Extra.HARVEST || kind == Extra.FLUID) {
+            } else if (includes(kind, Extra.RANGE) || kind == Extra.HARVEST || kind == Extra.FLUID) {
                 FieldMachine field = ModulePlacement.field(world, x, y, z, side);
-                if (field != null && (kind == Extra.RANGE || kind == Extra.HARVEST && field.kind() == FieldMachine.Kind.BREAKER
-                        || kind == Extra.FLUID && field.kind() == FieldMachine.Kind.FERTILIZER)) {
+                if (field != null && ModulePlacement.accepts(field, kind)) {
                     module.fitted = side;
-                    if (kind == Extra.HARVEST && module.crop == null) {
+                    if (includes(kind, Extra.HARVEST) && module.crop == null) {
                         // Only this fitting used its saved slot as a crop number.
                         module.crop = HarvestCrops.selected(module);
                         module.slot = 0;
                         BlockEntities.markChanged(world, x, y, z);
                     }
-                    working = kind == Extra.FLUID ? module.transfer(world, x, y, z, null, field)
-                        : field.working() && (kind == Extra.HARVEST || field.framed());
+                    boolean pumping = includes(kind, Extra.FLUID) && module.transfer(world, x, y, z, null, field);
+                    working = pumping || field.working() && (includes(kind, Extra.HARVEST)
+                        || includes(kind, Extra.RANGE) && field.framed());
                 }
-            } else if (machine == null && kind instanceof Kind) {
+            } else if (machine == null && chillerCompatible(kind)) {
                 FluidProcessor chiller = ModulePlacement.chiller(world, x, y, z, side);
-                CompactGenerator tower = chiller == null ? ModulePlacement.generator(world, x, y, z, side) : null;
+                CompactGenerator tower = chiller == null && kind instanceof Kind
+                    ? ModulePlacement.generator(world, x, y, z, side) : null;
                 if (chiller != null) {
                     module.fitted = side;
                     working = chiller.working();
                 } else if (tower != null) {
                     module.fitted = side;
                     working = tower.generating();
-                } else {
+                } else if (kind instanceof Kind) {
                     Generator large = ModulePlacement.largeGenerator(world, x, y, z, side);
                     if (large != null) {
                         module.fitted = side;
@@ -267,11 +333,10 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     public static Message cycle(World world, int x, int y, int z) {
         MachineModule module = at(world, x, y, z);
         var kind = module == null ? null : module.mountedAs(world, x, y, z);
-        if (kind == Extra.CONTROL && ModulePlacement.processor(world, x, y, z, module.fitted) != null) {
-            module.slot = (module.mode() + 1) % CONTROL_MODES.length;
-            module.pending = false;
-            module.high = SignalInputs.level(world, x, y, z) > 0;
-        } else if (kind == Extra.FLUID && module.pump != null && module.pump.live()) {
+        if (kind == Extra.CONTROL) {
+            ControlMode next = module.mode().next();
+            return module.select(world, x, y, z, next) ? Message.translation("circuitry.module." + next.label()) : null;
+        } else if (includes(kind, Extra.FLUID) && module.pump != null && module.pump.live()) {
             if (module.pump.field == null) {
                 module.slot = 1 - module.slot % 2;
                 module.pump = null;
@@ -280,21 +345,46 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
             return null;
         }
         BlockEntities.markChanged(world, x, y, z);
-        if (kind == Extra.FLUID) {
-            return Message.translation(module.slot % 2 == 0 ? "circuitry.module.intake" : "circuitry.module.discharge");
-        }
-        return Message.translation("circuitry.module." + CONTROL_MODES[module.mode()]);
+        return Message.translation(module.slot % 2 == 0 ? "circuitry.module.intake" : "circuitry.module.discharge");
     }
 
-    private int mode() {
-        return slot % CONTROL_MODES.length;
+    public ControlMode mode() {
+        return slot < ControlMode.MODES.size() ? ControlMode.MODES.get(slot) : ControlMode.HIGH;
+    }
+
+    public int pulses() {
+        return pending && mode() == ControlMode.PULSE ? 1 + queued : 0;
+    }
+
+    /** A detached, disabled or replaced fitting can neither read nor configure a processor. */
+    @Nullable
+    public PoweredMachine controller(World world, int x, int y, int z) {
+        var machine = at(world, x, y, z) == this && mountedAs(world, x, y, z) == Extra.CONTROL
+            ? ModulePlacement.processor(world, x, y, z, fitted) : null;
+        return machine != null && machine.controlledBy(BlockPos.pack(x, y, z)) ? machine : null;
+    }
+
+    public boolean select(World world, int x, int y, int z, ControlMode choice) {
+        PoweredMachine machine = controller(world, x, y, z);
+        if (machine == null || choice == null || !choice.available(machine)) {
+            return false;
+        }
+        if (mode() != choice) {
+            slot = choice.ordinal();
+            pending = false;
+            queued = 0;
+            // Setting pulse while a lever is held must not issue an order.
+            high = SignalInputs.level(world, x, y, z) > 0;
+            BlockEntities.markChanged(world, x, y, z);
+        }
+        return true;
     }
 
     private Control control() {
         return switch (mode()) {
-            case 0 -> Control.HIGH;
-            case 1 -> Control.LOW;
-            case 2 -> high ? Control.PULSE_ON : Control.PULSE_OFF;
+            case HIGH -> Control.HIGH;
+            case LOW -> Control.LOW;
+            case PULSE -> high ? Control.PULSE_ON : Control.PULSE_OFF;
             default -> Control.METER;
         };
     }
@@ -302,52 +392,41 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     private static SignalOutputs.Output signal(World world, int x, int y, int z) {
         var module = at(world, x, y, z);
         Direction face = outward(world, x, y, z);
-        var machine = module == null || module.mode() < 3 || module.mountedAs(world, x, y, z) != Extra.CONTROL
-            ? null : ModulePlacement.processor(world, x, y, z, module.fitted);
-        return new SignalOutputs.Output(machine == null ? 0 : module.reading(machine), face);
-    }
-
-    private int reading(PoweredMachine machine) {
-        return switch (mode()) {
-            case 3 -> new SignalReadings.Reading(SignalReadings.Kind.ENERGY, machine.getAmount(), machine.getCapacity()).level();
-            case 4 -> new SignalReadings.Reading(SignalReadings.Kind.ACTIVITY, machine.progressShare(), 1).level();
-            case 5 -> machine.status() == PoweredMachine.Status.WORKING ? SignalInputs.MAX : 0;
-            case 6 -> {
-                double used = 0;
-                for (short i = 0; i < machine.outputSlots(); i++) {
-                    ItemStack stack = machine.output().getItemStack(i);
-                    if (!ItemStack.isEmpty(stack)) {
-                        used += (double) stack.getQuantity() / Math.max(1, stack.getItem().getMaxStack());
-                    }
-                }
-                yield new SignalReadings.Reading(SignalReadings.Kind.ITEMS, used, machine.outputSlots()).level();
-            }
-            default -> 0;
-        };
+        var machine = module == null || !module.mode().meter() ? null : module.controller(world, x, y, z);
+        return new SignalOutputs.Output(machine == null ? 0 : module.mode().level(machine), face);
     }
 
     /** A pulse authorises one complete stroke, even if it must wait for power, supplies or room. */
     private boolean allow(World world, int x, int y, int z) {
         boolean level = SignalInputs.level(world, x, y, z) > 0;
-        int mode = mode();
-        if (mode != 2) {
-            return mode >= 3 || (mode == 0) == level;
+        ControlMode mode = mode();
+        if (mode != ControlMode.PULSE) {
+            return mode.meter() || (mode == ControlMode.HIGH) == level;
         }
         if (level != high) {
             high = level;
-            pending |= level;
+            if (level) {
+                queued = pending ? Math.min(MAX_PULSES - 1, queued + 1) : 0;
+                pending = true;
+            }
             BlockEntities.markChanged(world, x, y, z);
         }
         return pending;
     }
 
-    static void completed(World world, long pos) {
+    static void report(World world, long pos, PoweredMachine machine) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var module = at(world, x, y, z);
-        if (module != null && module.pending) {
-            module.pending = false;
+        if (module == null) {
+            return;
+        }
+        if (module.pending && machine.status() == PoweredMachine.Status.WORKING && machine.progressShare() == 0) {
+            module.pending = module.queued > 0;
+            module.queued = Math.max(0, module.queued - 1);
             BlockEntities.markChanged(world, x, y, z);
         }
+        boolean on = module.mode().meter() ? module.mode().level(machine) > 0 : !machine.gated() && !machine.pausedBySignal();
+        Blocks.setState(world, x, y, z, on ? "On" : Blocks.DEFAULT_STATE);
     }
 
     /** The exposed end can couple a tank directly. Pipes may use the other free faces as well. */
@@ -381,7 +460,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     private record Pump(World world, int x, int y, int z, MachineModule module, Direction side, long base,
                         FieldMachine field, PoweredMachine machine, FluidPort tank, boolean drain) implements FluidPort {
         boolean live() {
-            return at(world, x, y, z) == module && module.fitted == side && module.mountedAs(world, x, y, z) == Extra.FLUID
+            return at(world, x, y, z) == module && module.fitted == side && includes(module.mountedAs(world, x, y, z), Extra.FLUID)
                 && module.pump != null && module.pump.drain == drain
                 && (field != null ? ModulePlacement.field(world, x, y, z, side) == field
                     : ModulePlacement.processor(world, x, y, z, side) == machine);
@@ -418,7 +497,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
         int x = BlockPos.x(from), y = BlockPos.y(from), z = BlockPos.z(from);
         boolean filtered = false;
         for (Direction side : Direction.ALL) {
-            if (side.dy != 0 || side == front || attachment(world, x, y, z, side) != Extra.HARVEST) {
+            if (side.dy != 0 || side == front || !includes(attachment(world, x, y, z, side), Extra.HARVEST)) {
                 continue;
             }
             if (!crops) {
@@ -478,34 +557,52 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                     lines.add(port.description() + " · use the Infinite Wrench to change slots");
                 }
                 var kind = module.mountedAs(world, x, y, z);
+                if (kind != null && Integer.bitCount(kind.effects()) > 1) {
+                    lines.add(effects(kind));
+                }
+                PoweredMachine processor = ModulePlacement.processor(world, x, y, z, module.fitted);
+                if (kind != null && processor != null) {
+                    lines.add(kind.slots() + (kind.slots() == 1 ? " slot" : " slots") + " · "
+                        + processor.slotsUsed() + " / " + processor.moduleLimit() + " in use");
+                }
                 if (kind == Extra.CONTROL) {
                     lines.add(switch (module.mode()) {
-                        case 1 -> "Run on low signal";
-                        case 2 -> module.pending ? "Pulse accepted · one cycle pending" : "Waiting for a rising pulse";
-                        case 3, 4, 5, 6 -> "Send " + CONTROL_MODES[module.mode()] + " · "
+                        case HIGH -> "Run on high signal";
+                        case LOW -> "Run on low signal";
+                        case PULSE -> module.pending ? "Requested cycles · " + module.pulses() + " / " + MAX_PULSES
+                            : "Waiting for a rising pulse";
+                        default -> "Send " + module.mode().label() + " · "
                             + signal(world, x, y, z).level() + " / 15 from the outer face";
-                        default -> "Run on high signal";
                     });
                     Control control = module.control();
-                    if (module.mode() != 2 || !module.pending) {
+                    if (!module.pending) {
                         lines.add(control.hint);
                     }
                     lines.add(control.wrenchHint());
                     lines.add("A direct signal to the machine always pauses work");
-                } else if (kind == Extra.FLUID && module.pump != null) {
+                } else if (includes(kind, Extra.FLUID) && module.pump != null) {
                     lines.add(module.pump.drain ? "Pump out separated fluid" : "Draw wash water");
                     lines.add(module.pump.amount() + " / " + module.pump.capacity() + " mB · up to " + FLOW + " mB/t from adjacent tanks");
                     if (module.pump.field == null) {
                         lines.add("Use the Infinite Wrench to reverse the pump");
                     }
-                } else if (kind == Extra.HARVEST) {
+                } else if (includes(kind, Extra.HARVEST)) {
                     lines.add("Crops · " + HarvestCrops.name(HarvestCrops.selected(module)) + " · press F to choose");
                     lines.add("Terrain · lift exposed blocks intact");
-                } else if (kind == Extra.RECOVERY || kind == Extra.TANDEM) {
-                    lines.add(kind == Extra.RECOVERY ? "Extra batch and increased yield" : "Extra batch and improved efficiency");
                 }
             } else {
-                lines.add("Mount on a finished machine with a free slot");
+                var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+                var kind = kind(block == null ? null : block.getId());
+                var host = ModulePlacement.processor(world, x, y, z, outward(world, x, y, z).opposite());
+                if (kind != null && host != null && host.accepts(kind) && !host.hasRoom(kind)) {
+                    lines.add(kind == Extra.CONTROL && host.controlModules() > 0
+                        ? "Inactive · another Control Module is already fitted"
+                        : "Inactive · needs " + kind.slots() + (kind.slots() == 1 ? " slot" : " slots")
+                            + " · " + host.slotsUsed() + " / " + host.moduleLimit() + " in use");
+                    lines.add("Remove a fitting or upgrade the machine cores");
+                } else {
+                    lines.add("Mount on a finished machine with a free slot");
+                }
             }
         }
     }
@@ -517,6 +614,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
         copy.crop = crop;
         copy.high = high;
         copy.pending = pending;
+        copy.queued = queued;
         return copy;
     }
 }

@@ -1,7 +1,12 @@
 package com.hytaleinfinite.circuitry.machine;
 
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
@@ -10,11 +15,13 @@ import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -29,22 +36,28 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.LongFunction;
 import java.util.function.LongPredicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 /** Up to six two-block panels per row. Matching rows stack in pairs and share one shutter. */
 public final class IndustrialDoors {
     public static final String DOOR = "Circuitry_Industrial_Door";
     private static final int MAX_WIDTH = 6;
     private static final Map<World, Rows> WORLDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final String[] MODES = {"High opens", "Low opens", "Pulse toggles", "Timed · four seconds"};
+    private static ComponentType<ChunkStore, Access> accessType;
 
     private IndustrialDoors() {}
 
     public static void setup(JavaPlugin plugin, Query<ChunkStore> fixtures) {
+        accessType = plugin.getChunkStoreRegistry().registerComponent(Access.class, "CircuitryDoorAccess", Access.CODEC);
         plugin.getChunkStoreRegistry().registerSystem(new Changes(fixtures));
         SignalInputs.register(DOOR, (world, x, y, z, before, after) -> rows(world).signal(BlockPos.pack(x, y, z)));
         Inspector.register((world, x, y, z, lines) -> {
@@ -54,16 +67,20 @@ public final class IndustrialDoors {
             if (group == null) {
                 return;
             }
-            boolean open = group.powered(p -> powered(world, p));
+            boolean open = Blocks.state(world, x, y, z).endsWith("Open");
             lines.add("Door · " + group.lower.width + " wide × " + (group.upper == null ? 2 : 4) + " high"
                 + (open ? " · Open" : " · Closed"));
-            if (!SignalInputs.hasDriver()) {
-                lines.add("No signal provider installed");
-            } else if (open && !powered(world, pos)) {
-                lines.add("Held open by another panel");
-            } else if (!open) {
-                lines.add("Power any base to open");
+            var access = settings(world, group);
+            if (access == null) {
+                lines.add("Different owners · release each original lock separately");
+                return;
             }
+            lines.add(access.owner == null ? MODES[access.mode] : "Owner only · signals isolated");
+            if (access.remaining > 0) lines.add("Closing in " + (int) Math.ceil(access.remaining) + " s");
+            if (rows.obstructed.contains(group.at(0))) lines.add("Waiting for a clear doorway");
+            if (access.owner == null && !SignalInputs.hasDriver()) lines.add("No signal provider installed");
+            if (access.owner == null && access.mode == 0 && !open) lines.add("Power any base to open");
+            lines.add("F operates · Wrench changes program · crouch + Wrench secures or releases");
         });
     }
 
@@ -141,6 +158,10 @@ public final class IndustrialDoors {
         }
 
         boolean powered(LongPredicate input) {
+            return any(input);
+        }
+
+        boolean any(LongPredicate input) {
             for (int i = 0; i < size(); i++) {
                 if (input.test(at(i))) {
                     return true;
@@ -168,6 +189,7 @@ public final class IndustrialDoors {
         final LongLinkedOpenHashSet arrivals = new LongLinkedOpenHashSet();
         private final Long2ObjectLinkedOpenHashMap<Direction> tracked = new Long2ObjectLinkedOpenHashMap<>();
         private final Long2ObjectOpenHashMap<Group> groups = new Long2ObjectOpenHashMap<>();
+        private final LongOpenHashSet obstructed = new LongOpenHashSet();
         private long motors;
 
         void signal(long pos) {
@@ -240,6 +262,7 @@ public final class IndustrialDoors {
                 return;
             }
             groups.remove(pos);
+            obstructed.remove(pos);
             if (old != null) {
                 // A gap can shift every six-wide boundary and change the partners above and below.
                 neighbours(pos, old, pending);
@@ -323,7 +346,180 @@ public final class IndustrialDoors {
         }
     }
 
-    private static void apply(World world, Group group, boolean open) {
+    /** Each panel keeps the setting so a split, removed controller or unloaded neighbour cannot remove a lock. */
+    public static final class Access implements Component<ChunkStore> {
+        public static final BuilderCodec<Access> CODEC = BuilderCodec.builder(Access.class, Access::new)
+            .append(new KeyedCodec<>("Program", Codec.INTEGER), (a, n) -> a.mode = Math.clamp(n, 0, 3), a -> a.mode)
+            .documentation("Positive logic, negative logic, pulse toggle or timed entry.").add()
+            .append(new KeyedCodec<>("Latched", Codec.BOOLEAN), (a, b) -> a.latched = b, a -> a.latched)
+            .documentation("Manual or toggled opening.").add()
+            .append(new KeyedCodec<>("High", Codec.BOOLEAN), (a, b) -> a.high = b, a -> a.high)
+            .documentation("Previous settled input for edge detection.").add()
+            .append(new KeyedCodec<>("Remaining", Codec.DOUBLE), (a, v) -> a.remaining = Math.clamp(v, 0, 4), a -> a.remaining)
+            .documentation("Seconds left before closing in timed mode.").add()
+            .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (a, id) -> a.owner = id, a -> a.owner)
+            .documentation("If secured, only this player can open or configure the group.").add().build();
+
+        private int mode;
+        private boolean latched;
+        private boolean high;
+        private double remaining;
+        @Nullable private UUID owner;
+
+        public int mode() { return mode; }
+        public boolean secured() { return owner != null; }
+
+        private void reset(boolean powered) {
+            latched = false;
+            remaining = 0;
+            high = powered;
+        }
+
+        private boolean evaluate(boolean powered, double dt) {
+            if (secured()) return latched;
+            if (mode < 2) return latched || powered == (mode == 0);
+            if (powered && !high) {
+                if (mode == 2) latched = !latched;
+                else remaining = 4;
+            }
+            high = powered;
+            if (mode == 2) return latched;
+            remaining -= dt;
+            if (remaining < 1e-8) remaining = 0;
+            return remaining > 0;
+        }
+
+        private boolean copyFrom(Access a) {
+            if (mode == a.mode && latched == a.latched && high == a.high && remaining == a.remaining
+                    && Objects.equals(owner, a.owner)) return false;
+            mode = a.mode;
+            latched = a.latched;
+            high = a.high;
+            remaining = a.remaining;
+            owner = a.owner;
+            return true;
+        }
+
+        @Override
+        public Access clone() {
+            var copy = new Access();
+            copy.copyFrom(this);
+            return copy;
+        }
+    }
+
+    @Nullable
+    public static Access access(World world, long pos) {
+        return BlockEntities.get(accessType, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    /** An owner takes priority over public extensions. Never merge two different owners. */
+    @Nullable
+    private static Access settings(World world, Group group) {
+        Access selected = null;
+        for (int i = 0; i < group.size(); i++) {
+            Access panel = access(world, group.at(i));
+            if (panel == null) continue;
+            if (selected == null || !selected.secured() && (panel.secured()
+                    || selected.mode == 0 && !selected.latched && (panel.mode != 0 || panel.latched))) {
+                selected = panel;
+            } else if (panel.secured() && !panel.owner.equals(selected.owner)) {
+                return null;
+            }
+        }
+        return selected == null ? new Access() : selected.clone();
+    }
+
+    /** Older worlds have the light marker only. Add the optional control component on first use. */
+    private static boolean ready(World w, Group group) {
+        for (int i = 0; i < group.size(); i++) {
+            long p = group.at(i);
+            var dir = east(w, p);
+            if (dir == null || dir.axis() != group.lower.step.axis()) return false;
+            if (access(w, p) == null) {
+                var ref = BlockModule.getBlockEntity(w, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
+                if (ref == null || !ref.isValid()) return false;
+                ref.getStore().ensureAndGetComponent(ref, accessType);
+            }
+        }
+        return true;
+    }
+
+    private static void save(World w, Group group, Access next, @Nullable UUID releasing) {
+        for (int i = 0; i < group.size(); i++) {
+            long p = group.at(i);
+            var target = access(w, p);
+            if (target != null && (releasing == null || releasing.equals(target.owner)) && target.copyFrom(next)) {
+                BlockEntities.markChanged(w, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
+            }
+        }
+    }
+
+    /** Caller supplies a nearby, authenticated operator and the resolved panel base. */
+    public static String operate(World world, long pos, UUID actor, boolean wrench, boolean crouch) {
+        if (!world.isInThread() || actor == null) return "unavailable";
+        Rows rows = rows(world);
+        Group group = rows.groups.get(pos);
+        if (group == null || !ready(world, group)) return "unavailable";
+        boolean powered = group.powered(p -> powered(world, p));
+        var next = settings(world, group);
+        if (next == null) {
+            var own = access(world, pos);
+            if (!wrench || !crouch || own == null || !actor.equals(own.owner)) return "denied";
+            save(world, group, new Access(), actor);
+            rows.edits.add(pos);
+            return "public";
+        }
+        if (next.secured() && !actor.equals(next.owner)) return "denied";
+        String message;
+        if (wrench && crouch) {
+            next.owner = next.secured() ? null : actor;
+            next.reset(powered);
+            message = next.secured() ? "private" : "public";
+        } else if (wrench) {
+            if (next.secured()) return "unlockFirst";
+            next.mode = (next.mode + 1) % MODES.length;
+            next.reset(powered);
+            message = "door" + next.mode;
+        } else if (!next.secured() && next.mode == 3) {
+            next.remaining = 4;
+            message = "timed";
+        } else {
+            if (!next.secured() && next.mode < 2 && powered == (next.mode == 0)) return "driven";
+            next.latched = !next.latched;
+            next.high = powered;
+            message = next.latched ? "raised" : "lowered";
+        }
+        save(world, group, next, null);
+        rows.edits.add(pos);
+        return message;
+    }
+
+    private static boolean occupied(World world, Group group) {
+        long p = group.at(0);
+        boolean acrossX = group.lower.step.axis() == 0;
+        double x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+        return !Creatures.touching(world, new Vector3d(x + (acrossX ? 0 : .35), y, z + (acrossX ? .35 : 0)),
+            new Vector3d(x + (acrossX ? group.lower.width : .65), y + (group.upper == null ? 2 : 4),
+                z + (acrossX ? .65 : group.lower.width))).isEmpty();
+    }
+
+    private static void apply(World world, Group group, boolean powered) {
+        Rows rows = rows(world);
+        var access = settings(world, group);
+        boolean open = access != null && access.evaluate(powered, 1.0 / world.getTps());
+        if (access != null) {
+            save(world, group, access, null);
+            if (access.remaining > 1e-8) rows.edits.add(group.at(0));
+        }
+        long firstBase = group.at(0);
+        rows.obstructed.remove(firstBase);
+        if (!open && group.any(p -> Blocks.state(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)).endsWith("Open"))
+                && occupied(world, group)) {
+            rows.obstructed.add(firstBase);
+            rows.edits.add(firstBase);
+            open = true;
+        }
         boolean moved = false;
         for (int i = 0; i < group.size(); i++) {
             long pos = group.at(i);

@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.assembly;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
@@ -24,11 +25,29 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     static ComponentType<ChunkStore, Deployer> type;
     public static final BuilderCodec<Deployer> CODEC = BuilderCodec.builder(Deployer.class, Deployer::new)
         .append(new KeyedCodec<>("Hand", ItemStack.CODEC), (d, s) -> d.hand = ItemStack.isEmpty(s) ? null : s, d -> d.hand)
-        .documentation("The ingredients or tool held by the arm.").add().build();
+        .documentation("The ingredients or tool held by the arm.").add()
+        .append(new KeyedCodec<>("Supply", Codec.STRING), (d, v) -> d.supply = v, d -> d.supply)
+        .documentation("Restrict incoming supplies to a sample, without storing that sample as an item.").add().build();
 
     @Nullable private ItemStack hand;
     // Nothing has been taken until contact. An interrupted stroke can restart safely after a reload.
     @Nullable SequencedAssembly.Application pending;
+    @Nullable DeployerUse action;
+    private String supply = "";
+
+    public String supply() {
+        return supply;
+    }
+
+    boolean select(@Nullable ItemStack sample) {
+        if (!ItemStack.isEmpty(sample) && !SequencedAssembly.accepts(sample) && !DeployerUse.accepts(sample)) return false;
+        supply = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
+        return true;
+    }
+
+    void consumeOne() {
+        hand = hand.getQuantity() == 1 ? null : hand.withQuantity(hand.getQuantity() - 1);
+    }
 
     @Nullable
     public static Deployer at(World world, int x, int y, int z) {
@@ -49,6 +68,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         ItemStack taken = hand;
         hand = null;
         pending = null;
+        action = null;
         return taken;
     }
 
@@ -61,7 +81,9 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     /** Top up from chutes and funnels without overwriting a different material or a worn tool. */
     @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
-        if (!SequencedAssembly.accepts(stack) || hand != null && !hand.isStackableWith(stack)) {
+        if (ItemStack.isEmpty(stack) || !supply.isEmpty() && !supply.equals(stack.getItemId())
+                || !SequencedAssembly.accepts(stack) && !DeployerUse.accepts(stack)
+                || hand != null && !hand.isStackableWith(stack)) {
             return 0;
         }
         int held = hand == null ? 0 : hand.getQuantity();
@@ -113,6 +135,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     public Deployer clone() {
         Deployer copy = new Deployer();
         copy.hand = hand;
+        copy.supply = supply;
         return copy;
     }
 }

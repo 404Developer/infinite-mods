@@ -1,0 +1,40 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Seed_Meal",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Soil_Dirt",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Field_Dressing",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Field_Dressing",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Liquid_Mixing",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 4
+}

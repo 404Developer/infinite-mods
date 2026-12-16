@@ -66,7 +66,46 @@
         "GatherType": "Benches"
       }
     },
-    "VariantRotation": "Pipe"
+    "VariantRotation": "Pipe",
+    "State": {
+      "Definitions": {
+        "Shut": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Cover_Shut.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Cover_Shut.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Cover_Shut"
+        },
+        "Connected": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Cover_Connected.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Cover_Connected.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Cover_Connected"
+        },
+        "ConnectedShut": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Cover_ConnectedShut.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Cover_ConnectedShut.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Cover_ConnectedShut"
+        }
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryDuctOutlet": {}
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Duct_Cover_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Duct_Cover_Held.png",

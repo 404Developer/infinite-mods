@@ -69,6 +69,8 @@ final class OutputDeviceTests {
     private int pulses;
     private boolean high;
     private final StringBuilder flight = new StringBuilder();
+    private long lastFlightSample;
+    private long longestInterval;
     private final EnumSet<Direction> advanced = EnumSet.noneOf(Direction.class);
     private final EnumSet<Direction> offAxis = EnumSet.noneOf(Direction.class);
 
@@ -294,7 +296,8 @@ final class OutputDeviceTests {
                 double along = dx * o.front.dx + dz * o.front.dz;
                 double across = dx * o.front.dz - dz * o.front.dx;
                 if (Math.abs(across) > .02 || along < .75 || p.y > y + .52) offAxis.add(o.front);
-                if (along > 1.1) advanced.add(o.front);
+                // The item starts at 1.1875. Require visible motion beyond the outlet.
+                if (along > 1.3) advanced.add(o.front);
             }
         }
     }
@@ -553,6 +556,8 @@ final class OutputDeviceTests {
         test.expect(!high, "the target is ready for the next throw");
         pulses = 0;
         flight.setLength(0);
+        lastFlightSample = System.nanoTime();
+        longestInterval = 0;
         int missing = 2 - amount(22, 21);
         if (missing > 0) {
             feed(22, 21, new ItemStack(STICK, missing));
@@ -561,6 +566,9 @@ final class OutputDeviceTests {
     }
 
     private void observe() {
+        long now = System.nanoTime();
+        longestInterval = Math.max(longestInterval, now - lastFlightSample);
+        lastFlightSample = now;
         boolean live = device(24, 21).strength() > 0;
         if (live && !high) pulses++;
         high = live;
@@ -583,7 +591,8 @@ final class OutputDeviceTests {
         boolean ok = pulses == 1 && collected == 1 && amount(22, 21) == 1
             && Containers.stacks(output).getFirst().getItemId().equals(STICK);
         test.expect(ok, "a loose item reaches the target, scores once and remains collectible"
-            + (ok ? "" : " · pulses " + pulses + ", drops " + collected + ", left " + amount(22, 21) + ", depth/height " + flight));
+            + (ok ? "" : " · pulses " + pulses + ", drops " + collected + ", left " + amount(22, 21)
+                + ", TPS " + world.getTps() + ", longest tick " + longestInterval / 1_000_000 + " ms, depth/height " + flight));
         lever(21, 21);
         if (first) {
             put(3, 3, DOOR, SOUTH);

@@ -2,8 +2,8 @@ package com.hytaleinfinite.signals;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalInputs.Directional;
 import com.hytaleinfinite.api.signal.SignalInputs.Receiver;
@@ -21,6 +21,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectAVLTreeMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.lang.ref.WeakReference;
 import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ public final class SignalNetwork {
     private Long2IntOpenHashMap inputs = new Long2IntOpenHashMap();
     private final Clock clock = new Clock();
     final WirePulse pulse = new WirePulse();
+    final SignalMounts fittings = new SignalMounts();
     final SignalBoundary boundary = new SignalBoundary();
     private final SurfaceRisers risers = new SurfaceRisers();
     private long solves;
@@ -114,7 +116,13 @@ public final class SignalNetwork {
         }
     }
 
-    private record Machine(Receiver receiver, @Nullable Direction front) {
+    /** State animations keep the same component. A new block of the same type has a new one. */
+    private record Machine(Receiver receiver, @Nullable Direction front, WeakReference<BlockModule.BlockStateInfo> owner) {
+        boolean belongsTo(World world, int x, int y, int z) {
+            return owner.get() == BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, x, y, z)
+                && receiver == SignalInputs.receiver(Blocks.type(world, x, y, z));
+        }
+
         boolean accepts(Direction face) {
             return !(receiver instanceof Directional ports) || ports.accepts(front, face);
         }
@@ -169,6 +177,7 @@ public final class SignalNetwork {
         for (int n = clock.advance(world.getTps()); n > 0; n--) {
             steps++;
             boolean terrainChanged = terrain.changed(world, edits);
+            fittings.refresh(world, edits);
             terrainChanged |= boundary.refresh(world, edits, terrainChanged);
             if (!timers.isEmpty()) {
                 advanceTimers(world);
@@ -195,7 +204,7 @@ public final class SignalNetwork {
             // See one committed picture, including lamps, wires and every control's latest state.
             // A pulse can only change a future step, independent of the order of the observers.
             for (Part control : observers) {
-                if (control.eye.changed(world, control.logic.output() > 0) && control.logic.trigger()) {
+                if (control.logic.observe(world, control.pos, control.normal)) {
                     long pos = control.pos;
                     BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
                 }
@@ -232,44 +241,6 @@ public final class SignalNetwork {
             } else {
                 dueLamps.add(pos);
             }
-        }
-    }
-
-    /** The baseline belongs to this placement. Reloading or turning the observer starts a new one. */
-    private static final class Observation {
-        final int x, y, z;
-        boolean known;
-        int block;
-        int rotation;
-        int filler;
-        boolean sending;
-
-        Observation(long pos, Direction face) {
-            x = BlockPos.x(pos) + face.dx;
-            y = BlockPos.y(pos) + face.dy;
-            z = BlockPos.z(pos) + face.dz;
-        }
-
-        boolean changed(World world, boolean active) {
-            BlockSection section = Blocks.section(world, x, y, z);
-            if (section == null) {
-                known = false;
-                return false;
-            }
-            // A block state has its own ID. Looking at the actual cell also catches ordinary
-            // building blocks, which need no block entity and publish no signal events.
-            int next = section.get(x, y, z);
-            int turn = next == BlockType.EMPTY_ID ? 0 : section.getRotationIndex(x, y, z);
-            int offset = next == BlockType.EMPTY_ID ? 0 : section.getFiller(x, y, z);
-            boolean changed = known && (block != next || rotation != turn || filler != offset);
-            known = true;
-            block = next;
-            rotation = turn;
-            filler = offset;
-            // Absorb feedback from our own pulse, up to and including its falling edge.
-            boolean busy = sending || active;
-            sending = active;
-            return changed && !busy;
         }
     }
 
@@ -411,11 +382,13 @@ public final class SignalNetwork {
         final Part[] links = new Part[4];
         final boolean on;
         final SignalLogic logic;
-        final Observation eye;
+        final boolean eye;
         final Source provider;
+        boolean floorSensor;
         Output output;
         int mask;
         int rise;
+        int uphillOnly;
         int terminals;
         int level;
         // A crossing's local east/west line never shares the north/south maximum.
@@ -442,7 +415,7 @@ public final class SignalNetwork {
             this.logic = logic;
             provider = null;
             normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
-            eye = logic != null && logic.kind == Kind.OBSERVER ? new Observation(pos, normal) : null;
+            eye = logic != null && logic.kind == Kind.OBSERVER;
             for (int i = 0; i < sides.length; i++) {
                 Direction d = SignalPart.LOCAL[i];
                 sides[i] = Direction.of(Blocks.rotate(rotation, d.dx, d.dy, d.dz));
@@ -456,7 +429,7 @@ public final class SignalNetwork {
             source = true;
             on = false;
             logic = null;
-            eye = null;
+            eye = false;
             normal = null;
         }
 
@@ -475,6 +448,16 @@ public final class SignalNetwork {
 
         boolean touches(Direction side, @Nullable Direction plane) {
             return !dormant && normal != side && (plane == null || plane.axis() == side.axis() || plane == normal);
+        }
+
+        /** Two adjacent edge contacts must share a mounting plane. A full block has no such limit. */
+        boolean meets(Part other, Direction side) {
+            return !flat() || !other.flat() || normal == other.normal
+                || normal.axis() == side.axis() || other.normal.axis() == side.axis();
+        }
+
+        private boolean flat() {
+            return normal != null && (logic == null || logic.directional() || logic.kind == Kind.PLATE);
         }
 
         boolean selector() { return cable != null && cable.selector(); }
@@ -552,6 +535,13 @@ public final class SignalNetwork {
 
         /** Ordinary wire loses a level per step. The insulated conductors preserve their input. */
         int offerTo(Direction side, Part next) {
+            if (uphillOnly != 0) {
+                for (int i = 0; i < sides.length; i++) {
+                    if (side == sides[i] && (uphillOnly & 1 << i) != 0) {
+                        return 0;
+                    }
+                }
+            }
             int strength = powerTo(side);
             return source || selector() || next.cable != null ? strength : strength - 1;
         }
@@ -613,7 +603,7 @@ public final class SignalNetwork {
             if (logic == null || logic.kind == Kind.PLATE || logic.kind == Kind.DAYLIGHT) {
                 return true;
             }
-            if (eye != null) {
+            if (eye) {
                 return side == normal.opposite();
             }
             return logic.kind == Kind.TORCH ? side != normal.opposite() : side == front();
@@ -623,7 +613,7 @@ public final class SignalNetwork {
             if (routed()) {
                 return accepts(side);
             }
-            if (output != null || eye != null) {
+            if (output != null || eye) {
                 return emits(side);
             }
             if (logic != null && logic.gate()) {
@@ -634,7 +624,7 @@ public final class SignalNetwork {
         }
 
         long drivenBlock() {
-            if (logic == null || logic.kind == Kind.PLATE || eye != null) {
+            if (logic == null || logic.kind == Kind.PLATE || eye) {
                 return support();
             }
             return BlockPos.offset(pos, logic.kind == Kind.TORCH ? Direction.UP : front());
@@ -686,8 +676,12 @@ public final class SignalNetwork {
     private void sample(World world, boolean dirty) {
         long[] pending = edits.toLongArray();
         edits.clear();
+        Arrays.sort(pending);
         LongOpenHashSet fresh = new LongOpenHashSet();
         for (long pos : pending) {
+            if (boundary.awaiting(pos)) {
+                continue;
+            }
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
@@ -723,6 +717,7 @@ public final class SignalNetwork {
             } else if (provider != null) {
                 if (old == null || old.provider != provider) {
                     Part next = new Part(pos, provider);
+                    next.floorSensor = Blocks.template(type, SignalSensor.type) != null;
                     outputs.put(pos, next);
                     parts.put(pos, next);
                     dirty = true;
@@ -770,7 +765,11 @@ public final class SignalNetwork {
             if (provider == null && old != null && old.provider != null) {
                 outputs.remove(pos);
             }
+            if (old != null && old != parts.get(pos)) {
+                pulse.forget(pos);
+            }
             Receiver receiver = SignalInputs.receiver(type);
+            terrain.trackRotation(world, pos, part != null || logic != null || receiver instanceof Directional);
             if (receiver == null) {
                 if (machines.remove(pos) != null) {
                     dirty = true;
@@ -779,17 +778,12 @@ public final class SignalNetwork {
                 Direction front = receiver instanceof Directional
                     ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1)) : null;
                 Machine previous = machines.get(pos);
-                boolean replaced = previous == null || previous.receiver != receiver || previous.front != front;
-                if (replaced) {
-                    machines.put(pos, new Machine(receiver, front));
-                    if (front != null) {
-                        // A new or turned control cannot inherit a pulse from the old ports.
-                        inputs.remove(pos);
-                    }
-                }
-                // A directional control samples every step, including after changing its own appearance.
-                boolean refresh = front == null && (inputs.containsKey(pos) || Blocks.template(type, SignalTimer.type) != null);
-                if (replaced || refresh) {
+                var owner = BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, x, y, z);
+                if (previous == null || previous.receiver != receiver || previous.front != front || previous.owner.get() != owner) {
+                    machines.put(pos, new Machine(receiver, front, new WeakReference<>(owner)));
+                    // Restore only a verified previous reading before a relay samples this step.
+                    // Replacements have no such history and start at zero.
+                    boundary.restoreInput(pos, inputs);
                     fresh.add(pos);
                     dirty = true;
                 }
@@ -803,6 +797,9 @@ public final class SignalNetwork {
         // have sampled the previous step. A face change also changes the visible wire connections.
         for (Part part : outputs.values()) {
             long pos = part.pos;
+            if (boundary.awaiting(pos)) {
+                continue;
+            }
             Output output = part.provider.sample(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             if (!output.equals(part.output)) {
                 part.output = output;
@@ -815,13 +812,10 @@ public final class SignalNetwork {
         }
         for (Part control : controls.values()) {
             if (control.logic.sleeping()) {
-                if (control.eye != null) {
-                    control.eye.known = false;
-                }
                 continue;
             }
             readControl(world, control, dirty);
-            if (control.eye != null) {
+            if (control.eye) {
                 observers.add(control);
             }
         }
@@ -913,18 +907,18 @@ public final class SignalNetwork {
         if (comparison && adjacent.surface != null) {
             return adjacent.surface.toward(side.opposite(), part.normal, false);
         }
-        return locks || comparison ? adjacent.powerTo(side.opposite()) : 0;
+        return (locks || comparison) && part.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
     }
 
     private int readFace(World world, long pos, Direction side) {
         long at = BlockPos.offset(pos, side);
         Part adjacent = parts.get(at);
         if (adjacent != null) {
+            Part receiver = controls.get(pos);
             if (adjacent.surface != null) {
-                Part receiver = controls.get(pos);
                 return adjacent.surface.toward(side.opposite(), receiver == null ? null : receiver.normal, false);
             }
-            return adjacent.powerTo(side.opposite());
+            return receiver == null || receiver.meets(adjacent, side) ? adjacent.powerTo(side.opposite()) : 0;
         }
         int level = poweredMounts.get(at);
         for (Direction d : Direction.ALL) {
@@ -959,6 +953,9 @@ public final class SignalNetwork {
         ArrayDeque<Part> queue = new ArrayDeque<>();
         for (Part part : parts.values()) {
             if (part.output != null) {
+                if (part.floorSensor) {
+                    terrain.watch(world, BlockPos.offset(part.pos, Direction.DOWN), Direction.UP);
+                }
                 part.level = part.output.level();
                 continue; // No strong power through a support.
             }
@@ -969,6 +966,9 @@ public final class SignalNetwork {
                     terrain.watch(world, panel.support(), panel.normal);
                 }
                 continue;
+            }
+            if (!part.eye) {
+                terrain.watch(world, part.support(), part.normal);
             }
             part.level = part.logic != null ? part.logic.output() : part.on ? SignalInputs.MAX : 0;
             part.across = 0;
@@ -1017,7 +1017,7 @@ public final class SignalNetwork {
             }
             for (int i = 0; i < from.links.length; i++) {
                 Part wire = from.links[i];
-                if (wire != null && !wire.source) {
+                if (wire != null && !wire.source && (from.uphillOnly & 1 << i) == 0) {
                     from.send(wire, from.sides[i], queue);
                 }
             }
@@ -1043,6 +1043,7 @@ public final class SignalNetwork {
             if (strongest > 0) {
                 next.put(pos, faces | strongest);
             }
+            boundary.remember(world, pos, faces | strongest);
         }
         // Freeze all logic inputs together. Sampling through a block also marks its wire terminal.
         for (Part part : controls.values()) {
@@ -1068,7 +1069,7 @@ public final class SignalNetwork {
             }
         }
         for (Part part : parts.values()) {
-            if (part.logic != null || part.output != null) {
+            if (part.logic != null || part.output != null || boundary.sleeping(part.pos)) {
                 continue;
             }
             long pos = part.pos;
@@ -1123,10 +1124,15 @@ public final class SignalNetwork {
         Arrays.sort(targets);
         for (long pos : targets) {
             Machine machine = machines.get(pos);
-            int before = previous.get(pos) & SignalInputs.MAX;
-            int level = input(pos);
-            if (machine != null && (before != level || fresh.contains(pos))) {
-                machine.receiver.changed(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), before, level);
+            int before = previous.get(pos);
+            if (machine != null && (before != next.get(pos) || fresh.contains(pos))) {
+                // Another callback earlier this step may have removed or replaced this target.
+                int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+                if (machine.belongsTo(world, x, y, z)) {
+                    machine.receiver.changed(world, x, y, z, before & SignalInputs.MAX, input(pos));
+                } else {
+                    changed(pos);
+                }
             }
         }
     }
@@ -1157,11 +1163,9 @@ public final class SignalNetwork {
             }
             Direction side = wire.sides[i];
             Part other = wire.links[i];
-            int offered;
-            if (other == null) {
-                offered = poweredMounts.get(BlockPos.offset(wire.pos, side));
-            } else {
-                offered = other.offerTo(side.opposite(), wire);
+            int offered = poweredMounts.get(BlockPos.offset(wire.pos, side));
+            if (other != null) {
+                offered = Math.max(offered, other.offerTo(side.opposite(), wire));
             }
             if (offered == wire.level) {
                 result |= 1 << i;
@@ -1183,7 +1187,9 @@ public final class SignalNetwork {
                 continue;
             }
             if (wire.surface == null) {
-                wire.offer(face.opposite(), level, queue);
+                if (source == null || wire.meets(source, face)) {
+                    wire.offer(face.opposite(), level, queue);
+                }
             } else {
                 Direction plane = source == null ? null : source.normal;
                 for (Part panel : wire.surface.planes) {
@@ -1203,6 +1209,7 @@ public final class SignalNetwork {
     private void connect(World world, Part part, LongOpenHashSet mounts) {
         part.mask = 0;
         part.rise = 0;
+        part.uphillOnly = 0;
         part.terminals = 0;
         for (int i = 0; i < part.sides.length; i++) {
             Direction side = part.sides[i];
@@ -1220,9 +1227,8 @@ public final class SignalNetwork {
                 Part corner = inPlane(below, side);
                 Part down = inPlane(below, part.normal);
                 Part up = inPlane(parts.get(BlockPos.offset(pos, part.normal)), part.normal);
-                if (machine == null && corner != null && corner.eye == null && corner.normal == side
-                        && !part.routed() && !corner.routed() && (part.surface == null && corner.surface == null
-                            || terrain.clearCorner(world, pos, side.opposite()))) {
+                if (machine == null && corner != null && !corner.eye && corner.normal == side
+                        && !part.routed() && !corner.routed() && terrain.clearCorner(world, pos, side.opposite())) {
                     // Around the outside corner of the same support.
                     other = corner;
                 } else if (!part.source && !part.routed() && up != null && !up.source && up.normal == part.normal
@@ -1232,12 +1238,16 @@ public final class SignalNetwork {
                     part.rise |= 1 << i;
                 } else if (!part.source && down != null && !down.source && !down.routed() && down.normal == part.normal) {
                     SignalTerrain.Cell tread = terrain.step(world, part.support(), pos);
-                    visible |= tread == SignalTerrain.Cell.INSULATOR;
-                    if (tread == SignalTerrain.Cell.CONDUCTOR) {
+                    if (tread == SignalTerrain.Cell.INSULATOR) {
+                        // Keep the incoming edge for the crest on the upper wire. The stair
+                        // supports a rising lead but cannot return power through its air gap.
+                        part.uphillOnly |= 1 << i;
+                        other = down;
+                    } else if (tread == SignalTerrain.Cell.CONDUCTOR) {
                         other = down;
                     }
                 }
-            } else if (other == null || !other.connects(side.opposite())
+            } else if (other == null || !other.connects(side.opposite()) || !part.meets(other, side)
                     || other.normal != part.normal && !other.source
                     || part.surface != null && !part.touches(side, other.normal)) {
                 // Only draw a terminal on the plane that actually touches a mounted control.
@@ -1262,7 +1272,7 @@ public final class SignalNetwork {
     static void inspect(World world, int x, int y, int z, List<String> lines) {
         Part part = of(world).parts.get(BlockPos.pack(x, y, z));
         if (part != null && part.logic != null) {
-            if (part.eye != null) {
+            if (part.eye) {
                 lines.add("Watching " + part.normal.name().toLowerCase(Locale.ROOT)
                     + " · output " + part.normal.opposite().name().toLowerCase(Locale.ROOT));
             }

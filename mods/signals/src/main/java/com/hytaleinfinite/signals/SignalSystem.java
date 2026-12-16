@@ -22,13 +22,14 @@ final class SignalSystem extends RefSystem<ChunkStore> {
         return BlockModule.BlockStateInfo.getComponentType();
     }
 
-    private static void changed(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> buffer, boolean loaded) {
+    private static void changed(Ref<ChunkStore> ref, CommandBuffer<ChunkStore> buffer, boolean joining, boolean removed) {
         Vector3i p = BlockEntities.position(ref, buffer);
         if (p != null) {
             SignalNetwork network = SignalNetwork.of(buffer.getExternalData().getWorld());
             long pos = BlockPos.pack(p.x, p.y, p.z);
             network.changed(pos);
-            if (loaded) {
+            if (removed) network.boundary.removed(pos);
+            if (joining) {
                 // Rejoin before the very first step, including a release due on that step.
                 SignalTimer timer = buffer.getComponent(ref, SignalTimer.type);
                 if (timer != null) {
@@ -41,12 +42,12 @@ final class SignalSystem extends RefSystem<ChunkStore> {
     @Override
     public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason, @Nonnull Store<ChunkStore> store,
                               @Nonnull CommandBuffer<ChunkStore> buffer) {
-        changed(ref, buffer, reason == AddReason.LOAD);
+        changed(ref, buffer, true, false);
     }
 
     @Override
     public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<ChunkStore> store,
                                @Nonnull CommandBuffer<ChunkStore> buffer) {
-        changed(ref, buffer, false);
+        changed(ref, buffer, false, reason != RemoveReason.UNLOAD);
     }
 }

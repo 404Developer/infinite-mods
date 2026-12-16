@@ -21,16 +21,19 @@ public final class Windmill implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Clockwise", Codec.BOOLEAN), (w, v) -> w.clockwise = v, w -> w.clockwise)
         .documentation("Whether it turns clockwise, looking at its front, where its sails are.")
         .add()
-        .append(new KeyedCodec<>("Sails", Codec.INT_ARRAY), (w, v) -> w.sails = v == null ? new int[0] : v, w -> w.sails)
+        .append(new KeyedCodec<>("Sails", Codec.INT_ARRAY), (w, v) -> w.sails = valid(v) ? v : new int[0], w -> w.sails)
         .documentation("Where each sail it carries is from it, three numbers each; none while it stands still.")
         .add()
-        .append(new KeyedCodec<>("Pickup", Codec.DOUBLE), (w, v) -> w.pickup = v, w -> w.pickup)
+        .append(new KeyedCodec<>("Rotor", Codec.STRING_ARRAY), (w, v) -> w.rotor = WindmillRotor.read(v), w -> w.rotor.write())
+        .documentation("Selected sails and building blocks on a glued rotor, relative to its bearing.").add()
+        .append(new KeyedCodec<>("Pickup", Codec.DOUBLE), (w, v) -> w.pickup = Double.isFinite(v) ? v : 0, w -> w.pickup)
         .documentation("Its angle when it took its sails up, in turns.")
         .add()
         .build();
 
     boolean clockwise = true;
     int[] sails = new int[0];
+    WindmillRotor rotor = WindmillRotor.EMPTY;
     double pickup;
     /**
      * While it starts, its sails locking on: the tick it started at, the last it's seen to, and the
@@ -45,6 +48,7 @@ public final class Windmill implements Component<ChunkStore> {
     private Windmill(Windmill other) {
         clockwise = other.clockwise;
         sails = other.sails.clone();
+        rotor = other.rotor;
         pickup = other.pickup;
         assembledAt = other.assembledAt;
         stepped = other.stepped;
@@ -58,6 +62,15 @@ public final class Windmill implements Component<ChunkStore> {
 
     public boolean clockwise() {
         return clockwise;
+    }
+
+    public int sailCount() { return sails.length / 3; }
+    public int rotorSize() { return rotor == WindmillRotor.EMPTY ? sailCount() : rotor.size(); }
+
+    private static boolean valid(int[] data) {
+        if (data == null || data.length > 3 * 21 * 21 || data.length % 3 != 0) return false;
+        for (int offset : data) if (offset < -16 || offset > 16) return false;
+        return true;
     }
 
     /** Where the sails are that a bearing at x, y, z carries. */

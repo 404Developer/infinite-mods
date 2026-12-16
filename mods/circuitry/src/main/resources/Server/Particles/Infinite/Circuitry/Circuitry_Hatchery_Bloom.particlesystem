@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Hatchery_Bloom",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 48
+}

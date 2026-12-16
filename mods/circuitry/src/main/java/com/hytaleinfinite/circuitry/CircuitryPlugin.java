@@ -18,6 +18,11 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.circuitry.augmentation.Augmentations;
+import com.hytaleinfinite.circuitry.accelerator.Accelerators;
+import com.hytaleinfinite.circuitry.arcane.ArcaneMachines;
+import com.hytaleinfinite.circuitry.duct.IndustrialDucts;
+import com.hytaleinfinite.circuitry.reactor.Reactors;
+import com.hytaleinfinite.circuitry.ui.PlantPage;
 import com.hytaleinfinite.circuitry.forge.AtomicForges;
 import com.hytaleinfinite.circuitry.storage.IndustrialStorage;
 import com.hytaleinfinite.circuitry.suit.PoweredSuit;
@@ -108,6 +113,11 @@ public final class CircuitryPlugin extends JavaPlugin {
         FluidProcessors.setup(this);
         var fixtures = IndustrialLights.setup(this);
         IndustrialDoors.setup(this, fixtures);
+        IndustrialDucts.setup(this);
+        ArcaneMachines.setup(this);
+        Reactors.setup(this);
+        Accelerators.setup(this);
+        PlantPage.setup(this);
         SignalInputs.register("Circuitry_Powered_Furnace");
         SignalInputs.register("Circuitry_Pulverizer");
         SignalInputs.register("Circuitry_Grinder");
@@ -178,6 +188,10 @@ public final class CircuitryPlugin extends JavaPlugin {
         FluidProcessors.start(this);
         IndustrialLights.start(this);
         IndustrialDoors.start();
+        IndustrialDucts.start(this);
+        ArcaneMachines.start(this);
+        Reactors.start(this);
+        Accelerators.start(this);
         // One subclass per system: the server registers systems by class.
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(batteryType) {});
         getChunkStoreRegistry().registerSystem(new KeepEnergy<>(batteryType,

@@ -9,6 +9,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -33,7 +36,12 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         .documentation("How many to take from the inventory above.").add()
         .append(new KeyedCodec<>("Exact", Codec.BOOLEAN), (c, v) -> c.exact = v, c -> c.exact)
         .documentation("Wait for a full batch.").add()
-        .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (c, v) -> c.powered = v, Chute::powered)
+        .append(new KeyedCodec<>("Gathering", Codec.BOOLEAN), (c, v) -> c.gathering = v, Chute::gathering)
+        .documentation("An exact batch still being gathered from smaller upstream stacks.").add()
+        .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (c, v) -> {
+            c.powered = v;
+            c.settle = v ? Chutes.RETRY_TICKS : 0;
+        }, Chute::powered)
         .documentation("Keep a paused intake shut until the first signal update after loading.").add()
         .append(new KeyedCodec<>("Outlet", Codec.INTEGER), (c, v) ->
             c.outlet = v >= 2 && v < Direction.ALL.length ? Direction.ALL[v] : Direction.DOWN,
@@ -52,12 +60,18 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     private ItemStack items;
     private boolean smart;
     @Nullable private ItemStack sample;
+    @Nullable private HandlingFilter filter;
+    private boolean gathering;
+    // Air pressure and available exits are recalculated from loaded neighbours each tick.
+    float air;
+    boolean sideOutput;
     private int amount = 64;
     private boolean exact;
     Direction outlet = Direction.DOWN;
     int drop = 1;
     boolean blocked;
     boolean powered;
+    int settle;
     boolean falling;
     /** Ticks until it next does something: hands on what it holds, or looks for more. */
     int wait;
@@ -68,12 +82,17 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         items = other.items;
         smart = other.smart;
         sample = other.sample;
+        filter = other.filter;
+        gathering = other.gathering;
+        air = other.air;
+        sideOutput = other.sideOutput;
         amount = other.amount;
         exact = other.exact;
         outlet = other.outlet;
         drop = other.drop;
         blocked = other.blocked;
         powered = other.powered;
+        settle = other.settle;
         falling = other.falling;
         wait = other.wait;
     }
@@ -81,20 +100,40 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     public boolean smart() { return smart; }
     public Direction outlet() { return outlet; }
     public int drop() { return outlet == Direction.DOWN ? 1 : drop; }
-    public boolean powered() { return smart && powered; }
+    public boolean powered() { return powered; }
+    public boolean rising() { return air > 0; }
+    public float airflow() { return air; }
+    public boolean gathering() { return gathering && exact() && items != null && items.getQuantity() < amount(); }
+    @Nullable public HandlingFilter filter() { return smart ? filter : null; }
     public boolean falling() { return falling && !powered() && !blocked && items != null; }
     public int amount() { return smart ? amount : CARRIES; }
-    public void amount(int value) { amount = Math.clamp(value, 1, 64); }
+    public void amount(int value) {
+        amount = Math.clamp(value, 1, 64);
+        if (items != null && items.getQuantity() >= amount) gathering = false;
+    }
     public boolean exact() { return smart && exact; }
-    public void toggleExact() { exact = !exact; }
+    public void toggleExact() { exact = !exact; gathering = false; }
 
     @Nullable public ItemStack sample() { return smart ? sample : null; }
 
     public void sample(@Nullable ItemStack example) {
-        sample = ItemStack.isEmpty(example) ? null : new ItemStack(example.getItemId(), 1);
+        filter = null;
+        sample = null;
+        if (!ItemStack.isEmpty(example)) {
+            String id = example.getItemId();
+            if (Handling.FILTER.equals(id) || Handling.ATTRIBUTE.equals(id)) {
+                filter = HandlingFilter.read(example);
+                sample = RoutingTools.write(new ItemStack(id, 1), filter);
+            } else {
+                sample = new ItemStack(id, 1);
+            }
+        }
+        if (gathering && items != null && !matches(items)) gathering = false;
     }
 
-    private boolean matches(ItemStack stack) {
+    boolean matches(ItemStack stack) {
+        if (gathering() && !items.equals(stack.withQuantity(items.getQuantity()))) return false;
+        if (filter() != null) return filter.accepts(stack);
         return sample() == null || sample.getItemId().equals(stack.getItemId());
     }
 
@@ -114,16 +153,36 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         return items == null ? List.of() : List.of(items);
     }
 
-    /** Takes items in at the top: an empty chute only. */
+    int room() {
+        return items == null ? amount() : gathering() ? amount() - items.getQuantity() : 0;
+    }
+
+    /** The source has already relinquished this load. Smaller segments may finish one exact batch. */
     void take(@Nonnull ItemStack stack) {
-        items = stack;
-        falling = true;
-        wait = Chutes.FALL_TICKS * drop();
+        items = items == null ? stack : items.withQuantity(items.getQuantity() + stack.getQuantity());
+        gathering = exact() && items.getQuantity() < amount();
+        falling = !gathering;
+        int ticks = Math.max(2, Math.round(Chutes.FALL_TICKS / (1 + Math.abs(air) / 128)));
+        wait = gathering ? 0 : ticks * drop();
+    }
+
+    int receive(ItemStack stack, boolean simulate, boolean internal) {
+        if (ItemStack.isEmpty(stack) || powered() || blocked || room() == 0 || !matches(stack)) return 0;
+        int limit = stack.getItem().getMaxStack();
+        if (exact() && (amount() > limit || !internal && stack.getQuantity() < room())) return 0;
+        int count = Math.min(Math.min(room(), limit), stack.getQuantity());
+        if (!simulate && count > 0) take(stack.withQuantity(count));
+        return count;
     }
 
     /** Gives up {@code count} of what it holds. */
     void give(int count) {
         items = items == null || count >= items.getQuantity() ? null : items.withQuantity(items.getQuantity() - count);
+        if (items == null) {
+            gathering = false;
+            falling = false;
+            wait = 0;
+        }
     }
 
     /** A bend feeds its receiver directly. A cached port underneath must follow wrench changes. */
@@ -134,28 +193,26 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     }
 
     private record Port(Chute chute, @Nullable Direction side) implements ItemPort {
-        @Override public boolean canInsert() { return side != Direction.DOWN && !chute.powered(); }
+        @Override public boolean canInsert() {
+            return !chute.powered() && !chute.blocked && side != (chute.rising() ? Direction.UP : Direction.DOWN);
+        }
+
         @Override public boolean canExtract() {
-            return !chute.powered() && (side == null || side == Direction.DOWN && chute.outlet == Direction.DOWN);
+            if (chute.powered() || chute.blocked) return false;
+            if (side == null || chute.sideOutput && side.dy == 0) return true;
+            return chute.rising() ? side == Direction.UP : side == Direction.DOWN && chute.outlet == Direction.DOWN;
         }
 
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
-            if (!canInsert() || !chute.isEmpty() || ItemStack.isEmpty(stack) || !chute.matches(stack)) {
-                return 0;
-            }
-            int count = Math.min(chute.amount(), stack.getQuantity());
-            if (!simulate) {
-                chute.take(stack.withQuantity(count));
-            }
-            return count;
+            return canInsert() ? chute.receive(stack, simulate, false) : 0;
         }
 
         @Override
         @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
             ItemStack held = chute.items;
-            if (!canExtract() || held == null || max <= 0 || !filter.test(held)) {
+            if (!canExtract() || held == null || chute.gathering() || max <= 0 || !filter.test(held)) {
                 return null;
             }
             int count = Math.min(max, held.getQuantity());

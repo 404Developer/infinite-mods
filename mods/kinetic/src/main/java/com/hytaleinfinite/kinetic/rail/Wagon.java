@@ -19,6 +19,11 @@ public final class Wagon {
         .documentation("One freight wagon in transit or at a stop.")
         .append(new KeyedCodec<>("Frame", ItemStack.CODEC), (w, v) -> w.frame = v, w -> w.frame)
         .documentation("The original wagon item.").add()
+        .append(new KeyedCodec<>("Fitting", ItemStack.CODEC),
+            (w, v) -> w.fitting = ItemStack.isEmpty(v) ? null : v, w -> w.fitting)
+        .documentation("A paid passenger seat or driving stand on a bare chassis.").add()
+        .append(new KeyedCodec<>("Schedule", RailSchedule.CODEC), (w, v) -> w.schedule = v, w -> w.schedule)
+        .documentation("Timetable carried by the leading car.").add()
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (w, v) -> w.cargo = ItemStack.isEmpty(v) ? null : v, w -> w.cargo)
         .documentation("A single stack, retaining all its metadata.").add()
         .append(new KeyedCodec<>("Body", WagonBody.Saved.CODEC),
@@ -34,7 +39,7 @@ public final class Wagon {
         .documentation("Twelfths of a tile from the centre.").add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
         .documentation("Remaining fast ticks.").add()
-        .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked)
+        .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)
         .documentation("The manual brake.").add()
         .append(new KeyedCodec<>("Dwell", Codec.INTEGER), (w, v) -> w.dwell = Math.clamp(v, SERVED, 150), w -> w.dwell)
         .documentation("Arrival, service, or ticks before departure.").add()
@@ -44,6 +49,8 @@ public final class Wagon {
 
     ItemStack frame = ItemStack.EMPTY;
     @Nullable ItemStack cargo;
+    @Nullable ItemStack fitting;
+    @Nullable RailSchedule schedule;
     @Nullable WagonBody body;
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
@@ -53,6 +60,7 @@ public final class Wagon {
     long link;
 
     // World-local display and scheduling data. No clocks elapse while unloaded.
+    boolean manual;
     long display;
     long lastTick = Long.MIN_VALUE;
     int retry;
@@ -68,6 +76,8 @@ public final class Wagon {
     Wagon copy() {
         var copy = new Wagon();
         copy.frame = frame;
+        copy.fitting = fitting;
+        copy.schedule = schedule == null ? null : schedule.copy();
         copy.cargo = cargo;
         copy.body = body;
         copy.line = line;
@@ -75,7 +85,7 @@ public final class Wagon {
         copy.out = out;
         copy.phase = phase;
         copy.boost = boost;
-        copy.parked = parked;
+        copy.parked = parked || manual;
         copy.dwell = dwell;
         copy.link = link;
         return copy;

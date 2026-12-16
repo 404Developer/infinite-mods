@@ -1,0 +1,163 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Field_Accelerator.name",
+    "Description": "circuitry.items.Circuitry_Field_Accelerator.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Field_Accelerator.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Field_Channel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Capacitor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Phase_Processor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Prism_Wafer",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Accelerator.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Field/Field_Accelerator.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Field_Accelerator",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryFieldAccelerator": {},
+        "InfiniteSides": {
+          "Energy": {
+            "Down": "Import",
+            "Up": "Import",
+            "North": "Import",
+            "South": "Import",
+            "West": "Import",
+            "East": "Import"
+          }
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Ready": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Ready.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Ready.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#142"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Working.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#175"
+          },
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Working.blockyanim",
+          "Looping": true,
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "AmbientSoundEventId": "SFX_Circuitry_Field_Accelerator"
+        },
+        "Fault": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Fault.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Field/Field_Accelerator_Fault.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#620"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine"
+        }
+      }
+    },
+    "VariantRotation": "NESW",
+    "InteractionHitboxType": "Circuitry_Field_Accelerator",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Field_Accelerator"
+            }
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.machine"
+  },
+  "Model": "Items/Infinite/Circuitry/Field_Accelerator_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Field_Accelerator_Held.png",
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "ItemPort"
+    ]
+  }
+}

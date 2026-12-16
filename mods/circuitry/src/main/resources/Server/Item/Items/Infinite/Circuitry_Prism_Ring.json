@@ -1,0 +1,219 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Prism_Ring.name",
+    "Description": "circuitry.items.Circuitry_Prism_Ring.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Prism_Ring.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Circuitry_Machine_Frame",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Ingot_Steel",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Circuitry_Prism_Wafer",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Fluid_Pipe",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Base.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Base.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Prism_Ring",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Infinite_Assembly"
+          }
+        ]
+      }
+    },
+    "InteractionHint": "circuitry.interactionHints.unbuilt",
+    "InteractionHitboxType": "Circuitry_Prism_Ring",
+    "BlockEntity": {
+      "Components": {
+        "CircuitryPrismRing": {},
+        "InfiniteAssembly": {
+          "Key": {
+            "F": "Circuitry_Machine_Frame",
+            "R": "Circuitry_Prism_Rod"
+          },
+          "Layers": [
+            [
+              "FFF",
+              "FRF",
+              "F*F"
+            ]
+          ],
+          "FitTime": 1.0,
+          "UnfoldTime": 3.0,
+          "Screen": "Circuitry_Crystal_Reactor",
+          "Sound": "SFX_Circuitry_Unfold_Large",
+          "Particles": "Circuitry_Unfold_Steam"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Fit": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Fit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Fit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Fit.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Unfold": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Unfold.blockyanim",
+          "InteractionHint": "circuitry.interactionHints.machine"
+        },
+        "Built": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring.png",
+              "Weight": 1
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Prism_Ring",
+          "InteractionHitboxType": "Circuitry_Fitted_Prism_Ring"
+        },
+        "Fault": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Fault.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Fault.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#300"
+          },
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Prism_Ring",
+          "InteractionHitboxType": "Circuitry_Fitted_Prism_Ring"
+        },
+        "Working": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Working.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Working.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Working.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#168"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Prism_Glint",
+              "TargetNodeName": "Focus"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Prism_Ring",
+          "InteractionHitboxType": "Circuitry_Fitted_Prism_Ring"
+        },
+        "Warning": {
+          "CustomModel": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Warning.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Warning.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/CrystalPlant/Prism_Ring_Warning.blockyanim",
+          "Looping": true,
+          "Light": {
+            "Color": "#922"
+          },
+          "Particles": [
+            {
+              "SystemId": "Circuitry_Prism_Flare",
+              "TargetNodeName": "Focus"
+            }
+          ],
+          "InteractionHint": "circuitry.interactionHints.machine",
+          "HitboxType": "Circuitry_Fitted_Prism_Ring",
+          "InteractionHitboxType": "Circuitry_Fitted_Prism_Ring"
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Infinite": [
+      "Energy",
+      "FluidPort",
+      "ItemPort"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Prism_Ring_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Prism_Ring_Held.png",
+  "Scale": 0.336842
+}

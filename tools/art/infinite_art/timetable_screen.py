@@ -1,0 +1,200 @@
+"""A brass timetable and a matching station sign. All positions are half-size UI units."""
+
+from math import cos, pi
+from pathlib import Path
+
+from . import motor_screen as motor, pixel as px
+from .control_screen import anchor, inset, label, plate
+from .pixel import BRASS, COBALT, COPPER, GRAPHITE, RED, STEEL, TEAL
+from .screen import LOOKS, box, clear, disc, paste, relief, save
+
+ROOT = Path(__file__).resolve().parents[3] / "mods/kinetic/src/main/resources/Common/UI/Custom/Pages/Infinite"
+PANEL = "Kinetic_Rail_Timetable"
+TEXT = "%kinetic.customUI.timetable."
+MINT, GOLD, WHITE = "#91f1ed", "#ffda7a", "#fff3da"
+KEYS = {"Call": (198, 20, GRAPHITE), "Step": (22, 21, COBALT), "Small": (46, 21, COBALT),
+        "Drop": (49, 21, RED), "Add": (51, 21, BRASS), "Action": (110, 21, COBALT),
+        "Commit": (110, 21, BRASS)}
+
+
+def train(index):
+    """A miniature electric shuttle runs between two signal masts, slowing at both ends."""
+    img = clear(244, 23)
+    paste(img, plate(232, 5, STEEL, 2121, 2, 1), 6, 18)
+    for x in range(9, 232, 7):
+        px.rivet(img, x, 20, STEEL)
+    for x, hold in ((8, index < 4 or index >= 13), (225, 5 <= index <= 11)):
+        paste(img, plate(5, 12, BRASS, 2141, 2, 1), x + 3, 8)
+        paste(img, plate(11, 14, GRAPHITE, 2140, 2, 2), x, 1)
+        for i, lit in enumerate((hold, not hold)):
+            lamp = RED if i == 0 else TEAL
+            paste(img, relief(disc(5), lamp if lit else GRAPHITE, 2 if lit else 1, light=3, dark=0), x+3, 3+i*5)
+    left = 22 + round(69 * (1 - cos(index * pi / 8)))
+    for car, colour in enumerate((COBALT, RED)):
+        x = left + car * 31
+        paste(img, plate(32, 5, STEEL, 2182, 2, 1), x, 11)
+        for dx in (4, 20):
+            paste(img, relief(disc(7), GRAPHITE, 2, light=4, dark=0), x+dx, 12)
+            px.rivet(img, x+dx+2, 14, BRASS)
+        paste(img, plate(28, 10, colour, 2171), x+2, 4)
+        paste(img, plate(24, 3, BRASS, 2111, 3, 1), x+4, 2)
+        for dx in (5, 12, 19):
+            paste(img, relief(box(6, 5, 1), TEAL, 1, light=3, dark=0), x+dx, 6)
+        px.rect(img, BRASS, 3, x+3, 12, x+28, 12)
+    img[:, :, 3] = img[:, :, :3].any(axis=2)
+    return img
+
+
+def case(w, h, name):
+    img = clear(w, h)
+    paste(img, plate(w-6, h-25, COBALT, 2131, 2, 5), 3, 20)
+    paste(img, plate(w, 11, STEEL, 2137, 2, 3), 0, h-11)
+    paste(img, plate(w-2, 26, COBALT, 2147, 2, 4), 1, 19)
+    paste(img, plate(164, 18, BRASS, 2159, 3, 3), (w-164)//2, 23)
+    for x in ((w-164)//2 + 5, (w+164)//2 - 8):
+        px.screw(img, x, 30, BRASS)
+    paste(img, motor._lamp(), 17, 28)
+    for x in (5, w-14):
+        paste(img, plate(9, h-62, STEEL, 2152, 2, 2), x, 47)
+        for y in range(53, h-18, 18):
+            px.rivet(img, x+3, y, STEEL)
+    for y in (44, h-39):
+        paste(img, plate(w, 5, BRASS, 2132, 3, 1), 0, y)
+        for x in range(12, w-7, 21):
+            px.rivet(img, x, y+1)
+    paste(img, inset(w-34, 17), 17, h-31)
+    if name:
+        paste(img, inset(170, 24), 22, 60)
+        paste(img, inset(170, 24), 22, 90)
+        paste(img, plate(109, 25, COPPER, 2123, 2, 3), 204, 59)
+        for x in (210, 302):
+            px.screw(img, x, 70, COPPER)
+    else:
+        paste(img, inset(206, 192), 18, 54)
+        paste(img, plate(133, 219, STEEL, 2153, 2, 4), 229, 54)
+        paste(img, plate(129, 215, GRAPHITE, 2161, 2, 3), 231, 56)
+        for y in (69, 91, 113, 135, 157, 179, 201, 223):
+            paste(img, plate(198, 20, GRAPHITE, y*11, 1, 2), 22, y)
+        paste(img, inset(117, 25), 237, 79)
+        paste(img, inset(61, 22), 265, 192)
+        for y in (60, 218):
+            paste(img, plate(109, 4, BRASS, 2160, 2, 1), 241, y)
+    return img
+
+
+def key(key_id, kind, x, y, text="", extra=""):
+    w, h, material = KEYS[kind]
+    path = PANEL + "/" + kind
+    ink = "#3b2208" if material == BRASS else WHITE
+    value = label(text, 0, 0, w, h, 15, ink, "" if text else f" #{key_id}Text") if not extra else extra
+    return f"""Button #{key_id} {{
+      {anchor(x, y, w, h)}
+      Style: (
+        Default: (Background: "{path}.png"),
+        Hovered: (Background: "{path}Hovered.png"),
+        Pressed: (Background: "{path}Pressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      {value}
+    }}"""
+
+
+def board():
+    for title, x, w in (("stop", 38, 105), ("task", 145, 45), ("wait", 190, 28)):
+        yield label(TEXT+title, x, 55, w, 13, 14, GOLD)
+    for i in range(8):
+        children = [f'Group #Mark{i} {{ {anchor(2, 2, 4, 16)} Background: "{PANEL}/Mark.png"; }}',
+                    label(str(i+1), 6, 0, 11, 20, 14, GOLD),
+                    label("", 17, 0, 104, 20, 15, WHITE, f" #Station{i}"),
+                    label("", 121, 0, 46, 20, 14, MINT, f" #Task{i}"),
+                    label("", 167, 0, 29, 20, 14, GOLD, f" #Delay{i}")]
+        yield key(f"Row{i}", "Call", 22, 69+22*i, extra="\n      ".join(children))
+    yield label(TEXT+"empty", 26, 136, 190, 18, 16, MINT, " #Empty")
+    yield key("Add", "Add", 19, 250, TEXT+"add")
+    yield key("Remove", "Drop", 72, 250, TEXT+"remove")
+    yield key("Earlier", "Small", 125, 250, TEXT+"earlier")
+    yield key("Later", "Small", 175, 250, TEXT+"later")
+    editor = [
+        label(TEXT+"destination", 236, 65, 120, 14, 14, GOLD),
+        label("", 237, 80, 117, 23, 16, WHITE, " #Destination"),
+        key("Previous", "Small", 240, 106, "<"),
+        key("Next", "Small", 305, 106, ">"),
+        label(TEXT+"condition", 236, 130, 120, 15, 14, GOLD),
+        key("Mode", "Action", 240, 146),
+        label(TEXT+"duration", 235, 175, 120, 14, 14, GOLD),
+        key("Less", "Step", 240, 192, "-"),
+        label("", 265, 192, 61, 21, 17, MINT, " #Duration"),
+        key("More", "Step", 329, 192, "+")]
+    yield "Group #Editor {\n      LayoutMode: Full;\n      " + "\n      ".join(editor) + "\n    }"
+    yield key("Repeat", "Action", 240, 224)
+    yield key("Save", "Commit", 240, 248)
+
+
+def sign():
+    yield label("", 24, 60, 166, 24, 18, MINT, " #Current")
+    yield label(TEXT+"current", 214, 59, 88, 25, 15, WHITE)
+    yield f"""TextField #Entry {{
+      {anchor(23, 91, 168, 22)}
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 18, TextColor: {WHITE});
+      PlaceholderStyle: (FontSize: 16, TextColor: #adbdc9);
+      PlaceholderText: {TEXT}placeholder;
+      MaxLength: 18;
+    }}"""
+    yield key("Save", "Commit", 203, 91, TEXT+"rename")
+
+
+def controls(width, height, naming):
+    for i in range(1, 17):
+        yield f"""Group #Top{i} {{
+      {anchor((width-244)//2, 0, 244, 23)}
+      Background: "{PANEL}/Top{i}.png";
+      Visible: false;
+    }}"""
+    yield label(TEXT+("sign" if naming else "title"), (width-138)//2, 23, 138, 18, 18, "#3b2208")
+    yield f"""Button #Close {{
+      {anchor(width-33, 24, 15, 15)}
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }}"""
+    yield from sign() if naming else board()
+    yield label("", 19, height-31, width-38, 17, 15, MINT, " #Notice")
+
+
+def build_timetable_screen():
+    folder = ROOT / PANEL
+    for i in range(16):
+        save(train(i), folder / f"Top{i+1}@2x.png")
+    for size, (width, height, material) in KEYS.items():
+        for look in LOOKS:
+            tone = 2 + int(material == BRASS) + int(look == "Hovered") - int(look == "Pressed")
+            cap = plate(width, height, material, 2181+width, tone, 2)
+            save(cap, folder / f"{size}{look}@2x.png")
+    save(relief(box(4, 16, 1), TEAL, 2, light=3, dark=0), folder / "Mark@2x.png")
+    for title, width, height, naming in ((PANEL, 380, 317, False), (PANEL+"_Stop", 334, 163, True)):
+        front = "Sign" if naming else "Board"
+        save(case(width, height, naming), folder / f"{front}@2x.png")
+        body = "\n\n    ".join(controls(width, height, naming))
+        layout = f"""// tools/art/infinite_art/timetable_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {{
+  LayoutMode: Middle;
+  Group {{
+    LayoutMode: Full;
+    Anchor: (Width: {width*2}, Height: {height*2});
+    Background: "{PANEL}/{front}.png";
+
+    {body}
+  }}
+}}
+"""
+        (ROOT / f"{title}.ui").write_text(layout, encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    build_timetable_screen()

@@ -23,9 +23,29 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class ControlTarget {
     private static final double[] PULSES = {.25, 1, 3};
     static final double FACE = 15.5 / 32;
-    private record Track(Vector3d point, double approach, boolean struck) {}
+    private record Track(Vector3d point, double approach, boolean struck, boolean released) {}
     private Map<Ref<EntityStore>, Track> before = new HashMap<>();
     private Map<Ref<EntityStore>, Track> now = new HashMap<>();
+    private Direction observedFace;
+
+    /** Pads sample before dispensers release. A nearby item can reach the pad before
+     * the next sample, so record its actual starting position without scoring it. */
+    static void released(World world, long pos, Direction face, Ref<EntityStore> drop, Vector3d from, double speed) {
+        if (!Controls.PAD.equals(Controls.id(world, pos)) || Controls.front(world, pos) != face) return;
+        var pad = Controls.at(world, pos);
+        if (pad != null && pad.target != null && pad.target.observedFace == face) {
+            var center = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5);
+            // Collision resolution can cancel the very first horizontal step. Use the
+            // known approach for that step only, with the same stop allowance as any drop.
+            double approach = speed / Math.max(1, world.getTps());
+            pad.target.before.put(drop, new Track(point(from, center, face), approach, false, true));
+        }
+    }
+
+    private static Vector3d point(Vector3d p, Vector3d center, Direction front) {
+        double dx = p.x - center.x, dz = p.z - center.z;
+        return new Vector3d(dx * front.dz - dz * front.dx, p.y - center.y, dx * front.dx + dz * front.dz);
+    }
 
     static double duration(ControlDevice pad) {
         return PULSES[pad.setting % PULSES.length];
@@ -83,6 +103,9 @@ final class ControlTarget {
     }
 
     private static int impact(Track last, Vector3d point, double touch) {
+        if (last.released && last.point.z <= touch && point.z <= last.point.z) {
+            return score(last.point.x, last.point.y);
+        }
         if (last.point.z > point.z + .001) {
             return crossing(last.point, point, touch);
         }
@@ -112,6 +135,10 @@ final class ControlTarget {
 
     private int drops(World world, long pos) {
         Direction front = Controls.front(world, pos);
+        if (observedFace != front) {
+            before.clear();
+            observedFace = front;
+        }
         var center = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5);
         var middle = new Vector3d(center).add(front.dx * 1.55, 0, front.dz * 1.55);
         var reach = new Vector3d(front.dx == 0 ? .8 : 1.2, .85, front.dz == 0 ? .8 : 1.2);
@@ -135,13 +162,15 @@ final class ControlTarget {
             if (body == null) {
                 continue;
             }
-            var p = body.getPosition();
-            double dx = p.x - center.x;
-            double dz = p.z - center.z;
-            var point = new Vector3d(dx * front.dz - dz * front.dx, p.y - center.y, dx * front.dx + dz * front.dz);
+            var point = point(body.getPosition(), center, front);
+            if (last != null && last.released && point.equals(last.point)) {
+                // The first physics sample has not run yet. A spawn alone is never a hit.
+                now.put(ref, last);
+                continue;
+            }
             int hit = last == null ? 0 : impact(last, point, contact(ref, front));
             strongest = Math.max(strongest, hit);
-            now.put(ref, new Track(point, last == null ? 0 : last.point.z - point.z, hit != 0));
+            now.put(ref, new Track(point, last == null ? 0 : last.point.z - point.z, hit != 0, false));
         }
         before.clear();
         var reuse = before;

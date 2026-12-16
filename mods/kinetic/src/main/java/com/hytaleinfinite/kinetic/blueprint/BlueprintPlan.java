@@ -36,6 +36,11 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
     private static final int MATERIALS = 12;
 
     record Cell(int x, int y, int z, String item, RotationTuple rotation) {
+        Cell quarter(int size) {
+            return new Cell(z, y, size - 1 - x, item, RotationTuple.of(
+                rotation.yaw().add(Rotation.ofDegrees(90)), rotation.pitch(), rotation.roll()));
+        }
+
         /** Reflect the local right axis, keeping a stair's front and top pointing the right way. */
         Cell reflect(int axis, int width, int depth) {
             var yaw = (axis == 1 ? Rotation.None : Rotation.OneEighty).subtract(rotation.yaw());
@@ -44,13 +49,14 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
         }
     }
 
-    /** The printer reflects one copy. The mirror draws both halves around their common seam. */
+    /** The two sides of a seam occupy separate cells. Quarter-turn repeats share a square pivot. */
     BlueprintPlan layout(int turns, int mirror, boolean pair) {
         int w = (turns & 1) == 0 ? width : depth;
         int d = (turns & 1) == 0 ? depth : width;
-        int fullWidth = pair && mirror == 1 ? 2 * w : w;
-        int fullDepth = pair && mirror == 2 ? 2 * d : d;
-        var result = new ArrayList<Cell>(cells.size() * (pair ? 2 : 1));
+        int square = Math.max(w, d);
+        int fullWidth = mirror == 4 ? 2 * square : pair && (mirror & 1) != 0 ? 2 * w : w;
+        int fullDepth = mirror == 4 ? 2 * square : pair && (mirror & 2) != 0 ? 2 * d : d;
+        var result = new ArrayList<Cell>();
         for (Cell cell : cells) {
             int x = cell.x, z = cell.z;
             for (int i = 0; i < turns; i++) {
@@ -61,8 +67,17 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
             var r = cell.rotation;
             var yaw = r.yaw().add(Rotation.ofDegrees(90 * turns));
             Cell turned = new Cell(x, cell.y, z, cell.item, RotationTuple.of(yaw, r.pitch(), r.roll()));
-            if (pair || mirror == 0) result.add(turned);
-            if (mirror != 0) result.add(turned.reflect(mirror, fullWidth, fullDepth));
+            if (mirror == 4) {
+                // Even rectangular motifs touch both centre lines in their own quadrant.
+                result.add(new Cell(x + square - w, cell.y, z + square - d, cell.item, turned.rotation));
+                for (int i = 1; i < 4; i++) result.add(result.getLast().quarter(fullWidth));
+            } else {
+                if (pair || mirror == 0) result.add(turned);
+                Cell acrossX = turned.reflect(1, fullWidth, fullDepth);
+                if (mirror == 1 || pair && mirror == 3) result.add(acrossX);
+                if (mirror == 2 || pair && mirror == 3) result.add(turned.reflect(2, fullWidth, fullDepth));
+                if (mirror == 3) result.add(acrossX.reflect(2, fullWidth, fullDepth));
+            }
         }
         return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result));
     }

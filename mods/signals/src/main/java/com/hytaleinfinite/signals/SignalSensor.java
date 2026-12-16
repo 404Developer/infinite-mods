@@ -21,6 +21,8 @@ public final class SignalSensor implements Component<ChunkStore> {
     private static final long[] NONE = {};
     public static final BuilderCodec<SignalSensor> CODEC = BuilderCodec.builder(SignalSensor.class, SignalSensor::new)
         .documentation("Signal terminals and sensors with saved timing and filter settings.")
+        .append(new KeyedCodec<>("Mounted", Codec.BOOLEAN), (s, v) -> s.mounted = v, s -> s.mounted)
+        .documentation("This terminal has a floor and detaches if the floor is removed.").add()
         .append(new KeyedCodec<>("Sources", Codec.LONG_ARRAY), (s, v) -> s.sources = links(v), s -> s.sources)
         .documentation("The other ends of incoming spans. Both ends must agree.").add()
         .append(new KeyedCodec<>("Targets", Codec.LONG_ARRAY), (s, v) -> s.targets = links(v), s -> s.targets)
@@ -45,6 +47,7 @@ public final class SignalSensor implements Component<ChunkStore> {
         .documentation("Quiet time after a vibration.").add()
         .build();
 
+    boolean mounted;
     long[] sources = NONE;
     long[] targets = NONE;
     int setting;
@@ -139,6 +142,7 @@ public final class SignalSensor implements Component<ChunkStore> {
     @Override
     public SignalSensor clone() {
         SignalSensor copy = new SignalSensor();
+        copy.mounted = mounted;
         copy.sources = sources.clone();
         copy.targets = targets.clone();
         copy.setting = setting;

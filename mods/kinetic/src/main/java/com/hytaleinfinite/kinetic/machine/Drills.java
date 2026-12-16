@@ -10,12 +10,15 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -81,14 +84,14 @@ public final class Drills {
             Drill drill = at(world, x, y, z);
             float rpm = Math.abs(networks.speed(x, y, z));
             Direction front = drill == null || rpm == 0 ? null : front(world, x, y, z);
-            if (front == null) {
+            if (front == null || SignalInputs.level(world, x, y, z) > 0) {
                 continue;
             }
             drill.since += seconds;
             boolean changed = false;
             while (drill.since >= STEP) {
                 drill.since -= STEP;
-                changed |= step(world, drill, x, y, z, x + front.dx, y + front.dy, z + front.dz, rpm);
+                changed |= step(world, drill, x, y, z, x + front.dx, y + front.dy, z + front.dz, rpm, false);
                 if (--drill.hurting <= 0) {
                     drill.hurting = HURT_EVERY;
                     hurt(world, x, y, z, rpm, CAUSE);
@@ -107,38 +110,41 @@ public final class Drills {
      * hardness; the next follows as many steps after it as the hardness is times the strength.
      * Returns whether it changed what it keeps.
      */
-    static boolean step(World world, Drill drill, int x, int y, int z, int bx, int by, int bz, float rpm) {
+    static boolean step(World world, Drill drill, int x, int y, int z, int bx, int by, int bz, float rpm, boolean saw) {
         BlockType block = Blocks.type(world, bx, by, bz);
+        if (block == null) return false;
         float hardness = BlockBreaking.hardness(block);
+        long at = BlockPos.pack(bx, by, bz);
+        if (hardness < 0 || !drill.material.isEmpty() && !drill.material.equals(Blocks.withoutState(block).getId())) {
+            return drill.reset();
+        }
+        var rules = world.getGameplayConfig().getWorldConfig();
+        if (!rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(block)
+                || Blocks.base(world, bx, by, bz) != at || KineticNetworks.of(world).isSwept(bx, by, bz)
+                || Bonds.group(world, at).length > 1) return drill.reset();
+        if (drill.cutAt != at || !drill.target.equals(block.getId())) {
+            drill.progress = 0;
+            if (!drill.target.isEmpty()) drill.wait = 0;
+            drill.target = block.getId();
+            drill.cutAt = at;
+        }
         if (drill.wait == IDLE) {
-            if (hardness < 0) {
-                return false;
-            }
             drill.wait = 1;
         }
         if (drill.wait-- > 0) {
-            return false;
-        }
-        if (hardness < 0) {
-            // Nothing there to break: it waits for something.
-            drill.working = null;
-            drill.progress = 0;
             return true;
-        }
-        if (drill.working != block) {
-            // Something new in front of it: it starts afresh.
-            drill.working = block;
-            drill.progress = 0;
         }
         float strength = rpm / RPM_PER_STRENGTH;
         int tenths = hardness == 0 ? THROUGH : (int) Math.min(THROUGH, strength / hardness);
         drill.progress += Math.clamp(tenths, 1, THROUGH - drill.progress);
         BlockBreaking.hitSound(world, block, x + 0.5, y + 0.5, z + 0.5);
         if (drill.progress >= THROUGH) {
-            BlockBreaking.shatter(world, bx, by, bz);
-            drill.progress = 0;
-            drill.wait = IDLE;
-            drill.working = null;
+            if (saw) {
+                TreeFelling.cut(world, at);
+            } else if (!BlockMotion.occupied(world, at) && !BlockMotion.occupied(world, BlockPos.offset(at, Direction.UP))) {
+                BlockBreaking.shatter(world, bx, by, bz);
+            }
+            drill.reset();
             return true;
         }
         drill.wait = (int) Math.min(Integer.MAX_VALUE, hardness / strength);
@@ -173,13 +179,42 @@ public final class Drills {
         float rpm = Math.abs(KineticNetworks.of(world).speed(x, y, z));
         Direction front = front(world, x, y, z);
         float hardness = front == null ? BlockBreaking.UNBREAKABLE : BlockBreaking.hardness(world, x + front.dx, y + front.dy, z + front.dz);
-        if (rpm == 0) {
+        if (!drill.material.isEmpty()) {
+            lines.add("Repeat only · " + drill.material.replace('_', ' ') + " · wrench to clear");
+        }
+        if (SignalInputs.level(world, x, y, z) > 0) {
+            lines.add("Drill paused by signal");
+        } else if (front != null && !drill.material.isEmpty() && !matches(world, x, y, z, front, drill)) {
+            lines.add("Waiting for the selected material");
+        } else if (rpm == 0) {
             lines.add("Drill: still");
         } else if (hardness < 0) {
             lines.add("Drill: nothing in front of it to break");
         } else {
             lines.add("Drill: " + drill.progress * (100 / THROUGH) + "% through, " + Format.number(seconds(hardness, rpm)) + " s a block");
         }
+    }
+
+    private static boolean matches(World world, int x, int y, int z, Direction front, Drill drill) {
+        var block = Blocks.withoutState(Blocks.type(world, x + front.dx, y + front.dy, z + front.dz));
+        return block != null && drill.material.equals(block.getId());
+    }
+
+    /** Lock a continuous feed to the material at the bit. The sample remains in the world. */
+    public static boolean sample(World world, int x, int y, int z) {
+        if (!world.isInThread()) return false;
+        Drill drill = at(world, x, y, z);
+        Direction front = front(world, x, y, z);
+        if (drill == null || front == null) return false;
+        if (!drill.material.isEmpty()) {
+            drill.material = "";
+        } else {
+            var block = Blocks.withoutState(Blocks.type(world, x + front.dx, y + front.dy, z + front.dz));
+            if (BlockBreaking.hardness(block) < 0) return false;
+            drill.material = block.getId();
+        }
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
     }
 
     /** How long a drill turning so fast takes to break a block so hard, in seconds. */

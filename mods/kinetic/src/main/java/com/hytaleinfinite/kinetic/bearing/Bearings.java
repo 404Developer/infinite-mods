@@ -21,6 +21,8 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.power.Sequencer;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
@@ -99,7 +101,8 @@ public final class Bearings {
             }
             boolean signal = SignalInputs.level(world, x, y, z) > 0;
             var before = part.state();
-            boolean moved = part.tick(world, pos, drive.speed(x, y, z), signal, touched);
+            float rpm = Sequencer.meter(world, pos, drive.speed(x, y, z));
+            boolean moved = part.tick(world, pos, rpm, signal, touched);
             if (moved) {
                 drive.strike(x, y, z);
                 if (world.getTick() >= part.clickAt) {
@@ -107,11 +110,11 @@ public final class Bearings {
                     part.clickAt = world.getTick() + Math.max(1, world.getTps() / 5);
                 }
             }
-            if (part.kind() == Bearing.Kind.TABLE && display(world, pos, part, x, y, z, signal)) {
-                shown.add(pos);
-            }
-            if (part.door() && part.showDoor(world, pos, MASKS)) {
-                swinging.add(pos);
+            if (part.kind() == Bearing.Kind.TABLE) {
+                if (display(world, pos, part, x, y, z, signal)) shown.add(pos);
+                if (part.state() == Bearing.State.TURNING) TurntableRiders.turn(world, x, y + TOP, z, rpm);
+            } else {
+                part.show(world, pos, MASKS, swinging);
             }
             boolean tracking = part.kind() != Bearing.Kind.TABLE || part.sample() != null;
             if (moved || before != part.state() || tracking && part.state() == Bearing.State.TURNING) {
@@ -157,6 +160,15 @@ public final class Bearings {
         return true;
     }
 
+    /** A hand clutch holds an attached build without giving up its index or angle. */
+    public static boolean clutch(World world, int x, int y, int z) {
+        var part = Bearing.at(world, x, y, z);
+        if (part == null || !part.clutch()) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        click(world, x, y, z);
+        return true;
+    }
+
     @Nullable
     public static String cycle(World world, int x, int y, int z) {
         var part = Bearing.at(world, x, y, z);
@@ -164,7 +176,7 @@ public final class Bearings {
             return null;
         }
         String result = part.cycle();
-        clearSwing(world, BlockPos.pack(x, y, z));
+        if (part.kind() == Bearing.Kind.MECHANICAL) clearSwing(world, BlockPos.pack(x, y, z));
         BlockEntities.markChanged(world, x, y, z);
         click(world, x, y, z);
         return result;
@@ -173,6 +185,11 @@ public final class Bearings {
     private static void clearSwing(World world, long pivot) {
         DoorDisplays.clear(world, pivot);
         MASKS.clear(world, pivot);
+        long upper = BlockPos.offset(pivot, Direction.UP);
+        if (Bearing.at(world, BlockPos.x(upper), BlockPos.y(upper), BlockPos.z(upper)) == null) {
+            DoorDisplays.clear(world, upper);
+            MASKS.clear(world, upper);
+        }
     }
 
     private static void click(World world, int x, int y, int z) {
@@ -190,18 +207,20 @@ public final class Bearings {
         lines.add(part.mode() + " · wrench to change");
         if (part.kind() == Bearing.Kind.TABLE) {
             lines.add(part.sample() == null ? "Press F to display one item" : "On display · " + Format.items(part.sample()));
+            lines.add("Stand off center to ride · crouch to stand still");
         } else if (part.attached()) {
             lines.add("Attached · " + part.size() + (part.size() == 1 ? " block" : " blocks") + " · F to release");
             if (part.door()) {
                 lines.add("Door · " + Math.round(part.swing() * 100) + "% open");
             } else {
-                lines.add("Angle · " + (part.index() * 90) + "°"
-                    + (part.twoHands() ? " · upper " + (part.upperIndex() * 90) + "°" : ""));
+                lines.add("Angle · " + Format.number((float) part.degrees(false)) + "°"
+                    + (part.twoHands() ? " · upper " + Format.number((float) part.degrees(true)) + "°" : ""));
+                lines.add(part.held() ? "Hand clutch held · crouch + F to resume" : "Crouch + F to hold the current angle");
             }
         } else {
             lines.add(part.kind() == Bearing.Kind.MECHANICAL
                 ? "Glue a build above the bearing or use a radial chassis, then press F"
-                : "Place a radial chassis on top, then press F");
+                : "Glue each hand separately above the hub or use radial chassis");
             if (part.kind() == Bearing.Kind.CLOCKWORK) {
                 lines.add("Build toward north · stack a second hub for both hands");
             }
@@ -211,7 +230,9 @@ public final class Bearings {
         }
         switch (part.state()) {
             case BLOCKED -> lines.add("Blocked · clear the entire arc and step aside");
-            case PAUSED -> lines.add("Paused by signal");
+            case PAUSED -> {
+                if (!part.held()) lines.add("Check the signal or the attached Motion Control");
+            }
             case CHANGED -> lines.add("Load changed · attach again with F");
             case STOPPED -> lines.add("Drive from below or mesh a cog at the side");
             case ALIGNED -> lines.add(part.door() ? (part.open() ? "Open" : "Closed") : "Aligned with world time");

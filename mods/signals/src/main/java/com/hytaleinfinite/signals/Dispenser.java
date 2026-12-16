@@ -39,7 +39,9 @@ final class Dispenser {
     private static final Mode[] MODES = Mode.values();
     private static final String SEEDS = "Plant_Seeds_";
     private static final int DOSE = FluidContainers.VOLUME;
-    private static final double DROP_CLEARANCE = 10.0 / 32;
+    // Leave ten texels of clearance at the far edge of the validated empty outlet.
+    // A large item fits, even when the first motion is clipped by the next block.
+    private static final double DROP_CLEARANCE = 22.0 / 32;
     private static final double DROP_SPEED = 4.5;
 
     private Dispenser() {}
@@ -257,11 +259,14 @@ final class Dispenser {
         }
     }
 
-    /** Release just clear of the shutter, centered on its normal. Gravity acts after release. */
+    /** The ordinary dropped item owns its motion, collisions and pickup from here on. */
     private static boolean eject(World world, long pos, Direction front, ItemStack item) {
         var axis = new Vector3d(front.dx, front.dy, front.dz);
         var mouth = new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5).fma(.5 + DROP_CLEARANCE, axis);
-        return DroppedItems.spawn(world, mouth, axis.mul(DROP_SPEED), item) != null;
+        var drop = DroppedItems.spawn(world, mouth, axis.mul(DROP_SPEED), item);
+        if (drop == null) return false;
+        ControlTarget.released(world, offset(offset(pos, front), front), front.opposite(), drop, mouth, DROP_SPEED);
+        return true;
     }
 
     /** Only native seed packets with a one-cell starting crop. Never place a held block directly. */

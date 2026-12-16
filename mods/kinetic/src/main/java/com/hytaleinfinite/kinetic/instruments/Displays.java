@@ -5,10 +5,13 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.Instruments.Station;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
 
@@ -17,15 +20,31 @@ final class Displays {
     private Displays() {}
 
     static void draw(World world, Long2ObjectMap<Station> all, Radio frame) {
+        var boards = new Long2ObjectLinkedOpenHashMap<List<Station>>();
         for (var at : all.values()) {
             switch (at.id()) {
                 case BOARD, TUBE -> {
                     Direction right = Direction.of(at.front().dz, 0, -at.front().dx);
                     if (!sameRow(at, all.get(BlockPos.offset(at.pos(), right)))) {
-                        row(world, all, frame, at, right.opposite());
+                        var row = new ArrayList<Station>();
+                        for (var next = at; sameRow(at, next); next = all.get(BlockPos.offset(next.pos(), right.opposite()))) {
+                            row.add(next);
+                        }
+                        if (BOARD.equals(at.id())) {
+                            boards.put(at.pos(), row);
+                        } else {
+                            show(world, row, frame.nearest(at.pos(), at.device().channel), 1, 1);
+                        }
                     }
                 }
                 case LAMP -> sampleLamp(world, all, frame, at);
+            }
+        }
+        // A rectangle has one radio anchor at the top right. An unequal ledge, a gap or a
+        // different channel starts a new sign. Work is linear even for a tall stack.
+        for (var row : boards.values()) {
+            if (adjacent(boards, row, Direction.UP) == null) {
+                sign(world, boards, frame, row);
             }
         }
         // Latch selections can clear a previously visited lamp. Commit the whole bank together.
@@ -41,28 +60,69 @@ final class Displays {
             && next.front() == end.front();
     }
 
-    private static void row(World world, Long2ObjectMap<Station> all, Radio frame, Station end, Direction left) {
-        boolean board = BOARD.equals(end.id());
-        var message = frame.nearest(end.pos(), end.device().channel);
-        var row = new ArrayList<Station>();
+    @Nullable
+    private static List<Station> adjacent(Long2ObjectMap<List<Station>> boards, List<Station> row, Direction side) {
+        var end = row.getFirst();
+        var next = boards.get(BlockPos.offset(end.pos(), side));
+        return next != null && row.size() == next.size() && sameRow(end, next.getFirst()) ? next : null;
+    }
+
+    private static void sign(World world, Long2ObjectMap<List<Station>> boards, Radio frame, List<Station> top) {
+        var anchor = top.getFirst();
+        int channel = anchor.device().channel;
+        var general = frame.nearest(anchor.pos(), channel, 0);
+        int height = 0;
+        for (var row = top; row != null; row = adjacent(boards, row, Direction.DOWN)) {
+            height++;
+        }
+        int line = 1;
+        Radio.Message continuation = null;
+        int last = 0;
+        for (var row = top; row != null; row = adjacent(boards, row, Direction.DOWN)) {
+            var message = line <= DisplayText.LINES ? frame.nearest(anchor.pos(), channel, line) : null;
+            if (message != null) {
+                // An addressed line starts here and takes priority over lines flowing down from above.
+                continuation = message;
+                last = line;
+                for (int i = 0; i < message.text().length(); i++) {
+                    if (message.text().charAt(i) == '|') {
+                        last++;
+                    }
+                }
+            }
+            show(world, row, line <= last ? continuation : general, line, height);
+            line++;
+        }
+    }
+
+    private static void show(World world, List<Station> row, @Nullable Radio.Message message, int line, int height) {
+        boolean board = BOARD.equals(row.getFirst().id());
         int rear = 0;
-        for (Station at = end; sameRow(end, at); at = all.get(BlockPos.offset(at.pos(), left))) {
-            row.add(at);
-            if (!board && message == null) {
+        if (!board && message == null) {
+            for (Station at : row) {
                 rear = Math.max(rear, at.input(world));
             }
         }
         Reading reading = message == null ? (board ? null : Reading.signal(rear)) : message.reading();
+        boolean letters = board && message != null && (message.letteringOnly() || !message.text().isEmpty());
+        String text = letters ? DisplayText.line(message.text(), line - Math.max(1, message.line()) + 1) : "";
+        long step = world.getTick() / Math.max(1, world.getTps() / 2);
+        int column = row.size();
         int width = board ? 2 : 1;
         long number = reading == null ? 0 : reading.value();
         int remaining = reading == null ? 0 : reading.unit().equals("time") ? 4 : Long.toString(number).length();
         for (var at : row) {
             Instrument s = at.device();
             s.reading = reading;
+            s.text = text;
+            s.row = line;
+            s.height = height;
             s.digits = row.size() * width;
             s.source = message == null ? null : message.position();
             boolean driven = !board || at.rpm(world) >= 30;
-            at.show(world, driven && remaining > 0 ? digits(number, board) : Blocks.DEFAULT_STATE);
+            String state = letters ? DisplayText.cell(text, --column, row.size(), step)
+                : remaining > 0 ? digits(number, board) : Blocks.DEFAULT_STATE;
+            at.show(world, driven ? state : Blocks.DEFAULT_STATE);
             remaining -= width;
             number /= board ? 100 : 10;
         }

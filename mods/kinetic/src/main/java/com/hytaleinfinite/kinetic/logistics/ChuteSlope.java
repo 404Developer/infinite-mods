@@ -95,7 +95,7 @@ record ChuteSlope(int x, int y, int z, Chute upper, Direction outlet, int drop) 
     }
 
     static Adjustment set(World world, int x, int y, int z, Chute chute, Direction outlet, int drop) {
-        if (!show(world, x, y, z, outlet, drop, chute.powered(), false)) {
+        if (!show(world, x, y, z, outlet, drop, chute.smart() && chute.powered(), false)) {
             return Adjustment.UNAVAILABLE;
         }
         chute.outlet = outlet;

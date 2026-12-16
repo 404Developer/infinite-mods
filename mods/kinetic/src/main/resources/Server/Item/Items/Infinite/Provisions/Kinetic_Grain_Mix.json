@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Grain_Mix.name",
+    "Description": "kinetic.items.Kinetic_Grain_Mix.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Grain_Mix.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Grain_Mix.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Grain_Mix.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  }
+}

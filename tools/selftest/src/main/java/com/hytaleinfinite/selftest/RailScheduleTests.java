@@ -1,0 +1,396 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.TimetablePage;
+import java.util.Arrays;
+import java.util.List;
+import org.bson.BsonDocument;
+import org.bson.BsonString;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.rail.Rail.*;
+import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
+import static com.hytaleinfinite.kinetic.rail.RailSchedule.Action.FILL;
+import static com.hytaleinfinite.kinetic.rail.RailSchedule.Action.VISIT;
+
+/** A recurring freight pair, a turnout, two converging trains and a manually held directional lamp. */
+final class RailScheduleTests {
+    private static final String DEPOT = "Kinetic_Depot";
+    private static final String CONSTANT = "Signals_Constant";
+    private static final String COPPER = "Ingredient_Bar_Copper", IRON = "Ingredient_Bar_Iron";
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private boolean overlap;
+    private int departures;
+
+    RailScheduleTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    int schedule() {
+        test.step(0, this::clear);
+        test.step(6, this::build);
+        test.step(19, this::dispatch);
+        test.step(22, this::entry);
+        test.step(29, this::reload);
+        for (int i = 20; i < 325; i++) test.step(i, this::observe);
+        test.step(75, this::held);
+        test.step(143, this::rear);
+        test.step(170, this::deliver);
+        test.step(175, () -> place(16, 8, CONSTANT));
+        test.step(190, this::pulse);
+        test.step(212, this::returnTrip);
+        test.step(224, () -> checkDelivery(7, 5));
+        test.step(304, this::waitForBoth);
+        test.step(344, this::fill);
+        test.step(391, this::lostStop);
+        test.step(423, this::rename);
+        test.step(508, () -> checkDelivery(3, 4));
+        test.step(596, this::finish);
+        test.step(601, this::clear);
+        test.step(608, this::sweep);
+        return 609;
+    }
+
+    private long pos(int i, int k) { return BlockPos.pack(x + i, y, z + k); }
+    private Rail rail(int i, int k) { return Rail.at(world, x + i, y, z + k); }
+    private String state(int i, int k) { return Blocks.state(world, x + i, y, z + k); }
+    private boolean present(int i, int k) { return rail(i, k) != null && rail(i, k).occupied(); }
+    private void place(int i, int k, String id) { test.place(x + i, y, z + k, id, UP); }
+
+    private void clear() {
+        for (int i = 2; i <= 23; i++) for (int k = 1; k <= 26; k++) {
+            if (i <= 6 && k <= 13 || i >= 8 && i <= 11 || i >= 12 && i <= 22 && k <= 14) {
+                if (Blocks.type(world, x + i, y, z + k) != BlockType.EMPTY) place(i, k, "air");
+            }
+        }
+    }
+
+    private void sweep() {
+        DroppedItems.collect(world, new Vector3d(x, y - 1, z), new Vector3d(x + 27, y + 6, z + 27),
+            ContainerPort.of(new SimpleItemContainer((short) 48)));
+    }
+
+    private void track(int i, int k, int kind, Direction direction) {
+        var turn = Arrays.stream(RotationTuple.VALUES)
+            .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                && Direction.of(Blocks.rotate(r, 0, 0, -1)) == direction).findFirst().orElseThrow();
+        if (!Blocks.place(world, x + i, y, z + k, Railways.TRACK.get(kind), turn)) {
+            test.expect(false, "place timetable rail at " + i + ", " + k);
+        }
+    }
+
+    private void build() {
+        sweep();
+        for (int k = 4; k <= 12; k++) {
+            track(4, k, switch (k) { case 4, 12 -> STOP; case 7, 9 -> SIGNAL; default -> STRAIGHT; }, NORTH);
+        }
+        for (int i : new int[]{3, 5}) {
+            place(i, 4, DEPOT);
+            place(i, 12, DEPOT);
+        }
+        for (int k = 4; k <= 14; k++) track(10, k, k == 4 || k == 14 ? STOP : k == 9 ? SWITCH : STRAIGHT, NORTH);
+        for (int i = 11; i <= 16; i++) track(i, 9, i == 16 ? STOP : STRAIGHT, EAST);
+        // South and west face the same northbound stem. Each has a post outside the junction.
+        for (int k = 2; k <= 12; k++) {
+            int kind = k == 2 ? STOP : k == 4 || k == 12 ? SIGNAL : k == 7 ? SWITCH : STRAIGHT;
+            track(21, k, kind, k == 7 ? SOUTH : NORTH);
+        }
+        for (int i = 17; i < 21; i++) track(i, 7, i == 17 ? SIGNAL : STRAIGHT, EAST);
+        for (int k = 18; k <= 25; k++) track(9, k, k == 18 || k == 25 ? STOP : k == 22 ? SIGNAL : STRAIGHT, NORTH);
+    }
+
+    private void use(int i, int k, boolean wagon, boolean crouch, RailOrders.Result result) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (wagon) hand.setItemStackForSlot((short) 0, new ItemStack(Railways.WAGON, 1));
+        var actual = RailOrders.use(world, x + i, y, z + k, hand, (short) 0, crouch);
+        test.expect(actual == result && (!wagon || (result == BUSY) != ItemStack.isEmpty(hand.getItemStack((short) 0))),
+            "dispatch control at " + i + ", " + k + " expects " + result + ", got " + actual);
+    }
+
+    private void name(int i, int k, String value) {
+        test.expect(RailDispatch.name(world, pos(i, k), value) && rail(i, k).name().equals(value.strip()),
+            "name the station " + value.strip());
+    }
+
+    private void send(int i, int k, boolean loop, Visit... visits) {
+        var order = new RailSchedule(List.of(visits), loop);
+        test.expect(RailDispatch.program(world, pos(i, k), order) && RailDispatch.order(world, pos(i, k)) != order,
+            "copy the timetable onto the parked lead car at " + i + ", " + k);
+        use(i, k, false, false, RELEASED);
+    }
+
+    private ItemPort depot(int i, int k) { return ItemLookup.find(world, x + i, y, z + k, null); }
+    private ItemStack take(int i, int k) { return depot(i, k).extract(999, item -> true, false); }
+    private ItemStack bars(String id, int amount) { return new ItemStack(id, amount).withMetadata("Trip", Codec.INTEGER, 15); }
+    private void give(int i, int k, ItemStack item) {
+        test.expect(depot(i, k).insert(item, false) == item.getQuantity(), "supply timetable platform " + i + ", " + k);
+    }
+
+    private void dispatch() {
+        name(4, 12, "  Foundry  ");
+        name(4, 4, "Harbour");
+        test.expect(!RailDispatch.name(world, pos(4, 12), "a\nb") && !RailDispatch.name(world, pos(4, 12), "01234567890123456789")
+            && rail(4, 12).name().equals("Foundry"), "reject malformed and oversized station signs without replacing valid names");
+        test.expect("Clear".equals(state(4, 9)) && "Approach".equals(state(4, 7)),
+            "a green section leads to an amber station approach");
+        give(3, 12, bars(COPPER, 7));
+        give(5, 12, bars(IRON, 5));
+        for (int i : new int[]{3, 5}) give(i, 4, new ItemStack("Rock_Stone", 1));
+        use(4, 12, true, true, PARKED);
+        use(4, 12, true, false, COUPLED);
+        send(4, 12, true, new Visit("foundry", FILL, 1), new Visit("Harbour", RailSchedule.Action.UNLOAD, 0));
+        name(10, 14, "Quarry");
+        name(10, 4, "Tunnel");
+        name(16, 9, "Workshop");
+        use(10, 14, true, true, PARKED);
+        send(10, 14, false, new Visit("Workshop", RailSchedule.Action.SIGNAL, 0));
+        name(21, 2, "Landing");
+        for (int[] first : List.of(new int[]{17, 7}, new int[]{21, 12})) {
+            use(first[0], first[1], true, true, PARKED);
+            send(first[0], first[1], false, new Visit("Landing", VISIT, 0));
+        }
+        name(9, 18, "Ferry");
+        name(9, 25, "Bridge");
+        use(9, 22, false, false, HOLD);
+        use(9, 25, true, true, PARKED);
+        send(9, 25, false, new Visit("Ferry", VISIT, 0));
+    }
+
+    private void entry() {
+        test.expect((rail(17, 7).phase() > 0) != (rail(21, 12).phase() > 0),
+            "only one of two trains can reserve the same junction before either enters");
+        use(21, 6, true, true, BUSY);
+        test.expect(!RailDispatch.program(world, pos(4, 12), null), "an unparked train refuses route replacement");
+    }
+
+    private void reload() {
+        long stop = pos(4, 12);
+        var before = RailDispatch.order(world, stop);
+        var entity = BlockModule.getBlockEntity(world, x + 4, y, z + 12);
+        if (!test.expect(before != null && before.remaining() > 0 && entity != null && entity.isValid(),
+            "loaded pair waits at the foundry before a timed departure")) return;
+        var saved = Rail.CODEC.encode(rail(4, 12), new ExtraInfo());
+        var copy = Rail.CODEC.decode(saved, new ExtraInfo());
+        test.expect(saved.equals(Rail.CODEC.encode(copy, new ExtraInfo()))
+            && saved.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save and clone include timetable and station sign");
+        var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+        test.expect(CabinGlueTests.reload(world, stop, type, null), "restore the station through its registered component codec");
+        var restored = RailDispatch.order(world, stop);
+        test.expect(restored != null && restored != before && restored.remaining() == before.remaining()
+            && restored.visits().equals(before.visits()) && restored.repeat() && rail(4, 12).name().equals("Foundry"),
+            "reloading a coupled train keeps both tasks and the exact departure countdown");
+    }
+
+    private void observe() {
+        int count = 0;
+        for (int i = 18; i < 21; i++) if (present(i, 7)) count++;
+        for (int k = 5; k < 12; k++) if (present(21, k)) count++;
+        if (count > 1) overlap = true;
+        if (present(4, 8) && rail(4, 8).phase() > 0 && rail(4, 8).heading() == NORTH) departures++;
+    }
+
+    private void held() {
+        test.expect(present(9, 22) && rail(9, 22).phase() == 0 && Blocks.DEFAULT_STATE.equals(state(9, 22)),
+            "the facing manual red signal stops a scheduled train at its centre");
+        use(9, 22, false, false, CLEAR);
+        test.expect(!overlap && (present(17, 7) || present(21, 12)),
+            "the second train stays outside the occupied junction");
+    }
+
+    private void rear() {
+        test.expect(rail(9, 18).parked(), "one-trip orders park at the destination without needing cargo");
+        use(9, 22, false, false, HOLD);
+        send(9, 18, false, new Visit("Bridge", VISIT, 0));
+        test.expect(rail(21, 2).parked(), "first service clears the shared junction");
+        use(21, 2, false, true, RECOVERED);
+    }
+
+    private void deliver() {
+        test.expect(rail(4, 4).coupled() && rail(4, 4).cargo() != null && rail(4, 5).cargo() != null,
+            "a full destination holds both marked cargoes until space opens");
+        for (int i : new int[]{3, 5}) {
+            var item = take(i, 4);
+            test.expect(!ItemStack.isEmpty(item) && item.getItemId().equals("Rock_Stone"), "the platform keeps its existing stack");
+        }
+        test.expect(present(16, 9) && !rail(16, 9).parked() && !rail(10, 9).mode() && !present(10, 4),
+            "a named destination turns off the default through line and waits for its pulse");
+    }
+
+    private void pulse() {
+        test.expect(present(16, 9) && !rail(16, 9).parked(), "a powered stop holds the departure even after the pulse arrives");
+        place(16, 8, "air");
+    }
+
+    private void returnTrip() {
+        test.expect(rail(16, 9).parked(), "pulse release completes the named trip");
+        send(16, 9, false, new Visit("Quarry", VISIT, 0));
+    }
+
+    private void checkDelivery(int copper, int iron) {
+        ItemStack a = take(3, 4), b = take(5, 4);
+        var first = bars(COPPER, copper);
+        var second = bars(IRON, iron);
+        test.expect(first.equals(a) && second.equals(b) || first.equals(b) && second.equals(a),
+            "the repeated job delivers exact quantities and metadata for both cargoes · " + copper + " and " + iron
+                + " · received " + a + ", " + b);
+    }
+
+    private void waitForBoth() {
+        test.expect(rail(9, 25).parked() && rail(9, 22).mode(), "a reverse train passes the unlit side of a held signal");
+        test.expect(!overlap && rail(21, 2).parked(), "second service reaches the shared stop without entering an occupied section");
+        test.expect(rail(4, 12).coupled() && rail(4, 11).coupled(), "empty pair reverses and returns to the loading station");
+        give(3, 12, bars(COPPER, 3));
+    }
+
+    private void fill() {
+        test.expect(rail(4, 12).coupled() && (rail(4, 12).cargo() != null) != (rail(4, 11).cargo() != null),
+            "load all waits for cargo in the second car");
+        give(5, 12, bars(IRON, 4));
+    }
+
+    private void lostStop() {
+        test.expect(rail(10, 14).parked(), "route returns through the trailing side of the switch");
+        send(10, 14, false, new Visit("New Tunnel", VISIT, 0));
+    }
+
+    private void rename() {
+        test.expect(present(10, 14) && !rail(10, 14).parked() && rail(10, 14).phase() == 0,
+            "missing named platform holds safely instead of taking a default branch");
+        name(10, 4, "New Tunnel");
+    }
+
+    private void finish() {
+        test.expect(rail(10, 4).parked(), "the waiting train finds the renamed stop and takes the other route");
+        var order = RailDispatch.order(world, pos(4, 12));
+        test.expect(departures > 0 && order != null && order.index() == 0 && order.repeat()
+            && rail(4, 12).coupled() && rail(4, 11).coupled() && rail(4, 12).cargo() == null && rail(4, 11).cargo() == null,
+            "two full circuits preserve coupling, route and empty manifests");
+    }
+
+    void use(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var start = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        byte active = bar.getActiveSlot();
+        short slot = active < 0 ? 0 : active;
+        var old = bar.getInventory().getItemStack(slot);
+        var tool = new ItemStack(RailDispatch.TIMETABLE, 1);
+        if (active < 0) bar.setActiveSlot((byte) slot, ref, store);
+        bar.getInventory().setItemStackForSlot(slot, tool, false);
+        player.keepUp(true);
+        for (int k = 19; k <= 23; k++) {
+            Blocks.place(world, x + 14, y - 1, z + k, "Rock_Stone", UP);
+            for (int h = 0; h <= 2; h++) {
+                Blocks.place(world, x + 14, y + h, z + k, "air", UP);
+                Blocks.place(world, x + 15, y + h, z + k, "air", UP);
+            }
+        }
+        player.stand(x + 14.5, y, z + 22.5);
+        Runnable finish = () -> {
+            if (player.hasPage()) player.dismiss();
+            test.expect(tool.equals(bar.getInventory().getItemStack(slot)), "the timetable remains reusable after both edits");
+            bar.getInventory().setItemStackForSlot(slot, old, false);
+            if (active < 0) bar.setActiveSlot(active, ref, store);
+            player.stand(start.x, start.y, start.z);
+            for (int k = 20; k <= 22; k++) place(15, k, "air");
+            then.run();
+        };
+        test.later(3, () -> {
+            track(15, 20, STOP, NORTH);
+            track(15, 21, STRAIGHT, NORTH);
+            track(15, 22, STOP, NORTH);
+        });
+        test.later(9, () -> edit(player, finish));
+    }
+
+    private void edit(PretendPlayer player, Runnable finish) {
+        var block = new Vector3i(x + 15, y, z + 22);
+        var sign = TimetablePage.open(player.ref(), world, block, true);
+        if (!test.expect(sign != null, "a timetable opens the nearby station sign")) {
+            finish.run();
+            return;
+        }
+        player.open(sign);
+        test.later(3, () -> {
+            var edit = new BsonDocument("Button", new BsonString("Entry")).append("@Value", new BsonString("Parcel Pier"));
+            player.ref().getPacketHandler().handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));
+        });
+        test.later(7, () -> player.click("Save"));
+        test.later(11, () -> {
+            test.expect("Parcel Pier".equals(player.text("Current")) && "Parcel Pier".equals(rail(15, 22).name()),
+                "a typed station sign changes only on save");
+            player.dismiss();
+            name(15, 20, "West Pier");
+            use(15, 22, true, true, PARKED);
+        });
+        test.later(15, () -> route(player, block, finish));
+    }
+
+    private void route(PretendPlayer player, Vector3i block, Runnable finish) {
+        var editor = TimetablePage.open(player.ref(), world, block, false);
+        if (!test.expect(editor != null, "the parked train opens its own timetable")) {
+            finish.run();
+            return;
+        }
+        player.open(editor);
+        long start = pos(15, 22);
+        test.later(3, () -> player.click("Add"));
+        test.later(7, () -> player.click("Mode"));
+        test.later(11, () -> player.click("More"));
+        test.later(15, () -> player.click("Add"));
+        test.later(19, () -> player.click("Repeat"));
+        test.later(23, () -> {
+            test.expect("Parcel Pier".equals(player.text("Station0")) && "Load".equals(player.text("Task0"))
+                && "5 s".equals(player.text("Delay0")) && RailDispatch.order(world, start) == null,
+                "editing a route changes only that visitor's draft");
+            player.click("Save");
+        });
+        test.later(28, () -> {
+            var order = RailDispatch.order(world, start);
+            test.expect(order != null && !order.repeat() && order.visits().size() == 2
+                && order.next().equals(new Visit("Parcel Pier", RailSchedule.Action.LOAD, 5)) && rail(15, 22).parked(),
+                "saving installs two exact tasks without releasing the brake");
+            RailDispatch.program(world, start, null);
+            player.click("Save");
+        });
+        test.later(35, () -> {
+            test.expect(RailDispatch.order(world, start) == null && !player.hasPage(),
+                "an older page cannot overwrite a timetable changed by someone else");
+            finish.run();
+        });
+    }
+}

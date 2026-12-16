@@ -1254,6 +1254,8 @@ def main() -> None:
     build_machinery_sounds()
     from workshop import build_workshop_sounds
     build_workshop_sounds()
+    from foundry import build_foundry_sounds
+    build_foundry_sounds()
     fixture_sounds()
     filling_sounds()
     flap_sound()

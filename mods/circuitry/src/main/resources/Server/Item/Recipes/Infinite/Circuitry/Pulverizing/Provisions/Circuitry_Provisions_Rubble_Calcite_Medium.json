@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rubble_Calcite_Medium",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Soil_Calcite_Gravel",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Soil_Calcite_Gravel",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Pulverizer"
+    }
+  ],
+  "TimeSeconds": 2.5
+}

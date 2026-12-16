@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -99,6 +100,7 @@ public final class Windmills {
      */
     public void tick(@Nonnull World world) {
         long[] positions = windmills.positions(world);
+        WindmillRotor.keep(world, positions);
         if (positions.length == 0) {
             return;
         }
@@ -114,6 +116,10 @@ public final class Windmills {
             }
             if (mill.startsAt != 0) {
                 assemble(world, x, y, z, mill, tick);
+                continue;
+            }
+            if (mill.rotor != WindmillRotor.EMPTY) {
+                turnRotor(world, x, y, z, mill);
                 continue;
             }
             boolean carried = networks.carrying(x, y, z) != null;
@@ -139,6 +145,31 @@ public final class Windmills {
         }
     }
 
+    private static void turnRotor(World world, int x, int y, int z, Windmill mill) {
+        long pivot = BlockPos.pack(x, y, z);
+        var face = front(world, x, y, z);
+        var status = face == null ? WindmillRotor.Status.CHANGED : mill.rotor.run(world, pivot, face, mill);
+        switch (status) {
+            case RUNNING -> KineticSource.set(world, x, y, z, speed(mill.sailCount(), mill.clockwise));
+            case CHANGED -> stop(world, x, y, z, mill);
+            case UNLOADED -> {
+                WindmillRotor.clear(world, pivot);
+                KineticSource.set(world, x, y, z, 0);
+            }
+        }
+    }
+
+    /** Number of ordinary block displays in an active custom rotor. */
+    public static int displayed(World world, int x, int y, int z) {
+        return WindmillRotor.shown(world, BlockPos.pack(x, y, z));
+    }
+
+    /** One moving frame member, indexed by its original world cell. */
+    @Nullable
+    public static Ref<EntityStore> display(World world, long pivot, long source) {
+        return WindmillRotor.at(world, pivot, source);
+    }
+
     /**
      * A windmill starting: the sail on its axis runs its axle out to the bearing, then each sail
      * locks on, with a puff of dust, the further out the later; then it takes them up and turns.
@@ -160,6 +191,12 @@ public final class Windmills {
             return;
         }
         mill.startsAt = 0;
+        if (mill.rotor != WindmillRotor.EMPTY) {
+            mill.pickup = KineticNetworks.of(world).angleNow(x, y, z);
+            BlockEntities.markChanged(world, x, y, z);
+            turnRotor(world, x, y, z, mill);
+            return;
+        }
         if (!loaded(world, sails)) {
             return; // it'll take them up once they're there
         }
@@ -247,7 +284,12 @@ public final class Windmills {
         if (front == null) {
             return null;
         }
-        Found found = sails(world, x, y, z, front);
+        long pivot = BlockPos.pack(x, y, z);
+        long[] joined = Bonds.group(world, BlockPos.offset(pivot, front));
+        var rotor = joined.length <= 1 ? WindmillRotor.EMPTY : WindmillRotor.select(world, pivot, front, joined);
+        if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
+        Found found = rotor == WindmillRotor.EMPTY ? sails(world, x, y, z, front)
+            : new Found(rotor.sails(world, pivot), false);
         if (found.tooFar()) {
             return Message.translation(MESSAGES + "tooFar").param("reach", KineticAnimation.ORBIT_REACH);
         }
@@ -258,7 +300,22 @@ public final class Windmills {
             return Message.translation(MESSAGES + "fewSails").param("sails", found.sails().length).param("least", LEAST_SAILS);
         }
         KineticNetworks networks = KineticNetworks.of(world);
-        long[] blocked = networks.inTheWay(networks.sweep(x, y, z, found.sails()));
+        if (rotor == WindmillRotor.EMPTY) {
+            // A loose sail bank must never tear off part of an adjacent glued build.
+            for (long sail : found.sails()) {
+                if (Bonds.group(world, sail).length > 1) return Message.translation(MESSAGES + "glueHub");
+            }
+        }
+        long[] sweep = networks.sweep(x, y, z, rotor == WindmillRotor.EMPTY ? found.sails() : joined);
+        if (rotor != WindmillRotor.EMPTY && !WindmillRotor.loaded(world, sweep)) {
+            return Message.translation(MESSAGES + "unloaded");
+        }
+        for (long cell : sweep) {
+            if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))) {
+                return Message.translation(MESSAGES + "otherRotor");
+            }
+        }
+        long[] blocked = networks.inTheWay(sweep);
         if (blocked.length > 0) {
             showInTheWay(world, blocked, player);
             return Message.translation(MESSAGES + "blocked");
@@ -266,12 +323,15 @@ public final class Windmills {
         long tick = world.getTick();
         int tps = Math.max(1, world.getTps());
         mill.setSails(x, y, z, found.sails());
+        mill.rotor = rotor;
         mill.pickup = networks.angleNow(x, y, z);
         mill.assembledAt = tick;
         mill.stepped = tick;
         mill.startsAt = tick + startTicks(x, y, z, found.sails(), front, tps);
         BlockEntities.markChanged(world, x, y, z);
         play(world, START_SOUND, x, y, z);
+        // A glued build retains every original block, rotation and glue face.
+        if (rotor != WindmillRotor.EMPTY) return null;
         long hub = found.sails()[0];
         int hx = BlockPos.x(hub);
         int hy = BlockPos.y(hub);
@@ -288,6 +348,8 @@ public final class Windmills {
         long[] sails = mill.sails(x, y, z);
         KineticNetworks networks = KineticNetworks.of(world);
         networks.release(x, y, z);
+        WindmillRotor.clear(world, BlockPos.pack(x, y, z));
+        mill.rotor = WindmillRotor.EMPTY;
         mill.sails = new int[0];
         mill.startsAt = 0;
         BlockEntities.markChanged(world, x, y, z);
@@ -447,6 +509,7 @@ public final class Windmills {
 
     /** A player uses a wrench on a block: on a windmill's bearing, it turns the way it doesn't, from now on. */
     public static boolean wrench(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull Ref<EntityStore> player, @Nonnull Vector3i block) {
+        if (at(world, block.x, block.y, block.z) == null || !WindmillInteraction.nearby(commandBuffer, player, block)) return false;
         Boolean clockwise = reverse(world, block.x, block.y, block.z);
         if (clockwise == null) {
             return false;
@@ -472,6 +535,12 @@ public final class Windmills {
         mill.clockwise = !mill.clockwise;
         BlockEntities.markChanged(world, x, y, z);
         if (mill.isTurning() && mill.startsAt == 0) {
+            if (mill.rotor != WindmillRotor.EMPTY) {
+                if (displayed(world, x, y, z) > 0) {
+                    KineticSource.set(world, x, y, z, speed(mill.sailCount(), mill.clockwise));
+                }
+                return mill.clockwise;
+            }
             KineticNetworks networks = KineticNetworks.of(world);
             long[] carried = networks.carry(x, y, z, mill.sails(x, y, z), !mill.clockwise, mill.pickup);
             mill.setSails(x, y, z, carried);
@@ -490,12 +559,17 @@ public final class Windmills {
         if (mill.startsAt != 0) {
             lines.add("Starting: its " + mill.sails.length / 3 + " sails are locking on, to turn " + way);
         } else if (mill.isTurning()) {
-            int sails = KineticNetworks.of(world).carriedCount(x, y, z);
+            int sails = mill.rotor == WindmillRotor.EMPTY ? KineticNetworks.of(world).carriedCount(x, y, z) : mill.sailCount();
+            if (mill.rotor != WindmillRotor.EMPTY) {
+                lines.add(displayed(world, x, y, z) == 0 ? "Waiting for the rotor to load"
+                    : "Glued rotor · " + mill.rotorSize() + " blocks · F to put it down");
+            }
             lines.add("Sails: " + sails + ", for " + Format.number(Math.abs(speed(sails, false))) + " RPM " + way
                 + " (1 RPM for every " + SAILS_PER_RPM + ", up to " + MOST_RPM + ")");
         } else {
             lines.add("Stopped: use it to take up the sails in front of it and turn " + way
                 + " (it needs " + LEAST_SAILS + " at least)");
+            lines.add("Glue sails and spokes to the block directly in front for a custom rotor");
         }
     }
 
@@ -543,6 +617,7 @@ public final class Windmills {
             world.execute(() -> {
                 if (at(world, pos.x, pos.y, pos.z) == null) {
                     KineticNetworks networks = KineticNetworks.of(world);
+                    WindmillRotor.clear(world, BlockPos.pack(pos.x, pos.y, pos.z));
                     networks.release(pos.x, pos.y, pos.z);
                     putDown(world, networks, sails);
                 }

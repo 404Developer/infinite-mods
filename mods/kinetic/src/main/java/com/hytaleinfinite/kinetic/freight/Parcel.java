@@ -90,6 +90,21 @@ public final class Parcel {
         }
     }
 
+    /** Merge compatible withdrawals without discarding variant metadata, wear or stack limits. */
+    static void combine(List<ItemStack> contents, ItemStack stack) {
+        int left = stack.getQuantity();
+        int limit = Math.min(LIMIT, stack.getItem().getMaxStack());
+        for (int i = 0; i < contents.size(); i++) {
+            ItemStack held = contents.get(i);
+            if (held.getQuantity() >= limit || !StockNetwork.matches(stack, held)) continue;
+            int amount = Math.min(left, limit - held.getQuantity());
+            contents.set(i, held.withQuantity(held.getQuantity() + amount));
+            left -= amount;
+            if (left == 0) return;
+        }
+        contents.add(stack.withQuantity(left));
+    }
+
     /** Called only with stacks that have left an actual source. Failed encodes leave those stacks in the machine. */
     @Nullable
     public static ItemStack seal(List<ItemStack> stacks, int address) {

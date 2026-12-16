@@ -23,11 +23,14 @@ public final class SignalTimer implements Component<ChunkStore> {
         .documentation("Connections across chunk sections that must resume together.").add()
         .append(new KeyedCodec<>("InputHigh", Codec.BOOLEAN), (t, v) -> t.inputHigh = v, t -> t.inputHigh)
         .documentation("Whether the fixture last received power, including before a reload.").add()
+        .append(new KeyedCodec<>("Faces", Codec.INTEGER), (t, n) -> t.faces = validFaces(n) ? n : 0, t -> t.faces)
+        .documentation("Last settled input on each face, held while a circuit is unloaded.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (t, n) -> t.remaining = Math.clamp(n, 0, PULSE + 1), t -> t.remaining)
         .documentation("Remaining steps of a button pulse or a lamp's turn-off delay.").add().build();
 
     int remaining;
     int boundary;
+    int faces;
     private boolean inputHigh;
 
     @Override
@@ -35,6 +38,7 @@ public final class SignalTimer implements Component<ChunkStore> {
         SignalTimer timer = new SignalTimer();
         timer.remaining = remaining;
         timer.boundary = boundary;
+        timer.faces = faces;
         timer.inputHigh = inputHigh;
         return timer;
     }
@@ -44,8 +48,22 @@ public final class SignalTimer implements Component<ChunkStore> {
         return BlockEntities.get(type, world, x, y, z);
     }
 
+    public static ComponentType<ChunkStore, SignalTimer> getComponentType() {
+        return type;
+    }
+
     public int remaining() {
         return remaining;
+    }
+
+    /** Low nibble is the maximum of the six following four-bit face readings. */
+    static boolean validFaces(int faces) {
+        if ((faces >>> 28) != 0) return false;
+        int high = 0;
+        for (int values = faces >>> 4; values != 0; values >>>= 4) {
+            high = Math.max(high, values & 15);
+        }
+        return high == (faces & 15);
     }
 
     /** A restored component may arrive after its initial placement notification. Enrol it

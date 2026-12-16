@@ -102,6 +102,7 @@ public final class KineticNetworks {
     private final Long2LongOpenHashMap carriers = new Long2LongOpenHashMap();
     /** The spots carried blocks sweep through as they turn: how many carriers' blocks sweep each. */
     private final Long2IntOpenHashMap swept = new Long2IntOpenHashMap();
+    private final Long2ObjectOpenHashMap<long[]> orbits = new Long2ObjectOpenHashMap<>();
     /** Blocks playing an animation of their own once, and until when, on {@link System#nanoTime}. */
     private final Long2LongOpenHashMap playing = new Long2LongOpenHashMap();
     /** Networks whose angles are to be sent again, and when. */
@@ -693,6 +694,20 @@ public final class KineticNetworks {
         long carrier = BlockPos.pack(x, y, z);
         Part by = read(carrier);
         return by == null ? new long[0] : sweep(carrier, by.front(), blocks);
+    }
+
+    /** Reserve an additional rotating load independently of the carrier's own sails.
+     * Replace its footprint on a rebuild and pass an empty array on removal. */
+    public void reserveOrbit(long carrier, @Nonnull long[] cells) {
+        long[] old = orbits.get(carrier);
+        if (java.util.Arrays.equals(old, cells)) return;
+        if (old != null) countSwept(old, -1);
+        if (cells.length == 0) {
+            orbits.remove(carrier);
+        } else {
+            orbits.put(carrier, cells.clone());
+            countSwept(cells, 1);
+        }
     }
 
     /** Whether blocks carried round an axis sweep through the spot at x, y, z as they turn. */

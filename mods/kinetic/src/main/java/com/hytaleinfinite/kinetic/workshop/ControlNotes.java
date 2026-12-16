@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.power.Sequencer;
@@ -28,7 +29,9 @@ public enum ControlNotes {
     HANDLE("Valve_Handle"),
     THRESHOLD("Threshold_Switch"),
     SEQUENCE("Sequenced_Gearshift"),
-    MOTOR("Creative_Motor");
+    MOTOR("Creative_Motor"),
+    PRINTER("Blueprint_Printer"),
+    MIRROR("Symmetry_Mirror");
 
     private final String block;
     private final String key;
@@ -55,6 +58,10 @@ public enum ControlNotes {
     private int[] capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         return switch (this) {
+            case PRINTER, MIRROR -> {
+                var station = BlueprintStation.at(world, x, y, z);
+                yield station == null ? null : station.settings();
+            }
             case LEVER, TIMER, REPEATER, EXTENDER -> new int[]{Controls.setting(world, x, y, z)};
             case MOTOR -> {
                 Float speed = KineticSource.get(world, x, y, z);
@@ -93,6 +100,7 @@ public enum ControlNotes {
         if (settings == null) {
             return false;
         }
+        if (this == PRINTER || this == MIRROR) return BlueprintStation.validSettings(this == MIRROR, settings);
         if (this == THRESHOLD) {
             return settings.length == 4 && settings[0] >= 0 && settings[0] < settings[1] && settings[1] <= 100
                 && (settings[2] == 0 || settings[2] == 1) && settings[3] >= 0 && settings[3] < SignalReadings.Kind.values().length;
@@ -134,6 +142,10 @@ public enum ControlNotes {
     private boolean apply(World world, Vector3i pos, int[] settings) {
         int x = pos.x, y = pos.y, z = pos.z;
         switch (this) {
+            case PRINTER, MIRROR -> {
+                var station = BlueprintStation.at(world, x, y, z);
+                return station != null && station.configure(world, pos, settings);
+            }
             case LEVER, TIMER, REPEATER, EXTENDER -> {
                 Controls.configure(world, x, y, z, settings[0]);
                 return Controls.setting(world, x, y, z) == settings[0];
@@ -169,8 +181,15 @@ public enum ControlNotes {
         return true;
     }
 
-    private Message summary(int[] data) {
-        String value = switch (this) {
+    private String value(int[] data) {
+        return switch (this) {
+            case PRINTER, MIRROR -> data[0] * 90 + "° · " + switch (data[1]) {
+                case 1 -> "X";
+                case 2 -> "Z";
+                case 3 -> "XZ";
+                case 4 -> "Spin";
+                default -> "Original";
+            } + " · " + data[2] + ", " + data[3] + ", " + data[4];
             case LEVER -> data[0] + " / 15";
             case TIMER, REPEATER, EXTENDER -> Format.number(data[0] * 50L) + " ms";
             case MOTOR, CONTROLLER -> data[0] + " RPM";
@@ -189,13 +208,34 @@ public enum ControlNotes {
                 yield labels.toString();
             }
         };
-        return Message.join(Message.translation("kinetic.items." + block + ".name"), Message.raw(" · " + value));
+    }
+
+    private Message summary(int[] data) {
+        return Message.join(Message.translation("kinetic.items." + block + ".name"), Message.raw(" · " + value(data)));
     }
 
     @Nullable
-    private int[] note(ItemStack clipboard) {
-        int[] values = clipboard.getFromMetadataOrNull(key, Codec.INT_ARRAY);
-        return valid(values) ? values : null;
+    int[] note(ItemStack clipboard) {
+        try {
+            int[] values = clipboard.getFromMetadataOrNull(key, Codec.INT_ARRAY);
+            return valid(values) ? values : null;
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
+    }
+
+    String line(ItemStack clipboard) {
+        int[] values = note(clipboard);
+        return values == null ? "" : block.substring("Kinetic_".length()).replace('_', ' ') + " · " + value(values);
+    }
+
+    ItemStack forget(ItemStack clipboard) {
+        return ClipboardBook.describe(clipboard.withMetadata(key, Codec.INT_ARRAY, new int[0]));
+    }
+
+    ItemStack transfer(ItemStack source, ItemStack target) {
+        int[] values = note(source);
+        return values == null ? target : target.withMetadata(key, Codec.INT_ARRAY, values);
     }
 
     @Nullable
@@ -209,16 +249,11 @@ public enum ControlNotes {
             return null;
         }
         var written = clipboard.withMetadata(type.key, Codec.INT_ARRAY, record);
-        var description = type.summary(record);
-        for (var other : values()) {
-            if (other != type) {
-                int[] also = other.note(written);
-                if (also != null) {
-                    description = Message.join(description, Message.raw("\n"), other.summary(also));
-                }
-            }
+        if (type == PRINTER || type == MIRROR) {
+            var station = BlueprintStation.at(world, at.x, at.y, at.z);
+            if (station != null) written = ClipboardBook.requirements(written, station);
         }
-        return Headgear.describe(written, description);
+        return ClipboardBook.describe(written);
     }
 
     public static boolean paste(World world, Vector3i at, ItemStack clipboard) {
@@ -233,7 +268,7 @@ public enum ControlNotes {
     static boolean use(WorkshopUse.Hand hand, Vector3i target) {
         var type = at(hand.world(), target);
         if (type == null) {
-            return hand.fail("control");
+            return ClipboardPage.open(hand);
         }
         var board = hand.item();
         if (hand.crouch()) {

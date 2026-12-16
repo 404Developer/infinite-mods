@@ -43,7 +43,10 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
             || station.kind() == PORT && station.addressed() && Parcel.address(stack) != station.address()) {
             return false;
         }
-        return !Parcel.contents(stack).isEmpty();
+        if (Parcel.contents(stack).isEmpty()) return false;
+        if (station.kind() != REPACKAGER) return true;
+        var label = OrderLabel.read(stack);
+        return label == null || label.total() == 1 || label.accepts(station.fragments, stack);
     }
 
     @Override
@@ -59,6 +62,17 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
 
     /** Commit the exact stack removed by hand or by a rear intake on this world tick. */
     void receive(ItemStack stack) {
+        if (station.kind() == REPACKAGER) {
+            var label = OrderLabel.read(stack);
+            if (label != null && label.total() > 1) {
+                station.fragments.add(stack);
+                station.blocked = "";
+                station.retry = 0;
+                FreightSystem.changed(world, pos);
+                stack = label.reunite(station.fragments);
+                if (stack == null) return;
+            }
+        }
         station.cargo.add(stack);
         station.incoming = station.kind() == PACKAGER || station.kind() == REPACKAGER;
         if (station.kind() == PORT) {

@@ -1,0 +1,289 @@
+// tools/art/infinite_art/instrument_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 854);
+    Background: "Circuitry_Archive/Front.png";
+    Group #TopIdle {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/TopIdle.png";
+      Visible: false;
+    }
+    Group #Top1 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top1.png";
+      Visible: false;
+    }
+    Group #Top2 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top2.png";
+      Visible: false;
+    }
+    Group #Top3 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top3.png";
+      Visible: false;
+    }
+    Group #Top4 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top4.png";
+      Visible: false;
+    }
+    Group #Top5 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top5.png";
+      Visible: false;
+    }
+    Group #Top6 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top6.png";
+      Visible: false;
+    }
+    Group #Top7 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top7.png";
+      Visible: false;
+    }
+    Group #Top8 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top8.png";
+      Visible: false;
+    }
+    Group #Top9 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top9.png";
+      Visible: false;
+    }
+    Group #Top10 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top10.png";
+      Visible: false;
+    }
+    Group #Top11 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top11.png";
+      Visible: false;
+    }
+    Group #Top12 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top12.png";
+      Visible: false;
+    }
+    Group #Top13 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top13.png";
+      Visible: false;
+    }
+    Group #Top14 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top14.png";
+      Visible: false;
+    }
+    Group #Top15 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top15.png";
+      Visible: false;
+    }
+    Group #Top16 {
+      Anchor: (Left: 146, Top: 14, Width: 308, Height: 80);
+      Background: "Circuitry_Archive/Top16.png";
+      Visible: false;
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 60, Width: 600, Height: 794);
+      $M.@Title { @Text = %circuitry.customUI.arcane.archive.title; }
+      $M.@Close #Close {}
+      Label #Selection {
+        Anchor: (Left: 30, Top: 102, Width: 540, Height: 28);
+        Style: (FontSize: 19, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Detail {
+        Anchor: (Left: 30, Top: 132, Width: 540, Height: 26);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      $M.@MachineSlot #Input0 { @Left = 28; @Top = 172; }
+      $M.@MachineSlot #Input1 { @Left = 90; @Top = 172; }
+      $M.@MachineSlot #Input2 { @Left = 152; @Top = 172; }
+      $M.@MachineSlot #Input3 { @Left = 214; @Top = 172; }
+      $M.@MachineSlot #Input4 { @Left = 276; @Top = 172; }
+      $M.@MachineSlot #Input5 { @Left = 338; @Top = 172; }
+      $M.@MachineSlot #Input6 { @Left = 400; @Top = 172; }
+      $M.@MachineSlot #Input7 { @Left = 462; @Top = 172; }
+      $M.@MachineSlot #Output0 { @Left = 506; @Top = 242; }
+      Label #Shelf {
+        Anchor: (Left: 30, Top: 256, Width: 304, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.arcane.shelf;
+      }
+      Button #Return {
+        Anchor: (Left: 346, Top: 254, Width: 140, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Archive/Key70.png"),
+          Hovered: (Background: "Circuitry_Archive/Key70Hovered.png"),
+          Pressed: (Background: "Circuitry_Archive/Key70Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #ReturnText {
+          Anchor: (Left: 4, Top: 2, Width: 132, Height: 26);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.arcane.return;
+        }
+      }
+      Label #Capacity {
+        Anchor: (Left: 26, Top: 314, Width: 270, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #In {
+        Anchor: (Left: 296, Top: 314, Width: 136, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Used {
+        Anchor: (Left: 434, Top: 314, Width: 138, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Cost {
+        Anchor: (Left: 26, Top: 338, Width: 254, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Progress1 {
+        Anchor: (Left: 298, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress2 {
+        Anchor: (Left: 316, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress3 {
+        Anchor: (Left: 334, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress4 {
+        Anchor: (Left: 352, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress5 {
+        Anchor: (Left: 370, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress6 {
+        Anchor: (Left: 388, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress7 {
+        Anchor: (Left: 406, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress8 {
+        Anchor: (Left: 424, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress9 {
+        Anchor: (Left: 442, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress10 {
+        Anchor: (Left: 460, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress11 {
+        Anchor: (Left: 478, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Group #Progress12 {
+        Anchor: (Left: 496, Top: 344, Width: 16, Height: 12);
+        Background: "Circuitry_Archive/Progress.png";
+        Visible: false;
+      }
+      Label #Percent {
+        Anchor: (Left: 520, Top: 338, Width: 46, Height: 24);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Label #Status {
+        Anchor: (Left: 24, Top: 376, Width: 552, Height: 26);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Button #Pipes {
+        Anchor: (Left: 20, Top: 410, Width: 138, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Archive/Key69.png"),
+          Hovered: (Background: "Circuitry_Archive/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Archive/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #PipesText {
+          Anchor: (Left: 4, Top: 2, Width: 130, Height: 26);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Share {
+        Anchor: (Left: 160, Top: 410, Width: 138, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Archive/Key69.png"),
+          Hovered: (Background: "Circuitry_Archive/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Archive/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #ShareText {
+          Anchor: (Left: 4, Top: 2, Width: 130, Height: 26);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Filter {
+        Anchor: (Left: 300, Top: 410, Width: 138, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Archive/Key69.png"),
+          Hovered: (Background: "Circuitry_Archive/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Archive/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #FilterText {
+          Anchor: (Left: 4, Top: 2, Width: 130, Height: 26);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
+        }
+      }
+      Button #Capture {
+        Anchor: (Left: 440, Top: 410, Width: 138, Height: 34);
+        Style: (
+          Default: (Background: "Circuitry_Archive/Key69.png"),
+          Hovered: (Background: "Circuitry_Archive/Key69Hovered.png"),
+          Pressed: (Background: "Circuitry_Archive/Key69Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #CaptureText {
+          Anchor: (Left: 4, Top: 2, Width: 130, Height: 26);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: %circuitry.customUI.arcane.capture;
+        }
+      }
+      $M.@Pockets #Storage { @Top = 458; @Height = 236; }
+      $M.@Pockets #Hotbar { @Top = 702; @Height = 56; }
+    }
+  }
+}

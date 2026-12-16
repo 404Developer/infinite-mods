@@ -133,14 +133,81 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.blueprint.mirrorTitle;
     }
 
-    Label {
-      Anchor: (Left: 44, Top: 122, Width: 64, Height: 24);
+    Button #Recipes {
+      Anchor: (Left: 42, Top: 10, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #RecipesText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Stock {
+      Anchor: (Left: 156, Top: 10, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.load;
+    }
+    }
+
+    Group #MirrorTools {
+      LayoutMode: Full;
+      Anchor: (Left: 810, Top: 10, Width: 220, Height: 42);
+      Visible: false;
+      Button #Link {
+      Anchor: (Left: 0, Top: 0, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #LinkText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Diagonal {
+      Anchor: (Left: 114, Top: 0, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #DiagonalText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+
+    Group #Draft {
+      LayoutMode: Full;
+      Anchor: (Left: 36, Top: 120, Width: 416, Height: 188);
+      Visible: false;
+      Label {
+      Anchor: (Left: 8, Top: 2, Width: 64, Height: 24);
       Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.blueprint.plan;
     }
-
-    ItemGrid #Plan {
-      Anchor: (Left: 48, Top: 146, Width: 56, Height: 56);
+      ItemGrid #Plan {
+      Anchor: (Left: 12, Top: 26, Width: 56, Height: 56);
       SlotsPerRow: 1;
       AreItemsDraggable: false;
       RenderItemQualityBackground: false;
@@ -153,21 +220,18 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-
-    Label #Dimensions {
-      Anchor: (Left: 110, Top: 124, Width: 156, Height: 34);
+      Label #Dimensions {
+      Anchor: (Left: 74, Top: 4, Width: 156, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
-
-    Label #Transform {
-      Anchor: (Left: 266, Top: 124, Width: 178, Height: 34);
+      Label #Transform {
+      Anchor: (Left: 230, Top: 4, Width: 178, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
-
-    Button #Rotate {
-      Anchor: (Left: 140, Top: 162, Width: 98, Height: 38);
+      Button #Rotate {
+      Anchor: (Left: 104, Top: 42, Width: 98, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -180,9 +244,8 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.blueprint.rotate;
     }
     }
-
-    Button #Mirror {
-      Anchor: (Left: 304, Top: 162, Width: 98, Height: 38);
+      Button #Mirror {
+      Anchor: (Left: 268, Top: 42, Width: 98, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Action.png"),
         Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
@@ -195,21 +258,18 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.blueprint.mirror;
     }
     }
-
-    Label {
-      Anchor: (Left: 44, Top: 212, Width: 116, Height: 34);
+      Label {
+      Anchor: (Left: 8, Top: 92, Width: 116, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.blueprint.offset;
     }
-
-    Label #Offset {
-      Anchor: (Left: 164, Top: 212, Width: 276, Height: 34);
+      Label #Offset {
+      Anchor: (Left: 128, Top: 92, Width: 276, Height: 34);
       Style: (FontSize: 16, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
-
-    Button #XMinus {
-      Anchor: (Left: 50, Top: 254, Width: 42, Height: 38);
+      Button #XMinus {
+      Anchor: (Left: 14, Top: 134, Width: 42, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -222,15 +282,13 @@ $C.@PageOverlay {
       Text: "-";
     }
     }
-
-    Label {
-      Anchor: (Left: 92, Top: 254, Width: 34, Height: 36);
+      Label {
+      Anchor: (Left: 56, Top: 134, Width: 34, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "X";
     }
-
-    Button #XPlus {
-      Anchor: (Left: 126, Top: 254, Width: 42, Height: 38);
+      Button #XPlus {
+      Anchor: (Left: 90, Top: 134, Width: 42, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -243,9 +301,8 @@ $C.@PageOverlay {
       Text: "+";
     }
     }
-
-    Button #YMinus {
-      Anchor: (Left: 182, Top: 254, Width: 42, Height: 38);
+      Button #YMinus {
+      Anchor: (Left: 146, Top: 134, Width: 42, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -258,15 +315,13 @@ $C.@PageOverlay {
       Text: "-";
     }
     }
-
-    Label {
-      Anchor: (Left: 224, Top: 254, Width: 34, Height: 36);
+      Label {
+      Anchor: (Left: 188, Top: 134, Width: 34, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Y";
     }
-
-    Button #YPlus {
-      Anchor: (Left: 258, Top: 254, Width: 42, Height: 38);
+      Button #YPlus {
+      Anchor: (Left: 222, Top: 134, Width: 42, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -279,9 +334,8 @@ $C.@PageOverlay {
       Text: "+";
     }
     }
-
-    Button #ZMinus {
-      Anchor: (Left: 314, Top: 254, Width: 42, Height: 38);
+      Button #ZMinus {
+      Anchor: (Left: 278, Top: 134, Width: 42, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -294,15 +348,13 @@ $C.@PageOverlay {
       Text: "-";
     }
     }
-
-    Label {
-      Anchor: (Left: 356, Top: 254, Width: 34, Height: 36);
+      Label {
+      Anchor: (Left: 320, Top: 134, Width: 34, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Z";
     }
-
-    Button #ZPlus {
-      Anchor: (Left: 390, Top: 254, Width: 42, Height: 38);
+      Button #ZPlus {
+      Anchor: (Left: 354, Top: 134, Width: 42, Height: 38);
       Style: (
         Default: (Background: "Kinetic_Controls/Small.png"),
         Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
@@ -313,6 +365,187 @@ $C.@PageOverlay {
       Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
       Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "+";
+    }
+    }
+    }
+
+    Group #Board {
+      LayoutMode: Full;
+      Anchor: (Left: 36, Top: 120, Width: 416, Height: 188);
+      Visible: false;
+      Label {
+      Anchor: (Left: 12, Top: 2, Width: 392, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.recipes;
+    }
+      ItemGrid #Output {
+      Anchor: (Left: 12, Top: 28, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Product {
+      Anchor: (Left: 70, Top: 26, Width: 338, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Saved {
+      Anchor: (Left: 70, Top: 56, Width: 338, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #BackFive {
+      Anchor: (Left: 12, Top: 92, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-5";
+    }
+    }
+      Button #BackOne {
+      Anchor: (Left: 60, Top: 92, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+      Button #NextOne {
+      Anchor: (Left: 314, Top: 92, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+      Button #NextFive {
+      Anchor: (Left: 362, Top: 92, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+5";
+    }
+    }
+      Label #RecipeIndex {
+      Anchor: (Left: 104, Top: 92, Width: 208, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Board1 {
+      Anchor: (Left: 12, Top: 136, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "1";
+    }
+    }
+      Button #Board2 {
+      Anchor: (Left: 58, Top: 136, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "2";
+    }
+    }
+      Button #Board3 {
+      Anchor: (Left: 104, Top: 136, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "3";
+    }
+    }
+      Button #Board4 {
+      Anchor: (Left: 150, Top: 136, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "4";
+    }
+    }
+      Button #Save {
+      Anchor: (Left: 196, Top: 136, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #SaveText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Craft {
+      Anchor: (Left: 300, Top: 134, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.craft;
+    }
     }
     }
 
@@ -557,10 +790,21 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.blueprint.stock;
     }
 
-    Label {
+    Label #PreviewTip {
       Anchor: (Left: 652, Top: 122, Width: 378, Height: 26);
       Style: (FontSize: 13, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.blueprint.previewTip;
+    }
+
+    Group #StockTip {
+      LayoutMode: Full;
+      Anchor: (Left: 652, Top: 122, Width: 378, Height: 26);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 378, Height: 26);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.stockTip;
+    }
     }
 
     ItemGrid #Supply0 {
@@ -702,6 +946,17 @@ $C.@PageOverlay {
       Anchor: (Left: 490, Top: 216, Width: 540, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
+    }
+
+    Group #Ingredients {
+      LayoutMode: Full;
+      Anchor: (Left: 484, Top: 260, Width: 218, Height: 42);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 218, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.ingredients;
+    }
     }
 
     Button #Preview {
@@ -873,10 +1128,21 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.blueprint.inventory;
     }
 
-    Label {
+    Label #TransferTip {
       Anchor: (Left: 652, Top: 330, Width: 378, Height: 26);
       Style: (FontSize: 13, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.blueprint.transfer;
+    }
+
+    Group #BagTip {
+      LayoutMode: Full;
+      Anchor: (Left: 652, Top: 330, Width: 378, Height: 26);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 378, Height: 26);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.bagTip;
+    }
     }
 
     ItemGrid #Storage {

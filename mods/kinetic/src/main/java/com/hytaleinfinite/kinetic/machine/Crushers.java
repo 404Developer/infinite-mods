@@ -22,6 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.entity.Pushing;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -30,6 +31,7 @@ import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSounds;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -38,10 +40,10 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel.Gap;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -115,7 +117,7 @@ public final class Crushers {
 
     private static ComponentType<ChunkStore, CrushingWheel> type;
     /** What's come out of a gap, and which: that gap lets it be. */
-    private static final Map<Ref<EntityStore>, Long> CAME_OUT = new HashMap<>();
+    private static final Map<Ref<EntityStore>, Long> CAME_OUT = new ConcurrentHashMap<>();
 
     private final BlockTracker wheels;
 
@@ -289,6 +291,12 @@ public final class Crushers {
     /** A tick of a gap: what it holds and draws in, it moves; and its steps that are due. */
     private static boolean work(World world, Pair pair, Gap gap, double seconds) {
         Direction facing = pair.facing() == null ? Direction.DOWN : pair.facing();
+        if (paused(world, pair)) {
+            gap.drawing = null;
+            gap.drawnTo = null;
+            move(world, pair, gap, facing, 0, seconds);
+            return false;
+        }
         float speed = pair.speed();
         move(world, pair, gap, facing, speed, seconds);
         boolean changed = false;
@@ -386,8 +394,12 @@ public final class Crushers {
 
     /** The dropped items in a gap: any part of them in its block. */
     private static List<Ref<EntityStore>> itemsIn(World world, Pair pair) {
+        return itemsIn(world, pair, 0);
+    }
+
+    private static List<Ref<EntityStore>> itemsIn(World world, Pair pair, double above) {
         return DroppedItems.within(world, new Vector3d(pair.gx() - 0.125, pair.gy() - 0.25, pair.gz() - 0.125),
-            new Vector3d(pair.gx() + 1.125, pair.gy() + 1, pair.gz() + 1.125));
+            new Vector3d(pair.gx() + 1.125, pair.gy() + 1 + above, pair.gz() + 1.125));
     }
 
     /** A step of drawing in a dropped item: it's taken in once it's past the middle; let go if it's got away. */
@@ -459,38 +471,42 @@ public final class Crushers {
         if (input.getQuantity() % each > 0) {
             made.add(input.withQuantity(input.getQuantity() % each));
         }
-        for (ItemStack stack : made) {
-            gap.output.addItemStack(stack);
+        // A pack can supply a recipe whose yield exceeds the entire discharge buffer.
+        // Return the original load intact, without awarding a partial set of products.
+        if (!made.isEmpty() && !gap.output.canAddItemStacks(made)) {
+            gap.output.addItemStack(input);
+        } else if (!made.isEmpty()) {
+            gap.output.addItemStacks(made);
         }
     }
 
-    /** What a gap has crushed comes out: onto a belt or depot beyond it, if there's one; else flung out. */
+    /** Discharge directly into an accepting inventory. Keep any remaining products across reloads. */
     private static void out(World world, Pair pair, Gap gap, Direction facing) {
-        if (facing != Direction.UP) {
-            int nx = pair.gx() + (facing.dy == 0 ? facing.dx : 0);
-            int ny = pair.gy() - 1;
-            int nz = pair.gz() + (facing.dy == 0 ? facing.dz : 0);
-            ItemPort onto = ItemLookup.open(world, nx, ny, nz) == null ? null : ItemLookup.find(world, nx, ny, nz, Direction.UP);
-            if (onto != null) {
-                for (short slot = 0; slot < gap.output.getCapacity(); slot++) {
-                    ItemStack stack = gap.output.getItemStack(slot);
-                    if (!ItemStack.isEmpty(stack)) {
-                        Containers.move(gap.output, slot, onto, stack.getQuantity());
-                    }
+        int nx = pair.gx() + facing.dx, ny = pair.gy() + (facing == Direction.UP ? 1 : -1);
+        int nz = pair.gz() + facing.dz;
+        if (Blocks.type(world, nx, ny, nz) == null) return;
+        ItemPort onto = ItemLookup.find(world, nx, ny, nz, facing == Direction.UP ? Direction.DOWN : Direction.UP);
+        if (onto != null && onto.canInsert()) {
+            for (short slot = 0; slot < gap.output.getCapacity(); slot++) {
+                ItemStack stack = gap.output.getItemStack(slot);
+                if (!ItemStack.isEmpty(stack)) {
+                    Containers.move(gap.output, slot, onto, stack.getQuantity());
                 }
-                return;
             }
+            return;
         }
         Vector3d from = pair.middle().add(facing.dx * OUT, facing.dy * OUT, facing.dz * OUT);
         double fast = facing == Direction.UP ? OUT_UP : facing.dy == 0 ? OUT_SIDEWAYS : 0;
         Vector3d speed = new Vector3d(facing.dx * fast, facing.dy * fast, facing.dz * fast);
-        for (ItemStack stack : Containers.stacks(gap.output)) {
+        for (short slot = 0; slot < gap.output.getCapacity(); slot++) {
+            ItemStack stack = gap.output.getItemStack(slot);
+            if (ItemStack.isEmpty(stack)) continue;
             Ref<EntityStore> thrown = DroppedItems.spawn(world, from, speed, stack);
             if (thrown != null) {
                 CAME_OUT.put(thrown, pair.gap());
+                gap.output.removeItemStackFromSlot(slot);
             }
         }
-        gap.output.clear();
     }
 
     // --- what it holds ----------------------------------------------------------------------------
@@ -524,18 +540,21 @@ public final class Crushers {
             // of one that goes up, what's come out of it too.
             boolean down = facing == Direction.DOWN;
             double floor = pair.gy() + (down ? FLOOR : 1);
-            for (Ref<EntityStore> item : itemsIn(world, pair)) {
+            // Include the upper rim in the spatial query. Its index can still reflect the falling
+            // item's previous position even after the transform has reached the rim this tick.
+            for (Ref<EntityStore> item : itemsIn(world, pair, down ? 0 : REACH)) {
                 if (item.equals(gap.drawing) || (down && cameOut(item, pair))) {
                     continue;
                 }
                 TransformComponent transform = store.getComponent(item, TransformComponent.getComponentType());
-                if (transform != null && transform.getPosition().y < floor && (down || isOnTop(pair, transform.getPosition()))) {
-                    transform.setPosition(new Vector3d(transform.getPosition().x, floor, transform.getPosition().z));
-                    Velocity velocity = store.getComponent(item, Velocity.getComponentType());
-                    if (velocity != null) {
-                        velocity.setZero();
-                    }
-                }
+                if (transform == null) continue;
+                Vector3d at = transform.getPosition();
+                if (at.x < pair.gx() - .125 || at.x > pair.gx() + 1.125
+                        || at.z < pair.gz() - .125 || at.z > pair.gz() + 1.125) continue;
+                Velocity velocity = store.getComponent(item, Velocity.getComponentType());
+                if (at.y > floor || !down && (!isOnTop(pair, at) || velocity != null && velocity.getY() > 0)) continue;
+                if (at.y < floor) transform.setPosition(new Vector3d(at.x, floor, at.z));
+                if (velocity != null) velocity.setZero();
             }
         }
         if (speed == 0) {
@@ -650,35 +669,60 @@ public final class Crushers {
         return null;
     }
 
+    private static boolean paused(World world, Pair pair) {
+        return SignalInputs.level(world, pair.x(), pair.y(), pair.z()) > 0
+            || SignalInputs.level(world, pair.ox(), pair.oy(), pair.oz()) > 0;
+    }
+
     private record GapPort(World world, CrushingWheel wheel, Pair pair, @Nullable Direction side) implements ItemPort {
+        private boolean live() {
+            if (!world.isInThread() || at(world, pair.x(), pair.y(), pair.z()) != wheel) return false;
+            var current = Crushers.pair(world, KineticNetworks.of(world), pair.x(), pair.y(), pair.z(), pair.side());
+            return current != null && current != UNKNOWN && current.facing() == pair.facing();
+        }
+
+        @Override
+        public boolean canInsert() {
+            return side == null || side != pair.facing();
+        }
+
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
-            if (ItemStack.isEmpty(stack) || (side != null && side == pair.facing())) {
+            // Automation can retain an unknown input. Loose objects in the gap still follow the physical crush path.
+            if (ItemStack.isEmpty(stack) || stack.getItem() == null || !canInsert() || !live() || paused(world, pair)
+                    || recipe(stack) == null) {
                 return 0;
             }
             Gap gap = wheel.gaps[pair.side()];
             if (gap != null && gap.isBusy()) {
                 return 0;
             }
-            if (!simulate) {
+            int count = Math.min(stack.getQuantity(), stack.getItem().getMaxStack());
+            if (!simulate && count > 0) {
                 if (gap == null) {
                     gap = wheel.gaps[pair.side()] = new Gap();
                 }
-                take(gap, stack);
+                take(gap, stack.withQuantity(count));
                 BlockEntities.markChanged(world, pair.x(), pair.y(), pair.z());
             }
-            return stack.getQuantity();
+            return count;
         }
 
         @Override
         @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-            return null;
+            if (!canExtract() || !live()) return null;
+            Gap gap = wheel.gaps[pair.side()];
+            if (gap == null || !gap.crushed || gap.left > 0) return null;
+            var stock = new ContainerPort(List.of(), List.of(gap.output));
+            ItemStack taken = stock.extract(max, filter, simulate);
+            if (!simulate && taken != null) BlockEntities.markChanged(world, pair.x(), pair.y(), pair.z());
+            return taken;
         }
 
         @Override
         public boolean canExtract() {
-            return false;
+            return side != null && side == pair.facing();
         }
     }
 
@@ -701,7 +745,9 @@ public final class Crushers {
                 continue;
             }
             Gap gap = first.gaps[pair.side()];
-            if (pair.facing() == null) {
+            if (paused(world, pair)) {
+                lines.add("Crushing paused by signal · stored loads stay in the gap");
+            } else if (pair.facing() == null) {
                 boolean turning = networks.speed(pair.x(), pair.y(), pair.z()) != 0 && networks.speed(pair.ox(), pair.oy(), pair.oz()) != 0;
                 lines.add(turning ? "Crushing: the wheels turn the same way; they have to turn toward each other" : "Crushing: the wheels have to turn");
             } else if (gap != null && !gap.input.isEmpty()) {

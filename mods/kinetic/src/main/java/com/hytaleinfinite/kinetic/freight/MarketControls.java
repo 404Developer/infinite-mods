@@ -24,7 +24,8 @@ final class MarketControls {
             List<ItemStack> lines = m.lines;
             if (lines.isEmpty() && m.kind() == TABLE && m.sample != null) lines = List.of(m.sample);
             if (lines.isEmpty()) return "Add items first";
-            ItemStack written = ShoppingListUse.write(held, lines);
+            ItemStack cost = m.kind() == TABLE && (m.lines.isEmpty() || m.bundle()) ? m.price : null;
+            ItemStack written = ShoppingListUse.write(held, lines, cost);
             if (written == null || !hand.replaceItemStackInSlot(slot, held, written).succeeded()) {
                 return "Cannot write this list";
             }
@@ -56,7 +57,10 @@ final class MarketControls {
                 if (m.kind() == TABLE && held.getQuantity() > Parcel.LIMIT) return "Choose up to 64 per lot";
                 ItemStack template = held.withQuantity(Math.min(held.getQuantity(), Parcel.LIMIT));
                 if (price) m.price = template;
-                else m.sample = template;
+                else {
+                    m.sample = template;
+                    m.bundle = false;
+                }
                 if (m.kind() == TABLE) m.switched = false;
                 m.current = 0;
                 result = price ? "Price set" : "Product set";
@@ -114,11 +118,20 @@ final class MarketControls {
                 if (index == -1 && m.lines.size() >= Parcel.SLOTS) return "List full";
                 if (index == -1) m.lines.add(held);
                 else m.lines.set(index, held);
+                if (m.bundle()) {
+                    m.switched = false;
+                    m.sample = m.lines.getFirst();
+                }
                 result = index == -1 ? "Added to list" : "Quantity updated";
             }
             case "Clear" -> {
                 if (m.kind() == FILTER || m.lines.isEmpty()) return "List empty";
                 m.lines.clear();
+                if (m.bundle()) {
+                    m.sample = null;
+                    m.bundle = false;
+                    m.switched = false;
+                }
                 result = "List cleared";
             }
             case "Read" -> {
@@ -127,7 +140,15 @@ final class MarketControls {
                 if (lines == null || lines.isEmpty()) return "Select a written list";
                 m.lines.clear();
                 m.lines.addAll(lines);
-                result = "Loaded " + lines.size() + " lines";
+                if (m.kind() == TABLE) {
+                    m.bundle = true;
+                    m.sample = lines.getFirst();
+                    m.price = null;
+                    m.switched = false;
+                    result = "Bundle loaded · Set its total price";
+                } else {
+                    result = "Loaded " + lines.size() + " lines";
+                }
             }
             default -> { return "Unavailable"; }
         }

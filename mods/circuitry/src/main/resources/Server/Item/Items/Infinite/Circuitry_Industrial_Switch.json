@@ -1,0 +1,134 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Industrial_Switch.name",
+    "Description": "circuitry.items.Circuitry_Industrial_Switch.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Industrial_Switch.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Circuitry_Servo_Motor",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Circuitry_Enamel_Casing",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Industrial_Switch",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryStation": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Locked": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_Locked.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_Locked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Armed": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_Armed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_Armed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_On.blockyanim",
+          "Looping": false
+        },
+        "LockedOn": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_LockedOn.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_LockedOn.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Transmission/Industrial_Switch_LockedOn.blockyanim",
+          "Looping": false
+        }
+      }
+    },
+    "VariantRotation": "Pipe",
+    "InteractionHint": "circuitry.interactionHints.industrialSwitch",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Circuitry_FixturesUse"
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Industrial_Switch_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Industrial_Switch_Held.png",
+  "Scale": 1.278999
+}

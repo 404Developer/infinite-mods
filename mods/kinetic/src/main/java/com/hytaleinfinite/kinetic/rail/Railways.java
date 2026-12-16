@@ -27,13 +27,16 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 public final class Railways {
     public static final String WAGON = "Kinetic_Cargo_Wagon";
     public static final List<String> TRACK = List.of("Kinetic_Rail", "Kinetic_Curved_Rail", "Kinetic_Switch_Rail",
-        "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop");
+        "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop", "Kinetic_Rail_Signal", "Kinetic_Cart_Assembler");
     private static RailTraffic traffic;
 
     private Railways() {}
 
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
+        RailRiders.setup(plugin);
+        RailDispatch.setup(plugin);
+        CartWorks.setup(plugin);
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
         WrenchInteraction.register(RailUse::wrench);
         Inspector.register(Railways::inspect);
@@ -49,7 +52,15 @@ public final class Railways {
         traffic = new RailTraffic();
         plugin.getChunkStoreRegistry().registerSystem(traffic);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Rail.type, Rail::contents) {});
-        WorldTicks.register(traffic::tick);
+        CartWorks.start(plugin);
+        WorldTicks.register(world -> {
+            RailRiders.begin(world);
+            try {
+                traffic.tick(world);
+            } finally {
+                RailRiders.finish(world);
+            }
+        });
     }
 
     @Nullable
@@ -125,6 +136,8 @@ public final class Railways {
             case DETECTOR -> rail.detects() ? "Active" : Blocks.DEFAULT_STATE;
             case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;
             case STOP -> station(world, pos, rail);
+            case SIGNAL -> RailDispatch.aspect(world, pos, rail);
+            case ASSEMBLER -> CartWorks.state(world, pos, rail);
             default -> null;
         };
         if (state == null || state.equals(Blocks.state(world, x(pos), y(pos), z(pos)))) return;
@@ -143,8 +156,11 @@ public final class Railways {
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         Rail rail = Rail.at(world, x, y, z);
-        if (rail == null) return;
         long pos = pack(x, y, z);
+        if (rail == null) {
+            RailRiders.inspect(world, pos, null, lines);
+            return;
+        }
         TrackPath path = TrackPath.at(world, pos);
         lines.add(switch (rail.kind()) {
             case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
@@ -168,14 +184,20 @@ public final class Railways {
         if (w.body != null) {
             lines.add("Wagon body · " + w.body.parts().size()
                 + " blocks · Park on straight track, then crouch and use Assembly Glue to restore");
-        } else if (w.parked) {
+        } else if (w.parked && w.fitting == null && rail.kind() != ASSEMBLER) {
             lines.add("Glue a build above the wagon, then use Assembly Glue on the rail to carry it");
         }
+        boolean works = rail.kind() == ASSEMBLER || CartWorks.rolling(w);
+        boolean seated = RailRiders.inspect(world, pos, w, lines);
         if (w.parked && !w.assembly.isEmpty()) lines.add(w.assembly);
         if (!w.status.isEmpty()) lines.add(w.status);
-        else if (w.parked) lines.add("Parked · F to release");
+        else if (w.parked) lines.add(works || seated ? "Parked" : "Parked · F to release");
         else if (w.dwell > 0) lines.add("Departure in " + Format.number(w.dwell / 30f) + " s");
-        else lines.add(w.boost > 0 ? "Boosted" : "In service");
-        lines.add("F for brake · Crouch-F to collect · Wrench to reverse · Crouch-wrench for line");
+        else if (!w.manual) lines.add(w.boost > 0 ? "Boosted" : "In service");
+        if (!seated) {
+            if (!works) lines.add("F for brake · Crouch-F to collect · Wrench to reverse · Crouch-wrench for line");
+            else if (rail.kind() != ASSEMBLER) lines.add("F for brake · Crouch-F to collect · Wrench to reverse");
+            if (w.parked && w.body == null) lines.add("Use a Seat or Train Controls here to fit it");
+        }
     }
 }

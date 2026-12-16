@@ -62,7 +62,21 @@
         "GatherType": "Benches"
       }
     },
-    "VariantRotation": "Pipe"
+    "VariantRotation": "Pipe",
+    "State": {
+      "Definitions": {
+        "Shut": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Transmission/Duct_Section_Shut.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Transmission/Duct_Section_Shut.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Circuitry_Duct_Section_Shut"
+        }
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Duct_Section_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Duct_Section_Held.png"

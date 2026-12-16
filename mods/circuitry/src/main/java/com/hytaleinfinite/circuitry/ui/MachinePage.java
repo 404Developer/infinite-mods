@@ -70,7 +70,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         boolean graded = coreQuality() > 0;
         view.visible("#SlotGauge", graded);
         if (graded) {
-            view.text("#CoreSlots", words("core.slots").replace("{used}", Integer.toString(machine.moduleCount()))
+            view.text("#CoreSlots", words("core.slots").replace("{used}", Integer.toString(machine.slotsUsed()))
                 .replace("{limit}", Integer.toString(machine.moduleLimit())));
         }
 
@@ -81,9 +81,9 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
         if (fitted) {
             // Keep the rate and cost next to their active upgrades. Capacity is also on the main meter.
             boolean parallel = machine.processingModules() > 0;
-            boolean spliced = machine.splicedModules() > 0 && machine.speedModules() == machine.splicedModules();
+            boolean spliced = machine.splicedModules() > 0 && machine.moduleCount() == machine.splicedModules();
             badge(view, "SpeedModules", parallel ? "extra" : spliced ? "spliced" : "speed",
-                parallel ? machine.processingModules() : machine.speedModules());
+                parallel ? machine.processingModules() : spliced ? machine.splicedModules() : machine.speedModules());
             boolean recovery = machine.yieldModules() > 0;
             badge(view, "EfficiencyModules", recovery ? "yield" : "efficiency",
                 recovery ? machine.yieldModules() : machine.efficiencyModules());
@@ -101,7 +101,7 @@ abstract class MachinePage extends EnergyScreen<PoweredMachine> {
             view.text("#SpeedFactor", multiplier.format(machine.speedFactor()));
             // The cost of a working tick includes speed upgrades even while the machine is idle.
             view.text("#WorkCost", Format.number(machine.workCost()) + " E/t");
-            view.text("#ModuleCapacity", expanded ? machine.moduleCount() + "/" + machine.moduleLimit()
+            view.text("#ModuleCapacity", expanded ? machine.slotsUsed() + "/" + machine.moduleLimit()
                 + " " + words("upgrades.slots") : capacity);
         }
     }

@@ -40,8 +40,11 @@ final class WagonAssembly {
         if (rail == null || rail.car == null) return 0;
         Wagon car = rail.car;
         car.assembly = "";
+        Train train = Train.find(world, pivot, rail);
         if (!car.parked || car.phase != 0 || car.in != car.out.opposite()
-                || Train.find(world, pivot, rail) == null) return refuse(car, -1, pivot, "Park on straight track");
+                || train == null) return refuse(car, -1, pivot, "Park on straight track");
+        if (CartWorks.occupied(train)) return refuse(car, -4, pivot, "Let everyone step off first");
+        if (car.fitting != null) return refuse(car, -4, pivot, "Remove the seat or driving stand first");
         if (release && car.body == null) return -6;
         if (!release && car.body != null) return -5;
 
@@ -64,6 +67,14 @@ final class WagonAssembly {
             }
             body = new WagonBody(car.out, parts, Bonds.capture(world, sources), 0);
             if (!body.complete()) return refuse(car, -3, pivot, "Reconnect the wagon body with glue");
+            for (var part : parts) {
+                if (!RailRiders.isSeat(part.id())) continue;
+                for (var other : parts) {
+                    if (other.dx() == part.dx() && other.dz() == part.dz() && other.dy() == part.dy() + 1) {
+                        return refuse(car, -4, part.at(pivot, 0), "Leave headroom above the seat");
+                    }
+                }
+            }
         }
         int n = body.layout.size(), turns = body.turns(car.out);
         long[] positions = new long[n];

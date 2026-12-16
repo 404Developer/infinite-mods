@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.mobile;
 
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
@@ -11,11 +13,21 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
-/** Ephemeral motion only. A reload always starts with a fresh target check and no reserved goods. */
+/** Settings and completed visits survive saves. Windup and inventory previews are always rechecked. */
 public final class MobileTool implements Component<ChunkStore> {
     static ComponentType<ChunkStore, MobileTool> type;
-    static final BuilderCodec<MobileTool> CODEC = BuilderCodec.builder(MobileTool.class, MobileTool::new).build();
+    public static final BuilderCodec<MobileTool> CODEC = BuilderCodec.builder(MobileTool.class, MobileTool::new)
+        .append(new KeyedCodec<>("Mode", Codec.STRING), (t, v) -> t.settings = t.settings.withMode(v),
+            t -> t.settings.operation()).documentation("Selected work head operation.").add()
+        .append(new KeyedCodec<>("Sample", Codec.STRING), (t, v) -> t.settings = t.settings.withSample(v),
+            t -> t.settings.sample()).documentation("Exact item to draw from cargo, or empty for any.").add()
+        .append(new KeyedCodec<>("Extended", Codec.BOOLEAN), (t, v) -> t.settings = t.settings.withReach(v),
+            t -> t.settings.extended()).documentation("Reach a second cell through clear air.").add()
+        .append(new KeyedCodec<>("Worked", Codec.BOOLEAN), (t, v) -> t.done = v, t -> t.done)
+        .documentation("This head has already completed a stroke at this stop.").add()
+        .build();
 
+    ToolSettings settings = ToolSettings.DEFAULT;
     long until;
     private String action = Blocks.DEFAULT_STATE;
     String status = "";
@@ -31,7 +43,7 @@ public final class MobileTool implements Component<ChunkStore> {
     String target = "";
 
     @Nullable
-    static MobileTool at(World world, long pos) {
+    public static MobileTool at(World world, long pos) {
         return BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
@@ -61,5 +73,23 @@ public final class MobileTool implements Component<ChunkStore> {
         target = status = "";
     }
 
-    @Override public MobileTool clone() { return new MobileTool(); }
+    public String operation(String name) { return ToolSettings.configurable(name) ? settings.mode(name).name() : ""; }
+    public String sample() { return settings.sample(); }
+    public boolean extended() { return settings.extended(); }
+
+    static void restore(World world, long pos, ToolSettings saved, boolean done) {
+        var tool = at(world, pos);
+        if (tool == null) return;
+        tool.reset();
+        tool.settings = saved;
+        tool.done = done;
+        MobileWorkshop.changed(world, pos);
+    }
+
+    @Override public MobileTool clone() {
+        var copy = new MobileTool();
+        copy.settings = settings;
+        copy.done = done;
+        return copy;
+    }
 }

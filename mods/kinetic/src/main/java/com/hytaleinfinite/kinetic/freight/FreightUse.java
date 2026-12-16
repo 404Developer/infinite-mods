@@ -98,7 +98,8 @@ public final class FreightUse extends BlockInteraction {
                 station.address(Parcel.address(held));
                 player.sendMessage(setting(station));
             } else if (station.kind() == REQUESTER && station.order(held)) {
-                player.sendMessage(text("order").param("items", Format.items(station.sample()))
+                player.sendMessage(text("order").param("items", ShoppingListUse.paper(held)
+                    ? station.orderLines().size() + " shopping lines" : Format.items(station.sample()))
                     .param("address", station.address()));
             } else {
                 var receiver = new FreightPort(world, pos, station, null);
@@ -116,7 +117,7 @@ public final class FreightUse extends BlockInteraction {
         } else if (crouching(entities, entity) && station.kind() == REQUESTER) {
             station.order(null);
             player.sendMessage(text("clear"));
-        } else if (!station.cargo.isEmpty()) {
+        } else if (!station.cargo.isEmpty() || !station.fragments.isEmpty()) {
             if (station.flight > 0 && !station.paused() && station.blocked.isEmpty()) {
                 player.sendMessage(text("moving"));
                 return false;
@@ -142,7 +143,8 @@ public final class FreightUse extends BlockInteraction {
         if (slot < 0 || slot >= hand.getCapacity() || !ItemStack.isEmpty(hand.getItemStack(slot))) {
             return false;
         }
-        ItemStack stack = station.cargo.getFirst();
+        boolean part = station.cargo.isEmpty();
+        ItemStack stack = part ? station.fragments.getFirst() : station.cargo.getFirst();
         var result = hand.addItemStackToSlot(slot, stack);
         if (!result.succeeded()) {
             return false;
@@ -152,7 +154,8 @@ public final class FreightUse extends BlockInteraction {
         if (taken <= 0) {
             return false;
         }
-        station.give(0, taken);
+        if (part) station.fragments.removeFirst();
+        else station.give(0, taken);
         return true;
     }
 }

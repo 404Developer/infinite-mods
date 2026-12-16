@@ -741,12 +741,15 @@ def toolboxes():
 
 
 def build():
+    from infinite_art.clipboard_screen import build_screen
+
     seed = b._made[0]
     try:
         b._made[0] = 73500
         equipment()
         particles()
         toolboxes()
+        build_screen()
     finally:
         b._made[0] = seed
 

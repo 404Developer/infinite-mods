@@ -4,19 +4,61 @@ import java.util.List;
 
 /** Ingredients and products for a single run, in millibuckets, single items and seconds. */
 public record ProcessRecipe(String id, String inputFluid, int inputAmount, String inputItem,
-                            String outputItem, int outputCount, double seconds, List<Product> fluids) {
-    public record Product(String fluid, int amount) {}
+                            String outputItem, int outputCount, double seconds, List<Product> fluids,
+                            int requiredChambers, List<ProcessRecipe> stages) {
+    public record Product(String fluid, int amount, int outlet) {
+        public Product(String fluid, int amount) { this(fluid, amount, 0); }
+    }
+
+    private static final String DUST = "Circuitry_Prism_Dust";
+    private static final String GEL = "Circuitry_Prism_Gel";
+    private static final String WAFER = "Circuitry_Prism_Wafer";
+    private static final String MATRIX = "Circuitry_Prism_Matrix";
+
+    public ProcessRecipe(String id, String inputFluid, int inputAmount, String inputItem,
+                         String outputItem, int outputCount, double seconds, List<Product> fluids) {
+        this(id, inputFluid, inputAmount, inputItem, outputItem, outputCount, seconds, fluids, 0, List.of());
+    }
+
+    // Each pass is playable on its own. In a cascade its solid feeds the next pass inside the tower.
+    private static final ProcessRecipe SUSPEND = new ProcessRecipe("suspend", "Water", 500, DUST, GEL, 1, 2,
+        List.of(new Product("Water", 250)), 1, List.of());
+    private static final ProcessRecipe FOCUS = new ProcessRecipe("focus", "Water", 500, GEL, WAFER, 1, 3,
+        List.of(new Product("Steam", 250, 1)), 2, List.of());
+    private static final ProcessRecipe WEAVE = new ProcessRecipe("weave", "Water", 1000, WAFER, MATRIX, 1, 4,
+        List.of(new Product("Biofuel", 250, 2)), 2, List.of());
+
+    /** Join compatible passes. Each one vents its fraction at a different level. */
+    private static ProcessRecipe cascade(String id, List<ProcessRecipe> passes) {
+        ProcessRecipe first = passes.getFirst(), last = passes.getLast();
+        int dose = 0;
+        double duration = 0;
+        int decks = 0;
+        String material = first.inputItem();
+        for (ProcessRecipe pass : passes) {
+            if (!pass.inputFluid().equals(first.inputFluid()) || !pass.inputItem().equals(material)
+                    || pass.outputCount() != 1 || pass.fluids().size() != 1) {
+                throw new IllegalArgumentException("Invalid cascade pass " + pass.id());
+            }
+            material = pass.outputItem();
+            dose += pass.inputAmount();
+            duration += pass.seconds();
+            decks = Math.max(decks, pass.requiredChambers());
+        }
+        return new ProcessRecipe(id, first.inputFluid(), dose, first.inputItem(), last.outputItem(), 1, duration,
+            passes.stream().map(p -> p.fluids().getFirst()).toList(), decks, passes);
+    }
 
     public static final String AUTO = "auto";
     public static final List<ProcessRecipe> REFINERY = List.of(
         new ProcessRecipe("oil", "CrudeOil", 1000, "", "", 0, 2.5,
-            List.of(new Product("HeavyOil", 500), new Product("Naphtha", 250), new Product("Diesel", 250))),
+            List.of(new Product("HeavyOil", 500), new Product("Naphtha", 250, 1), new Product("Diesel", 250, 2))),
         new ProcessRecipe("catalyst", "CrudeOil", 1000, "Soil_Clay", "", 0, 6.4,
-            List.of(new Product("Diesel", 500), new Product("Naphtha", 500), new Product("Steam", 500))),
+            List.of(new Product("Diesel", 500), new Product("Naphtha", 500, 1), new Product("Steam", 500, 2))),
         new ProcessRecipe("cracking", "HeavyOil", 1000, "Soil_Sand", "", 0, 2.5,
-            List.of(new Product("Diesel", 1000), new Product("Naphtha", 250), new Product("Steam", 250))),
+            List.of(new Product("Diesel", 1000), new Product("Naphtha", 250, 1), new Product("Steam", 250, 2))),
         new ProcessRecipe("biodiesel", "Biofuel", 1000, "Soil_Clay", "", 0, 2.5,
-            List.of(new Product("Diesel", 500), new Product("Naphtha", 200))),
+            List.of(new Product("Diesel", 500), new Product("Naphtha", 200, 1))),
         new ProcessRecipe("steam", "Lava", 1000, "", "Rock_Magma_Cooled", 1, 4,
             List.of(new Product("Steam", 4000))),
         new ProcessRecipe("sheet", "Naphtha", 500, "Circuitry_Carbon_Fibre", "Circuitry_Carbon_Sheet", 1, 7.5, List.of()),
@@ -30,7 +72,10 @@ public record ProcessRecipe(String id, String inputFluid, int inputAmount, Strin
         new ProcessRecipe("cure", "Steam", 1000, "Circuitry_Carbon_Sheet", "Circuitry_Carbon_Lattice", 1, 6,
             List.of(new Product("Water", 500))),
         new ProcessRecipe("shale", "Biofuel", 500, "Rock_Shale", "Circuitry_Carbon_Dust", 1, 4,
-            List.of(new Product("HeavyOil", 500)))
+            List.of(new Product("HeavyOil", 500))),
+        SUSPEND, FOCUS, WEAVE,
+        cascade("wafer", List.of(SUSPEND, FOCUS)),
+        cascade("matrix", List.of(SUSPEND, FOCUS, WEAVE))
     );
 
     public static final List<ProcessRecipe> CHILLER = List.of(
@@ -44,12 +89,12 @@ public record ProcessRecipe(String id, String inputFluid, int inputAmount, Strin
 
     /** A shorter tower combines the lighter fractions in the highest available outlet. */
     public List<Product> products(int chambers) {
-        if (fluids.size() < 2 || chambers >= 2) {
+        if (requiredChambers > 0 || fluids.size() < 2 || chambers >= 2) {
             return fluids;
         }
         var first = fluids.getFirst();
         var second = fluids.get(1);
         return chambers == 0 ? List.of(new Product(first.fluid(), first.amount() * 2))
-            : List.of(first, new Product(second.fluid(), second.amount() * 2));
+            : List.of(first, new Product(second.fluid(), second.amount() * 2, second.outlet()));
     }
 }

@@ -32,6 +32,11 @@ public final class Mixer implements Component<ChunkStore>, BlockConfigSync.Confi
         .append(new KeyedCodec<>("LeastSpeed", Codec.FLOAT), (m, v) -> m.leastSpeed = v, m -> m.leastSpeed)
         .documentation("How fast it has to turn to start mixing, in RPM.")
         .add()
+        .append(new KeyedCodec<>("Batch", Codec.STRING), (m, v) -> m.batch = v, m -> m.batch)
+        .documentation("The recipe that earned the saved mixing time.").add()
+        .append(new KeyedCodec<>("Mixed", Codec.FLOAT), (m, v) -> m.progress = Float.isFinite(v)
+            ? Math.clamp(v, 0, 1) : 0, m -> m.progress)
+        .documentation("Completed share of one batch. Ingredients stay in the basin until completion.").add()
         .build();
 
     private String recipes = "Kinetic_Mixer";
@@ -44,6 +49,9 @@ public final class Mixer implements Component<ChunkStore>, BlockConfigSync.Confi
     Mixes.Mix mixing;
     /** How long it has left to mix that, in seconds, once its head is down; -1 until then. */
     float left = -1;
+    private String batch = "";
+    private float progress;
+    private float duration;
     /** Ticks since it last threw up bits of what it's mixing. */
     int sinceBits;
 
@@ -51,6 +59,35 @@ public final class Mixer implements Component<ChunkStore>, BlockConfigSync.Confi
 
     private Mixer(Mixer other) {
         copySettingsFrom(other);
+        batch = other.batch;
+        progress = other.progress;
+    }
+
+    public float progress() {
+        return progress;
+    }
+
+    void clearBatch() {
+        batch = "";
+        progress = duration = 0;
+        left = -1;
+    }
+
+    /** On a speed change or reload, only the uncompleted part uses the new time. */
+    boolean stir(float speed, float seconds) {
+        String recipe = mixing.recipe().getId();
+        if (!batch.equals(recipe)) {
+            clearBatch();
+            batch = recipe;
+        }
+        float time = Mixes.seconds(speed, mixing);
+        if (left < 0 || duration != time) {
+            duration = time;
+            left = (1 - progress) * duration;
+        }
+        left -= seconds;
+        progress = Math.clamp(1 - left / duration, 0, 1);
+        return left <= 0;
     }
 
     @Override

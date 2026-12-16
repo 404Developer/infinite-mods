@@ -466,8 +466,13 @@ if __name__ == "__main__":
     from fittings import fittings
     from industry_parts import industry_parts
     from saw_cuts import saw_cuts
+    from farm_kitchen import farm_kitchen, electric_calcite
+    from stationary_production import stationary_production, stationary_pulverizing
+    from prism_processing import prism_processing
+    from splice_jobs import splice_jobs
 
     write(KINETIC, milling() | pressing() | washing() | mixing() | crushing() | cutting() | crafting() | deploying(recipe)
-          | basin_work() | saw_cuts(recipe) | fan_processing(recipe))
+          | basin_work() | saw_cuts(recipe) | fan_processing(recipe) | farm_kitchen() | stationary_production(recipe))
     write(CIRCUITRY, pulverizing() | grinding() | assembling() | refining() | smelting() | industry_parts(recipe)
-          | core_upgrades(recipe) | fittings(recipe) | quarry_pulverizing(recipe) | advanced_production(recipe))
+          | core_upgrades(recipe) | fittings(recipe) | quarry_pulverizing(recipe) | advanced_production(recipe)
+          | prism_processing(recipe) | splice_jobs(recipe) | electric_calcite() | stationary_pulverizing(recipe))

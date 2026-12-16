@@ -1,0 +1,52 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Seed_Wheel.name",
+    "Description": "kinetic.items.Kinetic_Seed_Wheel.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Seed_Wheel.png",
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "IconProperties": {
+    "Scale": 0.7,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Seed_Wheel.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Seed_Wheel.png",
+  "PlayerAnimationsId": "Kinetic_Seed_Wheel",
+  "MaxStack": 1,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.5333333333333333
+      },
+      "Interactions": [
+        {
+          "Type": "KineticFarmUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.5333333333333333,
+            "Effects": {
+              "ItemAnimationId": "Sow",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

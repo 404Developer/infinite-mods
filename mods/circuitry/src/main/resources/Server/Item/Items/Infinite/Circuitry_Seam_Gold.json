@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Seam_Gold.name",
+    "Description": "circuitry.items.Circuitry_Seam_Gold.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Seam_Gold.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Gold_0.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Gold_1.png"
+      },
+      {
+        "Sides": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Gold_2.png",
+        "Weight": 1,
+        "UpDown": "BlockTextures/Infinite/Circuitry/Circuitry_Seam_Gold_3.png"
+      }
+    ],
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#DFAE20",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreGold",
+        "ItemId": "Ore_Gold"
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "Gold"
+    ]
+  },
+  "Model": "Items/Infinite/Circuitry/Seam_Gold_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Seam_Gold_Held.png"
+}

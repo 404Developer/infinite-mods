@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Chute",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Brass",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Smart_Chute",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Smart_Chute",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Deployer",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 2
+}

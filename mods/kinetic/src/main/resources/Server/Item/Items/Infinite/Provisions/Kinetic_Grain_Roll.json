@@ -1,0 +1,83 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Grain_Roll.name",
+    "Description": "kinetic.items.Kinetic_Grain_Roll.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Grain_Roll.png",
+  "Categories": [
+    "Items.Foods"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Grain_Roll.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Grain_Roll.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Quality": "Common",
+  "ItemLevel": 1,
+  "ResourceTypes": [
+    {
+      "Id": "Foods"
+    }
+  ],
+  "Consumable": true,
+  "Utility": {
+    "Compatible": true
+  },
+  "Tags": {
+    "Type": [
+      "Food"
+    ]
+  },
+  "InteractionConfig": {
+    "Priorities": {
+      "Secondary": 1
+    }
+  },
+  "Interactions": {
+    "Secondary": "Root_Secondary_Consume_Food_T1"
+  },
+  "InteractionVars": {
+    "Consume_Charge": {
+      "Interactions": [
+        {
+          "Parent": "Consume_Charge_Food_T1_Inner",
+          "Effects": {
+            "ItemAnimationId": "Consume",
+            "Particles": [
+              {
+                "SystemId": "Food_Eat",
+                "Color": "#DCB17F",
+                "TargetNodeName": "Mouth",
+                "TargetEntityPart": "Entity"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "Effect": {
+      "Interactions": [
+        {
+          "Type": "ApplyEffect",
+          "EffectId": "Food_Instant_Heal_T1",
+          "TooltipKey": "server.items.tooltips.instantHeal"
+        }
+      ]
+    }
+  }
+}

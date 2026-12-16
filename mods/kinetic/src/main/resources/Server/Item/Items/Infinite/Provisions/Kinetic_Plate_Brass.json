@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Plate_Brass.name",
+    "Description": "kinetic.items.Kinetic_Plate_Brass.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Plate_Brass.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Plate_Brass.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Plate_Brass.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 64,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots"
+}

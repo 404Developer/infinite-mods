@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Rune_Glint",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 48
+}

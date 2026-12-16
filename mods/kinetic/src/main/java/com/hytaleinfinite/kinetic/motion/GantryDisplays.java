@@ -57,9 +57,9 @@ public final class GantryDisplays {
     // All centred hardware meshes use 32 model units per block. Entity visuals use 64.
     static final float HARDWARE_SCALE = 2f;
     static final String SLIDING = "Sliding";
-    static final List<String> MASKS = List.of(SLIDING, "SlidingLinked", "SlidingWorking");
-    static final Set<String> PARTS = Set.of(CARRIAGE, CHASSIS, ADHESIVE, CAR, DRILL, SAW, HARVESTER, DEPLOYER,
-        CHEST, TANK, ITEMS, FLUID);
+    static final List<String> MASKS = List.of(SLIDING, "SlidingLinked", "SlidingWorking", MotionControl.SLIDING_PAUSED);
+    static final Set<String> PARTS = Set.of(CARRIAGE, CHASSIS, ADHESIVE, CONTROL, CAR, DRILL, SAW, HARVESTER,
+        DEPLOYER, PLOUGH, ROLLER, CHEST, TANK, ITEMS, FLUID);
     private static final long[] NO_SCENERY = new long[0];
     // Keep the identity, never a second visible model, through a quick brake and restart.
     private static final int RESTART_TICKS = 2;
@@ -210,7 +210,12 @@ public final class GantryDisplays {
 
     /** Place each picture at its committed cell plus the screw's signed fraction along its axis. */
     static void show(World world, long[] sources, long[] load, Direction axis, double offset) {
-        show(world, sources, load, axis, offset, true);
+        show(world, sources, load, axis, offset, true, true);
+    }
+
+    /** A piston or cable shares the same masks and oriented tool models without needing a carriage. */
+    static void carry(World world, long[] sources, long[] load, Direction face, double offset) {
+        show(world, sources, load, face, offset, true, false);
     }
 
     /** Attach new parts and release removed ones at rest without starting a trip or resetting a stroke. */
@@ -237,10 +242,11 @@ public final class GantryDisplays {
                 }
             }
         }
-        show(world, load, load, axis, 0, false);
+        show(world, load, load, axis, 0, false, true);
     }
 
-    private static void show(World world, long[] sources, long[] load, Direction axis, double offset, boolean moving) {
+    private static void show(World world, long[] sources, long[] load, Direction axis, double offset,
+                             boolean moving, boolean carriage) {
         GantryDisplays scene = of(world);
         if (load.length == 0 || scene.current.containsKey(load[0])) {
             return;
@@ -249,7 +255,7 @@ public final class GantryDisplays {
         // Use the committed source mapping even across a pause. The destination may be
         // another identical chest's old cell, or a different carriage's last stop.
         long oldCar = sources[0];
-        boolean mounted = CAR.equals(id(world, car));
+        boolean mounted = carriage && CAR.equals(id(world, car));
         boolean complete = false;
         try {
             if (!Double.isFinite(offset) || Math.abs(offset) > 1 || !loaded(world, car)) {
@@ -260,7 +266,7 @@ public final class GantryDisplays {
                 long pos = load[i];
                 String name = id(world, pos);
                 if (name.isEmpty() || BlockType.EMPTY_KEY.equals(name) || scene.current.containsKey(pos)
-                    || pos == car && !CARRIAGE.equals(name) && !CAR.equals(name)) {
+                    || carriage && pos == car && !CARRIAGE.equals(name) && !CAR.equals(name)) {
                     return;
                 }
                 boolean scenery = !PARTS.contains(name);
@@ -279,6 +285,7 @@ public final class GantryDisplays {
                     prop = new Prop(scenery);
                 }
                 prop.car = car;
+                prop.linear = !carriage;
                 prop.mounted = mounted;
                 prop.payload = mounted && pos == car ? load : null;
                 prop.frame = scene.frame;
@@ -294,8 +301,10 @@ public final class GantryDisplays {
             for (long pos : load) {
                 if (scene.current.get(pos).scenery()) {
                     scenery[next++] = pos;
-                } else if (moving && !Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), SLIDING)) {
-                    return;
+                } else if (moving) {
+                    Prop prop = scene.current.get(pos);
+                    String mask = CONTROL.equals(prop.part) && prop.full ? MotionControl.SLIDING_PAUSED : SLIDING;
+                    if (!Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), mask)) return;
                 }
             }
             scene.current.get(car).updateCover(world, scenery);
@@ -392,6 +401,7 @@ public final class GantryDisplays {
         String name = id(world, pos);
         if (PARTS.contains(name)) {
             String state = MobileWorkshop.attachment(name) ? MobileWorkshop.displayState(world, pos) : Blocks.DEFAULT_STATE;
+            if (CONTROL.equals(name) && MotionControl.paused(world, pos)) state = MotionControl.PAUSED;
             if (!Blocks.setState(world, x, y, z, state)
                 && !Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE)) {
                 return;
@@ -542,6 +552,7 @@ public final class GantryDisplays {
         private long retireAt;
         private boolean parked;
         private boolean mounted;
+        private boolean linear;
         private long[] payload;
         private RotationTuple rotation;
         private Pose pose;
@@ -597,10 +608,13 @@ public final class GantryDisplays {
                 return false;
             }
             String carriage = id(world, car);
-            return (CARRIAGE.equals(carriage) || CAR.equals(carriage)) && live(world) != null;
+            return (linear || CARRIAGE.equals(carriage) || CAR.equals(carriage)) && live(world) != null;
         }
 
         boolean land(World world, long pos) {
+            // A detachable head hands off to the real block's action at rest. Only the
+            // permanent Work Carriage keeps a rig fitted between separate tool strokes.
+            if (!mounted && MobileWorkshop.tool(part)) return false;
             if (!matches(world, pos) || !mounted && !setParked(world, true)) {
                 return false;
             }
@@ -631,7 +645,9 @@ public final class GantryDisplays {
         }
 
         boolean atRest(World world, long pos) {
+            if (CONTROL.equals(part) && MotionControl.paused(world, pos)) return false;
             if (pos == car) {
+                if (payload != null && paused(world, payload)) return false;
                 Direction side = facing(world, car);
                 long socket = BlockPos.offset(car, side.opposite());
                 if (!GANTRY.equals(id(world, socket)) || facing(world, socket).axis() == side.axis()) {
@@ -706,7 +722,7 @@ public final class GantryDisplays {
                 rotation = orientation;
                 return type != null && block.move(world, type.getId(), orientation.index(), center, 0);
             }
-            boolean filled = false;
+            boolean filled = CONTROL.equals(name) && MotionControl.paused(world, pos);
             if (MobileWorkshop.cargo(name)) {
                 var hold = MobileHold.at(world, x, y, z);
                 if (hold == null) {
@@ -716,7 +732,7 @@ public final class GantryDisplays {
             }
             var store = world.getEntityStore().getStore();
             var ref = live(world);
-            boolean tool = mounted && MobileWorkshop.tool(name);
+            boolean tool = MobileWorkshop.tool(name);
             if (ref == null || !name.equals(part) || !orientation.equals(rotation) || filled != full) {
                 if (!orientation.equals(rotation)) {
                     pose = Pose.of(orientation);
@@ -724,7 +740,8 @@ public final class GantryDisplays {
                 if (pose == null) {
                     return false;
                 }
-                String suffix = name.substring("Kinetic_".length()) + (filled ? "_Full_" : "_") + pose.suffix;
+                String state = !filled ? "_" : CONTROL.equals(name) ? "_Paused_" : "_Full_";
+                String suffix = name.substring("Kinetic_".length()) + state + pose.suffix;
                 if (tool) {
                     // A player turning the tool changes the baked direction. Stopping never does.
                     if (ref != null) store.removeEntity(ref, RemoveReason.REMOVE);

@@ -4,12 +4,15 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.ItemSoundEvent;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -39,6 +42,14 @@ public final class DeployerInteraction extends BlockInteraction {
         if (arm == null || entity == null) {
             return false;
         }
+        var movement = buffer.getComponent(entity, MovementStatesComponent.getComponentType());
+        if (movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching) {
+            if (!Deployers.filter(world, block.x, block.y, block.z, held)) return false;
+            var player = buffer.getComponent(entity, PlayerRef.getComponentType());
+            if (player != null) player.sendMessage(Message.translation(ItemStack.isEmpty(held)
+                ? "kinetic.production.feedClear" : "kinetic.production.feedSet"));
+            return true;
+        }
         if (ItemStack.isEmpty(held)) {
             ItemStack taken = arm.take();
             if (taken == null) {
@@ -49,7 +60,7 @@ public final class DeployerInteraction extends BlockInteraction {
             var container = context.getHeldItemContainer();
             short slot = context.getHeldItemSlot();
             // The player's hand and the machine may both have changed since the interaction was sent.
-            ItemStack actual = container == null || slot < 0 ? null : container.getItemStack(slot);
+            ItemStack actual = container == null || slot < 0 || slot >= container.getCapacity() ? null : container.getItemStack(slot);
             if (!held.equals(actual)) {
                 return false;
             }

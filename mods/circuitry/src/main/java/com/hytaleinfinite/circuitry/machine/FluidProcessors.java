@@ -3,6 +3,7 @@ package com.hytaleinfinite.circuitry.machine;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.EnvironmentSection;
@@ -191,10 +192,10 @@ public final class FluidProcessors {
             boolean ready = Assemblies.isReady(world, x, y, z);
             Direction facing = front(world, x, y, z);
             int count = 0;
-            MachineModule.Kind upgrade = null;
+            MachineModule.Upgrade upgrade = null;
             if (ready && p.chiller()) {
                 Direction side = socket(world, x, y, z);
-                upgrade = MachineModule.mounted(world, x + side.dx, y, z + side.dz, side);
+                upgrade = MachineModule.attachment(world, x + side.dx, y, z + side.dz, side);
             } else if (ready) {
                 while (count < 2 && connected(world, x, y, z, count + 1)) {
                     count++;
@@ -240,6 +241,10 @@ public final class FluidProcessors {
         lines.add("Feed " + volume(p.inlet()));
         if (p.chiller()) {
             lines.add("Module socket on the " + socket(world, x, y, z).name().toLowerCase(Locale.ROOT));
+            if (p.speedModules() + p.efficiencyModules() + p.capacitors() > 0) {
+                lines.add(Format.number(p.speedFactor()) + "× · " + p.workCost() + " E/t · "
+                    + Format.number(p.fittedCapacity()) + " E capacity");
+            }
             if (p.cold()) {
                 lines.add("Cold air doubles speed and halves energy per tick");
             }
@@ -250,8 +255,22 @@ public final class FluidProcessors {
                 lines.add("Outlet " + (i + 1) + " " + volume(p.outlet(i)));
             }
         }
+        var recipe = p.recipe();
+        var stage = recipe == null ? null : p.stage(recipe);
+        if (recipe != null && stage != null && recipe.requiredChambers() > 0) {
+            String prefix = recipe.stages().isEmpty() ? "" :
+                "Pass " + (p.stageIndex(recipe) + 1) + "/" + recipe.stages().size() + " · ";
+            lines.add(prefix + Format.items(new ItemStack(stage.inputItem())) + " + "
+                + stage.inputAmount() + " mB " + FluidContainers.name(stage.inputFluid())
+                + " → " + Format.items(new ItemStack(stage.outputItem())));
+            if (p.hasIntermediate()) {
+                lines.add("Open Recipes to recover the held intermediate");
+            }
+        }
         lines.add(switch (p.status()) {
             case PAUSED -> "Paused by a signal";
+            case NEED_CHAMBER -> recipe == null ? "Select a recipe" :
+                "Fit aligned chambers · " + p.chambers() + " / " + recipe.requiredChambers();
             case FULL -> "Clear the outputs";
             case NO_ENERGY -> "Needs " + p.workCost() + " E per tick";
             case NEED_ITEM -> "Needs an ingredient";

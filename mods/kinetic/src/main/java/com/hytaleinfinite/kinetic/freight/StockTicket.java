@@ -34,6 +34,11 @@ final class StockTicket {
         this.destination = destination;
     }
 
+    static boolean same(@Nullable StockTicket a, @Nullable StockTicket b) {
+        return a == b || a != null && b != null && a.order.equals(b.order)
+            && a.gauge == b.gauge && a.destination == b.destination;
+    }
+
     UUID id() { return order; }
     long destination() { return destination; }
 

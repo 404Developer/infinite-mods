@@ -50,7 +50,7 @@ public final class Deployers {
             return switch (kind) {
                 case ITEMS -> held == null || held.getItem() == null ? new SignalReadings.Reading(kind, 0, 1)
                     : new SignalReadings.Reading(kind, held.getQuantity(), held.getItem().getMaxStack());
-                case ACTIVITY -> new SignalReadings.Reading(kind, arm.pending == null ? 0 : 1, 1);
+                case ACTIVITY -> new SignalReadings.Reading(kind, arm.pending == null && arm.action == null ? 0 : 1, 1);
                 default -> null;
             };
         });
@@ -77,14 +77,45 @@ public final class Deployers {
         }
         KineticNetworks drive = KineticNetworks.of(world);
         float stroke = drive.stroke(x, y, z);
-        Worktop top = drive.speed(x, y, z) != 0 && SignalInputs.level(world, x, y, z) == 0
-            && Blocks.isClear(Blocks.type(world, x, y - 1, z)) ? ItemLookup.worktop(world, x, y - 2, z) : null;
-        if (top == null) {
+        boolean ready = drive.speed(x, y, z) != 0 && SignalInputs.level(world, x, y, z) == 0
+            && Blocks.isClear(Blocks.type(world, x, y - 1, z));
+        Worktop top = ready ? ItemLookup.worktop(world, x, y - 2, z) : null;
+        if (!ready) {
             arm.pending = null;
+            arm.action = null;
+        } else if (top == null) {
+            arm.pending = null;
+            useBelow(world, x, y, z, arm, drive, stroke);
         } else {
+            arm.action = null;
             work(world, x, y, z, arm, top, drive, stroke);
         }
         show(world, pos, x, y, z, arm, stroke);
+    }
+
+    private static void useBelow(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
+        if (arm.action != null && (stroke < 0 || stroke >= .5f)) {
+            var contact = arm.action;
+            arm.action = null;
+            if (contact.apply(world, x, y - 2, z, arm.hand())) {
+                arm.consumeOne();
+                BlockEntities.markChanged(world, x, y, z);
+                contact(world, x, y, z, false);
+            }
+            return;
+        }
+        if (stroke >= 0 && arm.action == null) return;
+        var next = DeployerUse.plan(world, x, y - 2, z, arm.hand());
+        if (arm.action != null && !arm.action.equals(next)) arm.action = null;
+        if (stroke < 0 && next != null && drive.strike(x, y, z)) arm.action = next;
+    }
+
+    public static boolean filter(World world, int x, int y, int z, ItemStack sample) {
+        if (!world.isInThread()) return false;
+        var arm = Deployer.at(world, x, y, z);
+        if (arm == null || !arm.select(sample)) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
     }
 
     private static void work(World world, int x, int y, int z, Deployer arm, Worktop top, KineticNetworks drive, float stroke) {
@@ -159,6 +190,7 @@ public final class Deployers {
         }
 
         ItemStack hand = arm.hand();
+        if (!arm.supply().isEmpty()) lines.add("Feed only · " + arm.supply().replace('_', ' ') + " · crouch + F empty to clear");
         lines.add(hand == null ? "Empty hand · load an ingredient or a hatchet" : "Hand · " + Format.items(hand));
         if (arm.canExtract()) {
             lines.add("Broken hatchet · remove it with an empty hand");
@@ -175,6 +207,11 @@ public final class Deployers {
             return;
         }
         Worktop top = ItemLookup.worktop(world, x, y - 2, z);
+        if (top == null && DeployerUse.accepts(hand)) {
+            var action = DeployerUse.plan(world, x, y - 2, z, hand);
+            lines.add(action == null ? "Check the support, bed, crop or burner two blocks below" : action.describe());
+            return;
+        }
         if (top == null || ItemStack.isEmpty(top.held())) {
             lines.add("Place work on a depot or moving belt two blocks below");
             if (hand != null && !arm.canExtract()) {

@@ -8,9 +8,13 @@ import com.hypixel.hytale.protocol.ItemResourceType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -19,7 +23,7 @@ import javax.annotation.Nullable;
  * Players feed it, one thing at a time: fuel, which burns as long as its fuel quality says, or
  * something that makes it burn fiercely for a while, and then on as it was.
  */
-public final class Burner implements Component<ChunkStore>, BlockConfigSync.Configurable<Burner> {
+public final class Burner implements Component<ChunkStore>, BlockConfigSync.Configurable<Burner>, ItemPorts, ItemPort {
     public static final String ID = "KineticBurner";
 
     /** How hot it burns. */
@@ -82,6 +86,8 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         .append(new KeyedCodec<>("Left", Codec.FLOAT), (b, v) -> b.left = v, b -> b.left)
         .documentation("How long it burns on, in seconds.")
         .add()
+        .append(new KeyedCodec<>("Intake", Codec.INTEGER), (b, v) -> b.intake = Math.clamp(v, 0, 3), b -> b.intake)
+        .documentation("Automatic fuel selection. Any, regular, fierce or closed.").add()
         .build();
 
     private float secondsPerQuality = 10;
@@ -93,6 +99,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     private float fadingBelow = 6.25f;
     private Fuel fuel = Fuel.NONE;
     private float left;
+    private int intake;
 
     public Burner() {}
 
@@ -100,6 +107,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         copySettingsFrom(other);
         fuel = other.fuel;
         left = other.left;
+        intake = other.intake;
     }
 
     @Override
@@ -134,6 +142,36 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     /** How long it burns on, in seconds, before it changes: goes out, or back to burning as usual. */
     public float left() {
         return left;
+    }
+
+    public String intake() {
+        return switch (intake) {
+            case 1 -> "Regular fuel";
+            case 2 -> "Fierce fuel";
+            case 3 -> "Manual only";
+            default -> "Any fuel";
+        };
+    }
+
+    void nextIntake() {
+        intake = (intake + 1) % 4;
+    }
+
+    @Override public ItemPort port(@Nullable Direction side) { return this; }
+    @Override public boolean canExtract() { return false; }
+    @Override public boolean canInsert() { return intake != 3; }
+    @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+        return null;
+    }
+
+    /** Automatic feeders add one unit near the end of a charge. A higher heat grade can take over immediately. */
+    @Override
+    public int insert(@Nonnull ItemStack stack, boolean simulate) {
+        if (!canInsert() || ItemStack.isEmpty(stack)) return 0;
+        boolean hot = fierce.contains(stack.getItemId());
+        if (intake == 1 && hot || intake == 2 && !hot) return 0;
+        if (left > topUpBelow && (!hot || fuel == Fuel.FIERCE)) return 0;
+        return feed(stack, simulate) ? 1 : 0;
     }
 
     Fuel fuel() {

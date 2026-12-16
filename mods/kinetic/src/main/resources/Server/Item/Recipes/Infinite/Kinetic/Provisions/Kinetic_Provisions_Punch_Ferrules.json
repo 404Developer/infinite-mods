@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Plate_Brass",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Brass_Ferrule",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Brass_Ferrule",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Press",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 2
+}

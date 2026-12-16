@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Fluid_Pipe",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Brass_Ferrule",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Fluid_Valve",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Fluid_Valve",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Deployer",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 2
+}

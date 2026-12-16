@@ -5,6 +5,7 @@ Run python -m tools.art.infinite_art.processing_screen from the repository root.
 
 import math
 from pathlib import Path
+from textwrap import indent
 
 import numpy as np
 
@@ -17,6 +18,7 @@ from .solar_screen import anchor, glass, lamp, plate
 
 REFINERY = "Circuitry_Refinery"
 CHILLER = "Circuitry_Industrial_Chiller"
+PULVERIZER = "Circuitry_Pulverizer"
 GENERATOR = "Circuitry_Large_Generator"
 PAGES = Path(__file__).resolve().parents[3] / "mods/circuitry/src/main/resources/Common/UI/Custom/Pages/Infinite"
 SPAN, HEIGHT = 256, machine.LID[0] + machine.RISE
@@ -262,18 +264,18 @@ def front(name):
 
 def recipe_key(look):
     pressed = look == "Pressed"
-    img = plate(114, 14, cut=2)
-    paste(img, plate(112, 12, DEEP_TEAL, 3 if look == "Hovered" else 1 if pressed else 2, 1), 1, 1)
-    px.rect(img, DEEP_TEAL, 3 if pressed else 1, 3, 10, 97, 10)
-    for x in (100, 105):
+    img = plate(76, 14, cut=2)
+    paste(img, plate(74, 12, DEEP_TEAL, 3 if look == "Hovered" else 1 if pressed else 2, 1), 1, 1)
+    px.rect(img, DEEP_TEAL, 3 if pressed else 1, 3, 10, 59, 10)
+    for x in (62, 67):
         paste(img, symbol(CHEVRON, PEARL if pressed else AMBER, (4, 3, 2)), x, 4 if pressed else 3)
     return img
 
 
 def recipe_button():
-    caption = label("RecipeText", 3, 1, 95, 12, 14, "#f0f2f4").replace("\n", "\n  ")
+    caption = label("RecipeText", 2, 1, 59, 12, 14, "#f0f2f4").replace("\n", "\n  ")
     return f"""Button #Recipe {{
-      {anchor(38, 58, 114, 14)}
+      {anchor(38, 58, 76, 14)}
       Style: (
         Default: (Background: "{REFINERY}/Recipe.png"),
         Hovered: (Background: "{REFINERY}/RecipeHovered.png"),
@@ -282,6 +284,129 @@ def recipe_button():
       );
       {caption}
     }}"""
+
+
+def catalogue_key(look):
+    key = plate(37, 14, cut=2)
+    tint = {"": 2, "Hovered": 3, "Pressed": 1}[look]
+    return paste(key, plate(35, 12, DEEP_TEAL, tint, 1), 1, 1)
+
+
+def key(name, x, y, text="", *, hidden=False):
+    caption = label(name+"Text", 1, 1, 35, 12, 14, "#fff1b8", text=text)
+    visible = "\n  Visible: false;" if hidden else ""
+    return f"""Button #{name} {{
+  {anchor(x, y, 37, 14)}{visible}
+  Style: (
+    Default: (Background: "{REFINERY}/Key.png"),
+    Hovered: (Background: "{REFINERY}/KeyHovered.png"),
+    Pressed: (Background: "{REFINERY}/KeyPressed.png"),
+    Sounds: $C.@ButtonSounds
+  );
+  {caption}
+}}"""
+
+
+def catalogue_face():
+    panel = plate(288, 163, cut=3)
+    paste(panel, glass(282, 159), 3, 2)
+    for i in range(6):
+        y = 22 + 20*i
+        paste(panel, well(280, 19, DEEP_TEAL, 0, (FRAME, 0), (DEEP_TEAL, 2), 1), 4, y)
+        paste(panel, well(18, 17, FRAME, 0, (FRAME, 0), (FRAME, 3), 1), 5, y+1)
+        paste(panel, symbol(CHEVRON, AMBER, (4, 3, 1)), 24, y+6)
+    for x in (4, 281):
+        for y in (5, 156):
+            px.rivet(panel, x, y, FRAME)
+    return finish(panel)
+
+
+def catalogue_rows(pulverizer):
+    if pulverizer:
+        yield f"""TextField #Search {{
+  {anchor(9, 4, 229, 16)}
+  Padding: (Left: 42, Right: 32);
+  Decoration: (Default: (
+    Icon: (Texture: "Circuitry_Harvest_Module/Search.png", Width: 26, Height: 26, Offset: 10),
+    ClearButtonStyle: (
+      Texture: (TexturePath: "Circuitry_Battery/Close.png"),
+      HoveredTexture: (TexturePath: "Circuitry_Battery/CloseHovered.png"),
+      PressedTexture: (TexturePath: "Circuitry_Battery/ClosePressed.png"),
+      Width: 22, Height: 22, Side: Right, Offset: 6
+    )
+  ));
+  Style: (FontSize: 16, TextColor: #eef2ee);
+  PlaceholderStyle: (FontSize: 15, TextColor: #a3c6c5);
+  PlaceholderText: {WORDS}pulverizer.search;
+  MaxLength: 64;
+}}"""
+        yield label("Matches", 240, 4, 39, 16, 16, "#89e2dd")
+    else:
+        yield label("Select", 11, 4, 180, 16, 15, "#d6d8da", "Start", WORDS+"processing.select")
+        yield key("Auto", 201, 5, WORDS+"centrifuge.auto")
+        yield key("Advanced", 243, 5, WORDS+"processing.prism", hidden=True)
+        yield key("Recover", 243, 5, WORDS+"processing.recover", hidden=True)
+    for i in range(6):
+        yield f"""Group #Line{i} {{
+  LayoutMode: Full;
+  {anchor(4, 22+20*i, 280, 19)}
+  Visible: false;
+  ItemGrid #Sample{i} {{
+    {anchor(2, 2, 15, 15)}
+    SlotsPerRow: 1;
+    AreItemsDraggable: false;
+    RenderItemQualityBackground: false;
+    RenderEmptySlots: false;
+    ShowScrollbar: false;
+    Style: (SlotSize: 30, SlotIconSize: 30, SlotSpacing: 0);
+  }}
+  {label("Source"+str(i), 27, 0, 138, 10, 14, "#f0f2f4", "Start")}
+  {label("Detail"+str(i), 166, 0, 71, 10, 13, "#ffcf79", "End")}
+  {label("Yield"+str(i), 27, 10, 210, 9, 13, "#8aeea8", "Start")}
+  {key("Plan"+str(i), 240, 2)}
+}}"""
+    yield label("Notes", 8, 143, 161, 15, 14, "#a7e9ea", "Start")
+    yield f"""Group #Pager {{
+  LayoutMode: Full;
+  {anchor(170, 143, 110, 14)}
+  Visible: false;
+  {key("Earlier", 0, 0, WORDS+"processing.earlier")}
+  {label("PageCount", 37, 0, 36, 14, 14)}
+  {key("Later", 73, 0, WORDS+"processing.later")}
+}}"""
+
+
+def inventory(pulverizer=False):
+    rows = indent("\n".join(catalogue_rows(pulverizer)), "  ")
+    hint = "" if pulverizer else "\n  " + label("CanisterHint", 16, 151, 268, 11, 13, "#a7e9ea")
+    return f"""Group #Inventory {{
+  LayoutMode: Full;
+  {anchor(0, 204, 300, 163)}
+  Visible: false;
+  $M.@Pockets #Storage {{ @Top = 0; @Height = 236; }}
+  $M.@Pockets #Hotbar {{ @Top = 244; @Height = 56; }}{hint}
+}}
+Group #Catalogue {{
+  LayoutMode: Full;
+  {anchor(6, 204, 288, 163)}
+  Visible: false;
+  Background: "{REFINERY}/Catalogue.png";
+{rows}
+}}"""
+
+
+def pulverizer_layout(pages):
+    """Keep the original roller motion and the independently generated upgrade strip."""
+    path = pages / (PULVERIZER + ".ui")
+    template = path if path.exists() else PAGES / path.name
+    current = template.read_text(encoding="utf-8")
+    begin, end = "// Begin processing_screen.py", "// End processing_screen.py"
+    before, rest = current.split(begin)
+    _, after = rest.split(end)
+    lines = (label("Status", 38, 125, 185, 14, 14, "#a9c4c6"), key("Plans", 225, 125), inventory(True))
+    layout = before + begin + "\n" + indent("\n".join(lines), "      ") + "\n      " + end + after
+    if template != path or current != layout:
+        path.write_text(layout, encoding="utf-8", newline="\n")
 
 
 def levels(field, texture, x, y, width=9, pitch=1):
@@ -320,6 +445,7 @@ def controls(name):
     yield f"$M.@Title {{ @Text = {WORDS}{title}; }}"
     yield "$M.@Close #Close {}"
     yield recipe_button()
+    yield key("Plans", 115, 58)
     if name == REFINERY:
         yield "$M.@MachineSlot #Input { @Left = 80; @Top = 152; }"
     yield "$M.@MachineSlot #Output { @Left = 240; @Top = 152; }"
@@ -349,8 +475,7 @@ def controls(name):
     for i, side in enumerate(("Top", "Bottom", "Left", "Right", "Front", "Back")):
         yield f"$M.@Side #{side}Side {{ @Name = {WORDS}sides.{side.lower()}; @Left = {68 + 78*i}; }}"
     yield from instruments(name)
-    yield "$M.@Pockets #Storage { @Top = 408; @Height = 236; }"
-    yield "$M.@Pockets #Hotbar { @Top = 652; @Height = 56; }"
+    yield inventory()
 
 
 def generator_controls():
@@ -391,9 +516,16 @@ def generator(pages):
 
 def save_all(pages):
     generator(pages)
+    save_production(pages)
+
+
+def save_production(pages):
+    pulverizer_layout(pages)
     common = pages / REFINERY
+    save(catalogue_face(), common / "Catalogue@2x.png")
     for look in machine.LOOKS:
         save(recipe_key(look), common / f"Recipe{look}@2x.png")
+        save(catalogue_key(look), common / f"Key{look}@2x.png")
     save(relief(box(2, 6), EMERALD, 2, light=3, dark=1), common / "Progress@2x.png")
     for field, ramp, _ in FRACTIONS:
         save(row(ramp), common / f"{field}@2x.png")

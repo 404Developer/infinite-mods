@@ -1,0 +1,83 @@
+{
+  "TranslationProperties": {
+    "Name": "circuitry.items.Circuitry_Cultivation_Module.name",
+    "Description": "circuitry.items.Circuitry_Cultivation_Module.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Circuitry_Cultivation_Module.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Circuitry/Power/Cultivation_Module.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Circuitry/Power/Cultivation_Module.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Circuitry_Cultivation_Module",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#e6e8ea",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "CircuitryModule": {}
+      }
+    },
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Cultivation_Module_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Cultivation_Module_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Cultivation_Module_On.blockyanim",
+          "Looping": true
+        }
+      }
+    },
+    "VariantRotation": "Pipe",
+    "InteractionHitboxType": "Circuitry_Cultivation_Module",
+    "InteractionHint": "circuitry.interactionHints.harvestFilter",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Harvest_Module"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Model": "Items/Infinite/Circuitry/Cultivation_Module_Held.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Cultivation_Module_Held.png",
+  "Scale": 1.333333
+}

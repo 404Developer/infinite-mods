@@ -59,6 +59,8 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         .documentation("Two liquid inputs and two liquid products.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (b, v) -> b.filter = v, Basin::filter)
         .documentation("Only make recipes with this item or its liquid among the products.").add()
+        .append(new KeyedCodec<>("Outlet", Codec.STRING), (b, v) -> b.route = parse(v), b -> b.route.name())
+        .documentation("UP for automatic routing, DOWN to hold, or a horizontal outlet.").add()
         .build();
 
     private final SimpleItemContainer input = new SimpleItemContainer(SLOTS);
@@ -66,6 +68,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     private final SimpleItemContainer pouring = new SimpleItemContainer(SLOTS);
     final BasinFluids fluids = new BasinFluids();
     private String filter = "";
+    Direction route = Direction.UP;
     double turn;
     /** Which way its spout points, if it has one out: toward a belt or depot a block lower beside it. */
     @Nullable
@@ -79,6 +82,28 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         Containers.copy(other.pouring, pouring);
         fluids.copyFrom(other.fluids);
         filter = other.filter;
+        route = other.route;
+    }
+
+    private static Direction parse(String saved) {
+        for (var direction : Direction.ALL) {
+            if (direction.name().equals(saved)) return direction;
+        }
+        return Direction.UP;
+    }
+
+    public String outlet() {
+        return route == Direction.UP ? "Automatic" : route == Direction.DOWN ? "Hold" : route.name();
+    }
+
+    /** A manually selected spout can also flush the products stored before it was fitted. */
+    boolean flush(ItemPort port) {
+        boolean sent = false;
+        for (short i = 0; i < SLOTS; i++) {
+            ItemStack stack = output.getItemStack(i);
+            if (!ItemStack.isEmpty(stack)) sent |= Containers.move(output, i, port, stack.getQuantity()) > 0;
+        }
+        return sent;
     }
 
     @Override
@@ -280,6 +305,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     /** What the probe says of it. */
     void inspect(@Nonnull List<String> lines) {
         List<ItemStack> held = Containers.stacks(input);
+        if (route != Direction.UP) lines.add("Outlet · " + outlet() + " · wrench again for automatic");
         if (!filter.isEmpty()) {
             var sample = Item.getAssetMap().getAsset(filter);
             lines.add("Product filter · " + (sample == null ? filter : Format.name(sample, I18nModule.DEFAULT_LANGUAGE)));

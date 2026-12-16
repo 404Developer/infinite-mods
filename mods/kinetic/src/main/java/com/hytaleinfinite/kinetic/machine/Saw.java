@@ -35,9 +35,11 @@ public final class Saw implements Component<ChunkStore> {
         .documentation("Recipe chosen at entry. Empty means pass through unchanged.").add()
         .append(new KeyedCodec<>("Duration", Codec.INTEGER), (s, v) -> s.duration = v, s -> s.duration)
         .documentation("Length of the current trip to the blade in steps.").add()
+        .append(new KeyedCodec<>("Timber", Drill.CODEC), (s, v) -> s.drive = v, s -> s.drive)
+        .documentation("Progress through the trunk at the blade.").add()
         .build();
 
-    final Drill drive = new Drill();
+    Drill drive = new Drill();
     final SimpleItemContainer load = new SimpleItemContainer((short) 9);
     private final ContainerPort products = new ContainerPort(List.of(), List.of(load));
     @Nullable ItemStack sample;
@@ -52,6 +54,7 @@ public final class Saw implements Component<ChunkStore> {
     @Override
     public Saw clone() {
         Saw copy = new Saw();
+        copy.drive = drive.clone();
         Containers.copy(load, copy.load);
         copy.sample = sample;
         copy.selection = selection;

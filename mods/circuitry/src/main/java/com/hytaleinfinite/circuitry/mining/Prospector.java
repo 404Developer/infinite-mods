@@ -33,6 +33,7 @@ public final class Prospector extends SimpleInstantInteraction {
     private static final String FILTER = "CircuitryProspectMetal";
     private static final int RADIUS = 12;
     private static final int HEIGHT = 8;
+    private static final int SOUNDING = 128;
     private static final Map<PlayerRef, Long> LAST_SCAN = new WeakHashMap<>();
 
     public static final BuilderCodec<Prospector> CODEC = BuilderCodec
@@ -62,13 +63,27 @@ public final class Prospector extends SimpleInstantInteraction {
     /** At most eight sections. Resolve their references once and skip air before looking up a type. */
     @Nullable
     public static Finding nearest(World world, int x, int y, int z, String filter) {
-        var scan = new Scan(x, y, z, filter, p -> Deposits.read(world, p));
+        return survey(world, x, y, z, filter, y - HEIGHT, y + HEIGHT, false);
+    }
+
+    /** Fallback to a deeper, seam-only sounding. Missing sections are never requested. */
+    @Nullable
+    public static Finding below(World world, int x, int y, int z, String filter) {
+        return survey(world, x, y, z, filter, Math.max(1, y - SOUNDING), y - HEIGHT - 1, true);
+    }
+
+    @Nullable
+    private static Finding survey(World world, int x, int y, int z, String filter, int low, int high, boolean deep) {
+        var scan = new Scan(x, y, z, filter, p -> Deposits.read(world, p), low, high, deep);
         int mask = ChunkUtil.SIZE_MASK;
         for (int sx = (x - RADIUS) & ~mask; sx <= x + RADIUS; sx += ChunkUtil.SIZE) {
             for (int sz = (z - RADIUS) & ~mask; sz <= z + RADIUS; sz += ChunkUtil.SIZE) {
-                for (int sy = (y - HEIGHT) & ~mask; sy <= y + HEIGHT; sy += ChunkUtil.SIZE) {
+                for (int sy = high & ~mask; sy + mask >= low; sy -= ChunkUtil.SIZE) {
+                    if (deep && (long) (y - sy - mask) * (y - sy - mask) >= scan.distance && sy + mask < y) {
+                        break;
+                    }
                     var section = Blocks.section(world, sx, sy, sz);
-                    if (section != null) {
+                    if (section != null && (!deep || !section.isSolidAir())) {
                         scan.visit(section, sx, sy, sz);
                     }
                 }
@@ -82,28 +97,36 @@ public final class Prospector extends SimpleInstantInteraction {
         final int x, y, z;
         final String filter;
         final LongFunction<String> read;
+        final int bottom, top;
+        final boolean deep;
         int distance = Integer.MAX_VALUE;
         Finding best;
 
-        Scan(int x, int y, int z, String filter, LongFunction<String> read) {
+        Scan(int x, int y, int z, String filter, LongFunction<String> read, int bottom, int top, boolean deep) {
             this.x = x;
             this.y = y;
             this.z = z;
             this.filter = filter;
             this.read = read;
+            this.bottom = bottom;
+            this.top = top;
+            this.deep = deep;
         }
 
         void visit(BlockSection section, int sx, int sy, int sz) {
             int mask = ChunkUtil.SIZE_MASK;
-            int low = Math.max(y - HEIGHT, sy), high = Math.min(y + HEIGHT, sy + mask);
+            int low = Math.max(bottom, sy), high = Math.min(top, sy + mask);
             for (int bx = Math.max(x - RADIUS, sx); bx <= Math.min(x + RADIUS, sx + mask); bx++) {
                 for (int bz = Math.max(z - RADIUS, sz); bz <= Math.min(z + RADIUS, sz + mask); bz++) {
                     int radial = (bx - x) * (bx - x) + (bz - z) * (bz - z);
                     if (radial > RADIUS * RADIUS || radial >= distance) {
                         continue;
                     }
-                    for (int by = low; by <= high; by++) {
+                    for (int by = high; by >= low; by--) {
                         int d = radial + (by - y) * (by - y);
+                        if (deep && d >= distance) {
+                            break;
+                        }
                         if (d < distance) {
                             consider(section.get(bx, by, bz), bx, by, bz, d);
                         }
@@ -118,7 +141,8 @@ public final class Prospector extends SimpleInstantInteraction {
             }
             var block = BlockType.getAssetMap().getAsset(id);
             String ore = block == null ? null : Deposits.candidate(block.getId());
-            if (ore == null || !filter.isEmpty() && !filter.equals(ore)) {
+            if (ore == null || !filter.isEmpty() && !filter.equals(ore)
+                    || deep && !block.getId().startsWith(Deposits.SEAM) && !block.getId().startsWith(Deposits.NODE)) {
                 return;
             }
             if (Deposits.check(read, BlockPos.pack(bx, by, bz), block.getId()) == Deposits.Match.DEPOSIT) {
@@ -170,11 +194,16 @@ public final class Prospector extends SimpleInstantInteraction {
             var at = transform.getPosition();
             int x = (int) Math.floor(at.x), y = (int) Math.floor(at.y), z = (int) Math.floor(at.z);
             String filter = selected(held);
-            Finding found = nearest(entities.getExternalData().getWorld(), x, y, z, filter);
+            World world = entities.getExternalData().getWorld();
+            Finding found = nearest(world, x, y, z, filter);
+            boolean deep = found == null;
+            if (deep) {
+                found = below(world, x, y, z, filter);
+            }
             if (found == null) {
-                player.sendMessage(Message.translation("circuitry.prospect.none").param("metal", label(filter)));
+                player.sendMessage(Message.translation("circuitry.prospect.empty").param("metal", label(filter)));
             } else {
-                String key = found.crafted() ? "circuitry.prospect.node" : "circuitry.prospect.seam";
+                String key = deep ? "circuitry.prospect.deep" : found.crafted() ? "circuitry.prospect.node" : "circuitry.prospect.seam";
                 player.sendMessage(Message.translation(key).param("metal", label(found.metal()))
                     .param("x", found.x()).param("y", found.y()).param("z", found.z())
                     .param("dx", found.x() - x).param("dy", found.y() - y).param("dz", found.z() - z));

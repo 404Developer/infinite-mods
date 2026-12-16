@@ -23,6 +23,7 @@ public final class MechanicalPump implements Component<ChunkStore> {
     private boolean flipped;
     int cursor;
     int moved;
+    boolean relaying;
     String fluid = "";
     String status = "Stopped";
 
@@ -34,6 +35,11 @@ public final class MechanicalPump implements Component<ChunkStore> {
     public boolean flipped() {
         return flipped;
     }
+
+    /** Total millibuckets through the cog in the last pressure step, across all branches. */
+    public int throughput() { return moved; }
+
+    public boolean relaying() { return relaying; }
 
     void flip() {
         flipped = !flipped;
@@ -50,6 +56,7 @@ public final class MechanicalPump implements Component<ChunkStore> {
         copy.flipped = flipped;
         copy.cursor = cursor;
         copy.moved = moved;
+        copy.relaying = relaying;
         copy.fluid = fluid;
         copy.status = status;
         return copy;

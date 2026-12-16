@@ -1,0 +1,233 @@
+package com.hytaleinfinite.kinetic.tutorial;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.tutorial.GuideBook.Lesson;
+import com.hytaleinfinite.kinetic.tutorial.GuideBook.Scene;
+import com.hytaleinfinite.kinetic.tutorial.GuideBook.Section;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import javax.annotation.Nonnull;
+import org.joml.Vector3i;
+
+/** An independent reading session. The only persistent change is an explicit bookmark on this copy. */
+final class GuidePage extends BlockScreen {
+    private static final String MARK = "KineticFieldPage";
+    private static final int ROWS = 6;
+    private static final List<String> BUTTONS = List.of("GroupPrev", "GroupNext", "PrevIndex", "NextIndex",
+        "Read0", "Read1", "Read2", "Read3", "Read4", "Read5", "Choose0", "Choose1", "Choose2",
+        "Back", "Play", "Next", "Save", "Resume");
+
+    private final ItemContainer inventory;
+    private final short slot;
+    private final List<Lesson> book;
+    private final List<Section> sections;
+    private final List<Lesson> results = new ArrayList<>();
+    private ItemStack held;
+    private Section section = Section.ALL;
+    private String[] words = {};
+    private Lesson lesson;
+    private int step, index;
+    private Lesson saved;
+    private int savedStep;
+    private boolean changing, playing;
+    private long advanceAt, soundAt;
+
+    GuidePage(PlayerRef player, World world, InventoryComponent.Hotbar bar, String target) {
+        super(player, world, new Vector3i(), "Pages/Infinite/Kinetic_Field_Guide.ui");
+        inventory = bar.getInventory();
+        slot = bar.getActiveSlot();
+        held = inventory.getItemStack(slot);
+        book = GuideBook.LESSONS.stream().filter(Lesson::available).toList();
+        sections = new ArrayList<>(List.of(Section.ALL));
+        for (Lesson page : book) if (!sections.contains(page.section())) sections.add(page.section());
+        results.addAll(book);
+        if (book.isEmpty()) return;
+        loadMark();
+        lesson = saved == null ? book.getFirst() : saved;
+        step = savedStep;
+        Lesson nearby = GuideBook.topic(book, target);
+        if (nearby != null && nearby != saved) {
+            lesson = nearby;
+            step = 0;
+        }
+        index = results.indexOf(lesson) / ROWS;
+    }
+
+    private void loadMark() {
+        String mark;
+        try {
+            mark = held.getFromMetadataOrNull(MARK, Codec.STRING);
+        } catch (RuntimeException unreadable) {
+            return;
+        }
+        if (mark == null || mark.length() > 48) return;
+        for (Lesson page : book) {
+            for (int i = 0; i < page.steps().size(); i++) {
+                if (mark.equals(page.key() + "/" + i)) {
+                    saved = page;
+                    savedStep = i;
+                    return;
+                }
+            }
+        }
+    }
+
+    @Override
+    protected boolean isThere() {
+        var bar = FieldGuide.hand(world, playerRef);
+        return lesson != null && bar != null && bar.getActiveSlot() == slot && bar.getInventory() == inventory
+            && held.equals(inventory.getItemStack(slot));
+    }
+
+    void turnSound() {
+        if (world.getTick() < soundAt) return;
+        int sound = SoundEvent.getAssetMap().getIndex("SFX_Kinetic_Page_Turn");
+        if (sound > 0) SoundUtil.playSoundEvent2dToPlayer(playerRef, sound, SoundCategory.UI);
+        soundAt = world.getTick() + Math.max(1, world.getTps() / 6);
+    }
+
+    @Override protected List<String> buttons() { return BUTTONS; }
+    @Override protected List<String> textFields() { return List.of("Search"); }
+    @Override protected boolean requiresCurrentView(@Nonnull String button) { return true; }
+
+    private int pages() {
+        return Math.max(1, Math.ceilDiv(results.size(), ROWS));
+    }
+
+    private void filter(Section group) {
+        section = group;
+        results.clear();
+        for (Lesson page : book) {
+            if ((group == Section.ALL || group == page.section()) && page.matches(words)) results.add(page);
+        }
+        index = 0;
+        changing = true;
+        playing = false;
+    }
+
+    @Override
+    protected void input(@Nonnull String field, @Nonnull String value) {
+        words = GuideBook.search(value);
+        filter(Section.ALL);
+    }
+
+    private void turn(int delta) {
+        int next = step + delta;
+        if (next < 0 || next > 2) {
+            List<Lesson> list = results.contains(lesson) ? results : book;
+            lesson = list.get(Math.floorMod(list.indexOf(lesson) + delta, list.size()));
+            if (list == results) index = results.indexOf(lesson) / ROWS;
+        }
+        step = Math.floorMod(next, 3);
+    }
+
+    @Override
+    protected void click(@Nonnull String button) {
+        // A search event and a click on an old row can arrive together, before a redraw.
+        if (changing || !BUTTONS.contains(button)) return;
+        if ("Play".equals(button)) {
+            playing = !playing;
+            if (playing && step == 2) step = 0;
+            advanceAt = world.getTick() + 6L * world.getTps();
+        } else {
+            playing = false;
+            switch (button) {
+                case "GroupPrev", "GroupNext" -> filter(sections.get(Math.floorMod(sections.indexOf(section)
+                    + ("GroupNext".equals(button) ? 1 : -1), sections.size())));
+                case "PrevIndex" -> index = Math.floorMod(index - 1, pages());
+                case "NextIndex" -> index = (index + 1) % pages();
+                case "Next" -> turn(1);
+                case "Back" -> turn(-1);
+                case "Save" -> {
+                    if (saved == lesson && savedStep == step) return;
+                    ItemStack next = held.withMetadata(MARK, Codec.STRING, lesson.key() + "/" + step);
+                    if (!isThere() || !inventory.replaceItemStackInSlot(slot, held, next).succeeded()) return;
+                    held = next;
+                    saved = lesson;
+                    savedStep = step;
+                }
+                case "Resume" -> {
+                    if (saved == null) return;
+                    lesson = saved;
+                    step = savedStep;
+                    if (results.contains(lesson)) index = results.indexOf(lesson) / ROWS;
+                }
+                case "Choose0", "Choose1", "Choose2" -> step = button.charAt(6) - '0';
+                default -> {
+                    int row = index * ROWS + button.charAt(4) - '0';
+                    if (row >= results.size()) return;
+                    lesson = results.get(row);
+                    step = 0;
+                }
+            }
+        }
+        changing = true;
+        turnSound();
+    }
+
+    @Override
+    protected void show(@Nonnull View view) {
+        view.text("#Section", section.title);
+        view.text("#IndexPage", (index + 1) + " / " + pages() + "     •     " + results.size()
+            + (results.size() == 1 ? " topic" : " topics"));
+        view.visible("#Empty", results.isEmpty());
+        for (int row = 0; row < ROWS; row++) {
+            int number = index * ROWS + row;
+            view.visible("#Row" + row, number < results.size());
+            if (number >= results.size()) continue;
+            Lesson page = results.get(number);
+            view.text("#RowName" + row, page.title());
+            view.visible("#Selected" + row, lesson == page);
+            view.slots("#RowIcon" + row, List.of(new ItemStack(page.steps().getFirst().item())));
+        }
+        view.text("#Ribbon", saved == null ? "Bookmark a step to return here" : saved.title() + "   /   " + (savedStep + 1));
+        view.text("#Rubric", lesson.section().title.toUpperCase(Locale.ROOT) + "    /    " + (book.indexOf(lesson) + 1));
+        view.text("#Lesson", lesson.title());
+        for (int i = 0; i < 3; i++) {
+            var part = lesson.steps().get(i);
+            view.slots("#Image" + i, List.of(new ItemStack(part.item())));
+            view.text("#Caption" + i, part.caption());
+        }
+        for (Scene scene : Scene.values()) view.visible("#Scene" + scene, lesson.scene() == scene);
+        paragraph(view, "#Tip", lesson.tip(), 3);
+        showStep(view);
+        changing = false;
+    }
+
+    private static void paragraph(View view, String field, String text, int count) {
+        var lines = GuideBook.lines(text);
+        for (int i = 0; i < count; i++) view.text(field + i, i < lines.size() ? lines.get(i) : "");
+    }
+
+    private void showStep(View view) {
+        var part = lesson.steps().get(step);
+        for (int i = 0; i < 3; i++) view.visible("#Active" + i, i == step);
+        view.visible("#Veil1", step == 0);
+        view.visible("#Veil2", step < 2);
+        view.text("#Stage", "STEP " + (step + 1) + " / 3     " + part.caption());
+        view.text("#PlayText", playing ? "Pause" : step == 2 ? "Replay" : "Play");
+        view.text("#MarkText", saved == lesson && step == savedStep ? "Saved" : "Save");
+        paragraph(view, "#Line", part.text(), 5);
+    }
+
+    @Override
+    protected void showLive(@Nonnull View view) {
+        if (playing && world.getTick() >= advanceAt) {
+            step++;
+            playing = step < 2;
+            advanceAt = world.getTick() + 6L * world.getTps();
+            showStep(view);
+            turnSound();
+        }
+    }
+}

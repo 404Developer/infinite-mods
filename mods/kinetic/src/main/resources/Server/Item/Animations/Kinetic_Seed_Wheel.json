@@ -1,0 +1,12 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Sow": {
+      "FirstPerson": "Characters/Animations/Infinite/Kinetic/Farm_Sow_FPS.blockyanim",
+      "ThirdPerson": "Characters/Animations/Infinite/Kinetic/Farm_Sow.blockyanim",
+      "ThirdPersonMoving": "Characters/Animations/Infinite/Kinetic/Farm_Sow.blockyanim",
+      "Looping": false,
+      "BlendingDuration": 0.04
+    }
+  }
+}

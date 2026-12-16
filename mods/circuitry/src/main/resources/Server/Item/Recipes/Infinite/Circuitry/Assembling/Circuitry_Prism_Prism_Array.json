@@ -1,0 +1,37 @@
+{
+  "Input": [
+    {
+      "ItemId": "Circuitry_Prism_Matrix",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Logic_Array",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Carbon_Lattice",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Circuitry_Ingot_Silvered_Adamantite",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Circuitry_Prism_Array",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Circuitry_Prism_Array",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Circuitry_Assembler"
+    }
+  ],
+  "TimeSeconds": 5
+}

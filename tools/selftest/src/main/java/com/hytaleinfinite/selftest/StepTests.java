@@ -24,11 +24,13 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         test.step(t + 10, this::powered);
         test.step(t + 15, this::reversed);
         test.step(t + 20, this::cut);
+        test.step(t + 22, () -> use(9, 0, 0));
         test.step(t + 25, this::restored);
         test.step(t + 30, this::missingTread);
-        test.step(t + 48, this::released);
-        test.step(t + 60, this::quiet);
-        return t + 61;
+        // The replacement button starts its own full twenty-step pulse at t + 22.
+        test.step(t + 56, this::released);
+        test.step(t + 68, this::quiet);
+        return t + 69;
     }
 
     private void clear() {
@@ -52,6 +54,10 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
     private void wire(int i, int h, int j, int expected) {
         int actual = SignalNetwork.of(world).strength(x + i, y + h, z + j);
         test.expect(actual == expected, "wire " + i + "," + h + "," + j + " expected " + expected + ", got " + actual);
+    }
+
+    private boolean empty(int i, int h, int j) {
+        return Blocks.isClear(Blocks.type(world, x + i, y + h, z + j));
     }
 
     private void input(int i, int h, int j, int expected) {
@@ -161,6 +167,8 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         input(4, 0, 10, 0);
         wire(18, 0, 6, 0);
         wire(22, 1, 10, 14);
+        test.expect("Bright10From8".equals(Blocks.state(world, x + 22, y + 1, z + 10)),
+            "the high lead still shows a pulse entering from the stair's low side");
 
         use(0, 0, 0);
         use(6, 3, 0);
@@ -201,8 +209,13 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(!Blocks.state(world, x + 2, y + 1, z).contains("Up"), "a solid cap removes the climbing strip");
         wire(11, 0, 0, 0);
         input(3, 0, 6, 0);
+        test.expect(empty(10, 1, 0) && empty(9, 0, 0) && empty(10, 0, -1),
+            "removing the shared stone detaches the floor wire, held button and wall lever");
         put(2, 2, 0, "air");
         put(10, 0, 0, "Soil_Dirt");
+        test.place(x + 9, y, z, BUTTON, Direction.WEST);
+        test.place(x + 10, y, z - 1, LEVER, Direction.NORTH);
+        put(10, 1, 0, WIRE);
         put(2, 0, 6, STONE);
     }
 
@@ -216,8 +229,10 @@ record StepTests(SelfTest test, World world, int x, int y, int z) {
 
     private void missingTread() {
         wire(1, 0, 0, 0);
-        wire(4, 3, 0, 14);
+        wire(4, 3, 0, 0);
+        test.expect(empty(4, 3, 0), "a removed tread returns its wire and opens the run");
         put(4, 2, 0, STONE);
+        put(4, 3, 0, WIRE);
     }
 
     private void released() {

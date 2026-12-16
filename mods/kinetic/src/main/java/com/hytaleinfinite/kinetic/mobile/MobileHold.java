@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** A sealed vessel or cargo box. Only the dedicated carriage can take either off its mounting. */
+/** A sealed vessel or cargo box. Only the carrier's escrow transfer may relocate its contents. */
 public final class MobileHold implements Component<ChunkStore>, ItemPorts, FluidPorts {
     static ComponentType<ChunkStore, MobileHold> type;
     public static final int CAPACITY = 8_000;

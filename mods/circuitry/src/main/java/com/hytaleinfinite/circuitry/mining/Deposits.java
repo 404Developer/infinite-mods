@@ -16,6 +16,8 @@ final class Deposits {
     enum Match { DEPOSIT, NONE, UNLOADED }
 
     static final String NODE = "Circuitry_Resource_Node_";
+    static final String SEAM = "Circuitry_Seam_";
+    static final List<String> GENERATED = List.of("Iron", "Copper", "Gold", "Cobalt");
     static final List<String> METALS = List.of("Iron", "Copper", "Gold", "Cobalt", "Silver", "Thorium", "Adamantite", "Mithril");
     private static final Map<String, String> ORES = ores();
 
@@ -23,8 +25,9 @@ final class Deposits {
 
     private static Map<String, String> ores() {
         var ores = new HashMap<String, String>();
-        for (String metal : List.of("Iron", "Copper", "Gold", "Cobalt")) {
+        for (String metal : GENERATED) {
             ores.put(NODE + metal, metal);
+            ores.put(SEAM + metal, metal);
         }
         for (String metal : METALS) {
             String rocks = switch (metal) {
@@ -56,7 +59,7 @@ final class Deposits {
         return block == null ? null : ORES.get(block);
     }
 
-    /** A rich seam has two more adjoining pieces of the same ore. Loose ore and machines never qualify. */
+    /** A resource node or a seam of three touching ore blocks. Never count loose ore items or machines. */
     static Match check(LongFunction<String> read, long pos, String block) {
         String metal = candidate(block);
         if (metal == null) {
@@ -70,7 +73,7 @@ final class Deposits {
             String other = read.apply(BlockPos.offset(pos, face));
             if (other == null) {
                 unknown++;
-            } else if (other.startsWith("Ore_") && metal.equals(candidate(other)) && ++neighbours == 2) {
+            } else if (!other.startsWith(NODE) && metal.equals(candidate(other)) && ++neighbours == 2) {
                 return Match.DEPOSIT;
             }
         }

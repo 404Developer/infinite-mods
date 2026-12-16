@@ -13,7 +13,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
 import java.util.function.Predicate;
@@ -35,6 +37,8 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         .documentation("Indexing program, clock hand order or item display style.").add()
         .append(new KeyedCodec<>("Steps", Codec.INTEGER), (b, v) -> b.steps = Math.clamp(v, 0, 4), b -> b.steps)
         .documentation("Quarter turns remaining in the current indexed program.").add()
+        .append(new KeyedCodec<>("Held", Codec.BOOLEAN), (b, v) -> b.held = v, b -> b.held)
+        .documentation("Manual clutch held at the current angle until released.").add()
         .append(new KeyedCodec<>("Lower", Codec.STRING_ARRAY), (b, v) -> b.lower.load = BearingLoad.read(v), b -> b.lower.load.write())
         .documentation("Selected cells above the bearing, relative to the initial position.").add()
         .append(new KeyedCodec<>("Upper", Codec.STRING_ARRAY), (b, v) -> b.upper.load = BearingLoad.read(v), b -> b.upper.load.write())
@@ -62,6 +66,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     private State state = State.RELEASED;
     private int mode;
     private int steps;
+    private boolean held;
     private final Deck lower = new Deck();
     private final Deck upper = new Deck();
     @Nullable private BearingLoad.Turn activeTurn;
@@ -74,11 +79,13 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         BearingLoad load = BearingLoad.EMPTY;
         int index;
         double progress;
+        @Nullable BearingLoad.Turn motion;
 
         void set(BearingLoad selection) {
             load = selection;
             index = 0;
             progress = 0;
+            motion = null;
         }
 
         void copy(Deck from) {
@@ -101,6 +108,13 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     public State state() { return state; }
     public int size() { return lower.load.size() + upper.load.size(); }
     public boolean attached() { return lower.load.size() > 0; }
+    public boolean held() { return held; }
+
+    boolean clutch() {
+        if (!attached() || door() || kind == Kind.TABLE) return false;
+        held = !held;
+        return true;
+    }
     public int index() { return lower.index; }
     public boolean door() { return kind == Kind.MECHANICAL && mode == DOOR; }
     /** The last committed pose, even if a closing animation is in progress. */
@@ -113,6 +127,12 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         return open() ? 1 - Math.abs(lower.progress) : Math.abs(lower.progress);
     }
     public int upperIndex() { return upper.index; }
+    /** Instantaneous signed angle relative to the original build, wrapped to a full turn. */
+    public double degrees(boolean upperHand) {
+        var deck = upperHand ? upper : lower;
+        double angle = (deck.index + deck.progress) * 90;
+        return angle - 360 * Math.floor(angle / 360);
+    }
     public boolean twoHands() { return upper.load.size() > 0; }
     public double phase() { return phase; }
     public String mode() { return choices().get(mode % choices().size()); }
@@ -128,13 +148,16 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
 
     String cycle() {
         mode = (mode + 1) % choices().size();
+        if (kind == Kind.CLOCKWORK) return mode(); // The hands catch up from their current angles.
         if (door()) {
             lower.set(lower.load.rebase(lower.index));
+            held = false;
         }
         activeTurn = null;
         retryAt = 0;
         steps = STEPS[mode];
         lower.progress = upper.progress = 0;
+        lower.motion = upper.motion = null;
         return mode();
     }
 
@@ -155,6 +178,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         }
         lower.set(a);
         upper.set(b);
+        held = false;
         steps = STEPS[mode];
         state = State.STOPPED;
         retryAt = 0;
@@ -162,6 +186,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     private void release(State reason) {
+        held = false;
         activeTurn = null;
         lower.set(BearingLoad.EMPTY);
         upper.set(BearingLoad.EMPTY);
@@ -190,12 +215,12 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         if (door()) {
             return swingDoor(world, pos, rpm, signal, touched);
         }
-        if (signal || rpm == 0) {
-            state = signal ? State.PAUSED : State.STOPPED;
-            return false;
-        }
         int rate = Math.max(1, world.getTps());
         if (kind == Kind.TABLE) {
+            if (signal || !Float.isFinite(rpm) || rpm == 0) {
+                state = signal ? State.PAUSED : State.STOPPED;
+                return false;
+            }
             state = State.TURNING;
             phase += rpm / (60.0 * rate);
             phase -= Math.floor(phase);
@@ -205,28 +230,46 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             state = State.BLOCKED;
             return false;
         }
-        // A whole assembly crosses at most four quadrants per second. The drive gear runs at shaft speed.
-        double speed = Math.min(60, Math.abs(rpm)) / (15.0 * rate);
+        boolean panel = lower.load.paused(world, pos, lower.index) || upper.load.paused(world, pos, upper.index);
+        if (held || panel || signal || !Float.isFinite(rpm) || rpm == 0) {
+            state = held || panel || signal ? State.PAUSED : State.STOPPED;
+            // Expose the switch at its real position so it can be used to resume.
+            if (panel) {
+                lower.motion = upper.motion = null;
+            } else {
+                advance(world, pos, lower, 0, false, touched);
+                if (twoHands()) advance(world, pos, upper, 0, false, touched);
+            }
+            return false;
+        }
+        double speed = Math.min(1, Math.abs(rpm) / (15.0 * rate));
         if (kind == Kind.MECHANICAL) {
             state = State.TURNING;
-            boolean moved = advance(world, pos, lower, speed * Math.signum(rpm), touched);
-            if (moved && mode != 0 && --steps <= 0) {
+            boolean moved = advance(world, pos, lower, speed * Math.signum(rpm), false, touched);
+            if (moved && attached() && mode != 0 && --steps <= 0) {
                 release(State.RELEASED);
             }
             return moved;
         }
         var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameDateTime();
-        int withinHour = time.getMinute() * 60 + time.getSecond();
-        int hours = target(time.getHour() * 3600 + withinHour, (mode == 2 ? 24 : 12) * 3600);
-        int minutes = target(withinHour, 3600);
-        int first = toward(lower.index, mode == 1 ? minutes : hours);
-        int second = twoHands() ? toward(upper.index, mode == 1 ? hours : minutes) : 0;
+        double withinHour = time.getMinute() * 60 + time.getSecond() + time.getNano() * 1e-9;
+        double hours = -4 * (time.getHour() * 3600 + withinHour) / ((mode == 2 ? 24 : 12) * 3600);
+        double minutes = -4 * withinHour / 3600;
+        double first = approach(lower, mode == 1 ? minutes : hours, Math.min(.49, speed * .5));
+        double second = twoHands() ? approach(upper, mode == 1 ? hours : minutes, Math.min(.49, speed)) : 0;
         state = first == 0 && second == 0 ? State.ALIGNED : State.TURNING;
-        boolean moved = advance(world, pos, lower, first * speed * .5, touched);
-        if (twoHands() && state == State.TURNING) {
-            moved |= advance(world, pos, upper, second * speed, touched);
+        boolean moved = advance(world, pos, lower, first, true, touched);
+        if (twoHands() && state != State.BLOCKED) {
+            moved |= advance(world, pos, upper, second, true, touched);
         }
         return moved;
+    }
+
+    /** Take the shortest route across midnight. One unit is a quarter revolution. */
+    private static double approach(Deck hand, double target, double speed) {
+        double distance = target - hand.index - hand.progress;
+        distance -= 4 * Math.floor((distance + 2) / 4);
+        return Math.clamp(distance, -speed, speed);
     }
 
     /** Sample the shaft sign only on departure. A signal reversal first retraces the existing arc. */
@@ -287,37 +330,78 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     boolean showDoor(World world, long pos, BlockMasks masks) {
-        if (activeTurn == null || !activeTurn.show(world, lower.progress)) {
+        if (activeTurn == null || !activeTurn.show(world, pos, lower.progress)) {
             return false;
         }
         masks.show(world, pos, activeTurn.cells());
         return true;
     }
 
-    private boolean advance(World world, long pos, Deck deck, double change, LongOpenHashSet touched) {
-        if (change == 0) {
+    void show(World world, long pivot, BlockMasks masks, LongArrayList active) {
+        if (door()) {
+            if (showDoor(world, pivot, masks)) active.add(pivot);
+        } else if (attached() && state != State.BLOCKED) {
+            showDeck(world, pivot, masks, active, lower);
+            // The upper hand uses the same X/Z axis and an independent visual slot
+            // on the lower hub. A hub cannot itself be a second bearing.
+            if (twoHands()) showDeck(world, BlockPos.offset(pivot, Direction.UP), masks, active, upper);
+        }
+    }
+
+    private static void showDeck(World world, long view, BlockMasks masks, LongArrayList active, Deck deck) {
+        var motion = deck.motion;
+        if (motion != null && motion.show(world, view, deck.progress)) {
+            masks.show(world, view, motion.cells());
+            active.add(view);
+        }
+    }
+
+    private boolean advance(World world, long pos, Deck deck, double change, boolean hand, LongOpenHashSet touched) {
+        double next = deck.progress + change;
+        if (Math.abs(next) < 1e-7) {
             deck.progress = 0;
+            deck.motion = null;
             return false;
         }
-        deck.progress += change;
-        if (Math.abs(deck.progress) + 1e-10 < 1) {
-            return false;
+        int step = next < 0 ? -1 : 1;
+        if (deck.motion == null || deck.motion.direction() != step) {
+            deck.motion = deck.load.new Turn(world, pos, deck.index, step);
         }
-        int step = deck.progress < 0 ? -1 : 1;
-        switch (deck.load.rotate(world, pos, deck.index, step, touched)) {
-            case MOVED -> {
-                deck.progress -= step;
-                deck.index = (deck.index + step) & 3;
+        // Clock hands straddle their nearest physical pose. An indexer must finish
+        // a complete quarter before it can spend a step or release its payload.
+        boolean commit = change != 0 && (hand ? next <= -.5 || next > .5 : Math.abs(next) >= 1 - 1e-7);
+        var outcome = deck.motion.advance(world, touched, commit);
+        boolean moved = outcome == BearingLoad.Result.MOVED;
+        if (moved) {
+            var landed = deck.motion;
+            deck.index = (deck.index + step) & 3;
+            deck.progress = 0;
+            deck.motion = null;
+            next -= step;
+            if (Math.abs(next) < 1e-7) {
+                // Keep the same props over exact 90-degree boundaries while
+                // the shaft runs. A stop retires them at this real landing.
+                if (!hand) deck.motion = deck.load.new Turn(world, pos, deck.index, step);
                 return true;
+            }
+            // Retain the fraction beyond the cell boundary, but only after
+            // validating the next sweep. The two arcs share their endpoint.
+            deck.motion = deck.load.new Turn(world, pos, deck.index, next < 0 ? -1 : 1);
+            outcome = deck.motion.advance(world, touched, false, landed);
+        }
+        switch (outcome) {
+            case CLEAR -> deck.progress = next;
+            case MOVED -> {
+                throw new IllegalStateException("A bearing preview cannot commit a second turn");
             }
             case EDITED -> release(State.CHANGED);
             case BLOCKED -> {
-                deck.progress = step;
+                deck.motion = null;
                 state = State.BLOCKED;
                 retryAt = world.getTick() + Math.max(1, world.getTps() / 5);
             }
         }
-        return false;
+        return moved;
     }
 
     @Nullable public ItemStack sample() { return sample; }
@@ -360,6 +444,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         copy.mode = mode;
         copy.state = state;
         copy.steps = steps;
+        copy.held = held;
         copy.lower.copy(lower);
         copy.upper.copy(upper);
         copy.sample = sample;
