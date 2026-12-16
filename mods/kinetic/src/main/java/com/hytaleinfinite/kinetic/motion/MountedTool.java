@@ -38,7 +38,7 @@ final class MountedTool {
         holder.addComponent(TransformComponent.getComponentType(),
             new TransformComponent(new Vector3d(center), new Rotation3f(turn)));
         holder.addComponent(ModelComponent.getComponentType(), new ModelComponent(Model.createUnitScaleModel(asset)));
-        holder.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(1f));
+        holder.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(GantryDisplays.HARDWARE_SCALE));
         holder.addComponent(ActiveAnimationComponent.getComponentType(), new ActiveAnimationComponent());
         holder.addComponent(PropComponent.getComponentType(), PropComponent.get());
         holder.addComponent(Intangible.getComponentType(), Intangible.INSTANCE);

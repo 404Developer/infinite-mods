@@ -329,7 +329,7 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
      */
     static final class Poses {
         private record Models(String placed, String sliding) {}
-        private record Mark(String name, Vector3d block, Vector3d item) {}
+        private record Mark(String name, Vector3d block, Vector3d entity) {}
         private final Map<Models, List<Mark>> models = new HashMap<>();
 
         private static Vector3d point(BsonDocument p) {
@@ -339,13 +339,23 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         private static void collect(BsonArray nodes, Vector3d origin, Quaterniond parent, Map<String, Vector3d> boxes) {
             for (var value : nodes) {
                 var node = value.asDocument();
+                String name = node.getString("name").getValue();
+                if ("Head".equals(name)) throw new IllegalStateException("Head can turn independently of its mount");
                 var at = parent.transform(point(node.getDocument("position"))).add(origin);
                 var q = node.getDocument("orientation");
                 var turn = new Quaterniond(parent).mul(new Quaterniond(q.getNumber("x").doubleValue(),
                     q.getNumber("y").doubleValue(), q.getNumber("z").doubleValue(), q.getNumber("w").doubleValue())).normalize();
                 var shape = node.getDocument("shape");
                 if ("box".equals(shape.getString("type").getValue()) && shape.getBoolean("visible").getValue()) {
-                    boxes.put(node.getString("name").getValue(), turn.transform(point(shape.getDocument("offset"))).add(at));
+                    // Use the actual contact surfaces. A centred box can shrink without moving its centre.
+                    var offset = point(shape.getDocument("offset"));
+                    var half = point(shape.getDocument("settings").getDocument("size"))
+                        .mul(point(shape.getDocument("stretch"))).mul(.5);
+                    for (int i = 0; i < 8; i++) {
+                        var corner = new Vector3d((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y,
+                            (i & 4) == 0 ? -half.z : half.z).add(offset);
+                        boxes.put(name + "/" + i, turn.transform(corner).add(at));
+                    }
                 }
                 if (node.containsKey("children")) collect(node.getArray("children"), at, turn, boxes);
             }
@@ -376,8 +386,7 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 // A placed model starts on the floor. The travelling one has a centre pivot.
                 var local = new Vector3d(tip.getValue()).sub(0, 16, 0).div(32);
                 var prop = item.get(tip.getKey());
-                // A dropped item faces the opposite horizontal direction at zero entity yaw.
-                // Apply that convention in item space, before the live entity rotation.
+                // Apply the entity's horizontal convention before its live rotation and scale.
                 var visual = new Vector3d(-prop.x, prop.y, -prop.z).div(64);
                 marks.add(new Mark(tip.getKey(), local, visual));
             }
@@ -391,10 +400,10 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             var nativeModel = store.getComponent(ref, ModelComponent.getComponentType());
             String model = nativeModel != null ? nativeModel.getModel().getModel()
                 : store.getComponent(ref, ItemComponent.getComponentType()).getItemStack().getItem().getModel();
-            if (transform == null || !transform.getPosition().equals(center, EPS) || scale == null
-                || scale.getScale() != (nativeModel != null ? 1f : 2f)) {
-                return "expected a full-size " + model + " at " + center;
+            if (transform == null || !transform.getPosition().equals(center, EPS) || scale == null) {
+                return "missing scale or wrong position for " + model + " at " + center;
             }
+            double renderedScale = scale.getScale() * (nativeModel == null ? 1 : nativeModel.getModel().getScale());
             String name = Blocks.withoutState(Blocks.type(world, x, y, z)).getId();
             if (tool(name)) {
                 var animation = store.getComponent(ref, ActiveAnimationComponent.getComponentType());
@@ -422,8 +431,8 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 var expected = new Vector3d(center).add(right.x * p.x + work.x * p.y + front.x * p.z,
                     right.y * p.x + work.y * p.y + front.y * p.z, right.z * p.x + work.z * p.y + front.z * p.z);
                 // Also validate the pose a parked display will use on its next restart.
-                var visible = transform.getRotation().transform(new Vector3d(m.item))
-                    .mul(2).add(transform.getPosition());
+                var visible = transform.getRotation().transform(new Vector3d(m.entity))
+                    .mul(renderedScale).add(transform.getPosition());
                 if (!(visible.distanceSquared(expected) <= EPS * EPS)) {
                     return model + " " + m.name + " expected " + expected + " but displayed at " + visible;
                 }

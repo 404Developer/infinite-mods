@@ -54,6 +54,8 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** World-thread pictures of committed gantry loads. Only the real blocks own collision and storage. */
 public final class GantryDisplays {
+    // All centred hardware meshes use 32 model units per block. Entity visuals use 64.
+    static final float HARDWARE_SCALE = 2f;
     static final String SLIDING = "Sliding";
     static final List<String> MASKS = List.of(SLIDING, "SlidingLinked", "SlidingWorking");
     static final Set<String> PARTS = Set.of(CARRIAGE, CHASSIS, ADHESIVE, CAR, DRILL, SAW, HARVESTER, DEPLOYER,
@@ -684,7 +686,7 @@ public final class GantryDisplays {
                 return false;
             }
             var scale = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
-            float size = scenery() ? 1f : 2f;
+            float size = scenery() ? 1f : HARDWARE_SCALE;
             if (scale == null) {
                 // Native scenery normally has no scale override. Add one on its first stop.
                 scale = new EntityScaleComponent(size);
@@ -736,7 +738,7 @@ public final class GantryDisplays {
                     }
                     var stack = new ItemStack(key, 1);
                     if (ref == null) {
-                        var shown = new ItemDisplays.Shown(stack, center, pose.turn.yaw(), pose.turn.pitch(), 2f);
+                        var shown = new ItemDisplays.Shown(stack, center, pose.turn.yaw(), pose.turn.pitch(), HARDWARE_SCALE);
                         ref = ItemDisplays.spawn(store, shown);
                     } else {
                         var component = store.getComponent(ref, ItemComponent.getComponentType());

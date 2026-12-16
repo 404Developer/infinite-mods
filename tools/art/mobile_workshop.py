@@ -187,7 +187,10 @@ def deployer():
     parts = head_base(RED)
     parts += [*plate("Bus", 20, 14, 16, STEEL), *plate("Gland", 16, 16, 17, BRASS)]
     for side in SIGNS:
-        parts += [part("Guide", (11 * side, 16, 0), (4, 4, 6), RED),
+        # A downward press rides beside the chest. Anchor all four sides to the stationary rim.
+        parts += [part("MountLug", (15 * side, 16, 0), (2, 6, 8), STEEL),
+                  part("MountLug", (0, 16, 15 * side), (8, 6, 2), STEEL),
+                  part("Guide", (11 * side, 16, 0), (4, 4, 6), RED),
                   part("Retainer", (11 * side, 18.5, 0), (4, 1, 5), BRASS)]
     ram = [part("Piston", (0, 15, 0), (8, 12, 8), STEEL),
            *plate("Cuff", 12, 19, 21, COPPER), *plate("Palm", 24, 21, 24, RED, depth=13),
@@ -241,10 +244,11 @@ def chest(loaded):
     for side in SIGNS:
         parts += [part("Sash", (9 * side, 29.5, 0), (3, 1, 16), BRASS),
                   part("Hasp", (0, 18, 13 * side), (8, 11, 2), BRASS),
-                  part("Lock", (0, 17, 14.5 * side), (6, 7, 1), GRAPHITE),
-                  Box("Latch", (0, 17, 15.5 * side), size=(4, 5, 1), paint=witness(loaded)),
-                  part("Runner", (14 * side, 13, 0), (1, 8, 14), RED),
-                  Box("Window", (15 * side, 13, 0), size=(1, 4, 8), paint=witness(loaded)),
+                  # The catch bridges both saw runners. The side windows meet the drill and docks.
+                  part("Lock", (0, 17, 14.5 * side), (7, 7, 1), GRAPHITE),
+                  Box("Latch", (0, 17, 15.5 * side), size=(6, 5, 1), paint=witness(loaded)),
+                  part("Runner", (14 * side, 13, 0), (2, 8, 14), RED),
+                  Box("Window", (15.5 * side, 13, 0), size=(1, 4, 8), paint=witness(loaded)),
                   part("Riser", (5 * side, 30, 0), (2, 2, 3), BRASS)]
     parts.append(part("Grip", (0, 31, 0), (13, 2, 3.1), STEEL))
     for x, z in CORNERS:
@@ -359,8 +363,10 @@ def coupling(fluid, linked):
             part("Crossbar", (0, 27.5, 9), (4, 2, 6), color),
             jaw,
         ]))
+    # A mounted model can turn a bone named Head independently of the machine.
+    # Both socket ends must stay on the barrel axis for every carriage facing.
     return model([*parts, Node("Barrel", (0, travel / 2, 0), children=middle),
-                  Node("Head", (0, travel, 0), children=head)])
+                  Node("SleeveTip", (0, travel, 0), children=head)])
 
 
 def dock_animation(*, travelling=False):
@@ -368,7 +374,7 @@ def dock_animation(*, travelling=False):
     # The travelling model starts retracted and stays mounted for the whole docking cycle.
     start = 0 if travelling else -1
     moves = {node: [(0, (0, d * start, 0)), (8, (0, d * (start + 1), 0))]
-             for node, d in (("Barrel", 8), ("Head", 16))}
+             for node, d in (("Barrel", 8), ("SleeveTip", 16))}
     for i in range(4):
         moves[f"Jaw{i}"] = [(t, (0, 0, gap - (2 if travelling else 0)))
                             for t, gap in ((0, 2), (8, 2), (10, .5), (11, 0))]
@@ -586,7 +592,7 @@ def carriage_and_holds():
 def ports():
     # Collision stays with the fixed hardware. The coupled sleeves do not
     # introduce a solid block in the empty cell between the two machines.
-    poses = [{"Barrel": (0, d / 2, 0), "Head": (0, d, 0), **{f"Jaw{i}": (0, 0, gap) for i in range(4)}}
+    poses = [{"Barrel": (0, d / 2, 0), "SleeveTip": (0, d, 0), **{f"Jaw{i}": (0, 0, gap) for i in range(4)}}
              for d, gap in ((-16, 2), (-8, 2), (0, 2), (0, 1.25), (0, .5))]
     for fluid in (False, True):
         name = "Portable_Fluid_Interface" if fluid else "Portable_Item_Interface"
@@ -636,6 +642,8 @@ def heads():
         farm_hit += [((x - 2, 0, 15), (x + 2, 9, 16))]
     ram_hit = [*base, box(20, 14, 17), box(26, 14, 21, 6), box(12, 17, 21, 12),
                box(24, 21, 24, 13), box(12, 24, 26, 8)]
+    for p in (-15, 15):
+        ram_hit.extend([((p - 1, 13, -4), (p + 1, 19, 4)), ((-4, 13, p - 1), (4, 19, p + 1))])
     for x in (-10, 10):
         ram_hit += [((x - 4.5, 24, -6), (x + 4.5, 32, 6))]
     farm_view = b.tilt("x", 90) @ b.tilt("y", 180)
