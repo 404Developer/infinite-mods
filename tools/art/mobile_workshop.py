@@ -10,7 +10,7 @@ import build as b
 from infinite_art import anim, particles, pixel as px, shapes as sh
 from infinite_art.model import Box, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
-from linear_motion import CORNERS, SIGNS, box, loading_face, model, part, plate, recipe, sliding_items
+from linear_motion import CORNERS, RACK_FACES, SIGNS, box, loading_face, model, part, plate, recipe, sliding_items
 
 FOLDER = "Blocks/Infinite/Kinetic/Mobile"
 COMMON = b.KINETIC / "Common"
@@ -363,12 +363,15 @@ def coupling(fluid, linked):
                   Node("Head", (0, travel, 0), children=head)])
 
 
-def dock_animation():
+def dock_animation(*, travelling=False):
     """Land at the midpoint of a one-block gap, then tension the clamps."""
-    moves = {"Barrel": [(0, (0, -8, 0)), (8, (0, 0, 0))],
-             "Head": [(0, (0, -16, 0)), (8, (0, 0, 0))]}
+    # The travelling model starts retracted and stays mounted for the whole docking cycle.
+    start = 0 if travelling else -1
+    moves = {node: [(0, (0, d * start, 0)), (8, (0, d * (start + 1), 0))]
+             for node, d in (("Barrel", 8), ("Head", 16))}
     for i in range(4):
-        moves[f"Jaw{i}"] = [(t, (0, 0, gap)) for t, gap in ((0, 2), (8, 2), (10, .5), (11, 0))]
+        moves[f"Jaw{i}"] = [(t, (0, 0, gap - (2 if travelling else 0)))
+                            for t, gap in ((0, 2), (8, 2), (10, .5), (11, 0))]
     clip = anim.machine({}, moves=moves, frames=12)
     clip["holdLastKeyframe"] = True
     return clip
@@ -478,6 +481,34 @@ def motion(name, clip, body):
             "Looping": not clip["holdLastKeyframe"]}
 
 
+def mounted_tool(name, item, states):
+    """Keep the same mesh on the carriage during cutting, docking and travel."""
+    folder = "Items/Infinite/Kinetic/Sliding"
+    clips = {}
+    for action, definition in list(states.items()):
+        if "CustomModelAnimation" not in definition:
+            continue
+        source = definition["CustomModelAnimation"]
+        path = folder + "/" + source.rsplit("/", 1)[1]
+        if action == "Linked":
+            b.write_small_json(COMMON / path, dock_animation(travelling=True))
+            states["SlidingLinked"] = {"DrawType": "Empty", "HitboxType": definition["HitboxType"]}
+        else:
+            (COMMON / path).write_bytes((COMMON / source).read_bytes())
+            if "Particles" in definition:
+                states["SlidingWorking"] = {"DrawType": "Empty", "Particles": definition["Particles"]}
+        clips[action] = {"Animations": [{"Animation": path, "Looping": definition["Looping"],
+                                         "Speed": definition["CustomModelAnimationSpeed"],
+                                         "BlendingDuration": .04}]}
+    for direction in RACK_FACES:
+        key = f"{name}_{direction}"
+        write_json(b.KINETIC / "Server/Models/Infinite" / f"Kinetic_Mounted_{key}.json", {
+            "Model": f"{folder}/{key}.blockymodel", "Texture": item["Texture"], "EyeHeight": 0,
+            "HitBox": {"Min": dict.fromkeys("XYZ", -.5), "Max": dict.fromkeys("XYZ", .5)},
+            "AnimationSets": clips,
+        })
+
+
 def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation=None, yaw=-40, pitch=25):
     key = "Kinetic_" + name
     gather = {"GatherType": "Benches"}
@@ -514,6 +545,8 @@ def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation
         if "Working" not in states:
             item["Categories"] = ["Infinite.Logistics"]
     sliding_items(name, body, item, loaded=loaded)
+    if states and ("Working" in states or "Linked" in states):
+        mounted_tool(name, item, states)
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
 
 

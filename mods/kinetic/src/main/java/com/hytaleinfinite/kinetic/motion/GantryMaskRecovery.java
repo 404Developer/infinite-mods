@@ -32,9 +32,10 @@ final class GantryMaskRecovery extends RefSystem<ChunkStore> {
         }
         for (String name : GantryDisplays.PARTS) {
             BlockType base = assets.getAsset(name);
-            BlockType mask = base == null ? null : base.getBlockForState(GantryDisplays.SLIDING);
-            if (mask != null) {
-                masks.add(assets.getIndex(mask.getId()));
+            if (base == null) continue;
+            for (String state : GantryDisplays.MASKS) {
+                BlockType mask = base.getBlockForState(state);
+                if (mask != null && mask != base) masks.add(assets.getIndex(mask.getId()));
             }
         }
     }

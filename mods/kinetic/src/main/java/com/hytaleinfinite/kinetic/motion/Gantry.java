@@ -92,11 +92,26 @@ final class Gantry {
         }
         double distance = ready && !braked ? first.distance(rate, world.getTps()) : 0;
         int step = distance == 0 ? 0 : first.advance(rate, world.getTps());
-        // Only a successful translation starts a passage. When the next step comes due a
-        // blocked or docked car must uncover its placed blocks instead of drifting onward.
+        // Only a successful translation starts a passage. Blocked and docked cars stop at the endpoint.
         Passage previous = first.passage;
         if (previous != null && (step != 0 || !previous.advance(world, axis, track, distance, claimed))) {
             first.passage = null;
+        }
+        if (step == 0 && !world.getPlayerRefs().isEmpty() && ((world.getTick() + base) & 7) == 0) {
+            // Fit the rig while the screw is still, so its very first step only changes position.
+            for (long shaft : track) {
+                for (Direction side : Direction.ALL) {
+                    if (side.axis() == axis.axis()) continue;
+                    long car = BlockPos.offset(shaft, side);
+                    if (!claimed.contains(car) && MobileWorkshop.CAR.equals(id(world, car))
+                        && facing(world, car) == side && !GantryDisplays.hidden(world, car)) {
+                        long[] load = MotionGroup.carriage(world, car, shaft, true, GantryDisplays.parkedLoad(world, car));
+                        if (load.length != 0 && supported(world, load, axis, true)) {
+                            GantryDisplays.fit(world, load, axis);
+                        }
+                    }
+                }
+            }
         }
         if (distance == 0) {
             for (long pos : track) {
@@ -142,7 +157,8 @@ final class Gantry {
                     continue;
                 }
                 Load last = previous == null ? null : previous.loads.get(car);
-                long[] load = MotionGroup.carriage(world, car, pos, workshop, last == null ? null : last.cells);
+                long[] prior = last != null ? last.cells : GantryDisplays.parkedLoad(world, car);
+                long[] load = MotionGroup.carriage(world, car, pos, workshop, prior);
                 if (load.length == 0 || !supported(world, load, way, i == 0)) {
                     if (workshop) {
                         drive.status = "Check load, anchors and track";

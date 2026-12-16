@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.protocol.DrawType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
@@ -12,7 +13,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
@@ -116,7 +119,16 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             seated(0, true, "reloaded drive returns the same cargo");
             speed(0);
             drain(0);
+            var mounted = GantryDisplays.parked(world, car(0));
             remove(0, 3, 0);
+            remove(0, 0, 0);
+            test.later(4, () -> {
+                test.expect(mounted.size() == PARTS.size() && mounted.stream().noneMatch(Ref::isValid)
+                    && GantryDisplays.parked(world, car(0)).isEmpty(), "removing the supporting shaft retires the complete rig");
+                for (Part p : PARTS) {
+                    if (!TANK.equals(p.id)) test.expect(partAt(0, p, Blocks.DEFAULT_STATE), "unmasked " + p.id);
+                }
+            });
         });
         test.step(374, () -> {
             var bag = collectShell();
@@ -160,8 +172,8 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
             var copy = codec.decode(codec.encode(drive, new ExtraInfo()), new ExtraInfo());
             entity.getStore().replaceComponent(entity, type, copy);
-            test.later(5, () -> test.expect(props.stream().noneMatch(Ref::isValid),
-                "replacing the lead drive retires every transient display"));
+            test.later(5, () -> test.expect(props.equals(GantryDisplays.parked(world, car(1))),
+                "replacing just the lead drive stops all seven parts without changing their identity"));
         }
     }
 
@@ -212,10 +224,13 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         var type = Blocks.type(world, a, b, c);
         var turn = Blocks.rotation(world, a, b, c);
         boolean sliding = "Sliding".equals(state);
-        return is(i, p.h, p.lane, p.id) && state.equals(Blocks.state(world, a, b, c))
+        long pos = BlockPos.pack(a, b, c);
+        boolean mounted = GantryDisplays.mounted(world, pos);
+        return is(i, p.h, p.lane, p.id) && (mounted ? !sliding && state.equals(displayState(world, pos))
+            && "Sliding".equals(Blocks.state(world, a, b, c)) : state.equals(Blocks.state(world, a, b, c)))
             && Direction.of(Blocks.rotate(turn, 0, 1, 0)) == p.face && (!CHEST.equals(p.id) || BOX_TURN.equals(turn))
             && GantryDisplays.hidden(world, BlockPos.pack(a, b, c)) == sliding
-            && type.getDrawType() == (sliding ? DrawType.Empty : DrawType.Model)
+            && type.getDrawType() == (sliding || mounted ? DrawType.Empty : DrawType.Model)
             && type.getHitboxTypeIndex() == Blocks.withoutState(type).getHitboxTypeIndex();
     }
 
@@ -234,13 +249,15 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             }
         }
         // Check the entity store independently. An orphan no longer has an entry in the renderer.
-        Query<EntityStore> query = Query.and(ItemComponent.getComponentType(), TransformComponent.getComponentType());
+        var expected = GantryDisplays.parked(world, car(stop));
+        if (!expected.isEmpty() && expected.size() != PARTS.size()) faults.add("incomplete parked load");
+        Query<EntityStore> query = Query.and(Query.or(ItemComponent.getComponentType(), ModelComponent.getComponentType()),
+            TransformComponent.getComponentType());
         world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
             for (int n = 0; n < chunk.size(); n++) {
                 var at = chunk.getComponent(n, TransformComponent.getComponentType()).getPosition();
                 if (at.x >= x && at.x < x + END + 1 && at.y >= y + 1 && at.y < y + 4 && at.z >= z - 1 && at.z < z + 2) {
-                    var stack = chunk.getComponent(n, ItemComponent.getComponentType()).getItemStack();
-                    faults.add("stray " + (ItemStack.isEmpty(stack) ? "empty display" : stack.getItemId()));
+                    if (!expected.contains(chunk.getReferenceTo(n))) faults.add("stray display at " + at);
                 }
             }
         });
@@ -252,6 +269,10 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         var run = new Run(sign, poses);
         test.step(start, () -> {
             seated(sign < 0 ? END : 0, run.full, "ready for the next trip");
+            run.before = GantryDisplays.parked(world, car(sign < 0 ? END : 0));
+            if (sign <= 0 || !world.getPlayerRefs().isEmpty()) {
+                test.expect(run.before.size() == PARTS.size(), "all seven parts ready before starting");
+            }
             run.tick = world.getTick();
             if (sign > 0) speed(RPM);
             else reverse();
@@ -262,19 +283,23 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         test.step(end, run::finish);
     }
 
-    /**
-     * The active query clears when the block is revealed. Keep the actual last frame
-     * to check the old entities independently, including a restart before expiry.
-     */
+    static String visualId(Ref<EntityStore> ref) {
+        var store = ref.getStore();
+        var model = store.getComponent(ref, ModelComponent.getComponentType());
+        if (model != null) return model.getModel().getModelAssetId().replace("Kinetic_Mounted_", "Kinetic_Sliding_");
+        var item = store.getComponent(ref, ItemComponent.getComponentType());
+        return item == null || ItemStack.isEmpty(item.getItemStack()) ? "" : item.getItemStack().getItemId();
+    }
+
+    /** A stop may last one frame or several seconds. Keep testing the original visible references throughout. */
     static final class Handoff {
         List<Ref<EntityStore>> refs = List.of();
         private long lastCar;
-        private int lifetime;
         int stopped;
         int restarts;
         int workRestarts;
 
-        String sample(long car, List<Ref<EntityStore>> live, int workTicks) {
+        String sample(long car, List<Ref<EntityStore>> live) {
             if (!live.isEmpty()) {
                 if (!refs.isEmpty() && (live.size() != refs.size() || !live.containsAll(refs) || !refs.stream().allMatch(Ref::isValid))) {
                     return "replaced displays after " + stopped + " stopped ticks";
@@ -286,21 +311,11 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 lastCar = car;
             } else if (!refs.isEmpty()) {
                 if (car != lastCar) return "missing moving frame before landing";
-                // Idle and working stops can both reuse the previous frame. Neither may
-                // draw it over the live blocks, even on the very first stopped tick.
-                if (stopped == 0) lifetime = Math.clamp(workTicks, 2, 40);
-                if (++stopped <= lifetime) {
-                    for (var ref : refs) {
-                        if (!ref.isValid()) return "lost a display on landing tick " + stopped;
-                        var scale = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
-                        if (scale == null || scale.getScale() != 0) {
-                            return "visible duplicate on landing tick " + stopped;
-                        }
-                    }
-                } else {
-                    if (refs.stream().anyMatch(Ref::isValid)) return "display survived " + lifetime + " landing ticks";
-                    stopped = 0;
-                    refs = List.of();
+                stopped++;
+                for (var ref : refs) {
+                    if (!ref.isValid()) return "lost a display on landing tick " + stopped;
+                    var scale = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
+                    if (scale != null && scale.getScale() <= 0) return "invisible on landing tick " + stopped;
                 }
             }
             return null;
@@ -373,11 +388,23 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             var store = ref.getStore();
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
-            var stack = store.getComponent(ref, ItemComponent.getComponentType()).getItemStack();
-            String model = stack.getItem().getModel();
+            var nativeModel = store.getComponent(ref, ModelComponent.getComponentType());
+            String model = nativeModel != null ? nativeModel.getModel().getModel()
+                : store.getComponent(ref, ItemComponent.getComponentType()).getItemStack().getItem().getModel();
             if (transform == null || !transform.getPosition().equals(center, EPS) || scale == null
-                || scale.getScale() != (moving ? 2f : 0f)) {
-                return "expected " + (moving ? "a full-size " : "a hidden ") + model + " at " + center;
+                || scale.getScale() != (nativeModel != null ? 1f : 2f)) {
+                return "expected a full-size " + model + " at " + center;
+            }
+            String name = Blocks.withoutState(Blocks.type(world, x, y, z)).getId();
+            if (tool(name)) {
+                var animation = store.getComponent(ref, ActiveAnimationComponent.getComponentType());
+                if (nativeModel == null || animation == null) return "missing animated model for " + name;
+                String clip = animation.getActiveAnimations()[AnimationSlot.Action.getValue()];
+                String expected = moving ? (socket(name) ? Blocks.DEFAULT_STATE : "Moving")
+                    : displayState(world, BlockPos.pack(x, y, z));
+                if (!expected.equals(clip == null ? Blocks.DEFAULT_STATE : clip)) {
+                    return "expected " + expected + " for " + name + " but playing " + clip;
+                }
             }
             var mount = Blocks.rotation(world, x, y, z);
             var right = Blocks.rotate(mount, 1, 0, 0);
@@ -411,6 +438,7 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         final Poses poses;
         final Map<String, Ref<EntityStore>> props = new HashMap<>();
         final Handoff handoff = new Handoff();
+        List<Ref<EntityStore>> before = List.of();
         long tick;
         double previous, furthest;
         int halves, landings;
@@ -460,7 +488,11 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 return;
             }
             var refs = GantryDisplays.entities(world, car(i));
-            fault = handoff.sample(car(i), refs, 0);
+            if (!refs.isEmpty() && !before.isEmpty() && !refs.containsAll(before)) {
+                fault = "replaced a mounted part on departure";
+                return;
+            }
+            fault = handoff.sample(car(i), refs);
             if (fault != null) return;
             if (Math.abs(offset) > EPS || !refs.isEmpty() || sign != 0 && between) {
                 fault = pose(i, position, refs, true);
@@ -469,8 +501,10 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                     halves |= 1 << (int) (2 * position);
                 }
             } else if (handoff.stopped > 0) {
-                // The real load is the only visible model. Check the parked transforms
-                // too, so a quick reversal cannot restart from the wrong side of a stop.
+                if (!handoff.refs.equals(GantryDisplays.parked(world, car(i)))) {
+                    fault = "wrong parked displays at " + i;
+                    return;
+                }
                 fault = pose(i, i, handoff.refs, false);
                 if (fault != null) return;
                 landings |= 1 << i;
@@ -485,13 +519,12 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             var store = world.getEntityStore().getStore();
             Map<String, Ref<EntityStore>> frame = new HashMap<>();
             for (var ref : refs) {
-                if (!ref.isValid() || ref.getStore() != store || store.getComponent(ref, PreventPickup.getComponentType()) == null
+                if (!ref.isValid() || ref.getStore() != store || store.getComponent(ref, ItemComponent.getComponentType()) != null
+                    && store.getComponent(ref, PreventPickup.getComponentType()) == null
                     || store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null) {
                     return "missing, collectible or saveable gantry prop";
                 }
-                var item = store.getComponent(ref, ItemComponent.getComponentType());
-                if (item == null || ItemStack.isEmpty(item.getItemStack())) return "empty display at " + position;
-                frame.put(item.getItemStack().getItemId(), ref);
+                frame.put(visualId(ref), ref);
             }
             for (Part p : PARTS) {
                 String model = model(p.id, p.face, full);
@@ -511,14 +544,14 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
             boolean covered = sign == 0 ? braked && turned && Math.abs(furthest - 3) < EPS : halves == (1 << (2 * END)) - 1;
             String detail = sign == 0 ? "brake and mid-cell reversal, furthest " + furthest
                 : (full ? "loaded" : "empty") + " crossing, " + Integer.bitCount(halves) + " half-blocks";
-            test.expect(fault == null && covered && props.size() == PARTS.size() && props.values().stream().noneMatch(Ref::isValid),
+            test.expect(fault == null && covered && props.size() == PARTS.size() && props.values().stream().allMatch(Ref::isValid),
                 "continuous gantry travel through " + detail + (fault == null ? "" : ", " + fault));
             // The interrupted run brakes at 1, hits the obstruction at 2, turns at 3 and returns to 0.
             int expected = sign == 0 ? 0b1111 : 1 << (sign > 0 ? END : 0);
-            test.expect(fault == null && handoff.refs.isEmpty() && landings == expected && (sign != 0 || handoff.restarts == 1),
+            test.expect(fault == null && handoff.refs.size() == PARTS.size() && landings == expected && (sign != 0 || handoff.restarts >= 2),
                 "one visible model per part through " + detail + ", stops " + Integer.toBinaryString(landings)
                     + ", rapid restarts " + handoff.restarts + (fault == null ? "" : ", " + fault));
-            seated(sign > 0 ? END : 0, full, "gantry stops and retires all seven displays");
+            seated(sign > 0 ? END : 0, full, "gantry holds all seven displays at the endpoint");
         }
     }
 }

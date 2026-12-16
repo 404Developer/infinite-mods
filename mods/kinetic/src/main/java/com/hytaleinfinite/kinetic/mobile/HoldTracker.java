@@ -138,8 +138,10 @@ final class HoldTracker extends BlockTracker {
             var hold = MobileHold.at(world, pos);
             if (hold != null && !hold.inTransit && !hold.retired && !GantryDisplays.hidden(world, pos)) {
                 WorkshopStep.collect(world, pos, hold);
-                Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos),
-                    hold.filled() ? "Full" : Blocks.DEFAULT_STATE);
+                if (!GantryDisplays.mounted(world, pos)) {
+                    Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos),
+                        hold.filled() ? "Full" : Blocks.DEFAULT_STATE);
+                }
             }
         }
     }

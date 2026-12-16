@@ -94,7 +94,7 @@ public final class MobileWorkshop {
                 }
                 // Motion has committed every frame by now. Never unmask a tool between
                 // translating its real block and moving the display over it.
-                if (!GantryDisplays.hidden(world, pos)) {
+                if (!GantryDisplays.hidden(world, pos) && !GantryDisplays.mounted(world, pos)) {
                     Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), tool.pose(world.getTick()));
                 }
                 if (world.getTick() >= tool.until) {

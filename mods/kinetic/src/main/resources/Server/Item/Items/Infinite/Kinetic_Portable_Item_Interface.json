@@ -58,6 +58,10 @@
         },
         "Sliding": {
           "DrawType": "Empty"
+        },
+        "SlidingLinked": {
+          "DrawType": "Empty",
+          "HitboxType": "Kinetic_Portable_Item_Interface_Linked"
         }
       }
     },

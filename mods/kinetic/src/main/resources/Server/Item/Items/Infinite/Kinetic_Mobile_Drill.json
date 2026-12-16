@@ -62,6 +62,16 @@
         },
         "Sliding": {
           "DrawType": "Empty"
+        },
+        "SlidingWorking": {
+          "DrawType": "Empty",
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Mobile_Drill_Chips",
+              "TargetNodeName": "Cut",
+              "Scale": 1
+            }
+          ]
         }
       }
     },

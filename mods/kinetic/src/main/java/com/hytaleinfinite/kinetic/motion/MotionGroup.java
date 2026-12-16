@@ -116,7 +116,7 @@ public final class MotionGroup {
         // has a viewer mask only, so checking the hardware's Sliding state alone would miss it.
         if (previous == null || !previous.contains(pos)) {
             String state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            if (GantryDisplays.SLIDING.equals(state) || GantryDisplays.sceneryMoving(world, pos)
+            if (GantryDisplays.MASKS.contains(state) || GantryDisplays.sceneryMoving(world, pos)
                     || Bearings.swinging(world, pos)) {
                 return false;
             }

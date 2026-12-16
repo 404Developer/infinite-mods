@@ -286,9 +286,18 @@ final class GlueMotionTests {
 
         void checkPictures(int end) {
             int expected = ((1 << TRAVEL) - 1) << (end == 0 ? 0 : 1);
-            test.expect(fault == null && seen == expected && scenery.stream().noneMatch(Ref::isValid)
+            boolean parked;
+            if (this == work) {
+                // The glued span must keep both original models at the exact endpoint, even during a cut.
+                var cells = new HashSet<>(Set.of(bridge(end), elbow(end)));
+                parked = scenery.size() == 2 && scenery.stream().allMatch(ref -> ref.isValid()
+                    && cells.remove(picture(ref, 0))) && cells.isEmpty();
+            } else {
+                parked = scenery.stream().noneMatch(Ref::isValid);
+            }
+            test.expect(fault == null && seen == expected && parked
                     && !GantryDisplays.sceneryMoving(world, bridge(end)) && Bonds.selectable(world, bridge(end)),
-                name + " shows each moving block in place and removes all scenery at " + end
+                name + " shows each moving block in place and " + (this == work ? "keeps both mounted parts" : "removes all scenery") + " at " + end
                     + " (cells " + Integer.toBinaryString(seen) + (fault == null ? "" : ", " + fault) + ")");
             seen = 0;
             fault = null;

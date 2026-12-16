@@ -1,0 +1,29 @@
+{
+  "Model": "Items/Infinite/Kinetic/Sliding/Portable_Item_Interface_Down.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Portable_Item_Interface_Held.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -0.5,
+      "Y": -0.5,
+      "Z": -0.5
+    },
+    "Max": {
+      "X": 0.5,
+      "Y": 0.5,
+      "Z": 0.5
+    }
+  },
+  "AnimationSets": {
+    "Linked": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Kinetic/Sliding/Portable_Item_Interface.blockyanim",
+          "Looping": false,
+          "Speed": 1,
+          "BlendingDuration": 0.04
+        }
+      ]
+    }
+  }
+}

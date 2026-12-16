@@ -148,17 +148,18 @@ final class MobileWorkshopTests {
                         fault = "missing display or reversed travel offset " + offset;
                         return;
                     }
-                    boolean job = false;
                     if (!moving && hardware.stopped == 0 && !hardware.refs.isEmpty()) {
                         // Capture what the exposed tools are actually doing on the first still tick.
                         landed |= step == length;
                         for (Head head : heads) {
                             String action = state(i + head.dx, h + head.dy, j + head.dz);
-                            job |= "Working".equals(action);
                             sawPause |= step < length && pause.equals(action);
                         }
                     }
-                    fault = hardware.sample(car, refs, job ? world.getTps() : 0);
+                    fault = hardware.sample(car, refs);
+                    if (!moving && !hardware.refs.isEmpty() && !hardware.refs.equals(GantryDisplays.parked(world, car))) {
+                        fault = "wrong parked load at " + step;
+                    }
                     if (fault != null) return;
                     if (!hardware.refs.isEmpty() && hardware.refs.size() != parts.size()) {
                         fault = "expected " + parts.size() + " hardware displays, got " + hardware.refs.size();
@@ -166,7 +167,7 @@ final class MobileWorkshopTests {
                     }
                     if (way.dz != 0) {
                         var scenery = GantryDisplays.scenery(world, car);
-                        fault = timber.sample(car, scenery, 0);
+                        fault = timber.sample(car, scenery);
                         if (fault != null) return;
                         if (moving == scenery.isEmpty() || GantryDisplays.sceneryMoving(world, beamPos(j)) != moving
                             || !moving && !joined(j)) {
@@ -181,7 +182,8 @@ final class MobileWorkshopTests {
                     for (Head head : parts) {
                         int a = i + head.dx, b = h + head.dy, c = j + head.dz;
                         if (!is(a, b, c, head.name) || Blocks.rotation(world, x + a, y + b, z + c).index() != Blocks.rotationFacing(head.face)
-                            || Blocks.type(world, x + a, y + b, z + c).getDrawType() != (moving ? DrawType.Empty : DrawType.Model)
+                            || Blocks.type(world, x + a, y + b, z + c).getDrawType() != (moving || GantryDisplays.mounted(world,
+                                BlockPos.pack(x + a, y + b, z + c)) ? DrawType.Empty : DrawType.Model)
                             || GantryDisplays.hidden(world, BlockPos.pack(x + a, y + b, z + c)) != moving
                             || "Sliding".equals(state(a, b, c)) != moving) {
                             fault = head.name + " mount or mask changed at " + a + "/" + b + "/" + c;
@@ -218,10 +220,11 @@ final class MobileWorkshopTests {
             && trip.step == length,
             "visible tool faces through both halves of " + way + " travel from " + startX + "/" + h + "/" + startZ
                 + ", " + trip.result()));
-        test.step(last, () -> test.expect(trip.fault == null && trip.landed && trip.hardware.refs.isEmpty() && trip.timber.refs.isEmpty()
+        test.step(last, () -> test.expect(trip.fault == null && trip.landed && trip.hardware.refs.size() == parts.size()
+                && (way.dz == 0 || trip.timber.refs.size() == 1)
                 && (pause.isEmpty() || trip.sawPause) && (!"Working".equals(pause) || trip.hardware.workRestarts > 0),
-            "displays meet the exposed " + way + " workshop from " + startX + "/" + h + "/" + startZ
-                + (pause.isEmpty() ? "" : " at " + pause + " and") + " at the end, then retire"
+            "same visible parts throughout the " + way + " workshop from " + startX + "/" + h + "/" + startZ
+                + (pause.isEmpty() ? "" : " at " + pause + " and") + " at the end"
                 + " (work restarts " + trip.hardware.workRestarts + ", " + trip.result() + ")"));
     }
 
@@ -243,7 +246,7 @@ final class MobileWorkshopTests {
         var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
         var mount = Blocks.rotation(world, x + 24, y + 7, z + j);
         return model != null && BEAM.equals(model.getBlockTypeKey()) && pose != null
-            && (scale == null ? 1f : scale.getScale()) == (GantryDisplays.sceneryMoving(world, beamPos(j)) ? 1f : 0f)
+            && (scale == null ? 1f : scale.getScale()) == 1f
             && pose.getPosition().distanceSquared(x + 24.5, y + 7.5, z + j + .5 + offset) < 1e-8
             && mount.index() == Blocks.rotationFacing(EAST)
             && Math.cos(pose.getRotation().yaw() - mount.yaw().getRadians()) > .999999
@@ -259,8 +262,7 @@ final class MobileWorkshopTests {
         var store = world.getEntityStore().getStore();
         for (var ref : hardware.refs) {
             if (!ref.isValid() || ref.getStore() != store) return "invalid workshop display";
-            var item = store.getComponent(ref, ItemComponent.getComponentType());
-            if (item == null || ItemStack.isEmpty(item.getItemStack()) || !model.equals(item.getItemStack().getItemId())) continue;
+            if (!model.equals(GantryTravelTests.visualId(ref))) continue;
             // The paver and planter have identical items but must follow separate mounting points.
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             if (transform == null || !transform.getPosition().equals(center, 1e-5)) continue;
@@ -303,7 +305,8 @@ final class MobileWorkshopTests {
     }
 
     private String state(int i, int h, int j) {
-        return Blocks.state(world, x + i, y + h, z + j);
+        long pos = BlockPos.pack(x + i, y + h, z + j);
+        return GantryDisplays.mounted(world, pos) ? displayState(world, pos) : Blocks.state(world, x + i, y + h, z + j);
     }
 
     private MobileHold hold(int i, int h, int j) {

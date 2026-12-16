@@ -88,7 +88,8 @@ public final class Bonds implements Resource<ChunkStore> {
             String id = base.getId();
             if (editing) {
                 String state = block.isState() ? block.getCurrentInteractionState() : null;
-                if (Railways.TRACK.contains(id) || DRIVE_PARTS.contains(id) || state != null && state.startsWith("Sliding")
+                if (Railways.TRACK.contains(id) || DRIVE_PARTS.contains(id)
+                        || state != null && state.startsWith("Sliding") && !GantryDisplays.mounted(world, pos)
                         || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
                         || GantryDisplays.sceneryMoving(world, pos)
                         || KineticNetworks.of(world).isSwept(x, y, z)) {

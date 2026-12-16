@@ -55,6 +55,7 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 /** World-thread pictures of committed gantry loads. Only the real blocks own collision and storage. */
 public final class GantryDisplays {
     static final String SLIDING = "Sliding";
+    static final List<String> MASKS = List.of(SLIDING, "SlidingLinked", "SlidingWorking");
     static final Set<String> PARTS = Set.of(CARRIAGE, CHASSIS, ADHESIVE, CAR, DRILL, SAW, HARVESTER, DEPLOYER,
         CHEST, TANK, ITEMS, FLUID);
     private static final long[] NO_SCENERY = new long[0];
@@ -125,6 +126,35 @@ public final class GantryDisplays {
         return prop != null && !prop.scenery();
     }
 
+    /** At a work stop the blocks are interactive, but the same mounted parts still draw them. */
+    public static boolean mounted(World world, long pos) {
+        var scene = WORLDS.get(world);
+        Prop prop = scene == null ? null : scene.landed.get(pos);
+        return prop != null && prop.mounted;
+    }
+
+    @Nullable
+    static long[] parkedLoad(World world, long car) {
+        Prop root = of(world).landed.get(car);
+        return root != null && root.car == car ? root.payload : null;
+    }
+
+    /** Hardware at a work stop, in the same order as its last travel sample. */
+    public static List<Ref<EntityStore>> parked(World world, long car) {
+        long[] cells = parkedLoad(world, car);
+        if (cells == null) return List.of();
+        var scene = of(world);
+        List<Ref<EntityStore>> result = new ArrayList<>();
+        for (long pos : cells) {
+            Prop prop = scene.landed.get(pos);
+            if (prop != null && prop.car == car && !prop.scenery()) {
+                var ref = prop.live(world);
+                if (ref != null) result.add(ref);
+            }
+        }
+        return List.copyOf(result);
+    }
+
     /** Ordinary cells remain real blocks. Defer glue edits until their step settles. */
     public static boolean sceneryMoving(World world, long pos) {
         Prop prop = display(world, pos);
@@ -178,6 +208,37 @@ public final class GantryDisplays {
 
     /** Place each picture at its committed cell plus the screw's signed fraction along its axis. */
     static void show(World world, long[] sources, long[] load, Direction axis, double offset) {
+        show(world, sources, load, axis, offset, true);
+    }
+
+    /** Attach new parts and release removed ones at rest without starting a trip or resetting a stroke. */
+    static void fit(World world, long[] load, Direction axis) {
+        var scene = of(world);
+        long car = load[0];
+        long[] old = parkedLoad(world, car);
+        boolean unchanged = Arrays.equals(old, load);
+        for (long pos : load) {
+            if (display(world, pos) != null) return;
+            Prop part = scene.landed.get(pos);
+            if (part != null && part.car != car) return;
+            unchanged &= part != null && part.matches(world, pos);
+        }
+        if (unchanged) return;
+        if (old != null) {
+            LongOpenHashSet attached = new LongOpenHashSet(load);
+            for (long pos : old) {
+                Prop part = scene.landed.get(pos);
+                if (part != null && part.car == car && !attached.contains(pos)) {
+                    scene.landed.remove(pos);
+                    scene.restore(world, pos);
+                    part.remove(world);
+                }
+            }
+        }
+        show(world, load, load, axis, 0, false);
+    }
+
+    private static void show(World world, long[] sources, long[] load, Direction axis, double offset, boolean moving) {
         GantryDisplays scene = of(world);
         if (load.length == 0 || scene.current.containsKey(load[0])) {
             return;
@@ -186,6 +247,7 @@ public final class GantryDisplays {
         // Use the committed source mapping even across a pause. The destination may be
         // another identical chest's old cell, or a different carriage's last stop.
         long oldCar = sources[0];
+        boolean mounted = CAR.equals(id(world, car));
         boolean complete = false;
         try {
             if (!Double.isFinite(offset) || Math.abs(offset) > 1 || !loaded(world, car)) {
@@ -215,10 +277,12 @@ public final class GantryDisplays {
                     prop = new Prop(scenery);
                 }
                 prop.car = car;
+                prop.mounted = mounted;
+                prop.payload = mounted && pos == car ? load : null;
                 prop.frame = scene.frame;
                 scene.current.put(pos, prop);
                 var center = center(pos).add(axis.dx * offset, axis.dy * offset, axis.dz * offset);
-                if (!prop.move(world, pos, name, center) || !prop.setParked(world, false)) {
+                if (!prop.move(world, pos, name, center, moving) || !prop.setParked(world, false)) {
                     return;
                 }
             }
@@ -228,11 +292,14 @@ public final class GantryDisplays {
             for (long pos : load) {
                 if (scene.current.get(pos).scenery()) {
                     scenery[next++] = pos;
-                } else if (!Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), SLIDING)) {
+                } else if (moving && !Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), SLIDING)) {
                     return;
                 }
             }
             scene.current.get(car).updateCover(world, scenery);
+            if (!moving) {
+                for (long pos : load) scene.landed.put(pos, scene.current.remove(pos));
+            }
             complete = true;
         } finally {
             if (!complete) {
@@ -277,7 +344,7 @@ public final class GantryDisplays {
                 // interpolate the last moving sample over an already working or docked tool.
                 if (!current.containsKey(pos) && !current.containsKey(prop.car) && prop.land(world, pos)) {
                     landed.put(pos, prop);
-                    arrivals.add(pos);
+                    if (!prop.mounted) arrivals.add(pos);
                 } else {
                     restore(world, pos);
                     prop.remove(world);
@@ -313,11 +380,11 @@ public final class GantryDisplays {
     }
 
     private void restore(World world, long pos) {
-        if (current.containsKey(pos) || !loaded(world, pos)) {
+        if (current.containsKey(pos) || mounted(world, pos) || !loaded(world, pos)) {
             return;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        if (!SLIDING.equals(Blocks.state(world, x, y, z))) {
+        if (!MASKS.contains(Blocks.state(world, x, y, z))) {
             return;
         }
         String name = id(world, pos);
@@ -345,6 +412,17 @@ public final class GantryDisplays {
             var entry = entries.next();
             long pos = entry.getLongKey();
             Prop prop = entry.getValue();
+            if (prop.mounted) {
+                // A cut, docking dwell or end stop changes only the action on the visible rig.
+                // Restore the real block when the part or its support is actually detached.
+                if (current.containsKey(pos) || current.containsKey(prop.car) || !mounted(world, prop.car)
+                    || !prop.matches(world, pos) || !prop.atRest(world, pos)) {
+                    entries.remove();
+                    restore(world, pos);
+                    prop.remove(world);
+                }
+                continue;
+            }
             long age = frame - prop.frame - 1;
             if (age == 0) {
                 // The carriage owns the scenery mask. Its moving parts are already hidden.
@@ -461,6 +539,8 @@ public final class GantryDisplays {
         private boolean full;
         private long retireAt;
         private boolean parked;
+        private boolean mounted;
+        private long[] payload;
         private RotationTuple rotation;
         private Pose pose;
 
@@ -519,7 +599,7 @@ public final class GantryDisplays {
         }
 
         boolean land(World world, long pos) {
-            if (!matches(world, pos) || !setParked(world, true)) {
+            if (!matches(world, pos) || !mounted && !setParked(world, true)) {
                 return false;
             }
             var ref = live(world);
@@ -527,8 +607,7 @@ public final class GantryDisplays {
             if (transform == null) {
                 return false;
             }
-            // Only the parked block draws this endpoint. Keep the hidden prop ready
-            // for a reversal without sending a second visible jump to the same spot.
+            // Finish the last fraction at the exact endpoint, even on a sudden brake.
             transform.setPosition(center(pos));
             return true;
         }
@@ -549,6 +628,30 @@ public final class GantryDisplays {
             return new EntityUpdate(network.getId(), null, new ComponentUpdate[]{update});
         }
 
+        boolean atRest(World world, long pos) {
+            if (pos == car) {
+                Direction side = facing(world, car);
+                long socket = BlockPos.offset(car, side.opposite());
+                if (!GANTRY.equals(id(world, socket)) || facing(world, socket).axis() == side.axis()) {
+                    return false;
+                }
+                if (cover != null) cover.mask.hide(world, frame == cover.refreshAt);
+            }
+            if (scenery()) return true;
+            if (!refreshCargo(world, pos)) return false;
+            String mask = SLIDING;
+            if (MobileWorkshop.tool(part)) {
+                String action = MobileWorkshop.displayState(world, pos);
+                var ref = live(world);
+                if (ref == null || !MountedTool.pose(ref, action)) return false;
+                // Preserve the real interface's extended collision and the cutters' particles.
+                if ("Linked".equals(action)) mask = "SlidingLinked";
+                if ("Working".equals(action) && !DEPLOYER.equals(part)) mask = "SlidingWorking";
+            }
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            return mask.equals(Blocks.state(world, x, y, z)) || Blocks.setState(world, x, y, z, mask);
+        }
+
         boolean refreshCargo(World world, long pos) {
             if (!MobileWorkshop.cargo(part)) {
                 return true;
@@ -560,9 +663,10 @@ public final class GantryDisplays {
             }
             if (hold.filled() != full) {
                 // Arrival pickup or a port can change a hold during the handoff.
-                if (!move(world, pos, part, center(pos))) {
+                if (!move(world, pos, part, center(pos), false)) {
                     return false;
                 }
+                if (mounted) return true;
                 String state = full ? "Full" : Blocks.DEFAULT_STATE;
                 if (!state.equals(Blocks.state(world, x, y, z)) && Blocks.setState(world, x, y, z, state)) {
                     publish(world, pos);
@@ -591,7 +695,7 @@ public final class GantryDisplays {
             return true;
         }
 
-        boolean move(World world, long pos, String name, Vector3d center) {
+        boolean move(World world, long pos, String name, Vector3d center, boolean moving) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var orientation = Blocks.rotation(world, x, y, z);
             if (block != null) {
@@ -610,6 +714,7 @@ public final class GantryDisplays {
             }
             var store = world.getEntityStore().getStore();
             var ref = live(world);
+            boolean tool = mounted && MobileWorkshop.tool(name);
             if (ref == null || !name.equals(part) || !orientation.equals(rotation) || filled != full) {
                 if (!orientation.equals(rotation)) {
                     pose = Pose.of(orientation);
@@ -617,16 +722,30 @@ public final class GantryDisplays {
                 if (pose == null) {
                     return false;
                 }
-                String key = "Kinetic_Sliding_" + name.substring("Kinetic_".length()) + (filled ? "_Full_" : "_") + pose.suffix;
-                Item item = Item.getAssetMap().getAsset(key);
-                if (item == null || !key.equals(item.getId()) || !item.isVariant() || item.hasBlockType()
-                    || item.getModel() == null || item.getTexture() == null) {
-                    return false;
+                String suffix = name.substring("Kinetic_".length()) + (filled ? "_Full_" : "_") + pose.suffix;
+                if (tool) {
+                    // A player turning the tool changes the baked direction. Stopping never does.
+                    if (ref != null) store.removeEntity(ref, RemoveReason.REMOVE);
+                    ref = MountedTool.spawn(store, "Kinetic_Mounted_" + suffix, center, pose.turn);
+                } else {
+                    String key = "Kinetic_Sliding_" + suffix;
+                    Item item = Item.getAssetMap().getAsset(key);
+                    if (item == null || !key.equals(item.getId()) || !item.isVariant() || item.hasBlockType()
+                        || item.getModel() == null || item.getTexture() == null) {
+                        return false;
+                    }
+                    var stack = new ItemStack(key, 1);
+                    if (ref == null) {
+                        var shown = new ItemDisplays.Shown(stack, center, pose.turn.yaw(), pose.turn.pitch(), 2f);
+                        ref = ItemDisplays.spawn(store, shown);
+                    } else {
+                        var component = store.getComponent(ref, ItemComponent.getComponentType());
+                        if (component == null) return false;
+                        stack.setOverrideDroppedItemAnimation(true);
+                        component.setItemStack(stack);
+                    }
                 }
-                var stack = new ItemStack(key, 1);
-                if (ref == null) {
-                    var shown = new ItemDisplays.Shown(stack, center, pose.turn.yaw(), pose.turn.pitch(), 2f);
-                    ref = ItemDisplays.spawn(store, shown);
+                if (tool || uuid == null || reference.get() != ref) {
                     if (ref == null || !ref.isValid()) {
                         return false;
                     }
@@ -637,17 +756,13 @@ public final class GantryDisplays {
                     }
                     uuid = identity.getUuid();
                     reference = new WeakReference<>(ref);
-                } else {
-                    var component = store.getComponent(ref, ItemComponent.getComponentType());
-                    if (component == null) {
-                        return false;
-                    }
-                    stack.setOverrideDroppedItemAnimation(true);
-                    component.setItemStack(stack);
                 }
                 part = name;
                 rotation = orientation;
                 full = filled;
+            }
+            if (tool && moving && !MountedTool.pose(ref, MobileWorkshop.socket(name) ? Blocks.DEFAULT_STATE : "Moving")) {
+                return false;
             }
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             if (transform == null) {
