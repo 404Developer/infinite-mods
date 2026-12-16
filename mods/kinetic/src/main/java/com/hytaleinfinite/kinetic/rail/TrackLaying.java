@@ -31,7 +31,7 @@ public final class TrackLaying {
 
     record Drawing(TrackRoute route, Report quote) {}
 
-    private record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span) {
+    record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span) {
         Vector3i target() { return new Vector3i(x(pos), y(pos), z(pos)); }
 
         boolean installed(World world) {
@@ -156,8 +156,11 @@ public final class TrackLaying {
                 return new Report("blocked", 0, end);
             }
         }
-        if (!work.isEmpty() && !route.spans().isEmpty()) {
-            Report obstacle = clearance(world, route, work, start, end, gauge);
+        if (!work.isEmpty()) {
+            Report obstacle = TrackBeds.check(world, work);
+            if (obstacle == null && !route.spans().isEmpty()) {
+                obstacle = clearance(world, route, work, start, end, gauge);
+            }
             if (obstacle != null) return obstacle;
         }
         return new Report(work.isEmpty() ? "joined" : "ready", work.size(), end);
@@ -197,7 +200,9 @@ public final class TrackLaying {
                     long pos = pack((int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z));
                     if (!checked.add(pos)) continue;
                     if (!loaded(world, pos)) return new Report("unloaded", 0, pos);
-                    if (!BlockMotion.clear(world, pos)) return new Report("blocked", 0, pos);
+                    // TrackBeds already compared both outlines. A nearby compact rail can share
+                    // a block's remaining margin with a sleeper without touching it.
+                    if (at(world, pos) == null && !BlockMotion.clear(world, pos)) return new Report("blocked", 0, pos);
                 }
             }
         }

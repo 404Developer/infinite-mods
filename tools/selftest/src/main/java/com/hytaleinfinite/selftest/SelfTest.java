@@ -560,7 +560,7 @@ final class SelfTest {
         screens.visit(flex::use);
         last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
         last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
-        last = Math.max(last, new TakeupTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
+        last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
         var railWrench = new RailWrenchTests(this, world, ROUTE_TESTS, 290, OZ);
         last = Math.max(last, railWrench.schedule());
         screens.visit(railWrench::use);

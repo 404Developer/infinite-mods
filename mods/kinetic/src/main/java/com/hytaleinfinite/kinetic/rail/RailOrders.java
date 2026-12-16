@@ -59,7 +59,6 @@ public final class RailOrders {
         if (train == null || RailDispatch.aboard(train)) return Result.BUSY;
         Wagon lead = train.head().wagon();
         if (empty && !crouching) {
-            if (CouplerTakeup.active(train)) return Result.BUSY;
             if (rail.kind() == SIGNAL && rail.mode && train.head().pos() == pos && lead.phase == 0 && !lead.parked
                 && TrackPath.at(world, pos).front() == lead.out) return toggle(world, pos, rail);
             if (rail.kind() == POWERED && train.head().pos() == pos && lead.phase == 0 && !lead.parked
@@ -118,7 +117,6 @@ public final class RailOrders {
     }
 
     private static boolean centered(Train train) {
-        if (CouplerTakeup.active(train)) return false;
         for (var car : train.cars()) {
             if (car.wagon().phase != 0 || car.wagon().manual) return false;
         }

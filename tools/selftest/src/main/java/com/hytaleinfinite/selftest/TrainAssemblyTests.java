@@ -237,15 +237,16 @@ final class TrainAssemblyTests {
         use(start, null, false, THROUGH_WORKS);
         wrench(start, false, CLAMPED);
         park(start, 1);
-        park(works(7), 2);
+        park(works(6), 2);
         park(works(9), 3);
         for (int i = 0; i < 48; i++) put(cell(start, i), material(i));
         use(start, null, false, BLOCKED_WORKS);
         test.expect(Bonds.join(world, cell(start, 0), cell(start, 47)) == 98 && intact(start),
             "join all 98 shared faces on a three by eight, two-layer carriage");
         use(start, null, false, BLOCKED_WORKS);
-        test.expect(intact(start) && !rail(start).coupled() && !rail(works(7)).coupled()
-            && !rail(works(9)).coupled() && !rail(works(8)).occupied() && !rail(works(10)).occupied(),
+        test.expect(intact(start) && !rail(start).coupled() && !rail(works(6)).coupled()
+            && !rail(works(9)).coupled() && !rail(works(7)).occupied() && !rail(works(8)).occupied()
+            && !rail(works(10)).occupied(),
             "three pivots under one body refuse without lifting, linking or reserving part of the build");
         recover(works(9), 3, false);
         load(start, 1);
@@ -278,15 +279,16 @@ final class TrainAssemblyTests {
     private void dispatch() {
         use(start, null, false, FITTED);
         var front = rail(start);
-        var rear = rail(works(7));
+        var rear = rail(works(6));
         test.expect(lifted(start) && front.body() != null && front.body().parts().size() == 48 && rear.body() == null
             && !bodyCoupled(front) && !bodyCoupled(rear)
-            && front.contents().size() == 50 && rear.contents().size() == 1 && front.buddy() == 4 && rear.buddy() == -4
-            && front.length() == 5 && rear.index() == 4 && spacer(rail(works(8))) && spacer(rail(works(9)))
-            && spacer(rail(works(10))), "one clamp lifts 48 blocks on two paid bogies with one owner and three empty gaps");
+            && front.contents().size() == 50 && rear.contents().size() == 1 && front.buddy() == 5 && rear.buddy() == -5
+            && front.length() == 6 && rear.index() == 5 && spacer(rail(works(7))) && spacer(rail(works(8)))
+            && spacer(rail(works(9))) && spacer(rail(works(10))),
+            "one clamp lifts 48 blocks on two paid bogies with one owner and four reserved cells");
         saved(start);
         saved(works(8));
-        saved(works(7));
+        saved(works(6));
         // Stop before the first turn of the wheels. Obstruct a top corner beyond the old 32-block mask.
         use(start, null, false, PARKED);
         long corner = cell(start, 47);
@@ -294,15 +296,15 @@ final class TrainAssemblyTests {
         use(start, null, false, BLOCKED_WORKS);
         test.expect(front.parked() && rear.parked() && front.body() != null && front.body().parts().size() == 48
             && !bodyCoupled(front) && !bodyCoupled(rear)
-            && front.buddy() == 4 && rear.buddy() == -4 && empty(cell(start, 0))
+            && front.buddy() == 5 && rear.buddy() == -5 && empty(cell(start, 0))
             && BRICK.equals(Blocks.type(world, x(corner), y(corner), z(corner)).getId()),
             "failed set-down keeps the complete paired carriage and leaves the obstructing block alone");
         put(corner, "air");
         use(start, null, false, UNFITTED);
         test.expect(intact(start) && front.body() == null && front.buddy() == 0 && rear.buddy() == 0
-            && !front.coupled() && !rear.coupled() && !rail(works(8)).occupied()
+            && !front.coupled() && !rear.coupled() && !rail(works(7)).occupied() && !rail(works(8)).occupied()
             && !rail(works(9)).occupied() && !rail(works(10)).occupied()
-            && manifest(start, 1, true) && manifest(works(7), 2, false),
+            && manifest(start, 1, true) && manifest(works(6), 2, false),
             "clearing the corner sets down the whole build and releases both pivots and every temporary gap");
         use(start, null, false, FITTED);
         use(path[7], null, false, RELEASED);
@@ -317,76 +319,74 @@ final class TrainAssemblyTests {
         var extra = cargo(99);
         test.expect(rail(start).phase() > 0 && extra.equals(use(start, extra, false, BUSY)) && manifest(start, 1, true),
             "in-motion loading leaves both the held stack and the rolling manifest intact");
-        wrench(path[4], true, BUSY);
+        wrench(path[1], true, BUSY);
     }
 
     private void stopped() {
         var head = works(15);
-        var tail = works(11);
+        var tail = works(10);
         test.expect(manifest(head, 1, true) && manifest(tail, 2, false) && !rail(head).parked() && rail(head).phase() == 0
             && !empty(obstacle) && rail(head).body() != null && rail(head).body().parts().size() == 48,
             "far upper corner of the overhang stops before a solid block without damaging the carriage");
         use(head, null, false, PARKED);
-        wrench(works(13), true, COUPLED);
-        test.expect(bodyCoupled(rail(head)) && bodyCoupled(rail(tail)) && rail(head).length() == 5,
-            "a wrench in the span adds a drawbar without appending a car");
+        wrench(works(13), true, BODY);
+        wrench(tail, true, BODY);
+        test.expect(ItemStack.isEmpty(use(tail, null, true, BODY)) && !bodyCoupled(rail(head)) && !bodyCoupled(rail(tail))
+            && rail(head).buddy() == 5 && rail(tail).buddy() == -5 && spacer(rail(works(13))),
+            "neither the reserved span nor its pivot can acquire a remote drawbar or release a paid frame");
         saved(head);
         saved(tail);
-        wrench(tail, true, UNLINKED);
-        test.expect(ItemStack.isEmpty(use(tail, null, true, BODY)) && !bodyCoupled(rail(head)) && !bodyCoupled(rail(tail))
-            && rail(head).buddy() == 4 && rail(tail).buddy() == -4 && spacer(rail(works(13))),
-            "removing just the drawbar cannot split the shared body or release a paid pivot");
-        park(works(8), 4);
-        load(works(8), 4);
-        wrench(works(8), true, COUPLED);
-        test.expect(rail(head).length() == 8 && rail(works(8)).index() == 7 && rail(head).buddy() == 4
-            && !bodyCoupled(rail(head)) && !bodyCoupled(rail(tail))
-            && spacer(rail(works(9))) && spacer(rail(works(10))), "couple a third bogie behind the stopped carriage");
+        park(works(9), 4);
+        load(works(9), 4);
+        wrench(works(9), true, COUPLED);
+        test.expect(rail(head).length() == 7 && rail(works(9)).index() == 6 && rail(head).buddy() == 5
+            && !bodyCoupled(rail(head)) && !bodyCoupled(rail(tail)) && rail(tail).index() == 5,
+            "couple a third bogie directly beside the last pivot of the stopped carriage");
         put(obstacle, "air");
     }
 
     private void delivered() {
-        test.expect(rail(destination).parked() && rail(works(19)).parked() && rail(works(16)).parked()
-            && manifest(destination, 1, true) && manifest(works(19), 2, false) && manifest(works(16), 4, true)
-            && rail(destination).body() == null && rail(destination).buddy() == 0 && rail(works(19)).buddy() == 0,
+        test.expect(rail(destination).parked() && rail(works(18)).parked() && rail(works(17)).parked()
+            && manifest(destination, 1, true) && manifest(works(18), 2, false) && manifest(works(17), 4, true)
+            && rail(destination).body() == null && rail(destination).buddy() == 0 && rail(works(18)).buddy() == 0,
             "receiving clamp stops all three bogies and unlocks the restored pair");
         test.expect(intact(destination) && lifted(start),
             "restore all 48 blocks in order with all 98 bonds and leave no duplicate at the source");
         test.expect(!rail(destination).coupled() && rail(destination).length() == 1
-            && !rail(works(20)).occupied() && !rail(works(21)).occupied() && !rail(works(22)).occupied()
-            && rail(works(19)).length() == 4 && rail(works(19)).index() == 0 && rail(works(16)).index() == 3
-            && spacer(rail(works(18))) && spacer(rail(works(17))),
-            "set-down releases only the structural joint, keeping the rear bogie coupled to its third car");
+            && !rail(works(19)).occupied() && !rail(works(20)).occupied()
+            && !rail(works(21)).occupied() && !rail(works(22)).occupied()
+            && rail(works(18)).length() == 2 && rail(works(18)).index() == 0 && rail(works(17)).index() == 1,
+            "set-down releases only the structural joint, keeping the rear bogie coupled to its neighbour");
         wrench(works(17), true, UNLINKED);
         recover(destination, 1, true);
-        recover(works(19), 2, false);
-        recover(works(16), 4, true);
+        recover(works(18), 2, false);
+        recover(works(17), 4, true);
     }
 
     private void freight() {
-        // Travel distances from the tail are 0, 4 and 7. The five intervening rails must never own an item.
+        // The adjacent pair at 0 and 1 carries the rear of a deck that spans cells 1 through 8.
         park(path[7], 11);
-        park(path[4], 12);
+        park(path[1], 12);
         park(path[0], 13);
-        wrench(path[7], true, COUPLED);
-        wrench(path[4], true, COUPLED);
-        long pivot = path[7];
-        for (int i = 0; i < 48; i++) put(cell(pivot, i), material(i));
-        test.expect(Bonds.join(world, cell(pivot, 0), cell(pivot, 47)) == 98
-            && WagonBody.attach(world, pivot, false) == 48 && lifted(pivot)
-            && rail(pivot).buddy() == 3 && rail(path[4]).buddy() == -3
-            && bodyCoupled(rail(pivot)) && bodyCoupled(rail(path[4])) && !bodyCoupled(rail(path[0])),
-            "lift a second full carriage onto two pivots of the already coupled freight train");
+        wrench(path[7], true, LINE);
+        wrench(path[1], true, COUPLED);
+        long deck = path[6];
+        for (int i = 0; i < 48; i++) put(cell(deck, i), material(i));
+        test.expect(Bonds.join(world, cell(deck, 0), cell(deck, 47)) == 98
+            && WagonBody.attach(world, path[7], false) == 48 && lifted(deck)
+            && rail(path[7]).buddy() == 6 && rail(path[1]).buddy() == -6
+            && !bodyCoupled(rail(path[7])) && !bodyCoupled(rail(path[1])) && !bodyCoupled(rail(path[0])),
+            "only the glued carriage joins the distant pivot to the adjacent freight pair");
         load(path[7], 11);
-        load(path[4], 12);
+        load(path[1], 12);
         load(path[0], 13);
         var rejected = cargo(91);
-        test.expect(rejected.equals(use(path[4], rejected, false, FULL)) && manifest(path[4], 12, true),
+        test.expect(rejected.equals(use(path[1], rejected, false, FULL)) && manifest(path[1], 12, true),
             "a second load cannot replace another parcel on the middle bogie");
         test.expect(spacer(rail(path[6])) && rejected.equals(use(path[6], rejected, false, NO_WAGON))
             && ItemStack.isEmpty(use(path[6], null, true, NO_WAGON)) && spacer(rail(path[6])),
             "a reserved gap neither accepts freight nor dispenses a free frame");
-        saved(path[4]);
+        saved(path[1]);
     }
 
     /** Both nose and tail must turn on the same rigid axis even when only one pivot is on the bend. */
@@ -398,7 +398,7 @@ final class TrainAssemblyTests {
         Vector3d front = null;
         for (int i = 0; i < views.size(); i++) {
             var part = car.body().parts().get(i);
-            if (part.dy() != 1 || part.dz() != 0 || part.dx() != -5 && part.dx() != 2) continue;
+            if (part.dy() != 1 || part.dz() != 0 || part.dx() != -6 && part.dx() != 1) continue;
             var ref = views.get(i);
             var pose = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
             if (pose == null) return false;
@@ -437,7 +437,7 @@ final class TrainAssemblyTests {
             }
             int lot = switch (i) {
                 case 7 -> 11;
-                case 4 -> 12;
+                case 1 -> 12;
                 case 0 -> 13;
                 default -> 0;
             };
@@ -447,7 +447,7 @@ final class TrainAssemblyTests {
                     return;
                 }
             } else {
-                if (!manifest(p, lot, true) || r.reversed() != reverse || bodyCoupled(r) != (lot != 13)) {
+                if (!manifest(p, lot, true) || r.reversed() != reverse || bodyCoupled(r)) {
                     fault = "wrong frame, load, drawbar or physical end at " + where(p) + " for bogie " + lot;
                     return;
                 }
@@ -469,20 +469,20 @@ final class TrainAssemblyTests {
     }
 
     private void reverse() {
-        test.expect(manifest(path[28], 11, true) && manifest(path[25], 12, true) && manifest(path[21], 13, true)
+        test.expect(manifest(path[28], 11, true) && manifest(path[22], 12, true) && manifest(path[21], 13, true)
             && rail(path[28]).heading() == NORTH && rail(path[28]).phase() == 0,
             "three marked freight bogies clear the wide bend and stop with original spacing");
-        use(path[25], null, false, PARKED);
-        wrench(path[25], false, REVERSED);
+        use(path[22], null, false, PARKED);
+        wrench(path[22], false, REVERSED);
         var lead = rail(path[21]);
         test.expect(lead.index() == 0 && lead.heading() == SOUTH && lead.parked() && lead.reversed()
             && rail(path[28]).index() == 7 && rail(path[28]).parked()
-            && rail(path[28]).buddy() == -3 && rail(path[25]).buddy() == 3
-            && bodyCoupled(rail(path[28])) && bodyCoupled(rail(path[25])) && !bodyCoupled(lead),
+            && rail(path[28]).buddy() == -6 && rail(path[22]).buddy() == 6
+            && !bodyCoupled(rail(path[28])) && !bodyCoupled(rail(path[22])) && !bodyCoupled(lead),
             "wrenching the middle reverses the whole train around the same three physical frames");
         saved(path[21]);
+        saved(path[22]);
         saved(path[23]);
-        saved(path[25]);
         saved(path[28]);
     }
 
@@ -491,23 +491,21 @@ final class TrainAssemblyTests {
             + (fault == null ? "" : " · " + fault));
         test.expect(Arrays.stream(phases).flatMapToInt(Arrays::stream).allMatch(bits -> bits == 4095),
             "each of three full-size bogies crosses all twelve turn phases in both directions " + Arrays.deepToString(phases));
-        test.expect(manifest(path[0], 13, true) && manifest(path[4], 12, true) && manifest(path[7], 11, true)
+        test.expect(manifest(path[0], 13, true) && manifest(path[1], 12, true) && manifest(path[7], 11, true)
             && rail(path[0]).heading() == WEST && rail(path[0]).phase() == 0, "the original rear bogie leads the return");
         use(path[0], null, false, PARKED);
-        test.expect(WagonBody.attach(world, path[4], true) == 48 && intact(path[7])
-            && rail(path[4]).buddy() == 0 && rail(path[7]).buddy() == 0
-            && !bodyCoupled(rail(path[4])) && !bodyCoupled(rail(path[7]))
-            && rail(path[7]).length() == CELLS && rail(path[7]).index() == 7 && rail(path[4]).index() == 4
-            && spacer(rail(path[5])) && spacer(rail(path[6])),
-            "the secondary bogie sets down the reversed build once and preserves both explicit links");
-        wrench(path[4], true, UNLINKED);
-        test.expect(rail(path[0]).length() == 5 && !rail(path[7]).coupled() && !rail(path[5]).occupied()
-            && !rail(path[6]).occupied(), "a cut behind the middle frees only the selected joint");
-        wrench(path[2], true, UNLINKED);
-        test.expect(!rail(path[1]).occupied() && !rail(path[2]).occupied() && !rail(path[3]).occupied()
-            && !rail(path[0]).coupled() && !rail(path[4]).coupled(), "a cut in a gap releases all of its reserved cells");
+        test.expect(WagonBody.attach(world, path[1], true) == 48 && intact(path[6])
+            && rail(path[1]).buddy() == 0 && rail(path[7]).buddy() == 0
+            && !bodyCoupled(rail(path[1])) && !bodyCoupled(rail(path[7]))
+            && rail(path[7]).length() == 1 && rail(path[1]).length() == 2 && rail(path[1]).index() == 1,
+            "set-down releases the spaced pivots and preserves the original adjacent pair");
+        for (int i = 2; i <= 6; i++) test.expect(!rail(path[i]).occupied(), "release freight deck cell " + i);
+        wrench(path[7], true, LINE);
+        wrench(path[1], true, UNLINKED);
+        test.expect(!rail(path[0]).coupled() && !rail(path[1]).coupled() && !rail(path[7]).coupled(),
+            "cut the remaining adjacent joint without reconnecting a distant frame");
         recover(path[0], 13, true);
-        recover(path[4], 12, true);
+        recover(path[1], 12, true);
         recover(path[7], 11, true);
     }
 
@@ -571,22 +569,22 @@ final class TrainAssemblyTests {
         load(bridge(3), 52);
         for (int i = 0; i < PLANKS; i++) put(plank(3, i), timber(i));
         test.expect(Bonds.join(world, plank(3, 0), plank(3, PLANKS - 1)) == 117
-            && WagonBody.attach(world, bridge(26), false) == PLANKS && wholeDeck(3, false, false, 0),
+            && WagonBody.attach(world, bridge(26), false) == PLANKS && wholeDeck(3, false, 0),
             "lift one 24 by 3 deck across 22 reserved gaps without an explicit drawbar");
-        wrench(bridge(14), true, COUPLED);
-        test.expect(wholeDeck(3, false, true, 0), "adding a long drawbar keeps one owner for all 72 paid blocks");
+        wrench(bridge(14), true, BODY);
+        test.expect(wholeDeck(3, false, 0), "the 72-block deck alone holds both pivots after a refused drawbar");
         saved(bridge(26));
         saved(bridge(14));
         saved(bridge(3));
     }
 
-    private boolean wholeDeck(int left, boolean reversed, boolean linked, int phase) {
+    private boolean wholeDeck(int left, boolean reversed, int phase) {
         var owner = rail(bridge(left + SPAN));
         var other = rail(bridge(left));
         if (!manifest(bridge(left + SPAN), 51, true) || !manifest(bridge(left), 52, true)
             || owner.body() == null || owner.body().parts().size() != PLANKS || owner.contents().size() != PLANKS + 2
             || other.body() != null || other.contents().size() != 2 || owner.buddy() != (reversed ? -SPAN : SPAN)
-            || other.buddy() != -owner.buddy() || bodyCoupled(owner) != linked || bodyCoupled(other) != linked) return false;
+            || other.buddy() != -owner.buddy() || bodyCoupled(owner) || bodyCoupled(other)) return false;
         for (int i = 0; i <= SPAN; i++) {
             var r = rail(bridge(left + i));
             if (r == null || !r.coupled() || !r.wide() || r.length() != SPAN + 1 || r.phase() != phase
@@ -621,7 +619,7 @@ final class TrainAssemblyTests {
 
     private void suspendBridge() {
         frozenPhase = rail(bridge(26)).phase();
-        test.expect(frozenPhase > 0 && wholeDeck(3, false, true, frozenPhase),
+        test.expect(frozenPhase > 0 && wholeDeck(3, false, frozenPhase),
             "both loaded bogies and every gap are moving together before the interruption");
         var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
         GlueTrainTests.reload(test, world, bridge(26), type);
@@ -635,8 +633,8 @@ final class TrainAssemblyTests {
             test.expect(rail(bridge(14)) == null && RailGrade.pending(world, bridge(13), EAST)
                 && RailGrade.pending(world, bridge(15), WEST)
                 && rail(bridge(26)).phase() == frozenPhase && rail(bridge(3)).phase() == frozenPhase
-                && bodyCoupled(rail(bridge(26))) && bodyCoupled(rail(bridge(3))),
-                "both halves wait without losing a drawbar, advancing or treating a pending rail as broken");
+                && !bodyCoupled(rail(bridge(26))) && !bodyCoupled(rail(bridge(3))),
+                "both pivots keep their structural link without advancing or adding a drawbar");
             wrench(bridge(26), true, BUSY);
             test.expect(ItemStack.isEmpty(use(bridge(3), null, true, BUSY))
                 && WagonBody.attach(world, bridge(26), true) < 0,
@@ -645,11 +643,11 @@ final class TrainAssemblyTests {
             restoreGap.run();
             restoreGap = null;
         }
-        test.expect(wholeDeck(3, false, true, frozenPhase), "the restored gap rejoins the original in-flight train");
+        test.expect(wholeDeck(3, false, frozenPhase), "the restored gap rejoins the original in-flight train");
     }
 
     private void turnBridge() {
-        test.expect(wholeDeck(4, false, true, 0) && !rail(bridge(3)).occupied(),
+        test.expect(wholeDeck(4, false, 0) && !rail(bridge(3)).occupied(),
             "resumed train reaches the far end with the original cargo and spacing");
         var resumed = WagonDisplays.bodyEntities(world, x + 27, y + 6, z + CROSSING);
         test.expect(deckViews.size() == PLANKS && deckViews.stream().noneMatch(Ref::isValid)
@@ -658,18 +656,18 @@ final class TrainAssemblyTests {
         deckViews = resumed;
         use(bridge(4), null, false, PARKED);
         wrench(bridge(4), false, REVERSED);
-        test.expect(wholeDeck(4, true, true, 0), "the long deck reverses around the original paid pivots");
+        test.expect(wholeDeck(4, true, 0), "the long deck reverses around the original paid pivots");
         saved(bridge(4));
         saved(bridge(27));
     }
 
     private void unloadBridge() {
-        test.expect(wholeDeck(2, true, true, 0)
+        test.expect(wholeDeck(2, true, 0)
             && deckViews.equals(WagonDisplays.bodyEntities(world, x + 25, y + 6, z + CROSSING)),
-            "the reversed deck reaches the other end with the same drawbar and all the original displays");
+            "the reversed deck reaches the other end on the same pivots with all the original displays");
         use(bridge(2), null, false, PARKED);
-        wrench(bridge(14), true, UNLINKED);
-        test.expect(wholeDeck(2, true, false, 0), "a hidden drawbar still reserves the entire mounted deck");
+        wrench(bridge(14), true, BODY);
+        test.expect(wholeDeck(2, true, 0), "the mounted deck keeps its reserved cells until set-down");
         test.expect(WagonBody.attach(world, bridge(2), true) == PLANKS && bridgeRestored()
             && WagonBody.attach(world, bridge(25), true) < 0,
             "the secondary bogie restores exactly one deck, all 117 bonds and both free frames");
@@ -714,7 +712,7 @@ final class TrainAssemblyTests {
         for (long p : path) clear &= vacant(p);
         for (int i = 3; i <= 26; i++) clear &= vacant(works(i));
         for (int i = 2; i <= 27; i++) clear &= vacant(bridge(i));
-        test.expect(clear && intact(destination) && intact(path[7]) && intactBridge(),
+        test.expect(clear && intact(destination) && intact(path[6]) && intactBridge(),
             "all three routes are clear and all three complete carriages remain in place");
     }
 

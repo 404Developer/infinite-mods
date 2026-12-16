@@ -133,7 +133,7 @@ final class TrainFormation {
 
     /** Both pivots have just returned their shared deck. Keep only an independent drawbar. */
     static void unpair(Train train, Car a, Car b) {
-        boolean keep = TrainLinks.visible(a.wagon(), b.wagon());
+        boolean keep = Math.abs(a.wagon().index - b.wagon().index) == 1 && TrainLinks.visible(a.wagon(), b.wagon());
         a.wagon().clearBuddy();
         b.wagon().clearBuddy();
         if (keep) {

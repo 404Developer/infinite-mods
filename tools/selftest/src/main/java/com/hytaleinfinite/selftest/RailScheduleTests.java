@@ -250,10 +250,10 @@ final class RailScheduleTests {
             use(4, 26, true, true, PARKED);
             use(4, 26, true, false, COUPLED);
             use(4, 23, true, true, PARKED);
-            var result = RailOrders.wrench(world, x + 4, y, z + 25, true);
-            test.expect(result == COUPLED && rail(4, 24).spacer() && rail(4, 24).contents().isEmpty()
+            SavedTrain.spaced(world, pos(4, 26), SOUTH, 4);
+            test.expect(rail(4, 24).spacer() && rail(4, 24).contents().isEmpty()
                 && rail(4, 26).length() == 4 && rail(4, 25).index() == 1,
-                "the freight siding joins three paid frames across an empty cell · " + result);
+                "the saved freight siding retains three paid frames across an empty cell");
             track(4, 0, 22, SIGNAL, NORTH, true);
         });
         test.step(32, () -> {

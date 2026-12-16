@@ -1,0 +1,234 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.kinetic.rail.Rail.*;
+
+/** Compare rail beds before a placement. One short-lived view includes every piece of a proposed line. */
+public final class TrackBeds {
+    private record Type(int gauge, int kind) {}
+    private static final Map<String, Type> TYPES = types();
+
+    private static Map<String, Type> types() {
+        var types = new HashMap<String, Type>();
+        for (int gauge = 0; gauge < Railways.TRACKS.size(); gauge++) {
+            var ids = Railways.track(gauge);
+            for (int kind = 0; kind < ids.size(); kind++) types.put(ids.get(kind), new Type(gauge, kind));
+        }
+        return Map.copyOf(types);
+    }
+
+    static boolean isTrack(String id) { return TYPES.containsKey(id); }
+
+    /** A placement guard for a single block. Non-track items keep their usual placement rules. */
+    public static boolean canPlace(World world, long pos, String blockId, @Nullable RotationTuple rotation) {
+        if (!isTrack(blockId)) return true;
+        if (!world.isInThread() || rotation == null || !Railways.loaded(world, pos)) return false;
+        return check(world, List.of(new TrackLaying.Piece(pos, blockId, rotation, null))) == null;
+    }
+
+    private final World world;
+    private final Long2ObjectOpenHashMap<Bed> cells = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<TrackFootprint> shapes = new Long2ObjectOpenHashMap<>();
+
+    private TrackBeds(World world) { this.world = world; }
+
+    @Nullable
+    static TrackLaying.Report check(World world, List<TrackLaying.Piece> work) {
+        var view = new TrackBeds(world);
+        var additions = new ArrayList<Bed>(work.size());
+        for (var piece : work) {
+            long pos = piece.pos();
+            var bed = bed(pos, TYPES.get(piece.id()), piece.rotation(), piece.span());
+            if (bed == null || view.at(pos) != null) return blocked(pos);
+            view.cells.put(pos, bed);
+            additions.add(bed);
+        }
+        var changed = new LinkedHashSet<>(additions);
+        for (Bed addition : additions) view.bends(addition, changed);
+        for (Bed addition : changed) {
+            var failure = view.check(addition);
+            if (failure != null) return failure;
+        }
+        return null;
+    }
+
+    private static TrackLaying.Report blocked(long pos) { return new TrackLaying.Report("blocked", 0, pos); }
+
+    record Bed(long pos, int gauge, int kind, Direction front, Direction right, @Nullable FlexSpan span) {
+        boolean plain(int shape) { return span == null && kind == shape; }
+
+        boolean touches(Direction side) {
+            return side == front || side == front.opposite() && kind != CURVE
+                || side == right && (kind == CURVE || kind == SWITCH);
+        }
+
+        int level(Direction side) { return y(pos) + (kind == RAMP && front == side ? 1 : 0); }
+
+        boolean joins(Bed other, Direction side) {
+            var back = side.opposite();
+            if (gauge != other.gauge || !touches(side) || !other.touches(back)
+                    || level(side) != other.level(back)) return false;
+            if (span == null && other.span == null) return true;
+            // A flexible cell's cardinal sockets describe routing, not where its steel actually ends.
+            return joint(side).distanceSquared(other.joint(back)) < 1e-10
+                && tangent(side).dot(other.tangent(back)) < -.99999;
+        }
+
+        private Vector3d joint(Direction side) {
+            return span != null ? span.point(0, side) : new Vector3d(x(pos) + .5 + side.dx * .5,
+                level(side) + .5, z(pos) + .5 + side.dz * .5);
+        }
+
+        private Vector3d tangent(Direction side) {
+            return span != null ? span.tangent(0, side) : new Vector3d(-side.dx, 0, -side.dz);
+        }
+    }
+
+    @Nullable
+    private static Bed bed(long pos, Type type, RotationTuple rotation, @Nullable FlexSpan span) {
+        Direction front = Direction.of(Blocks.rotate(rotation, 0, 0, -1));
+        Direction right = Direction.of(Blocks.rotate(rotation, 1, 0, 0));
+        if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
+        return new Bed(pos, type.gauge, type.kind, front, right, span);
+    }
+
+    @Nullable
+    private Bed at(long pos) {
+        if (cells.containsKey(pos)) return cells.get(pos);
+        int x = x(pos), y = y(pos), z = z(pos);
+        // The block and its rotation exist before its component joins the store. A ramp filler
+        // belongs to its lower root, and must never appear as another rail one level higher.
+        BlockType block = Blocks.type(world, x, y, z);
+        Bed result = null;
+        if (block != null && block != BlockType.EMPTY) {
+            var base = Blocks.withoutState(block);
+            var type = base == null ? null : TYPES.get(base.getId());
+            if (type != null && Blocks.origin(world, x, y, z) == pos) {
+                var rail = Railways.at(world, pos);
+                result = bed(pos, type, Blocks.rotation(world, x, y, z), rail == null ? null : rail.flex());
+                if (result != null && result.span != null
+                        && (!result.touches(result.span.in()) || !result.touches(result.span.out()))) {
+                    result = new Bed(pos, type.gauge, type.kind, result.front, result.right, null);
+                }
+            }
+        }
+        cells.put(pos, result);
+        return result;
+    }
+
+    @Nullable
+    private TrackLaying.Report check(Bed added) {
+        var footprint = shape(added);
+        if (!footprint.loaded(pos -> Railways.loaded(world, pos))) {
+            return new TrackLaying.Report("unloaded", 0, added.pos);
+        }
+        // The widest sleepers extend 44/32 either side of the wheel path. Two curved roots
+        // can also both be offset from their block centres. Include sloped neighbours above and below.
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    Bed old = at(offset(added.pos, dx, dy, dz));
+                    if (old == null || old == added) continue;
+                    Direction side = Direction.of(dx, 0, dz);
+                    if (side != null && added.joins(old, side)) continue;
+                    if (side != null && added.level(side) == old.level(side.opposite())
+                            && (added.touches(side) || old.touches(side.opposite()))) return blocked(old.pos);
+                    if (!footprint.intersects(shape(old))) continue;
+                    // At a sharp turn the inside ends of the approaches share the crossing plate.
+                    if (Math.abs(dx) == 1 && Math.abs(dz) == 1
+                            && (around(added, old, Direction.of(dx, 0, 0), Direction.of(0, 0, dz))
+                            || around(added, old, Direction.of(0, 0, dz), Direction.of(dx, 0, 0)))) continue;
+                    return blocked(old.pos);
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean around(Bed a, Bed b, Direction first, Direction last) {
+        if (a.gauge != b.gauge || a.level(first) != b.level(last.opposite())) return false;
+        var middle = at(pack(x(a.pos) + first.dx, a.level(first), z(a.pos) + first.dz));
+        return middle != null && a.joins(middle, first) && middle.joins(b, last);
+    }
+
+    private TrackFootprint shape(Bed bed) {
+        TrackFootprint result = shapes.get(bed.pos);
+        if (result == null) {
+            result = footprint(bed);
+            shapes.put(bed.pos, result);
+        }
+        return result;
+    }
+
+    /** Completing either arm can move the other four pieces of a corner. Check those beds too. */
+    private void bends(Bed added, LinkedHashSet<Bed> changed) {
+        if (added.gauge == COMPACT || added.span != null) return;
+        if (added.kind == CURVE && sweep(added)) include(added, changed);
+        if (added.kind != STRAIGHT && added.kind != CURVE) return;
+        for (Direction side : TrackRoute.SIDES) {
+            for (int i = 1; i <= 4; i++) {
+                var corner = at(offset(added.pos, -side.dx * i, 0, -side.dz * i));
+                if (corner == null || !corner.plain(CURVE) || corner.gauge != added.gauge || !corner.touches(side)) continue;
+                if (i <= 2 && sweep(corner) || i > 2 && added.kind == CURVE && added.touches(side.opposite())
+                        && new TrackBeds(world).sweep(corner)) include(corner, changed);
+            }
+        }
+    }
+
+    private void include(Bed corner, LinkedHashSet<Bed> changed) {
+        changed.add(corner);
+        for (var side : List.of(corner.front, corner.right)) {
+            for (int i = 1; i <= 2; i++) {
+                var arm = at(offset(corner.pos, side.dx * i, 0, side.dz * i));
+                if (arm != null && arm.plain(STRAIGHT)) changed.add(arm);
+            }
+        }
+    }
+
+    private TrackFootprint footprint(Bed bed) {
+        if (bed.gauge != COMPACT && bed.span == null) {
+            if (bed.kind == CURVE && sweep(bed)) return TrackFootprint.sweep(bed, 0);
+            if (bed.kind == STRAIGHT) {
+                for (int d : new int[]{-2, -1, 1, 2}) {
+                    var corner = at(offset(bed.pos, d * bed.front.dx, 0, d * bed.front.dz));
+                    if (corner == null || !corner.plain(CURVE) || corner.gauge != bed.gauge) continue;
+                    var side = d > 0 ? bed.front.opposite() : bed.front;
+                    if (corner.touches(side) && sweep(corner)) {
+                        return TrackFootprint.sweep(corner, side == corner.front ? -Math.abs(d) : Math.abs(d));
+                    }
+                }
+            }
+        }
+        return TrackFootprint.single(bed);
+    }
+
+    // Resolve the same five-piece bend as RailBends against the proposed layout, before it exists.
+    private boolean sweep(Bed corner) {
+        for (var side : List.of(corner.front, corner.right)) {
+            for (int d = 1; d <= 4; d++) {
+                var next = at(offset(corner.pos, side.dx * d, 0, side.dz * d));
+                if (next == null || next.span != null || next.gauge != corner.gauge
+                        || next.kind != STRAIGHT || next.front.axis() != side.axis()) {
+                    if (d <= 2 || next != null && next.gauge == corner.gauge
+                            && next.plain(CURVE) && next.touches(side.opposite())) return false;
+                    break;
+                }
+            }
+        }
+        return true;
+    }
+}

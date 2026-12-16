@@ -156,11 +156,11 @@ final class CouplerTests {
             use(row(i, 11), true, PARKED);
             use(row(i, rear(i)), true, PARKED);
             wrench(row(i, 12), true, COUPLED);
-            wrench(row(i, 11), true, COUPLED);
+            SavedTrain.spaced(world, row(i, 12), EAST, 13 - rear(i));
         }
         use(line(7), true, PARKED);
         use(line(5), true, PARKED);
-        wrench(line(7), true, COUPLED);
+        SavedTrain.spaced(world, line(7), EAST, 3);
     }
 
     private List<Part> displays() {

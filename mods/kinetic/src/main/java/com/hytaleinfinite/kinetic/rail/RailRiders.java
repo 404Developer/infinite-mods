@@ -278,7 +278,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var rail = at(world, pos);
         if (rail == null || rail.car != wagon) return false;
         var train = Train.find(world, pos, rail);
-        if (train == null || command != HORN && CouplerTakeup.active(train)) return false;
+        if (train == null) return false;
         var frame = board.part() == null ? WagonPose.physical(world, pos, wagon)
             : WagonPose.loadedBody(world, pos, wagon);
         if (frame == null) return false;
@@ -410,7 +410,7 @@ public final class RailRiders implements Resource<EntityStore> {
         if (!world.isInThread() || hand == null || slot < 0 || slot >= hand.getCapacity()) return false;
         long pos = pack(x, y, z);
         var train = RailDispatch.editable(world, pos);
-        if (train == null || CouplerTakeup.active(train)) return false;
+        if (train == null) return false;
         var target = train.car(pos);
         if (target == null) return false;
         var car = target.wagon();
@@ -582,7 +582,7 @@ public final class RailRiders implements Resource<EntityStore> {
             return true;
         }
         Train train = Train.find(world, pos, rail);
-        if (train == null || CouplerTakeup.active(train)) return false;
+        if (train == null) return false;
         var lead = train.head().wagon();
         var car = rail.car;
         if (car == null || car.spacer || car.body != null && car.body.standing != 0) return false;

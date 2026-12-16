@@ -107,7 +107,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
 
     private record Target(long pos, @Nullable Rail rail) {}
 
-    /** Only intercept an ordinary placement after this player has deliberately selected an anchor. */
+    /** Check ordinary placements too. A bed can reach well past its owning block. */
     private static final class Placement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         Placement() { super(PlaceBlockEvent.class); }
         @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
@@ -120,14 +120,42 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var state = store.getResource(type);
             var selected = state.choices.get(player);
             var dest = event.getTargetBlock();
-            if (selected == null || selected.building || dest == null || !selected.ref.equals(chunk.getReferenceTo(index))
-                    || selected.gauge != heldGauge(event.getItemInHand()) || !selected.holding()) return;
-            event.setCancelled(true);
+            var item = event.getItemInHand();
+            // Generated permission events describe the routing blocks. Their real, curved beds
+            // are checked together by TrackLaying before dispatch and again before writing.
+            if (dest == null || ItemStack.isEmpty(item) || selected != null && selected.approving == event) return;
+            var world = store.getExternalData().getWorld();
             long pos = pack(dest.x, dest.y, dest.z);
-            if (dest.y < 0 || x(pos) != dest.x || y(pos) != dest.y || z(pos) != dest.z) return;
-            Blocks.resend(store.getExternalData().getWorld(), dest.x, dest.y, dest.z);
+            if (!TrackBeds.isTrack(item.getItemId())) return;
+            boolean valid = dest.y >= 0 && x(pos) == dest.x && y(pos) == dest.y && z(pos) == dest.z;
+            int gauge = heldGauge(item);
+            var ref = chunk.getReferenceTo(index);
+            boolean manual = gauge >= 0 && !LiveMirror.generating(store);
+            boolean extend = manual && selected != null && !selected.building && selected.ref.equals(ref)
+                && selected.gauge == gauge && selected.holding();
+
+            // Right-clicking a rail top normally requests a block in the air above it.
+            // Select the actual rail instead. Keep building deferred to the same tick path as F.
             var motion = chunk.getComponent(index, MovementStatesComponent.getComponentType());
-            if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
+            boolean crouch = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+            if (valid && manual && !crouch && dest.y > 0 && (selected == null || extend)) {
+                long below = offset(pos, Direction.DOWN);
+                if (at(world, below) != null && gauge == heldGauge(InventoryComponent.getItemInHand(store, ref))) {
+                    event.setCancelled(true);
+                    Blocks.resend(world, dest.x, dest.y, dest.z);
+                    if (selected == null || selected.start != below) use(world, player, below, item, false);
+                    return;
+                }
+            }
+            if (valid && !extend && TrackBeds.canPlace(world, pos, item.getItemId(), event.getRotation())) return;
+            event.setCancelled(true);
+            if (!valid) return;
+            Blocks.resend(world, dest.x, dest.y, dest.z);
+            if (!extend) {
+                tell(player, "blocked", pos, 0);
+                return;
+            }
+            if (crouch) {
                 state.forget(player);
                 tell(player, "cancel", selected.start, 0);
                 return;
@@ -184,6 +212,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final int gauge;
         final long expires;
         @Nullable Target pending;
+        @Nullable PlaceBlockEvent approving;
         boolean building, visible, extending;
         long nextAim, refresh, last;
         @Nullable TrackLaying.Drawing drawing;
@@ -236,7 +265,12 @@ public final class TrackBuilder implements Resource<EntityStore> {
             return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
                 mode == GameMode.Creative ? null : stock,
                 last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
-                    LiveMirror.generated(ref, event);
+                    approving = event;
+                    try {
+                        LiveMirror.generated(ref, event);
+                    } finally {
+                        approving = null;
+                    }
                     if (!present(world, player) || !holding()) event.setCancelled(true);
                 }, () -> present(world, player) && anchored(world) && near(target.pos)
                     && store.getResource(type).choices.get(player) == this
@@ -316,6 +350,9 @@ public final class TrackBuilder implements Resource<EntityStore> {
         private void draw(PlayerRef viewer, FlexSpan span) {
             double offset = TrackLaying.halfGauge(gauge);
             WagonPose a = span.sample(0), b = span.sample(.5), c = span.sample(1);
+            // The cross-tie makes the track bed width visible before the player commits.
+            double tie = TrackFootprint.halfWidth(gauge);
+            line(viewer, head(b, -tie), head(b, tie));
             for (int side = -1; side <= 1; side += 2) {
                 Vector3d middle = head(b, side * offset);
                 line(viewer, head(a, side * offset), middle);

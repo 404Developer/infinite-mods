@@ -25,11 +25,11 @@ import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.joml.Vector3d;
 
+import static com.hytaleinfinite.api.world.BlockPos.pack;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
@@ -101,31 +101,39 @@ final class CouplerCollisionTests {
         }
     }
 
-    private record Part(Ref<EntityStore> ref, String id) {
-        Vector3d half() {
-            return switch (id) {
-                case "Kinetic_Coupler_Bar" -> new Vector3d(11, 2, 2).div(32);
-                case "Kinetic_Coupler_Sleeve" -> new Vector3d(11, 3, 3).div(32);
-                case "Kinetic_Coupler_Joint" -> new Vector3d(5, 4, 4).div(32);
-                case "Kinetic_Coupler_Lock" -> new Vector3d(5, 5, 6).div(32);
-                default -> null;
-            };
+    private record Part(Ref<EntityStore> ref, String id) {}
+
+    /** Each visible section must account for its own solid box, including all four pieces of a broad lock. */
+    private static boolean match(List<Surface> boxes, Vector3d center, int dx, int dy, double dz) {
+        var half = new Vector3d(dx, dy, dz).div(32);
+        for (int i = 0; i < boxes.size(); i++) {
+            var box = boxes.get(i);
+            if (box.center.equals(center, EPS) && box.half.equals(half, EPS)) {
+                boxes.remove(i);
+                return true;
+            }
         }
+        return false;
     }
 
     private final class Lane {
-        final int gauge, row, span;
+        final int gauge, row;
         final double pin;
         final String label;
         Set<Ref<EntityStore>> moving = Set.of(), adjacent = Set.of();
         List<Part> visuals = List.of();
-        final List<Ref<EntityStore>> hooks = new ArrayList<>();
+        final String lock;
         int phases;
         String fault;
 
         Lane(int gauge) {
             this.gauge = gauge;
-            span = gauge == Rail.COMPACT ? 2 : 4;
+            lock = switch (gauge) {
+                case Rail.COMPACT -> "Kinetic_Coupler_Lock";
+                case Rail.STANDARD -> "Kinetic_Standard_Coupler_Lock";
+                case Rail.WIDE -> "Kinetic_Wide_Coupler_Lock";
+                default -> throw new IllegalArgumentException();
+            };
             pin = y + (gauge == Rail.COMPACT ? 11.5 : 21) / 32;
             row = z + 5 + 10 * gauge;
             label = "coupler gauge " + gauge + " · ";
@@ -134,20 +142,20 @@ final class CouplerCollisionTests {
         void schedule() {
             test.step(6 + gauge, this::build);
             test.step(12, () -> {
-                for (int i : new int[]{START, START - span, SHORT, SHORT - 1}) stock(i, i, true);
+                for (int i : new int[]{5, 7, START, START - 1, SHORT, SHORT - 1}) stock(i, i, true);
             });
             test.step(16, this::link);
-            test.step(22, this::hooks);
+            test.step(22, () -> raised(START));
             test.step(37, this::settled);
             test.step(39, () -> wrench(START, false, REVERSED));
             test.step(42, () -> {
-                test.expect(same(START - span, moving), label + "reversing preserves every contact");
-                wrench(START - span, false, REVERSED);
+                test.expect(same(START - 1, moving), label + "reversing preserves every contact");
+                wrench(START - 1, false, REVERSED);
             });
             test.step(45, () -> brake(START, RELEASED));
             for (int tick = 47; tick <= 144; tick++) test.step(tick, this::observe);
             test.step(146, this::split);
-            test.step(150, this::hooks);
+            test.step(150, () -> raised(END));
             test.step(173, this::retired);
         }
 
@@ -185,14 +193,27 @@ final class CouplerCollisionTests {
             test.expect(result == expected, label + "wrench expected " + expected + " got " + result);
         }
 
+        boolean apart() {
+            return rail(5).parked() && !rail(5).coupled() && rail(7).parked() && !rail(7).coupled()
+                && !rail(6).occupied() && contacts(5).isEmpty() && contacts(6).isEmpty() && contacts(7).isEmpty();
+        }
+
+        boolean paired(int lead) {
+            Rail a = rail(lead), b = rail(lead - 1);
+            return a.coupled() && b.coupled() && a.length() == 2 && b.length() == 2
+                && a.index() == 0 && b.index() == 1 && !a.spacer() && !b.spacer();
+        }
+
         void link() {
-            test.expect(contacts(START).isEmpty() && contacts(SHORT).isEmpty() && contacts(START - 1).isEmpty(),
-                label + "unlinked sockets have no invisible contacts");
+            test.expect(CartWorks.couplingRange(gauge) == 1 && contacts(START).isEmpty() && contacts(SHORT).isEmpty()
+                    && contacts(START - 1).isEmpty() && apart(), label + "only neighboring sockets can engage");
+            test.expect(CartWorks.couple(world, pack(x + 7, y, row)) == NO_ROOM,
+                label + "one empty rail puts the far frame out of reach");
+            wrench(7, true, LINE);
+            wrench(5, true, LINE);
             wrench(START, true, COUPLED);
             wrench(SHORT, true, COUPLED);
-            test.expect(rail(START).length() == span + 1 && rail(START - span).index() == span
-                    && rail(SHORT).length() == 2 && rail(SHORT - 1).index() == 1,
-                label + "direct links at maximum normal range and between touching frames");
+            test.expect(paired(START) && paired(SHORT) && apart(), label + "only the two touching pairs join");
         }
 
         List<Part> hardware() {
@@ -214,30 +235,30 @@ final class CouplerCollisionTests {
             return active.size() == expected.size() && active.containsAll(expected) && expected.stream().allMatch(Ref::isValid);
         }
 
-        void hooks() {
-            int column = moving.isEmpty() ? START : END;
-            var claws = hardware().stream().filter(p -> p.id.equals("Kinetic_Coupler_Hook")).toList();
-            var physical = contacts(column).stream().map(ref -> Surface.read(ref, true)).toList();
-            hooks.clear();
-            for (Part claw : claws) {
-                var center = pose(claw.ref).getPosition();
-                for (var box : physical) {
-                    if (box != null && box.center.equals(center, EPS)) hooks.add(box.ref);
-                }
+        void raised(int lead) {
+            var parts = hardware();
+            var locks = parts.stream().filter(p -> p.id.equals(lock)).toList();
+            boolean solid = locks.size() == 2 && parts.stream().noneMatch(p -> p.id.endsWith("_Hook"));
+            for (Part part : locks) {
+                var center = pose(part.ref).getPosition();
+                int column = center.x < x + 20 ? lead : SHORT;
+                var physical = contacts(column).stream().map(ref -> Surface.read(ref, true)).toList();
+                solid &= center.y > pin + EPS && physical.stream().anyMatch(box -> box != null
+                    && box.center.equals(center, EPS) && box.half.equals(new Vector3d(5, 5, gauge == Rail.COMPACT ? 6 : 3).div(32), EPS));
             }
-            test.expect(claws.size() == 2 && new HashSet<>(hooks).size() == 2,
-                label + "both swinging hooks carry contacts while " + (moving.isEmpty() ? "extending" : "withdrawing"));
+            test.expect(solid && apart(), label + "both raised brass locks stay solid while "
+                + (lead == START ? "closing" : "withdrawing"));
         }
 
         void settled() {
             moving = Set.copyOf(contacts(START));
             adjacent = Set.copyOf(contacts(SHORT));
-            visuals = hardware().stream().filter(p -> pose(p.ref).getPosition().x < x + 20).toList();
-            boolean consistent = moving.size() == 3 * span - 1 && visuals.size() == moving.size()
-                && hooks.stream().noneMatch(Ref::isValid);
-            for (int i = START - span; i <= START; i++) consistent &= same(i, moving);
-            test.expect(consistent && aligned(START + .5 - span * .5, true),
-                label + "each rod, sleeve, hinge and lock has its own matching hard surface and stowed hooks have none");
+            var parts = hardware();
+            visuals = parts.stream().filter(p -> pose(p.ref).getPosition().x < x + 20).toList();
+            boolean consistent = moving.size() == (gauge == Rail.COMPACT ? 3 : 6) && visuals.size() == 3
+                && parts.size() == 6 && same(START, moving) && same(START - 1, moving);
+            test.expect(consistent && aligned(START, true) && apart(),
+                label + "the rod, sleeve and brass latch have matching hard surfaces only on touching pairs");
             test.expect(same(SHORT - 1, adjacent) && adjacent.stream().noneMatch(moving::contains) && jaws(),
                 label + "the separate short lock blocks its housing and jaws while leaving air above the tie");
         }
@@ -271,18 +292,27 @@ final class CouplerCollisionTests {
             boolean locked = false;
             for (var part : visuals) {
                 var at = pose(part.ref);
-                var half = part.half();
-                if (at == null || half == null) return false;
+                if (at == null) return false;
                 var center = at.getPosition();
-                if (part.id.equals("Kinetic_Coupler_Lock")) {
+                if (part.id.equals(lock)) {
                     locked = center.equals(new Vector3d(x + lockX, pin, row + .5), EPS);
-                }
-                var match = boxes.stream().filter(b -> b.center.equals(center, EPS) && b.half.equals(half, EPS))
-                    .findFirst().orElse(null);
-                if (match == null) return false;
-                boxes.remove(match);
+                    if (!matchLock(boxes, center)) return false;
+                } else if (part.id.equals("Kinetic_Coupler_Bar")) {
+                    if (!match(boxes, center, 11, 2, 2)) return false;
+                } else if (part.id.equals("Kinetic_Coupler_Sleeve")) {
+                    if (!match(boxes, center, 11, 3, 3)) return false;
+                } else return false;
             }
             return locked && boxes.isEmpty();
+        }
+
+        boolean matchLock(List<Surface> boxes, Vector3d center) {
+            if (gauge == Rail.COMPACT) return match(boxes, center, 5, 5, 6);
+            int reach = gauge == Rail.STANDARD ? 30 : 40;
+            double cheek = (reach + 2.5) / 32;
+            return match(boxes, center, 5, 5, 3) && match(boxes, center, 1, 1, reach)
+                && match(boxes, new Vector3d(center).add(0, 0, cheek), 5, 5, 2.5)
+                && match(boxes, new Vector3d(center).sub(0, 0, cheek), 5, 5, 2.5);
         }
 
         void observe() {
@@ -290,8 +320,8 @@ final class CouplerCollisionTests {
             for (int i = START; i <= END; i++) {
                 var head = rail(i);
                 if (head == null || head.index() != 0) continue;
-                double mid = i + .5 + head.phase() / 12.0 - span * .5;
-                if (!same(i, moving) || !same(i - span / 2, moving) || !aligned(mid, false)) {
+                double mid = i + head.phase() / 12.0;
+                if (!paired(i) || !same(i, moving) || !same(i - 1, moving) || !aligned(mid, false)) {
                     fault = "misaligned contacts at " + i + ", phase " + head.phase();
                 }
                 phases |= 1 << (head.phase() + 6);
@@ -304,17 +334,19 @@ final class CouplerCollisionTests {
             test.expect(fault == null && phases == 4095 && rail(END).index() == 0 && rail(END).phase() == 0,
                 label + "solid parts follow the same displays through all twelve phases · " + phases + " " + fault);
             if (!rail(END).parked()) brake(END, PARKED);
-            wrench(END - span / 2, true, UNLINKED);
+            wrench(END, true, UNLINKED);
             wrench(SHORT, true, UNLINKED);
         }
 
         void retired() {
-            test.expect(contacts(END).isEmpty() && contacts(END - span / 2).isEmpty() && contacts(SHORT).isEmpty()
+            test.expect(contacts(END).isEmpty() && contacts(END - 1).isEmpty() && contacts(SHORT).isEmpty()
                     && moving.stream().noneMatch(Ref::isValid) && adjacent.stream().noneMatch(Ref::isValid)
-                    && hooks.stream().noneMatch(Ref::isValid) && hardware().isEmpty(),
-                label + "withdrawal retires all graphics, moving contacts and hook contacts");
+                    && visuals.stream().noneMatch(p -> p.ref.isValid()) && hardware().isEmpty() && apart(),
+                label + "withdrawal retires every display and solid contact while spaced frames stay separate");
+            stock(5, 5, false);
+            stock(7, 7, false);
             stock(END, START, false);
-            stock(END - span, START - span, false);
+            stock(END - 1, START - 1, false);
             stock(SHORT, SHORT, false);
             stock(SHORT - 1, SHORT - 1, false);
         }

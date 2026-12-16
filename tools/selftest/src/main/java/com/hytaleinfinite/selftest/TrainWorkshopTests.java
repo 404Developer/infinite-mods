@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidPort;
@@ -25,6 +26,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.kinetic.rail.RailWorkshopCargo;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
@@ -299,6 +301,11 @@ final class TrainWorkshopTests {
         reloaded = true;
         test.expect(working && air(deck(6, MINE)) && is(deck(7, MINE), ORE)
             && count(aboard(car, false), COBBLE) == 1, "drill winds up before rolling and cuts only the first cell");
+        var surfaces = RailPlatforms.entities(world, x(home), y(home), z(home));
+        test.expect(surfaces.size() > 2 && surfaces.stream().allMatch(ref -> {
+            var model = ref.getStore().getComponent(ref, ModelComponent.getComponentType());
+            return model != null && "Kinetic_Rail_Contact".equals(model.getModel().getModelAssetId());
+        }), "moving drill and deck collisions use only invisible contacts");
         reload(car, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
     }
 

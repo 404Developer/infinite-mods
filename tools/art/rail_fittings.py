@@ -7,7 +7,7 @@ import numpy as np
 import build as b
 import railway as rail
 from infinite_art import anim, pixel as px, shapes as sh
-from infinite_art.model import Node, hitbox_json, quat, save_png, write_json
+from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 from infinite_art.render import render_icon
 from railway import SIGNS, model, part
@@ -812,10 +812,24 @@ def car(name, bogie):
     display(name + "_Frame", compact_rail.frame(bogie), name)
 
 
+def rail_contact():
+    """Only the model's runtime bounding box should appear on a moving train."""
+    path = "Items/Infinite/Kinetic/Railway/Contact"
+    contact = Model([Box("Contact", size=(1, 1, 1), hidden=True, faces=())])
+    contact.texture = np.zeros((32, 32, 4))
+    contact.save(common(path + ".blockymodel"), common(path + ".png"))
+    write_json(b.KINETIC / "Server/Models/Infinite/Kinetic_Rail_Contact.json", {
+        "Model": path + ".blockymodel", "Texture": path + ".png",
+        "HitBox": {"Min": {"X": -.5, "Y": 0, "Z": -.5}, "Max": {"X": .5, "Y": .125, "Z": .5}},
+        "EyeHeight": .0625,
+    })
+
+
 def furnishings():
     import train_controls
     block("Seat", ("Occupied",), chair, "seat")
     train_controls.build_train_controls()
+    rail_contact()
     workshop_door()
     b._made[0] = 93900
     display("Seat_Pivot", [part("Pivot", ORIGIN, (4, 1, 4), BRASS, tone=1)], "Seat")

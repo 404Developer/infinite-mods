@@ -92,13 +92,23 @@ public final class RailCouplers {
         route.clear();
         Rail rail = Railways.at(world, pos);
         if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) return false;
-        Car car = new Car(pos, rail, rail.car);
+        Wagon first = rail.car;
+        // A spaced deck normally has no latch. Avoid traversing all its reservations every tick.
+        if (first.buddy > 1 && !first.bodyCoupled) return false;
+        Car car = new Car(pos, rail, first);
         route.add(car);
         while (route.size() < Train.MAX_LENGTH) {
             car = TrainLinks.adjacent(world, car, 1);
             if (car == null) return false;
             route.add(car);
-            if (!car.wagon().spacer) return true;
+            if (car.wagon().spacer) continue;
+            int pitches = route.size() - 1;
+            if (pitches == 1) return true;
+            // Only old saves have separate drawbars crossing spacers. A shared deck reserves
+            // the same cells, but must explicitly record a latch on both pivots to show one.
+            Wagon last = car.wagon();
+            if (first.buddy <= 0 && last.buddy >= 0) return true;
+            return first.buddy == pitches && last.buddy == -pitches && first.bodyCoupled && last.bodyCoupled;
         }
         return false;
     }
@@ -115,10 +125,9 @@ public final class RailCouplers {
         }
         Yard yard = YARDS.computeIfAbsent(world, ignored -> new Yard());
         for (Link link : yard.links.values()) link.seen = false;
-        var approaches = CouplerTakeup.pairs(world);
         var route = new ArrayList<Car>();
         for (long pos : cars) {
-            if (trace(world, pos, route)) connect(world, yard, route, approaches);
+            if (trace(world, pos, route)) connect(world, yard, route);
         }
         if (yard.links.isEmpty()) return;
         var sections = new Long2ByteOpenHashMap();
@@ -137,7 +146,7 @@ public final class RailCouplers {
         PARTS.keep(world, count == keys.length ? keys : Arrays.copyOf(keys, count));
     }
 
-    private static void connect(World world, Yard yard, List<Car> route, long[] approaches) {
+    private static void connect(World world, Yard yard, List<Car> route) {
         Wagon a = route.getFirst().wagon(), b = route.getLast().wagon();
         if (a.display == 0 || b.display == 0 || a.display == b.display
                 || a.displayPos != route.getFirst().pos() || b.displayPos != route.getLast().pos()) return;
@@ -152,14 +161,9 @@ public final class RailCouplers {
             link = new Link(pair, ++yard.serial, gauge, route.size() - 1);
             yard.links.put(pair, link);
         }
-        double approach = approach(world, approaches, a.displayPos, b.displayPos);
         for (int i = 0; i <= link.pitches; i++) {
             Car car = route.get(reverse ? link.pitches - i : i);
             if (car.rail().gauge() != gauge) return;
-            if (approach < 1 && i > 0 && i < link.pitches) {
-                link.rails[i] = car.pos();
-                continue;
-            }
             var pose = WagonPose.at(world, car.pos(), car.wagon());
             // The frame rotates around the rail cell centre, including pitch at ramp joints.
             double height = (gauge == 0 ? 11.5 : 21) / 32.0 - .5;
@@ -172,30 +176,10 @@ public final class RailCouplers {
             }
         }
         link.seen = true;
-        // The new spacers reserve their final cells immediately. Spread the extra pitch over
-        // all the telescoping sections until the moving socket has reached that reservation.
-        if (approach < 1) {
-            for (int i = 1; i < link.pitches; i++) {
-                var pin = new Vector3d(link.pins[0]).lerp(link.pins[link.pitches], i / (double) link.pitches);
-                link.update(i, link.rails[i], pin);
-            }
-        }
-        // A shared deck retains its occupied gap while the optional drawbar slides back.
-        // Keep tracking both sockets so it can move or reverse mid-stroke.
+        // An adjacent latch on a shared deck can open while both sockets keep moving.
         if (!visible) link.advance(link.frame - 1);
-        else if (approach < 1) link.advance(1 + approach * (link.closed() - 1));
-        else if (link.approaching || link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
+        else if (link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
         else link.advance(link.frame + 1);
-        link.approaching = approach < 1;
-    }
-
-    private static double approach(World world, long[] pairs, long a, long b) {
-        for (int i = 0; i < pairs.length; i += 2) {
-            if (pairs[i] == a && pairs[i + 1] == b || pairs[i] == b && pairs[i + 1] == a) {
-                return CouplerTakeup.progress(world, pairs[i]);
-            }
-        }
-        return 1;
     }
 
     private static final class Link {
@@ -208,8 +192,8 @@ public final class RailCouplers {
         final Vector3d[] sockets = new Vector3d[2];
         final Shown[] parts;
         final CouplerContacts[] contacts;
-        boolean seen, changed, approaching;
-        double frame;
+        boolean seen, changed;
+        int frame;
 
         Link(Pair pair, long key, int gauge, int pitches) {
             this.pair = pair;
@@ -240,8 +224,8 @@ public final class RailCouplers {
             }
         }
 
-        void advance(double next) {
-            double bounded = Math.clamp(next, 0, closed());
+        void advance(int next) {
+            int bounded = Math.clamp(next, 0, closed());
             if (bounded != frame) {
                 changed = true;
                 frame = bounded;
@@ -303,8 +287,8 @@ public final class RailCouplers {
             }
         }
 
-        private static double ease(double tick, int length) {
-            double t = Math.clamp(tick / length, 0, 1);
+        private static double ease(int tick, int length) {
+            double t = Math.clamp(tick / (double) length, 0, 1);
             return t * t * (3 - 2 * t);
         }
     }

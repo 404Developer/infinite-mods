@@ -88,7 +88,7 @@ record Train(World world, List<Car> cars) {
         if (train == null) return;
         // Stamp the whole train before crossing a joint. Traffic may visit the destination later this tick.
         for (var car : train.cars) car.wagon.lastTick = world.getTick();
-        if (!CouplerTakeup.active(train)) train.travel();
+        train.travel();
     }
 
     static boolean canJoin(Train front, Train rear) { return TrainFormation.join(front, rear, false); }

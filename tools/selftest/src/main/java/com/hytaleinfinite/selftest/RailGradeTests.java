@@ -228,7 +228,7 @@ final class RailGradeTests {
 
         use(siding(7), frame(), true, PARKED);
         use(siding(11), frame(), true, PARKED);
-        wrench(siding(11), true, COUPLED);
+        SavedTrain.spaced(world, siding(11), EAST, 5);
         use(bank(3), frame(), true, PARKED);
         use(bank(3), load(90), false, LOADED);
         use(bank(3), frame(), false, COUPLED);

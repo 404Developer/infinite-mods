@@ -35,7 +35,8 @@ import javax.annotation.Nullable;
 
 /** Native hard contacts shared by everyone walking on a train. Only the wagon owns the blocks. */
 public final class RailPlatforms {
-    private static final String MODEL = "Kinetic_Elevator_Surface";
+    // Detailed tool shapes can require a contact per tread, well outside the deck.
+    private static final String MODEL = "Kinetic_Rail_Contact";
     private static final Map<World, Long2ObjectOpenHashMap<Deck>> WORLDS =
         Collections.synchronizedMap(new WeakHashMap<>());
 

@@ -96,7 +96,7 @@ final class CarriageAssembly {
             owner.buddy = second.index - owner.index;
             second.buddy = -owner.buddy;
             // Keep a drawbar fitted before the lift. A new joint only supports the shared deck.
-            owner.bodyCoupled = second.bodyCoupled = prelinked;
+            owner.bodyCoupled = second.bodyCoupled = prelinked && Math.abs(owner.buddy) == 1;
             return WagonAssembly.apply(world, pivot.pos(), false);
         } finally {
             if (owner.body == null) {

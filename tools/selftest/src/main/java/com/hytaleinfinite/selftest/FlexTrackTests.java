@@ -8,8 +8,10 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
@@ -34,20 +36,23 @@ import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailGrade;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.TrackBeds;
 import com.hytaleinfinite.kinetic.rail.TrackBuilder;
 import com.hytaleinfinite.kinetic.rail.TrackLaying;
 import com.hytaleinfinite.kinetic.rail.TrackRoute;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.*;
+import static com.hytaleinfinite.selftest.TrackBuilderTests.facing;
 
 /** Drive the same paid, saved curves in both directions and follow the actual rolling stock. */
 final class FlexTrackTests {
@@ -108,10 +113,7 @@ final class FlexTrackTests {
     private static Vector3d forward(float yaw) { return new Vector3d(-Math.sin(yaw), 0, -Math.cos(yaw)); }
 
     private void track(long p, String id, Direction front) {
-        var turn = Arrays.stream(RotationTuple.VALUES)
-            .filter(r -> Blocks.rotate(r, 0, 1, 0).y == 1 && Direction.of(Blocks.rotate(r, 0, 0, -1)) == front)
-            .findFirst().orElseThrow();
-        test.expect(Blocks.place(world, x(p), y(p), z(p), id, turn), "place " + id + " at " + BlockPos.toString(p));
+        test.expect(Blocks.place(world, x(p), y(p), z(p), id, facing(front)), "place " + id + " at " + BlockPos.toString(p));
     }
 
     private void erase(long p) {
@@ -210,6 +212,28 @@ final class FlexTrackTests {
                 && new ItemStack(Railways.track((gauge + 1) % 3).get(STRAIGHT), 12).equals(items.getItemStack((short) 2));
         }
 
+        // The neighbouring wide track lies outside the proposed route's occupied blocks.
+        // Only its overhanging sleepers reach the approaching curve.
+        long neighbour() { return offset(from, gauge == COMPACT ? -1 : -2, 0, 1); }
+
+        private void overhang(SimpleItemContainer bag) {
+            long other = neighbour();
+            track(other, Railways.WIDE_TRACK.get(STRAIGHT), SOUTH);
+            try {
+                var quote = TrackLaying.preview(world, from, to, false);
+                report(quote, "blocked", 0);
+                var result = TrackLaying.lay(world, from, to, false, bag,
+                    e -> test.fail(label + " requested permission across a neighbouring track"));
+                report(result, "blocked", 0);
+                test.expect(quote.point() == other && result.point() == other && intact(bag, cost)
+                        && rail(other) != null && rail(other).gauge() == WIDE
+                        && route.cells().stream().noneMatch(c -> rail(c.pos()) != null),
+                    label + " cannot overlap another bed or consume its stock");
+            } finally {
+                erase(other);
+            }
+        }
+
         void refusals() {
             route = TrackLaying.route(world, from, to, false, gauge);
             if (!test.expect(route.problem() == null && route.cells().size() == cost && route.spans().size() == cost,
@@ -220,6 +244,7 @@ final class FlexTrackTests {
             report(TrackLaying.lay(world, from, to, false, shortBag, e -> test.fail(label + " short of stock")), "stock", cost);
             test.expect(intact(shortBag, cost - 1), label + " cannot spend a marked or mismatched rail");
             var bag = supplies(cost);
+            overhang(bag);
             var remote = offset(from, 65536, 0, 0);
             report(TrackLaying.lay(world, from, remote, true, bag, e -> test.fail(label + " requested unloaded work")),
                 "unloaded", 0);
@@ -316,6 +341,8 @@ final class FlexTrackTests {
 
         void park() {
             if (!ready) return;
+            test.expect(!TrackBeds.canPlace(world, neighbour(), Railways.WIDE_TRACK.get(STRAIGHT), facing(SOUTH)),
+                label + " saved curve blocks a new rail reaching into its sleepers");
             test.expect(rail(from).flex() == null && rail(to).flex() == null
                     && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x(from), y(from), z(from)))
                     && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x(to), y(to), z(to))),
@@ -545,6 +572,58 @@ final class FlexTrackTests {
         test.expect(expected.isEmpty(), expected.size() + " missing freeform rail pieces");
     }
 
+    private PlaceBlockEvent place(PretendPlayer visitor, long p, ItemStack held, Direction front) {
+        var actor = visitor.ref().getReference();
+        var event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(x(p), y(p), z(p)), facing(front));
+        actor.getStore().invoke(actor, event);
+        return event;
+    }
+
+    /** Place through the real event system without any selected builder anchor. */
+    private void manual(PretendPlayer visitor, ItemContainer items, short slot) {
+        long base = offset(origin, 15, 0, 15);
+        long beside = offset(base, SOUTH);
+        long joint = offset(base, EAST);
+        for (long p : new long[]{base, beside, joint}) track(offset(p, DOWN), "Rock_Stone", NORTH);
+        track(base, Railways.WIDE_TRACK.get(STRAIGHT), EAST);
+        try {
+            for (int gauge : List.of(COMPACT, STANDARD, WIDE)) {
+                var held = new ItemStack(Railways.track(gauge).get(STRAIGHT), 3);
+                items.setItemStackForSlot(slot, held, false);
+                for (Direction front : List.of(NORTH, EAST)) {
+                    var event = place(visitor, beside, held, front);
+                    test.expect(event.isCancelled() && held.equals(items.getItemStack(slot)) && rail(beside) == null
+                            && rail(base) != null && rail(base).gauge() == WIDE,
+                        "manual " + held.getItemId() + " facing " + front + " cannot cross the wide sleeper ends");
+                }
+            }
+            var next = new ItemStack(Railways.WIDE_TRACK.get(DETECTOR), 2);
+            items.setItemStackForSlot(slot, next, false);
+            test.expect(!place(visitor, joint, next, EAST).isCancelled() && next.equals(items.getItemStack(slot)),
+                "an aligned detector remains available for native placement");
+        } finally {
+            erase(base);
+            erase(beside);
+            erase(joint);
+            for (long p : new long[]{base, beside, joint}) erase(offset(p, DOWN));
+        }
+    }
+
+    private void aimGround(PretendPlayer visitor, Line line, long end, ItemStack stock) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var head = store.getComponent(actor, HeadRotation.getComponentType());
+        var eye = BlockHit.eye(store, actor);
+        if (!test.expect(eye != null, "aim at a ground extension")) return;
+        head.setRotation(Rotation3f.lookAt(eye, center(end).sub(0, .5, 0)));
+        var hit = WorkshopAim.trace(world, eye, new Vector3d(head.getDirection()), WorkshopAim.REACH);
+        var tile = new Vector3i(x(end), y(end) - 1, z(end));
+        test.expect(tile.equals(hit) && BlockHit.of(world, store, actor, tile).face() == UP,
+            "the player's ray reaches the top of " + tile + ", saw " + hit);
+        visitor.forgetParticles();
+        TrackBuilder.use(world, visitor.ref(), line.from, stock, false);
+    }
+
     /** The player switches rolls with a build pending, cancels one selection and then accepts a new preview. */
     void use(PretendPlayer visitor, Runnable then) {
         var actor = visitor.ref().getReference();
@@ -569,6 +648,7 @@ final class FlexTrackTests {
         var stock = new ItemStack(line.stock, line.cost);
         var other = new ItemStack(Railways.WIDE_TRACK.get(STRAIGHT), line.cost);
         test.later(3, () -> {
+            manual(visitor, items, slot);
             items.setItemStackForSlot(slot, stock, false);
             test.expect(TrackBuilder.use(world, visitor.ref(), line.from, stock, false)
                     && TrackBuilder.use(world, visitor.ref(), line.to, stock, false),
@@ -586,18 +666,63 @@ final class FlexTrackTests {
                 head.setRotation(Rotation3f.lookAt(eye, center(line.to).sub(0, .43, 0)));
             }
             visitor.forgetParticles();
-            TrackBuilder.use(world, visitor.ref(), line.from, stock, false);
+            test.expect(place(visitor, offset(line.from, UP), stock, EAST).isCancelled()
+                    && place(visitor, offset(line.from, UP), stock, EAST).isCancelled(),
+                "right-click on the first rail picks it without stacking or cancelling on a held click");
         });
         test.later(11, () -> {
-            test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Glue_Select_Z ")).count() == 4 * line.cost
+            test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Glue_Select_Z ")).count() == 5 * line.cost
                     && stock.equals(items.getItemStack(slot)), "a curved preview shows the path before charging");
-            TrackBuilder.use(world, visitor.ref(), line.to, stock, false);
+            test.expect(place(visitor, offset(line.to, UP), stock, EAST).isCancelled(),
+                "the second rail top accepts the preview without a native placement");
         });
+        // Reuse the first anchor, this time aiming at the top of a real floor tile.
+        long end = offset(line.from, 3, 0, 8);
+        long obstacle = offset(end, 2, 0, 0);
         test.later(19, () -> {
+            line.report(TrackLaying.preview(world, line.from, line.to, false), "joined", 0);
+            test.expect(ItemStack.isEmpty(items.getItemStack(slot)), "the second rail click spends exactly the previewed hand");
+            displays(true);
+            for (var cell : line.route.cells()) erase(cell.pos());
+            erase(line.to);
+            for (int dx = -1; dx <= 6; dx++) for (int dz = 0; dz <= 8; dz++) {
+                long below = offset(line.from, dx, -1, dz);
+                if (below != offset(stand, DOWN)) track(below, "Rock_Stone", NORTH);
+            }
+            track(obstacle, Railways.WIDE_TRACK.get(STRAIGHT), SOUTH);
+            items.setItemStackForSlot(slot, stock, false);
+        });
+        test.later(22, () -> aimGround(visitor, line, end, stock));
+        test.later(26, () -> {
+            line.report(TrackLaying.preview(world, line.from, end, true), "blocked", 0);
+            test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Infinite_Outline_In_The_Way "))
+                    && stock.equals(items.getItemStack(slot)), "a ground preview warns of the neighbouring wide track");
+            test.expect(place(visitor, end, stock, SOUTH).isCancelled(), "blocked extension suppresses native placement");
+        });
+        test.later(29, () -> {
+            var path = TrackLaying.route(world, line.from, end, true, STANDARD);
+            test.expect(path.spans().size() == 10 && path.cells().stream().noneMatch(c -> rail(c.pos()) != null)
+                    && rail(obstacle) != null && stock.equals(items.getItemStack(slot)),
+                "blocked ground click leaves all eleven cells and the player's hand unchanged");
+            TrackBuilder.use(world, visitor.ref(), line.from, stock, true);
+            erase(obstacle);
+        });
+        test.later(31, () -> aimGround(visitor, line, end, stock));
+        test.later(35, () -> {
+            line.report(TrackLaying.preview(world, line.from, end, true), "ready", 11);
+            test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Glue_Select_Z ")).count() == 50
+                    && visitor.particles().stream().noneMatch(s -> s.startsWith("Infinite_Outline_In_The_Way "))
+                    && stock.equals(items.getItemStack(slot)), "the cleared ground preview shows ten spans and a straight end");
+            test.expect(place(visitor, end, stock, SOUTH).isCancelled(), "one click requests the extension only once");
+        });
+        test.later(40, () -> {
             try {
-                line.report(TrackLaying.preview(world, line.from, line.to, false), "joined", 0);
-                test.expect(ItemStack.isEmpty(items.getItemStack(slot)), "the second F spends exactly the previewed hand");
-                displays(true);
+                line.report(TrackLaying.preview(world, line.from, end, false), "joined", 0);
+                var last = rail(end);
+                test.expect(last != null && last.kind() == STRAIGHT && last.gauge() == STANDARD && last.flex() == null
+                        && ItemStack.isEmpty(items.getItemStack(slot)) && "Rock_Stone".equals(
+                            Blocks.type(world, x(end), y(end) - 1, z(end)).getId()),
+                    "one paid ground extension leaves a plain new endpoint on the original stone");
             } finally {
                 if (ItemStack.isEmpty(before)) items.removeItemStackFromSlot(slot, false);
                 else items.setItemStackForSlot(slot, before, false);
@@ -608,7 +733,7 @@ final class FlexTrackTests {
                 clear();
             }
         });
-        test.later(28, () -> {
+        test.later(48, () -> {
             displays(false);
             test.expect(sweep() == 0, "clearing the freeform lines leaves no loose display items");
             then.run();

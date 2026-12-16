@@ -52,7 +52,6 @@ final class CartWorksTests {
     private List<Ref<EntityStore>> travelling = List.of();
     private Ref<EntityStore> cart, coach, controls, frontAxle;
     private List<Ref<EntityStore>> passengerBody = List.of();
-    private List<Ref<EntityStore>> drawbar = List.of();
     private float axlePitch;
     private int phases, returnPhases;
     private String issue;
@@ -102,7 +101,7 @@ final class CartWorksTests {
         return 523;
     }
 
-    /** A long glued deck reserves the gap independently of its optional drawbar. */
+    /** The beam alone holds the pivots together, leaving the rail gap clear of hardware. */
     private void sharedDeck() {
         long west = pos(6, 19), middle = pos(9, 19), east = pos(12, 19);
         var eye = new Vector3d(x(middle) + .5, y + 11.5 / 32, z(middle) - 2.5);
@@ -126,20 +125,28 @@ final class CartWorksTests {
                     && RailCouplers.entities(world, x(middle), y, z(middle)).isEmpty()
                     && RailWrench.target(world, eye, look) == null,
                 "a structural reservation alone creates no collision or wrench target below the beam");
-            wrench(east, true, COUPLED);
+            wrench(east, true, BODY);
         });
         test.step(485, () -> {
-            drawbar = RailCouplers.entities(world, x(middle), y, z(middle));
-            var target = RailWrench.target(world, eye, look);
-            test.expect(RailOrders.bodyCoupled(rail(west)) && !drawbar.isEmpty() && drawbar.stream().allMatch(Ref::isValid)
-                    && target != null && target == middle, "the added drawbar is solid and selectable below the deck");
-            wrench(middle, true, UNLINKED);
+            test.expect(rail(east).coupled() && rail(west).coupled() && rail(middle).spacer()
+                    && !RailOrders.bodyCoupled(rail(west)) && !RailOrders.bodyCoupled(rail(east))
+                    && RailCouplers.entities(world, x(middle), y, z(middle)).isEmpty()
+                    && RailWrench.target(world, eye, look) == null,
+                "wrenching a spaced pivot cannot add a long drawbar or separate the beam");
+            wrench(west, true, BODY);
+            wrench(middle, true, BODY);
         });
         test.step(510, () -> {
-            test.expect(rail(middle).spacer() && !RailOrders.bodyCoupled(rail(east))
-                    && drawbar.stream().noneMatch(Ref::isValid) && RailCouplers.entities(world, x(east), y, z(east)).isEmpty()
-                    && RailWrench.target(world, eye, look) == null,
-                "withdrawn drawbar leaves no solid or clickable part while the deck stays coupled");
+            boolean clear = true;
+            for (int i = 6; i <= 12; i++) {
+                var r = rail(pos(i, 19));
+                clear &= r.coupled() && r.length() == 7 && r.spacer() == (i > 6 && i < 12)
+                    && !RailOrders.bodyCoupled(r) && RailCouplers.entities(world, x + i, y, z(middle)).isEmpty();
+            }
+            test.expect(clear && RailWrench.target(world, eye, look) == null
+                    && WagonDisplays.bodyEntities(world, x(east), y, z(east)).size()
+                        + WagonDisplays.bodyEntities(world, x(west), y, z(west)).size() == 7,
+                "both pivots and all five reservations stay together without a clickable or solid latch");
             test.expect(WagonBody.attach(world, east, true) == 7 && !rail(middle).occupied()
                     && Bonds.release(world, top(west)) == 6, "set-down releases the structural gap");
             test.expect(stock(CartWorks.BOGIE, 10).equals(use(west, null, true, RECOVERED))

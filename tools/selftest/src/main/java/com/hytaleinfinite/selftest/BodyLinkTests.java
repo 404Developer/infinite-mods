@@ -1,11 +1,15 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -19,6 +23,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
@@ -26,39 +31,43 @@ import com.hytaleinfinite.kinetic.rail.WagonDisplays;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.bson.BsonBoolean;
+import org.bson.BsonDocument;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
-/** A glued carriage travels on two pivots. Only a deliberate wrench action adds hardware between them. */
+/** A glued carriage travels on two pivots. Only adjacent pivots accept a drawbar. */
 record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
     private static final String STONE = "Rock_Stone";
 
     int schedule() {
-        new Deck(0, 2).schedule();
-        new Deck(1, 1).schedule();
-        new Deck(2, 17).schedule();
+        for (int gauge = Rail.COMPACT; gauge <= Rail.WIDE; gauge++) {
+            new Deck(gauge, 1, y).schedule();
+            new Deck(gauge, gauge == Rail.WIDE ? 17 : 2, y + 8).schedule();
+        }
         test.step(4, this::sweep);
         test.step(132, this::sweep);
         return 133;
     }
 
     private void sweep() {
-        DroppedItems.collect(world, new Vector3d(x, y, z), new Vector3d(x + 28, y + 8, z + 26),
+        DroppedItems.collect(world, new Vector3d(x, y, z), new Vector3d(x + 28, y + 15, z + 26),
             ContainerPort.of(new SimpleItemContainer((short) 48)));
     }
 
     private record Part(Ref<EntityStore> ref, String id, Vector3d at) {}
 
     private final class Deck {
-        private final int gauge, span, row;
+        private final int gauge, span, row, y;
         private final String label;
         private List<Part> fitted = List.of();
         private Ref<EntityStore> lock;
 
-        Deck(int gauge, int span) {
+        Deck(int gauge, int span, int y) {
+            this.y = y;
             this.gauge = gauge;
             this.span = span;
             row = z + 5 + 8 * gauge;
@@ -70,6 +79,24 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
             test.step(6, this::build);
             test.step(14, this::assemble);
             test.step(19, this::hidden);
+            test.step(110, this::hidden);
+            test.step(114, this::separate);
+            test.step(123, this::clear);
+            if (span > 1) {
+                test.step(28, this::refuseDrawbar);
+                test.step(54, () -> {
+                    hidden();
+                    test.expect(RailOrders.wrench(world, column(0), y + 2, row, false) == REVERSED,
+                        label + "reverse a carriage without hardware");
+                });
+                test.step(58, this::refuseDrawbar);
+                test.step(72, () -> {
+                    var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+                    for (int i = 0; i <= span; i++) GlueTrainTests.reload(test, world, pos(i), type);
+                });
+                test.step(82, this::refuseDrawbar);
+                return;
+            }
             test.step(28, () -> toggle(span, false, true));
             test.step(32, this::raised);
             test.step(54, () -> {
@@ -98,9 +125,6 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
                 toggle(span / 2, false, false);
             });
             test.step(85, this::raised);
-            test.step(110, this::hidden);
-            test.step(114, this::separate);
-            test.step(123, this::clear);
         }
 
         private int column(int index) { return x + 5 + index; }
@@ -147,6 +171,16 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(count == span + 1, label + "lift without a wrench · " + count + " " + rail(span).bodyStatus());
         }
 
+        private void refuseDrawbar() {
+            for (int index : new int[]{0, span / 2, span}) {
+                test.expect(RailOrders.wrench(world, column(index), y + 2, row, true) == BODY
+                    && Math.abs(rail(0).buddy()) == span && rail(span).buddy() == -rail(0).buddy()
+                    && RailCouplers.entities(world, column(index), y + 2, row).isEmpty(),
+                    label + "a wrench cannot span the spaced pivots from " + index);
+            }
+            hidden();
+        }
+
         private void toggle(int index, boolean joint, boolean show) {
             var result = RailOrders.wrench(world, column(index), y + 2, row, true, joint);
             test.expect(result == (show ? COUPLED : UNLINKED) && RailOrders.bodyCoupled(rail(0)) == show
@@ -176,10 +210,13 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
         private void latched() {
             var parts = hardware();
             var center = new Vector3d(column(0) + .5 + span * .5, height(), row + .5);
-            String id = gauge == 1 ? "Kinetic_Standard_Coupler_Lock" : "Kinetic_Coupler_Lock";
+            String id = switch (gauge) {
+                case Rail.STANDARD -> "Kinetic_Standard_Coupler_Lock";
+                case Rail.WIDE -> "Kinetic_Wide_Coupler_Lock";
+                default -> "Kinetic_Coupler_Lock";
+            };
             var latch = parts.stream().filter(p -> id.equals(p.id) && p.at.equals(center, 1e-5)).findFirst();
-            int expected = 3 * span - (span % 2 == 0 ? 1 : 0);
-            test.expect(parts.size() == expected && latch.isPresent() && (lock == null || lock.equals(latch.get().ref)),
+            test.expect(parts.size() == 3 && latch.isPresent() && (lock == null || lock.equals(latch.get().ref)),
                 label + "one persistent central latch and complete drawbar · " + parts.size() + " parts");
             if (lock == null && latch.isPresent()) lock = latch.get().ref;
             fitted = parts;
@@ -202,22 +239,50 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
         }
 
         private void separate() {
+            var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+            BsonDocument[] legacy = span == 17 ? oldSaves(type) : null;
             test.expect(WagonBody.attach(world, pos(span), true) == span + 1
                     && !rail(0).coupled() && !rail(span).coupled(),
-                label + "unmarked deck returns with independent bogies");
-            if (span == 17) savedDrawbar();
+                label + "set-down returns independent bogies even for a saved long deck with drawbar flags");
+            for (int i = 1; i < span; i++) test.expect(!rail(i).occupied(), label + "free structural spacer " + i);
+            if (legacy != null) savedDrawbar(type, legacy);
             test.expect(Bonds.release(world, offset(pos(0), UP)) == span, label + "recover every glued joint");
             frame(0, false);
             frame(span, false);
         }
 
-        /** A drawbar left by a returned deck has the same saved layout as a pre-limit long link. */
-        private void savedDrawbar() {
-            test.expect(WagonBody.attach(world, pos(0), false) == span + 1, label + "lift the long deck again");
-            toggle(span / 2, false, true);
-            test.expect(WagonBody.attach(world, pos(span), true) == span + 1, label + "retain just the long link");
-            var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
-            for (int i = 0; i <= span; i++) GlueTrainTests.reload(test, world, pos(i), type);
+        private <T extends Component<ChunkStore>> void restore(ComponentType<ChunkStore, T> type, int i, BsonDocument data) {
+            var ref = BlockModule.getBlockEntity(world, column(i), y + 2, row);
+            var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
+            ref.getStore().replaceComponent(ref, type, codec.decode(data, new ExtraInfo()));
+        }
+
+        /** Derive both historical save layouts from the actual parked train, preserving its identifier and frames. */
+        private <T extends Component<ChunkStore>> BsonDocument[] oldSaves(ComponentType<ChunkStore, T> type) {
+            var legacy = new BsonDocument[span + 1];
+            for (int i = 0; i <= span; i++) {
+                var data = Rail.CODEC.encode(rail(i), new ExtraInfo()).asDocument();
+                var wagon = data.getDocument("Wagon");
+                if (!rail(i).spacer()) {
+                    wagon.put("BodyCoupled", BsonBoolean.TRUE);
+                    restore(type, i, data);
+                    wagon.remove("Body");
+                    wagon.remove("BodyCoupled");
+                    wagon.remove("Buddy");
+                }
+                legacy[i] = data;
+            }
+            return legacy;
+        }
+
+        private <T extends Component<ChunkStore>> void savedDrawbar(ComponentType<ChunkStore, T> type, BsonDocument[] legacy) {
+            for (int i = 0; i <= span; i++) restore(type, i, legacy[i]);
+            for (int i = 0; i <= span; i++) {
+                GlueTrainTests.reload(test, world, pos(i), type);
+                test.expect(rail(i).body() == null && rail(i).buddy() == 0 && rail(i).length() == span + 1
+                    && rail(i).contents().size() == (i == 0 || i == span ? 1 : 0),
+                    label + "historical drawbar keeps exactly its own two frames at " + i);
+            }
             test.expect(RailOrders.wrench(world, column(0), y + 2, row, false) == REVERSED
                     && rail(0).index() == span && rail(span).index() == 0
                     && rail(0).buddy() == 0 && rail(span).buddy() == 0,

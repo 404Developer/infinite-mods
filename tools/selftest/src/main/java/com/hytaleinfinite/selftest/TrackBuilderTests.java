@@ -9,6 +9,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailGrade;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.TrackBeds;
 import com.hytaleinfinite.kinetic.rail.TrackLaying;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,6 +36,8 @@ final class TrackBuilderTests {
     int schedule() {
         test.step(0, this::clear);
         test.step(5, this::anchors);
+        test.step(9, this::bedWidths);
+        test.step(12, this::straightBeds);
         test.step(14, this::refusals);
         test.step(20, this::permission);
         test.step(28, this::build);
@@ -56,6 +60,11 @@ final class TrackBuilderTests {
         erase(p(3, 2, 10));
         erase(p(3, 2, 14));
         erase(p(3, 2, 18));
+        for (int gauge = COMPACT; gauge <= WIDE; gauge++) {
+            long start = bed(gauge);
+            for (int i = 0; i <= 9; i++) erase(offset(start, i, 0, 0));
+            for (int k = 1; k <= 3; k++) erase(offset(start, 4, 0, k));
+        }
     }
 
     private void clearRun(int start) {
@@ -71,11 +80,96 @@ final class TrackBuilderTests {
 
     private void erase(long pos) { Blocks.place(world, x(pos), y(pos), z(pos), "air", RotationTuple.NONE); }
 
-    private void track(long pos, String id, Direction face) {
-        var turn = Arrays.stream(RotationTuple.VALUES)
+    static RotationTuple facing(Direction face) {
+        return Arrays.stream(RotationTuple.VALUES)
             .filter(r -> Blocks.rotate(r, 0, 1, 0).y == 1 && Direction.of(Blocks.rotate(r, 0, 0, -1)) == face)
             .findFirst().orElseThrow();
-        test.expect(Blocks.place(world, x(pos), y(pos), z(pos), id, turn), "place builder anchor " + id);
+    }
+
+    private void track(long pos, String id, Direction face) {
+        test.expect(Blocks.place(world, x(pos), y(pos), z(pos), id, facing(face)), "place builder anchor " + id);
+    }
+
+    private long bed(int gauge) { return p(8, 10, 6 + gauge * 8); }
+
+    /** Compact, standard and wide sleepers reach 11, 32 and 44 texels on either side. */
+    private void bedWidths() {
+        int[] half = {11, 32, 44};
+        for (int gauge = COMPACT; gauge <= WIDE; gauge++) {
+            var ids = Railways.track(gauge);
+            long start = bed(gauge);
+            track(start, ids.get(STRAIGHT), EAST);
+            // Query immediately after the write, before the next traffic update.
+            test.expect(!TrackBeds.canPlace(world, start, ids.get(STRAIGHT), facing(NORTH)),
+                "a perpendicular rail cannot occupy the same space as " + ids.get(STRAIGHT));
+            for (int kind : new int[]{STRAIGHT, DETECTOR, STOP}) {
+                test.expect(TrackBeds.canPlace(world, offset(start, EAST), ids.get(kind), facing(WEST)),
+                    "a matching " + ids.get(kind) + " fits end to end");
+            }
+            for (int next = COMPACT; next <= WIDE; next++) {
+                String id = Railways.track(next).get(STRAIGHT);
+                for (int distance = 1; distance <= 3; distance++) {
+                    long beside = offset(start, 0, 0, distance);
+                    boolean clear = distance * 32 >= half[gauge] + half[next];
+                    test.expect(TrackBeds.canPlace(world, beside, id, facing(WEST)) == clear,
+                        ids.get(STRAIGHT) + " beside " + id + " at " + distance + " expected clear=" + clear);
+                }
+            }
+        }
+    }
+
+    private void straightBeds() {
+        for (int gauge = COMPACT; gauge <= WIDE; gauge++) {
+            var ids = Railways.track(gauge);
+            long start = bed(gauge), end = offset(start, 8, 0, 0);
+            var items = new SimpleItemContainer((short) 1);
+            var stock = new ItemStack(ids.get(STRAIGHT), 8);
+            items.setItemStackForSlot((short) 0, stock);
+            // The extension's own eight cells are all clear. A neighbouring wide bed reaches into them.
+            long parallel = offset(start, 4, 0, 1);
+            long cross = offset(end, EAST);
+            for (long conflict : new long[]{parallel, cross}) {
+                track(conflict, WIDE_TRACK.get(STRAIGHT), conflict == parallel ? EAST : NORTH);
+                var quote = TrackLaying.preview(world, start, end, true);
+                expect(quote, "blocked", 0);
+                var result = TrackLaying.lay(world, start, end, true, items,
+                    event -> test.fail("an overlapping straight requested permission"));
+                expect(result, "blocked", 0);
+                test.expect(quote.point() == conflict && result.point() == conflict && isTrack(conflict, WIDE, STRAIGHT)
+                        && stock.equals(items.getItemStack((short) 0)) && gapEmpty(start),
+                    ids.get(STRAIGHT) + " overlap keeps the neighbour, the whole gap and the paid stack intact");
+                erase(conflict);
+            }
+
+            // A conflicting neighbour arrives while the final placement is being approved.
+            expect(TrackLaying.lay(world, start, end, true, items, event -> {
+                if (event.getTargetBlock().x == x(end)) track(parallel, WIDE_TRACK.get(STRAIGHT), EAST);
+            }), "changed", 0);
+            test.expect(isTrack(parallel, WIDE, STRAIGHT) && gapEmpty(start) && stock.equals(items.getItemStack((short) 0)),
+                "a late overhang cancels the entire " + ids.get(STRAIGHT) + " extension");
+            erase(parallel);
+
+            // The closest legal parallel track must leave a station connection buildable.
+            long beside = offset(start, 4, 0, gauge + 1);
+            long detector = offset(start, 4, 0, 0);
+            track(beside, ids.get(STRAIGHT), WEST);
+            track(detector, ids.get(DETECTOR), EAST);
+            track(end, ids.get(STOP), EAST);
+            expect(TrackLaying.preview(world, start, end, false), "ready", 6);
+            expect(TrackLaying.lay(world, start, end, false, items, event -> {}), "built", 6);
+            test.expect(stock.withQuantity(2).equals(items.getItemStack((short) 0)) && isTrack(beside, gauge, STRAIGHT)
+                    && isTrack(detector, gauge, DETECTOR) && isTrack(end, gauge, STOP),
+                "only the six missing pieces are paid for between the service rails");
+            for (int i = 0; i < 8; i++) join(offset(start, i, 0, 0), EAST, offset(start, i + 1, 0, 0));
+        }
+    }
+
+    private boolean gapEmpty(long start) {
+        for (int i = 1; i <= 8; i++) {
+            long pos = offset(start, i, 0, 0);
+            if (rail(pos) != null || !Blocks.isClear(Blocks.type(world, x(pos), y(pos), z(pos)))) return false;
+        }
+        return true;
     }
 
     private void anchors() {
@@ -218,6 +312,10 @@ final class TrackBuilderTests {
         for (int i = 3; i < 13; i++) join(p(i, Math.clamp(i - 2, 2, 4), 4), EAST, p(i + 1, Math.clamp(i - 1, 2, 4), 4));
         for (int k = 4; k < 12; k++) join(p(13, 4, k), SOUTH, p(13, 4, k + 1));
         for (int i = 4; i < 11; i++) join(p(i, Math.clamp(13 - i, 3, 5), 20), EAST, p(i + 1, Math.clamp(12 - i, 3, 5), 20));
+        // A compact piece in the inside diagonal clears a Standard sweep. The longer wide ties reach it.
+        test.expect(TrackBeds.canPlace(world, p(25, 4, 6), TRACK.get(STRAIGHT), facing(EAST))
+                && !TrackBeds.canPlace(world, p(11, 4, 6), TRACK.get(STRAIGHT), facing(EAST)),
+            "the inside of the finished turn respects the actual sleeper width");
         var detector = rail(p(9, 4, 4));
         test.expect(detector != null && detector.kind() == DETECTOR && detector.wide(), "the existing detector survives");
         var empty = new SimpleItemContainer((short) 1);

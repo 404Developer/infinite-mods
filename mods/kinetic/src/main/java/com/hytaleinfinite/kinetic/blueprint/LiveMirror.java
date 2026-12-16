@@ -99,6 +99,11 @@ public final class LiveMirror implements Resource<EntityStore> {
             .param("pos", BlueprintPreview.coordinates(pivot)).param("range", RADIUS));
     }
 
+    /** Generated placements are permission checks, never a physical use of the held item. */
+    public static boolean generating(Store<EntityStore> store) {
+        return store.getResource(type).generated;
+    }
+
     /** Our own printer strokes and reflected placements still raise protection events, without echoing. */
     public static void generated(Ref<EntityStore> player, PlaceBlockEvent event) {
         var state = player.getStore().getResource(type);

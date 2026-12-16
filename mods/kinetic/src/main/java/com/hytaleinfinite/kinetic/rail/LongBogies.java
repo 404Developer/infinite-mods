@@ -73,7 +73,7 @@ final class LongBogies {
             if (to != null) {
                 var at = WagonPose.at(world, cell, from, to, ahead ? wagon.phase : -wagon.phase,
                     RailGrade.grade(world, cell, to));
-                return CouplerTakeup.pose(world, pos, wagon, at).center(0, AXLE_Y, 0, Direction.NORTH);
+                return at.center(0, AXLE_Y, 0, Direction.NORTH);
             }
         }
         return center.center(0, AXLE_Y, front ? -1 : 1, Direction.NORTH);

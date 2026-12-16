@@ -312,15 +312,11 @@ final class RailTests {
             && marked(5).equals(use(5, 5, null, true, RECOVERED))
             && !at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2,
             "recover only the selected middle car from a rejoined train");
-        wrench(5, 6, true, COUPLED);
-        test.expect(at(5, 5).spacer() && at(5, 5).contents().isEmpty()
+        wrench(5, 6, true, LINE);
+        test.expect(!at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2
             && copper(9).equals(use(5, 5, copper(9), false, NO_WAGON))
             && ItemStack.isEmpty(use(5, 5, null, true, NO_WAGON)),
-            "a gap holds track without taking freight or yielding an unpaid wagon");
-        saved(at(5, 5));
-        wrench(5, 5, true, UNLINKED);
-        test.expect(!at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2,
-            "a wrench in the gap clears just that joint");
+            "a wrench cannot replace a missing wagon with a free coupling across the empty rail");
         for (int k : new int[]{3, 4, 6}) {
             test.expect(copper(k).equals(use(5, k, null, true, COLLECTED))
                 && marked(k).equals(use(5, k, null, true, RECOVERED)) && !at(5, k).occupied(),
