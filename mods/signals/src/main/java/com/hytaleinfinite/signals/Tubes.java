@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.signals.Tube.Kind;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -44,6 +45,11 @@ public final class Tubes {
 
     static void setup(JavaPlugin plugin) {
         Tube.type = plugin.getChunkStoreRegistry().registerComponent(Tube.class, "InfiniteTube", Tube.CODEC);
+        PipeConnections.register(Tube.type, PipeConnections.Kind.ITEM, (world, x, y, z, face) -> {
+            var tube = Tube.at(world, x, y, z);
+            if (tube == null || tube.store()) return false;
+            return tube.junction() ? tube.open(face) : tube.output(world, pack(x, y, z)).axis() == face.axis();
+        });
         plugin.getCodecRegistry(Interaction.CODEC).register(TubeInteraction.ID, TubeInteraction.class, TubeInteraction.CODEC);
         WrenchInteraction.register(TubeInteraction::wrench);
         ItemLookup.registerProvider(TubePort::lookup);

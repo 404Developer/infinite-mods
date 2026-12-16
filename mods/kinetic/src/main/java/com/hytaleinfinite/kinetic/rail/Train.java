@@ -2,114 +2,145 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
 import javax.annotation.Nullable;
 
-import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.*;
 import static com.hytaleinfinite.kinetic.rail.Railways.*;
 import static com.hytaleinfinite.kinetic.rail.Wagon.*;
 
-/** A short-lived view of the cars on loaded track. The two halves cross their joints in one operation. */
-record Train(World world, Car head, @Nullable Car tail) {
+/** A loaded train in travel order. Each rail cell owns exactly one frame or reserved gap. */
+record Train(World world, List<Car> cars) {
+    static final int MAX_CARS = 20;
+    static final int MAX_LENGTH = 128;
     static final String NO_SUPPLY = "Waiting for a supply";
-    private static final String UNLOADED = "Waiting for track to load";
+    static final String UNLOADED = "Waiting for track to load";
+
+    Train {
+        cars = List.copyOf(cars);
+    }
 
     record Car(long pos, Rail rail, Wagon wagon) {
         void save(World world) { changed(world, pos, rail); }
     }
 
+    Car head() { return cars.getFirst(); }
+    Car last() { return cars.getLast(); }
+    @Nullable Car tail() { return cars.size() > 1 ? last() : null; }
+
+    int count() {
+        int count = 0;
+        for (var car : cars) if (!car.wagon.spacer) count++;
+        return count;
+    }
+
     @Nullable
-    static Train find(World world, long pos, Rail rail) {
-        Wagon w = rail.car;
-        if (w == null) return null;
-        Car here = new Car(pos, rail, w);
-        if (w.link == 0) return new Train(world, here, null);
-        Direction side = w.link > 0 ? w.in : w.out;
-        long mate = offset(pos, side);
-        Rail other = at(world, mate);
-        if (other == null || other.car == null || other.car.link != -w.link
-            || (w.link > 0 ? other.car.out : other.car.in) != side.opposite()) return null;
-        Car there = new Car(mate, other, other.car);
-        return w.link > 0 ? new Train(world, here, there) : new Train(world, there, here);
+    Car car(long pos) {
+        for (var car : cars) if (car.pos == pos) return car;
+        return null;
+    }
+
+    boolean contains(long pos) { return car(pos) != null; }
+
+    @Nullable
+    Car previous(long pos) {
+        Car previous = null;
+        for (var car : cars) {
+            if (car.pos == pos) return previous;
+            if (!car.wagon.spacer) previous = car;
+        }
+        return null;
+    }
+
+    @Nullable
+    Car buddy(Wagon wagon) {
+        int i = wagon.index + wagon.buddy;
+        if (wagon.buddy == 0 || i < 0 || i >= cars.size() || wagon.index >= cars.size()
+            || cars.get(wagon.index).wagon != wagon) return null;
+        Car mate = cars.get(i);
+        return !mate.wagon.spacer && mate.wagon.buddy == -wagon.buddy ? mate : null;
+    }
+
+    @Nullable
+    static Car buddy(World world, long pos, Wagon wagon) {
+        return TrainLinks.buddy(world, pos, wagon);
+    }
+
+    static boolean same(@Nullable Wagon a, @Nullable Wagon b) {
+        return a != null && b != null && (a == b || a.link != 0 && Math.abs(a.link) == Math.abs(b.link));
+    }
+
+    @Nullable
+    static Train find(World world, long pos, @Nullable Rail rail) {
+        return rail == null ? null : TrainLinks.read(world, pos, rail, false);
     }
 
     static void tick(World world, long pos, Rail rail) {
-        Train train = find(world, pos, rail);
-        if (train == null) {
-            Wagon w = rail.car;
-            if (w == null) return;
-            long mate = offset(pos, w.link > 0 ? w.in : w.out);
-            if (at(world, mate) == null && !endOfLine(world, mate)) {
-                w.status = UNLOADED;
-                return;
-            }
-            // Breaking one half releases only its own cargo. Park the other until the driver returns.
-            w.phase = 0;
-            w.link = 0;
-            w.parked = true;
-            w.status = "Coupling lost · F to resume";
-            changed(world, pos, rail);
-            return;
-        }
-        Wagon lead = train.head.wagon;
-        if (lead.lastTick == world.getTick()) return;
-        lead.lastTick = world.getTick();
-        if (train.tail != null) train.tail.wagon.lastTick = lead.lastTick;
+        if (rail.car == null || rail.car.lastTick == world.getTick()) return;
+        Train train = TrainLinks.read(world, pos, rail, true);
+        if (train == null) return;
+        // Stamp the whole train before crossing a joint. Traffic may visit the destination later this tick.
+        for (var car : train.cars) car.wagon.lastTick = world.getTick();
         train.travel();
     }
 
+    static boolean canJoin(Train front, Train rear) { return TrainFormation.join(front, rear, false); }
+    static boolean join(Train front, Train rear) { return TrainFormation.join(front, rear, true); }
+    static Runnable snapshot(Train... trains) { return TrainFormation.snapshot(trains); }
+    static boolean canAppend(Train train, long pos, Rail rail) {
+        return TrainFormation.append(train, pos, rail, null);
+    }
+    static boolean append(Train train, long pos, Rail rail, Wagon wagon) {
+        return TrainFormation.append(train, pos, rail, wagon);
+    }
+    boolean split(long pos) { return TrainFormation.cut(this, pos, false, true); }
+    boolean canRemove(long pos) { return TrainFormation.cut(this, pos, true, false); }
+    boolean remove(long pos) { return TrainFormation.cut(this, pos, true, true); }
+
     void save() {
-        head.save(world);
-        if (tail != null) tail.save(world);
+        for (var car : cars) car.save(world);
     }
 
     void brake(boolean parked) {
-        head.wagon.parked = parked;
-        head.wagon.assembly = "";
-        if (tail != null) {
-            tail.wagon.parked = parked;
-            tail.wagon.assembly = "";
+        for (var car : cars) {
+            car.wagon.parked = parked;
+            car.wagon.assembly = "";
+            car.wagon.status = "";
         }
-        status("");
         save();
     }
 
     void line(int line) {
-        head.wagon.line = line;
-        head.wagon.dwell = ARRIVING;
-        if (tail != null) tail.wagon.line = line;
+        for (var car : cars) car.wagon.line = line;
+        head().wagon.dwell = ARRIVING;
         save();
     }
 
+    /** All pivots stay where they are. Call find again before using travel order. */
     void reverse() {
-        head.wagon.reverse();
-        if (tail != null) {
-            tail.wagon.reverse();
-            var orders = head.wagon.schedule;
-            head.wagon.schedule = tail.wagon.schedule;
-            tail.wagon.schedule = orders;
-        }
+        var orders = head().wagon.schedule;
+        head().wagon.schedule = null;
+        for (var car : cars) car.wagon.reverse();
+        last().wagon.schedule = orders;
+        if (orders != null) last().wagon.dwell = ARRIVING;
         save();
     }
 
     private void status(String text) {
-        if (head.wagon.status.equals(text) && (tail == null || tail.wagon.status.equals(text))) return;
-        head.wagon.status = text;
-        if (tail != null) tail.wagon.status = text;
-        save();
+        for (var car : cars) car.wagon.status = text;
     }
 
     private void halt(String text) {
-        if (head.wagon.phase > 0) {
-            // A bridge removed under the front wheels never takes the manifest with it.
-            head.wagon.phase = 0;
-            if (tail != null) tail.wagon.phase = 0;
+        if (head().wagon.phase > 0) {
+            // A broken joint must release its reservation without transferring any inventory.
+            for (var car : cars) car.wagon.phase = 0;
             save();
         }
         status(text);
     }
 
     private void travel() {
+        Car head = head();
         Wagon w = head.wagon;
         if (!RailRiders.ready(this)) return;
         if (w.phase < 0) {
@@ -120,7 +151,7 @@ record Train(World world, Car head, @Nullable Car tail) {
         }
         if (w.phase == 0) {
             if (w.parked) {
-                if (UNLOADED.equals(w.status) || tail != null && UNLOADED.equals(tail.wagon.status)) status("");
+                for (var car : cars) if (UNLOADED.equals(car.wagon.status)) car.wagon.status = "";
                 return;
             }
             if (head.rail.kind() == ASSEMBLER && CartWorks.arrive(this)) return;
@@ -144,18 +175,22 @@ record Train(World world, Car head, @Nullable Car tail) {
             }
         }
 
-        long target = offset(head.pos, w.out);
+        long target = RailGrade.step(world, head.pos, w.out);
         if (!loaded(world, target)) {
-            halt(UNLOADED);
+            status(UNLOADED);
             return;
         }
         Rail next = at(world, target);
         if (next == null) {
+            if (RailGrade.pending(world, head.pos, w.out)) {
+                status(UNLOADED);
+                return;
+            }
+            Car tail = tail();
             if (w.phase == 0 && !RailRiders.driven(this) && head.rail.kind() == STOP && endOfLine(world, target)
                 && TrackPath.connects(world, head.pos, w.in)) {
                 if (tail != null && !TrackPath.connects(world, tail.pos, tail.wagon.in)) {
-                    long back = offset(tail.pos, tail.wagon.in);
-                    halt(loaded(world, back) ? "Extend the track past the second car" : UNLOADED);
+                    halt(RailGrade.pending(world, tail.pos, tail.wagon.in) ? UNLOADED : "Extend the track past the last car");
                     return;
                 }
                 reverse();
@@ -163,6 +198,10 @@ record Train(World world, Car head, @Nullable Car tail) {
             } else {
                 halt("End of track · Add rail or reverse");
             }
+            return;
+        }
+        if (next.wide() != head.rail.wide()) {
+            halt("Track gauge changes · Use matching rails");
             return;
         }
         Direction from = w.out.opposite();
@@ -185,20 +224,22 @@ record Train(World world, Car head, @Nullable Car tail) {
         if (!clear(to)) return;
         if (w.phase == 0) {
             if (head.rail.kind() == POWERED) {
-                w.boost = BOOST;
-                if (tail != null) tail.wagon.boost = BOOST;
+                for (var car : cars) car.wagon.boost = BOOST;
             }
             if (head.rail.kind() == STOP && head.rail.line() == w.line) sound(world, head.pos, "Depart");
         }
         roll(Math.min(HALF - w.phase, pace()));
         if (w.phase == HALF) {
-            // The following car inherits the exact route taken through a switch, even if its input changed.
-            if (tail != null) {
-                tail.wagon.enter(w.in, w.out);
-                tail.rail.car = null;
+            // Assign from the tail so each follower inherits its predecessor's locked switch and grade.
+            int grade = RailGrade.grade(world, target, to);
+            last().rail.car = null;
+            for (int i = cars.size() - 1; i > 0; i--) {
+                Car previous = cars.get(i - 1);
+                Wagon follower = cars.get(i).wagon;
+                follower.enter(previous.wagon.in, previous.wagon.out, previous.wagon.grade);
+                previous.rail.car = follower;
             }
-            head.rail.car = tail == null ? null : tail.wagon;
-            w.enter(from, to);
+            w.enter(from, to, grade);
             next.car = w;
             changed(world, target, next);
         }
@@ -206,32 +247,30 @@ record Train(World world, Car head, @Nullable Car tail) {
     }
 
     int pace() {
-        return RailRiders.speed(this, head.wagon.boost > 0 ? 2 : 1);
+        return RailRiders.speed(this, head().wagon.boost > 0 ? 2 : 1);
     }
 
     private boolean clear(@Nullable Direction nextExit) {
-        // Even a bare chassis is a walkable platform with a swept path through the world.
         if (WagonClearance.clear(this, nextExit)) return true;
         status("Wagon body blocked · Clear the space around the track");
         return false;
     }
 
     private void roll(int amount) {
-        head.wagon.status = "";
-        head.wagon.advance(amount);
-        if (tail != null) {
-            tail.wagon.status = "";
-            tail.wagon.advance(amount);
+        for (var car : cars) {
+            car.wagon.status = "";
+            boolean wide = car.rail.wide();
+            car.wagon.advance(amount, wide, wide && !car.wagon.spacer && RailBends.curved(world, car.pos));
         }
     }
 
     private boolean serve() {
+        Car head = head();
         Wagon lead = head.wagon;
         if (lead.dwell == SERVED) return true;
         if (lead.dwell == ARRIVING) {
             lead.dwell = 0;
-            lead.boost = 0;
-            if (tail != null) tail.wagon.boost = 0;
+            for (var car : cars) car.wagon.boost = 0;
             save();
             sound(world, head.pos, "Arrive");
         }
@@ -245,9 +284,7 @@ record Train(World world, Car head, @Nullable Car tail) {
             lead.retry--;
             return false;
         }
-        RailService.transfer(world, head.pos, head.rail.mode(), head);
-        if (tail != null) RailService.transfer(world, head.pos, head.rail.mode(), tail);
-        boolean loaded = lead.cargo != null || tail != null && tail.wagon.cargo != null;
+        boolean loaded = RailService.transfer(this, head.rail.mode()) > 0;
         if (head.rail.mode() == loaded) {
             lead.retry = 7;
             status(loaded ? "Output blocked · Make room beside or below the stop" : NO_SUPPLY);

@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Local +Y points away from a mount, or into the block being watched by an observer. */
@@ -59,14 +60,9 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         }
         World world = store.getExternalData().getWorld();
         Vector3i hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
-        var mount = hit == null ? RotationTuple.NONE : facing(world, target, hit);
-        if (hit != null && SurfaceWires.at(world, hit.x, hit.y, hit.z) != null) {
-            var contact = BlockHit.of(world, buffer, chunk.getReferenceTo(index), hit);
-            Direction extension = contact == null ? null : SurfacePlacement.extension(world, hit, target, contact);
-            if (extension != null) {
-                mount = RotationTuple.get(Blocks.rotationFacing(extension.opposite()));
-            }
-        }
+        BlockHit contact = hit != null && SurfaceWires.at(world, hit.x, hit.y, hit.z) != null
+            ? BlockHit.of(world, buffer, chunk.getReferenceTo(index), hit) : null;
+        var mount = hit == null ? RotationTuple.NONE : facing(world, target, hit, contact);
         if (logic != null && logic.directional() || part != null && part.selector()) {
             HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
             if (head != null) {
@@ -152,12 +148,24 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
     }
 
     public static RotationTuple facing(World world, Vector3i target, Vector3i hit) {
+        return facing(world, target, hit, null);
+    }
+
+    private static RotationTuple facing(World world, Vector3i target, Vector3i hit, @Nullable BlockHit contact) {
         Direction face = Direction.of(target.x - hit.x, target.y - hit.y, target.z - hit.z);
         BlockType base = Blocks.type(world, hit.x, hit.y, hit.z);
         if (face != null && base != null && (SignalPart.of(base) != null || plate(base))) {
             RotationTuple rotation = Blocks.rotation(world, hit.x, hit.y, hit.z);
             Direction normal = Direction.of(Blocks.rotate(rotation, 0, 1, 0));
-            if (normal != null && normal.axis() != face.axis()) {
+            if (SurfaceWires.ITEM.equals(Blocks.withoutState(base).getId())) {
+                // The original support may have been peeled off. Even without a precise
+                // hit, follow a fitted plane with a backing in the destination cell.
+                BlockHit aim = contact != null ? contact : new BlockHit(normal.opposite(), 0, 0, 0);
+                Direction support = SurfacePlacement.extension(world, hit, target, aim);
+                if (support != null) {
+                    return RotationTuple.get(Blocks.rotationFacing(support.opposite()));
+                }
+            } else if (normal != null && normal.axis() != face.axis()) {
                 return rotation; // Extend an existing floor, wall or ceiling run.
             }
         }

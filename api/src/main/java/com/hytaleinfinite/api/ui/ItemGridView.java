@@ -46,9 +46,9 @@ final class ItemGridView {
     }
 
     /** Only the public appearance travels with the icon. Device contents and other metadata stay on the server. */
-    private record Cell(String id, int count, double durability, double maximum, int quality,
+    private record Cell(String id, int count, double durability, double maximum,
                         @Nullable String name, @Nullable String description) {
-        private static final Cell EMPTY = new Cell("", 0, 0, 0, 0, null, null);
+        private static final Cell EMPTY = new Cell("", 0, 0, 0, null, null);
 
         static Cell of(@Nullable ItemStack stack, String language) {
             if (ItemStack.isEmpty(stack)) {
@@ -58,13 +58,15 @@ final class ItemGridView {
             String name = display == null ? null : text(display.getName(), language);
             String description = display == null ? null : text(display.getDescription(), language);
             return new Cell(stack.getItemId(), stack.getQuantity(), stack.getDurability(),
-                stack.getMaxDurability(), stack.getQualityIndex(), name, description);
+                stack.getMaxDurability(), name, description);
         }
 
         ItemGridSlot slot() {
             var slot = new ItemGridSlot();
             if (count > 0) {
-                slot.setItemStack(new ItemStack(id, count, durability, maximum, quality, null));
+                // The client grid resolves quality from the item ID. An explicit quality
+                // adds the server-only QualityOverride key and disconnects the client.
+                slot.setItemStack(new ItemStack(id, count, durability, maximum, null));
                 if (name != null) {
                     slot.setName(name);
                 }

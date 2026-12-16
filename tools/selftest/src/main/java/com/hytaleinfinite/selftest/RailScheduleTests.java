@@ -45,7 +45,7 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 import static com.hytaleinfinite.kinetic.rail.RailSchedule.Action.FILL;
 import static com.hytaleinfinite.kinetic.rail.RailSchedule.Action.VISIT;
 
-/** A recurring freight pair, a turnout, two converging trains and a manually held directional lamp. */
+/** Scheduled freight on both gauges, a turnout, converging trains and a manually held directional lamp. */
 final class RailScheduleTests {
     private static final String DEPOT = "Kinetic_Depot";
     private static final String CONSTANT = "Signals_Constant";
@@ -69,6 +69,7 @@ final class RailScheduleTests {
         test.step(6, this::build);
         test.step(19, this::dispatch);
         oval();
+        hillside();
         test.step(22, this::entry);
         test.step(29, this::reload);
         for (int i = 20; i < 325; i++) test.step(i, this::observe);
@@ -97,6 +98,11 @@ final class RailScheduleTests {
     private void place(int i, int k, String id) { test.place(x + i, y, z + k, id, UP); }
 
     private void clear() {
+        for (int k = 14; k <= 26; k++) for (int h = 2; h >= -1; h--) {
+            if (Blocks.type(world, x + 4, y + h, z + k) != BlockType.EMPTY) {
+                test.place(x + 4, y + h, z + k, "air", UP);
+            }
+        }
         for (int i = 2; i <= 25; i++) for (int k = 1; k <= 26; k++) {
             if (i <= 6 && k <= 13 || i >= 8 && i <= 11 || i >= 12 && i <= 22 && k <= 14
                 || i >= 19 && k >= 16 && k <= 24) {
@@ -111,10 +117,15 @@ final class RailScheduleTests {
     }
 
     private void track(int i, int k, int kind, Direction direction) {
+        track(i, 0, k, kind, direction, false);
+    }
+
+    private void track(int i, int h, int k, int kind, Direction direction, boolean wide) {
         var turn = Arrays.stream(RotationTuple.VALUES)
             .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
                 && Direction.of(Blocks.rotate(r, 0, 0, -1)) == direction).findFirst().orElseThrow();
-        if (!Blocks.place(world, x + i, y, z + k, Railways.TRACK.get(kind), turn)) {
+        var tracks = wide ? Railways.WIDE_TRACK : Railways.TRACK;
+        if (!Blocks.place(world, x + i, y + h, z + k, tracks.get(kind), turn)) {
             test.expect(false, "place timetable rail at " + i + ", " + k);
         }
     }
@@ -201,6 +212,93 @@ final class RailScheduleTests {
             "only one of two trains can reserve the same junction before either enters");
         use(21, 6, true, true, BUSY);
         test.expect(!RailDispatch.program(world, pos(4, 12), null), "an unparked train refuses route replacement");
+    }
+
+    private Rail summit(int k) { return Rail.at(world, x + 4, y + 1, z + k); }
+
+    private void supply(ItemStack stack) {
+        var source = ItemLookup.find(world, x + 4, y - 1, z + 26, null);
+        test.expect(source != null && source.insert(stack, false) == stack.getQuantity(),
+            "one marked load fits the single depot under the wide stop");
+    }
+
+    /** Three paid frames with a one-cell gap. A single-stack depot forces separate retries in both directions. */
+    private void hillside() {
+        var a = bars(IRON, 2);
+        var b = bars(COPPER, 3);
+        var c = bars(IRON, 5).withMetadata("Trip", Codec.INTEGER, 16);
+        test.step(7, () -> {
+            test.place(x + 4, y - 1, z + 26, DEPOT, UP);
+            place(4, 15, DEPOT);
+            track(4, 1, 14, SIGNAL, SOUTH, false);
+            for (int k = 15; k <= 26; k++) {
+                if (k == 22) continue; // Open siding for assembly. Install the protecting post afterwards.
+                int kind = switch (k) {
+                    case 15, 23, 26 -> STOP;
+                    case 21 -> RAMP;
+                    default -> STRAIGHT;
+                };
+                track(4, k < 21 ? 1 : 0, k, kind, NORTH, true);
+            }
+        });
+        test.step(19, () -> {
+            name(4, 26, "Valley Dock");
+            name(4, 23, "Yard Gate");
+            test.expect(RailDispatch.name(world, BlockPos.pack(x + 4, y + 1, z + 15), "Hilltop"),
+                "name the wide platform above the ramp");
+            use(4, 26, true, true, PARKED);
+            use(4, 26, true, false, COUPLED);
+            use(4, 23, true, true, PARKED);
+            var result = RailOrders.wrench(world, x + 4, y, z + 25, true);
+            test.expect(result == COUPLED && rail(4, 24).spacer() && rail(4, 24).contents().isEmpty()
+                && rail(4, 26).length() == 4 && rail(4, 25).index() == 1,
+                "the freight siding joins three paid frames across an empty cell · " + result);
+            track(4, 0, 22, SIGNAL, NORTH, true);
+        });
+        test.step(32, () -> {
+            test.expect(Inspector.inspect(world, x + 4, y + 1, z + 14).stream().anyMatch(s -> s.contains("Connect track"))
+                && "Approach".equals(state(4, 22)), "a compact post rejects wide track while a wide post sees uphill");
+            supply(a);
+            test.expect(!RailDispatch.program(world, pos(4, 24), null), "a gap cannot edit the train's timetable");
+            send(4, 25, false, new Visit("Valley Dock", FILL, 1),
+                new Visit("Hilltop", RailSchedule.Action.UNLOAD, 0), new Visit("Valley Dock", VISIT, 0));
+        });
+        test.step(52, () -> {
+            test.expect(a.equals(rail(4, 26).cargo()) && rail(4, 25).cargo() == null && rail(4, 23).cargo() == null,
+                "load all waits for the two missing manifests");
+            supply(b);
+        });
+        test.step(72, () -> {
+            test.expect(b.equals(rail(4, 25).cargo()) && rail(4, 24).cargo() == null && rail(4, 23).cargo() == null,
+                "the middle wagon takes the second load before the last wagon");
+            supply(c);
+        });
+        test.step(91, () -> {
+            var order = RailDispatch.order(world, pos(4, 25));
+            test.expect(order != null && order == RailDispatch.order(world, pos(4, 23)) && order.remaining() > 0
+                && c.equals(rail(4, 23).cargo()) && rail(4, 24).cargo() == null,
+                "three real loads start the timer, and the spacer carries nothing");
+        });
+        test.step(246, () -> {
+            test.expect(summit(15).index() == 0 && summit(16).spacer() && b.equals(summit(17).cargo())
+                && a.equals(summit(18).cargo()) && Blocks.DEFAULT_STATE.equals(state(4, 22)),
+                "a reversed freight train above the ramp holds the uphill signal while its output is full");
+            use(4, 21, true, true, BUSY);
+            test.expect(c.equals(take(4, 15)), "the new leading car delivers its marked load first");
+        });
+        test.step(268, () -> test.expect(b.equals(take(4, 15)), "a blocked middle car retries its exact delivery"));
+        test.step(290, () -> test.expect(a.equals(take(4, 15)), "the last car leaves exactly its original stack"));
+        test.step(432, () -> {
+            var order = RailDispatch.order(world, pos(4, 25));
+            test.expect(order != null && order.index() == 0 && rail(4, 26).parked() && rail(4, 26).index() == 0
+                && rail(4, 24).spacer() && rail(4, 26).cargo() == null && rail(4, 25).cargo() == null
+                && rail(4, 23).cargo() == null && ItemStack.isEmpty(take(4, 15)),
+                "the whole train comes back down empty with its gap and single timetable intact");
+            send(4, 25, false, new Visit("Yard Gate", VISIT, 0));
+        });
+        test.step(446, () -> test.expect(rail(4, 23).parked() && rail(4, 23).index() == 0
+            && rail(4, 23).heading() == NORTH && rail(4, 26).index() == 3,
+            "a stop already under the rear frame is served by changing ends in place"));
     }
 
     /** A smaller version of the two-car driving oval. A lone post must not count its own approach twice. */
@@ -510,6 +608,30 @@ final class RailScheduleTests {
         test.later(56, () -> {
             test.expect(RailDispatch.order(world, start) == null && !player.hasPage(),
                 "an older page cannot overwrite a timetable changed by someone else");
+            use(15, 22, true, false, COUPLED);
+            use(15, 22, true, false, COUPLED);
+        });
+        test.later(60, () -> {
+            var fresh = TimetablePage.open(player.ref(), world, block, false);
+            if (test.expect(fresh != null && rail(15, 21).index() == 1 && rail(15, 22).length() == 3,
+                    "the original platform can program a longer train")) player.open(fresh);
+        });
+        test.later(64, () -> {
+            if (player.hasPage()) player.click("Add");
+        });
+        test.later(68, () -> {
+            var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+            test.expect(player.hasPage() && player.seen().contains("#Row0")
+                && CabinGlueTests.reload(world, pos(15, 21), type, null),
+                "reload just the middle frame while its route draft is open");
+        });
+        test.later(71, () -> {
+            if (player.hasPage()) player.click("Save");
+        });
+        test.later(76, () -> {
+            test.expect(!player.hasPage() && RailDispatch.order(world, start) == null
+                && TimetablePage.open(player.ref(), world, block, false) != null,
+                "unchanged end frames cannot authorize a stale draft after the middle frame is replaced");
             finish.run();
         });
     }

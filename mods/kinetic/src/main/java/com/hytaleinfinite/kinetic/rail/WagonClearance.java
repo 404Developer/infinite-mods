@@ -1,125 +1,253 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Wagon.HALF;
 
-/** Continuous clearance for a body on the same curves and straight joints as its displayed wagon. */
+/** Clearance follows the same rail joints, axle heights and rigid carriage chords as the displays. */
 final class WagonClearance {
+    private static final double FLUSH = 1e-7;
+
     private WagonClearance() {}
+
+    /** A spacer has a route, but no physical footprint. Its successor still needs its route. */
+    private record Track(long pos, Direction in, Direction out, int grade) {
+        static Track of(Train.Car car) {
+            var w = car.wagon();
+            return new Track(car.pos(), w.in, w.out, w.grade);
+        }
+
+        WagonPose at(World world, double phase) {
+            return WagonPose.at(world, pos, in, out, phase, grade);
+        }
+    }
+
+    record Frame(WagonPose chassis, WagonPose body) {}
+
+    private record Segment(Track primary, @Nullable Track buddy, int distance) {
+        Frame at(World world, double phase) {
+            var pose = primary.at(world, phase);
+            return new Frame(pose, buddy == null ? pose : WagonPose.body(pose, buddy.at(world, phase), distance));
+        }
+
+        void append(World world, List<Frame> frames, int start, int end) {
+            Frame a = at(world, start), b = at(world, end);
+            if (frames.isEmpty() || !frames.getLast().equals(a)) frames.add(a);
+            // A straight run needs only its endpoints. Sample bends and grade transitions
+            // at half phases, including on a straight piece adjoining a broad bend.
+            if (!parallel(a.chassis, b.chassis) || !parallel(a.body, b.body)) {
+                for (double p = start + .5; p < end; p += .5) frames.add(at(world, p));
+            }
+            frames.add(b);
+        }
+    }
+
+    static LongSet own(Train train) {
+        var own = new LongOpenHashSet(train.cars().size());
+        for (var car : train.cars()) own.add(car.pos());
+        return own;
+    }
 
     /** Preflight the entire move from centre to centre. Recheck approaching obstacles during travel. */
     static boolean clear(Train train, @Nullable Direction nextExit) {
+        var cars = train.cars();
         var head = train.head();
-        var tail = train.tail();
-        // A freshly coupled trailer may have no boost of its own. Both move by the lead's step.
-        int step = train.pace();
-        return route(train, head, nextExit, step)
-            && (tail == null || route(train, tail, nextExit == null ? null : head.wagon().out, step));
-    }
-
-    private static boolean route(Train train, Train.Car car, @Nullable Direction nextExit, int step) {
         var world = train.world();
-        var w = car.wagon();
-        var sweep = RailRiders.withSeats(world, w);
-        if (sweep != null && sweep.standing != 0) return false;
-        // A walker on the trailer must not get clearance through the leading car on a bend.
-        var contacts = new RailContacts(train, car);
-        if (sweep == null && contacts.empty()) return true;
-        var cells = new LongOpenHashSet();
-        int end = w.phase < 0 ? Math.min(0, w.phase + step) : w.phase == 0 ? HALF : Math.min(HALF, w.phase + step);
-        if (!span(cells, sweep, car.pos(), w.in, w.out, w.phase, end, contacts)) return false;
+        int phase = head.wagon().phase;
+        int end = phase < 0 ? Math.min(0, phase + train.pace()) : phase == 0 ? HALF : Math.min(HALF, phase + train.pace());
+        Track next = null;
         if (end == HALF && nextExit != null) {
-            long next = offset(car.pos(), w.out);
-            if (x(next) - x(car.pos()) != w.out.dx || z(next) - z(car.pos()) != w.out.dz
-                || !span(cells, sweep, next, w.out.opposite(), nextExit, -HALF, 0, contacts)) return false;
+            Direction out = head.wagon().out;
+            long pos = RailGrade.step(world, head.pos(), out);
+            if (x(pos) - x(head.pos()) != out.dx || z(pos) - z(head.pos()) != out.dz || Railways.at(world, pos) == null) {
+                return false;
+            }
+            next = new Track(pos, out.opposite(), nextExit, RailGrade.grade(world, pos, nextExit));
         }
-        if (cells.isEmpty()) return true;
-        long lead = train.head().pos();
-        if (Railways.intersects(world, lead, train.tail() == null ? lead : train.tail().pos(), cells)) return false;
-        var networks = KineticNetworks.of(world);
-        var walkers = contacts.walkers();
-        for (long cell : cells) {
-            if (networks.isSwept(x(cell), y(cell), z(cell))) return false;
-            boolean clear = walkers.isEmpty() ? RailRiders.clear(train, cell)
-                : RailSpace.clear(world, cell, train, null, walkers);
-            if (!clear) return false;
+        var tracks = new Track[cars.size()];
+        for (int i = 0; i < tracks.length; i++) tracks[i] = Track.of(cars.get(i));
+        var all = new LongOpenHashSet();
+        var cells = new LongOpenHashSet();
+        var footprint = new LongOpenHashSet();
+        var frames = new ArrayList<Frame>(26);
+        for (int i = 0; i < cars.size(); i++) {
+            var car = cars.get(i);
+            var w = car.wagon();
+            if (w.spacer) continue;
+            var sweep = RailRiders.withSeats(world, w);
+            if (sweep != null && sweep.standing != 0) return false;
+            int distance = w.body == null ? 0 : w.buddy;
+            int mate = i + distance;
+            if (distance != 0 && (mate < 0 || mate >= tracks.length || cars.get(mate).wagon().spacer
+                || cars.get(mate).wagon().buddy != -distance)) return false;
+            frames.clear();
+            new Segment(tracks[i], distance == 0 ? null : tracks[mate], distance).append(world, frames, phase, end);
+            if (next != null) {
+                // Every follower takes the exact tile its predecessor vacates, including a switch or ramp.
+                var ahead = i == 0 ? next : tracks[i - 1];
+                var other = distance == 0 ? null : mate == 0 ? next : tracks[mate - 1];
+                new Segment(ahead, other, distance).append(world, frames, -HALF, 0);
+            }
+            cells.clear();
+            if (sweep != null) {
+                int count = w.body == null ? 1 : w.body.parts().size();
+                for (int j = 1; j < frames.size(); j++) {
+                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body)) return false;
+                }
+            }
+            if (!RailContacts.clear(train, car, frames, cells)) return false;
+            if (car.rail().wide()) {
+                footprint.clear();
+                var chassis = RailPlatformShape.chassis(w, true);
+                for (int j = 1; j < frames.size(); j++) {
+                    if (!RailContacts.gauge(footprint, chassis, frames.get(j - 1).chassis, frames.get(j).chassis)) return false;
+                }
+                followGrade(world, tracks[i], footprint);
+                if (next != null) followGrade(world, i == 0 ? next : tracks[i - 1], footprint);
+                all.addAll(footprint);
+            }
+            all.addAll(cells);
         }
-        return true;
+        if (all.isEmpty()) return true;
+        var own = own(train);
+        return RailSpace.open(world, own, all) && !Railways.intersects(world, own, all);
     }
 
+    /**
+     * The two chassis samples can straddle a step. The low sample projects into the
+     * foundation of the next sleeper. Test those columns at the upper rail height.
+     * This applies only to the chassis, never to carried blocks or people.
+     */
+    private static void followGrade(World world, Track track, LongSet footprint) {
+        if (track.grade == 0) return;
+        Direction up = track.grade > 0 ? track.out : track.in;
+        long next = RailGrade.step(world, track.pos, up);
+        if (y(next) != y(track.pos) + 1 || !RailGrade.joins(world, track.pos, up, next)) return;
+        for (int side = -1; side <= 1; side++) {
+            long support = offset(next, up.dz * side, -1, up.dx * side);
+            if (footprint.remove(support)) footprint.add(offset(support, Direction.UP));
+        }
+    }
+
+    /** Other consists test this wagon's current footprint, never a projected route. */
     static boolean intersects(World world, long pos, Wagon car, LongSet cells) {
+        if (car.spacer || cells.isEmpty()) return false;
+        var chassis = WagonPose.at(world, pos, car);
+        var rail = Railways.at(world, pos);
+        if (rail == null || RailContacts.chassisIntersects(chassis, car, rail.wide(), cells)) return true;
         var sweep = RailRiders.withSeats(world, car);
         if (sweep == null) return false;
+        var pose = car.body == null ? chassis : WagonPose.loadedBody(world, pos, car);
+        if (pose == null) return false; // An unloaded partner has no displayed body.
         var occupied = new LongOpenHashSet();
-        if (!span(occupied, sweep, pos, car.in, car.out, car.phase, car.phase)) return true;
+        if (!sweep(occupied, sweep, car.body == null ? 1 : car.body.parts().size(), pose, pose)) return true;
         for (long cell : occupied) if (cells.contains(cell)) return true;
         return false;
     }
 
-    /** On straight track the swept volume is an axis-aligned box for each block. A bend needs
-     * shorter arcs because an outside corner can sweep through cells neither endpoint occupies. */
-    static boolean span(LongSet cells, WagonBody body, long pos, Direction in, Direction out, int start, int end) {
-        return span(cells, body, pos, in, out, start, end, null);
+    private static boolean parallel(WagonPose a, WagonPose b) {
+        return a.dx() == b.dx() && a.dz() == b.dz() && a.pitch() == b.pitch();
     }
 
-    private static boolean span(LongSet cells, @Nullable WagonBody body, long pos, Direction in, Direction out,
-                                int start, int end, @Nullable RailContacts contacts) {
-        boolean rotating = in.axis() != out.axis() && start != end;
-        int steps = rotating ? 2 * (end - start) : 1;
-        WagonPose a = WagonPose.at(pos, in, out, start);
-        for (int i = 1; i <= steps; i++) {
-            WagonPose b = WagonPose.at(pos, in, out, start + (end - start) * i / (double) steps);
-            if (body != null && !sweep(cells, body, a, b, rotating)) return false;
-            if (contacts != null && !contacts.sweep(cells, a, b, rotating)) return false;
-            a = b;
+    /** Three perpendicular unit axes of the actual tilted cell. */
+    private record Basis(Vector3d right, Vector3d up, Vector3d front, double rx, double ry, double rz) {
+        static Basis at(WagonPose p) {
+            double c = Math.cos(p.pitch()), s = Math.sin(p.pitch());
+            double sum = c + Math.abs(s);
+            return new Basis(new Vector3d(p.dz(), 0, -p.dx()), new Vector3d(-s * p.dx(), c, -s * p.dz()),
+                new Vector3d(c * p.dx(), s, c * p.dz()), .5 * (Math.abs(p.dz()) + sum * Math.abs(p.dx())),
+                .5 * sum, .5 * (Math.abs(p.dx()) + sum * Math.abs(p.dz())));
         }
-        return true;
+
+        double radius(Vector3d axis) {
+            return .5 * (Math.abs(right.dot(axis)) + Math.abs(up.dot(axis)) + Math.abs(front.dot(axis)));
+        }
     }
 
-    /** Every corner lies within 4.04 blocks of the bend centre. Over half a phase (3.75 degrees)
-     * the arc deviates from its chord by under .0022. Include that margin on all projection axes. */
-    private static boolean sweep(LongSet cells, WagonBody body, WagonPose a, WagonPose b, boolean rotating) {
+    /** Reject empty corners of the world-aligned bounds on each original body axis. */
+    private record Axis(Vector3d unit, double first, double last) {
+        static Axis of(Vector3d unit, Basis end) {
+            double radius = .5 * (Math.abs(unit.x) + Math.abs(unit.y) + Math.abs(unit.z));
+            return new Axis(unit, radius + .5, radius + end.radius(unit));
+        }
+
+        boolean apart(double x, double y, double z, Vector3d a, Vector3d b, double margin) {
+            double start = unit.dot(x - a.x, y - a.y, z - a.z);
+            double end = unit.dot(x - b.x, y - b.y, z - b.z);
+            return start > first + margin && end > last + margin || start < -first - margin && end < -last - margin;
+        }
+    }
+
+    /** The outer end of a long carriage swings further than the axle. Bound the arc's
+     * deviation from the chord by its radius and the turn angle between samples. */
+    static double bend(WagonPose a, WagonPose b) {
+        if (parallel(a, b)) return 0;
+        double yaw = Math.acos(Math.clamp(a.dx() * b.dx() + a.dz() * b.dz(), -1, 1));
+        double angle = yaw + Math.abs(a.pitch() - b.pitch());
+        return 1 - Math.cos(angle * .5);
+    }
+
+    /** First count entries are carried blocks. The remainder are upright passengers' headroom. */
+    static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b) {
+        Basis start = Basis.at(a), end = Basis.at(b);
+        Axis right = Axis.of(start.right, end), up = Axis.of(start.up, end), front = Axis.of(start.front, end);
+        double turn = bend(a, b);
+        boolean cardinal = turn == 0 && a.pitch() == 0 && (a.dx() == 0 || a.dz() == 0);
         Direction forward = body.forward();
-        double cos = a.dx() * forward.dx + a.dz() * forward.dz;
-        double sin = a.dx() * forward.dz - a.dz() * forward.dx;
-        double startRadius = (Math.abs(a.dx()) + Math.abs(a.dz())) * .5;
-        double endRadius = (Math.abs(b.dx()) + Math.abs(b.dz())) * .5;
-        double margin = rotating ? .0022 : -1e-7; // Touching an adjacent cell flush is clear.
-        double startLimit = startRadius + .5 + margin;
-        double endLimit = startRadius + margin + .5 * (Math.abs(a.dx() * b.dx() + a.dz() * b.dz())
-            + Math.abs(a.dx() * b.dz() - a.dz() * b.dx()));
+        int index = 0;
         for (var part : body.parts()) {
-            var from = a.center(part.dx(), part.dy(), part.dz(), forward);
-            var to = b.center(part.dx(), part.dy(), part.dz(), forward);
-            int lowX = (int) Math.floor(Math.min(from.x - startRadius, to.x - endRadius) - margin);
-            int lowZ = (int) Math.floor(Math.min(from.z - startRadius, to.z - endRadius) - margin);
-            int highX = (int) Math.floor(Math.max(from.x + startRadius, to.x + endRadius) + margin);
-            int highZ = (int) Math.floor(Math.max(from.z + startRadius, to.z + endRadius) + margin);
-            int y = (int) Math.floor(from.y);
-            for (int x = lowX; x <= highX; x++) {
-                for (int z = lowZ; z <= highZ; z++) {
-                    // The two body axes eliminate empty corners of the world-aligned bounds.
-                    double ux = x + .5 - from.x, uz = z + .5 - from.z;
-                    double vx = x + .5 - to.x, vz = z + .5 - to.z;
-                    if (outside(ux * cos - uz * sin, vx * cos - vz * sin, startLimit, endLimit)
-                            || outside(uz * cos + ux * sin, vz * cos + vx * sin, startLimit, endLimit)) continue;
-                    long cell = pack(x, y, z);
-                    if (x(cell) != x || y(cell) != y || z(cell) != z) return false;
-                    cells.add(cell);
-                }
+            boolean rider = index++ >= count;
+            int h = part.dy() - (rider ? 1 : 0);
+            var from = a.center(part.dx(), h, part.dz(), forward);
+            var to = b.center(part.dx(), h, part.dz(), forward);
+            double margin = turn == 0 ? -FLUSH : turn * (2 + Math.sqrt(part.dx() * part.dx() + h * h + part.dz() * part.dz()));
+            double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
+            if (rider) {
+                // The chair pitches with the carriage, but a seated player stays upright.
+                double feetA = from.y - .5 * Math.cos(a.pitch()), feetB = to.y - .5 * Math.cos(b.pitch());
+                if (!volume(cells, Math.min(from.x, to.x) - .5 - margin, Math.min(feetA, feetB) - vertical,
+                    Math.min(from.z, to.z) - .5 - margin, Math.max(from.x, to.x) + .5 + margin,
+                    Math.max(feetA, feetB) + 2 + vertical, Math.max(from.z, to.z) + .5 + margin)) return false;
+                continue;
+            }
+            int x0 = (int) Math.floor(Math.min(from.x - start.rx, to.x - end.rx) - margin);
+            int x1 = (int) Math.floor(Math.max(from.x + start.rx, to.x + end.rx) + margin);
+            int y0 = (int) Math.floor(Math.min(from.y - start.ry, to.y - end.ry) - vertical);
+            int y1 = (int) Math.floor(Math.max(from.y + start.ry, to.y + end.ry) + vertical);
+            int z0 = (int) Math.floor(Math.min(from.z - start.rz, to.z - end.rz) - margin);
+            int z1 = (int) Math.floor(Math.max(from.z + start.rz, to.z + end.rz) + margin);
+            if (!valid(x0, y0, z0) || !valid(x1, y1, z1)) return false;
+            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) {
+                if (!cardinal && (right.apart(x + .5, y + .5, z + .5, from, to, margin)
+                    || up.apart(x + .5, y + .5, z + .5, from, to, margin)
+                    || front.apart(x + .5, y + .5, z + .5, from, to, margin))) continue;
+                cells.add(pack(x, y, z));
             }
         }
         return true;
     }
 
-    private static boolean outside(double start, double end, double startLimit, double endLimit) {
-        return start > startLimit && end > endLimit || start < -startLimit && end < -endLimit;
+    static boolean volume(LongSet cells, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        int x0 = (int) Math.floor(minX), x1 = (int) Math.floor(maxX);
+        int y0 = (int) Math.floor(minY), y1 = (int) Math.floor(maxY);
+        int z0 = (int) Math.floor(minZ), z1 = (int) Math.floor(maxZ);
+        if (!valid(x0, y0, z0) || !valid(x1, y1, z1)) return false;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) {
+            cells.add(pack(x, y, z));
+        }
+        return true;
+    }
+
+    private static boolean valid(int x, int y, int z) {
+        long pos = pack(x, y, z);
+        return x(pos) == x && y(pos) == y && z(pos) == z;
     }
 }

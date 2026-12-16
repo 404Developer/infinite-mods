@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.glue;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -22,14 +23,18 @@ import com.hytaleinfinite.kinetic.glue.BondGraph.Cell;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 
 /** Saved face bonds between ordinary blocks. Each world owns its graph, independent of loaded chunks. */
 public final class Bonds implements Resource<ChunkStore> {
     public static final String ID = "KineticBonds";
-    public static final int MAX_SIDE = 16;
-    public static final int MAX_BLOCKS = 128;
+    public static final int MAX_SIDE = 128;
+    public static final int MAX_BLOCKS = 2048;
+    /** Include air in the scan budget so a hollow selection cannot cost millions of world reads. */
+    public static final int MAX_VOLUME = MAX_SIDE * 16 * 16;
+    public static final int VIEW_RANGE = 24;
     public static final int INVALID = -1;
     public static final int TOO_LARGE = -2;
     public static final int UNLOADED = -3;
@@ -65,17 +70,35 @@ public final class Bonds implements Resource<ChunkStore> {
         return store == null || store.isShutdown() || store.isProcessing() ? null : store.getResource(type);
     }
 
-    /** State changes keep the original material. A filler or unknown block cannot stand in for an owner. */
     private static BondGraph.View view(World world) {
-        return (pos, editing) -> {
+        return new LoadedView(world);
+    }
+
+    /** A section is reused only within one synchronous graph operation. No chunk is requested or retained. */
+    private static final class LoadedView implements BondGraph.View {
+        private final World world;
+        private long key;
+        private Ref<ChunkStore> ref;
+        private BlockSection section;
+
+        LoadedView(World world) {
+            this.world = world;
+        }
+
+        /** State changes keep the original material. A filler or unknown block cannot stand in for an owner. */
+        @Override @Nullable
+        public Cell read(long pos, boolean editing) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             if (y < 0) return Cell.INVALID_CELL;
-            if (!world.getChunkStore().canContainSection(ChunkUtil.chunkCoordinate(x),
-                    ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) return null;
-            var ref = Blocks.sectionRef(world, x, y, z);
-            if (ref == null) return null;
-            var store = world.getChunkStore().getStore();
-            var section = store.getComponent(ref, BlockSection.getComponentType());
+            int cx = ChunkUtil.chunkCoordinate(x), cy = ChunkUtil.chunkCoordinate(y), cz = ChunkUtil.chunkCoordinate(z);
+            long next = BlockPos.pack(cx, cy, cz);
+            if (ref == null || key != next || !ref.isValid()) {
+                if (!world.getChunkStore().canContainSection(cx, cy, cz)) return null;
+                ref = Blocks.sectionRef(world, x, y, z);
+                if (ref == null) return null;
+                key = next;
+                section = world.getChunkStore().getStore().getComponent(ref, BlockSection.getComponentType());
+            }
             if (section == null) return null;
             int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
             if (section.getFiller(index) != FillerBlockUtil.NO_FILLER) return Cell.INVALID_CELL;
@@ -88,18 +111,19 @@ public final class Bonds implements Resource<ChunkStore> {
             String id = base.getId();
             if (editing) {
                 String state = block.isState() ? block.getCurrentInteractionState() : null;
-                if (Railways.TRACK.contains(id) || DRIVE_PARTS.contains(id)
+                if (Railways.TRACK.contains(id) || Railways.WIDE_TRACK.contains(id) || DRIVE_PARTS.contains(id)
                         || state != null && state.startsWith("Sliding") && !GantryDisplays.mounted(world, pos)
                         || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
                         || GantryDisplays.sceneryMoving(world, pos)
                         || KineticNetworks.of(world).isSwept(x, y, z)) {
                     return new Cell(id, false);
                 }
-                var health = store.getComponent(ref, BlockHealthModule.get().getBlockHealthSectionComponentType());
+                var health = world.getChunkStore().getStore().getComponent(ref,
+                    BlockHealthModule.get().getBlockHealthSectionComponentType());
                 if (health != null && (health.isDamaged(index) || health.isFragile(index))) return new Cell(id, false);
             }
             return new Cell(id, true);
-        };
+        }
     }
 
     public static boolean selectable(World world, long pos) {
@@ -111,6 +135,15 @@ public final class Bonds implements Resource<ChunkStore> {
     public static boolean linked(World world, long a, long b) {
         Bonds bonds = of(world);
         return bonds != null && bonds.graph.linked(view(world), a, b);
+    }
+
+    /** Both endpoints are packed block positions. From a to b is always east, up or south. */
+    public record Face(long a, long b) {}
+
+    /** Loaded, intact faces whose centers are within the viewer's radius, capped at VIEW_RANGE. */
+    public static List<Face> nearby(World world, double x, double y, double z, int radius) {
+        Bonds bonds = of(world);
+        return bonds == null ? List.of() : bonds.graph.nearby(view(world), x, y, z, radius);
     }
 
     /** The start is always first. Movers must validate the full result, including any sleeping members. */
@@ -128,6 +161,12 @@ public final class Bonds implements Resource<ChunkStore> {
     public static int release(World world, long start) {
         Bonds bonds = of(world);
         return bonds == null ? INVALID : bonds.graph.release(view(world), start);
+    }
+
+    /** Detach only an unchanged vehicle manifest. Any omitted or extra face leaves the graph intact. */
+    public static int release(World world, long[] positions, int[] pairs) {
+        Bonds bonds = of(world);
+        return bonds == null ? INVALID : bonds.graph.release(view(world), positions, pairs);
     }
 
     /** Submit the entire source to target mapping once, immediately after a successful block move. */

@@ -1,0 +1,39 @@
+{
+  "Model": "Items/Infinite/Circuitry/CrystalPlant/Port_Side.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/CrystalPlant/Port_Side.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -0.25,
+      "Y": -0.25,
+      "Z": -0.25
+    },
+    "Max": {
+      "X": 0.25,
+      "Y": 0.25,
+      "Z": 0.25
+    }
+  },
+  "AnimationSets": {
+    "Extend": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Circuitry/CrystalPlant/Port_Side_Extend.blockyanim",
+          "Looping": false,
+          "BlendingDuration": 0,
+          "Speed": 1
+        }
+      ]
+    },
+    "Retract": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Circuitry/CrystalPlant/Port_Side_Retract.blockyanim",
+          "Looping": false,
+          "BlendingDuration": 0,
+          "Speed": 1
+        }
+      ]
+    }
+  }
+}

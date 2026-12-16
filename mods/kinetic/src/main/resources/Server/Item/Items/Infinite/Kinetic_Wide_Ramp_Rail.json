@@ -1,0 +1,86 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Wide_Ramp_Rail.name",
+    "Description": "kinetic.items.Kinetic_Wide_Ramp_Rail.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Wide_Ramp_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Wide_Ramp_Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Wide_Ramp_Rail_Held.png",
+  "Scale": 0.363636,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Wide_Rail",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Wide_Ramp_Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Wide_Ramp_Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Wide_Ramp_Rail",
+    "InteractionHitboxType": "Kinetic_Wide_Ramp_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 8,
+          "Wide": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    }
+  }
+}

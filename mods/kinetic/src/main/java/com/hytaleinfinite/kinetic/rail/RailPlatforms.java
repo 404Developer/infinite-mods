@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.shape.Box;
-import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.CollisionType;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
@@ -24,13 +23,13 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.lang.ref.WeakReference;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import org.joml.Vector3d;
 
 /** Native hard contacts shared by everyone walking on a train. Only the wagon owns the blocks. */
 public final class RailPlatforms {
@@ -40,15 +39,22 @@ public final class RailPlatforms {
 
     private RailPlatforms() {}
 
-    /** Read-only clearance geometry. Local +Z follows travel, and Y is measured from rail base. */
+    /** Compact rail geometry. */
     static List<Box> localBoxes(Wagon wagon) {
-        var chassis = RailPlatformShape.chassis(wagon);
-        if (wagon.fitting != null) return List.of(chassis, RailPlatformShape.SEAT);
-        if (wagon.body == null) return List.of(chassis);
-        var boxes = new ArrayList<Box>();
-        boxes.add(chassis);
-        boxes.addAll(RailPlatformShape.of(wagon.body).travel);
-        return List.copyOf(boxes);
+        return localBoxes(wagon, false);
+    }
+
+    /** First box follows the bogie, the others follow the rigid body. Both use +Z along travel. */
+    static List<Box> localBoxes(Wagon wagon, boolean wide) {
+        if (wagon.spacer) return List.of();
+        var chassis = RailPlatformShape.chassis(wagon, wide);
+        if (wagon.body == null || wagon.fitting != null) return List.of(chassis);
+        var parts = RailPlatformShape.of(wagon.body).travel;
+        // A clearance query on a long train needn't copy thousands of box references.
+        return new AbstractList<>() {
+            @Override public Box get(int index) { return index == 0 ? chassis : parts.get(index - 1); }
+            @Override public int size() { return 1 + parts.size(); }
+        };
     }
 
     /** The live chassis and carried surfaces, in that order, on the world thread. */
@@ -56,7 +62,7 @@ public final class RailPlatforms {
         var decks = WORLDS.get(world);
         if (decks == null) return List.of();
         Rail rail = Rail.at(world, x, y, z);
-        if (rail == null || rail.car == null) return List.of();
+        if (rail == null || rail.car == null || rail.car.spacer) return List.of();
         var deck = decks.get(rail.car.display);
         if (deck == null) return List.of();
         var result = new ArrayList<Ref<EntityStore>>();
@@ -70,14 +76,15 @@ public final class RailPlatforms {
         if (decks != null) for (var deck : decks.values()) deck.seen = false;
     }
 
-    static void show(World world, Wagon wagon, WagonPose pose, boolean mounted) {
+    static void show(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, boolean wide) {
+        if (wagon.spacer || wagon.display == 0) return;
         var decks = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
         var deck = decks.get(wagon.display);
         if (deck == null) {
             deck = new Deck();
             decks.put(wagon.display, deck);
         }
-        deck.update(world, wagon, pose, mounted);
+        deck.update(world, wagon, bogie, body, mounted, wide);
     }
 
     /** Let the replacement blocks reach clients while the previous floor still supports their feet. */
@@ -109,31 +116,19 @@ public final class RailPlatforms {
         boolean seen;
         long restoredUntil;
 
-        void update(World world, Wagon wagon, WagonPose travel, boolean mounted) {
+        void update(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, boolean wide) {
             seen = true;
-            var physical = travel.oriented(wagon);
-            chassis.move(world, physical, physical.turn(Direction.NORTH), RailPlatformShape.chassis(wagon));
-            if (!mounted || wagon.body == null && wagon.fitting == null) {
-                if (world.getTick() >= restoredUntil) removeParts(world);
+            chassis.move(world, bogie, Direction.NORTH, RailPlatformShape.chassis(wagon, wide));
+            // The native seat mount must be the only anchor on a chair, even during entry and exit.
+            if (!mounted || wagon.body == null || wagon.fitting != null || body == null) {
+                if (wagon.fitting != null || wagon.body != null || world.getTick() >= restoredUntil) removeParts(world);
                 return;
             }
             restoredUntil = 0;
-            if (wagon.fitting != null) {
-                resize(world, 1);
-                var box = RailRiders.occupied(world, wagon) ? RailPlatformShape.FEET : RailPlatformShape.SEAT;
-                parts.getFirst().move(world, physical, physical.turn(Direction.SOUTH), box);
-                return;
-            }
             var shape = RailPlatformShape.of(wagon.body);
-            double angle = travel.turn(wagon.body.forward());
             resize(world, shape.built.size());
             for (int i = 0; i < parts.size(); i++) {
-                var box = shape.built.get(i);
-                var seat = shape.seats.get(i);
-                if (seat != null && !seat.part().id().equals(RailRiders.visual(world, wagon, seat.part()))) {
-                    box = seat.feet();
-                }
-                parts.get(i).move(world, travel, angle, box);
+                parts.get(i).move(world, body, wagon.body.forward(), shape.built.get(i));
             }
         }
 
@@ -154,6 +149,9 @@ public final class RailPlatforms {
         private WeakReference<Ref<EntityStore>> reference;
         private boolean rotates;
         private double width, height, depth;
+        private WagonPose lastPose;
+        private Direction lastForward;
+        private Box lastBox;
 
         private Ref<EntityStore> live(World world) {
             if (uuid == null) return null;
@@ -176,19 +174,20 @@ public final class RailPlatforms {
             if (ref != null) ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
             uuid = null;
             reference = null;
+            lastPose = null;
+            lastBox = null;
         }
 
-        void move(World world, WagonPose pose, double angle, Box local) {
-            double cos = Math.cos(angle), sin = Math.sin(angle);
+        void move(World world, WagonPose pose, Direction forward, Box local) {
+            var ref = live(world);
+            if (ref != null && lastBox == local && lastForward == forward && pose.equals(lastPose)) return;
             double x = (local.min.x + local.max.x) * .5, z = (local.min.z + local.max.z) * .5;
-            var at = new Vector3d(pose.x() + x * cos + z * sin, pose.y() - .5 + local.min.y,
-                pose.z() + z * cos - x * sin);
+            var at = pose.center(x, local.min.y - .5, z, forward);
             if (!at.isFinite() || Blocks.sectionRef(world, (int) Math.floor(at.x), (int) Math.floor(at.y),
                     (int) Math.floor(at.z)) == null) {
                 remove(world);
                 return;
             }
-            var ref = live(world);
             var transform = ref == null ? null : ref.getStore().getComponent(ref, TransformComponent.getComponentType());
             HitboxCollisionConfig profile = null;
             if (transform == null) {
@@ -205,12 +204,18 @@ public final class RailPlatforms {
             double h = local.max.y - local.min.y;
             double d = (local.max.z - local.min.z) * .5;
             if (!rotates) {
-                // With no rotating profile, keep an axis-aligned enclosure at the same moving centre.
-                double span = Math.abs(cos) * w + Math.abs(sin) * d;
-                d = Math.abs(cos) * d + Math.abs(sin) * w;
-                w = span;
+                // Legacy hard profiles need the projections of all three tilted axes.
+                var center = pose.center(x, local.min.y + h * .5 - .5, z, forward);
+                double across = forward.dx == 0 ? w : d;
+                double along = forward.dx == 0 ? d : w;
+                double cos = Math.abs(Math.cos(pose.pitch())), sin = Math.abs(Math.sin(pose.pitch()));
+                double span = along * cos + h * .5 * sin;
+                h = h * cos + 2 * along * sin;
+                w = Math.abs(pose.dz()) * across + Math.abs(pose.dx()) * span;
+                d = Math.abs(pose.dx()) * across + Math.abs(pose.dz()) * span;
+                at = center.sub(0, h * .5, 0);
             }
-            var rotation = new Rotation3f(0, (float) angle, 0);
+            var rotation = pose.rotation(forward);
             if (transform == null || Math.abs(w - width) > 1e-7 || Math.abs(h - height) > 1e-7
                     || Math.abs(d - depth) > 1e-7) {
                 var asset = ModelAsset.getAssetMap().getAsset(MODEL);
@@ -222,14 +227,19 @@ public final class RailPlatforms {
                 depth = d;
                 if (transform == null) {
                     spawn(world, new TransformComponent(at, rotation), model, box, profile);
-                    return;
+                } else {
+                    // A load or deck change updates the native model and broad phase on the same identity.
+                    ref.getStore().replaceComponent(ref, ModelComponent.getComponentType(), model);
+                    ref.getStore().replaceComponent(ref, BoundingBox.getComponentType(), new BoundingBox(box));
                 }
-                // A load or deck change updates the native model and broad phase on the same identity.
-                ref.getStore().replaceComponent(ref, ModelComponent.getComponentType(), model);
-                ref.getStore().replaceComponent(ref, BoundingBox.getComponentType(), new BoundingBox(box));
             }
-            if (!transform.getPosition().equals(at)) transform.setPosition(at);
-            if (!transform.getRotation().equals(rotation)) transform.setRotation(rotation);
+            if (transform != null) {
+                if (!transform.getPosition().equals(at)) transform.setPosition(at);
+                if (!transform.getRotation().equals(rotation)) transform.setRotation(rotation);
+            }
+            lastPose = pose;
+            lastBox = local;
+            lastForward = forward;
         }
 
         private static boolean anchorable(HitboxCollisionConfig profile) {

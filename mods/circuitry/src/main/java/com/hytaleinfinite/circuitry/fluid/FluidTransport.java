@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.PipeConnections;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -55,6 +56,10 @@ public final class FluidTransport {
     public static void setup(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         FluidPipe.type = registry.registerComponent(FluidPipe.class, FluidPipe.ID, FluidPipe.CODEC);
+        PipeConnections.register(FluidPipe.type, PipeConnections.Kind.FLUID, (world, x, y, z, face) -> {
+            var pipe = FluidPipe.at(world, x, y, z);
+            return pipe != null && pipe.open(face);
+        });
         FluidTank.type = registry.registerComponent(FluidTank.class, FluidTank.ID, FluidTank.CODEC);
         FluidLookup.registerComponent(FluidTank.type);
         Inspector.register(FluidTransport::inspect);

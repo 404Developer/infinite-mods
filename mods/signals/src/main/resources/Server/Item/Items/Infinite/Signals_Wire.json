@@ -72,6 +72,17 @@
         }
       }
     },
+    "InteractionHint": "signals.interactionHints.surfaceUse",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Signals_SurfaceUse"
+          }
+        ]
+      }
+    },
     "State": {
       "Definitions": {
         "Dark1": {"CustomModel": "Blocks/Infinite/Signals/Wire_1.blockymodel", "CustomModelTexture": [{"Texture": "Blocks/Infinite/Signals/Wire_Dark.png", "Weight": 1}], "HitboxType": "Signals_Wire_1"},

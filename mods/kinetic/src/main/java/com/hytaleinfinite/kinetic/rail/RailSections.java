@@ -64,22 +64,32 @@ final class RailSections {
         }
     }
 
-    static List<String> nearby(World world, long pos) {
+    /** A route can start at either end and climb one block per track cell. */
+    static List<String> nearby(Train train) {
+        World world = train.world();
         var network = NETWORKS.get(world);
         if (network == null) return List.of();
         var names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        boolean wide = train.head().rail().wide();
         for (long other : network.stations) {
-            if (y(pos) != y(other) || Math.abs(x(pos) - x(other)) + Math.abs(z(pos) - z(other)) > LIMIT) continue;
+            if (!inRange(train.head().pos(), other) && !inRange(train.last().pos(), other)) continue;
             Rail rail = Railways.at(world, other);
-            if (rail != null && rail.kind() == STOP && !RailSchedule.clean(rail.name).isEmpty()) names.add(rail.name);
+            if (rail != null && rail.kind() == STOP && rail.wide() == wide && !RailSchedule.clean(rail.name).isEmpty()) {
+                names.add(rail.name);
+            }
         }
         return List.copyOf(names);
+    }
+
+    private static boolean inRange(long pos, long station) {
+        return Math.abs(y(pos) - y(station)) <= TrackPath.PLAN_LIMIT
+            && Math.abs(x(pos) - x(station)) + Math.abs(z(pos) - z(station)) <= TrackPath.PLAN_LIMIT;
     }
 
     private static boolean boundary(Rail rail) { return rail.kind() == SIGNAL || rail.kind() == STOP; }
 
     private static boolean other(@Nullable Train own, long pos) {
-        return own == null || own.head().pos() != pos && (own.tail() == null || own.tail().pos() != pos);
+        return own == null || !own.contains(pos);
     }
 
     private static boolean anySignals(World world) {
@@ -99,17 +109,19 @@ final class RailSections {
         if (Railways.high(world, pos)) return Aspect.POWERED;
         Direction front = TrackPath.at(world, pos).front();
         if (front == null || front.dy != 0) return Aspect.DISCONNECTED;
-        long first = offset(pos, front);
+        long first = RailGrade.step(world, pos, front);
         Rail next = Railways.at(world, first);
-        if (next == null) {
-            return Railways.loaded(world, first) && Railways.endOfLine(world, first) ? Aspect.DISCONNECTED : Aspect.UNKNOWN;
+        if (next == null || !RailGrade.joins(world, pos, front, first)) {
+            return RailGrade.pending(world, pos, front) ? Aspect.UNKNOWN : Aspect.DISCONNECTED;
         }
-        if (!TrackPath.at(world, first).touches(next, front.opposite())) return Aspect.DISCONNECTED;
-        if (next.occupied() || rail.car != null && (rail.car.phase > 0 || rail.car.out != front || rail.car.link < 0)) {
+        if (next.occupied() || rail.car != null && (rail.car.phase > 0 || rail.car.out != front || rail.index() != 0)) {
             return Aspect.STOPPED;
         }
-        Aspect aspect = scan(world, first, null, true, pos);
-        if (aspect == Aspect.STOPPED && soleTrainOnLoop(world, pos, rail, front)) return Aspect.CLEAR;
+        // The driver waiting on the post sees the same permission as admission, including on a turnout.
+        Train own = rail.occupied() ? Train.find(world, pos, rail) : null;
+        if (rail.occupied() && own == null) return Aspect.UNKNOWN;
+        Aspect aspect = scan(world, first, own, true, pos);
+        if (own == null && aspect == Aspect.STOPPED && soleTrainOnLoop(world, pos, front)) return Aspect.CLEAR;
         return aspect;
     }
 
@@ -118,22 +130,23 @@ final class RailSections {
      * approaching train its own permission, just as admit does. Never exempt a branch, another
      * train, a missing partner or an open end. Placement and dispatch still use the full section.
      */
-    private static boolean soleTrainOnLoop(World world, long post, Rail signal, Direction front) {
-        Train only = signal.occupied() ? Train.find(world, post, signal) : null;
-        if (signal.occupied() && only == null) return false;
+    private static boolean soleTrainOnLoop(World world, long post, Direction front) {
+        Train only = null;
         Direction travel = front;
         long pos = post;
-        for (int count = 0; count < LIMIT; count++) {
-            pos = offset(pos, travel);
-            Rail rail = Railways.at(world, pos);
-            if (rail == null || boundary(rail) || rail.kind() == SWITCH) return false;
+        for (int count = 0; count <= LIMIT; count++) {
+            long next = RailGrade.step(world, pos, travel);
+            Rail rail = Railways.at(world, next);
+            if (rail == null || !RailGrade.joins(world, pos, travel, next)) return false;
+            if (next == post) return travel == front && only != null;
+            pos = next;
+            if (boundary(rail) || rail.kind() == SWITCH) return false;
             if (rail.occupied()) {
                 if (only == null) only = Train.find(world, pos, rail);
                 if (only == null || other(only, pos)) return false;
             }
             travel = TrackPath.at(world, pos).exit(rail, travel.opposite(), false);
             if (travel == null) return false;
-            if (offset(pos, travel) == post) return travel == front && only != null;
         }
         return false;
     }
@@ -165,25 +178,24 @@ final class RailSections {
             long pos = queue.dequeueLong();
             Rail rail = Railways.at(world, pos);
             if (rail == null) return Aspect.UNKNOWN;
-            if (other(own, pos) && rail.occupied()) occupied = true;
+            if (rail.occupied() && other(own, pos)) occupied = true;
             if (boundary(rail)) return occupied ? Aspect.STOPPED : Aspect.APPROACH;
             TrackPath path = TrackPath.at(world, pos);
             for (Direction side : Direction.ALL) {
                 if (!path.touches(rail, side)) continue;
-                long neighbour = offset(pos, side);
+                long neighbour = RailGrade.step(world, pos, side);
                 if (neighbour == origin || seen.contains(neighbour)) continue;
                 Rail next = Railways.at(world, neighbour);
-                if (next == null) {
-                    if (!Railways.loaded(world, neighbour) || !Railways.endOfLine(world, neighbour)) unknown = true;
+                if (next == null || !RailGrade.joins(world, pos, side, neighbour)) {
+                    if (RailGrade.pending(world, pos, side)) unknown = true;
                     else caution = true;
                     continue;
                 }
-                if (!TrackPath.at(world, neighbour).touches(next, side.opposite())) continue;
                 if (boundary(next)) {
                     if (next.kind() == SIGNAL) protectedSection = true;
                     if (next.kind() == STOP || Railways.on(world, neighbour, next) || next.occupied()) caution = true;
-                    if (other(own, neighbour) && next.car != null && next.car.phase > 0
-                        && next.car.out == side.opposite()) occupied = true;
+                    if (next.car != null && next.car.phase > 0 && next.car.out == side.opposite()
+                        && other(own, neighbour)) occupied = true;
                     continue;
                 }
                 if (seen.size() == LIMIT) {

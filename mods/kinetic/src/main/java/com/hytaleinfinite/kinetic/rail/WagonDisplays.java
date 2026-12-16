@@ -1,7 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -24,19 +26,30 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 /** A wagon keeps its display key and each attached block keeps its entity through rail joints. */
 public final class WagonDisplays {
     private static final class Models {
-        static final ItemStack EMPTY = new ItemStack("Kinetic_Cargo_Wagon_Empty", 1);
-        static final ItemStack LOADED = new ItemStack("Kinetic_Cargo_Wagon_Loaded", 1);
-        static final ItemStack AXLE = new ItemStack("Kinetic_Rail_Wheel", 1);
+        static final Models COMPACT = new Models("Kinetic_", 8, 6);
+        static final Models WIDE = new Models("Kinetic_Wide_", 11, 8);
         static final ItemStack MOUNT = new ItemStack("Kinetic_Sliding_Piston_Head_Up", 1);
-        static final ItemStack BOGIE = new ItemStack("Kinetic_Train_Bogie_Frame", 1);
-        static final ItemStack CART = new ItemStack("Kinetic_Workshop_Cart_Frame", 1);
-        static final ItemStack WHEEL = new ItemStack("Kinetic_Bogie_Wheel", 1);
-        static final ItemStack RISER = new ItemStack("Kinetic_Bogie_Riser", 1);
+
+        final ItemStack empty, loaded, axle, bogie, cart, wheel, riser;
+        final double axleY, spacing;
+
+        Models(String prefix, int axleHeight, int axleOffset) {
+            empty = new ItemStack(prefix + "Cargo_Wagon_Empty", 1);
+            loaded = new ItemStack(prefix + "Cargo_Wagon_Loaded", 1);
+            axle = new ItemStack(prefix + "Rail_Wheel", 1);
+            bogie = new ItemStack(prefix + "Train_Bogie_Frame", 1);
+            cart = new ItemStack(prefix + "Workshop_Cart_Frame", 1);
+            wheel = new ItemStack(prefix + "Bogie_Wheel", 1);
+            riser = new ItemStack(prefix + "Bogie_Riser", 1);
+            // Model dimensions are measured from the floor. The pose pivots at the block centre.
+            axleY = axleHeight / 32.0 - .5;
+            spacing = axleOffset / 32.0;
+        }
     }
 
     private static final ItemDisplays PARTS = new ItemDisplays();
     private static final AtomicLong IDS = new AtomicLong();
-    private static final Map<World, Long2ObjectOpenHashMap<BodyView>> BODIES =
+    private static final Map<World, Long2ObjectOpenHashMap<WagonBodyView>> BODIES =
         Collections.synchronizedMap(new WeakHashMap<>());
 
     private WagonDisplays() {}
@@ -44,7 +57,7 @@ public final class WagonDisplays {
     /** The uncollectable chassis, two rolling axles and optional mounting plate. */
     public static List<ItemStack> shown(World world, int x, int y, int z) {
         Rail rail = Rail.at(world, x, y, z);
-        if (rail == null || rail.car == null || rail.car.display == 0) return List.of();
+        if (rail == null || rail.car == null || rail.car.spacer || rail.car.display == 0) return List.of();
         long key = rail.car.display;
         return PARTS.shown(world, x(key), y(key), z(key)).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
     }
@@ -54,8 +67,8 @@ public final class WagonDisplays {
         var bodies = BODIES.get(world);
         if (bodies == null) return List.of();
         Rail rail = Rail.at(world, x, y, z);
-        if (rail == null || rail.car == null || rail.car.body == null) return List.of();
-        BodyView view = bodies.get(rail.car.display);
+        if (rail == null || rail.car == null || rail.car.spacer || rail.car.body == null) return List.of();
+        var view = bodies.get(rail.car.display);
         if (view == null || view.body != rail.car.body) return List.of();
         var refs = new ArrayList<Ref<EntityStore>>(view.parts.length);
         for (BlockProp part : view.parts) {
@@ -72,30 +85,49 @@ public final class WagonDisplays {
         RailPlatforms.clear(world, wagon);
         var bodies = BODIES.get(world);
         if (bodies == null || world.getEntityStore().getStore().isProcessing()) return;
-        BodyView view = bodies.remove(wagon.display);
+        var view = bodies.remove(wagon.display);
         if (view != null) view.remove(world);
+    }
+
+    /** Directly fitted seats are owned by the riders. Use the same native prop transform as glued seats. */
+    static boolean showFitting(World world, BlockProp prop, String id, WagonPose physical) {
+        var center = RailSeat.fitted(physical);
+        if (!loaded(world, center, null)) {
+            prop.remove(world);
+            return false;
+        }
+        return WagonBodyView.move(world, prop, id, center, physical.rotation(RailSeat.FRONT));
     }
 
     static void show(World world, long[] cars) {
         var bodies = BODIES.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+        var sections = new Long2ByteOpenHashMap();
         RailPlatforms.begin(world);
         // Reset at the start so even an interrupted pass cannot keep a retired wagon alive.
         for (var view : bodies.values()) view.seen = false;
+        long[] active = new long[cars.length];
         int count = 0;
         for (long pos : cars) {
             Rail rail = Railways.at(world, pos);
-            if (rail == null || rail.car == null) continue;
+            if (rail == null || rail.car == null || rail.car.spacer) continue;
             Wagon w = rail.car;
             if (w.display == 0) w.display = IDS.incrementAndGet();
             w.displayPos = pos;
-            cars[count++] = w.display;
-            WagonPose pose = WagonPose.at(pos, w.in, w.out, w.phase);
-            boolean mounted = w.fitting != null || w.body != null && showBody(world, bodies, w, pose);
-            showChassis(world, w, pose.oriented(w), mounted);
-            RailPlatforms.show(world, w, pose, mounted);
+            active[count++] = w.display;
+            // Both bogies keep turning on their own rails. Only the owner displays the shared body.
+            var bogie = WagonPose.physical(world, pos, w);
+            var body = w.body == null ? bogie : WagonPose.loadedBody(world, pos, w);
+            boolean mounted = w.buddy != 0 || w.fitting != null || w.body != null;
+            boolean deck = w.body == null ? mounted : body != null && showBody(world, bodies, sections, w, body);
+            var models = chassis(w, bogie, mounted, rail.wide());
+            for (int i = 0; i < models.length; i++) {
+                if (models[i] != null && !loaded(world, models[i].at(), sections)) models[i] = null;
+            }
+            PARTS.show(world, w.display, models);
+            RailPlatforms.show(world, w, bogie, body == null ? bogie : body, deck, rail.wide());
         }
         RailPlatforms.finish(world);
-        PARTS.keep(world, count == cars.length ? cars : Arrays.copyOf(cars, count));
+        PARTS.keep(world, count == active.length ? active : Arrays.copyOf(active, count));
         // RailTraffic runs this pass even when the last wagon leaves its loaded chunk.
         var views = bodies.values().iterator();
         while (views.hasNext()) {
@@ -107,101 +139,65 @@ public final class WagonDisplays {
         }
     }
 
-    private static boolean showBody(World world, Long2ObjectOpenHashMap<BodyView> bodies, Wagon wagon, WagonPose pose) {
+    private static boolean showBody(World world, Long2ObjectOpenHashMap<WagonBodyView> bodies,
+                                    Long2ByteOpenHashMap sections, Wagon wagon, WagonPose pose) {
         long key = wagon.display;
         var body = wagon.body;
         var parts = body.parts(); // Excludes any blocks already restored during an interrupted disassembly.
         if (parts.isEmpty() || parts.size() > WagonBody.LIMIT) return false;
-        BodyView view = bodies.get(key);
+        var view = bodies.get(key);
         if (view == null || view.parts.length != parts.size()) {
             if (view != null) view.remove(world);
-            view = new BodyView(parts.size());
+            view = new WagonBodyView(parts.size());
             bodies.put(key, view);
         }
         view.seen = true;
-        boolean complete = false;
-        try {
-            complete = view.update(world, wagon, pose);
-            return complete;
-        } finally {
-            if (!complete) view.remove(world);
-        }
+        return view.update(world, sections, wagon, pose);
     }
 
-    private static final class BodyView {
-        final BlockProp[] parts;
-        final Vector3d[] centers;
-        WagonBody body;
-        WagonPose pose;
-        boolean seen;
-
-        BodyView(int size) {
-            parts = new BlockProp[size];
-            Arrays.setAll(parts, i -> new BlockProp());
-            centers = new Vector3d[size];
-        }
-
-        boolean update(World world, Wagon wagon, WagonPose at) {
-            var next = wagon.body;
-            var blocks = next.parts();
-            if (next != body) {
-                for (var block : blocks) {
-                    var type = BlockType.getAssetMap().getAsset(block.id());
-                    if (type == null || type == BlockType.EMPTY || type.isUnknown()) return false;
-                }
-            }
-            if (next != body || !at.equals(pose)) {
-                for (int i = 0; i < parts.length; i++) {
-                    var p = blocks.get(i);
-                    centers[i] = at.center(p.dx(), p.dy(), p.dz(), next.forward());
-                }
-                body = next;
-                pose = at;
-            }
-            // A parked car can straddle a chunk boundary. Never respawn a partial body each tick.
-            for (var p : centers) {
-                int x = (int) Math.floor(p.x), y = (int) Math.floor(p.y), z = (int) Math.floor(p.z);
-                if (Blocks.sectionRef(world, x, y, z) == null) return false;
-            }
-            double yaw = pose.turn(body.forward());
-            for (int i = 0; i < parts.length; i++) {
-                var p = blocks.get(i);
-                boolean seat = RailRiders.isSeat(p.id());
-                String id = seat ? RailRiders.visual(world, wagon, p) : p.id();
-                if (!parts[i].move(world, id, p.rotation(), centers[i], yaw)) return false;
-                if (seat) RailSeatTargets.attach(world, wagon, p, parts[i]);
-            }
-            return true;
-        }
-
-        void remove(World world) {
-            for (var part : parts) part.remove(world);
-        }
+    /** Check a section once per display pass, even when it contains thousands of carried blocks. */
+    static boolean loaded(World world, Vector3d center, @Nullable Long2ByteOpenHashMap sections) {
+        if (!center.isFinite()) return false;
+        int x = (int) Math.floor(center.x), y = (int) Math.floor(center.y), z = (int) Math.floor(center.z);
+        if (sections == null) return Blocks.sectionRef(world, x, y, z) != null;
+        long section = pack(ChunkUtil.chunkCoordinate(x), ChunkUtil.indexSection(y), ChunkUtil.chunkCoordinate(z));
+        byte state = sections.get(section);
+        if (state != 0) return state > 0;
+        boolean present = Blocks.sectionRef(world, x, y, z) != null;
+        sections.put(section, (byte) (present ? 1 : -1));
+        return present;
     }
 
-    private static void showChassis(World world, Wagon w, WagonPose pose, boolean mounted) {
-        Vector3d centre = new Vector3d(pose.x(), pose.y() - .25, pose.z());
-        double dx = pose.dx(), dz = pose.dz();
+    /** Fixed slots keep the same chassis and wheel entities when only the mount changes. */
+    static ItemDisplays.Shown[] chassis(Wagon wagon, WagonPose pose, boolean mounted, boolean wide) {
+        if (wagon.spacer) return new ItemDisplays.Shown[0];
+        Models models = wide ? Models.WIDE : Models.COMPACT;
+        // Rolling, turning and pitching all use the physical front. Reversing travel leaves the lamps in place.
         float yaw = (float) pose.turn(Direction.NORTH);
-        final double spacing = 6 / 32.0;
-        var front = new Vector3d(centre).add(dx * spacing, 0, dz * spacing);
-        var rear = new Vector3d(centre).add(-dx * spacing, 0, -dz * spacing);
-        if (CartWorks.rolling(w)) {
-            var chassis = CartWorks.BOGIE.equals(w.frame.getItemId()) ? Models.BOGIE : Models.CART;
-            PARTS.show(world, w.display,
-                new ItemDisplays.Shown(chassis, centre, yaw, 2f),
-                new ItemDisplays.Shown(Models.WHEEL, front, yaw, (float) w.wheel, 2f),
-                new ItemDisplays.Shown(Models.WHEEL, rear, yaw, (float) w.wheel, 2f),
-                mounted ? new ItemDisplays.Shown(Models.RISER, centre, yaw, 2f) : null);
-            return;
+        float pitch = (float) pose.pitch();
+        float spin = (float) (wagon.wheel + pose.pitch());
+        var center = pose.center(0, -.25, 0, Direction.NORTH);
+        var front = pose.center(0, models.axleY, -models.spacing, Direction.NORTH);
+        var rear = pose.center(0, models.axleY, models.spacing, Direction.NORTH);
+        ItemStack chassis, wheel;
+        ItemDisplays.Shown support = null;
+        if (CartWorks.rolling(wagon)) {
+            chassis = CartWorks.BOGIE.equals(wagon.frame.getItemId()) ? models.bogie : models.cart;
+            wheel = models.wheel;
+            if (mounted) support = new ItemDisplays.Shown(models.riser, center, yaw, pitch, 2f);
+        } else {
+            // The mounting shaft occupies the display crate. The manifest stays on the wagon.
+            chassis = mounted || wagon.cargo == null ? models.empty : models.loaded;
+            wheel = models.axle;
+            if (mounted) {
+                var plate = pose.center(0, .25, 0, Direction.NORTH);
+                support = new ItemDisplays.Shown(Models.MOUNT, plate, yaw, pitch, 1f);
+            }
         }
-        // The deck is half a block below the body. The shaft and brass plate span this gap.
-        var mount = mounted ? new ItemDisplays.Shown(Models.MOUNT, new Vector3d(centre).add(0, .5, 0), yaw, 1f) : null;
-        // The mounting shaft occupies the ordinary wagon's display crate. The manifest stays on the wagon.
-        var chassis = mounted || w.cargo == null ? Models.EMPTY : Models.LOADED;
-        PARTS.show(world, w.display,
-            new ItemDisplays.Shown(chassis, centre, yaw, 2f),
-            new ItemDisplays.Shown(Models.AXLE, front, yaw, (float) w.wheel, 2f),
-            new ItemDisplays.Shown(Models.AXLE, rear, yaw, (float) w.wheel, 2f), mount);
+        return new ItemDisplays.Shown[] {
+            new ItemDisplays.Shown(chassis, center, yaw, pitch, 2f),
+            new ItemDisplays.Shown(wheel, front, yaw, spin, 2f),
+            new ItemDisplays.Shown(wheel, rear, yaw, spin, 2f), support
+        };
     }
 }

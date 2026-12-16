@@ -4161,6 +4161,9 @@ def build_mechanical_fluids():
     from railway import build_railway
     from mobile_workshop import build_mobile_workshop
     from rail_fittings import build_rail_fittings
+    from rail_grades import build as rail_grades
+    from glue_marks import build_glue_marks
+    from rail_bends import build_rail_bends
     from workshop_instruments import build_workshop_instruments
     from farm_provisions import build_farm_provisions
     from field_guide import build_field_guide
@@ -4199,6 +4202,9 @@ def build_mechanical_fluids():
         build_stock_market()
         build_railway()
         build_rail_fittings()
+        rail_grades()
+        build_glue_marks()
+        build_rail_bends()
         build_timetable_screen()
         build_mobile_workshop()
         build_blueprints()
@@ -7096,6 +7102,8 @@ def build_signal_wires():
 
     def line(b):
         b.update(look("0", "Dark"))
+        b["InteractionHint"] = "signals.interactionHints.surfaceUse"
+        b["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Signals_SurfaceUse"}]}}
         # Keep the existing states in their original order, then add the directional layouts.
         b["State"] = {"Definitions": dict(states[key] for key in sorted(states))}
 

@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.circuitry.storage.StorageUse;
 import com.hytaleinfinite.circuitry.ui.FilterPage;
@@ -69,6 +70,10 @@ public final class Transport {
     public static void setup(JavaPlugin plugin) {
         var registry = plugin.getChunkStoreRegistry();
         ItemPipe.type = registry.registerComponent(ItemPipe.class, ItemPipe.ID, ItemPipe.CODEC);
+        PipeConnections.register(ItemPipe.type, PipeConnections.Kind.ITEM, (world, x, y, z, face) -> {
+            var pipe = ItemPipe.at(world, x, y, z);
+            return pipe != null && pipe.open(face);
+        });
         ItemFilter.type = registry.registerComponent(ItemFilter.class, ItemFilter.ID, ItemFilter.CODEC);
         ItemSplitter.type = registry.registerComponent(ItemSplitter.class, ItemSplitter.ID, ItemSplitter.CODEC);
         PipeBooster.type = registry.registerComponent(PipeBooster.class, PipeBooster.ID, PipeBooster.CODEC);

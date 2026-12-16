@@ -1,33 +1,178 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import javax.annotation.Nullable;
+import org.joml.Matrix3d;
 import org.joml.Vector3d;
 
-/** Position along the rail and a unit tangent for travel or the physical front of the car. */
-record WagonPose(double x, double y, double z, double dx, double dz) {
-    static WagonPose physical(long pos, Wagon wagon) {
-        return at(pos, wagon.in, wagon.out, wagon.phase).oriented(wagon);
+/** A block-centre pivot, horizontal unit tangent and elevation angle in the direction of that tangent. */
+record WagonPose(double x, double y, double z, double dx, double dz, double pitch) {
+    private static final double COMPACT_AXLE = 6 / 32.0;
+    private static final double WIDE_AXLE = 8 / 32.0;
+    private static final double WIDE_RADIUS = 7 / 32.0;
+    private static final double ABOVE_RAIL = .5 - 4 / 32.0;
+    private static final double DIAGONAL = Math.sqrt(2);
+    // Farthest wheel contact from the pivot, allowing for a tilted bogie and a 45 degree rail.
+    private static final double FLAT_REACH = WIDE_AXLE + WIDE_RADIUS * (DIAGONAL - 1);
+    private static final double RAMP_REACH = Math.hypot(WIDE_AXLE, ABOVE_RAIL - WIDE_RADIUS)
+        + WIDE_RADIUS / DIAGONAL;
+
+    WagonPose(double x, double y, double z, double dx, double dz) {
+        this(x, y, z, dx, dz, 0);
     }
 
-    /** Convert between route and chassis axes. Glued parts already account for reversal in their forward axis. */
+    WagonPose {
+        // Negating a tangent on reversal must not make an unchanged pose compare different.
+        if (dx == 0) dx = 0;
+        if (dz == 0) dz = 0;
+        if (pitch == 0) pitch = 0;
+    }
+
+    static WagonPose physical(long pos, Wagon wagon) {
+        return at(pos, wagon.in, wagon.out, wagon.phase, wagon.grade).oriented(wagon);
+    }
+
+    static WagonPose physical(World world, long pos, Wagon wagon) {
+        return at(world, pos, wagon).oriented(wagon);
+    }
+
+    /** Convert between travel and chassis axes. Glued parts already reverse their forward axis. */
     WagonPose oriented(Wagon wagon) {
-        return wagon.reversed ? new WagonPose(x, y, z, -dx, -dz) : this;
+        return wagon.reversed ? new WagonPose(x, y, z, -dx, -dz, -pitch) : this;
+    }
+
+    static WagonPose at(World world, long pos, Wagon wagon) {
+        return at(world, pos, wagon.in, wagon.out, wagon.phase, wagon.grade);
+    }
+
+    /** Both the live wheels and clearance samples follow the same route through a joint. */
+    static WagonPose at(World world, long pos, Direction in, Direction out, double phase, int grade) {
+        var path = RailBends.pose(world, pos, in, out, phase, grade);
+        double distance = (Wagon.HALF - Math.abs(phase)) / (2 * Wagon.HALF);
+        // A round wheel starts riding up a ramp before the axle reaches the joint.
+        if (distance < (grade == 0 ? FLAT_REACH : RAMP_REACH)) {
+            Direction side = phase < 0 ? in : out;
+            long next = RailGrade.step(world, pos, side);
+            // At the rear joint the train is travelling from the neighbour into this cell.
+            int neighbor = RailGrade.grade(world, next, phase < 0 ? side.opposite() : side);
+            if (neighbor != grade && RailGrade.joins(world, pos, side, next)) {
+                var rail = Railways.at(world, pos);
+                return path.onWheels(phase, grade, neighbor, rail != null && rail.wide());
+            }
+        }
+        return grade == 0 ? path : path.onWheels(phase, grade, grade, false);
+    }
+
+    /** Rolling contact against the two joined rail heads. Work towards the closest joint,
+     * so reversing changes neither the height nor the physical wheel positions. */
+    WagonPose onWheels(double phase, int grade, int neighbor, boolean wide) {
+        double distance = (Wagon.HALF - Math.abs(phase)) / (2 * Wagon.HALF);
+        if (grade == neighbor || distance >= (grade == 0 ? FLAT_REACH : RAMP_REACH)) {
+            return onPlane(grade, 0);
+        }
+        int sign = phase < 0 ? -1 : 1;
+        int left = grade * sign, right = neighbor * sign;
+        double axle = wide ? WIDE_AXLE : COMPACT_AXLE;
+        double radius = wide ? WIDE_RADIUS : 4 / 32.0;
+        double drop = ABOVE_RAIL - radius;
+        double lo = Math.min(left, right), hi = Math.max(left, right);
+        // In a sharp V the short frame can balance at either inclination. Blend through
+        // the bottom and support it on the higher contact instead of snapping between them.
+        if (!wide && left == -1 && right == 1) lo = hi = -Math.min(1, distance / axle);
+        if (left == -right && distance == 0) lo = hi = 0;
+        // Find the inclination at which both wheel contacts require the same pivot height.
+        double slope, front, back;
+        do {
+            slope = (lo + hi) * .5;
+            double cos = 1 / Math.sqrt(1 + slope * slope), sin = slope * cos;
+            double mid = drop * sin - distance;
+            front = contact(mid + axle * cos, left, right, radius) + drop * cos - axle * sin;
+            back = contact(mid - axle * cos, left, right, radius) + drop * cos + axle * sin;
+            if (front > back) lo = slope;
+            else hi = slope;
+        } while (hi - lo > 1e-12);
+        if (Math.abs(slope - left) < 1e-12) return onPlane(grade, 0);
+        if (Math.abs(slope - right) < 1e-12) return onPlane(neighbor, (left - right) * distance);
+        double height = y + left * distance - ABOVE_RAIL + Math.max(front, back);
+        return new WagonPose(x, height, z, dx, dz, sign * Math.atan(slope));
+    }
+
+    private WagonPose onPlane(int grade, double shift) {
+        if (grade == 0 && shift == 0 && pitch == 0) return this;
+        double lift = grade == 0 ? 0 : ABOVE_RAIL * (DIAGONAL - 1);
+        return new WagonPose(x, y + shift + lift, z, dx, dz, Math.atan(grade));
+    }
+
+    /** Minimum wheel-centre height above the joint. A valley supports a wheel on the
+     * higher of the two planes. At a crest the contact rolls around the shared endpoint. */
+    private static double contact(double x, int left, int right, double radius) {
+        double a = x * left + (left == 0 ? radius : radius * DIAGONAL);
+        double b = x * right + (right == 0 ? radius : radius * DIAGONAL);
+        if (left < right) return Math.max(a, b);
+        if (x <= -left * radius / DIAGONAL) return a;
+        if (x >= -right * radius / DIAGONAL) return b;
+        return Math.sqrt(radius * radius - x * x);
     }
 
     static WagonPose at(long pos, Direction in, Direction out, double phase) {
+        return at(pos, in, out, phase, 0);
+    }
+
+    /** Centre line of an ordinary cell. A ramp's root is always the lower end. */
+    static WagonPose at(long pos, Direction in, Direction out, double phase, int grade) {
+        double offset = phase / (2 * Wagon.HALF);
+        if (in.axis() != out.axis()) return arc(pos, in, out, .5, offset);
         double x = BlockPos.x(pos) + .5, y = BlockPos.y(pos) + .5, z = BlockPos.z(pos) + .5;
-        double t = (phase + Wagon.HALF) / (2.0 * Wagon.HALF);
-        if (in.axis() == out.axis()) {
-            return new WagonPose(x + (t - .5) * out.dx, y, z + (t - .5) * out.dz, out.dx, out.dz);
-        }
-        // A half-block radius puts the endpoints and their tangents on the rail joints.
-        double sin = Math.sin(t * Math.PI / 2);
-        // At a stopped bend both ends must produce exactly the same centre and diagonal when exchanged.
-        double cos = t == .5 ? sin : t == 1 ? 0 : Math.cos(t * Math.PI / 2);
-        return new WagonPose(x + ((1 - sin) * in.dx + (1 - cos) * out.dx) / 2, y,
-            z + ((1 - sin) * in.dz + (1 - cos) * out.dz) / 2,
+        if (grade != 0) y += .5 + grade * offset;
+        return new WagonPose(x + offset * out.dx, y, z + offset * out.dz, out.dx, out.dz, Math.atan(grade));
+    }
+
+    /** Quarter-circle around the inside corner. The two joints are at -.5 and +.5. */
+    static WagonPose arc(long corner, Direction in, Direction out, double radius, double centered) {
+        // Complementary arcs from both joints make swapping ends exact, even at the diagonal.
+        double sin = Math.sin((.5 + centered) * (Math.PI / 2));
+        double cos = Math.sin((.5 - centered) * (Math.PI / 2));
+        return new WagonPose(BlockPos.x(corner) + .5 + radius * ((1 - sin) * in.dx + (1 - cos) * out.dx),
+            BlockPos.y(corner) + .5,
+            BlockPos.z(corner) + .5 + radius * ((1 - sin) * in.dz + (1 - cos) * out.dz),
             sin * out.dx - cos * in.dx, sin * out.dz - cos * in.dz);
+    }
+
+    /** The local bogie remains available for a seat query while the train waits for chunks. */
+    static WagonPose body(World world, long pos, Wagon wagon) {
+        var pose = loadedBody(world, pos, wagon);
+        return pose != null ? pose : at(world, pos, wagon);
+    }
+
+    /** A missing second pivot must not swing a displayed body onto the first bogie's tangent. */
+    @Nullable
+    static WagonPose loadedBody(World world, long pos, Wagon wagon) {
+        if (wagon.buddy == 0) return at(world, pos, wagon);
+        var other = Train.buddy(world, pos, wagon);
+        if (other == null) return null;
+        return body(at(world, pos, wagon), at(world, other.pos(), other.wagon()), wagon.buddy);
+    }
+
+    /**
+     * A carriage is rigid even though the distance between rail cells changes on bends and grades.
+     * Keep the midpoint of its original mounting holes on the midpoint of the two moving pivots.
+     * The signed offset points towards the travel tail, so changing ends flips the tangent only.
+     */
+    static WagonPose body(WagonPose primary, @Nullable WagonPose buddy, int offset) {
+        if (buddy == null || offset == 0) return primary;
+        double x = primary.x - buddy.x, y = primary.y - buddy.y, z = primary.z - buddy.z;
+        double horizontal = Math.hypot(x, z);
+        double length = Math.hypot(horizontal, y);
+        if (length == 0) return primary;
+        double sign = offset > 0 ? 1 : -1;
+        double correction = .5 * (Math.abs((double) offset) / length - 1);
+        return new WagonPose(primary.x + correction * x, primary.y + correction * y, primary.z + correction * z,
+            horizontal == 0 ? primary.dx : sign * x / horizontal,
+            horizontal == 0 ? primary.dz : sign * z / horizontal, Math.atan2(sign * y, horizontal));
     }
 
     /** Positive yaw turns +X towards -Z. Reversing negates both vectors, keeping this turn. */
@@ -38,10 +183,47 @@ record WagonPose(double x, double y, double z, double dx, double dz) {
         return sin == 0 ? (cos < 0 ? Math.PI : 0) : Math.atan2(sin, cos);
     }
 
-    /** Offsets are in the original world axes. Rotate about the same centre as the axles. */
     Vector3d center(int ox, int oy, int oz, Direction forward) {
-        double cos = dx * forward.dx + dz * forward.dz;
-        double sin = dx * forward.dz - dz * forward.dx;
-        return new Vector3d(x + ox * cos + oz * sin, y + oy, z + oz * cos - ox * sin);
+        return center((double) ox, oy, oz, forward);
+    }
+
+    /** Rotate offsets in the original building axes. The lateral axis stays level on a grade. */
+    Vector3d center(double ox, double oy, double oz, Direction forward) {
+        double lateral = ox * forward.dz - oz * forward.dx;
+        double along = ox * forward.dx + oz * forward.dz;
+        if (pitch != 0) {
+            double cos = Math.cos(pitch), sin = Math.sin(pitch);
+            double level = along * cos - oy * sin;
+            oy = along * sin + oy * cos;
+            along = level;
+        }
+        return new Vector3d(x + along * dx + lateral * dz, y + oy, z + along * dz - lateral * dx);
+    }
+
+    // A signed zero otherwise makes an unchanged collider compare different after a reversal.
+    private double tilt(int sign) {
+        return sign == 0 || pitch == 0 ? 0 : sign * pitch;
+    }
+
+    /** Rotation matching center(), including parts originally built along X. */
+    Rotation3f rotation(Direction forward) {
+        return new Rotation3f((float) tilt(-forward.dz), (float) turn(forward), (float) tilt(forward.dx));
+    }
+
+    /** Turn the whole local block basis with the carriage. At a vertical local pitch only the
+     * combined yaw and roll are defined, so keep that turn on yaw. */
+    Rotation3f rotation(Direction forward, RotationTuple part) {
+        double yaw = turn(forward);
+        if (pitch == 0) {
+            return new Rotation3f((float) part.pitch().getRadians(), (float) (yaw + part.yaw().getRadians()),
+                (float) part.roll().getRadians());
+        }
+        var m = new Matrix3d().rotationYXZ(yaw, tilt(-forward.dz), tilt(forward.dx))
+            .rotateYXZ(part.yaw().getRadians(), part.pitch().getRadians(), part.roll().getRadians());
+        double horizontal = Math.hypot(m.m20, m.m22);
+        boolean vertical = horizontal < 1e-7;
+        return new Rotation3f((float) Math.atan2(-m.m21, horizontal),
+            (float) (vertical ? Math.atan2(-m.m02, m.m00) : Math.atan2(m.m20, m.m22)),
+            (float) (vertical ? 0 : Math.atan2(m.m01, m.m11)));
     }
 }

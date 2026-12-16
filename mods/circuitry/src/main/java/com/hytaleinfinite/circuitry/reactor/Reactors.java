@@ -52,6 +52,7 @@ public final class Reactors {
     private Reactors() {}
 
     public static void setup(JavaPlugin plugin) {
+        ReactorDisplays.setup(plugin);
         var registry = plugin.getChunkStoreRegistry();
         type = registry.registerComponent(CrystalReactor.class, CrystalReactor.ID, CrystalReactor.CODEC);
         ringType = registry.registerComponent(PrismRing.class, PrismRing.ID, PrismRing.CODEC);
@@ -119,7 +120,13 @@ public final class Reactors {
             for (long p : bases.positions(world)) update(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
             for (long p : rings.positions(world)) updateRing(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
             for (long p : reclaimers.positions(world)) reclaim(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
+            ReactorDisplays.of(world).finish(world);
         });
+    }
+
+    /** True while the exact cell face has a live connector, including a stroke in progress. */
+    public static boolean connector(World world, int x, int y, int z, Direction face) {
+        return world.isInThread() && ReactorDisplays.of(world).visible(world, x, y, z, face);
     }
 
     @Nullable
@@ -192,6 +199,7 @@ public final class Reactors {
         }
         if (changed) BlockEntities.markChanged(world, x, y, z);
         Blocks.setState(world, x, y, z, state(reactor));
+        ReactorDisplays.of(world).tier(world, reactor.ports);
     }
 
     /** Split a single transfer budget across all levels, counting each receiving machine once. */
@@ -235,6 +243,7 @@ public final class Reactors {
         part.ports = updatePorts(world, x, y, z, base == null ? y : base.y, owner, part, part.ports);
         if (Assemblies.isReady(world, x, y, z)) {
             Blocks.setState(world, x, y, z, owner == null ? Assembly.BUILT : state(owner));
+            if (part.ports != null) ReactorDisplays.of(world).tier(world, part.ports);
         }
     }
 
@@ -254,6 +263,7 @@ public final class Reactors {
         if (station == null) return;
         if (station.tick(SignalInputs.level(world, x, y, z) > 0)) BlockEntities.markChanged(world, x, y, z);
         Blocks.setState(world, x, y, z, station.working() ? "Working" : Blocks.DEFAULT_STATE);
+        ReactorDisplays.of(world).bench(world, x, y, z, station);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {

@@ -8,15 +8,17 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.BitSet;
 import java.util.List;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** The paid building blocks of one wagon, kept in the axes in which the player built them. */
 public final class WagonBody {
-    static final int LIMIT = 32;
+    static final int LIMIT = 2048;
+    static final int SPAN = 128;
 
     public record Part(int dx, int dy, int dz, String id, int rotation, ItemStack item) {
         long at(long pivot, int turns) {
@@ -39,19 +41,29 @@ public final class WagonBody {
     private final List<Part> carried;
     final List<Part> layout;
     private final int[] edges;
-    // Normally zero. Even if a rollback itself failed, a block still in the world is never paid out twice.
+    private final BitSet inWorld;
+    // Count only. A part still in the world after an interrupted rollback must never be paid out twice.
     final int standing;
 
-    WagonBody(Direction forward, List<Part> layout, int[] edges, int standing) {
+    WagonBody(Direction forward, List<Part> layout, int[] edges, int legacyMask) {
+        this(forward, layout, edges, fromMask(legacyMask));
+    }
+
+    private static BitSet fromMask(int mask) {
+        return BitSet.valueOf(new long[] {Integer.toUnsignedLong(mask)});
+    }
+
+    private WagonBody(Direction forward, List<Part> layout, int[] edges, BitSet standingCells) {
         this.forward = forward;
         this.layout = List.copyOf(layout);
         this.edges = edges.clone();
-        this.standing = standing;
+        this.inWorld = (BitSet) standingCells.clone();
+        this.standing = inWorld.cardinality();
         if (standing == 0) carried = this.layout;
         else {
-            var stored = new ArrayList<Part>();
+            var stored = new ArrayList<Part>(layout.size());
             for (int i = 0; i < layout.size(); i++) {
-                if ((standing & (1 << i)) == 0) stored.add(layout.get(i));
+                if (!inWorld.get(i)) stored.add(layout.get(i));
             }
             carried = List.copyOf(stored);
         }
@@ -59,16 +71,21 @@ public final class WagonBody {
 
     /** Use glue on the rail under a parked wagon. Returns a count, zero for no wagon, or a refusal code. */
     public static int attach(World world, long railPos, boolean release) {
-        return WagonAssembly.apply(world, railPos, release);
+        return CartWorks.attach(world, railPos, release);
     }
 
     public List<Part> parts() { return carried; }
     public Direction forward() { return forward; }
     int[] bonds() { return edges.clone(); }
+    BitSet standingCells() { return (BitSet) inWorld.clone(); }
+
+    WagonBody withStanding(BitSet cells) {
+        return new WagonBody(forward, layout, edges, cells);
+    }
 
     /** Changing which end leads cannot turn the physical body around. */
     WagonBody reversed() {
-        return new WagonBody(forward.opposite(), layout, edges, standing);
+        return new WagonBody(forward.opposite(), layout, edges, inWorld);
     }
 
     int turns(Direction travel) {
@@ -78,36 +95,61 @@ public final class WagonBody {
     }
 
     static boolean inside(int x, int y, int z) {
-        return x >= -2 && x <= 2 && z >= -2 && z <= 2 && y >= 1 && y <= 4;
+        return x > -SPAN && x < SPAN && z > -SPAN && z < SPAN && y >= 1 && y <= SPAN;
+    }
+
+    /** Measure across both sides of the pivot, including structures made by joining smaller selections. */
+    static final class Bounds {
+        private int minX, maxX, minZ, maxZ;
+
+        boolean include(int dx, int dy, int dz) {
+            if (!inside(dx, dy, dz)) return false;
+            minX = Math.min(minX, dx);
+            maxX = Math.max(maxX, dx);
+            minZ = Math.min(minZ, dz);
+            maxZ = Math.max(maxZ, dz);
+            return maxX - minX < SPAN && maxZ - minZ < SPAN;
+        }
     }
 
     /** A disconnected, incomplete or duplicated graph must never be lifted. */
     boolean complete() {
         int count = layout.size();
-        if (count < 2 || count > LIMIT || forward.dy != 0 || edges.length < (count - 1) * 2
+        if (count < 2 || count > LIMIT || forward.dy != 0 || inWorld.length() > count || edges.length < (count - 1) * 2
                 || edges.length > count * 6 || edges.length % 2 != 0) return false;
-        var cells = new HashSet<Long>();
+        var cells = new LongOpenHashSet(count);
+        var bounds = new Bounds();
         for (var p : layout) {
-            if (!inside(p.dx, p.dy, p.dz) || !cells.add(pack(p.dx, p.dy, p.dz))
+            if (!bounds.include(p.dx, p.dy, p.dz) || !cells.add(pack(p.dx, p.dy, p.dz))
                     || p.rotation < 0 || p.rotation >= RotationTuple.VALUES.length) return false;
         }
         if (!cells.contains(pack(0, 1, 0))) return false;
-        int[] adjacent = new int[count];
+
+        // A cell has at most six face neighbours. Check each undirected edge once, including cycles.
+        int[] adjacent = new int[count * 6], degree = new int[count];
         for (int i = 0; i < edges.length; i += 2) {
             int a = edges[i], b = edges[i + 1];
-            if (a < 0 || b < 0 || a >= count || b >= count || (adjacent[a] & (1 << b)) != 0) return false;
+            if (a < 0 || b < 0 || a >= count || b >= count || degree[a] >= 6 || degree[b] >= 6) return false;
             Part u = layout.get(a), v = layout.get(b);
             if (Math.abs(u.dx - v.dx) + Math.abs(u.dy - v.dy) + Math.abs(u.dz - v.dz) != 1) return false;
-            adjacent[a] |= 1 << b;
-            adjacent[b] |= 1 << a;
+            for (int j = 0; j < degree[a]; j++) if (adjacent[6 * a + j] == b) return false;
+            adjacent[6 * a + degree[a]++] = b;
+            adjacent[6 * b + degree[b]++] = a;
         }
-        int visited = 0, next = 1;
-        while (next != 0) {
-            int node = Integer.numberOfTrailingZeros(next);
-            visited |= 1 << node;
-            next = (next | adjacent[node]) & ~visited;
+        int[] queue = new int[count];
+        var visited = new BitSet(count);
+        visited.set(0);
+        int reached = 1;
+        for (int i = 0; i < reached; i++) {
+            int node = queue[i];
+            for (int j = 0; j < degree[node]; j++) {
+                int neighbour = adjacent[6 * node + j];
+                if (visited.get(neighbour)) continue;
+                visited.set(neighbour);
+                queue[reached++] = neighbour;
+            }
         }
-        return Integer.bitCount(visited) == count && (standing & ~visited) == 0;
+        return reached == count;
     }
 
     /** Registry names survive changing numeric asset indices. No world coordinates or entity refs are saved. */
@@ -123,19 +165,23 @@ public final class WagonBody {
             .append(new KeyedCodec<>("Edges", Codec.INT_ARRAY), (s, v) -> s.edges = v, s -> s.edges)
             .documentation("Pairs of piece indices joined by glue.").add()
             .append(new KeyedCodec<>("Standing", Codec.INTEGER), (s, v) -> s.standing = v, s -> s.standing)
-            .documentation("Slots already in the world during interrupted restoration.").add()
+            .documentation("Original mask of the first 32 slots already in the world.").add()
+            .append(new KeyedCodec<>("StandingSlots", Codec.INT_ARRAY), (s, v) -> s.slots = v, s -> s.slots)
+            .documentation("Additional indices already placed during interrupted restoration.").add()
             .build();
 
         int forward = -1, standing;
-        int[] cells = {}, edges = {};
+        int[] cells = {}, edges = {}, slots = {};
         String[] names = {};
 
         Saved() {}
 
         Saved(WagonBody body) {
             forward = body.forward.ordinal();
-            standing = body.standing;
-            edges = body.edges;
+            long[] words = body.inWorld.toLongArray();
+            standing = words.length == 0 ? 0 : (int) words[0];
+            slots = body.inWorld.stream().filter(i -> i >= Integer.SIZE).toArray();
+            edges = body.bonds();
             cells = new int[4 * body.layout.size()];
             names = new String[2 * body.layout.size()];
             int i = 0, j = 0;
@@ -151,15 +197,23 @@ public final class WagonBody {
 
         WagonBody read() {
             if (forward < 0 || forward >= Direction.ALL.length || cells.length % 4 != 0
-                    || cells.length > 4 * LIMIT || names.length != cells.length / 2) {
+                    || cells.length > 4 * LIMIT || names.length != cells.length / 2
+                    || edges.length > 6 * LIMIT || slots.length > LIMIT - Integer.SIZE) {
                 throw new IllegalArgumentException("Invalid wagon body dimensions");
             }
-            var parts = new ArrayList<Part>();
+            BitSet placed = fromMask(standing);
+            for (int slot : slots) {
+                if (slot < Integer.SIZE || slot >= cells.length / 4 || placed.get(slot)) {
+                    throw new IllegalArgumentException("Invalid wagon restoration index");
+                }
+                placed.set(slot);
+            }
+            var parts = new ArrayList<Part>(cells.length / 4);
             for (int i = 0; i < cells.length; i += 4) {
                 parts.add(new Part(cells[i], cells[i + 1], cells[i + 2], names[i / 2], cells[i + 3],
                     new ItemStack(names[i / 2 + 1], 1)));
             }
-            var body = new WagonBody(Direction.ALL[forward], parts, edges, standing);
+            var body = new WagonBody(Direction.ALL[forward], parts, edges, placed);
             if (!body.complete()) throw new IllegalArgumentException("Invalid wagon body layout");
             return body;
         }

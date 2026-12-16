@@ -86,6 +86,7 @@ public final class Elevators {
     public static void start(KineticPlugin plugin) {
         BlockTracker pulleys = new BlockTracker(Elevator.type) {};
         BlockTracker devices = new BlockTracker(ElevatorStop.type) {};
+        CabinGlue.track(devices);
         plugin.getChunkStoreRegistry().registerSystem(pulleys);
         plugin.getChunkStoreRegistry().registerSystem(devices);
         WorldTicks.register(world -> tick(world, pulleys.positions(world), devices.positions(world)));

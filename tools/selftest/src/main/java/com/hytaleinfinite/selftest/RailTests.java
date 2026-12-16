@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -14,6 +15,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -56,6 +58,8 @@ final class RailTests {
         test.step(6, this::build);
         test.step(16, this::dispatch);
         test.step(19, this::reservation);
+        test.step(21, this::extend);
+        test.step(26, this::divide);
         test.step(28, this::held);
         test.step(35, () -> use(23, 20, null, false, RELEASED));
         test.step(38, () -> put(23, 20, "air"));
@@ -79,7 +83,7 @@ final class RailTests {
     private void clear() {
         for (int i = 1; i <= 24; i++) {
             for (int k = 1; k <= 22; k++) {
-                if (i <= 3 && k <= 10 || i >= 8 && i <= 13 && k >= 5 && k <= 14
+                if (i <= 3 && k <= 10 || i == 5 && k >= 2 && k <= 7 || i >= 8 && i <= 13 && k >= 5 && k <= 14
                     || i >= 16 && i <= 19 && k <= 16 || i >= 21 && k >= 18
                     || i >= 20 && i <= 22 && k >= 5 && k <= 11) {
                     Blocks.place(world, x + i, y, z + k, "air", RotationTuple.NONE);
@@ -164,6 +168,10 @@ final class RailTests {
         put(3, 9, CONSTANT);
         put(3, 6, "Signals_Lamp");
 
+        for (int k = 2; k <= 6; k++) track(5, k, STRAIGHT, NORTH);
+        test.expect(Blocks.place(world, x + 5, y, z + 7, Railways.WIDE_TRACK.get(STRAIGHT), RotationTuple.NONE),
+            "place wide rail at the end of the compact siding");
+
         // South stem of a turnout, east branch, west-to-north bend, terminal platform.
         for (int k = 10; k <= 14; k++) track(9, k, k == 10 ? SWITCH : k == 13 ? STOP : STRAIGHT, NORTH);
         track(9, 9, STRAIGHT, NORTH);
@@ -213,7 +221,8 @@ final class RailTests {
         supply(10, 13, copper(7));
         use(9, 13, wagon(), true, PARKED);
         use(9, 13, wagon(), false, COUPLED);
-        test.expect(wagon().equals(use(9, 13, wagon(), false, FULL)), "a third wagon stays in hand");
+        test.expect(wagon().equals(use(9, 13, wagon(), false, NO_ROOM)),
+            "a third wagon stays in hand when the tail has no more track");
         use(9, 13, null, false, RELEASED);
 
         for (int i : new int[]{17, 19}) {
@@ -241,6 +250,82 @@ final class RailTests {
 
     private void reservation() {
         test.expect(wagon().equals(use(18, 4, wagon(), false, BUSY)), "an approaching car reserves the joint before crossing");
+    }
+
+    private static ItemStack marked(int k) {
+        return wagon().withMetadata("FrameLot", Codec.INTEGER, k);
+    }
+
+    private void extend() {
+        test.expect(ItemStack.isEmpty(use(5, 4, marked(4), true, PARKED))
+            && ItemStack.isEmpty(use(5, 4, marked(5), false, COUPLED)), "pay for the original pair");
+        var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
+        for (int k : new int[]{5, 4}) {
+            // Before longer trains the sign of Coupling alone identified the lead and trailer.
+            var legacy = Rail.CODEC.encode(at(5, k), new ExtraInfo()).asDocument();
+            legacy.remove("Wide");
+            var car = legacy.getDocument("Wagon");
+            for (String field : List.of("TrainLength", "TrainIndex", "Spacer", "Buddy", "Grade")) car.remove(field);
+            test.expect(CabinGlueTests.reload(world, BlockPos.pack(x + 5, y, z + k), type, legacy)
+                && !at(5, k).wide() && at(5, k).index() == k - 4 && at(5, k).length() == 2,
+                "restore a compact pair with only the signed coupling");
+        }
+        test.expect(marked(6).equals(use(5, 5, marked(6).withQuantity(2), false, COUPLED))
+            && ItemStack.isEmpty(use(5, 4, marked(3), true, COUPLED)),
+            "extend a restored pair at the rear and front, paying exactly one marked frame each time");
+        test.expect(at(5, 7).wide() && !at(5, 6).wide()
+            && marked(7).equals(use(5, 6, marked(7), false, NO_ROOM)) && !at(5, 7).occupied(),
+            "an adjacent wide rail cannot take a compact train's next wagon");
+        for (int k = 3; k <= 6; k++) {
+            Rail rail = at(5, k);
+            test.expect(rail.index() == k - 3 && rail.length() == 4 && marked(k).equals(rail.frame())
+                && ItemStack.isEmpty(use(5, k, copper(k), false, LOADED)),
+                "each numbered frame receives its own marked load at " + k);
+            saved(rail);
+        }
+        test.expect(copper(8).equals(use(5, 4, copper(8), false, FULL)),
+            "a full middle wagon cannot divert a payment to another car");
+        for (int k : new int[]{5, 3, 6, 4}) {
+            test.expect(CabinGlueTests.reload(world, BlockPos.pack(x + 5, y, z + k), type, null),
+                "restore one member of a four-car train through the rail codec");
+        }
+    }
+
+    private void divide() {
+        wrench(5, 4, false, REVERSED);
+        for (int k = 3; k <= 6; k++) {
+            Rail rail = at(5, k);
+            test.expect(rail.heading() == SOUTH && rail.index() == 6 - k && rail.length() == 4
+                && rail.contents().equals(List.of(marked(k), copper(k))),
+                "reversing from a middle wagon preserves its frame, freight and neighbours at " + k);
+        }
+        wrench(5, 5, true, UNLINKED);
+        var tag = Parcel.tune(new ItemStack(Parcel.TAG, 1), 2);
+        test.expect(tag.equals(use(5, 5, tag, false, LINE)), "retune the front section with a reusable tag");
+        for (int k = 3; k <= 6; k++) {
+            Rail rail = at(5, k);
+            test.expect(rail.parked() && rail.length() == 2 && rail.index() == (6 - k) % 2
+                && rail.wagonLine() == (k >= 5 ? 2 : 1), "the selected joint separates two independent pairs");
+        }
+        wrench(5, 5, true, COUPLED);
+        test.expect(at(5, 4).length() == 4 && copper(5).equals(use(5, 5, null, true, COLLECTED))
+            && marked(5).equals(use(5, 5, null, true, RECOVERED))
+            && !at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2,
+            "recover only the selected middle car from a rejoined train");
+        wrench(5, 6, true, COUPLED);
+        test.expect(at(5, 5).spacer() && at(5, 5).contents().isEmpty()
+            && copper(9).equals(use(5, 5, copper(9), false, NO_WAGON))
+            && ItemStack.isEmpty(use(5, 5, null, true, NO_WAGON)),
+            "a gap holds track without taking freight or yielding an unpaid wagon");
+        saved(at(5, 5));
+        wrench(5, 5, true, UNLINKED);
+        test.expect(!at(5, 5).occupied() && at(5, 6).length() == 1 && at(5, 4).length() == 2,
+            "a wrench in the gap clears just that joint");
+        for (int k : new int[]{3, 4, 6}) {
+            test.expect(copper(k).equals(use(5, k, null, true, COLLECTED))
+                && marked(k).equals(use(5, k, null, true, RECOVERED)) && !at(5, k).occupied(),
+                "two clicks recover exactly the chosen load and chassis at " + k);
+        }
     }
 
     private void held() {

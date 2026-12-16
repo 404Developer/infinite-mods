@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import it.unimi.dsi.fastutil.longs.Long2IntMaps;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Arrays;
@@ -26,10 +28,35 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     private final Map<World, Yard> yards = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final class Yard {
+        // Gaps are real reservations and participate in broken-link recovery, but have no display.
         final LongOpenHashSet cars = new LongOpenHashSet();
-        final LongOpenHashSet bodies = new LongOpenHashSet();
+        final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
         final LongOpenHashSet dirty = new LongOpenHashSet();
+        final Map<WagonBody, Integer> reach = new WeakHashMap<>();
         boolean showing;
+
+        void update(long pos, Rail rail) {
+            if (!rail.occupied()) {
+                detach(pos);
+                return;
+            }
+            cars.add(pos);
+            if (rail.spacer()) {
+                frames.remove(pos);
+                return;
+            }
+            // Allow for chassis, rider headroom, a moving joint and a paired pivot's displacement.
+            int radius = 5;
+            if (rail.body() != null) {
+                radius += reach.computeIfAbsent(rail.body(), RailTraffic::reach) + 2 * Math.abs(rail.buddy());
+            }
+            frames.put(pos, radius);
+        }
+
+        void detach(long pos) {
+            cars.remove(pos);
+            frames.remove(pos);
+        }
     }
 
     private Yard yard(World world) {
@@ -44,9 +71,11 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                               @Nonnull CommandBuffer<ChunkStore> buffer) {
         Rail rail = buffer.getComponent(ref, Rail.type);
         var pos = BlockEntities.position(ref, buffer);
-        if (rail != null && pos != null && (rail.occupied() || rail.kind() >= Rail.SWITCH)) {
-            changed(buffer.getExternalData().getWorld(), BlockPos.pack(pos.x, pos.y, pos.z), rail);
-        }
+        if (rail == null || pos == null) return;
+        World world = buffer.getExternalData().getWorld();
+        long key = BlockPos.pack(pos.x, pos.y, pos.z);
+        RailBends.changed(world, key);
+        if (rail.occupied() || hasState(rail)) changed(world, key, rail);
     }
 
     @Override
@@ -54,41 +83,71 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                                @Nonnull CommandBuffer<ChunkStore> buffer) {
         var pos = BlockEntities.position(ref, buffer);
         if (pos != null) {
-            Yard yard = yard(buffer.getExternalData().getWorld());
+            World world = buffer.getExternalData().getWorld();
             long key = BlockPos.pack(pos.x, pos.y, pos.z);
-            RailSections.remove(buffer.getExternalData().getWorld(), key);
-            yard.cars.remove(key);
-            yard.bodies.remove(key);
+            RailBends.changed(world, key);
+            Yard yard = yards.get(world);
+            if (yard == null) return;
+            RailSections.remove(world, key);
+            yard.detach(key);
             yard.dirty.remove(key);
         }
+    }
+
+    private static boolean hasState(Rail rail) {
+        return rail.kind() >= Rail.SWITCH && rail.kind() <= Rail.ASSEMBLER;
     }
 
     void changed(World world, long pos, Rail rail) {
         Yard yard = yard(world);
         RailSections.index(world, pos, rail);
-        if (rail.occupied()) yard.cars.add(pos);
-        else yard.cars.remove(pos);
-        if (rail.body() != null || rail.fitting() != null) yard.bodies.add(pos);
-        else yard.bodies.remove(pos);
-        if (rail.kind() >= Rail.SWITCH) yard.dirty.add(pos);
+        yard.update(pos, rail);
+        if (hasState(rail)) yard.dirty.add(pos);
     }
 
-    /** Props have no physical collision. Reserve the volume of other custom cars explicitly. */
-    boolean intersects(World world, long lead, long mate, LongSet cells) {
+    /** The sum of the offsets bounds the distance along any axis after turning or pitching. */
+    private static int reach(WagonBody body) {
+        int reach = 0;
+        for (var part : body.parts()) {
+            reach = Math.max(reach, Math.abs(part.dx()) + Math.abs(part.dy()) + Math.abs(part.dz()));
+        }
+        return reach;
+    }
+
+    /** Bound the entire sweep before looking up other trains in the world. */
+    boolean intersects(World world, LongSet own, LongSet cells) {
         var yard = yards.get(world);
-        if (yard == null) return false;
-        for (long pos : yard.bodies) {
-            if (pos == lead || pos == mate || Math.abs(BlockPos.x(pos) - BlockPos.x(lead)) > 10
-                    || Math.abs(BlockPos.z(pos) - BlockPos.z(lead)) > 10
-                    || Math.abs(BlockPos.y(pos) - BlockPos.y(lead)) > 4) continue;
+        if (yard == null || cells.isEmpty()) return false;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        var frames = Long2IntMaps.fastIterator(yard.frames);
+        while (frames.hasNext()) {
+            var frame = frames.next();
+            long pos = frame.getLongKey();
+            if (own.contains(pos)) continue;
+            if (minX == Integer.MAX_VALUE) {
+                for (long cell : cells) {
+                    minX = Math.min(minX, BlockPos.x(cell));
+                    minY = Math.min(minY, BlockPos.y(cell));
+                    minZ = Math.min(minZ, BlockPos.z(cell));
+                    maxX = Math.max(maxX, BlockPos.x(cell));
+                    maxY = Math.max(maxY, BlockPos.y(cell));
+                    maxZ = Math.max(maxZ, BlockPos.z(cell));
+                }
+            }
+            int radius = frame.getIntValue();
+            if (BlockPos.x(pos) < minX - radius || BlockPos.x(pos) > maxX + radius
+                || BlockPos.y(pos) < minY - radius || BlockPos.y(pos) > maxY + radius
+                || BlockPos.z(pos) < minZ - radius || BlockPos.z(pos) > maxZ + radius) continue;
             Rail other = Railways.at(world, pos);
-            if (other == null || other.body() == null && other.fitting() == null) continue;
-            if (RailRiders.intersects(world, pos, other.car, cells)) return true;
+            if (other != null && other.occupied() && !other.spacer()
+                && RailRiders.intersects(world, pos, other.car, cells)) return true;
         }
         return false;
     }
 
     void tick(World world) {
+        RailBends.refresh(world);
         Yard yard = yards.get(world);
         if (yard == null) return;
         if (!yard.cars.isEmpty()) {
@@ -97,8 +156,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             for (long pos : cars) {
                 Rail rail = Railways.at(world, pos);
                 if (rail == null || rail.car == null) {
-                    yard.cars.remove(pos);
-                    yard.bodies.remove(pos);
+                    yard.detach(pos);
                 } else if (rail.car.lastTick != world.getTick()) {
                     Train.tick(world, pos, rail);
                 }
@@ -110,14 +168,14 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             yard.dirty.clear();
             for (long pos : refresh) Railways.refresh(world, pos);
         }
-        if (!yard.cars.isEmpty() || yard.showing) {
-            long[] visible = yard.cars.toLongArray();
+        if (!yard.frames.isEmpty() || yard.showing) {
+            long[] visible = yard.frames.keySet().toLongArray();
             for (long pos : visible) {
                 Rail rail = Railways.at(world, pos);
-                if (rail != null && rail.car != null) RailRiders.observe(world, pos, rail.car);
+                if (rail != null && rail.car != null && !rail.spacer()) RailRiders.observe(world, pos, rail.car);
             }
             WagonDisplays.show(world, visible);
-            yard.showing = !yard.cars.isEmpty();
+            yard.showing = !yard.frames.isEmpty();
         }
     }
 }

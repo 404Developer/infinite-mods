@@ -6,6 +6,7 @@ import json
 import numpy as np
 
 import build as b
+import reactor_ports
 import storage
 from infinite_art import anim, outline, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, qmul, quat, save_png, write_json
@@ -150,25 +151,14 @@ GRID = (-32, 0, 32)
 
 
 @b.painter
-def coupling(face, w, h, seed, trim):
-    """Four corner bolts, a bright compression ring and a dark square keyway."""
+def shutter(face, w, h, seed):
+    """A louvred cover, flush with the deck until a riser opens."""
     x, y = px.grid(w, h)
-    u, v = np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)
-    bevel = np.minimum(np.minimum(u, v), u + v - 1)
-    light = (y < h // 2).astype(int) + (x < w // 2)
-    img = px.image(FRAME, light + 1)
-    edge = (bevel == 1) | ((bevel == 0) & (u + v > 3))
-    img[edge] = px.image(trim, 1 + light)[edge]
-    img[(u == 1) & (v == 1), :3] = PEARL(4)
-    img[bevel == 2, :3] = FRAME(0)
-    img[bevel == 3, :3] = DEEP_TEAL(3)
-    img[bevel >= 4, :3] = FRAME(0)
-    img[(u >= w // 2 - 1) & (v == 3), :3] = COPPER(4)
+    img = px.image(FRAME, 1 + ((x + y) % 3 == 1))
+    img[y == 0, :3] = DEEP_TEAL(1)
+    img[(x == 0) | (x == w - 1), :3] = COPPER(2)
+    img[(y == h - 1) & (x > 0) & (x < w - 1), :3] = FRAME(3)
     return img
-
-
-def flange(face, trim):
-    return {**b.metal(FRAME), face: coupling(trim)}
 
 
 def plinth(ring):
@@ -177,10 +167,11 @@ def plinth(ring):
         *rounded("Shell", 0, 0, 90, 90, 2, 6, b.metal(DEEP_TEAL) if ring else b.enamel(), EDGE),
         *rounded("Table", 0, 0, 92, 92, 6, 8, {**b.metal(FRAME), "top": etching(ring)}, EDGE),
     ]
-    sole = flange("bottom", COPPER)
-    for x in GRID:
-        for z in GRID:
-            parts.append(Box("Drain", (x, .44, z), size=(12, .88, 12), paint=sole))
+    # Four pairs of narrow shoes land on the diagonals of the rim below.
+    for angle in range(45, 360, 90):
+        for side in (-1, 1):
+            parts.append(Box("Shoe", sh.turned((side * 9, .44, 38), angle), rot=quat("y", angle),
+                             size=(6, .88, 4), paint=b.metal(FRAME)))
     for i in range(4):
         angle = 45 + i * 90
         parts.append(Box("Clasp", sh.turned((0, 4, 51), angle), rot=quat("y", angle),
@@ -220,23 +211,23 @@ def rim(i, mode, ring):
     ]
     if ring:
         parts.append(glow("Inner", (0, y + 2, 33.5), (20, 2, 1), VIOLET, mode != BROKEN))
+    if diagonal:
+        for s in (-1, 1):
+            parts.append(Box("Anvil", (s * 9, 31.5, 38), size=(6, 1, 4), paint=b.metal(FRAME)))
+    else:
+        parts.append(Box("GuideTab", (0, 28.1, 29.95), size=(6, 2, 8.1),
+                         paint={**b.metal(DEEP_TEAL), "top": shutter()}))
     return Node("Segment" + str(i), rot=quat("y", 45 * i), children=parts)
 
 
-def interfaces(ring):
-    """Each side union sits at the connection axis with a deep foot in the deck."""
-    parts = []
-    brace = b.metal(DEEP_TEAL if ring else PEARL)
-    for i, trim in enumerate((PEARL, COPPER, PEARL, TEAL)):
-        a = i * 90
-        face = flange("front", trim)
+def shutters():
+    lids = []
+    cover = {**b.metal(FRAME), "top": shutter()}
+    for a in range(0, 360, 90):
         for x in GRID:
-            parts += [
-                Box("Pedestal", sh.turned((x, 13.25, 41.7), a), rot=quat("y", a),
-                    size=(9, 15, 6.2), paint=brace),
-                Box("Union", sh.turned((x, 16, 46.4), a), rot=quat("y", a), size=(12, 12, 3.2), paint=face),
-            ]
-    return Node("Ports", children=parts)
+            lids.append(Box("Hatch", sh.turned((x, 7.72, 41.35), a), rot=quat("y", a),
+                            size=(7, 1, 3), paint=cover))
+    return Node("Shutters", children=lids)
 
 
 def readout(mode, ring):
@@ -246,24 +237,6 @@ def readout(mode, ring):
         Box("Display", (0, 5.5, 47.1), size=(23, 7, 1.8), paint={**b.metal(FRAME), "front": panel(mode, ring)},
             shading="fullbright"),
     ])
-
-
-def bridge(mode, ring):
-    """The nine upper sockets rise on the crown. A pair of rails carries the middle one."""
-    parts = []
-    plate = flange("top", TEAL)
-    seat = b.metal(COPPER)
-    for x in GRID:
-        for z in GRID:
-            paint = seat if x or z else b.metal(beacon(mode))
-            parts += [
-                Box("Collector", (x, 30.5, z), size=(12, 3, 12), paint=plate),
-                Box("Ferrule", (x, 27.375, z), size=(6, 3.25, 6), paint=paint),
-            ]
-    for x in (-16, 16):
-        parts.append(Box("Crossbar", (x, 30.5, 0), size=(20, 2, 3),
-                         paint={**b.metal(DEEP_TEAL if ring else PEARL), "top": rails(mode, ring)}))
-    return Node("Bridge", children=parts)
 
 
 def heart(mode, ring):
@@ -301,7 +274,7 @@ def heart(mode, ring):
 
 def tower(ring=False, mode=IDLE):
     return identify(Model([Node("Tower", AXIS, children=[
-        plinth(ring), interfaces(ring), readout(mode, ring), bridge(mode, ring),
+        plinth(ring), shutters(), readout(mode, ring),
         *[pier(i, mode, ring) for i in range(4)],
         *[rim(i, mode, ring) for i in range(8)],
         heart(mode, ring),
@@ -390,9 +363,8 @@ def unfold(model):
             if box.name.startswith(("Light", "Crown")):
                 shown[box.name].extend([(94, False), (99, True), (104, False), (111, True)])
 
-    hatch("Ports", 2, 23, 3.2)
+    hatch("Shutters", 2, 12, .85)
     hatch("Readout", 18, 23, 1)
-    hatch("Bridge", 11, 55, 19.23)
     for i in range(4):
         t = 6 + (i % 2) * 5
         hatch(f"Pier{i}", t, 54, 7.85)
@@ -400,7 +372,7 @@ def unfold(model):
         hatch(f"Segment{i * 2 + 1}", 11, 55, 19.23)
         hatch(f"Segment{i * 2}", 11, 55, 19.23)
         for box in model.find(f"Pier{i}").children:
-            depth = 11.11 if box.name.startswith(("Sleeve", "Brace")) else 4.02
+            depth = 11.11 if box.name.startswith(("Sleeve", "Brace")) else 4.08
             if box.name.startswith(("Sleeve", "Brace", "Guide", "Light", "Inset")):
                 moves[box.name] = [(t, 54, (0, -depth, 0), REST)]
     hatch("Dais", 28, 52, 7.76)
@@ -428,7 +400,7 @@ def reclaimer(live=False):
     mode = LIVE if live else IDLE
     parts = [
         *rounded("Base", 0, 0, 30, 30, 1, 3, b.metal(FRAME), (5, 4, 3, 2, 1)),
-        Box("Drain", (0, .5, 0), size=(12, 1, 12), paint=flange("bottom", COPPER)),
+        *[Box("Runner", (s * 10, .5, 0), size=(4, 1, 20), paint=b.metal(FRAME)) for s in (-1, 1)],
         *rounded("Skirt", 0, 0, 28, 28, 3, 8, b.enamel(), (4, 4, 2, 2)),
         *rounded("Tray", 0, 0, 30, 30, 8, 9, b.metal(DEEP_TEAL), (6, 6, 4, 4, 2, 2)),
         Box("Badge", (0, 5.3, 15), size=(17, 7, 2), paint={**b.metal(FRAME), "front": panel(mode)}, shading="fullbright"),
@@ -437,12 +409,7 @@ def reclaimer(live=False):
         glow("Platen", (0, 11.5, 0), (9, 1, 9), beacon(mode), live),
         *rounded("Cowl", 0, 0, 30, 22, 25, 29, b.enamel(), (5, 4, 3, 2, 1)),
         *rounded("Lid", 0, 0, 28, 20, 29, 30, b.metal(DEEP_TEAL), (4, 3, 2, 1)),
-        Box("Mouth", (0, 30.5, 0), size=(16, 1, 14), paint=b.metal(COPPER)),
-        Box("Feed", (0, 31.5, 0), size=(12, 1, 12), paint=flange("top", TEAL)),
-        Box("Union", (0, 16, 15), size=(10, 10, 2), paint=flange("front", VIOLET if live else PEARL)),
-        Box("Pedestal", (0, 14.5, 11.5), size=(5, 11, 5), paint=b.metal(DEEP_TEAL)),
-        Box("Return", (0, 16, -15), size=(12, 12, 2), paint=flange("back", TEAL)),
-        Box("Manifold", (0, 17, -11.5), size=(7, 16, 5), paint=b.metal(DEEP_TEAL)),
+        Box("Mouth", (0, 30.5, 0), size=(18, 1, 7), paint={**b.metal(COPPER), "top": shutter()}),
         Box("Intake", (0, 24, 0), size=(11, 2, 9), paint=b.metal(FRAME)),
         glow("Test", (0, 26.5, 11.5), (14, 2, 1), beacon(mode), live),
         Node("Target", (0, 17, 0), children=[
@@ -457,8 +424,7 @@ def reclaimer(live=False):
             Box("Channel", (12.75 * s, 17, 7), size=(3, 15, 2), paint=b.metal(COPPER)),
             Box("Glove", (12.75 * s, 12, 0), size=(6, 6, 15), paint=b.enamel()),
             Box("Guide", (12.75 * s, 22, 0), size=(6, 6, 15), paint=b.enamel()),
-            Box("SocketSide", (15 * s, 16, 0), size=(2, 12, 12.2),
-                paint=flange("right" if s > 0 else "left", COPPER)),
+            Box("Vent", (15.25 * s, 17, 0), size=(1, 4, 9), paint=b.vent_panel()),
             jaw(s, live),
         ])
     return identify(Model(parts))
@@ -586,35 +552,10 @@ def shape(block, key, model, bench=False):
             width = np.hypot(half[0], half[2])
             lo[[0, 2]], hi[[0, 2]] = -width, width
         bounds.append((lo, hi))
+    if bench:
+        bounds.extend(reactor_ports.bench_clearance())
     write_json(BOXES / f"{key}.json", hitbox_json(bounds))
     block.update(HitboxType=key, InteractionHitboxType=key)
-
-
-def check_connections(model, tier):
-    """Each exposed block centre must carry a flat face as wide as a pipe union."""
-    grid = GRID if tier else (0,)
-    centre = np.array([0, 16, -32 if tier else 0])
-    reach = np.array([48, 16, 48] if tier else [16, 16, 16])
-    expected = set()
-    for x in grid:
-        for z in grid:
-            for sign in (-1, 1):
-                expected.add((x, 16 * sign, z))
-                expected.add((x, 0, reach[2] * sign))
-                expected.add((reach[0] * sign, 0, z))
-
-    for box, rotation, at in model._boxes():
-        if box.hidden or not np.allclose(np.abs(rotation).sum(axis=0), 1):
-            continue
-        half = np.abs(rotation) @ np.array(box.extent) / 2
-        offset = at - centre
-        for axis in np.flatnonzero(np.isclose(np.abs(offset) + half, reach)):
-            if min(half[(axis + 1) % 3], half[(axis + 2) % 3]) >= 5 - 1e-6:
-                face = offset.copy()
-                face[axis] = np.sign(face[axis]) * reach[axis]
-                # Quarter-turn quaternions are stored to six decimals.
-                expected.discard(tuple(face.round(3)))
-    assert not expected, f"Missing flush couplings at {sorted(expected)}"
 
 
 def craft(name, ingredients):
@@ -718,8 +659,8 @@ def register_reclaimer():
     idle = reclaimer()
     b._made[0] = 76800
     live = reclaimer(True)
-    check_connections(idle, False)
-    check_connections(live, False)
+    reactor_ports.check_housing(idle, tier=False)
+    reactor_ports.check_housing(live, tier=False)
     save(BENCH, idle)
     save(BENCH + "_Working", live)
     motion = reclaim_motion()
@@ -767,7 +708,7 @@ def build_tier(ring):
     for mode in (IDLE, LIVE, WARN, BROKEN):
         b._made[0] = 78500
         variant = tower(ring, mode)
-        check_connections(variant, True)
+        reactor_ports.check_housing(variant, tier=True)
         variants.append(variant)
     idle, active, alarm, fault = variants
     b._made[0] = 78400
@@ -799,6 +740,7 @@ def build_tier(ring):
 def build_crystal_plant():
     seed = b._made[0]
     try:
+        reactor_ports.build_ports(ROOT)
         effects()
         register_materials()
         register_rod()

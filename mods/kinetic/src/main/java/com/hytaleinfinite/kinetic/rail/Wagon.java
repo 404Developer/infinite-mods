@@ -7,7 +7,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
-/** A pair keeps separate manifests. Each half can be saved, broken or recovered independently. */
+/** Each paid chassis owns one manifest. Spacers only reserve the track between chassis. */
 public final class Wagon {
     static final int HALF = 6;
     static final int BOOST = 36;
@@ -17,7 +17,7 @@ public final class Wagon {
 
     static final BuilderCodec<Wagon> CODEC = BuilderCodec.builder(Wagon.class, Wagon::new)
         .documentation("One freight wagon in transit or at a stop.")
-        .append(new KeyedCodec<>("Frame", ItemStack.CODEC), (w, v) -> w.frame = v, w -> w.frame)
+        .append(new KeyedCodec<>("Frame", ItemStack.CODEC), (w, v) -> w.frame = v, w -> w.spacer ? null : w.frame)
         .documentation("The original wagon item.").add()
         .append(new KeyedCodec<>("Fitting", ItemStack.CODEC),
             (w, v) -> w.fitting = ItemStack.isEmpty(v) ? null : v, w -> w.fitting)
@@ -35,6 +35,8 @@ public final class Wagon {
         .documentation("Face the wagon arrived through.").add()
         .append(new KeyedCodec<>("Exit", Codec.INTEGER), (w, v) -> w.out = face(v, Direction.NORTH), w -> w.out.ordinal())
         .documentation("Locked route through the current track.").add()
+        .append(new KeyedCodec<>("Grade", Codec.INTEGER), (w, v) -> w.grade = Integer.signum(v), w -> w.grade)
+        .documentation("Vertical rise of the locked route in the direction of travel.").add()
         .append(new KeyedCodec<>("Reversed", Codec.BOOLEAN), (w, v) -> w.reversed = v, w -> w.reversed)
         .documentation("The rear of this chassis leads along the route.").add()
         .append(new KeyedCodec<>("Phase", Codec.INTEGER), (w, v) -> w.phase = Math.clamp(v, -HALF, HALF - 1), w -> w.phase)
@@ -48,8 +50,19 @@ public final class Wagon {
         .documentation("The manual brake.").add()
         .append(new KeyedCodec<>("Dwell", Codec.INTEGER), (w, v) -> w.dwell = Math.clamp(v, SERVED, 150), w -> w.dwell)
         .documentation("Arrival, service, or ticks before departure.").add()
-        .append(new KeyedCodec<>("Coupling", Codec.LONG), (w, v) -> w.link = v, w -> w.link)
-        .documentation("Opposite numbers on adjacent cars. The positive end leads.").add()
+        .append(new KeyedCodec<>("Coupling", Codec.LONG), Wagon::readLink, w -> w.link)
+        .documentation("Shared train identifier. The positive end leads.").add()
+        .append(new KeyedCodec<>("TrainLength", Codec.INTEGER),
+            (w, v) -> w.length = Math.clamp(v, 1, Train.MAX_LENGTH), w -> w.length)
+        .documentation("Rail cells occupied by the train, including spacers.").add()
+        .append(new KeyedCodec<>("TrainIndex", Codec.INTEGER),
+            (w, v) -> w.index = Math.clamp(v, 0, Train.MAX_LENGTH - 1), w -> w.index)
+        .documentation("Zero-based position from the leading end.").add()
+        .append(new KeyedCodec<>("Spacer", Codec.BOOLEAN), (w, v) -> w.spacer = v, w -> w.spacer)
+        .documentation("Empty space reserved by a coupling.").add()
+        .append(new KeyedCodec<>("Buddy", Codec.INTEGER),
+            (w, v) -> w.buddy = v > -Train.MAX_LENGTH && v < Train.MAX_LENGTH ? v : 0, w -> w.buddy)
+        .documentation("Signed distance to the second bogie of this carriage, positive toward the tail.").add()
         .build();
 
     ItemStack frame = ItemStack.EMPTY;
@@ -65,6 +78,8 @@ public final class Wagon {
     int dwell = ARRIVING;
     boolean parked;
     long link;
+    int length = 1, index, buddy, grade;
+    boolean spacer;
 
     // World-local display and scheduling data. No clocks elapse while unloaded.
     boolean manual;
@@ -78,6 +93,21 @@ public final class Wagon {
     private static Direction face(int ordinal, Direction fallback) {
         return ordinal >= 0 && ordinal < Direction.ALL.length && Direction.ALL[ordinal].dy == 0
             ? Direction.ALL[ordinal] : fallback;
+    }
+
+    private void readLink(long value) {
+        link = value;
+        // Older paired cars only stored a signed coupling. The new fields override this default.
+        if (value != 0 && length == 1) {
+            length = 2;
+            if (value < 0 && index == 0) index = 1;
+        }
+    }
+
+    void order(long key, int position, int size) {
+        index = position;
+        length = size;
+        link = size == 1 ? 0 : position == 0 ? key : -key;
     }
 
     Wagon copy() {
@@ -97,21 +127,38 @@ public final class Wagon {
         copy.parked = parked || manual;
         copy.dwell = dwell;
         copy.link = link;
+        copy.length = length;
+        copy.index = index;
+        copy.spacer = spacer;
+        copy.buddy = buddy;
+        copy.grade = grade;
         return copy;
     }
 
     int physicalSign() { return reversed ? -1 : 1; }
 
     void advance(int amount) {
-        double arc = in.axis() == out.axis() ? 1 : Math.PI / 4;
-        wheel = (wheel - physicalSign() * 8 * arc * amount / (2 * HALF)) % (2 * Math.PI);
+        advance(amount, false, false);
+    }
+
+    void advance(int amount, boolean wide, boolean curved) {
+        if (!spacer) {
+            double arc = grade != 0 ? Math.sqrt(2) : curved || in.axis() != out.axis() ? Math.PI / 4 : 1;
+            double radius = wide ? 7 / 32.0 : 4 / 32.0;
+            wheel = (wheel - physicalSign() * arc * amount / (radius * 2 * HALF)) % Math.TAU;
+        }
         phase += amount;
         if (boost > 0) boost--;
     }
 
     void enter(Direction from, Direction to) {
+        enter(from, to, 0);
+    }
+
+    void enter(Direction from, Direction to, int rise) {
         in = from;
         out = to;
+        grade = rise;
         phase = -HALF;
         dwell = ARRIVING;
         retry = 0;
@@ -124,8 +171,10 @@ public final class Wagon {
         in = out;
         out = previous;
         reversed = !reversed;
+        grade = -grade;
+        buddy = -buddy;
         if (body != null) body = body.reversed();
-        link = -link;
+        order(Math.abs(link), length - index - 1, length);
         retry = boost = 0;
         dwell = SERVED;
         status = "";

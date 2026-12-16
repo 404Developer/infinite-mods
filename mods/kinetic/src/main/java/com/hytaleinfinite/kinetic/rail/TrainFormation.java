@@ -1,0 +1,204 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.rail.Train.Car;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.kinetic.rail.Train.MAX_CARS;
+import static com.hytaleinfinite.kinetic.rail.Train.MAX_LENGTH;
+
+/** World-thread edits. Validate the entire route before publishing a single new occupant. */
+final class TrainFormation {
+    private TrainFormation() {}
+
+    private static boolean editable(Train train, boolean parked) {
+        for (int i = 0; i < train.cars().size(); i++) {
+            var car = train.cars().get(i);
+            var wagon = car.wagon();
+            if (wagon.phase != 0 || wagon.manual || (parked && !wagon.parked)
+                || wagon.length != train.cars().size() || wagon.index != i
+                || car.rail().car != wagon || Railways.at(train.world(), car.pos()) != car.rail()) return false;
+        }
+        return !RailDispatch.aboard(train);
+    }
+
+    /** The tail of the front train and nose of the rear train must already point the same way. */
+    static boolean join(Train front, Train rear, boolean apply) {
+        World world = front.world();
+        Car a = front.last(), b = rear.head();
+        Wagon lead = front.head().wagon(), trail = b.wagon();
+        int remaining = MAX_LENGTH - front.cars().size() - rear.cars().size();
+        if (world != rear.world() || remaining < 0 || front.count() + rear.count() > MAX_CARS
+            || Train.same(lead, trail) || lead.schedule != null && trail.schedule != null
+            || a.rail().wide() != b.rail().wide() || a.wagon().grade != 0 || trail.grade != 0
+            || !editable(front, true) || !editable(rear, true)) return false;
+
+        var back = a.wagon().in;
+        var forward = back.opposite();
+        if (a.wagon().out != forward || trail.out != forward || trail.in != back) return false;
+        var cars = new ArrayList<>(front.cars());
+        long previous = a.pos();
+        while (true) {
+            long pos = RailGrade.step(world, previous, back);
+            Rail rail = Railways.at(world, pos);
+            if (rail == null || rail.wide() != a.rail().wide() || !RailGrade.joins(world, previous, back, pos)) return false;
+            if (pos == b.pos()) break;
+            if (remaining-- == 0 || rail.occupied() || rail.kind() == Rail.RAMP
+                || TrackPath.at(world, pos).exit(rail, back, false) != forward
+                || TrackPath.reserved(world, pos, previous)) return false;
+            Wagon gap = new Wagon();
+            gap.spacer = true;
+            gap.in = back;
+            gap.out = forward;
+            cars.add(new Car(pos, rail, gap));
+            previous = pos;
+        }
+        cars.addAll(rear.cars());
+        // Section reservations exclude the two trains being joined, but never a third train.
+        if (cars.size() > front.cars().size() + rear.cars().size()) {
+            var proposed = new Train(world, cars);
+            for (int i = front.cars().size(); i < cars.size() - rear.cars().size(); i++) {
+                var gap = cars.get(i);
+                if (RailSections.reserved(world, gap.pos(), gap.rail(), proposed)) return false;
+            }
+        }
+        if (apply) park(world, cars, lead.schedule != null ? lead.schedule : trail.schedule, lead.line, "");
+        return true;
+    }
+
+    /** Add one newly paid end frame. A null wagon runs the same track and occupancy preflight. */
+    static boolean append(Train train, long pos, Rail rail, @Nullable Wagon wagon) {
+        World world = train.world();
+        Car front = train.head(), rear = train.last();
+        if (train.count() >= MAX_CARS || train.cars().size() >= MAX_LENGTH || rail.occupied()
+            || rail.wide() != front.rail().wide() || Railways.at(world, pos) != rail || !editable(train, true)
+            || TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, train)) return false;
+        boolean ahead = RailGrade.step(world, front.pos(), front.wagon().out) == pos;
+        Car end = ahead ? front : rear;
+        var socket = ahead ? end.wagon().out : end.wagon().in;
+        if (!RailGrade.joins(world, end.pos(), socket, pos)
+            || !TrackPath.at(world, pos).touches(rail, socket.opposite())) return false;
+        if (wagon == null) return true;
+        if (wagon == front.wagon() || wagon.spacer || ItemStack.isEmpty(wagon.frame) || wagon.link != 0
+            || wagon.buddy != 0 || wagon.schedule != null
+            || (ahead ? wagon.in : wagon.out) != socket.opposite()) return false;
+        var cars = new ArrayList<>(train.cars());
+        wagon.grade = RailGrade.grade(world, pos, wagon.out);
+        cars.add(ahead ? 0 : cars.size(), new Car(pos, rail, wagon));
+        park(world, cars, front.wagon().schedule, front.wagon().line, "");
+        return true;
+    }
+
+    /** Separate behind a real frame, or take the bare frame itself and park each remaining side. */
+    static boolean cut(Train train, long pos, boolean remove, boolean apply) {
+        Car selected = train.car(pos);
+        if (selected == null || selected.wagon().spacer || !editable(train, !remove)) return false;
+        var wagon = selected.wagon();
+        if (remove && (wagon.cargo != null || wagon.body != null || wagon.fitting != null || wagon.buddy != 0)) return false;
+        int after = wagon.index + 1, before = remove ? wagon.index : after;
+        if (!remove && after == train.cars().size()) return false;
+        for (var car : train.cars()) {
+            var w = car.wagon();
+            // Two pivots supporting one body are inseparable until the blocks have been returned.
+            int mate = w.index + w.buddy;
+            if ((w.index < before && mate >= before) || (w.index >= after && mate < after)) return false;
+        }
+        if (!apply) return true;
+        var lead = train.head().wagon();
+        var orders = lead.schedule;
+        if (remove) {
+            selected.rail().car = null;
+            selected.save(train.world());
+        }
+        park(train.world(), train.cars().subList(0, before), orders, lead.line, "");
+        park(train.world(), train.cars().subList(after, train.cars().size()), before == 0 ? orders : null, lead.line, "");
+        return true;
+    }
+
+    static void recover(World world, List<Car> cars) {
+        var first = cars.getFirst().wagon();
+        park(world, cars, first.schedule, first.line, "Coupling lost · F to resume");
+    }
+
+    /** A cut through a long drawbar discards only empty track reservations. Never mint a frame. */
+    private static void park(World world, List<Car> cars, @Nullable RailSchedule schedule, int line, String status) {
+        int start = 0, end = cars.size();
+        while (start < end && cars.get(start).wagon().spacer) start++;
+        while (end > start && cars.get(end - 1).wagon().spacer) end--;
+        long key = ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
+        for (int i = 0; i < cars.size(); i++) {
+            var car = cars.get(i);
+            if (i < start || i >= end) {
+                car.rail().car = null;
+                continue;
+            }
+            var wagon = car.wagon();
+            int mate = i + wagon.buddy;
+            if (mate < start || mate >= end || cars.get(mate).wagon().buddy != -wagon.buddy) wagon.buddy = 0;
+            wagon.order(key, i - start, end - start);
+            wagon.parked = true;
+            wagon.manual = false;
+            wagon.phase = wagon.boost = wagon.retry = 0;
+            wagon.line = line;
+            wagon.schedule = i == start ? schedule : null;
+            wagon.dwell = Wagon.ARRIVING;
+            wagon.status = status;
+            car.rail().car = wagon;
+        }
+        for (var car : cars) car.save(world);
+    }
+
+    /** Save only a reversible formation edit. Inventory and partially restored bodies stay with their owners. */
+    static Runnable snapshot(Train... trains) {
+        var saved = new IdentityHashMap<Wagon, Wagon>();
+        for (Train train : trains) {
+            for (Car car : train.cars()) {
+                Wagon wagon = car.wagon();
+                var state = wagon.copy();
+                state.schedule = wagon.schedule;
+                state.status = wagon.status;
+                state.retry = wagon.retry;
+                saved.put(wagon, state);
+            }
+        }
+        return () -> {
+            var added = new LinkedHashSet<Car>();
+            for (Train old : trains) {
+                for (Car car : old.cars()) if (car.rail().car != car.wagon()) return;
+                Train current = Train.find(old.world(), old.head().pos(), old.head().rail());
+                if (current == null) return;
+                for (Car car : current.cars()) {
+                    if (saved.containsKey(car.wagon())) continue;
+                    if (!car.wagon().spacer) return;
+                    added.add(car);
+                }
+            }
+            for (Car car : added) {
+                car.rail().car = null;
+                car.save(trains[0].world());
+            }
+            saved.forEach(TrainFormation::restore);
+            for (var train : trains) train.save();
+        };
+    }
+
+    private static void restore(Wagon wagon, Wagon state) {
+        if (wagon.reversed != state.reversed) wagon.reverse();
+        wagon.buddy = state.buddy;
+        wagon.index = state.index;
+        wagon.length = state.length;
+        wagon.link = state.link;
+        wagon.line = state.line;
+        wagon.schedule = state.schedule;
+        wagon.dwell = state.dwell;
+        wagon.boost = state.boost;
+        wagon.retry = state.retry;
+        wagon.status = state.status;
+    }
+}

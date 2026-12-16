@@ -9,13 +9,16 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.ClientCameraView;
 import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
@@ -32,6 +35,7 @@ import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -43,10 +47,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
-/** A fitted shuttle, a two-car driving lesson, and a waiting room. */
+/** A fitted shuttle, compact and wide driving lessons, and a waiting room. */
 final class RailDriverTests {
     private static final String SEAT = "Kinetic_Seat";
     private static final String CAB = "Kinetic_Train_Controls";
+    private static final int WIDE = 6;
     private static final int LINE = 14;
     private static final int SHUTTLE = 23;
     private static final short SLOT = 0;
@@ -60,7 +65,7 @@ final class RailDriverTests {
         this.test = test;
         this.world = world;
         this.x = x;
-        this.y = y;
+        this.y = y + 1;
         this.z = z;
     }
 
@@ -90,6 +95,7 @@ final class RailDriverTests {
     private void prepare() {
         // This yard may be underground. Leave room above the highest passenger and beside the bends.
         clear(3, 3, 11, 10);
+        clear(14, WIDE - 2, 29, WIDE + 2);
         clear(1, LINE - 2, 22, LINE + 2);
         clear(1, 17, 6, 22);
         clear(11, SHUTTLE - 2, 21, SHUTTLE + 2);
@@ -105,10 +111,14 @@ final class RailDriverTests {
     }
 
     private void rail(int dx, int dz, int kind, Direction front) {
+        rail(dx, dz, Railways.TRACK.get(kind), front);
+    }
+
+    private void rail(int dx, int dz, String id, Direction front) {
         var turn = Arrays.stream(RotationTuple.VALUES)
             .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
                 && Direction.of(Blocks.rotate(r, 0, 0, -1)) == front).findFirst().orElseThrow();
-        test.expect(Blocks.place(world, x + dx, y, z + dz, Railways.TRACK.get(kind), turn),
+        test.expect(Blocks.place(world, x + dx, y, z + dz, id, turn),
             "driver track at " + dx + ", " + dz);
     }
 
@@ -142,6 +152,10 @@ final class RailDriverTests {
     }
 
     private void build() {
+        for (int i = 15; i <= 28; i++) {
+            for (int j = WIDE - 2; j <= WIDE + 2; j++) put(i, -1, j, "Rock_Stone");
+            rail(i, WIDE, Railways.WIDE_TRACK.get(Rail.STRAIGHT), WEST);
+        }
         for (int i = 2; i <= 21; i++) {
             for (int j = LINE - 1; j <= LINE + 1; j++) put(i, -1, j, "Rock_Stone");
             rail(i, LINE, i == 5 ? Rail.POWERED : i == 14 ? Rail.SIGNAL : Rail.STRAIGHT, EAST);
@@ -202,6 +216,17 @@ final class RailDriverTests {
         test.expect(lead.contents().equals(List.of(new ItemStack(CartWorks.BOGIE, 1), new ItemStack(CAB, 1))),
             "breaking a fitted car accounts for its exact two paid items");
         saved(lead, true);
+        test.expect(use(21, WIDE, CartWorks.BOGIE, true) == PARKED
+            && use(21, WIDE, CartWorks.BOGIE, false) == COUPLED
+            && use(22, WIDE, Railways.WAGON, false) == COUPLED,
+            "assemble three wide frames facing west");
+        var middle = at(22, WIDE);
+        test.expect(middle.wide() && middle.index() == 1 && middle.length() == 3
+            && fit(22, WIDE, hand(CAB, 1)) && fit(23, WIDE, hand(SEAT, 1))
+            && at(21, WIDE).fitting() == null && new ItemStack(CAB, 1).equals(middle.fitting())
+            && new ItemStack(SEAT, 1).equals(at(23, WIDE).fitting()),
+            "fit the exact middle car without consuming the rear passenger place");
+        saved(middle, true);
     }
 
     private void saved(Rail car, boolean parked) {
@@ -228,7 +253,11 @@ final class RailDriverTests {
         if (pivot == null) pivot = current;
         if (pivot == null || !pivot.equals(current) || !pivot.isValid()) return false;
         var seated = store.getComponent(pivot, MountedByComponent.getComponentType());
-        return seated != null && seated.getPassengers().contains(actor);
+        var offset = mount.getAttachmentOffset();
+        var feet = store.getComponent(actor, TransformComponent.getComponentType()).getPosition();
+        var anchor = store.getComponent(pivot, TransformComponent.getComponentType()).getPosition();
+        return seated != null && seated.getPassengers().equals(List.of(actor))
+            && mount.isPassenger() && offset != null && offset.lengthSquared() == 0 && feet.equals(anchor, .0001);
     }
 
     private double position(Ref<EntityStore> actor) {
@@ -253,6 +282,42 @@ final class RailDriverTests {
             if (-Math.sin(rotation.yaw()) * toward.dx - Math.cos(rotation.yaw()) * toward.dz < .999) return false;
         }
         return true;
+    }
+
+    /** Check the rendered, occupied chair. A correct head angle alone can still face the backrest. */
+    private boolean chair(Ref<EntityStore> actor, String seat, Direction toward) {
+        if (!aligned(actor, toward)) return false;
+        var store = actor.getStore();
+        var feet = store.getComponent(actor, TransformComponent.getComponentType()).getPosition();
+        if (Math.abs(feet.y - (y + 1)) > .001) return false;
+        var chair = BlockType.getAssetMap().getAsset(seat).getBlockForState("Occupied");
+        if (chair == null) return false;
+        int[] matches = {0};
+        store.forEachChunk(BlockEntity.getComponentType(), (chunk, entities) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var ref = chunk.getReferenceTo(i);
+                var model = entities.getComponent(ref, BlockEntity.getComponentType());
+                if (!chair.getId().equals(model.getBlockTypeKey())) continue;
+                var at = entities.getComponent(ref, TransformComponent.getComponentType());
+                if (at == null || at.getPosition().distanceSquared(feet.x, feet.y + .5, feet.z) > .0001) continue;
+                double yaw = at.getRotation().yaw();
+                if (-Math.sin(yaw) * toward.dx - Math.cos(yaw) * toward.dz > .999) matches[0]++;
+            }
+        });
+        return matches[0] == 1;
+    }
+
+    /** Only the underframe remains solid beneath a directly mounted chair. */
+    private boolean clearDeck(Ref<EntityStore> actor, int dx, int dz) {
+        var surfaces = RailPlatforms.entities(world, x + dx, y, z + dz);
+        if (surfaces.size() != 1) return false;
+        var surface = surfaces.getFirst();
+        var store = actor.getStore();
+        var contact = store.getComponent(surface, BoundingBox.getComponentType());
+        var anchor = store.getComponent(surface, TransformComponent.getComponentType());
+        var feet = store.getComponent(actor, TransformComponent.getComponentType()).getPosition();
+        return contact != null && anchor != null && anchor.getPosition().y + contact.getBoundingBox().max.y
+            <= feet.y - .125;
     }
 
     private boolean clear(Ref<EntityStore> actor) {
@@ -293,7 +358,8 @@ final class RailDriverTests {
             if (packet instanceof ClientTeleport) teleports.incrementAndGet();
             if (packet instanceof SetServerCamera view) {
                 if (view.clientCameraView == ClientCameraView.FirstPerson && !view.isLocked) released.incrementAndGet();
-                if (view.clientCameraView == ClientCameraView.Custom && view.cameraSettings != null
+                if (view.clientCameraView == ClientCameraView.Custom && view.isLocked && view.cameraSettings != null
+                    && view.cameraSettings.skipCharacterPhysics && view.cameraSettings.isFirstPerson
                     && view.cameraSettings.rotation != null && -Math.sin(view.cameraSettings.rotation.yaw) > .999) {
                     cameras.incrementAndGet();
                 }
@@ -303,6 +369,8 @@ final class RailDriverTests {
             test.expect(mounted(actor) && player.hasPage() && "EAST".equals(player.text("Direction")),
                 "driver gets a passenger mount and a live eastbound panel");
             test.expect(aligned(actor, EAST), "boarding from the opposite angle aligns body, head and cab");
+            test.expect(chair(actor, CAB, EAST) && clearDeck(actor, 10, LINE),
+                "the compact cab faces east with a single mount clear of the deck");
             test.expect(!RailRiders.board(world, actor, x + 9, y, z + LINE)
                 && use(9, LINE, "", false) == BUSY && !fit(9, LINE, hand("", 0))
                 && RailOrders.wrench(world, x + 9, y, z + LINE, true) == BUSY
@@ -347,7 +415,7 @@ final class RailDriverTests {
         });
         test.later(54, () -> {
             test.expect(cab() < 14 && "WEST".equals(player.text("Direction")), "full back changes the leading car");
-            test.expect(aligned(actor, EAST), "the seated driver stays facing east while travelling west");
+            test.expect(chair(actor, CAB, EAST), "the seated driver and console face east while travelling west");
             player.click("Brake");
         });
         test.later(69, () -> {
@@ -433,7 +501,7 @@ final class RailDriverTests {
         });
         test.later(world.getTps() + 25, () -> {
             double progress = position(actor) - 14.5;
-            test.expect(progress > 1.4 && progress < 2.6 && mounted(actor),
+            test.expect(progress > 1.4 && progress < 2.6 && chair(actor, CAB, SOUTH),
                 "a rider follows a glued seat on the route without taking control · " + progress);
         });
         test.later(world.getTps() + 60, () -> {
@@ -445,6 +513,71 @@ final class RailDriverTests {
         test.later(world.getTps() + 68, () -> {
             test.expect(clear(actor) && WagonBody.attach(world, stop(18), true) == 2,
                 "the empty passenger bench and controls can be set down again");
+            middle(player, actor, then);
+        });
+    }
+
+    private void middle(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
+        player.stand(x + 23.5, y, z + WIDE + 2);
+        test.later(4, () -> test.expect(RailRiders.board(world, actor, x + 23, y, z + WIDE)
+            && mounted(actor) && !player.hasPage(), "rear passenger boards the wide train"));
+        test.later(9, () -> {
+            test.expect(at(21, WIDE).parked() && at(22, WIDE).parked() && at(23, WIDE).parked()
+                && chair(actor, SEAT, WEST) && clearDeck(actor, 23, WIDE),
+                "the middle controls keep an undriven train parked for its passenger");
+            RailRiders.leave(world, actor);
+        });
+        test.later(15, () -> {
+            test.expect(clear(actor), "unseat the wide passenger before changing cars");
+            player.stand(x + 22.5, y, z + WIDE + 2);
+        });
+        test.later(19, () -> {
+            look(actor, EAST);
+            test.expect(RailRiders.board(world, actor, x + 22, y, z + WIDE) && mounted(actor),
+                "claim the driving stand in the middle of a three-car train");
+        });
+        test.later(24, () -> {
+            test.expect(player.hasPage() && chair(actor, CAB, WEST) && clearDeck(actor, 22, WIDE)
+                && !fit(21, WIDE, hand(SEAT, 1)) && !fit(23, WIDE, hand("", 0)),
+                "middle driver faces west and locks both ends against fitting changes");
+            player.click("ForwardFast");
+        });
+        // Watch every step through rail joints. A correct final distance can hide alternating corrections.
+        double[] lastX = {Double.NaN};
+        for (int tick = 27; tick < 38; tick++) {
+            test.later(tick, () -> {
+                double now = position(actor);
+                if (Double.isFinite(lastX[0])) {
+                    double step = lastX[0] - now;
+                    test.expect(mounted(actor) && Math.abs(step - 1.0 / 6) < .001,
+                        "wide cab and driver share each full-speed step · " + step);
+                }
+                lastX[0] = now;
+            });
+        }
+        test.later(30, () -> {
+            player.dismiss();
+            test.expect(RailRiders.reopen(world, actor), "recall accepted during the Escape transition");
+        });
+        test.later(38, () -> {
+            double distance = 22.5 - position(actor);
+            test.expect(player.hasPage() && chair(actor, CAB, WEST) && distance > 1.5 && distance < 2.8,
+                "the middle mount follows a full-speed wide train · " + distance);
+            player.click("ReverseFast");
+        });
+        test.later(57, () -> {
+            test.expect(chair(actor, CAB, WEST) && "EAST".equals(player.text("Direction")),
+                "changing ends through the middle cab preserves the chair, direction of view and mount");
+            player.click("Close");
+        });
+        test.later(70, () -> {
+            int count = 0;
+            for (int i = 15; i <= 28; i++) {
+                var rail = at(i, WIDE);
+                if (rail.occupied() && rail.parked() && rail.phase() == 0) count++;
+            }
+            test.expect(clear(actor), "exit in the middle releases the driver and mount");
+            test.expect(count == 3, "exit in the middle parks the entire train at track centres, got " + count);
             then.run();
         });
     }

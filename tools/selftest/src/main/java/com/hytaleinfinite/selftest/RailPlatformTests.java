@@ -47,6 +47,7 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 final class RailPlatformTests {
     private static final String STONE = "Rock_Stone", PLANK = "Wood_Hardwood_Planks", BRICK = "Rock_Stone_Brick";
     private static final int FIRST = 4, CORNER = 12, LAST = 4, DECK = 20, BARE = 24;
+    private static final int WIDE = 20, COACH = 5, COUPLED_LINE = 11, HILL = 15, CAB = 22;
     private static final double EPSILON = 1e-5;
     private final SelfTest test;
     private final World world;
@@ -79,6 +80,8 @@ final class RailPlatformTests {
         test.step(0, () -> clear(2, 26));
         test.step(6, this::build);
         test.step(14, this::assemble);
+        test.step(15, this::wideFixtures);
+        test.step(20, this::wideContacts);
         test.step(21, this::startTrip);
         test.step(52, this::unblock);
         for (int tick = 22; tick <= 462; tick++) test.step(tick, this::observe);
@@ -100,7 +103,7 @@ final class RailPlatformTests {
     private boolean air(long p) { return Blocks.type(world, x(p), y(p), z(p)) == BlockType.EMPTY; }
 
     private void clear(int from, int to) {
-        for (int i = 2; i <= 16; i++) {
+        for (int i = 2; i <= 29; i++) {
             for (int j = from; j <= to; j++) {
                 for (int h = 5; h >= -1; h--) {
                     long p = offset(pos(i, j), 0, h, 0);
@@ -112,16 +115,20 @@ final class RailPlatformTests {
     }
 
     private void sweep(int from, int to) {
-        DroppedItems.collect(world, new Vector3d(x + 2, y - 1, z + from), new Vector3d(x + 17, y + 6, z + to + 1),
+        DroppedItems.collect(world, new Vector3d(x + 2, y - 1, z + from), new Vector3d(x + 30, y + 6, z + to + 1),
             ContainerPort.of(new SimpleItemContainer((short) 48)));
     }
 
     private void track(long p, Direction facing) {
+        track(p, facing, false, p == bend ? Rail.CURVE : Rail.STRAIGHT);
+    }
+
+    private void track(long p, Direction facing, boolean wide, int kind) {
         put(offset(p, DOWN), STONE);
-        int kind = p == bend ? Rail.CURVE : Rail.STRAIGHT;
         var rotation = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
             && Direction.of(Blocks.rotate(r, 0, 0, -1)) == facing).findFirst().orElseThrow();
-        test.expect(Blocks.place(world, x(p), y, z(p), Railways.TRACK.get(kind), rotation),
+        String id = (wide ? Railways.WIDE_TRACK : Railways.TRACK).get(kind);
+        test.expect(Blocks.place(world, x(p), y, z(p), id, rotation),
             "platform track at " + x(p) + ", " + z(p) + " facing " + facing);
     }
 
@@ -133,6 +140,10 @@ final class RailPlatformTests {
             track(pos(i, DECK), EAST);
             track(pos(i, BARE), EAST);
         }
+        for (int line : new int[]{COACH, COUPLED_LINE, CAB}) {
+            for (int i = WIDE; i <= WIDE + 8; i++) track(pos(i, line), EAST, true, Rail.STRAIGHT);
+        }
+        track(pos(WIDE, HILL), EAST, true, Rail.RAMP);
     }
 
     private ItemStack action(long p, ItemStack held, boolean crouch, RailOrders.Result expected) {
@@ -160,6 +171,88 @@ final class RailPlatformTests {
     private static int network(Ref<EntityStore> ref) {
         var id = ref.isValid() ? ref.getStore().getComponent(ref, NetworkId.getComponentType()) : null;
         return id == null ? -1 : id.getId();
+    }
+
+    /** The same paid frames on the other gauge. Leave the original compact line and its assertions intact. */
+    private void wideFixtures() {
+        for (int row : new int[]{COACH, COUPLED_LINE, HILL, CAB}) {
+            action(pos(WIDE, row), new ItemStack(CartWorks.BOGIE), true, PARKED);
+        }
+        long car = pos(WIDE, COACH);
+        for (int col = 0; col < 8; col++) {
+            for (int side = -2; side <= 2; side++) put(offset(car, col, 1, side), PLANK);
+        }
+        long chair = offset(car, 3, 2, 0);
+        test.place(x(chair), y(chair), z(chair), "Kinetic_Seat", EAST);
+        int planks = Bonds.join(world, offset(car, 0, 1, -2), offset(car, 7, 1, 2));
+        int bench = Bonds.join(world, offset(chair, DOWN), chair);
+        int lifted = WagonBody.attach(world, car, false);
+        test.expect(planks > 0 && bench > 0 && lifted == 41,
+            "attach a five by eight deck and passenger seat to a wide bogie · bonds " + planks + " + " + bench
+                + ", lifted " + lifted);
+        action(pos(WIDE + 5, COUPLED_LINE), new ItemStack(CartWorks.BOGIE), true, PARKED);
+        test.expect(RailOrders.wrench(world, x + WIDE + 5, y, z + COUPLED_LINE, true) == COUPLED,
+            "join two wide bogies across four unoccupied rail cells");
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Train_Controls"));
+        test.expect(RailRiders.fitting(world, x + WIDE, y, z + CAB, hand, (short) 0)
+            && ItemStack.isEmpty(hand.getItemStack((short) 0)), "install the wide driving bench once");
+    }
+
+    private void wideContacts() {
+        var floor = surfaces(pos(WIDE, COACH));
+        var base = new Vector3d(x + WIDE + .5, y + .125, z + COACH + .5);
+        test.expect(rail(pos(WIDE, COACH)).wide() && !rail(start).wide() && !floor.isEmpty()
+            && contact(floor.getFirst(), base, -Math.PI / 2, 1.125, .75, .5) == null,
+            "only wide rails give the same bogie its full-width contact");
+        boolean complete = floor.size() > 1 && floor.size() <= 6;
+        for (int col = 0; col < 8; col++) {
+            for (int side = -2; side <= 2; side++) {
+                double top = highest(floor, base.x + col, base.z + side);
+                double expected = y + (col == 3 && side == 0 ? 1.75 : 2);
+                complete &= Math.abs(top - expected) < EPSILON;
+            }
+        }
+        test.expect(complete && highest(floor, base.x + 7, base.z + 3) == Double.NEGATIVE_INFINITY,
+            "all forty tiles carry passengers, with quarter-block clearance under the seat and no outside footing");
+        boolean gap = true;
+        for (int i = 1; i <= 4; i++) {
+            long p = pos(WIDE + i, COUPLED_LINE);
+            gap &= rail(p).spacer() && surfaces(p).isEmpty() && WagonDisplays.shown(world, x(p), y, z(p)).isEmpty();
+        }
+        test.expect(gap && surfaces(pos(WIDE, COUPLED_LINE)).size() == 1
+            && surfaces(pos(WIDE + 5, COUPLED_LINE)).size() == 1, "spacers have no hard contacts or chassis props");
+        var hill = surfaces(pos(WIDE, HILL));
+        double s = Math.sqrt(.5);
+        var low = new Vector3d(x + WIDE + .5 + .375 * s,
+            y + 1 + .375 * (Math.sqrt(2) - 1) - .375 * s, z + HILL + .5);
+        test.expect(hill.size() == 1 && contact(hill.getFirst(), low, -Math.PI / 2, 1.125, .75, .5) == null
+            && Math.abs(transform(hill.getFirst()).getRotation().pitch() - Math.PI / 4) < EPSILON,
+            "a wide bogie tilts its native hard floor around the axle on a one-in-one climb");
+    }
+
+    private static TransformComponent transform(Ref<EntityStore> ref) {
+        return ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+    }
+
+    /** Actual model tops at a world point on a level straight, including each entity's yaw. */
+    private static double highest(List<Ref<EntityStore>> contacts, double x, double z) {
+        double top = Double.NEGATIVE_INFINITY;
+        for (var ref : contacts) {
+            if (!ref.isValid()) return Double.NaN;
+            var at = transform(ref);
+            var model = ref.getStore().getComponent(ref, ModelComponent.getComponentType());
+            if (at == null || model == null) return Double.NaN;
+            var box = model.getModel().getBoundingBox();
+            double dx = x - at.getPosition().x, dz = z - at.getPosition().z;
+            double angle = at.getRotation().yaw();
+            double u = dx * Math.cos(angle) - dz * Math.sin(angle);
+            double v = dz * Math.cos(angle) + dx * Math.sin(angle);
+            if (u >= box.min.x && u <= box.max.x && v >= box.min.z && v <= box.max.z) {
+                top = Math.max(top, at.getPosition().y + box.max.y);
+            }
+        }
+        return top;
     }
 
     private void startTrip() {
@@ -375,7 +468,9 @@ final class RailPlatformTests {
                 "bare bogie carries a standing player with no forced mount or teleport");
             player.stand(x + 2.5, y + 1, z + 18.5);
         });
+        test.later(45, () -> driveWide(player, actor));
         test.later(110, () -> {
+            test.expect(free(actor) && !player.hasPage(), "leaving the wide cab restores free walking");
             test.expect(rail(offset(deck, 5, 0, 0)).occupied() && rail(offset(bare, 5, 0, 0)).occupied(),
                 "both sidings resume and reach their ends when the player steps away");
             test.expect(built.size() == 2 && frame.size() == 1
@@ -391,6 +486,38 @@ final class RailPlatformTests {
             sweep(18, 26);
             then.run();
         });
+    }
+
+    /** A mounted driver needs the native pivot alone, even while the underframe is turning its axles. */
+    private void driveWide(PretendPlayer player, Ref<EntityStore> actor) {
+        long cab = pos(WIDE, CAB);
+        var before = surfaces(cab);
+        var base = new Vector3d(x(cab) + .5, y + .125, z(cab) + .5);
+        test.expect(before.size() == 1 && contact(before.getFirst(), base, -Math.PI / 2, 1.125, .625, .5) == null,
+            "a direct cab has just a recessed chassis with no separate chair contact");
+        player.stand(base.x, y + 1, base.z + 1.75);
+        player.keepUp(true);
+        if (!test.expect(RailRiders.board(world, actor, x(cab), y, z(cab)), "board the full gauge driving seat")) return;
+        test.later(4, () -> player.click("Forward"));
+        var samples = new AtomicInteger();
+        for (int tick = 7; tick <= 42; tick++) {
+            test.later(tick, () -> {
+                if (!RailRiders.riding(world, actor) || before.size() != 1 || !before.getFirst().isValid()) return;
+                var feet = transform(actor).getPosition();
+                var at = transform(before.getFirst()).getPosition();
+                if (Math.abs(at.x - feet.x) < EPSILON && Math.abs(at.z - feet.z) < EPSILON
+                        && feet.y - highest(before, feet.x, feet.z) >= .24
+                        && surfaces(pack((int) Math.floor(at.x), y, (int) Math.floor(at.z))).equals(before)) {
+                    samples.incrementAndGet();
+                }
+            });
+        }
+        test.later(44, () -> {
+            test.expect(samples.get() == 36 && transform(actor).getPosition().x > base.x + 2,
+                "the same moving frame stays beneath the driver with clear feet for all 36 samples · " + samples);
+            player.click("Close");
+        });
+        test.later(52, () -> player.stand(x + 2.5, y + 1, z + 18.5));
     }
 
     private boolean free(Ref<EntityStore> actor) {

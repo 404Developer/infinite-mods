@@ -28,6 +28,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.PipeConnections;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -81,6 +82,18 @@ public final class MechanicalPumps {
         var registry = plugin.getChunkStoreRegistry();
         MechanicalPump.type = registry.registerComponent(MechanicalPump.class, MechanicalPump.ID, MechanicalPump.CODEC);
         FluidPipe.type = registry.registerComponent(FluidPipe.class, FluidPipe.ID, FluidPipe.CODEC);
+        PipeConnections.register(FluidPipe.type, PipeConnections.Kind.FLUID, (world, x, y, z, face) -> {
+            var pipe = FluidPipe.at(world, x, y, z);
+            return pipe != null && pipe.open(face);
+        });
+        PipeConnections.register(MechanicalPump.type, PipeConnections.Kind.FLUID, (world, x, y, z, face) -> {
+            var axis = front(world, x, y, z);
+            return axis != null && axis.axis() == face.axis() && MechanicalPump.at(world, x, y, z) != null;
+        });
+        PipeConnections.register(FluidValve.type, PipeConnections.Kind.FLUID, (world, x, y, z, face) -> {
+            var axis = FluidValves.axis(world, x, y, z);
+            return axis != null && axis.axis() == face.axis();
+        });
         // Only the eight teeth transmit rotation. Neither socket has an axle variant.
         GearAxles.register(MechanicalPump.BLOCK);
         Inspector.register(MechanicalPumps::inspect);

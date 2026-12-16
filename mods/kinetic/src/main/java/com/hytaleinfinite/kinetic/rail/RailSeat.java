@@ -18,6 +18,8 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
     static final String CAB = "Kinetic_Train_Controls";
     static final String SEAT = "Kinetic_Seat";
     static final String OCCUPIED = "Occupied";
+    // A moving chair uses an entity's nose. A placed block's console is on model +Z.
+    static final Direction FRONT = Direction.NORTH;
 
     @Nullable
     static RailSeat stationary(World world, long pos) {
@@ -26,6 +28,7 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
     }
 
     static List<RailSeat> in(Wagon wagon) {
+        if (wagon.spacer) return List.of();
         if (wagon.fitting != null && RailRiders.isSeat(wagon.fitting.getItemId())) {
             return List.of(new RailSeat(wagon.fitting.getItemId(), null));
         }
@@ -50,17 +53,13 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
 
     boolean cab() { return CAB.equals(id); }
 
-    record Pose(Vector3d center, float yaw) {
-        Vector3d cushion() { return new Vector3d(center).sub(0, .125, 0); }
-        Vector3d feet() { return new Vector3d(center).sub(0, .5, 0); }
-    }
-
-    static WagonPose track(long pos, Wagon wagon) {
-        return WagonPose.physical(pos, wagon);
+    /** The avatar stays upright on a grade. Its feet and the native mount have one world anchor. */
+    record Pose(Vector3d center, float yaw, double pitch) {
+        Vector3d feet() { return new Vector3d(center).sub(0, .5 * Math.cos(pitch), 0); }
     }
 
     static Vector3d fitted(WagonPose pose) {
-        return new Vector3d(pose.x(), pose.y() + 1, pose.z());
+        return pose.center(0, 1, 0, Direction.SOUTH);
     }
 
     /** The cab's Ahead button follows the mounted controls. A side console follows the chassis. */
@@ -86,16 +85,17 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         if (wagon == null) {
             var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
             return new Pose(new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5),
-                yaw(rotation, 0));
+                yaw(rotation, 0), 0);
         }
-        if (part == null) {
-            var pose = track(pos, wagon);
-            return new Pose(fitted(pose), (float) pose.turn(Direction.NORTH));
-        }
+        return on(wagon, part == null ? WagonPose.physical(world, pos, wagon) : WagonPose.body(world, pos, wagon));
+    }
+
+    /** Fittings use the physical bogie. All glued chairs share the rigid body's pivot and tangent. */
+    Pose on(Wagon wagon, WagonPose pose) {
+        if (part == null) return new Pose(fitted(pose), (float) pose.turn(Direction.NORTH), pose.pitch());
         // Glued parts are already reversed in their body's forward axis.
-        var pose = WagonPose.at(pos, wagon.in, wagon.out, wagon.phase);
         var forward = wagon.body.forward();
         return new Pose(pose.center(part.dx(), part.dy(), part.dz(), forward),
-            yaw(RotationTuple.get(part.rotation()), pose.turn(forward)));
+            yaw(RotationTuple.get(part.rotation()), pose.turn(forward)), pose.pitch());
     }
 }

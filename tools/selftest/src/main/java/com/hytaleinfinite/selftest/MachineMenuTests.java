@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.ItemQuality;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -27,8 +28,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.bson.BsonDocument;
 import org.bson.BsonString;
+import org.bson.BsonValue;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.UP;
@@ -36,6 +37,8 @@ import static com.hytaleinfinite.api.world.Direction.UP;
 /** Inspect what reaches an open F menu, including changes that keep the same item ID and count. */
 record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
     private static final int LOOM = 4, CHARGER = 11, ROW = 4;
+    private static final short LAST_BAR = InventoryComponent.DEFAULT_HOTBAR_CAPACITY - 1;
+    private static final short LAST_BAG = InventoryComponent.DEFAULT_STORAGE_CAPACITY - 1;
     private static final String PICK = "Tool_Pickaxe_Iron";
     private static final String TEMPERED = PICK + "_Circuitry_Tempered";
     private static final String PRIVATE = "MachineMenuPrivate";
@@ -88,6 +91,8 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
         // Schedule cleanup independently of all assertions, also on a missing block or page.
         test.later(154, () -> {
             PacketAdapters.deregisterOutbound(watcher);
+            test.expect(slots.failure == null, "all menu grids use only supported client fields"
+                + (slots.failure == null ? "" : ", saw " + slots.failure));
             test.expect(!slots.leaked, "F menus keep server-only item data out of their grids");
             if (player.hasPage()) player.dismiss();
             storage.clear();
@@ -99,13 +104,24 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
             test.later(3, then);
         });
         test.later(96, () -> charge(player, slots, bar, storage));
-        var pick = new ItemStack(PICK).withMetadata(PRIVATE, Codec.STRING, "workshop");
-        storage.setItemStackForSlot((short) 0, pick);
-        storage.setItemStackForSlot((short) 1, new ItemStack(ArcaneMachine.CRYSTAL));
-        temper(player, slots, storage, pick);
+        temper(player, slots, storage, bar);
     }
 
-    private void temper(PretendPlayer player, LiveSlots slots, ItemContainer storage, ItemStack pick) {
+    private void temper(PretendPlayer player, LiveSlots slots, ItemContainer storage, ItemContainer bar) {
+        int quality = ItemQuality.getAssetMap().getIndex("Rare");
+        var pick = new ItemStack(PICK).withMetadata(PRIVATE, Codec.STRING, "workshop").withQuality(quality);
+        var crystal = new ItemStack(ArcaneMachine.CRYSTAL).withQuality(quality);
+        var stone = new ItemStack("Rock_Stone", 7).withQuality(quality);
+        var worn = new ItemStack(PICK).withDurability(137.5).withQuality(quality);
+        worn.setOverrideDroppedItemAnimation(true);
+        var broken = worn.withDurability(0);
+        test.expect(quality >= 0 && crystal.getQualityIndex() == quality && crystal.getItem().getQualityIndex() != quality
+            && worn.getQualityIndex() == quality && !worn.isBroken() && broken.isBroken(),
+            "a quality override, a worn pick and a broken pick exercise the real grid serializer");
+        storage.setItemStackForSlot((short) 0, pick);
+        storage.setItemStackForSlot((short) 1, crystal);
+        storage.setItemStackForSlot(LAST_BAG, stone);
+        bar.setItemStackForSlot(LAST_BAR, worn);
         player.stand(x + LOOM + .5, y + 1, z + ROW + 2.5);
         var loom = ArcaneMachines.at(world, x + LOOM, y + 1, z + ROW);
         var block = BlockModule.getBlockEntity(world, x + LOOM, y + 1, z + ROW);
@@ -116,13 +132,23 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
         int session = slots.opens.get() + 1;
         player.open(page);
         test.later(4, () -> {
-            test.expect(slots.at("Storage", 0).is(PICK), "ordinary iron pick starts in storage");
+            test.expect(slots.openedWith("Input0", "Input1", "Output0", "Output1"),
+                "the first loom packet includes all four trays, storage and the full hotbar");
+            test.expect(slots.at("Storage", 0).matches(pick) && slots.at("Storage", 1).matches(crystal),
+                "iron pick and crystal start in storage");
+            test.expect(slots.at("Storage", LAST_BAG).matches(stone), "last storage slot shows all seven stones");
+            test.expect(slots.at("Hotbar", LAST_BAR).matches(worn), "last hotbar slot shows partial wear on open");
+            bar.setItemStackForSlot(LAST_BAR, broken);
             player.click("Storage", 0, false);
             player.click("Storage", 1, false);
         });
         test.later(9, () -> {
-            test.expect(slots.at("Input0", 0).is(PICK) && slots.at("Input1", 0).is(ArcaneMachine.CRYSTAL)
-                && slots.at("Storage", 0).empty(), "pick and rune appear in the loom trays");
+            test.expect(slots.at("Hotbar", LAST_BAR).matches(broken), "same hotbar icon updates to zero durability");
+            var fuel = loom.input().getItemStack((short) 1);
+            test.expect(slots.at("Input0", 0).matches(pick) && slots.at("Input1", 0).matches(crystal)
+                && slots.at("Storage", 0).empty() && slots.at("Storage", 1).empty()
+                && !ItemStack.isEmpty(fuel) && fuel.getQualityIndex() == quality,
+                "the crystal retains server quality in Input1 while the client receives the icon");
             player.click("Start");
         });
         test.later(20, () -> test.expect(loom.progress() > 0 && slots.at("Output0", 0).empty(),
@@ -137,6 +163,7 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
                 && result.getItem().getIcon() != null && !result.getItem().getIcon().isBlank()
                 && !result.getItem().getIcon().equals(pick.getItem().getIcon())
                 && "workshop".equals(result.getFromMetadataOrNull(PRIVATE, Codec.STRING))
+                && result.getQualityIndex() == quality && slots.at("Output0", 0).matches(result)
                 && loom.getAmount() == 0 && loom.input().isEmpty(), "one crystal and 6,000 E produce the distinct Temper I pick");
             test.expect(player.text("Selection").contains("Temper I") && player.text("Detail").contains(full + " / " + full)
                 && !player.text("Detail").contains("→"),
@@ -164,6 +191,7 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(loom.input().isEmpty() && Runes.mark(storage.getItemStack((short) 0)) != null,
                 "empty the loom before leaving");
             storage.clear();
+            bar.clear();
             player.dismiss();
         });
     }
@@ -181,11 +209,17 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(page != null && station != null, "open the Charge Station with F")) return;
         var label = new ItemDisplayMetadata(Message.raw(DRILL_NAME), Message.raw(NOTES));
         var drill = new ItemStack(Equipment.DRILL.id()).withMetadata(ItemDisplayMetadata.KEYED_CODEC, label);
-        bar.setItemStackForSlot((short) 0, Equipment.toggle(Equipment.charged(drill, 1_000)));
+        int quality = ItemQuality.getAssetMap().getIndex("Rare");
+        bar.setItemStackForSlot((short) 0, Equipment.toggle(Equipment.charged(drill, 1_000)).withQuality(quality));
         station.setEnergy(0);
         int session = slots.opens.get() + 1;
         player.open(page);
         test.later(4, () -> {
+            test.expect(slots.openedWith("Input", "Output"),
+                "the first charger packet includes both trays, storage and the full hotbar");
+            var carried = bar.getItemStack((short) 0);
+            test.expect(!ItemStack.isEmpty(carried) && carried.getQualityIndex() == quality
+                && carried.getItem().getQualityIndex() != quality, "the drill starts with a real hotbar quality override");
             checkDrill(slots, player, "Hotbar", "_Low", 1_000);
             player.click("Hotbar", 0, false);
         });
@@ -213,8 +247,9 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
             checkDrill(slots, player, "Storage", "_Full", 10_000);
             var returned = storage.getItemStack((short) 0);
             test.expect(player.hasPage() && slots.opens.get() == session && slots.at("Output", 0).empty()
-                && station.output().isEmpty() && Equipment.energy(returned) == 10_000 && Equipment.alternate(returned),
-                "drill returns fully charged with its original mode in the same charger session");
+                && station.output().isEmpty() && Equipment.energy(returned) == 10_000 && Equipment.alternate(returned)
+                && returned.getQualityIndex() == quality,
+                "drill returns fully charged with its original quality and mode in the same charger session");
             player.dismiss();
         });
     }
@@ -232,15 +267,23 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
-    private record Slot(String id, int quantity, String name, String description) {
+    private record Slot(String id, int quantity, double durability, double maximum, String name, String description) {
         private static final BsonString BLANK = new BsonString("");
+        private static final Slot EMPTY = new Slot("", 0, 0, 0, "", "");
 
-        static Slot read(BsonDocument slot) {
-            var item = slot.get("ItemStack");
-            var stack = item != null && item.isDocument() ? item.asDocument() : new BsonDocument();
-            return new Slot(stack.getString("Id", BLANK).getValue(),
-                stack.isNumber("Quantity") ? stack.getNumber("Quantity").intValue() : 0,
+        static Slot read(BsonValue value) {
+            if (value.isNull()) return EMPTY;
+            var slot = value.asDocument();
+            if (!slot.isDocument("ItemStack")) return EMPTY;
+            var stack = slot.getDocument("ItemStack");
+            return new Slot(stack.getString("Id").getValue(), stack.getInt32("Quantity").getValue(),
+                stack.getNumber("Durability").doubleValue(), stack.getNumber("MaxDurability").doubleValue(),
                 slot.getString("Name", BLANK).getValue(), slot.getString("Description", BLANK).getValue());
+        }
+
+        boolean matches(ItemStack stack) {
+            return id.equals(stack.getItemId()) && quantity == stack.getQuantity()
+                && durability == stack.getDurability() && maximum == stack.getMaxDurability();
         }
 
         boolean is(String item) { return quantity == 1 && item.equals(id); }
@@ -251,25 +294,45 @@ record MachineMenuTests(SelfTest test, World world, int x, int y, int z) {
     private static final class LiveSlots {
         final AtomicInteger opens = new AtomicInteger();
         private final Map<String, List<Slot>> grids = new ConcurrentHashMap<>();
+        private volatile Map<String, List<Slot>> initial = Map.of();
+        volatile String failure;
         volatile boolean leaked;
 
         void read(CustomPage page) {
             if (page.isInitial) {
                 opens.incrementAndGet();
                 grids.clear();
+                initial = Map.of();
             }
             if (page.commands == null) return;
             for (var command : page.commands) {
-                if (command.selector == null || !command.selector.endsWith(".Slots") || command.data == null) continue;
-                if (command.data.contains(PRIVATE) || command.data.contains("CircuitryRune")) leaked = true;
-                grids.put(command.selector, BsonDocument.parse(command.data).getArray("0").stream()
-                    .map(value -> Slot.read(value.asDocument())).toList());
+                if (!MenuGrids.grid(command)) continue;
+                if (command.data != null && (command.data.contains(PRIVATE) || command.data.contains("CircuitryRune"))) leaked = true;
+                try {
+                    grids.put(command.selector, MenuGrids.read(command).stream().map(Slot::read).toList());
+                } catch (IllegalArgumentException e) {
+                    // A later valid update cannot repair a rejected packet. Report it on the world thread.
+                    if (failure == null) failure = e.getMessage();
+                }
             }
+            if (page.isInitial) initial = Map.copyOf(grids);
+        }
+
+        boolean openedWith(String... trays) {
+            var first = initial;
+            if (first.getOrDefault("#Storage.Slots", List.of()).size() != InventoryComponent.DEFAULT_STORAGE_CAPACITY
+                    || first.getOrDefault("#Hotbar.Slots", List.of()).size() != InventoryComponent.DEFAULT_HOTBAR_CAPACITY) {
+                return false;
+            }
+            for (String tray : trays) {
+                if (first.getOrDefault("#" + tray + ".Slots", List.of()).size() != 1) return false;
+            }
+            return true;
         }
 
         Slot at(String grid, int index) {
             var row = grids.get("#" + grid + ".Slots");
-            return row == null || index >= row.size() ? new Slot("missing", -1, "", "") : row.get(index);
+            return row == null || index >= row.size() ? new Slot("missing", -1, 0, 0, "", "") : row.get(index);
         }
     }
 }

@@ -218,8 +218,8 @@ public final class SignalBoundary {
         private static boolean bend(Grid grid, long from, Ports a, Ports b, Direction base, Direction above) {
             long support = offset(from, base), outer = offset(from, above);
             int shared = a.mounts & b.mounts;
-            if (!a.routed() && (shared & bit(above.opposite())) != 0 && terminal(a, b, base)
-                    || !b.routed() && (shared & bit(base)) != 0 && terminal(a, b, above)) {
+            if (!a.routed() && (shared & bit(above.opposite())) != 0 && stepEnds(a, b, base)
+                    || !b.routed() && (shared & bit(base)) != 0 && stepEnds(a, b, above)) {
                 if (grid.step(support, outer)) return true;
             }
             // Around the outside of the same cube, both strips must reach a clear elbow.
@@ -227,6 +227,11 @@ public final class SignalBoundary {
                 && (a.mounts & bit(base)) != 0 && (b.mounts & bit(above.opposite())) != 0
                 && (a.output & bit(above)) != 0 && (b.output & bit(base.opposite())) != 0
                 && grid.clear(outer);
+        }
+
+        /** A fitted inner face uses this end. Only its real outer corner can cross a section. */
+        private static boolean stepEnds(Ports a, Ports b, Direction side) {
+            return (a.mounts & bit(side)) == 0 && (b.mounts & bit(side.opposite())) == 0 && terminal(a, b, side);
         }
 
         private static boolean terminal(Ports a, Ports b, Direction side) {

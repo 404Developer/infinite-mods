@@ -309,6 +309,7 @@ final class ScreenTests {
         UICommandBuilder ui = new UICommandBuilder();
         UIEventBuilder events = new UIEventBuilder();
         screen.build(null, ui, events, null);
+        MenuGrids.check(test, block, ui.getCommands());
 
         String path = null;
         Set<String> asked = new TreeSet<>();

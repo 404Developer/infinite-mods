@@ -25,7 +25,7 @@ public final class TimetablePage extends BlockScreen {
     private final long pos;
     private final Rail rail;
     private final Wagon lead;
-    private final Wagon mate;
+    private final List<Train.Car> cars;
     private final List<String> names;
     private final List<Visit> calls = new ArrayList<>();
     private RailSchedule installed;
@@ -39,10 +39,10 @@ public final class TimetablePage extends BlockScreen {
         super(player, world, block, "Pages/Infinite/" + RailDispatch.TIMETABLE + (train == null ? "_Stop" : "") + ".ui");
         pos = BlockPos.pack(x, y, z);
         this.rail = rail;
-        current = rail.name;
+        current = train == null || train.head().rail().name.isEmpty() ? rail.name : train.head().rail().name;
         lead = train == null ? null : train.head().wagon();
-        mate = train == null || train.tail() == null ? null : train.tail().wagon();
-        names = train == null ? List.of() : RailSections.nearby(world, pos);
+        cars = train == null ? List.of() : List.copyOf(train.cars());
+        names = train == null ? List.of() : RailSections.nearby(train);
         installed = lead == null ? null : lead.schedule;
         if (installed != null) {
             calls.addAll(installed.visits());
@@ -82,8 +82,8 @@ public final class TimetablePage extends BlockScreen {
         if (ItemStack.isEmpty(item) || !RailDispatch.TIMETABLE.equals(item.getItemId())) return false;
         Train train = RailDispatch.editable(world, pos);
         if (lead == null) return rail.name.equals(current) && (!rail.occupied() || train != null);
-        return train != null && train.head().wagon() == lead && lead.schedule == installed
-            && (train.tail() == null ? mate == null : train.tail().wagon() == mate);
+        // A replaced middle frame, reloaded component or changed gap also invalidates a private draft.
+        return train != null && lead.schedule == installed && cars.equals(train.cars());
     }
 
     @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save") : BUTTONS; }
@@ -92,6 +92,12 @@ public final class TimetablePage extends BlockScreen {
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
         draft = RailSchedule.clean(value);
         notice = draft.isEmpty() ? "Use a short name starting with a letter or number" : "";
+    }
+
+    /** Station matching in the editor follows the same case-insensitive ordering as dispatch. */
+    private int stationIndex(String station) {
+        int index = Collections.binarySearch(names, station, String.CASE_INSENSITIVE_ORDER);
+        return index < 0 ? -1 : index;
     }
 
     @Override protected void click(@Nonnull String key) {
@@ -124,7 +130,7 @@ public final class TimetablePage extends BlockScreen {
                 notice = "Name a nearby stop with this timetable first";
                 return;
             }
-            int index = calls.isEmpty() ? names.indexOf(current) : names.indexOf(calls.get(row).station()) + 1;
+            int index = calls.isEmpty() ? stationIndex(current) : stationIndex(calls.get(row).station()) + 1;
             calls.add(new Visit(names.get(Math.max(0, index) % names.size()), Action.VISIT, 2));
             row = calls.size() - 1;
             return;
@@ -148,7 +154,8 @@ public final class TimetablePage extends BlockScreen {
             }
             case "Next", "Previous" -> {
                 if (names.isEmpty()) return;
-                int next = Math.floorMod(names.indexOf(call.station()) + (key.equals("Next") ? 1 : -1), names.size());
+                int index = stationIndex(call.station());
+                int next = Math.floorMod(key.equals("Next") ? index + 1 : Math.max(0, index) - 1, names.size());
                 calls.set(row, new Visit(names.get(next), call.action(), call.seconds()));
             }
             case "Mode" -> {

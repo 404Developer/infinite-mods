@@ -3,9 +3,10 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.List;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.*;
@@ -28,6 +29,7 @@ public final class RailOrders {
         Rail rail = at(world, pos);
         if (rail == null) return Result.NO_RAIL;
         if (hand == null || slot < 0 || slot >= hand.getCapacity()) return Result.NO_HAND;
+        if (rail.car != null && rail.car.spacer) return Result.NO_WAGON;
         ItemStack held = hand.getItemStack(slot);
         boolean empty = ItemStack.isEmpty(held);
         boolean wagon = !empty && CartWorks.frame(held.getItemId());
@@ -63,9 +65,9 @@ public final class RailOrders {
             train.brake(!lead.parked);
             return lead.parked ? Result.PARKED : Result.RELEASED;
         }
-        if (lead.phase != 0) return Result.BUSY;
-        if (empty) return collect(train, rail.car, hand, slot);
-        if (wagon) return couple(train, hand, slot, held);
+        if (!centered(train)) return Result.BUSY;
+        if (empty) return collect(train, pos, rail.car, hand, slot);
+        if (wagon) return couple(train, pos, hand, slot, held, crouching);
         if (line > 0) {
             train.line(line);
             return Result.LINE;
@@ -73,7 +75,7 @@ public final class RailOrders {
         if (rail.car.cargo != null) return Result.FULL;
         if (!RailService.freight(held)) return Result.NO_HAND;
         int count = Math.min(Wagon.LIMIT, held.getQuantity());
-        if (!hand.removeItemStackFromSlot(slot, count).succeeded()) return Result.NO_HAND;
+        if (!hand.removeItemStackFromSlot(slot, held, count, true, true).succeeded()) return Result.NO_HAND;
         rail.car.cargo = held.withQuantity(count);
         restart(train);
         return Result.LOADED;
@@ -85,16 +87,12 @@ public final class RailOrders {
         if (rail == null) return Result.NO_RAIL;
         if (rail.kind() == ASSEMBLER && rail.car == null) return CartWorks.operate(world, pos, rail);
         if (rail.car != null) {
+            if (rail.car.spacer && !crouching) return Result.NO_WAGON;
             Train train = Train.find(world, pos, rail);
-            if (train == null || rail.car.phase != 0 || RailDispatch.aboard(train)) return Result.BUSY;
+            if (train == null || !centered(train) || RailDispatch.aboard(train)) return Result.BUSY;
             // Empty-hand use on a fitted car boards it. Release the post separately, leaving the brake alone.
             if (!crouching && rail.kind() == SIGNAL && rail.mode) return toggle(world, pos, rail);
-            if (crouching && CartWorks.separate(train)) return Result.UNLINKED;
-            if (crouching && CartWorks.join(train)) return Result.COUPLED;
-            if (crouching) {
-                train.line(rail.car.line % LINES + 1);
-                return Result.LINE;
-            }
+            if (crouching) return adjustJoint(train, pos, rail.car);
             train.reverse();
             return Result.REVERSED;
         }
@@ -106,6 +104,33 @@ public final class RailOrders {
         return toggle(world, pos, rail);
     }
 
+    private static boolean centered(Train train) {
+        for (var car : train.cars()) {
+            if (car.wagon().phase != 0 || car.wagon().manual) return false;
+        }
+        return true;
+    }
+
+    private static Result adjustJoint(Train train, long pos, Wagon selected) {
+        boolean end = train.head().pos() == pos || train.last().pos() == pos;
+        if (end && selected.parked) {
+            Result result = CartWorks.couple(train.world(), pos);
+            if (result != Result.NO_ROOM) return result;
+        }
+        if (train.tail() == null) {
+            train.line(selected.line % LINES + 1);
+            return Result.LINE;
+        }
+        if (!selected.parked) return Result.BUSY;
+        // Selecting the last frame means the joint before it. Any rail in a gap selects that same joint.
+        Train.Car cut = selected.spacer || train.last().pos() == pos ? train.previous(pos) : train.car(pos);
+        if (cut == null) return Result.BUSY;
+        if (cut.wagon().buddy > 0) return Result.BODY;
+        if (!train.split(cut.pos())) return Result.BUSY;
+        sound(train.world(), pos, "Couple");
+        return Result.UNLINKED;
+    }
+
     private static Result setLine(World world, long pos, Rail rail, int line) {
         rail.line = line;
         changed(world, pos, rail);
@@ -113,7 +138,7 @@ public final class RailOrders {
     }
 
     private static Result toggle(World world, long pos, Rail rail) {
-        if (rail.kind() < SWITCH || rail.kind() == ASSEMBLER) return Result.NO_WAGON;
+        if (rail.kind() < SWITCH || rail.kind() == ASSEMBLER || rail.kind() == RAMP) return Result.NO_WAGON;
         rail.mode = !rail.mode;
         changed(world, pos, rail);
         return switch (rail.kind()) {
@@ -149,71 +174,92 @@ public final class RailOrders {
             from = to;
             to = swap;
         }
-        if (!hand.removeItemStackFromSlot(slot, 1).succeeded()) return Result.NO_HAND;
-        rail.car = chassis(held, from, to, line, park);
+        if (!hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return Result.NO_HAND;
+        rail.car = chassis(world, pos, held, from, to, line, park);
         changed(world, pos, rail);
         return park ? Result.PARKED : Result.PLACED;
     }
 
-    private static Wagon chassis(ItemStack item, Direction in, Direction out, int line, boolean park) {
+    private static Wagon chassis(World world, long pos, ItemStack item, Direction in, Direction out,
+                                 int line, boolean park) {
         var car = new Wagon();
         car.frame = item.withQuantity(1);
         car.in = in;
         car.out = out;
+        car.grade = RailGrade.grade(world, pos, out);
         car.line = line;
         car.parked = park;
         return car;
     }
 
-    private static Result couple(Train train, ItemContainer hand, short slot, ItemStack item) {
+    private static Result couple(Train train, long selected, ItemContainer hand, short slot, ItemStack item,
+                                 boolean crouching) {
+        World world = train.world();
         Wagon head = train.head().wagon();
-        if (train.tail() != null) return Result.FULL;
-        if (!head.parked) return Result.BUSY;
-        long behind = offset(train.head().pos(), head.in);
-        // At the end of the line the only spare track is in front. Let the stop load both
-        // cars there, then exchange ends for departure as on any other return journey.
-        boolean terminal = train.head().rail().kind() == STOP && endOfLine(train.world(), behind);
-        if (terminal) behind = offset(train.head().pos(), head.out);
-        Rail rail = at(train.world(), behind);
-        if (rail == null || rail.occupied() || TrackPath.reserved(train.world(), behind, behind)) return Result.NO_ROOM;
-        Direction out = (terminal ? head.out : head.in).opposite();
-        Direction in = TrackPath.route(train.world(), behind, rail, out, head.line);
-        if (in == null || !CartWorks.canCouple(train, behind)
-            || RailSections.reserved(train.world(), behind, rail, train)) return Result.NO_ROOM;
-        if (!hand.removeItemStackFromSlot(slot, 1).succeeded()) return Result.NO_HAND;
-        if (terminal) head.reverse();
-        rail.car = chassis(item, in, out, head.line, true);
-        head.link = ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
-        rail.car.link = -head.link;
-        changed(train.world(), behind, rail);
-        restart(train);
-        sound(train.world(), train.head().pos(), "Couple");
+        if (!CartWorks.stopped(train)) return Result.BUSY;
+        if (train.count() >= Train.MAX_CARS || train.cars().size() >= Train.MAX_LENGTH) return Result.FULL;
+        boolean front = crouching && train.head().pos() == selected;
+        Train.Car end = front ? train.head() : train.last();
+        Direction toward = front ? head.out : end.wagon().in;
+        long target = RailGrade.step(world, end.pos(), toward);
+        // At a dead-end platform, keep the first wagon on the stop as the lead for loading.
+        boolean terminal = !front && train.tail() == null && end.rail().kind() == STOP
+            && !RailGrade.pending(world, end.pos(), toward) && endOfLine(world, target);
+        if (terminal) {
+            front = true;
+            toward = head.out;
+            target = RailGrade.step(world, end.pos(), toward);
+        }
+        Rail rail = at(world, target);
+        if (rail == null || !Train.canAppend(train, target, rail)) return Result.NO_ROOM;
+        Direction near = toward.opposite();
+        Direction far = TrackPath.route(world, target, rail, near, head.line);
+        if (far == null || !CartWorks.canCouple(train, target)) return Result.NO_ROOM;
+
+        Wagon added = chassis(world, target, item, front ? near : far, front ? far : near, head.line, true);
+        // The terminal exchange reverses the whole train. Install its new trailer facing the platform.
+        added.reversed = terminal;
+        if (!hand.removeItemStackFromSlot(slot, item, 1, true, true).succeeded()) return Result.NO_HAND;
+        if (!Train.append(train, target, rail, added)) {
+            returnFrame(world, selected, hand, slot, added.frame);
+            return Result.BUSY;
+        }
+        Train extended = Train.find(world, target, rail);
+        if (terminal && extended != null) {
+            extended.reverse();
+            extended = Train.find(world, target, rail);
+        }
+        if (extended != null) restart(extended);
+        sound(world, end.pos(), "Couple");
         return Result.COUPLED;
     }
 
-    private static Result collect(Train train, Wagon car, ItemContainer hand, short slot) {
-        if (car.cargo == null && (car.body != null || car.fitting != null)) return Result.BODY;
-        ItemStack stack = car.cargo == null ? car.frame : car.cargo;
-        var added = hand.addItemStackToSlot(slot, stack);
+    private static Result collect(Train train, long pos, Wagon car, ItemContainer hand, short slot) {
+        if (car.cargo == null) {
+            if (car.body != null || car.fitting != null || car.buddy != 0) return Result.BODY;
+            if (!train.canRemove(pos)) return Result.BUSY;
+            if (!hand.canAddItemStackToSlot(slot, car.frame, true, true)) return Result.NO_HAND;
+            ItemStack frame = car.frame;
+            if (!train.remove(pos)) return Result.BUSY;
+            returnFrame(train.world(), pos, hand, slot, frame);
+            return Result.RECOVERED;
+        }
+
+        var added = hand.addItemStackToSlot(slot, car.cargo);
         if (!added.succeeded()) return Result.NO_HAND;
         ItemStack remainder = added.getRemainder();
-        if (!ItemStack.isEmpty(remainder) && remainder.getQuantity() >= stack.getQuantity()) return Result.NO_HAND;
-        if (car.cargo != null) {
-            car.cargo = ItemStack.isEmpty(remainder) ? null : remainder;
-            train.brake(true);
-            restart(train);
-            return Result.COLLECTED;
+        if (!ItemStack.isEmpty(remainder) && remainder.getQuantity() >= car.cargo.getQuantity()) return Result.NO_HAND;
+        car.cargo = ItemStack.isEmpty(remainder) ? null : remainder;
+        train.brake(true);
+        restart(train);
+        return Result.COLLECTED;
+    }
+
+    private static void returnFrame(World world, long pos, ItemContainer hand, short slot, ItemStack frame) {
+        // A slot may have changed during the world edit. Never overwrite it or lose a paid frame.
+        if (!hand.addItemStackToSlot(slot, frame, true, true).succeeded()) {
+            DroppedItems.scatter(world, x(pos), y(pos), z(pos), List.of(frame));
         }
-        Train.Car here = train.head().wagon() == car ? train.head() : train.tail();
-        Train.Car other = train.head().wagon() == car ? train.tail() : train.head();
-        here.rail().car = null;
-        if (other != null) {
-            other.wagon().link = 0;
-            other.wagon().parked = true;
-            if (car.schedule != null) other.wagon().schedule = car.schedule;
-        }
-        train.save();
-        return Result.RECOVERED;
     }
 
     private static void restart(Train train) {

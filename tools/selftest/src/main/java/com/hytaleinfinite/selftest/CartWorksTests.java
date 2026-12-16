@@ -32,6 +32,7 @@ import com.hytaleinfinite.signals.LeverInteraction;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.bson.BsonInt32;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -86,8 +87,14 @@ final class CartWorksTests {
         for (int tick = 290; tick <= 318; tick++) test.step(tick, this::backing);
         test.step(408, this::home);
         test.step(420, this::clear);
-        test.step(430, this::sweep);
-        return 431;
+        test.step(426, () -> {
+            sweep();
+            for (int i = 4; i <= 10; i++) track(pos(i, 16), EAST);
+        });
+        test.step(434, this::longDeck);
+        test.step(440, this::clear);
+        test.step(450, this::sweep);
+        return 451;
     }
 
     private long pos(int i, int j) { return pack(x + i, y, z + j); }
@@ -234,7 +241,7 @@ final class CartWorksTests {
         coach = display(rear, FRAME, .25, 0);
         controls = display(rear, CAB, 1.5, 0);
         passengerBody = WagonDisplays.bodyEntities(world, x(lead), y, z(lead));
-        test.expect(facing(cart, -Math.PI / 2) && facing(coach, Math.PI / 2) && facing(controls, -Math.PI / 2),
+        test.expect(facing(cart, -Math.PI / 2) && facing(coach, Math.PI / 2) && facing(controls, Math.PI / 2),
             "the rear controls face the cart headlamps opposite the route");
         wrench(lead, false, REVERSED);
         var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(lead), new ExtraInfo()), new ExtraInfo()).clone();
@@ -245,7 +252,7 @@ final class CartWorksTests {
     }
 
     private void restoreEnds() {
-        test.expect(facing(coach, Math.PI / 2) && facing(controls, -Math.PI / 2)
+        test.expect(facing(coach, Math.PI / 2) && facing(controls, Math.PI / 2)
                 && passengerBody.size() == 2 && passengerBody.equals(WagonDisplays.bodyEntities(world, x(lead), y, z(lead))),
             "changing ends keeps the fitted cab, chassis and glued passenger body in place");
         wrench(rear, false, REVERSED);
@@ -341,7 +348,7 @@ final class CartWorksTests {
             "two-car train stops and returns the glued seat above the leading bogie");
         wrench(destination, true, UNLINKED);
         var hand = new SimpleItemContainer((short) 1);
-        test.expect(b.reversed() && facing(coach, Math.PI / 2) && facing(controls, -Math.PI / 2),
+        test.expect(b.reversed() && facing(coach, Math.PI / 2) && facing(controls, Math.PI / 2),
             "separating the backward coach preserves its fitted cab orientation");
         test.expect(RailRiders.fitting(world, x(exit), y, z(exit), hand, (short) 0)
                 && stock(CAB, 8).equals(hand.getItemStack((short) 0)),
@@ -399,5 +406,84 @@ final class CartWorksTests {
         test.expect(stock(CartWorks.CART, 1).equals(use(start, null, true, RECOVERED))
                 && !rail(start).occupied(), "original workshop cart recovered once");
         use(start, null, true, NO_WAGON);
+    }
+
+    /** Three wide, eight long and a mast above the old height limit. The last slot owns a rotation. */
+    private void longDeck() {
+        install(start, CartWorks.BOGIE, 9);
+        for (int dx = 0; dx < 8; dx++) for (int dz = -1; dz <= 1; dz++) {
+            put(offset(start, dx, 1, dz), WOOD);
+            put(offset(start, dx, 2, dz), BRICK);
+        }
+        for (int dy = 3; dy < 5; dy++) put(offset(start, 7, dy, 1), STONE);
+        long tip = offset(start, 7, 5, 1);
+        test.place(x(tip), y(tip), z(tip), BRICK, EAST);
+        int faces = Bonds.join(world, offset(start, 0, 1, -1), tip);
+        int lifted = WagonBody.attach(world, start, false);
+        var rail = rail(start);
+        test.expect(faces == 101 && lifted == 51 && rail.body() != null && rail.contents().size() == 52,
+            "all 51 blocks and 101 glued faces lifted together · " + faces + " / " + lifted + " " + rail.bodyStatus());
+        if (rail.body() == null) return;
+        var parts = rail.body().parts();
+        test.expect(parts.getFirst().dx() == 0 && parts.getFirst().dy() == 1 && parts.getFirst().dz() == 0
+                && parts.getLast().rotation() == Blocks.rotationFacing(EAST)
+                && parts.stream().allMatch(p -> air(offset(start, p.dx(), p.dy(), p.dz()))),
+            "stable anchor, oriented tip and no loose blocks after lifting a long deck");
+        var loaded = Rail.CODEC.decode(Rail.CODEC.encode(rail, new ExtraInfo()), new ExtraInfo()).clone();
+        test.expect(loaded.body() != null && loaded.body().parts().equals(parts) && loaded.contents().equals(rail.contents()),
+            "all deck materials, rotations and offsets survive saving and cloning");
+        recoverySave(rail, 32);
+        recoverySave(rail, 2048);
+
+        put(tip, STONE);
+        test.expect(WagonBody.attach(world, start, true) == -4 && air(top(start)) && rail.contents().size() == 52
+                && STONE.equals(Blocks.type(world, x(tip), y(tip), z(tip)).getId()),
+            "one obstruction at the last slot leaves all 51 parts on the bogie");
+        put(tip, "air");
+        test.expect(WagonBody.attach(world, start, true) == 51 && rail.body() == null && rail.contents().size() == 1
+                && Bonds.group(world, top(start)).length == 51 && Bonds.linked(world, tip, offset(tip, DOWN))
+                && parts.stream().allMatch(p -> {
+                    int a = x(start) + p.dx(), b = y(start) + p.dy(), c = z(start) + p.dz();
+                    return p.id().equals(Blocks.type(world, a, b, c).getId()) && p.rotation() == Blocks.rotation(world, a, b, c).index();
+                }), "retry restores every block and orientation including the high mast");
+        test.expect(WagonBody.attach(world, start, false) == 51 && parts.equals(rail.body().parts())
+                && WagonBody.attach(world, start, true) == 51 && Bonds.release(world, top(start)) == 101,
+            "repeated assembly has identical part order and restores all faces exactly once");
+        test.expect(stock(CartWorks.BOGIE, 9).equals(use(start, null, true, RECOVERED)) && !rail.occupied(),
+            "long deck returns one marked bogie");
+    }
+
+    /** Model an interrupted restore in a detached save. No synthetic inventory enters the world. */
+    private void recoverySave(Rail source, int count) {
+        // The old partial load also fits the original five by five by four envelope.
+        int width = count == 32 ? 3 : 128, depth = count == 32 ? 3 : 16;
+        int layer = width * depth;
+        int[] cells = new int[count * 4], edges = new int[(count - 1) * 2];
+        String[] names = new String[count * 2];
+        Arrays.fill(names, STONE);
+        for (int i = 0; i < count; i++) {
+            cells[4 * i] = i % width;
+            cells[4 * i + 1] = i / layer + 1;
+            cells[4 * i + 2] = i / width % depth;
+            cells[4 * i + 3] = RotationTuple.NONE_INDEX;
+            if (i == 0) continue;
+            edges[2 * i - 2] = i - (i % layer == 0 ? layer : i % width == 0 ? width : 1);
+            edges[2 * i - 1] = i;
+        }
+        var saved = Rail.CODEC.encode(source, new ExtraInfo()).asDocument();
+        var body = saved.getDocument("Wagon").getDocument("Body");
+        body.put("Cells", Codec.INT_ARRAY.encode(cells, new ExtraInfo()));
+        body.put("Blocks", Codec.STRING_ARRAY.encode(names, new ExtraInfo()));
+        body.put("Edges", Codec.INT_ARRAY.encode(edges, new ExtraInfo()));
+        body.put("Standing", new BsonInt32(Integer.MIN_VALUE));
+        if (count == 32) body.remove("StandingSlots");
+        else body.put("StandingSlots", Codec.INT_ARRAY.encode(new int[] {32, 1024, 2047}, new ExtraInfo()));
+        Rail decoded = Rail.CODEC.decode(saved, new ExtraInfo());
+        Rail copy = Rail.CODEC.decode(Rail.CODEC.encode(decoded, new ExtraInfo()), new ExtraInfo()).clone();
+        test.expect(copy.body() != null && copy.contents().size() == 1 + count - (count == 32 ? 1 : 4)
+                && copy.body().parts().stream().noneMatch(p -> switch ((p.dy() - 1) * layer + p.dz() * width + p.dx()) {
+                    case 31, 32, 1024, 2047 -> true;
+                    default -> false;
+                }), "save recovery pays each carried slot once across the mask boundary · " + count);
     }
 }

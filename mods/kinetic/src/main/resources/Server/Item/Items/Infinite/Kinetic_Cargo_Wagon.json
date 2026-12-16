@@ -19,7 +19,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Cargo_Wagon_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Cargo_Wagon_Held.png",
-  "Scale": 1.333333,
+  "Scale": 0.447552,
   "Categories": [
     "Infinite.Logistics"
   ],

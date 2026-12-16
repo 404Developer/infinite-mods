@@ -24,6 +24,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 /** A single network mount for the trip. The server moves its pivot along the same arc as the chair. */
@@ -40,6 +41,7 @@ final class RailRide {
     private final RailView view;
     private final int network;
     private boolean crouchReady;
+    private int recallTicks;
     long pos;
     RailSeat.Pose pose;
     boolean seen;
@@ -85,7 +87,7 @@ final class RailRide {
     static RailRide attach(World world, Ref<EntityStore> rider, long pos, @Nullable Wagon wagon,
                            RailSeat seat, boolean driver, RailSeat.Pose pose) {
         var store = rider.getStore();
-        var parent = ItemDisplays.spawn(store, new ItemDisplays.Shown(PIVOT, pose.cushion(), pose.yaw(), 2f));
+        var parent = ItemDisplays.spawn(store, new ItemDisplays.Shown(PIVOT, pose.feet(), pose.yaw(), 2f));
         if (parent == null || !parent.isValid()) return null;
         RailRide ride = null;
         boolean attached = false;
@@ -96,14 +98,16 @@ final class RailRide {
                 store.addComponent(parent, NetworkId.getComponentType(), id);
             }
             ride = new RailRide(rider, pos, wagon, seat, driver, pose, parent, id.getId());
-            // The native mount system adds the reciprocal passenger entry.
+            // The mount and rider share an origin. A cushion-height offset here would make the
+            // native passenger controller and the moving platform disagree about the rider's feet.
             var mount = MountedComponent.forEntity(parent, PASSENGER, null,
-                new Vector3f(0, -.375f, 0), MovementControllerType.Passenger);
+                new Vector3f(), MovementControllerType.Passenger);
             store.addComponent(rider, MountedComponent.getComponentType(), mount);
             if (!ride.valid()) return null;
             ride.settle(true);
             ride.view.face(pose.yaw());
-            ride.follow(world, pos);
+            ride.follow(world, pos, pose);
+            if (driver) RailSeatTargets.driving(world, ride, ride.network);
             attached = true;
             return ride;
         } finally {
@@ -143,18 +147,29 @@ final class RailRide {
         var pages = store.getComponent(rider, Player.getComponentType()).getPageManager();
         var player = store.getComponent(rider, PlayerRef.getComponentType());
         if (player == null || pages.getCustomPage() != null) return;
+        recallTicks = 0;
         dashboard = new RailCabPage(player, world, this);
         pages.openCustomPage(rider, store, dashboard);
         if (pages.getCustomPage() == dashboard) view.show(player, pose.yaw());
     }
 
+    /** Let a Use queued alongside Escape survive dismissal of the old dashboard. */
+    void recall() { recallTicks = 3; }
+
     /** Dismissing the controls leaves the driver aboard. A fresh crouch releases the seat. */
-    boolean dismounting() {
+    boolean dismounting(World world) {
         if (!valid()) return true;
-        if (dashboard != null && (dashboard.hidden()
-            || rider.getStore().getComponent(rider, Player.getComponentType()).getPageManager().getCustomPage() != dashboard)) {
-            dashboard = null;
-            view.hide();
+        if (driver) {
+            var page = rider.getStore().getComponent(rider, Player.getComponentType()).getPageManager().getCustomPage();
+            if (dashboard != null && (dashboard.hidden() || page != dashboard)) {
+                view.hide();
+                dashboard = null;
+            }
+            if (recallTicks > 0) {
+                recallTicks--;
+                if (page == null && wagon.manual) open(world);
+                else if (!(page instanceof RailCabPage)) recallTicks = 0;
+            }
         }
         var movement = rider.getStore().getComponent(rider, MovementStatesComponent.getComponentType());
         if (movement == null || movement.getMovementStates() == null) return false;
@@ -162,15 +177,15 @@ final class RailRide {
         return crouchReady && movement.getMovementStates().crouching;
     }
 
-    void follow(World world, long location) {
+    void follow(World world, long location, RailSeat.Pose next) {
         pos = location;
         seen = true;
-        var next = seat.at(world, pos, wagon);
         speed = (float) (next.center().distance(pose.center()) * world.getTps());
         var store = rider.getStore();
-        if (!pose.equals(next)) {
-            var parent = store.getComponent(pivot, TransformComponent.getComponentType());
-            parent.setPosition(next.cushion());
+        var feet = next.feet();
+        var parent = store.getComponent(pivot, TransformComponent.getComponentType());
+        if (!parent.getPosition().equals(feet, 1e-6)) parent.setPosition(feet);
+        if (pose.yaw() != next.yaw()) {
             parent.setRotation(new Rotation3f(0, next.yaw(), 0));
             var axis = store.getComponent(pivot, HeadRotation.getComponentType());
             if (axis != null) axis.setRotation(new Rotation3f(0, next.yaw(), 0));
@@ -178,8 +193,8 @@ final class RailRide {
         view.turn(pose.yaw(), next.yaw());
         pose = next;
         var actor = store.getComponent(rider, TransformComponent.getComponentType());
-        var feet = next.feet();
-        if (!actor.getPosition().equals(feet)) actor.setPosition(feet);
+        // Mirror the pivot in the server's spatial index without sending a stream of player teleports.
+        if (!actor.getPosition().equals(feet, 1e-6)) actor.setPosition(new Vector3d(feet));
         store.getComponent(rider, Player.getComponentType()).setCurrentFallDistance(0);
     }
 
@@ -205,6 +220,7 @@ final class RailRide {
 
     void release(World world, boolean disembark) {
         leaving = true;
+        if (driver) RailSeatTargets.departed(this);
         dashboard = null;
         try {
             view.hide();

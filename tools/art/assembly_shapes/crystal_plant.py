@@ -16,21 +16,26 @@ def bounds(item):
     if item not in ("Circuitry_Crystal_Reactor", "Circuitry_Prism_Ring"):
         raise ValueError(item)
 
-    # Stepped chamfer with a recess around the nine lower flanges.
+    # Stepped chamfer and the shoes which sit on the next tier's crown.
     for x, z in ((46, 33), (43, 37), (40, 40), (37, 43), (33, 46)):
         yield _box(-x, x, .88, 8, -z, z)
+    for x, z in ((33.24, 20.51), (20.51, 33.24)):
+        yield from _quarters(x - 3.55, x + 3.55, 0, .88, z - 3.55, z + 3.55)
+        yield from _quarters(x - 3.55, x + 3.55, 31.8, 32, z - 3.55, z + 3.55)
     yield _box(-13, 13, 1.5, 9.5, 40.2, 46.2)
     yield _box(-11.5, 11.5, 2, 9, 46.2, 48)
 
-    # Side pedestals are separate so a player can still reach through the windows.
+    # Keep each moving union's path selectable without filling the gaps between
+    # the risers. A cable can be attached before its visual starts to rise.
     for x in (-32, 0, 32):
-        yield from _quarters(x - 4.5, x + 4.5, 5.75, 20.75, 38.6, 44.8)
-        yield from _quarters(x - 6, x + 6, 10, 22, 44.8, 48)
+        yield from _quarters(x - 4, x + 4, 7.5, 20.2, 39.1, 44.4)
+        yield from _quarters(x - 5, x + 5, 11, 21, 42.5, 48)
         for z in (-32, 0, 32):
-            yield _box(x - 6, x + 6, 0, .88, z - 6, z + 6)
-            yield _box(x - 6, x + 6, 29, 32, z - 6, z + 6)
-            yield _box(x - 3, x + 3, 25.75, 29, z - 3, z + 3)
-    yield _box(-26, 26, 29.5, 31.5, -1.5, 1.5)
+            yield _box(x - 5.08, x + 5.08, 0, .88, z - 5.08, z + 5.08)
+            yield _box(x - 5, x + 5, 26.25, 32, z - 5, z + 5)
+            yield _box(x - 3.8, x + 3.8, 25.8, 26.25, z - 3, z + 3)
+    yield _box(-26.25, 26.25, 25.8, 29.8, -3, 3)
+    yield from _quarters(-3, 3, 27.1, 29.1, 25.9, 34)
 
     # Guide cylinders and octagonal crown. The gaps between the upper rails
     # and work surface are open even at the centre of each cardinal face.

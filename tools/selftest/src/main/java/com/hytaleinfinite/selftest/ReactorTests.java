@@ -1,10 +1,22 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyCable;
@@ -34,6 +46,10 @@ import com.hytaleinfinite.circuitry.reactor.Reactors;
 import com.hytaleinfinite.circuitry.transport.ItemPipe;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.signals.LeverInteraction;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -64,6 +80,15 @@ final class ReactorTests {
     private static final Socket STEAM = new Socket(3, 1, 11, DOWN);
     private static final Socket FUEL = new Socket(3, 3, 11, UP);
     private static final Socket CASING = new Socket(5, 1, 13, DOWN);
+    private static final Set<Socket> LINES = Set.of(WATER, STEAM, FUEL, CASING);
+    private static final Set<Socket> WIRES = Set.of(POWER[0], POWER[1], POWER[2], POWER[3], POWER[4], POWER[5], UPPER);
+    private static final Socket BENCH = new Socket(3, 1, 20, WEST);
+    private static final Map<Socket, Direction> CROWNS = Map.of(
+        new Socket(11, 1, 13, UP), WEST, new Socket(16, 1, 14, UP), NORTH, new Socket(21, 1, 13, UP), EAST);
+    private record Display(int id, String clip, Ref<EntityStore> ref) {}
+    private Map<Socket, Display> powered = Map.of();
+    private Map<Socket, Display> routing = Map.of();
+    private Map<Socket, Display> benchArms = Map.of();
     private EnergyStorage lowerPower, upperPower;
     private FluidPort lowerPort, upperPort;
 
@@ -82,23 +107,37 @@ final class ReactorTests {
         test.step(22, this::fitting);
         test.step(130, this::start);
         test.step(146, this::running);
+        test.step(148, () -> test.expect(displays(false).isEmpty() && displays(true).isEmpty(),
+            "finished machines hide unused ports before any lines are fitted"));
         test.step(150, this::wire);
         test.step(157, () -> {
             parts(4, 2, 13, false);
             parts(4, 3, 13, true);
         });
         test.step(158, this::paused);
+        test.step(164, () -> CROWNS.keySet().forEach(p -> connect(p, "Circuitry_Cable")));
         test.step(169, this::warning);
+        test.step(182, this::unloadCrown);
         test.step(188, this::firstTrip);
+        test.step(199, this::unplugCrowns);
+        test.step(214, () -> CROWNS.forEach((p, front) -> test.expect(displays(p.u, p.v, front, false).isEmpty(),
+            "clear the crown after removing the only cable on " + front)));
         test.step(216, this::detach);
         test.step(226, this::broken);
         test.step(268, this::powerSides);
+        test.step(272, this::retracting);
         test.step(291, this::restoreSides);
+        test.step(295, this::extending);
         test.step(300, () -> restart(1));
         test.step(310, this::products);
         test.step(318, this::separate);
         test.step(343, this::separated);
         test.step(368, this::complete);
+        test.step(380, this::wireBench);
+        test.step(401, this::stopBench);
+        test.step(405, this::resumeBench);
+        test.step(430, this::removeBench);
+        test.step(434, () -> test.expect(displays(true).isEmpty(), "no orphaned couplings after removing the reclaimer"));
         test.step(465, () -> restart(2));
         test.step(470, this::rejoined);
         test.step(492, this::openBase);
@@ -414,6 +453,127 @@ final class ReactorTests {
         test.expect(good == expected, "flush, reachable crystal sockets at " + u + "/" + h + " checked " + good + "/" + expected);
     }
 
+    private Map<Socket, Display> displays(boolean bench) {
+        return displays(bench ? 3 : 4, bench ? 20 : 12, SOUTH, bench);
+    }
+
+    /** Inspect native networked models independently of the connection table. */
+    private Map<Socket, Display> displays(int cx, int cz, Direction front, boolean bench) {
+        Map<Socket, Display> found = new HashMap<>();
+        var problems = new ArrayList<String>();
+        Query<EntityStore> props = Query.and(TransformComponent.getComponentType(), ModelComponent.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(props, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var pose = chunk.getComponent(i, TransformComponent.getComponentType());
+                var at = pose.getPosition();
+                int u = (int) Math.floor(at.x) - x, h = (int) Math.floor(at.y) - y, v = (int) Math.floor(at.z) - z;
+                if (bench ? u != cx || h != 1 || v != cz
+                          : Math.abs(u - cx) > 1 || h < 1 || h > 3 || Math.abs(v - cz) > 1) continue;
+                String id = chunk.getComponent(i, ModelComponent.getComponentType()).getModel().getModelAssetId();
+                if (id == null || !id.startsWith("Circuitry_Reactor_Port_")) continue;
+
+                var normal = pose.getRotation().transform(new Vector3d(0, 0, 1));
+                var face = id.endsWith("_Bottom") ? DOWN : id.endsWith("_Top") || id.endsWith("_Cap") ? UP
+                    : Direction.of((int) Math.round(normal.x), 0, (int) Math.round(normal.z));
+                if (face == null) {
+                    problems.add("invalid normal " + normal + " at " + at);
+                    continue;
+                }
+                String style = switch (face) {
+                    case UP -> !bench && u == cx && v == cz ? "Cap" : "Top";
+                    case DOWN -> "Bottom";
+                    default -> bench ? "Bench" : "Side";
+                };
+                var yaw = face.dy == 0 ? face : "Cap".equals(style) ? front : SOUTH;
+                Socket socket = new Socket(u, h, v, face);
+                var parts = chunk.getArchetype();
+                if (!parts.contains(NetworkId.getComponentType()) || !parts.contains(EntityScaleComponent.getComponentType())
+                    || !parts.contains(ActiveAnimationComponent.getComponentType()) || !parts.contains(Intangible.getComponentType())
+                    || !parts.contains(PropComponent.getComponentType()) || !parts.contains(EntityStore.REGISTRY.getNonSerializedComponentType())) {
+                    problems.add("missing prop components at " + socket);
+                    continue;
+                }
+                if (!id.equals("Circuitry_Reactor_Port_" + style)
+                    || !at.equals(new Vector3d(x + u + .5, y + h + .5, z + v + .5), 1e-6)
+                    || !normal.equals(new Vector3d(yaw.dx, 0, yaw.dz), 1e-6)
+                    || chunk.getComponent(i, EntityScaleComponent.getComponentType()).getScale() != 2f) {
+                    problems.add(id + " at " + socket + " with normal " + normal);
+                }
+                var anim = chunk.getComponent(i, ActiveAnimationComponent.getComponentType());
+                var net = chunk.getComponent(i, NetworkId.getComponentType());
+                String clip = anim.getActiveAnimations()[AnimationSlot.Action.getValue()];
+                if (found.put(socket, new Display(net.getId(), clip, chunk.getReferenceTo(i))) != null) {
+                    problems.add("duplicate at " + socket);
+                }
+            }
+        });
+        test.expect(problems.isEmpty(), "unique centered transient couplings with no collision " + problems);
+        return found;
+    }
+
+    private static boolean idle(Map<Socket, Display> shown, Socket p) {
+        var part = shown.get(p);
+        return part != null && part.clip == null;
+    }
+
+    private static boolean allConnected(Map<Socket, Display> shown) {
+        return shown.size() == WIRES.size() + LINES.size() && WIRES.stream().allMatch(p -> idle(shown, p))
+            && LINES.stream().allMatch(p -> idle(shown, p));
+    }
+
+    private void retracting() {
+        var shown = displays(false);
+        test.expect(WIRES.stream().allMatch(p -> shown.containsKey(p) && powered.containsKey(p)
+            && shown.get(p).id == powered.get(p).id && "Retract".equals(shown.get(p).clip)),
+            "closing power plays a single retract stroke on every existing cable coupling");
+    }
+
+    private void extending() {
+        var shown = displays(false);
+        test.expect(WIRES.stream().allMatch(p -> shown.containsKey(p) && "Extend".equals(shown.get(p).clip)),
+            "all six outward directions deploy after the cable wrench reopens the ports");
+    }
+
+    private void unloadCrown() {
+        var p = new Socket(11, 1, 13, UP);
+        var shown = displays(p.u, p.v, WEST, false);
+        if (!test.expect(shown.size() == 1 && idle(shown, p), "locate a single crown before unloading")) return;
+        var ref = shown.get(p).ref;
+        ref.getStore().removeEntity(ref, RemoveReason.UNLOAD);
+        test.expect(!ref.isValid() && displays(p.u, p.v, WEST, false).isEmpty(),
+            "unload the transient display while both of its blocks stay in place");
+    }
+
+    private void unplugCrowns() {
+        CROWNS.forEach((p, front) -> {
+            var shown = displays(p.u, p.v, front, false);
+            test.expect(shown.size() == 1 && idle(shown, p), "one still bridge over the central rod facing " + front);
+            test.expect(Blocks.place(world, x + p.u, y + 2, z + p.v, "air", UP), "remove the overhead cable");
+        });
+    }
+
+    private void wireBench() {
+        for (var face : Direction.ALL) connect(new Socket(3, 1, 20, face), "Circuitry_Cable");
+    }
+
+    private void stopBench() {
+        benchArms = displays(true);
+        boolean complete = benchArms.size() == 6;
+        for (var face : Direction.ALL) complete &= idle(benchArms, new Socket(3, 1, 20, face));
+        test.expect(complete && wrench(BENCH) == SideMode.OFF, "all six reclaimer sockets deploy and west can be closed");
+    }
+
+    private void resumeBench() {
+        var arms = displays(true);
+        test.expect(arms.containsKey(BENCH) && "Retract".equals(arms.get(BENCH).clip)
+            && wrench(BENCH.opposite()) == SideMode.IMPORT, "reopen a reclaimer socket during its retract stroke");
+    }
+
+    private void removeBench() {
+        test.expect(benchArms.equals(displays(true)), "rapid reversal settles to the same six still props without respawning");
+        test.expect(Blocks.place(world, x + 3, y + 1, z + 20, "air", UP), "remove a cabled reclaimer");
+    }
+
     private void connect(Socket port, String id) {
         Socket cell = port.opposite();
         test.place(x + cell.u, y + cell.h, z + cell.v, id, UP);
@@ -480,6 +640,8 @@ final class ReactorTests {
         test.expect(base != null && base.layers() == 3, "power test tower built around pre-existing cables");
         if (base == null) return;
         for (int h = 1; h <= 3; h++) sockets(4, h, 13, h == 3, h == 1);
+        powered = displays(false);
+        test.expect(WIRES.stream().allMatch(p -> idle(powered, p)), "each idle cable has one still, deployed coupling");
         base.setEnergy(50_000);
         lowerPower = outlet(LOWER);
         upperPower = outlet(UPPER);
@@ -503,6 +665,9 @@ final class ReactorTests {
     }
 
     private void restoreSides() {
+        routing = displays(false);
+        test.expect(routing.keySet().equals(LINES) && LINES.stream().allMatch(p -> idle(routing, p)),
+            "only the four pipe connections stay visible with power off");
         test.expect(sign(UPPER, false), "changing a lower side clears the top extraction ring");
         for (Socket port : POWER) {
             Socket cable = (port == LOWER ? UPPER : port).opposite();
@@ -515,6 +680,9 @@ final class ReactorTests {
     }
 
     private void separate() {
+        var shown = displays(false);
+        test.expect(allConnected(shown) && LINES.stream().allMatch(p -> shown.get(p).equals(routing.get(p))),
+            "restoring power leaves the four pipe props stationary with the same network IDs");
         for (Socket port : POWER) test.expect(sign(port, true), "orange export sign restored on " + port.face);
         test.expect(sign(UPPER, true) && upperPower != null && upperPower.extract(1, false) == 1,
             "restored ring exports from the same buffer");
@@ -522,6 +690,8 @@ final class ReactorTests {
     }
 
     private void separated() {
+        test.expect(displays(false).keySet().equals(Set.of(LOWER, POWER[2], POWER[5], WATER, STEAM, CASING)),
+            "only the six connected bottom tier faces remain after separating the tower");
         test.expect(sign(LOWER, true) && sign(UPPER, false) && side(UPPER) == null && wrench(UPPER) == null
             && wrench(UPPER.opposite()) == null && side(LOWER) == SideMode.EXPORT,
             "an isolated completed upper ring cannot alter the base from either end");
@@ -540,11 +710,13 @@ final class ReactorTests {
     }
 
     private void openBase() {
+        test.expect(allConnected(displays(false)), "rejoining a tower restores each occupied face exactly once");
         test.expect(sign(UPPER, true) && sign(LOWER, true), "cable wrench restores both signs after reassembly");
         test.expect(Blocks.place(world, x + 4, y + 1, z + 12, "air", UP), "unseat the base rod");
     }
 
     private void baseRemoved() {
+        test.expect(displays(false).isEmpty(), "opening the base removes every display on the disconnected layers");
         test.expect(side(LOWER) == null && outlet(LOWER) == null && outlet(UPPER) == null
             && wrench(LOWER.opposite()) == null && lowerPort != null && !lowerPort.canInsert()
             && lowerPower != null && lowerPower.extract(1, false) == 0 && sign(LOWER, false) && sign(UPPER, false),
@@ -553,6 +725,7 @@ final class ReactorTests {
     }
 
     private void baseRestored() {
+        test.expect(allConnected(displays(false)), "restored tower reconstructs its eleven visible connectors");
         var water = FluidLookup.find(world, x + 3, y + 1, z + 12, WEST);
         test.expect(sign(UPPER, true) && sign(LOWER, true) && water != null && water.insert("Water", 1, false) == 1
             && lowerPort != null && lowerPort.insert("Water", 1, false) == 0

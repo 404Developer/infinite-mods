@@ -1,0 +1,116 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Wide_Cart_Assembler.name",
+    "Description": "kinetic.items.Kinetic_Wide_Cart_Assembler.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Wide_Cart_Assembler.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Wide_Cart_Assembler_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Wide_Cart_Assembler_Held.png",
+  "Scale": 0.363636,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Wide_Rail",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Contact",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#235CA3",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.cartAssembler",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 7,
+          "Wide": true
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Wide_Cart_Assembler.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Wide_Cart_Assembler.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Wide_Cart_Assembler",
+    "InteractionHitboxType": "Kinetic_Wide_Cart_Assembler",
+    "State": {
+      "Definitions": {
+        "On": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Wide_Cart_Assembler_On.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Wide_Cart_Assembler_On.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Wide_Cart_Assembler",
+          "InteractionHitboxType": "Kinetic_Wide_Cart_Assembler",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Wide_Cart_Assembler_On.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    }
+  }
+}

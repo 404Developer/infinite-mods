@@ -245,10 +245,17 @@ final class GlueTrainTests {
 
     private void rejectOversize() {
         long first = offset(siding, UP), last = offset(first, 3, 0, 0);
-        test.expect(Bonds.join(world, first, last) == 3 && WagonBody.attach(world, siding, false) < 0
-            && rail(siding).body() == null && Bonds.group(world, first).length == 4 && !air(last) && !air(first),
-            "refuse the entire build when a bonded block exceeds the wagon footprint");
-        test.expect(Bonds.release(world, first) == 3, "the refused build keeps every original bond");
+        long low = offset(last, DOWN);
+        put(low, STONE);
+        test.expect(Bonds.join(world, first, last) == 3 && Bonds.join(world, last, low) == 1
+            && WagonBody.attach(world, siding, false) < 0 && rail(siding).body() == null
+            && Bonds.group(world, first).length == 5 && !air(low) && !air(last) && !air(first),
+            "refuse the entire build when a bonded block hangs below the wagon build area");
+        test.expect(Bonds.release(world, first) == 4, "the refused build keeps every original bond");
+        put(low, "air");
+        test.expect(Bonds.join(world, first, last) == 3 && WagonBody.attach(world, siding, false) == 4
+            && air(last) && WagonBody.attach(world, siding, true) == 4 && Bonds.group(world, first).length == 4
+            && Bonds.release(world, first) == 3, "a legal four-block wing lifts and returns beyond the old footprint");
         put(last, "air");
         put(offset(last, WEST), "air");
         test.expect(Bonds.join(world, first, offset(first, EAST)) == 1

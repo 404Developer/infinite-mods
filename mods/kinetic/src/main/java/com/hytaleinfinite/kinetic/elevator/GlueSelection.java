@@ -33,14 +33,16 @@ import org.joml.Vector3d;
 final class GlueSelection {
     private static final int REACH = 8;
     private static final int PREVIEW_RANGE = REACH + 2 * Bonds.MAX_SIDE;
-    private static final int SECONDS = 45;
+    private static final int SECONDS = 120;
     private static final int MARKERS = 32;
+    private static final int CHECK_CELLS = 128;
     private static final String OUTLINE = "Kinetic_Blueprint_Outline";
     private static final String BLOCKED = "Infinite_Outline_In_The_Way";
     private static final Map<World, Map<PlayerRef, GlueSelection>> PENDING =
         Collections.synchronizedMap(new WeakHashMap<>());
 
     final long first;
+    private final GlueOutline outline = GlueOutline.selection();
     private final WeakReference<Ref<EntityStore>> session;
     private final String material;
     private final int rotation;
@@ -109,6 +111,10 @@ final class GlueSelection {
             && rotation == rotation(world, first) && Bonds.selectable(world, first);
     }
 
+    boolean loaded(World world) {
+        return Blocks.sectionRef(world, BlockPos.x(first), BlockPos.y(first), BlockPos.z(first)) != null;
+    }
+
     private static int rotation(World world, long pos) {
         return Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
     }
@@ -152,10 +158,10 @@ final class GlueSelection {
             }
             choice.nextAim = now + Math.max(1, world.getTps() / 5);
             ItemStack held = InventoryComponent.getItemInHand(store, ref);
-            if (!choice.valid(world)) {
-                choice.replaced = true;
+            if (!CabinGlue.holding(held) || !choice.loaded(world)) {
                 choice.hide(viewer);
-            } else if (ItemStack.isEmpty(held) || !CabinGlue.ITEM.equals(held.getItemId())) {
+            } else if (!choice.valid(world)) {
+                choice.replaced = true;
                 choice.hide(viewer);
             } else {
                 choice.show(world, viewer, ref);
@@ -173,79 +179,77 @@ final class GlueSelection {
         }
         var head = store.getComponent(ref, HeadRotation.getComponentType());
         var eye = BlockHit.eye(store, ref);
-        var hit = head == null || eye == null ? null
+        if (eye == null || !eye.isFinite()) {
+            hide(viewer);
+            return;
+        }
+        var hit = head == null ? null
             : WorkshopAim.trace(world, eye, new Vector3d(head.getDirection()), REACH);
         long end = hit == null ? first : BlockPos.pack(hit.x, hit.y, hit.z);
         Rail track = hit == null ? null : Rail.at(world, hit.x, hit.y, hit.z);
         if (track != null && track.parked() && track.phase() == 0 && track.body() == null) {
             end = BlockPos.offset(end, 0, 1, 0);
         }
-        if (visible && end == last && world.getTick() < refresh) {
-            return;
+        int width = Math.abs(BlockPos.x(end) - BlockPos.x(first)) + 1;
+        int height = Math.abs(BlockPos.y(end) - BlockPos.y(first)) + 1;
+        int depth = Math.abs(BlockPos.z(end) - BlockPos.z(first)) + 1;
+        boolean blocked = end != first && (Math.max(width, Math.max(height, depth)) > Bonds.MAX_SIDE
+            || width * height * depth > Bonds.MAX_VOLUME || !near(transform.getPosition(), end)
+            || !Bonds.selectable(world, end));
+        outline.show(world, viewer, GlueLines.selection(first, blocked ? first : end, eye));
+        long obstruction = blocked ? end : first;
+        if (!blocked && end != first && width * height * depth <= CHECK_CELLS) {
+            obstruction = obstruction(world, eye, end);
         }
-        if (last != end) {
-            hide(viewer);
+        if (visible && (last != obstruction || obstruction == first)) clearMarker(viewer);
+        if (obstruction != first && (!visible || world.getTick() >= refresh)) {
+            last = obstruction;
+            refresh = world.getTick() + world.getTps();
+            visible = true;
+            mark(ref, store, obstruction, BLOCKED);
         }
-        last = end;
-        visible = true;
-        refresh = world.getTick() + world.getTps();
-        mark(ref, store, first, OUTLINE);
-        if (first == end) {
-            return;
-        }
-        int dx = BlockPos.x(end) - BlockPos.x(first);
-        int dy = BlockPos.y(end) - BlockPos.y(first);
-        int dz = BlockPos.z(end) - BlockPos.z(first);
-        if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) >= Bonds.MAX_SIDE
-            || !near(transform.getPosition(), end) || !Bonds.selectable(world, end)) {
-            mark(ref, store, end, BLOCKED);
-            return;
-        }
-        mark(ref, store, end, OUTLINE);
-        // Small builds show their actual blocks. Large boxes show the eight extreme corners.
-        int volume = (Math.abs(dx) + 1) * (Math.abs(dy) + 1) * (Math.abs(dz) + 1);
-        boolean corners = volume > Bonds.MAX_BLOCKS;
-        long[] cells = new long[corners ? 8 : volume];
-        int count = 0;
-        for (int y = 0; y <= Math.abs(dy); y += stride(dy, corners)) {
-            for (int z = 0; z <= Math.abs(dz); z += stride(dz, corners)) {
-                for (int x = 0; x <= Math.abs(dx); x += stride(dx, corners)) {
-                    long pos = BlockPos.offset(first, x * Integer.signum(dx), y * Integer.signum(dy), z * Integer.signum(dz));
-                    if (pos != first && pos != end && (corners || Elevators.type(world, pos) != BlockType.EMPTY)) {
-                        cells[count++] = pos;
-                    }
+    }
+
+    /** Retain the small-build obstruction hint without scanning a train-sized region every aim update. */
+    private long obstruction(World world, Vector3d eye, long end) {
+        int x0 = BlockPos.x(first), y0 = BlockPos.y(first), z0 = BlockPos.z(first);
+        int x1 = BlockPos.x(end), y1 = BlockPos.y(end), z1 = BlockPos.z(end);
+        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+            for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
+                for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
+                    long cell = BlockPos.pack(x, y, z);
+                    if (cell == first || cell == end || distanceSquared(eye, cell) > Bonds.VIEW_RANGE * Bonds.VIEW_RANGE) continue;
+                    var type = Elevators.type(world, cell);
+                    if (type != null && type != BlockType.EMPTY && !Bonds.selectable(world, cell)) return cell;
                 }
             }
         }
-        // Keep both ends visible and distribute the remaining markers across the whole build.
-        int shown = Math.min(count, MARKERS - 2);
-        for (int i = 0; i < shown; i++) {
-            long pos = cells[i * count / shown];
-            mark(ref, store, pos, corners || Bonds.selectable(world, pos) ? OUTLINE : BLOCKED);
-        }
-    }
-
-    private static int stride(int delta, boolean corners) {
-        return corners ? Math.max(1, Math.abs(delta)) : 1;
+        return first;
     }
 
     private void hide(PlayerRef viewer) {
+        outline.hide(viewer);
+        clearMarker(viewer);
+    }
+
+    private void clearMarker(PlayerRef viewer) {
         if (!visible) {
             return;
         }
         visible = false;
-        int x = BlockPos.x(first), y = BlockPos.y(first), z = BlockPos.z(first);
-        int u = BlockPos.x(last), v = BlockPos.y(last), w = BlockPos.z(last);
+        int x = BlockPos.x(last), y = BlockPos.y(last), z = BlockPos.z(last);
         viewer.getPacketHandler().writeNoCache(new CancelParticleSystems(
-            new Position(Math.min(x, u), Math.min(y, v), Math.min(z, w)),
-            new Position(Math.max(x, u) + 1, Math.max(y, v) + 1, Math.max(z, w) + 1),
-            new String[]{OUTLINE, BLOCKED}, true));
+            new Position(x, y, z), new Position(x + 1, y + 1, z + 1),
+            new String[]{last == first ? OUTLINE : BLOCKED}, true));
     }
 
     static void flash(Ref<EntityStore> ref, ComponentAccessor<EntityStore> entities, long[] blocks) {
+        var eye = BlockHit.eye(entities, ref);
+        if (eye == null) return;
         int count = Math.min(blocks.length, MARKERS);
         for (int i = 0; i < count; i++) {
-            mark(ref, entities, blocks[i * blocks.length / count], OUTLINE);
+            long pos = blocks[i * blocks.length / count];
+            if (distanceSquared(eye, pos) <= Bonds.VIEW_RANGE * Bonds.VIEW_RANGE) mark(ref, entities, pos, OUTLINE);
         }
     }
 

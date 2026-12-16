@@ -52,6 +52,7 @@ import com.hytaleinfinite.kinetic.freight.StockMarketSystem;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.rail.RailSeatTargets;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.TrackBuilder;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -247,6 +248,11 @@ public final class KineticPlugin extends JavaPlugin {
     }
 
     @Override
+    protected void shutdown() {
+        RailSeatTargets.shutdown();
+    }
+
+    @Override
     protected void start() {
         // One subclass per system: the server registers systems by class.
         BlockTracker sequencers = new BlockTracker(sequencerType) {};
@@ -326,6 +332,7 @@ public final class KineticPlugin extends JavaPlugin {
         ChainConveyors.start(this);
         Bonds.start();
         Railways.start(this);
+        TrackBuilder.start(this);
         FillingStations.start(this);
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.
         BlockTracker depots = new BlockTracker(depotType) {};

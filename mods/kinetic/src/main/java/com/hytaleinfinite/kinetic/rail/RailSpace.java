@@ -1,17 +1,25 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -30,12 +38,16 @@ final class RailSpace {
         if (headroom) parts.add(above(part));
         var body = new WagonBody(wagon.body == null ? wagon.out : wagon.body.forward(), parts, new int[0], 0);
         var cells = new LongOpenHashSet();
-        if (!WagonClearance.span(cells, body, pos, wagon.in, wagon.out, wagon.phase, wagon.phase)) return false;
         var world = train.world();
-        long lead = train.head().pos();
-        if (Railways.intersects(world, lead, train.tail() == null ? lead : train.tail().pos(), cells)) return false;
+        var pose = wagon.body == null ? WagonPose.at(world, pos, wagon) : WagonPose.loadedBody(world, pos, wagon);
+        if (pose == null || !WagonClearance.sweep(cells, body, 1, pose, pose)) return false;
+        var own = WagonClearance.own(train);
+        if (!open(world, own, cells) || Railways.intersects(world, own, cells)) return false;
         for (long cell : cells) {
-            if (swept(world, cell) || !clear(world, cell, train, applicant)) return false;
+            var low = new Vector3d(x(cell), y(cell), z(cell));
+            for (var ref : touching(world, low, new Vector3d(low).add(1, 1, 1))) {
+                if (!allowed(train, applicant, ref)) return false;
+            }
         }
         return true;
     }
@@ -49,26 +61,62 @@ final class RailSpace {
     }
 
     static boolean allowed(@Nullable Train train, @Nullable Ref<EntityStore> applicant, Ref<EntityStore> ref) {
-        return ref.equals(applicant) || train != null && (RailRiders.occupant(train.world(), train.head().wagon(), ref)
-            || train.tail() != null && RailRiders.occupant(train.world(), train.tail().wagon(), ref));
+        if (ref.equals(applicant)) return true;
+        if (train != null) {
+            for (var car : train.cars()) {
+                if (!car.wagon().spacer && RailRiders.occupant(train.world(), car.wagon(), ref)) return true;
+            }
+        }
+        return false;
     }
 
-    /** Seating requests must never borrow a walker's permission to travel. */
+    private record Section(BlockSection blocks, @Nullable FluidSection fluids) {}
+
+    /** One loaded-section lookup per section, one test per distinct cell for the whole consist.
+     * Entity clearance is handled separately so a large coach never scans the players per block. */
+    static boolean open(World world, LongSet own, LongSet cells) {
+        if (!world.isInThread()) return false;
+        var sections = new Long2ObjectOpenHashMap<Section>();
+        var store = world.getChunkStore().getStore();
+        var networks = KineticNetworks.of(world);
+        for (long cell : cells) {
+            int x = x(cell), y = y(cell), z = z(cell);
+            if (y < 0 || networks.isSwept(x, y, z)) return false;
+            long key = pack(ChunkUtil.chunkCoordinate(x), ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z));
+            Section section = sections.get(key);
+            if (section == null) {
+                var ref = Blocks.sectionRef(world, x, y, z);
+                if (ref == null) return false;
+                var blocks = store.getComponent(ref, BlockSection.getComponentType());
+                if (blocks == null) return false;
+                section = new Section(blocks, store.getComponent(ref, FluidSection.getComponentType()));
+                sections.put(key, section);
+            }
+            if (section.fluids != null && section.fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID
+                || section.blocks.getFiller(x, y, z) != FillerBlockUtil.NO_FILLER
+                || Assemblies.base(world, cell) != cell || Assemblies.parts(world, cell).length != 0) return false;
+            if (section.blocks.get(x, y, z) == BlockType.EMPTY_ID) continue;
+            // A pitched floor can touch the rail cell on a grade. The rail is
+            // never a free pass through another car or a bridge above the load.
+            var rail = Railways.at(world, cell);
+            if (rail == null || !own.contains(cell) && (rail.occupied() || cells.contains(offset(cell, Direction.DOWN)))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Stationary interactions still require strict clearance for everyone except the applicant or a passenger. */
     static boolean clear(World world, long cell, @Nullable Train train, @Nullable Ref<EntityStore> applicant) {
-        return clear(world, cell, train, applicant, Set.of());
-    }
-
-    static boolean clear(World world, long cell, @Nullable Train train, @Nullable Ref<EntityStore> applicant,
-                         Set<Ref<EntityStore>> walkers) {
         if (BlockMotion.clear(world, cell)) return true;
-        if (walkers.isEmpty() && applicant == null && (train == null || !RailDispatch.aboard(train))) return false;
+        if (applicant == null && (train == null || !RailDispatch.aboard(train))) return false;
         int x = x(cell), y = y(cell), z = z(cell);
         if (Blocks.type(world, x, y, z) != BlockType.EMPTY || Fluids.fluid(world, x, y, z) != null) return false;
         var low = new Vector3d(x, y, z);
         var high = new Vector3d(x + 1, y + 1, z + 1);
         var inside = touching(world, low, high);
         for (var ref : inside) {
-            if (!walkers.contains(ref) && !allowed(train, applicant, ref)) return false;
+            if (!allowed(train, applicant, ref)) return false;
         }
         return !inside.isEmpty();
     }
@@ -93,9 +141,19 @@ final class RailSpace {
         int x = (int) Math.floor(center.x), y = (int) Math.floor(center.y), z = (int) Math.floor(center.z);
         double best = Double.POSITIVE_INFINITY;
         Vector3d destination = null;
+        var rail = ride.wagon == null ? null : Railways.at(world, ride.pos);
+        boolean wide = rail != null && rail.wide();
         for (var side : Direction.ALL) {
             if (side.dy != 0) continue;
             int px = x + side.dx, pz = z + side.dz;
+            if (wide) {
+                // A one-cell step off the centre line is still inside the wide
+                // running gear. Check the passage before moving to the platform.
+                if (side.axis() == ride.wagon.out.axis() || !BlockMotion.clear(world, pack(px, y, pz))
+                        || !BlockMotion.clear(world, pack(px, y + 1, pz))) continue;
+                px += side.dx;
+                pz += side.dz;
+            }
             for (int py = y - 1; py <= y + 1; py++) {
                 var floor = Blocks.type(world, px, py - 1, pz);
                 if (floor == null || floor.isUnknown() || !floor.isCubeDrawType()

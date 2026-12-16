@@ -17,12 +17,15 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -37,11 +40,69 @@ public final class CabinGlue extends BlockInteraction {
         .builder(CabinGlue.class, CabinGlue::new, SimpleBlockInteraction.CODEC)
         .documentation("Select two corners to join a build. Crouch to release it.").build();
     private static final int WRONG = -1, MOVING = -2, UNSAFE = -3, FLOATING = -4, EMPTY = -5;
+    private static BlockTracker devices;
 
     public static void setup() {
         Inspector.register(CabinGlue::inspect);
         Blocks.onReplaced(GlueSelection::replaced);
         WorldTicks.register(GlueSelection::tick);
+        WorldTicks.register(GlueOutline::tick);
+    }
+
+    static void track(BlockTracker loadedStops) {
+        devices = loadedStops;
+    }
+
+    static boolean holding(@Nullable ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && stack.getQuantity() == 1 && ITEM.equals(stack.getItemId());
+    }
+
+    /** Include parked cabins saved as a control panel mask, even if no ordinary face bonds exist. */
+    static List<Bonds.Face> nearby(World world, Vector3d eye) {
+        int radius = Bonds.VIEW_RANGE;
+        var faces = Bonds.nearby(world, eye.x, eye.y, eye.z, radius);
+        if (devices == null) return faces;
+        List<Bonds.Face> combined = null;
+        for (long controls : devices.positions(world)) {
+            if (eye.distanceSquared(BlockPos.x(controls) + .5, BlockPos.y(controls) + .5, BlockPos.z(controls) + .5)
+                > (radius + 4) * (radius + 4)) continue;
+            var stop = ElevatorStop.at(world, controls);
+            if (stop == null || stop.glue == 0 || stop.carrier != ElevatorStop.NONE
+                || !Elevators.CONTROLS.equals(Elevators.id(world, controls))) continue;
+            if (combined == null) combined = new ArrayList<>(faces);
+            int mask = stop.glue;
+            for (int bits = mask; bits != 0; bits &= bits - 1) {
+                int bit = Integer.numberOfTrailingZeros(bits);
+                if (!filled(world, cabinBlock(controls, bit))) mask &= ~(1 << bit);
+            }
+            for (int bits = mask; bits != 0; bits &= bits - 1) {
+                int bit = Integer.numberOfTrailingZeros(bits);
+                long pos = cabinBlock(controls, bit);
+                if (bit < 9 && filled(world, BlockPos.offset(pos, Direction.DOWN))) {
+                    face(combined, eye, BlockPos.offset(pos, Direction.DOWN), Direction.UP);
+                }
+                if (bit % 3 < 2 && (mask & (1 << (bit + 1))) != 0) face(combined, eye, pos, Direction.EAST);
+                if (bit % 9 < 6 && (mask & (1 << (bit + 3))) != 0) face(combined, eye, pos, Direction.SOUTH);
+                if (bit < 18 && (mask & (1 << (bit + 9))) != 0) face(combined, eye, pos, Direction.UP);
+            }
+        }
+        return combined == null ? faces : combined;
+    }
+
+    private static long cabinBlock(long controls, int bit) {
+        return BlockPos.offset(ElevatorDeck.panel(controls, bit % 9), 0, bit / 9 + 1, 0);
+    }
+
+    private static boolean filled(World world, long pos) {
+        var type = Elevators.type(world, pos);
+        return type != null && type != BlockType.EMPTY && !type.isUnknown();
+    }
+
+    private static void face(List<Bonds.Face> faces, Vector3d eye, long pos, Direction d) {
+        if (eye.distanceSquared(BlockPos.x(pos) + .5 + d.dx * .5, BlockPos.y(pos) + .5 + d.dy * .5,
+            BlockPos.z(pos) + .5 + d.dz * .5) <= Bonds.VIEW_RANGE * Bonds.VIEW_RANGE) {
+            faces.add(new Bonds.Face(pos, BlockPos.offset(pos, d)));
+        }
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -67,7 +128,7 @@ public final class CabinGlue extends BlockInteraction {
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         if (ref == null || !ref.isValid() || hand == null || slot < 0 || slot >= hand.getCapacity()
-            || ItemStack.isEmpty(held) || held.getQuantity() != 1 || !ITEM.equals(held.getItemId())
+            || !holding(held)
             || !held.equals(hand.getItemStack(slot))) return false;
         long pos = BlockPos.pack(block.x, block.y, block.z);
         if (BlockPos.x(pos) != block.x || BlockPos.y(pos) != block.y || BlockPos.z(pos) != block.z) return false;
@@ -140,6 +201,7 @@ public final class CabinGlue extends BlockInteraction {
                 player.sendMessage(message("first").param("pos", BlockPos.toString(pos)));
                 return 0;
             }
+            if (!pending.loaded(world)) return reply("unloaded", Bonds.UNLOADED);
             if (!pending.valid(world)) {
                 GlueSelection.clear(world, player);
                 return reply("changed", Bonds.INVALID);
@@ -220,7 +282,7 @@ public final class CabinGlue extends BlockInteraction {
             long[] blocks = new long[Integer.bitCount(mask)];
             for (int i = 0; mask != 0; mask &= mask - 1) {
                 int bit = Integer.numberOfTrailingZeros(mask);
-                blocks[i++] = BlockPos.offset(ElevatorDeck.panel(pos, bit % 9), 0, bit / 9 + 1, 0);
+                blocks[i++] = cabinBlock(pos, bit);
             }
             GlueSelection.flash(ref, entities, blocks);
             return reply(remove ? "released" : "joined", result);

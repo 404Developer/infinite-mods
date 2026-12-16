@@ -27,7 +27,11 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 public final class Railways {
     public static final String WAGON = "Kinetic_Cargo_Wagon";
     public static final List<String> TRACK = List.of("Kinetic_Rail", "Kinetic_Curved_Rail", "Kinetic_Switch_Rail",
-        "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop", "Kinetic_Rail_Signal", "Kinetic_Cart_Assembler");
+        "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop", "Kinetic_Rail_Signal",
+        "Kinetic_Cart_Assembler", "Kinetic_Ramp_Rail");
+    public static final List<String> WIDE_TRACK = List.of("Kinetic_Wide_Rail", "Kinetic_Wide_Curved_Rail",
+        "Kinetic_Wide_Switch_Rail", "Kinetic_Wide_Powered_Rail", "Kinetic_Wide_Detector_Rail",
+        "Kinetic_Wide_Rail_Stop", "Kinetic_Wide_Rail_Signal", "Kinetic_Wide_Cart_Assembler", "Kinetic_Wide_Ramp_Rail");
     private static RailTraffic traffic;
 
     private Railways() {}
@@ -40,12 +44,14 @@ public final class Railways {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
         WrenchInteraction.register(RailUse::wrench);
         Inspector.register(Railways::inspect);
-        for (String id : TRACK) SignalReadings.register(id, Railways::read);
-        for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(TRACK.get(kind), Railways::signal);
-        SignalOutputs.register(TRACK.get(DETECTOR), (world, x, y, z) -> {
-            Rail rail = Rail.at(world, x, y, z);
-            return new SignalOutputs.Output(rail != null && rail.detects() ? SignalInputs.MAX : 0, null);
-        });
+        for (var track : List.of(TRACK, WIDE_TRACK)) {
+            for (String id : track) SignalReadings.register(id, Railways::read);
+            for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(track.get(kind), Railways::signal);
+            SignalOutputs.register(track.get(DETECTOR), (world, x, y, z) -> {
+                Rail rail = Rail.at(world, x, y, z);
+                return new SignalOutputs.Output(rail != null && rail.detects() ? SignalInputs.MAX : 0, null);
+            });
+        }
     }
 
     public static void start(JavaPlugin plugin) {
@@ -73,7 +79,11 @@ public final class Railways {
     }
 
     static boolean intersects(World world, long lead, long mate, LongSet cells) {
-        return traffic.intersects(world, lead, mate, cells);
+        return intersects(world, lead == mate ? LongSet.of(lead) : LongSet.of(lead, mate), cells);
+    }
+
+    static boolean intersects(World world, LongSet own, LongSet cells) {
+        return traffic.intersects(world, own, cells);
     }
 
     /** A wall can close a platform just like open air. A missing section is never an end stop. */
@@ -162,7 +172,7 @@ public final class Railways {
             return;
         }
         TrackPath path = TrackPath.at(world, pos);
-        lines.add(switch (rail.kind()) {
+        lines.add((rail.wide() ? "Wide · " : "Compact · ") + switch (rail.kind()) {
             case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
                 + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.right() : path.front())
@@ -170,6 +180,7 @@ public final class Railways {
             case DETECTOR -> (rail.mode ? "Laden only" : "All wagons") + " · Output " + (rail.detects() ? 15 : 0);
             case POWERED -> on(world, pos, rail) ? "Boost · 5 blocks/s" : "Brake · Apply signal or use F";
             case CURVE -> path.front() + " to " + path.right();
+            case RAMP -> "Ramp · Uphill " + path.front() + " · Downhill " + path.front().opposite();
             default -> path.front() + " to " + path.front().opposite();
         });
         Wagon w = rail.car;
@@ -179,12 +190,24 @@ public final class Railways {
             if (rail.kind() == SWITCH) lines.add("F to throw switch · Wrench for automatic line");
             return;
         }
-        lines.add((w.link > 0 ? "Lead" : w.link < 0 ? "Trailer" : "Wagon") + " · Line " + w.line + " · " + w.out
+        if (w.spacer) {
+            lines.add("Reserved between wagons · Use the track under a wagon to control the train");
+            if (!w.status.isEmpty()) lines.add(w.status);
+            return;
+        }
+        String role = "Wagon";
+        if (rail.coupled()) {
+            if (w.index == 0) role = "Lead";
+            else if (w.index == w.length - 1) role = "Tail";
+        }
+        lines.add(role + " · Line " + w.line + " · " + w.out
             + " · " + (w.cargo == null ? "Empty" : Format.items(w.cargo)));
+        if (w.link != 0) lines.add("Train · " + w.length + " track cells"
+            + (w.buddy == 0 ? "" : " · Paired bogie " + Math.abs(w.buddy) + (w.buddy > 0 ? " behind" : " ahead")));
         if (w.body != null) {
             lines.add("Wagon body · " + w.body.parts().size()
                 + " blocks · Park on straight track, then crouch and use Assembly Glue to restore");
-        } else if (w.parked && w.fitting == null && rail.kind() != ASSEMBLER) {
+        } else if (w.parked && w.buddy == 0 && w.fitting == null && rail.kind() != ASSEMBLER && rail.kind() != RAMP) {
             lines.add("Glue a build above the wagon, then use Assembly Glue on the rail to carry it");
         }
         boolean works = rail.kind() == ASSEMBLER || CartWorks.rolling(w);
@@ -195,9 +218,12 @@ public final class Railways {
         else if (w.dwell > 0) lines.add("Departure in " + Format.number(w.dwell / 30f) + " s");
         else if (!w.manual) lines.add(w.boost > 0 ? "Boosted" : "In service");
         if (!seated) {
-            if (!works) lines.add("F for brake · Crouch-F to collect · Wrench to reverse · Crouch-wrench for line");
-            else if (rail.kind() != ASSEMBLER) lines.add("F for brake · Crouch-F to collect · Wrench to reverse");
-            if (w.parked && w.body == null) lines.add("Use a Seat or Train Controls here to fit it");
+            if (rail.kind() != ASSEMBLER) lines.add("F for brake · Crouch-F to collect · Wrench to reverse");
+            if (!works && w.parked) {
+                lines.add(rail.coupled() ? "Crouch-wrench to join at an end or split here"
+                    : "Crouch-wrench to join a parked train or change line when alone");
+            }
+            if (w.parked && w.buddy == 0 && w.body == null) lines.add("Use a Seat or Train Controls here to fit it");
         }
     }
 }

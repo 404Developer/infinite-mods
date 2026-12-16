@@ -6,48 +6,84 @@ import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.WagonClearance.Frame;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** One car, one clearance check. No standing permission survives the next movement tick. */
 final class RailContacts {
     private static final double SOLE = 1.0 / 16;
     private static final double FLUSH = 1e-7;
-    private final Map<Ref<EntityStore>, Person> supported = new HashMap<>();
-    private final List<Person> crossing = new ArrayList<>();
-    private final WagonPose current;
-    private final List<Box> boxes;
 
-    RailContacts(Train train, Train.Car car) {
+    private RailContacts() {}
+
+    /** One spatial query over the actual swept bounds, including overhanging walkers
+     * and the chassis. A long coach can extend well past either of its wheel sets. */
+    static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells) {
+        var first = frames.getFirst();
+        var low = new Vector3d(Double.POSITIVE_INFINITY);
+        var high = new Vector3d(Double.NEGATIVE_INFINITY);
+        for (var frame : frames) {
+            var p = frame.chassis();
+            include(low, high, p.x() - 2, p.y() - 2, p.z() - 2);
+            include(low, high, p.x() + 2, p.y() + 2, p.z() + 2);
+        }
+        for (long cell : cells) include(low, high, x(cell) + .5, y(cell) + .5, z(cell) + .5);
+        var near = RailSpace.touching(train.world(), low.sub(2, 1, 2), high.add(2, 4, 2));
+        if (near.isEmpty()) return true;
         var wagon = car.wagon();
-        current = WagonPose.at(car.pos(), wagon.in, wagon.out, wagon.phase);
-        // Body parts reach two cells sideways and four upwards. A bare chassis
-        // only needs the next rail joint and enough height to test its deck.
-        double reach = wagon.body == null ? 2 : 5;
-        int y = BlockPos.y(car.pos());
-        var low = new Vector3d(current.x() - reach, y, current.z() - reach);
-        var high = new Vector3d(current.x() + reach, y + (wagon.body == null ? 2 : 6), current.z() + reach);
-        var near = RailSpace.touching(train.world(), low, high);
-        boxes = near.isEmpty() ? List.of() : RailPlatforms.localBoxes(wagon);
+        var boxes = RailPlatforms.localBoxes(wagon, car.rail().wide());
+        if (boxes.isEmpty()) return false;
+        var outside = new ArrayList<Person>();
         for (var ref : near) {
             if (RailSpace.allowed(train, null, ref)) continue;
             var person = Person.at(ref);
-            if (person.standing(current, boxes) && !sharesSeat(train, wagon, near, person)) {
-                supported.put(ref, person);
-            } else if (!boxes.isEmpty() && person.bottom < y + boxes.getFirst().max.y
-                    && person.top > y + boxes.getFirst().min.y) {
-                crossing.add(person);
+            var support = person.support(first, boxes);
+            if (support == Support.NONE || sharesSeat(train, wagon, near, person)) {
+                outside.add(person);
+                continue;
+            }
+            // Only the floor beneath this person carries them. The paired truck
+            // and the body can differ in both angle and elevation on the same tick.
+            boolean deck = support == Support.BODY;
+            var origin = deck ? first.body() : first.chassis();
+            var a = origin;
+            for (int j = 1; j < frames.size(); j++) {
+                var b = deck ? frames.get(j).body() : frames.get(j).chassis();
+                double turn = WagonClearance.bend(a, b);
+                double margin = turn == 0 ? -FLUSH : turn * (2 + Math.hypot(person.x - origin.x(), person.z - origin.z()));
+                if (!person.headroom(cells, origin, a, b, margin)) return false;
+                a = b;
             }
         }
+        // Reserve every walker's headroom before testing bystanders, independent of query order.
+        for (var person : outside) {
+            if (person.in(cells)) return false;
+            for (int j = 1; j < frames.size(); j++) {
+                var a = frames.get(j - 1).chassis();
+                var b = frames.get(j).chassis();
+                double turn = WagonClearance.bend(a, b);
+                if (person.intersects(boxes.getFirst(), a, b, turn == 0 ? -FLUSH : 3 * turn)) return false;
+            }
+        }
+        return true;
     }
 
-    // An occupied cushion drops to a footrest. A second person inside the
-    // passenger cannot use the empty seat's cushion as a walking surface.
+    private static void include(Vector3d low, Vector3d high, double x, double y, double z) {
+        low.x = Math.min(low.x, x);
+        low.y = Math.min(low.y, y);
+        low.z = Math.min(low.z, z);
+        high.x = Math.max(high.x, x);
+        high.y = Math.max(high.y, y);
+        high.z = Math.max(high.z, z);
+    }
+
     private static boolean sharesSeat(Train train, Wagon wagon, Set<Ref<EntityStore>> near, Person person) {
         if (!RailRiders.occupied(train.world(), wagon)) return false;
         for (var rider : near) {
@@ -56,22 +92,61 @@ final class RailContacts {
         return false;
     }
 
-    boolean empty() { return supported.isEmpty() && crossing.isEmpty(); }
-    Set<Ref<EntityStore>> walkers() { return supported.keySet(); }
-
-    /** Carried blocks already have a swept-cell check. The low underframe
-     * shares a cell with track, so test its actual footprint against feet. */
-    boolean sweep(LongSet cells, WagonPose a, WagonPose b, boolean rotating) {
-        double margin = rotating ? .0022 : -FLUSH;
-        for (var person : crossing) {
-            if (person.intersects(boxes.getFirst(), a, b, margin)) return false;
+    /** An incoming load can also meet the underframe of a parked, otherwise empty wagon. */
+    static boolean chassisIntersects(WagonPose pose, Wagon wagon, boolean wide, LongSet cells) {
+        if (wagon.spacer) return false;
+        var shape = RailPlatformShape.chassis(wagon, wide);
+        var hull = Hull.of(shape, pose);
+        double rx = Math.abs(pose.dz()) * hull.w + Math.abs(pose.dx()) * hull.d;
+        double rz = Math.abs(pose.dx()) * hull.w + Math.abs(pose.dz()) * hull.d;
+        for (int x = (int) Math.floor(hull.x - rx + FLUSH); x < hull.x + rx - FLUSH; x++) {
+            for (int z = (int) Math.floor(hull.z - rz + FLUSH); z < hull.z + rz - FLUSH; z++) {
+                for (int y = (int) Math.floor(hull.bottom + FLUSH); y < hull.top - FLUSH; y++) {
+                    if (cells.contains(pack(x, y, z))
+                        && new Person(x + .5, z + .5, .5, .5, y, y + 1).intersects(shape, pose, pose, -FLUSH)) return true;
+                }
+            }
         }
-        for (var person : supported.values()) {
-            // A walker's centre may overhang the outermost block on a bend.
-            if (!person.headroom(cells, current, a, b, rotating ? .004 : -FLUSH)) return false;
+        return false;
+    }
+
+    /** Wide wheel sets extend into the two lanes beside the track. Test the
+     * running height of each column, not the supporting terrain under a ramp. */
+    static boolean gauge(LongSet cells, Box shape, WagonPose a, WagonPose b) {
+        var from = Hull.of(shape, a);
+        var to = Hull.of(shape, b);
+        double turn = WagonClearance.bend(a, b);
+        double margin = turn == 0 ? -FLUSH : 3 * turn;
+        double reach = Math.max(Math.hypot(from.w, from.d), Math.hypot(to.w, to.d)) + margin;
+        for (int x = (int) Math.floor(Math.min(from.x, to.x) - reach); x < Math.max(from.x, to.x) + reach; x++) {
+            for (int z = (int) Math.floor(Math.min(from.z, to.z) - reach); z < Math.max(from.z, to.z) + reach; z++) {
+                var column = new Person(x + .5, z + .5, .5, .5, 0, 0);
+                if (!column.horizontal(from, to, a, b, margin)) continue;
+                int first = column.level(a, from), last = column.level(b, to);
+                long here = pack(x, first, z), there = pack(x, last, z);
+                if (x(here) != x || z(here) != z || y(here) != first || y(there) != last) return false;
+                cells.add(here);
+                cells.add(there);
+            }
         }
         return true;
     }
+
+    /** Horizontal projection of a tilted travel-space box, and its vertical interval. */
+    private record Hull(double x, double z, double w, double d, double bottom, double top) {
+        static Hull of(Box shape, WagonPose pose) {
+            double side = (shape.min.x + shape.max.x) / 2, along = (shape.min.z + shape.max.z) / 2;
+            double h = (shape.min.y + shape.max.y - 1) / 2;
+            var center = pose.center(side, h, along, Direction.SOUTH);
+            double c = Math.cos(pose.pitch()), s = Math.abs(Math.sin(pose.pitch()));
+            double length = (shape.max.z - shape.min.z) / 2, height = (shape.max.y - shape.min.y) / 2;
+            double ry = s * length + c * height;
+            return new Hull(center.x, center.z, (shape.max.x - shape.min.x) / 2, c * length + s * height,
+                center.y - ry, center.y + ry);
+        }
+    }
+
+    enum Support { NONE, CHASSIS, BODY }
 
     /** World-aligned entity bounds. The platform boxes are in the car's travel axes. */
     record Person(double x, double z, double halfX, double halfZ, double bottom, double top) {
@@ -90,67 +165,103 @@ final class RailContacts {
                 && Math.abs(z - other.z) < halfZ + other.halfZ;
         }
 
-        boolean standing(WagonPose pose, List<Box> shapes) {
-            double base = pose.y() - .5;
-            boolean supported = false;
-            for (var shape : shapes) {
-                if (top <= base + shape.min.y || bottom > base + shape.max.y + SOLE) continue;
-                if (!intersects(shape, pose, pose, -FLUSH)) continue;
-                // Feet may settle a little into the floor. A side or a taller
-                // block through the chest must still stop the car.
-                if (bottom < base + shape.max.y - SOLE) return false;
-                supported = true;
-            }
-            return supported;
+        private int level(WagonPose pose, Hull hull) {
+            double along = (x - pose.x()) * pose.dx() + (z - pose.z()) * pose.dz();
+            return (int) Math.floor(Math.clamp(pose.y() + along * Math.tan(pose.pitch()),
+                hull.bottom + FLUSH, hull.top - FLUSH));
         }
 
-        /** Separate on world X/Z and both axes of the starting pose. The bend
-         * margin covers the curved journey between the two endpoint boxes. */
+        boolean in(LongSet cells) {
+            if (cells.isEmpty()) return false;
+            if (halfX > 2 || halfZ > 2 || top - bottom > 6) {
+                for (long pos : cells) {
+                    if (Math.abs(x - (BlockPos.x(pos) + .5)) < halfX + .5 && Math.abs(z - (BlockPos.z(pos) + .5)) < halfZ + .5
+                        && bottom < y(pos) + 1 && top > y(pos)) return true;
+                }
+                return false;
+            }
+            for (int i = (int) Math.floor(x - halfX); i < x + halfX; i++) {
+                for (int j = (int) Math.floor(z - halfZ); j < z + halfZ; j++) {
+                    for (int h = (int) Math.floor(bottom); h < top; h++) {
+                        if (cells.contains(pack(i, h, j))) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        Support support(Frame current, List<Box> shapes) {
+            Support result = Support.NONE;
+            for (int i = 0; i < shapes.size(); i++) {
+                var shape = shapes.get(i);
+                var pose = i == 0 ? current.chassis() : current.body();
+                var hull = Hull.of(shape, pose);
+                if (top <= hull.bottom || bottom > hull.top + SOLE || !horizontal(hull, hull, pose, pose, -FLUSH)) continue;
+                double c = Math.cos(pose.pitch()), s = Math.sin(pose.pitch());
+                if (c < FLUSH) return Support.NONE;
+                double at = (x - pose.x()) * pose.dx() + (z - pose.z()) * pose.dz();
+                double reach = halfX * Math.abs(pose.dx()) + halfZ * Math.abs(pose.dz());
+                // A long inclined ceiling may extend below the walker's feet at
+                // the far end while still leaving ample room above this point.
+                double lower = shape.min.y - .5;
+                double near = Math.clamp(at - Math.copySign(reach, s),
+                    shape.min.z * c - lower * s, shape.max.z * c - lower * s);
+                if (top <= pose.y() + (lower + s * near) / c + FLUSH) continue;
+                // Intersect the sole with the tilted top plane. A wide floor
+                // must support the low end as well as its highest corner.
+                double h = shape.max.y - .5;
+                double lo = shape.min.z * c - h * s, hi = shape.max.z * c - h * s;
+                boolean over = at + reach > lo && at - reach < hi;
+                double under = pose.y() + (h + s * Math.clamp(at, lo, hi)) / c;
+                double upper = pose.y() + (h + s * Math.clamp(at + Math.copySign(reach, s), lo, hi)) / c;
+                if (bottom > upper + SOLE) continue;
+                if (!over || bottom < under - SOLE) return Support.NONE;
+                result = i == 0 ? Support.CHASSIS : Support.BODY;
+            }
+            return result;
+        }
+
         boolean intersects(Box shape, WagonPose a, WagonPose b, double margin) {
-            double cx = (shape.min.x + shape.max.x) / 2, cz = (shape.min.z + shape.max.z) / 2;
-            double w = (shape.max.x - shape.min.x) / 2, d = (shape.max.z - shape.min.z) / 2;
-            double ax = x - a.x() - a.dz() * cx - a.dx() * cz, az = z - a.z() + a.dx() * cx - a.dz() * cz;
-            double bx = x - b.x() - b.dz() * cx - b.dx() * cz, bz = z - b.z() + b.dx() * cx - b.dz() * cz;
+            var first = Hull.of(shape, a);
+            var last = a == b ? first : Hull.of(shape, b);
+            return top > Math.min(first.bottom, last.bottom) + FLUSH
+                && bottom < Math.max(first.top, last.top) - FLUSH && horizontal(first, last, a, b, margin);
+        }
+
+        /** Separate on world X/Z and both axes of the starting pose. */
+        private boolean horizontal(Hull start, Hull end, WagonPose a, WagonPose b, double margin) {
+            double ax = x - start.x, az = z - start.z, bx = x - end.x, bz = z - end.z;
             double ac = Math.abs(a.dz()), as = Math.abs(a.dx());
             double bc = Math.abs(b.dz()), bs = Math.abs(b.dx());
-            if (apart(ax, bx, halfX + margin, ac * w + as * d, bc * w + bs * d)
-                || apart(az, bz, halfZ + margin, as * w + ac * d, bs * w + bc * d)) return false;
+            if (apart(ax, bx, halfX + margin, ac * start.w + as * start.d, bc * end.w + bs * end.d)
+                || apart(az, bz, halfZ + margin, as * start.w + ac * start.d, bs * end.w + bc * end.d)) return false;
             double cos = Math.abs(a.dx() * b.dx() + a.dz() * b.dz());
             double sin = Math.abs(a.dx() * b.dz() - a.dz() * b.dx());
             return !apart(ax * a.dz() - az * a.dx(), bx * a.dz() - bz * a.dx(),
-                    halfX * ac + halfZ * as + margin, w, w * cos + d * sin)
+                    halfX * ac + halfZ * as + margin, start.w, end.w * cos + end.d * sin)
                 && !apart(ax * a.dx() + az * a.dz(), bx * a.dx() + bz * a.dz(),
-                    halfX * as + halfZ * ac + margin, d, d * cos + w * sin);
+                    halfX * as + halfZ * ac + margin, start.d, end.d * cos + end.w * sin);
         }
 
         private static boolean apart(double a, double b, double radius, double first, double last) {
             return a > radius + first && b > radius + last || a < -radius - first && b < -radius - last;
         }
 
-        /** Sweep the walker with the floor, keeping native collision in charge of movement.
-         * Check the occupied height too, even for a passenger on an otherwise empty frame. */
+        /** Follow the same point of the moving floor, with the walker upright. */
         boolean headroom(LongSet cells, WagonPose start, WagonPose a, WagonPose b, double margin) {
             if (halfX > 2 || halfZ > 2 || top - bottom > 6) return false;
             double right = (x - start.x()) * start.dz() - (z - start.z()) * start.dx();
-            double front = (x - start.x()) * start.dx() + (z - start.z()) * start.dz();
-            double ax = a.x() + right * a.dz() + front * a.dx(), az = a.z() - right * a.dx() + front * a.dz();
-            double bx = b.x() + right * b.dz() + front * b.dx(), bz = b.z() - right * b.dx() + front * b.dz();
-            int x0 = (int) Math.floor(Math.min(ax, bx) - halfX - margin);
-            int x1 = (int) Math.floor(Math.max(ax, bx) + halfX + margin);
-            int z0 = (int) Math.floor(Math.min(az, bz) - halfZ - margin);
-            int z1 = (int) Math.floor(Math.max(az, bz) + halfZ + margin);
-            int y0 = (int) Math.floor(Math.max(start.y() + .5, bottom));
-            int y1 = (int) Math.floor(top - FLUSH);
-            for (int i = x0; i <= x1; i++) {
-                for (int j = z0; j <= z1; j++) {
-                    for (int h = y0; h <= y1; h++) {
-                        long cell = BlockPos.pack(i, h, j);
-                        if (BlockPos.x(cell) != i || BlockPos.y(cell) != h || BlockPos.z(cell) != j) return false;
-                        cells.add(cell);
-                    }
-                }
-            }
-            return true;
+            double along = (x - start.x()) * start.dx() + (z - start.z()) * start.dz();
+            double up = bottom - start.y(), c = Math.cos(start.pitch()), s = Math.sin(start.pitch());
+            double h = up * c - along * s, front = along * c + up * s;
+            var from = a.center(right, h, front, Direction.SOUTH);
+            var to = b.center(right, h, front, Direction.SOUTH);
+            double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
+            double feet = Math.min(from.y, to.y);
+            if (a.pitch() == 0 && b.pitch() == 0) feet = Math.max(a.y() + .5, feet);
+            return WagonClearance.volume(cells, Math.min(from.x, to.x) - halfX - margin, feet - vertical,
+                Math.min(from.z, to.z) - halfZ - margin, Math.max(from.x, to.x) + halfX + margin,
+                Math.max(from.y, to.y) + top - bottom + vertical, Math.max(from.z, to.z) + halfZ + margin);
         }
     }
 }

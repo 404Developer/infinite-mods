@@ -52,7 +52,8 @@ final class RailView {
         var store = rider.getStore();
         float change = delta(yaw, previous);
         var body = store.getComponent(rider, TransformComponent.getComponentType());
-        if (Math.abs(delta(yaw, body.getRotation().yaw())) > EPSILON) {
+        if ((cab != null || Math.abs(change) > EPSILON)
+                && Math.abs(delta(yaw, body.getRotation().yaw())) > EPSILON) {
             body.setRotation(new Rotation3f(0, yaw, 0));
         }
         var head = store.getComponent(rider, HeadRotation.getComponentType());
@@ -78,6 +79,9 @@ final class RailView {
         camera.rotationLerpSpeed = 1;
         camera.isFirstPerson = true;
         camera.displayCursor = true;
+        // While the panel owns input the native passenger controller owns position.
+        // Predicting a walking character here would collide with the passing deck.
+        camera.skipCharacterPhysics = true;
         camera.eyeOffset = true;
         camera.hideHeldItem = true;
         camera.followAttachedEntity = true;
@@ -86,7 +90,7 @@ final class RailView {
         camera.rotation.yaw = yaw;
         camera.applyLookType = ApplyLookType.Rotation;
         camera.movementForceRotationType = MovementForceRotationType.CameraRotation;
-        return new SetServerCamera(ClientCameraView.Custom, false, camera);
+        return new SetServerCamera(ClientCameraView.Custom, true, camera);
     }
 
     private void point(float yaw) {

@@ -87,7 +87,7 @@ final class SelfTest {
         new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS),
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
-        new Yard(BOARDING_TESTS, new int[]{136, 168, 200}));
+        new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -453,7 +453,6 @@ final class SelfTest {
         return start + last;
     }
 
-    /** Rail, building and production stations run in parallel on separate floors. */
     /** Restore the empty space expected by a station on repeat runs in the same lab world. */
     private void clearStation(int x, int y, int z, int width, int height, int depth) {
         for (int dy = height - 1; dy >= 0; dy--) {
@@ -468,6 +467,7 @@ final class SelfTest {
         }
     }
 
+    /** Rail, building and production stations run in parallel on separate floors. */
     private int scheduleStations(int start) {
         scheduleOrigin = start;
         int last = 0;
@@ -529,6 +529,19 @@ final class SelfTest {
         var splice = new ModuleSpliceTests(this, world, FACTORY + 2, 114, OZ + 2);
         last = Math.max(last, splice.schedule());
         screens.visit(splice::use);
+        last = Math.max(last, new TrainAssemblyTests(this, world, BOARDING_TESTS, 34, OZ).schedule());
+        // These routes require dry air across the full width, including the grade shoulders.
+        last = Math.max(last, new TrackBuilderTests(this, world, BOARDING_TESTS, 242, OZ).schedule());
+        last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
+        last = Math.max(last, new ReactorPortTests(this, world, BOARDING_TESTS, 226, OZ).schedule());
+        var bends = new WireBendTests(this, world, BOARDING_TESTS, 258, OZ);
+        last = Math.max(last, bends.schedule());
+        screens.visit(bends::use);
+        step(0, () -> clearStation(BOARDING_TESTS + 2, 290, OZ + 2, 27, 7, 16));
+        var preview = new GluePreviewTests(this, world, BOARDING_TESTS, 290, OZ);
+        last = Math.max(last, preview.schedule());
+        screens.visit(preview::use);
+        last = Math.max(last, new RailBendTests(this, world, BOARDING_TESTS, 12, OZ).schedule());
         var machineMenus = new MachineMenuTests(this, world, BOARDING_TESTS + 2, 194, OZ + 2);
         last = Math.max(last, machineMenus.schedule());
         screens.visit(machineMenus::use);

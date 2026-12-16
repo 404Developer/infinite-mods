@@ -1,0 +1,17 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Glue_Bond_V_16"
+    },
+    {
+      "SpawnerId": "Kinetic_Glue_Bond_V_16",
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    }
+  ],
+  "LifeSpan": 1.5,
+  "BoundingRadius": 9,
+  "CullDistance": 48,
+  "IsImportant": true
+}

@@ -75,8 +75,12 @@ public final class RailUse extends BlockInteraction {
         ItemStack actual = hand.getItemStack(slot);
         if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
         boolean crouch = crouching(entities, entity);
+        if (TrackBuilder.use(world, player, pos, actual, crouch)) {
+            context.setHeldItem(hand.getItemStack(slot));
+            return true;
+        }
         if (RailDispatch.open(world, entities, entity, at, held, crouch)) return true;
-        if (RailRiders.useCar(world, entity, player, pos, rail, hand, slot, actual, crouch)) {
+        if (!rail.spacer() && RailRiders.useCar(world, entity, player, pos, rail, hand, slot, actual, crouch)) {
             context.setHeldItem(hand.getItemStack(slot));
             return true;
         }

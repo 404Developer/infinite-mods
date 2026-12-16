@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -14,10 +15,21 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 
 /** Track ends are always in world space. A trailing move can enter either fork of a switch. */
 record TrackPath(Direction front, Direction right) {
+    static final int PLAN_LIMIT = 512;
+    private static final TrackPath[] ORIENTATIONS = orientations();
+
+    /** All sections of a train reuse the same socket directions for a given rotation. */
+    private static TrackPath[] orientations() {
+        var paths = new TrackPath[RotationTuple.VALUES.length];
+        for (RotationTuple rotation : RotationTuple.VALUES) {
+            paths[rotation.index()] = new TrackPath(Direction.of(Blocks.rotate(rotation, 0, 0, -1)),
+                Direction.of(Blocks.rotate(rotation, 1, 0, 0)));
+        }
+        return paths;
+    }
+
     static TrackPath at(World world, long pos) {
-        var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
-        return new TrackPath(Direction.of(Blocks.rotate(rotation, 0, 0, -1)),
-            Direction.of(Blocks.rotate(rotation, 1, 0, 0)));
+        return ORIENTATIONS[Blocks.rotation(world, x(pos), y(pos), z(pos)).index()];
     }
 
     @Nullable
@@ -39,12 +51,12 @@ record TrackPath(Direction front, Direction right) {
     private record Entry(long pos, Direction from) {}
     private record Step(Entry entry, Direction exit, int distance, Step previous) {}
 
-    record Plan(Map<Entry, Direction> exits, long destination) {
+    record Plan(Map<Entry, Direction> exits, long destination, boolean wide) {
         @Nullable Direction exit(long pos, Direction from) { return exits.get(new Entry(pos, from)); }
 
         boolean reaches(World world, String station) {
             Rail stop = Railways.at(world, destination);
-            return stop != null && stop.kind() == STOP && station.equalsIgnoreCase(stop.name);
+            return stop != null && stop.kind() == STOP && stop.wide() == wide && station.equalsIgnoreCase(stop.name);
         }
     }
 
@@ -54,10 +66,12 @@ record TrackPath(Direction front, Direction right) {
         var open = new ArrayDeque<Step>();
         var seen = new HashSet<Entry>();
         open.add(new Step(null, travel, 0, null));
-        while (!open.isEmpty() && seen.size() < 384) {
+        while (!open.isEmpty() && seen.size() < 4 * PLAN_LIMIT) {
             Step previous = open.remove();
-            if (previous.distance >= 128) continue;
-            long pos = offset(previous.entry == null ? origin : previous.entry.pos, previous.exit);
+            if (previous.distance >= PLAN_LIMIT) continue;
+            long source = previous.entry == null ? origin : previous.entry.pos;
+            long pos = RailGrade.step(world, source, previous.exit);
+            if (!RailGrade.joins(world, source, previous.exit, pos)) continue;
             Direction from = previous.exit.opposite();
             var entry = new Entry(pos, from);
             if (!seen.add(entry)) continue;
@@ -72,7 +86,7 @@ record TrackPath(Direction front, Direction right) {
             if (rail.kind() == STOP && station.equalsIgnoreCase(rail.name)) {
                 Map<Entry, Direction> exits = new HashMap<>();
                 for (Step s = step; s.entry != null; s = s.previous) exits.put(s.entry, s.exit);
-                return new Plan(exits, pos);
+                return new Plan(exits, pos, rail.wide());
             }
             open.add(step);
             if (facing && !locked) open.add(new Step(entry, path.right, step.distance, previous));
@@ -85,6 +99,11 @@ record TrackPath(Direction front, Direction right) {
         World world = train.world();
         Wagon car = train.head().wagon();
         var order = car.schedule;
+        // Recheck even a cached plan. A rebuilt approach may face the same way at another height.
+        if (!RailGrade.joins(world, train.head().pos(), from.opposite(), pos)) {
+            if (order != null) order.plan = null;
+            return null;
+        }
         if (order == null || RailRiders.driven(train)) return route(world, pos, rail, from, car.line);
         // A save can straddle a joint. Recover the intended turnout before completing the crossing.
         if (order.plan == null && order.next() != null && car.phase > 0) {
@@ -100,24 +119,27 @@ record TrackPath(Direction front, Direction right) {
 
     /** Treat a turnout as one physical block, including the unused branch. */
     boolean touches(Rail rail, Direction side) {
-        return front != null && front.dy == 0 && side.dy == 0 && (side == front || (rail.kind() != CURVE && side == front.opposite())
+        return front != null && right != null && front.dy == 0 && right.dy == 0 && side.dy == 0
+            && (side == front || (rail.kind() != CURVE && side == front.opposite())
             || ((rail.kind() == CURVE || rail.kind() == SWITCH) && side == right));
     }
 
     static boolean connects(World world, long pos, Direction face) {
-        long next = offset(pos, face);
-        Rail rail = Railways.at(world, next);
-        return rail != null && at(world, next).exit(rail, face.opposite(), false) != null;
+        return RailGrade.joins(world, pos, face, RailGrade.step(world, pos, face));
     }
 
     /** A car already rolling over the joint has priority, including after a save. */
     static boolean reserved(World world, long pos, long origin) {
+        Rail target = Railways.at(world, pos);
+        if (target == null) return false;
+        var path = at(world, pos);
         for (Direction side : Direction.ALL) {
-            if (side.dy != 0) continue;
-            long other = offset(pos, side);
+            if (!path.touches(target, side)) continue;
+            long other = RailGrade.step(world, pos, side);
             if (other == origin) continue;
             Rail rail = Railways.at(world, other);
-            if (rail != null && rail.car != null && rail.car.phase > 0 && rail.car.out == side.opposite()) {
+            if (rail != null && rail.car != null && rail.car.phase > 0 && rail.car.out == side.opposite()
+                && RailGrade.joins(world, pos, side, other)) {
                 return true;
             }
         }

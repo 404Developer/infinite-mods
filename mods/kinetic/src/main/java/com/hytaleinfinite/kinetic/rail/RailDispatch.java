@@ -29,6 +29,7 @@ public final class RailDispatch {
 
     static void setup(JavaPlugin plugin) {
         SignalInputs.register(TRACK.get(SIGNAL));
+        SignalInputs.register(WIDE_TRACK.get(SIGNAL));
         Inspector.register(RailDispatch::inspect);
         BlockScreen.register(TIMETABLE, (player, world, pos) -> TimetablePage.open(player, world, pos, false));
         BlockScreen.register(NAME_PAGE, (player, world, pos) -> TimetablePage.open(player, world, pos, true));
@@ -48,18 +49,23 @@ public final class RailDispatch {
     }
 
     static boolean aboard(Train train) {
-        return RailRiders.occupied(train.world(), train.head().wagon())
-            || train.tail() != null && RailRiders.occupied(train.world(), train.tail().wagon());
+        for (var car : train.cars()) {
+            if (!car.wagon().spacer && RailRiders.occupied(train.world(), car.wagon())) return true;
+        }
+        return false;
     }
 
     @Nullable
     static Train editable(World world, long pos) {
         Rail rail = at(world, pos);
-        if (rail == null || !rail.parked() || rail.phase() != 0 || rail.car.manual) return null;
+        if (rail == null || !rail.parked() || rail.car.spacer) return null;
         Train train = Train.find(world, pos, rail);
-        if (train == null || aboard(train)) return null;
-        Train.Car other = train.tail() == null || train.head().pos() != pos ? train.head() : train.tail();
-        return !other.wagon().parked || other.wagon().manual || other.wagon().phase != 0 ? null : train;
+        if (train == null) return null;
+        for (var car : train.cars()) {
+            Wagon wagon = car.wagon();
+            if (!wagon.spacer && (!wagon.parked || wagon.phase != 0 || wagon.manual)) return null;
+        }
+        return aboard(train) ? null : train;
     }
 
     public static boolean name(World world, long pos, String label) {
@@ -82,7 +88,9 @@ public final class RailDispatch {
         head.schedule = schedule == null ? null : new RailSchedule(schedule.visits(), schedule.repeat());
         head.dwell = Wagon.ARRIVING;
         head.retry = 0;
-        if (train.tail() != null) train.tail().wagon().schedule = null;
+        for (var car : train.cars()) {
+            if (car.wagon() != head) car.wagon().schedule = null;
+        }
         train.brake(true);
         return true;
     }
@@ -90,7 +98,7 @@ public final class RailDispatch {
     @Nullable
     public static RailSchedule order(World world, long pos) {
         Rail rail = at(world, pos);
-        Train train = rail == null ? null : Train.find(world, pos, rail);
+        Train train = rail == null || rail.car == null || rail.car.spacer ? null : Train.find(world, pos, rail);
         return train == null ? null : train.head().wagon().schedule;
     }
 
@@ -132,8 +140,7 @@ public final class RailDispatch {
         if (rail.kind() == STOP && call.station().equalsIgnoreCase(rail.name) && lead.dwell != Wagon.SERVED) {
             if (lead.dwell == Wagon.ARRIVING) {
                 lead.dwell = 0;
-                lead.boost = 0;
-                if (train.tail() != null) train.tail().wagon().boost = 0;
+                for (var car : train.cars()) car.wagon().boost = 0;
                 train.save();
                 sound(train.world(), train.head().pos(), "Arrive");
             }
@@ -178,15 +185,12 @@ public final class RailDispatch {
         if (action == RailSchedule.Action.VISIT) return null;
         if (action == RailSchedule.Action.SIGNAL) return "Waiting for a pulse at the stop";
         boolean unload = action == RailSchedule.Action.UNLOAD;
-        RailService.transfer(train.world(), train.head().pos(), unload, train.head());
-        if (train.tail() != null) RailService.transfer(train.world(), train.head().pos(), unload, train.tail());
-        boolean first = train.head().wagon().cargo != null;
-        boolean second = train.tail() != null && train.tail().wagon().cargo != null;
-        if (unload) return first || second ? "Output blocked · Make room beside or below the stop" : null;
+        int laden = RailService.transfer(train, unload);
+        if (unload) return laden != 0 ? "Output blocked · Make room beside or below the stop" : null;
         if (action == RailSchedule.Action.FILL) {
-            return first && (train.tail() == null || second) ? null : "Waiting for cargo in every car";
+            return laden == train.count() ? null : "Waiting for cargo in every car";
         }
-        return first || second ? null : Train.NO_SUPPLY;
+        return laden != 0 ? null : Train.NO_SUPPLY;
     }
 
     /** Choose the nearer reachable platform once, then retain that path across the intervening turns. */
@@ -195,22 +199,30 @@ public final class RailDispatch {
         World world = train.world();
         var head = train.head();
         var front = head.wagon().out;
-        long next = offset(head.pos(), front);
         String station = order.next().station();
         if (order.plan != null) {
+            long next = RailGrade.step(world, head.pos(), front);
             Direction to = order.plan.exit(next, front.opposite());
             Rail track = at(world, next);
-            if (track != null && to != null && order.plan.reaches(world, station)) {
+            if (track != null && to != null && RailGrade.joins(world, head.pos(), front, next)
+                && order.plan.reaches(world, station)) {
                 TrackPath path = TrackPath.at(world, next);
                 if (to == path.exit(track, front.opposite(), true)
                     || to == path.exit(track, front.opposite(), false) && !high(world, next)) return null;
             }
             order.plan = null;
         }
+        var last = train.last();
+        // A long train may already have its rear frame centred on the next platform.
+        // A path search starts one joint beyond it and would miss that zero-distance call.
+        if (last.pos() != head.pos() && last.rail().kind() == STOP && station.equalsIgnoreCase(last.rail().name)) {
+            order.retry = 0;
+            train.reverse();
+            return "";
+        }
         String missing = "No loaded route to " + station + " · Check the track and points";
         if (world.getTick() < order.retry) return missing;
         var ahead = TrackPath.plan(world, head.pos(), front, station);
-        var last = train.tail() == null ? head : train.tail();
         var behind = TrackPath.plan(world, last.pos(), last.wagon().in, station);
         if (ahead == null && behind == null) {
             order.retry = world.getTick() + 15;
@@ -243,7 +255,7 @@ public final class RailDispatch {
         if (rail.kind() == STOP) {
             lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to name");
         }
-        if (!rail.occupied()) return;
+        if (!rail.occupied() || rail.car.spacer) return;
         var timetable = order(world, pos);
         if (timetable != null && timetable.next() != null) {
             var call = timetable.next();

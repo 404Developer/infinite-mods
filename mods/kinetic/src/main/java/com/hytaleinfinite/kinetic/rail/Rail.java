@@ -25,14 +25,18 @@ public final class Rail implements Component<ChunkStore> {
     public static final int STOP = 5;
     public static final int SIGNAL = 6;
     public static final int ASSEMBLER = 7;
+    /** The block is at the low end. The local north joint is one block higher. */
+    public static final int RAMP = 8;
     public static final int LINES = 16;
     static final int[] DELAYS = {15, 60, 150};
     static ComponentType<ChunkStore, Rail> type;
 
     public static final BuilderCodec<Rail> CODEC = BuilderCodec.builder(Rail.class, Rail::new)
         .documentation("A piece of freight track and its resident wagon.")
-        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, ASSEMBLER), r -> r.kind)
-        .documentation("Straight, bend, switch, powered, detector, stop, signal or cart assembler.").add()
+        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, RAMP), r -> r.kind)
+        .documentation("Straight, bend, switch, powered, detector, stop, signal, cart assembler or ramp.").add()
+        .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (r, v) -> r.wide = v, r -> r.wide)
+        .documentation("Full-size gauge. Existing track without this flag is compact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
         .documentation("Station name shown on timetables.").add()
         .append(new KeyedCodec<>("Mode", Codec.BOOLEAN), (r, v) -> r.mode = v, r -> r.mode)
@@ -46,6 +50,7 @@ public final class Rail implements Component<ChunkStore> {
         .build();
 
     private int kind;
+    private boolean wide;
     String name = "";
     boolean mode;
     int line;
@@ -58,30 +63,40 @@ public final class Rail implements Component<ChunkStore> {
     }
 
     public int kind() { return kind; }
+    public boolean wide() { return wide; }
     public String name() { return name; }
     public boolean mode() { return mode; }
     public int line() { return kind == STOP ? Math.max(1, line) : line; }
     public int dwell() { return DELAYS[delay]; }
+    /** A gap between bogies still reserves its track, including on a detector. */
     public boolean occupied() { return car != null; }
+    public boolean spacer() { return car != null && car.spacer; }
+    public int index() { return car == null ? -1 : car.index; }
+    public int length() { return car == null ? 0 : car.length; }
+    /** Signed distance in cells to the other pivot, positive toward the tail. */
+    public int buddy() { return car == null ? 0 : car.buddy; }
+    /** Vertical rise across this cell in the wagon's current direction of travel. */
+    public int grade() { return car == null ? 0 : car.grade; }
     public boolean coupled() { return car != null && car.link != 0; }
     public boolean parked() { return car != null && car.parked; }
-    @Nullable public ItemStack frame() { return car == null ? null : car.frame; }
-    @Nullable public ItemStack fitting() { return car == null ? null : car.fitting; }
+    @Nullable public ItemStack frame() { return car == null || car.spacer ? null : car.frame; }
+    @Nullable public ItemStack fitting() { return car == null || car.spacer ? null : car.fitting; }
     public int wagonLine() { return car == null ? 0 : car.line; }
     public int phase() { return car == null ? 0 : car.phase; }
     /** Route exit. A reversing chassis faces back along this route. */
     @Nullable public Direction heading() { return car == null ? null : car.out; }
     public boolean reversed() { return car != null && car.reversed; }
-    @Nullable public ItemStack cargo() { return car == null ? null : car.cargo; }
-    @Nullable public WagonBody body() { return car == null ? null : car.body; }
+    @Nullable public ItemStack cargo() { return car == null || car.spacer ? null : car.cargo; }
+    @Nullable public WagonBody body() { return car == null || car.spacer ? null : car.body; }
     public String bodyStatus() { return car == null ? "" : car.assembly; }
 
     boolean detects() {
-        return car != null && (!mode || car.cargo != null);
+        return occupied() && (!mode || cargo() != null);
     }
 
     public List<ItemStack> contents() {
-        if (car == null) return List.of();
+        // Only the real frame at this cell owns a manifest. A second pivot never owns the body twice.
+        if (car == null || car.spacer) return List.of();
         var result = new ArrayList<ItemStack>();
         result.add(car.frame);
         if (car.fitting != null) result.add(car.fitting);
@@ -96,6 +111,7 @@ public final class Rail implements Component<ChunkStore> {
     public Rail clone() {
         Rail copy = new Rail();
         copy.kind = kind;
+        copy.wide = wide;
         copy.name = name;
         copy.mode = mode;
         copy.line = line;

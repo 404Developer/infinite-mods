@@ -7,6 +7,8 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -20,13 +22,37 @@ final class RailService {
             && stack.getQuantity() > 0 && stack.getQuantity() <= stack.getItem().getMaxStack();
     }
 
-    static void transfer(World world, long stop, boolean unload, Train.Car car) {
-        Wagon w = car.wagon();
-        if (unload != (w.cargo != null)) return;
+    /** Service every paid frame at the lead platform, returning the number carrying freight afterwards. */
+    static int transfer(Train train, boolean unload) {
+        int laden = 0;
+        List<ItemPort> ports = null;
+        for (var car : train.cars()) {
+            Wagon wagon = car.wagon();
+            if (wagon.spacer) continue;
+            if (unload == (wagon.cargo != null)) {
+                if (ports == null) ports = platform(train.world(), train.head().pos());
+                exchange(train.world(), ports, unload, car);
+            }
+            if (wagon.cargo != null) laden++;
+        }
+        return laden;
+    }
+
+    /** Resolve the live ports once per visit or retry. Never keep a reference across world ticks. */
+    private static List<ItemPort> platform(World world, long stop) {
         Direction side = TrackPath.at(world, stop).right();
+        if (side == null || side.dy != 0) return List.of();
+        var ports = new ArrayList<ItemPort>(3);
         for (Direction face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
             ItemPort port = adjacent(world, stop, face);
-            if (port == null) continue;
+            if (port != null) ports.add(port);
+        }
+        return ports;
+    }
+
+    private static void exchange(World world, List<ItemPort> ports, boolean unload, Train.Car car) {
+        Wagon w = car.wagon();
+        for (ItemPort port : ports) {
             if (unload && port.canInsert()) {
                 ItemStack offered = w.cargo;
                 int accepted = port.insert(offered, false);

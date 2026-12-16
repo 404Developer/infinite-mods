@@ -14,6 +14,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.elevator.CabinGlue;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
@@ -36,7 +38,15 @@ record GlueTests(SelfTest test, World world, int x, int y, int z) {
         test.step(10, this::persistence);
         test.step(15, this::movement);
         test.step(20, this::replacement);
+        test.step(22, this::track);
         test.step(25, this::limits);
+        for (int level = 0; level < 8; level++) {
+            int dy = level;
+            test.step(3 + level * 2, () -> layer(dy, STONE));
+            test.step(39 + level, () -> layer(dy, "air"));
+        }
+        test.step(27, this::capacity);
+        test.step(29, this::unpack);
         test.step(30, this::prepareVisitor);
         return 60;
     }
@@ -124,11 +134,26 @@ record GlueTests(SelfTest test, World world, int x, int y, int z) {
             "overlapping selections share a member without filling in a touching face");
         var snapshot = Bonds.snapshot(world);
         var copy = reload(ChunkStore.REGISTRY.getData().getResourceType("KineticBonds"), a, b);
+        var nearby = Bonds.nearby(world, x + 10, y + 2.5, z + 3, 2);
+        var edge = new Bonds.Face(a, b);
+        test.expect(nearby.size() == 3 && nearby.contains(edge) && nearby.contains(new Bonds.Face(b, c))
+            && nearby.contains(new Bonds.Face(d, c)) && !nearby.contains(new Bonds.Face(a, d)),
+            "the glue view shows each real seam once and leaves touching unjoined faces open");
+        test.expect(Bonds.nearby(world, x - 14, y + 2.5, z + 2.5, 24).contains(edge)
+            && !Bonds.nearby(world, x - 14.01, y + 2.5, z + 2.5, 24).contains(edge),
+            "nearby glue follows the actual center of the shared face out to 24 blocks");
         long[] cargo = {c, a, d, b};
         int[] links = Bonds.capture(world, cargo);
-        test.expect(links.length == 6 && Bonds.capture(world, new long[]{b, c, d}).length == 4,
+        long[] partial = {b, c, d};
+        int[] inside = Bonds.capture(world, partial);
+        test.expect(links.length == 6 && inside.length == 4,
             "packing a selection records each internal bond once and omits outside links");
-        test.expect(Bonds.release(world, b) == 3 && group(a) && group(c), "picking up a load clears its original bonds");
+        test.expect(Bonds.release(world, partial, inside) == Bonds.INVALID && group(a, b, c, d),
+            "a partial vehicle manifest cannot sever an outside connection");
+        test.expect(Bonds.release(world, cargo, links) == 3 && group(a) && group(c)
+            && Bonds.release(world, cargo, links) == Bonds.INVALID
+            && Bonds.nearby(world, x + 10, y + 2.5, z + 3, 2).isEmpty(),
+            "picking up a load clears all original bonds and visible seams exactly once");
         test.expect(snapshot.has(c, d) && copy != null && copy.has(a, b) && copy.has(b, c) && copy.has(c, d)
             && !copy.has(d, a) && !copy.has(a, c) && group(a),
             "a saved glue snapshot keeps the open seam independently of the live world");
@@ -227,6 +252,18 @@ record GlueTests(SelfTest test, World world, int x, int y, int z) {
             "putting back the original block never revives its old links");
     }
 
+    private void track() {
+        for (boolean wide : new boolean[]{false, true}) {
+            long track = at(wide ? 12 : 5, 10);
+            long support = BlockPos.offset(track, DOWN);
+            String id = (wide ? Railways.WIDE_TRACK : Railways.TRACK).get(Rail.STRAIGHT);
+            put(support, STONE);
+            test.place(BlockPos.x(track), BlockPos.y(track), BlockPos.z(track), id, NORTH);
+            test.expect(!Bonds.selectable(world, track) && Bonds.join(world, support, track) == Bonds.INVALID
+                && group(support) && is(track, id), "Assembly Glue leaves " + id + " and its support independent");
+        }
+    }
+
     private void limits() {
         long first = at(2, 13), last = at(17, 20), edge = at(17, 13);
         long extra = at(18, 13), end = at(18, 14);
@@ -243,16 +280,62 @@ record GlueTests(SelfTest test, World world, int x, int y, int z) {
         }
         put(extra, STONE);
         put(end, STONE);
-        test.expect(Bonds.join(world, first, extra) == Bonds.TOO_LARGE && group(first) && group(edge),
-            "a seventeen-block selection is rejected before gluing a shorter line");
+        test.expect(Bonds.join(world, first, BlockPos.offset(first, 128, 0, 0)) == Bonds.TOO_LARGE
+            && Bonds.join(world, first, BlockPos.offset(first, 127, 16, 15)) == Bonds.TOO_LARGE
+            && group(first) && group(edge), "reject overlong and oversized boxes before reading or gluing a prefix");
         int bonds = 15 * 8 + 16 * 7;
         test.expect(Bonds.join(world, first, last) == bonds && group(first, others),
             "the full sixteen by eight sheet accepts every internal face once");
+        test.expect(Bonds.join(world, extra, end) == 1 && Bonds.join(world, first, extra) == 1
+            && Bonds.group(world, first).length == 130 && Bonds.linked(world, edge, extra),
+            "a seventeen-block selection now joins two groups beyond the former 128-block limit");
+        test.expect(Bonds.release(world, first) == bonds + 2 && group(end),
+            "the larger assembly releases together without adding a second side seam");
+    }
+
+    /** A 16 by 16 by 8 solid load above the small fixtures. Spread the placement across ticks. */
+    private long corner() {
+        return BlockPos.pack(x + 2, y + 6, z + 1);
+    }
+
+    private void layer(int level, String material) {
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                long pos = BlockPos.offset(corner(), dx, level, dz);
+                if (!is(pos, material)) put(pos, material);
+            }
+        }
+    }
+
+    private static final int FULL_FACES = 2 * 15 * 16 * 8 + 7 * 16 * 16;
+
+    private void capacity() {
+        long first = corner(), last = BlockPos.offset(first, 15, 7, 15);
+        long edge = BlockPos.offset(first, 15, 0, 0), extra = BlockPos.offset(edge, EAST), end = BlockPos.offset(extra, SOUTH);
+        if (!is(extra, STONE)) put(extra, STONE);
+        if (!is(end, STONE)) put(end, STONE);
+        test.expect(Bonds.join(world, last, first) == FULL_FACES && Bonds.group(world, first).length == 2048
+            && Bonds.join(world, first, last) == 0, "glue all 2,048 blocks and each of 5,632 seams exactly once");
         test.expect(Bonds.join(world, extra, end) == 1 && Bonds.join(world, edge, extra) == Bonds.TOO_LARGE
-            && group(first, others) && group(extra, end) && !Bonds.linked(world, edge, extra),
-            "a short selection cannot combine two groups beyond the block limit");
-        test.expect(Bonds.release(world, first) == bonds && Bonds.release(world, end) == 1,
-            "the two assemblies still release independently");
+            && Bonds.group(world, first).length == 2048 && group(extra, end) && !Bonds.linked(world, edge, extra),
+            "a short bridge cannot merge two groups past the 2,048-block limit");
+        test.expect(Bonds.release(world, end) == 1 && Bonds.linked(world, first, BlockPos.offset(first, UP)),
+            "the refused merge leaves both loads independently releasable");
+        put(extra, "air");
+        put(end, "air");
+        var saved = reload(ChunkStore.REGISTRY.getData().getResourceType("KineticBonds"), first, BlockPos.offset(first, EAST));
+        test.expect(saved != null && saved.has(last, BlockPos.offset(last, WEST)) && saved.has(last, BlockPos.offset(last, DOWN)),
+            "the registered world save keeps the far corner of a full load");
+    }
+
+    private void unpack() {
+        var cargo = Bonds.group(world, corner());
+        var pairs = Bonds.capture(world, cargo);
+        test.expect(cargo.length == 2048 && pairs.length == FULL_FACES * 2
+            && Bonds.release(world, cargo, pairs) == FULL_FACES && group(corner())
+            && Bonds.restore(world, cargo, pairs) == FULL_FACES,
+            "full-load capture, atomic pickup and restoration preserve every part index");
+        test.expect(Bonds.release(world, corner()) == FULL_FACES, "release the restored load as one assembly");
     }
 
     private void prepareVisitor() {

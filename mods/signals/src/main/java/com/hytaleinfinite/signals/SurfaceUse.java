@@ -1,0 +1,136 @@
+package com.hytaleinfinite.signals;
+
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.ComponentAccessor;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.function.Predicate;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** A wire can receive a new strip even when the client cannot place a block in its occupied cell. */
+public final class SurfaceUse extends BlockInteraction {
+    public static final String ID = "Signals_SurfaceUse";
+    public static final BuilderCodec<SurfaceUse> CODEC = BuilderCodec
+        .builder(SurfaceUse.class, SurfaceUse::new, SimpleBlockInteraction.CODEC)
+        .documentation("Fits the held wire to another supported face of an existing run.").build();
+
+    @Override
+    protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
+                               @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+        var actor = context.getEntity();
+        return actor != null && apply(world, buffer, actor, block, null, held, context);
+    }
+
+    /** Use the actor's current aim and selected item, just as a block Use interaction does. */
+    public static boolean use(World world, Ref<EntityStore> actor, Vector3i cell) {
+        return world.isInThread() && actor != null && actor.isValid()
+            && apply(world, actor.getStore(), actor, cell, null, null, null);
+    }
+
+    static void place(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> actor,
+                      Vector3i cell, Direction support, ItemStack expected) {
+        if (!ItemStack.isEmpty(expected)) {
+            apply(world, buffer, actor, cell, support, expected, null);
+        }
+    }
+
+    private static boolean apply(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor,
+                                 Vector3i cell, @Nullable Direction support, @Nullable ItemStack expected,
+                                 @Nullable InteractionContext context) {
+        if (!world.isInThread() || !actor.isValid() || actor.getStore().getExternalData().getWorld() != world
+                || Blocks.sectionRef(world, cell.x, cell.y, cell.z) == null) {
+            return false;
+        }
+        var owner = entities.getComponent(actor, PlayerRef.getComponentType());
+        var player = entities.getComponent(actor, Player.getComponentType());
+        var body = entities.getComponent(actor, TransformComponent.getComponentType());
+        var bar = entities.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        if (owner == null || player == null || body == null || bar == null
+                || body.getPosition().distanceSquared(cell.x + .5, cell.y + .5, cell.z + .5) > 144) {
+            return false;
+        }
+        short slot = bar.getActiveSlot();
+        ItemContainer items = bar.getInventory();
+        if (slot < 0 || slot >= items.getCapacity()) {
+            return false;
+        }
+        ItemStack held = items.getItemStack(slot);
+        if (ItemStack.isEmpty(held) || !SurfacePlacement.wire(held.getItemId())
+                || !ItemStack.isEmpty(expected) && !held.equals(expected)
+                || context != null && context.getHeldItemContainer() != null
+                    && (context.getHeldItemContainer() != items || context.getHeldItemSlot() != slot)) {
+            return false;
+        }
+        var stock = new Hand(bar, items, slot, held);
+        boolean creative = player.getGameMode() == GameMode.Creative;
+        String result;
+        if (support == null) {
+            var hit = BlockHit.of(world, entities, actor, cell);
+            if (!SurfacePlacement.hasContact(hit)) {
+                return false;
+            }
+            result = SurfacePlacement.fit(world, cell, hit, held.getItemId(), stock, creative);
+        } else {
+            result = SurfacePlacement.against(world, cell, support, held.getItemId(), stock, creative);
+        }
+        if (context != null && context.getHeldItemContainer() == items && context.getHeldItemSlot() == slot) {
+            context.setHeldItem(items.getItemStack(slot));
+        }
+        Blocks.resend(world, cell.x, cell.y, cell.z);
+        owner.sendMessage(Message.translation("signals.surface." + result));
+        if ("add".equals(result)) {
+            LeverInteraction.sound(world, cell.x, cell.y, cell.z, "Press");
+            return true;
+        }
+        return false;
+    }
+
+    /** Draw only from the selected stack. A synchronous placement failure can return that same item. */
+    private record Hand(InventoryComponent.Hotbar bar, ItemContainer items, short slot, ItemStack held) implements ItemPort {
+        @Override
+        @Nullable
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> accepts, boolean simulate) {
+            if (max < 1 || bar.getActiveSlot() != slot || bar.getInventory() != items
+                    || !held.equals(items.getItemStack(slot)) || !accepts.test(held)) {
+                return null;
+            }
+            return simulate || items.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()
+                ? held.withQuantity(1) : null;
+        }
+
+        @Override
+        public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            if (!ItemStack.isEmpty(stack) && stack.getQuantity() == 1
+                    && items.canAddItemStackToSlot(slot, stack, false, true)) {
+                if (simulate) {
+                    return 1;
+                }
+                var refund = items.addItemStackToSlot(slot, stack, false, true);
+                if (refund.succeeded() && ItemStack.isEmpty(refund.getRemainder())) {
+                    return 1;
+                }
+            }
+            return ContainerPort.of(items).insert(stack, simulate);
+        }
+    }
+}

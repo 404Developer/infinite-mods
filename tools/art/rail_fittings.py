@@ -1,4 +1,4 @@
-"""Rolling stock, station equipment and workshop furnishings for the miniature railway."""
+"""Rolling stock, station equipment and furnishings for the workshop railway."""
 
 import math
 
@@ -42,7 +42,7 @@ def public_item(name, body, pitch, yaw):
     key = "Kinetic_" + name
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(render_icon(body, pitch=pitch, yaw=yaw), common(icon))
-    count, *ingredients = RECIPES[name]
+    count, *ingredients = rail.recipe(RECIPES, name)
     return {
         "TranslationProperties": {attr: f"kinetic.items.{key}.{attr.lower()}" for attr in ("Name", "Description")},
         "Icon": icon,
@@ -112,7 +112,8 @@ def block(name, states, build, hint, component=None, interaction="KineticRailUse
         b.write_report(key + suffix, body, px.KINETIC + (px.EMERALD, px.AMBER), poses(body, clip) if clip else ())
         lo, hi = body.bounds()
         height = 64 if name == "Workshop_Door" else 32
-        assert np.all(lo >= np.array([-16, 0, -16]) - .001) and np.all(hi <= np.array([16, height, 16]) + .001)
+        half = 44 if name in ("Wide_Cart_Assembler", "Wide_Rail_Signal") else 16
+        assert np.all(lo >= np.array([-half, 0, -16]) - .001) and np.all(hi <= np.array([half, height, 16]) + .001)
         mesh = body.to_json()
         path = next((p for p, m in meshes.items() if m == mesh), None)
         if not path:
@@ -186,10 +187,11 @@ def armrest(face, w, h, seed, fabric):
     """Stitch a pair of ivory chevrons towards +Z, the open end of the seat."""
     img = px.fill(w, h, fabric, 2)
     px.raised(img, fabric, 0, 0, w - 1, h - 1, 3, 1)
+    px.rect(img, GRAPHITE, 1, 0, 3, w - 1, h - 1)
     for y in (h - 6, h - 3):
-        px.put(img, IVORY, 2, 0, y)
+        px.put(img, IVORY, 3, 0, y)
         px.put(img, IVORY, 3, 1, y + 1)
-        px.put(img, IVORY, 2, 2, y)
+        px.put(img, IVORY, 3, 2, y)
     return img
 
 
@@ -521,12 +523,12 @@ def workshop_door():
 
 
 ASPECTS = (RED, px.AMBER, px.EMERALD)
-LAMP_HEIGHTS = (26.5, 19.5, 12.5)
+LAMP_STOPS = (-7, 0, 7)
 
 
 @b.painter
 def aspect(face, w, h, seed, row):
-    """Five-texel glass. Read stop, caution and proceed by the mark as well as colour and height."""
+    """Five-texel glass. Read stop, caution and proceed by the mark as well as colour and position."""
     assert w == h == 5
     if row is None:
         glass = px.fill(w, h, GRAPHITE, 0)
@@ -551,12 +553,12 @@ def aspect(face, w, h, seed, row):
 def slide_guide(face, w, h, seed):
     """Two enamel edges, a dark slot and brass stops for the side repeater."""
     img = px.fill(w, h, GRAPHITE, 0)
-    for x in (0, w - 1):
-        px.rect(img, COBALT, 2, x, 0, x, h - 1)
-        for y in (3, 10, 17):
+    for y in (0, h - 1):
+        px.rect(img, COBALT, 2, 0, y, w - 1, y)
+        for x in (3, 10, 17):
             px.put(img, BRASS, 3, x, y)
-    for x in (1, w - 2):
-        px.rect(img, STEEL, 1, x, 0, x, h - 1)
+    for y in (1, h - 2):
+        px.rect(img, STEEL, 1, 0, y, w - 1, y)
     return img
 
 
@@ -571,45 +573,47 @@ def direction(face, w, h, seed):
 
 
 def signal(state):
-    """The arrow points along -Z. Both faces, the side carriage and the cap repeat one aspect."""
+    """Low signal box between the rails. Outboard repeaters remain visible past the cab."""
     b._made[0] = 92200
     row = ("", "Approach", "Clear").index(state)
     active = ASPECTS[row]
     marker = aspect(row)
     pieces = rail.sleepers(6) + rail.rails(6, False) + [
-        part("Approach", (0, 3, 10), (6, 2, 10), COBALT, top=direction()),
-        part("Footing", (13, 1.5, 0), (4, 3, 7), GRAPHITE),
-        part("Flange", (12.5, 3.5, 0), (7, 1, 6), BRASS),
-        part("Mast", (12.5, 6, 0), (3, 4, 3), STEEL),
-        part("Collar", (12.5, 8.5, 0), (5, 1, 5), COBALT),
-        part("Backboard", (12.5, 19.5, 0), (5, 21, 6), GRAPHITE, left=slide_guide(), right=slide_guide()),
-        part("Crown", (12.5, 30.5, 0), (7, 1, 8), BRASS),
-        part("Cap", (12.5, 31.5, 0), (5, 1, 5), active, top=marker, lit=True),
-        Node("Shoe", (12.5, LAMP_HEIGHTS[row], 0), children=[
-            part("Repeater", (3 * s, 0, 0), (1, 5, 5), active, left=marker, right=marker, lit=True)
-            for s in SIGNS
+        part("Cabinet", (0, 3, -3), (24, 2, 14), COBALT),
+        part("Direction", (0, 3, 9), (6, 2, 10), COBALT, top=direction()),
+        part("Guide", (0, 4.5, -6.5), (21, 1, 5), GRAPHITE, top=slide_guide()),
+        Node("Shoe", (LAMP_STOPS[row], 5.5, -6.5), children=[
+            part("Repeater", ORIGIN, (5, 1, 5), active, top=marker, lit=True),
         ]),
     ]
-    for i, y in enumerate(LAMP_HEIGHTS):
+    for i, x in enumerate(LAMP_STOPS):
         on = row == i
-        lens = marker if on else aspect(None)
-        for s in SIGNS:
-            pieces.extend([
-                part("Rim", (12.5, y, 3.5 * s), (7, 7, 1), BRASS if on else GRAPHITE, tone=2),
-                part("Lens", (12.5, y, 4.5 * s), (5, 5, 1), active if on else GRAPHITE,
-                     front=lens, back=lens, lit=on),
-                part("Visor", (12.5, y + 3, 5 * s), (7, 1, 2), GRAPHITE),
-            ])
+        pieces += [
+            part("Rim", (x, 4.5, -.5), (7, 1, 7), BRASS if on else GRAPHITE),
+            part("Lens", (x, 5.5, -.5), (5, 1, 5), active if on else GRAPHITE,
+                 top=marker if on else aspect(None), lit=on),
+        ]
+    for s in SIGNS:
+        x = 41 * s
+        pieces += [
+            part("Footing", (x, 3, 0), (6, 2, 24), GRAPHITE),
+            part("Case", (x, 6.5, 0), (6, 5, 18), COBALT),
+            part("Band", (x, 9.5, 0), (6, 1, 18), BRASS),
+            part("Cap", (x, 10.5, 0), (5, 1, 5), active, top=marker, lit=True),
+            part("SideLamp", (x, 4.5, 11 * s), (5, 1, 2), active, lit=True),
+        ]
+        for side in SIGNS:
+            pieces += [
+                part("Lamp", (x, 6.5, 9.5 * side), (5, 5, 1), active, front=marker, back=marker, lit=True),
+                part("Visor", (x, 9.5, 10 * side), (6, 1, 2), BRASS),
+            ]
     body = model(pieces)
     hit = rail.surfaces(6, body) + [
-        ((11, 0, -3.5), (15, 3, 3.5)), ((9, 3, -3), (16, 4, 3)),
-        ((11, 4, -1.5), (14, 8, 1.5)), ((10, 8, -2.5), (15, 9, 2.5)),
-        ((9, 9, -4), (16, 31, 4)), ((10, 31, -2.5), (15, 32, 2.5)),
-        *[((10, y - 2.5, z), (15, y + 2.5, z + 1)) for y in LAMP_HEIGHTS for z in (-5, 4)],
-        *[((9, y + 2.5, z), (16, y + 3.5, z + 2)) for y in LAMP_HEIGHTS for z in (-6, 4)],
+        ((-12, 2, -10), (12, 4, 4)), ((-3, 2, 4), (3, 4, 14)),
+        ((-10.5, 4, -9), (10.5, 6, 3)),
     ]
-    travel = LAMP_HEIGHTS[0] - LAMP_HEIGHTS[row]
-    return body, hit, motion({"Shoe": (0, travel, 0)}, 6) if travel else None
+    travel = LAMP_STOPS[0] - LAMP_STOPS[row]
+    return body, hit, motion({"Shoe": (travel, 0, 0)}, 6) if travel else None
 
 
 @b.painter
@@ -622,70 +626,102 @@ def chequer(face, w, h, seed):
 
 
 def cart_works(state):
-    """Locking jaws on cross slides. The pads stop at the flat sides of a car's underframe."""
+    """The two padded sliding clamps meet the outer edges of the bolster below the deck."""
     b._made[0] = 92600
     locked = state == "On"
-    pieces = rail.sleepers(7) + rail.rails(7, False)
-    moves, supports = {}, []
     lamp = RED if locked else TEAL
+    pieces = rail.sleepers(7) + rail.rails(7, False) + [
+        part("LockBed", (0, 3, 0), (24, 2, 20), GRAPHITE),
+        part("Control", (0, 4.5, 0), (12, 1, 14), COBALT),
+        part("LockLight", (0, 5.5, 0), (6, 1, 6), lamp, top=rail.glass(lamp), lit=True),
+    ]
+    moves = {}
     for s, side in SIDES:
-        x = 13.5 * s
         jaw = side + "Jaw"
         pieces += [
-            part("Anvil", (x, 2, 0), (5, 4, 17), COBALT),
-            part("Guide", (s * 12, 5, 0), (8, 2, 15), STEEL),
-            part("Gearbed", (s * 12, 6.5, 0), (8, 1, 12), GRAPHITE),
-            Node(jaw, (s * (10 if locked else 14), 7, 0), children=[
-                part("Shoe", (0, .5, 0), (4, 1, 11), BRASS),
-                part("Jaw", (0, 5, 0), (3, 8, 10), COBALT),
-                part("Gripper", (-1.5 * s, 7, 0), (1, 3, 8), GRAPHITE),
-                part("Lid", (0, 9.5, 0), (4, 1, 10), BRASS, top=chequer()),
-                part("Indicator", (0, 5, 5.5), (3, 3, 1), lamp, lit=True),
-                part("Indicator", (0, 5, -5.5), (3, 3, 1), lamp, lit=True),
-                part("Badge", (1.5 * s, 5, 0), (1, 4, 6), GRAPHITE, left=chequer(), right=chequer()),
+            part("Warning", (s * 9, 4.5, 0), (6, 1, 18), BRASS, top=chequer()),
+            part("Anvil", (s * 41, 3.5, 0), (6, 3, 20), COBALT),
+            part("Guide", (s * 40, 6.5, 0), (8, 3, 18), STEEL),
+            part("Gearbed", (s * 40, 8.5, 0), (8, 1, 14), GRAPHITE),
+            Node(jaw, (s * (38 if locked else 42), 9, 0), children=[
+                part("Shoe", (0, .5, 0), (4, 1, 13), BRASS),
+                part("Jaw", (0, 8, 0), (2, 14, 10), COBALT),
+                part("Gripper", (-1.5 * s, 12.5, 0), (1, 5, 6), GRAPHITE),
+                part("Lid", (0, 15.5, 0), (4, 1, 10), BRASS, top=chequer()),
+                part("Badge", (1.5 * s, 8, 0), (1, 10, 6), GRAPHITE, left=chequer(), right=chequer()),
+                *[part("Indicator", (0, 11, z * 5.5), (2, 4, 1), lamp, lit=True) for z in SIGNS],
             ]),
         ]
         for z in SIGNS:
-            pieces.append(part("Ram", (12 * s, 6.5, 6.5 * z), (8, 1, 1), BRASS))
+            pieces.append(part("Ram", (40 * s, 8.5, 7.5 * z), (8, 1, 1), BRASS))
         moves[jaw] = (4 * s, 0, 0)
-        supports.extend([
-            ((x - 2.5, 0, -8.5), (x + 2.5, 4, 8.5)),
-            ((12 * s - 4, 4, -7.5), (12 * s + 4, 7, 7.5)),
-            ((12 * s - 4, 7, -6), (12 * s + 4, 17, 6)),
-        ])
     body = model(pieces)
-    return body, rail.surfaces(7, body) + supports, motion(moves, 12) if locked else None
+    # Only the floor plate is interactive. The outside jaws sit in the neighbouring cells.
+    hit = rail.surfaces(7, body) + [((-12, 2, -10), (12, 5, 10)), ((-3, 5, -3), (3, 6, 3))]
+    return body, hit, motion(moves, 12) if locked else None
+
+
+# The display origin is eight texels above the ties' floor. The top of each
+# running rail is at four. A seven-texel tyre puts the axle at eleven.
+AXLE_Y = 3
+AXLE_SPACING = 8
+TREAD_CENTER = 31
 
 
 @b.painter
-def spider(face, w, h, seed):
-    img = px.fill(w, h, GRAPHITE, 1)
-    for i in range(w):
-        for j in range(h):
-            if i == j or i + j == w - 1:
-                px.put(img, COPPER, 3, i, j)
+def spider(face, w, h, seed, offset, width, depth):
+    """Six recessed spokes and a white timing stripe on the outside of the wheel."""
+    x, row = px.grid(w, h)
+    y = offset + ((x + .5) / w - .5) * width
+    z = ((row + .5) / h - .5) * depth
+    r = np.hypot(y, z)
+    spoke = np.cos(6 * np.arctan2(y, z))
+    img = px.image(STEEL, np.where(y > 0, 4, 2))
+    img[r < 5.8, :3] = GRAPHITE(0)
+    img[(r < 5.2) & (spoke > -.15), :3] = COPPER(3)
+    img[(r < 5.2) & (spoke > .65), :3] = BRASS(3)
+    img[(r < 5.6) & (r >= 4.5), :3] = RED(3)
+    img[(z < -4) & (np.abs(y) < 1), :3] = IVORY(3)
+    img[r < 2.7, :3] = GRAPHITE(2)
     return img
 
 
+def wheel_band(name, inner, outer, profile, *, spokes=False):
+    """Concentric stepped discs. Constrain the corners as well as the flats during a full turn."""
+    pieces = []
+    start = 0
+    for end, half in profile:
+        for side in SIGNS if start else (0,):
+            width = end - start if start else 2 * end
+            offset = side * (start + end) / 2
+            top = spider(offset, width, 2 * half) if spokes else b.plain(GRAPHITE, tone=2)
+            pieces.append(part(name, (offset, (inner + outer) / 2, 0),
+                               (width, outer - inner, 2 * half), STEEL, tone=2, top=top))
+        start = end
+    return pieces
+
+
 def wheelset():
-    """Rolling radius four, gauge ten. Paired counterweights make the pitch visible even at walking pace."""
+    """Both wheels turn with the shaft. The deeper guide lips run inside the rails."""
     b._made[0] = 93200
-    pieces = [part("Shaft", ORIGIN, (7, 2, 2), STEEL)]
+    inner = TREAD_CENTER - 2.5
+    pieces = [part("Shaft", ORIGIN, (2 * (inner - 2), 3, 3), STEEL)]
     for s in SIGNS:
         pieces.append(sh.standing("Wheel", ORIGIN, "-X" if s < 0 else "+X", [
-            *sh.slab("Tyre", sh.rounded(8, 8, (3, 1, 1)), 3.5, 5.5, b.metal(STEEL, 1)),
-            part("Spider", (0, 6, 0), (4, 1, 4), GRAPHITE, top=spider()),
-            *[part("Rim", (0, 6, 2.5 * v), (2, 1, 1), RED) for v in SIGNS],
-            *[part("Rim", (2.5 * v, 6, 0), (1, 1, 2), COBALT) for v in SIGNS],
-            part("Journal", (0, 7, 0), (2, 1, 2), BRASS),
-            part("Balance", (0, 7, 1.5), (2, 1, 1), RED),
-            part("Pin", (0, 7, -1.5), (1, 1, 1), IVORY),
+            *wheel_band("Flange", inner - 2, inner,
+                        ((1, 7.875), (4, 6.9), (6, 5.125), (7.875, 1))),
+            *wheel_band("Tyre", inner, inner + 5,
+                        ((1.125, 6.9), (3.375, 6.125), (5.625, 4.125), (6.85, 1.4)), spokes=True),
+            part("Journal", (0, 34.5, 0), (4, 2, 4), BRASS),
+            part("Balance", (0, 34.5, 3), (6, 2, 2), RED),
+            part("Crankpin", (0, 34.5, -3), (2, 2, 2), IVORY),
         ]))
     return pieces
 
 
 @b.painter
 def suspension(face, w, h, seed):
+    """Layered steel leaves between a pair of copper hangers."""
     img = px.fill(w, h, GRAPHITE, 0)
     for row in range(3):
         px.rect(img, STEEL, 3 - row, 2 + row * 2, 1 + row, w - 3 - row * 2, 1 + row)
@@ -693,83 +729,123 @@ def suspension(face, w, h, seed):
         px.put(img, STEEL, 2 - row, w - 2 - row * 2, row)
     for x in (0, w - 2):
         px.rivet(img, x, 1, COPPER)
-    px.rect(img, BRASS, 2, w // 2 - 1, 0, w // 2, h - 1)
-    px.rivet(img, w // 2 - 1, 1)
     return img
 
 
 @b.painter
 def kingpin(face, w, h, seed):
+    """Machined brass turntable in a riveted steel bed, with arrows towards the headlamps."""
     x, y = px.grid(w, h)
-    r = np.hypot(x + .5 - w / 2, y + .5 - h / 2)
-    img = px.image(BRASS, np.select([r < 2, r < 3, r < 4], [2, 0, 4], default=2))
-    for a in range(1, 8, 2):
-        px.rivet(img, round(w / 2 - 1 + 5 * math.cos(a * math.pi / 4)),
-                 round(h / 2 - 1 + 5 * math.sin(a * math.pi / 4)), STEEL)
+    a, d = x + .5 - w / 2, y + .5 - h / 2
+    r = np.hypot(a, d)
+    img = px.image(STEEL, 1 + px.tiles(x, y, seed, 3, 2, .35))
+    px.raised(img, STEEL, 0, 0, w - 1, h - 1, 3, 0)
+    img[r < 10.8, :3] = GRAPHITE(0)
+    img[r < 9.8, :3] = BRASS(3)
+    img[(r < 9.8) & (d > 0), :3] = BRASS(2)
+    img[(r < 7.1) & (r > 4.3), :3] = COBALT(2)
+    img[(r < 5.5) & (r > 4.3), :3] = COBALT(0)
+    img[r < 3, :3] = GRAPHITE(1)
+    img[r < 2, :3] = STEEL(3)
+    for angle in range(0, 360, 45):
+        px.rivet(img, round(w / 2 - 1 + 8.5 * math.sin(math.radians(angle))),
+                 round(h / 2 - 1 + 8.5 * math.cos(math.radians(angle))), STEEL)
+    for at in (3, w - 4):
+        for v in (2, h - 4):
+            px.rivet(img, at - 1, v)
+        for dx in range(-2, 3):
+            for v in (12, 16):
+                px.rect(img, IVORY, 3, at + dx, v - abs(dx), at + dx, v + 1 - abs(dx))
+    return img
+
+
+@b.painter
+def beam_face(face, w, h, seed, colour):
+    """A deep, fluted buffer beam with bolted end plates and a central drawbar socket."""
+    x, y = px.grid(w, h)
+    edge = np.minimum(x, w - 1 - x)
+    img = px.image(colour, 2 + px.tiles(x, y, seed, 4, 2, .45))
+    px.raised(img, colour, 0, 0, w - 1, h - 1, 4, 0)
+    for at in (1, w - 3, w // 2 - 7, w // 2 + 5):
+        px.rivet(img, at, 2, BRASS)
+    img[(edge > 3) & (edge < 11) & (y == 2), :3] = colour(0)
+    img[(edge > 3) & (edge < 11) & (y == 3), :3] = colour(3)
+    px.rect(img, GRAPHITE, 0, w // 2 - 4, 1, w // 2 + 3, h - 2)
     return img
 
 
 def frame(bogie):
-    """The top stays below the freight station lintel. Mounts add their own eight-unit bolster."""
+    """Journal boxes hang from two transverse beams. Both car types accept the same top saddle."""
     b._made[0] = 93600 if bogie else 94000
     enamel = COBALT if bogie else RED
     pieces = [
-        part("Spine", (0, 3.5, 0), (5, 3, 20), GRAPHITE),
-        *sh.slab("Pan", sh.rounded(16, 18, (2, 1)), 5, 7, b.metal(enamel)),
-        part("Beam", (0, 9, 0), (14, 4, 14), STEEL if bogie else COPPER, front=rail.planking(), back=rail.planking()),
+        part("Keel", (0, 9, 0), (12, 4, 26), GRAPHITE),
+        part("Carrier", (0, 11.5, 0), (70, 1, 26), STEEL),
+        part("Bolster", (0, 14, 0), (56, 4, 26), enamel),
+        *sh.slab("Deck", sh.rounded(72, 28, (3, 2, 1)), 16, 18, b.metal(enamel)),
+        part("PivotBed" if bogie else "CartBed", (0, 19, 0), (34, 2, 26), STEEL if bogie else COPPER,
+             top=kingpin() if bogie else rail.planking()),
     ]
     for s in SIGNS:
-        pieces.extend([
-            part("Cap", (0, -2, 6 * s), (6, 1, 5), STEEL),
-            *[part("Yoke", (0, .5, 6 * s + k), (6, 4, 1), GRAPHITE) for k in (-2, 2)],
-            # Short heads and inset corners clear coupled cars on consecutive opposite bends.
-            part("Drawbar", (0, 3.5, 10.5 * s), (5, 2, 1), STEEL),
-            part("Hitch", (0, 3.5, 11.5 * s), (3, 3, 1), BRASS),
-            part("End", (0, 8.5, 8 * s), (10, 3, 2), enamel),
-            part("Spring", (7.5 * s, 9, 0), (1, 4, 14), GRAPHITE, left=suspension(), right=suspension()),
-        ])
-        for k in SIGNS:
-            lamp = IVORY if s < 0 else RED
-            pieces.append(part("Light", (3.5 * k, 8.5, 9.5 * s), (3, 3, 1), lamp,
-                               front=rail.glass(lamp), back=rail.glass(lamp), lit=True))
-    if bogie:
+        z = AXLE_SPACING * s
         pieces += [
-            *sh.slab("BaseRing", sh.disc(16), 11, 12, b.metal(BRASS)),
-            *sh.slab("Turntable", sh.disc(14), 12, 14, b.metal(GRAPHITE)),
-            *sh.slab("Shoulder", sh.disc(16), 14, 15, b.metal(COBALT, 3)),
-            part("Bearing", (0, 15.5, 0), (12, 1, 12), BRASS, top=kingpin()),
+            part("Crossbeam", (0, 6.5, z), (50, 1, 10), STEEL),
+            part("Beam", (0, 13, 14 * s), (40, 6, 2), enamel,
+                 front=beam_face(enamel), back=beam_face(enamel)),
+            part("Hitch", (0, 13, 15.5 * s), (6, 4, 1), STEEL),
+            part("Spring", (31 * s, 14, 0), (6, 4, 24), GRAPHITE,
+                 left=suspension(), right=suspension()),
+            part("SpringClip", (35 * s, 14, 0), (2, 4, 6), BRASS),
+            part("Plank", (25 * s, 19, 0), (16, 2, 26), COPPER, top=rail.planking()),
+            part("RubRail", (34.5 * s, 19, 0), (3, 2, 22), BRASS),
+            part("Sill", (0, 19, 13.5 * s), (66, 2, 1), enamel),
         ]
-        for s in SIGNS:
+        for side in SIGNS:
+            x = 21 * side
+            # The display's +Z end is the visible nose, matching the cab console.
+            lamp = IVORY if s > 0 else RED
             pieces += [
-                part("Key", (7.5 * s, 13, 0), (1, 2, 3), STEEL),
-                part("Key", (0, 13, 7.5 * s), (3, 2, 1), STEEL),
-            ]
-    else:
-        pieces += [
-            *sh.slab("Floor", sh.rounded(16, 18), 11, 13, b.metal(COPPER)),
-            part("Bed", (0, 14.5, 0), (12, 3, 14), COPPER, top=rail.planking()),
-        ]
-        for s in SIGNS:
-            pieces += [
-                part("Rim", (7 * s, 14, 0), (2, 2, 14), RED, left=rail.enamel(), right=rail.enamel()),
-                part("EndTrim", (0, 14.5, 8 * s), (12, 3, 2), RED),
-                part("Rail", (7 * s, 15.5, 0), (2, 1, 14), BRASS),
-                *[part("Clamp", (6.5 * s, 14, 7.5 * k), (1, 2, 1), BRASS) for k in SIGNS],
+                part("Transom", (12 * side, 9, z), (8, 4, 10), enamel),
+                part("BearingCap", (x, -.5, z), (8, 1, 10), STEEL),
+                *[part("Hanger", (x, 3, z + k), (8, 6, 2), GRAPHITE) for k in (-4, 4)],
+                part("Bracket", (x, 9, z), (8, 4, 10), enamel),
+                part("Lantern", (23 * side, 13.5, 14 * s), (6, 5, 2), GRAPHITE),
+                part("Light", (23 * side, 13.5, 15.5 * s), (4, 3, 1), lamp,
+                     front=rail.glass(lamp), back=rail.glass(lamp), lit=True),
             ]
     return pieces
 
 
+@b.painter
+def walkway(face, w, h, seed):
+    """Step plates on both sides of a mounted chair show the same heading as its armrests."""
+    img = rail.boards(w, h, seed)
+    for at in (9, w - 10):
+        px.rect(img, GRAPHITE, 0, at - 5, 2, at + 5, h - 3)
+        px.raised(img, BRASS, at - 5, 2, at + 5, h - 3, 3, 1)
+        for y in (4, h - 6):
+            for x in (at - 4, at + 3):
+                px.rivet(img, x, y, STEEL)
+        for y in (8, 10, 22, 24):
+            px.rect(img, STEEL, 2, at - 3, y, at + 3, y)
+        for x in range(-3, 4):
+            for y in (15, 20):
+                px.rect(img, IVORY, 3, at + x, y - abs(x), at + x, y + 1 - abs(x))
+    return img
+
+
 def riser():
-    """Fore and aft pads straddle the station's lintel when the bogie is docked."""
+    """A broad load plate with bolted corner cleats, flush with a floor or a direct seat."""
     b._made[0] = 94300
-    pieces = [part("Socket", (0, 16.5, 0), (6, 1, 22), STEEL)]
+    pieces = [
+        part("ThrustPad", (0, 21, 0), (60, 2, 24), GRAPHITE),
+        part("LoadPlate", (0, 23, 0), (68, 2, 32), COBALT, top=walkway()),
+    ]
     for s in SIGNS:
-        z = 10 * s
         pieces += [
-            part("Saddle", (0, 18, z), (8, 2, 2), COBALT),
-            part("Thrust", (0, 20.5, z), (6, 3, 2), GRAPHITE),
-            *[part("Strip", (3.5 * k, 20.5, z), (1, 3, 2), BRASS) for k in SIGNS],
-            part("Mount", (0, 23, z), (8, 2, 2), BRASS),
+            part("Rail", (35 * s, 23, 0), (2, 2, 28), BRASS),
+            part("Stripe", (0, 21, 13 * s), (60, 2, 2), STEEL),
+            *[part("Cleat", (32 * s, 21, z), (4, 2, 8), BRASS) for z in (-8, 8)],
         ]
     return pieces
 
@@ -778,8 +854,9 @@ def rolling_stock(bogie, mounted=False):
     parts = frame(bogie)
     if mounted:
         parts.extend(riser())
-    for name, z in (("Leading", -6), ("Trailing", 6)):
-        parts.append(Node(name, (0, 0, z), children=wheelset()))
+    for name, z in (("Leading", -AXLE_SPACING), ("Trailing", AXLE_SPACING)):
+        center = (0, AXLE_Y, z)
+        parts.append(Node(name, center, children=wheelset()))
     return model(parts)
 
 
@@ -787,10 +864,12 @@ def car(name, bogie):
     body = rolling_stock(bogie)
     roll = [{key: quat("x", a) for key in ("Leading", "Trailing")} for a in (15, 30, 45, 60, 90)]
     rail.check(name, body, roll)
-    item = public_item(name, body, 27, -127)
+    item = public_item(name, body, 24, -53)
     item["MaxStack"] = 16
     write_json(item_file(name), item)
-    display(name + "_Frame", frame(bogie), name)
+    import compact_rail
+    display(name + "_Frame", compact_rail.frame(bogie), name)
+    display("Wide_" + name + "_Frame", frame(bogie), name)
 
 
 def furnishings():
@@ -802,8 +881,13 @@ def furnishings():
 
 
 def railway():
-    block("Rail_Signal", ("Approach", "Clear"), signal, "railSignal", {"KineticRail": {"Kind": 6}}, pitch=22)
-    block("Cart_Assembler", ("On",), cart_works, "cartAssembler", {"KineticRail": {"Kind": 7}}, pitch=37)
+    import compact_rail
+    block("Rail_Signal", ("Approach", "Clear"), compact_rail.signal, "railSignal", {"KineticRail": {"Kind": 6}}, pitch=22)
+    block("Cart_Assembler", ("On",), compact_rail.cart_works, "cartAssembler", {"KineticRail": {"Kind": 7}}, pitch=37)
+    block("Wide_Rail_Signal", ("Approach", "Clear"), signal, "railSignal",
+          {"KineticRail": {"Kind": 6, "Wide": True}}, pitch=42)
+    block("Wide_Cart_Assembler", ("On",), cart_works, "cartAssembler",
+          {"KineticRail": {"Kind": 7, "Wide": True}}, pitch=37)
     book = ledger()
     rail.check("Rail_Timetable", book)
     item = public_item("Rail_Timetable", book, 19, -27)
@@ -811,8 +895,10 @@ def railway():
     write_json(item_file("Rail_Timetable"), item)
     car("Train_Bogie", True)
     car("Workshop_Cart", False)
-    display("Bogie_Wheel", wheelset(), "Train_Bogie")
-    display("Bogie_Riser", riser(), "Train_Bogie")
+    display("Bogie_Wheel", compact_rail.wheelset(), "Train_Bogie")
+    display("Bogie_Riser", compact_rail.riser(), "Train_Bogie")
+    display("Wide_Bogie_Wheel", wheelset(), "Train_Bogie")
+    display("Wide_Bogie_Riser", riser(), "Train_Bogie")
 
 
 # A shallow, bottom-anchored instrument desk leaves the track visible while driving.

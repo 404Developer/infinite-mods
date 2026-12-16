@@ -105,7 +105,7 @@ public final class SignalNetwork {
 
     int wireLevel(long pos) {
         Part wire = parts.get(pos);
-        return wire == null || wire.source || wire.routed() || wire.cable != null ? 0 : wire.strongest();
+        return wire != null && wire.plainWire() ? wire.strongest() : 0;
     }
 
     void track(long pos, SignalTimer timer) {
@@ -324,11 +324,11 @@ public final class SignalNetwork {
         }
 
         /** For a simple inside bend, only draw the two leads actually leaving the fold. */
-        private String bend() {
+        private String bend(boolean powered) {
             if (planes.length != 2 || planes[0].normal.axis() == planes[1].normal.axis()) {
                 return "";
             }
-            int ends = 0;
+            int ends = 0, inlets = 0;
             for (int i = 0; i < 2; i++) {
                 Part panel = planes[i];
                 Direction away = planes[1 - i].normal;
@@ -340,12 +340,19 @@ public final class SignalNetwork {
                     Direction side = panel.sides[arm];
                     if (side == away) {
                         ends |= 1 << i;
+                        if ((panel.incoming & 1 << arm) != 0) {
+                            inlets |= 1 << i;
+                        }
                     } else if (side != away.opposite()) {
                         return ""; // The other axis needs the branching terminal.
                     }
                 }
             }
-            return "_" + ends;
+            // Planes are in local support-bit order even when this elbow is on a wall.
+            // The default two-ended clip feeds from the first plane. A reversal or
+            // equal supplies need a different clip even if the strength is unchanged.
+            int defaultInlets = ends == 3 ? 1 : 0;
+            return powered && inlets != defaultInlets ? "_" + ends + "_" + inlets : "_" + ends;
         }
 
         String state() {
@@ -357,10 +364,10 @@ public final class SignalNetwork {
                     }
                 }
                 if (live == 0) {
-                    return "D" + installed + bend();
+                    return "D" + installed + bend(false);
                 }
                 boolean parallel = installed == 3 || installed == 12 || installed == 48;
-                return "P" + installed + (parallel && live != installed ? "_" + live : bend());
+                return "P" + installed + (parallel && live != installed ? "_" + live : bend(true));
             }
             Part only = planes[0];
             int drawn = only.mask | only.terminals;
@@ -450,6 +457,11 @@ public final class SignalNetwork {
             return !dormant && normal != side && (plane == null || plane.axis() == side.axis() || plane == normal);
         }
 
+        /** This arm turns into another plane of the same cell, sharing its level. */
+        boolean folds(Direction side) {
+            return surface != null && surface.joined && surface.plane(side.opposite()) != null;
+        }
+
         /** Two adjacent edge contacts must share a mounting plane. A full block has no such limit. */
         boolean meets(Part other, Direction side) {
             return !flat() || !other.flat() || normal == other.normal
@@ -464,6 +476,7 @@ public final class SignalNetwork {
         boolean bundle() { return cable != null && cable.kind == SignalCable.Kind.BUNDLE; }
         boolean bitwise() { return logic != null && logic.kind == Kind.BUNDLED_GATE; }
         boolean routed() { return crossing || junction || selector(); }
+        boolean plainWire() { return !source && !routed() && cable == null; }
 
         /** A selector reads a bundle at its back. Only a tap has an ordinary front terminal. */
         boolean compatible(Part other, Direction side) {
@@ -699,8 +712,10 @@ public final class SignalNetwork {
                 var rotation = Blocks.rotation(world, x, y, z);
                 int active = data.refresh(world, pos, rotation);
                 if (data.faces() == 0) {
-                    part = null;
-                    type = BlockType.EMPTY;
+                    // A lost backing can leave one ordinary wire. Read its restored
+                    // block and rotation in this solve, without a one-step power cut.
+                    type = Blocks.type(world, x, y, z);
+                    part = SignalPart.of(type);
                 } else {
                     surface = new Surface(pos, rotation, data.faces(), active);
                 }
@@ -1097,7 +1112,7 @@ public final class SignalNetwork {
                     panel.incoming = inlets(panel);
                     showBends(world, panel);
                     for (int i = 0; i < panel.sides.length; i++) {
-                        if ((panel.rise & 1 << i) != 0 && panel.surface.plane(panel.sides[i].opposite()) == null) {
+                        if ((panel.rise & 1 << i) != 0) {
                             risers.show(world, pos, panel.normal, panel.sides[i], panel.level > 0);
                         }
                     }
@@ -1217,6 +1232,14 @@ public final class SignalNetwork {
                 part.links[i] = null;
                 continue;
             }
+            if (part.folds(side)) {
+                // The seam is already connected by raise(). Count it when deciding
+                // where a free end points, but never run a second wire up the tread
+                // behind it. The wall's own far edge handles any outside turn.
+                part.mask |= 1 << i;
+                part.links[i] = null;
+                continue;
+            }
             long pos = BlockPos.offset(part.pos, side);
             Part occupied = parts.get(pos);
             Part other = inPlane(occupied, part.normal);
@@ -1232,11 +1255,12 @@ public final class SignalNetwork {
                     // Around the outside corner of the same support.
                     other = corner;
                 } else if (!part.source && !part.routed() && up != null && !up.source && up.normal == part.normal
-                    && up.accepts(side.opposite())
+                    && up.accepts(side.opposite()) && !up.folds(side.opposite())
                     && terrain.step(world, pos, BlockPos.offset(part.pos, part.normal)) != SignalTerrain.Cell.OPEN) {
                     other = up;
                     part.rise |= 1 << i;
-                } else if (!part.source && down != null && !down.source && !down.routed() && down.normal == part.normal) {
+                } else if (!part.source && down != null && !down.source && !down.routed() && down.normal == part.normal
+                        && !down.folds(side.opposite())) {
                     SignalTerrain.Cell tread = terrain.step(world, part.support(), pos);
                     if (tread == SignalTerrain.Cell.INSULATOR) {
                         // Keep the incoming edge for the crest on the upper wire. The stair
@@ -1287,7 +1311,6 @@ public final class SignalNetwork {
             if (part.surface.planes.length > 1) {
                 lines.add(part.surface.joined ? "Connected around the inside corner" : "Separate parallel lines");
             }
-            lines.add("Wrench to fit another wire · crouch and wrench to peel one off");
         } else if (part != null && part.cable != null) {
             part.cable.inspect(lines, part.level);
         } else if (part != null && part.crossing) {
@@ -1300,6 +1323,14 @@ public final class SignalNetwork {
             lines.add("Wrench an end to disconnect or reconnect it.");
         } else if (part != null) {
             lines.add((part.source ? "Switch" : "Wire") + " signal: " + part.level + " / " + SignalInputs.MAX);
+        }
+        if (part != null && part.plainWire()) {
+            if (part.surface == null || part.surface.planes.length < Direction.ALL.length) {
+                lines.add("Hold wire and press F on the strip near the bend to fit another face");
+            }
+            if (part.surface != null && part.surface.planes.length > 1) {
+                lines.add("Crouch and use the Infinite Wrench to peel off one wire");
+            }
         }
         int strong = of(world).poweredMounts.get(BlockPos.pack(x, y, z));
         if (strong > 0) {

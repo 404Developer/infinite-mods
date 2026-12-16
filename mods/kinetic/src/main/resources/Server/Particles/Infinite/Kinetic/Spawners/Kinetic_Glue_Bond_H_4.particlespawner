@@ -1,0 +1,72 @@
+{
+  "RenderMode": "BlendLinear",
+  "ParticleRotationInfluence": "None",
+  "ParticleRotateWithSpawner": true,
+  "LinearFiltering": false,
+  "LightInfluence": 0,
+  "MaxConcurrentParticles": 1,
+  "TotalParticles": {
+    "Min": 1,
+    "Max": 1
+  },
+  "SpawnRate": {
+    "Min": 100,
+    "Max": 100
+  },
+  "ParticleLifeSpan": {
+    "Min": 1.25,
+    "Max": 1.25
+  },
+  "Particle": {
+    "Texture": "Particles/Textures/Infinite/Kinetic_Glue_Bond_H_4.png",
+    "FrameSize": {
+      "Width": 128,
+      "Height": 32
+    },
+    "ScaleRatioConstraint": "None",
+    "UVOption": "None",
+    "SoftParticles": "Disable",
+    "Animation": {
+      "0": {
+        "Opacity": 0.2
+      },
+      "5": {
+        "Opacity": 0.62
+      },
+      "10": {
+        "Opacity": 0.8
+      },
+      "20": {
+        "Opacity": 1
+      },
+      "75": {
+        "Opacity": 1
+      },
+      "80": {
+        "Opacity": 0.96
+      },
+      "85": {
+        "Opacity": 0.78
+      },
+      "90": {
+        "Opacity": 0.52
+      },
+      "100": {
+        "Opacity": 0
+      }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": {
+          "Min": 4.04,
+          "Max": 4.04
+        },
+        "Y": {
+          "Min": 0.03125,
+          "Max": 0.03125
+        }
+      },
+      "Opacity": 1
+    }
+  }
+}
