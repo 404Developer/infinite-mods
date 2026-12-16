@@ -46,7 +46,7 @@ final class RollingCouplers {
             return Result.BODY;
         }
         // A longer span is held together exclusively by the glued deck.
-        if (Math.abs(pivot.index - mate.wagon().index) != 1) return Result.BODY;
+        if (Math.abs(pivot.index - mate.wagon().index) != pitch(pivot, mate.wagon())) return Result.BODY;
         boolean attach = !TrainLinks.visible(pivot, mate.wagon());
         pivot.bodyCoupled = mate.wagon().bodyCoupled = attach;
         var selected = train.cars().get(pivot.index);
@@ -124,13 +124,15 @@ final class RollingCouplers {
         int n = spacing(anchor, mate);
         int distance = Math.abs(n);
         if (!sharedDeck && distance > couplingRange(train.gauge())) return Result.NO_ROOM;
-        int travel = sharedDeck ? 0 : distance - 1;
+        int centres = pitch(anchor.wagon(), mate.wagon());
+        if (distance < centres) return Result.NO_ROOM;
+        int travel = sharedDeck ? 0 : distance - centres;
         if (n == 0 || !straight(train.world(), anchor) || !straight(train.world(), mate)
                 || anchor.rail().gauge() != mate.rail().gauge()
                 || anchor.wagon().out.axis() != mate.wagon().out.axis()
                 || (n > 0 ? train.last() : train.head()).pos() != anchor.pos()
                 || train.contains(mate.pos()) || !complete(other)) return Result.BLOCKED_WORKS;
-        int gaps = sharedDeck ? distance - 1 : 0;
+        int gaps = distance - travel - 1;
         if (train.count() + other.count() > Train.MAX_CARS
                 || train.cars().size() + other.cars().size() + gaps > Train.MAX_LENGTH) return Result.FULL;
         if (TrackPath.reserved(train.world(), anchor.pos(), mate.pos())
@@ -143,7 +145,6 @@ final class RollingCouplers {
 
         Runnable undo = reverse ? Train.snapshot(other) : null;
         Runnable undoPull = null;
-        boolean longAnchor = anchor.wagon().extended, longMate = mate.wagon().extended;
         boolean joined = false;
         try {
             if (reverse) {
@@ -152,13 +153,10 @@ final class RollingCouplers {
                 if (other == null) return Result.BUSY;
             }
             if (travel > 0) {
-                // Both trucks use their close-coupled chassis on the approach. Checking with the
-                // extended axles here would misidentify the other socket as a stationary obstacle.
-                anchor.wagon().extended = mate.wagon().extended = false;
                 Direction toward = n > 0 ? anchor.wagon().out : anchor.wagon().in;
                 undoPull = CouplerTakeup.pull(train, anchor, other, toward, travel);
                 if (undoPull == null) return Result.BLOCKED_WORKS;
-                long target = offset(anchor.pos(), toward.opposite());
+                long target = offset(anchor.pos(), -toward.dx * centres, 0, -toward.dz * centres);
                 other = Train.find(train.world(), target, at(train.world(), target));
                 if (other == null || other.car(target).wagon() != mate.wagon() || overlaps(train, other)) {
                     return Result.BLOCKED_WORKS;
@@ -171,8 +169,6 @@ final class RollingCouplers {
         } finally {
             if (!joined) {
                 if (undoPull != null) undoPull.run();
-                anchor.wagon().extended = longAnchor;
-                mate.wagon().extended = longMate;
                 if (undo != null) undo.run();
             }
         }

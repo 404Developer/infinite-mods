@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
@@ -63,7 +64,7 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
 
     private final class Deck {
         private final int gauge, span, row, y;
-        private final String label;
+        private final String label, bogie;
         private List<Part> fitted = List.of();
         private Ref<EntityStore> lock;
 
@@ -71,6 +72,7 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
             this.y = y;
             this.gauge = gauge;
             this.span = span;
+            bogie = span >= 3 ? CartWorks.bogie(gauge, true) : CartWorks.bogie(gauge);
             row = z + 5 + 8 * gauge;
             label = "shared deck " + gauge + " over " + span + " pitches · ";
         }
@@ -153,14 +155,19 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
             }
         }
 
+        private static ItemStack pivot(String id, int index) {
+            return new ItemStack(id, 1).withMetadata("DeckPivot", Codec.INTEGER, index);
+        }
+
         private void frame(int index, boolean install) {
             var hand = new SimpleItemContainer((short) 1);
-            if (install) hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.BOGIE, 1));
+            var expected = pivot(bogie, index);
+            if (install) hand.setItemStackForSlot((short) 0, expected);
             var result = RailOrders.use(world, column(index), y + 2, row, hand, (short) 0, true);
             var item = hand.getItemStack((short) 0);
-            test.expect(install ? result == PARKED && ItemStack.isEmpty(item)
-                    : result == RECOVERED && !ItemStack.isEmpty(item) && item.getQuantity() == 1
-                        && item.getItemId().equals(CartWorks.BOGIE), label + "frame " + index + " · " + result);
+            test.expect(install ? result == PARKED && ItemStack.isEmpty(item) && expected.equals(rail(index).frame())
+                    : result == RECOVERED && expected.equals(item) && !rail(index).occupied(),
+                label + "frame " + index + " · " + result);
         }
 
         private void assemble() {
@@ -267,6 +274,8 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
                 var data = Rail.CODEC.encode(rail(i), new ExtraInfo()).asDocument();
                 var wagon = data.getDocument("Wagon");
                 if (!rail(i).spacer()) {
+                    // The historical frame used one item ID and kept its size in LongWheels.
+                    wagon.put("Frame", ItemStack.CODEC.encode(pivot(CartWorks.BOGIE, i), new ExtraInfo()));
                     wagon.put("BodyCoupled", BsonBoolean.TRUE);
                     restore(type, i, data);
                     wagon.remove("Body");
@@ -283,7 +292,7 @@ record BodyLinkTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i <= span; i++) {
                 GlueTrainTests.reload(test, world, pos(i), type);
                 test.expect(rail(i).body() == null && rail(i).buddy() == 0 && rail(i).length() == span + 1
-                    && rail(i).contents().size() == (i == 0 || i == span ? 1 : 0),
+                    && rail(i).contents().equals(i == 0 || i == span ? List.of(pivot(bogie, i)) : List.of()),
                     label + "historical drawbar keeps exactly its own two frames at " + i);
             }
             test.expect(RailOrders.wrench(world, column(0), y + 2, row, false) == REVERSED

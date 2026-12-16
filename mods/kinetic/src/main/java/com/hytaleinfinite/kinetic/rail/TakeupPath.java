@@ -31,7 +31,8 @@ record TakeupPath(Car anchor, Car mate, List<Car> arrived, Direction toward, int
         // Check the entire gap, even if the train is shorter than the distance it will travel.
         long previous = end.pos();
         var vacated = WagonClearance.own(moving);
-        for (int step = 1; step <= distance; step++) {
+        int gap = distance + CartWorks.pitch(anchor.wagon(), end.wagon()) - 1;
+        for (int step = 1; step <= gap; step++) {
             long pos = offset(previous, toward);
             Rail rail = Railways.at(world, pos);
             if (rail == null || rail.gauge() != moving.gauge() || rail.occupied()
@@ -40,7 +41,7 @@ record TakeupPath(Car anchor, Car mate, List<Car> arrived, Direction toward, int
                     || TrackPath.route(world, pos, rail, toward.opposite(), end.wagon().line) != toward
                     || TrackPath.reserved(world, pos, previous)
                     || RailSections.reserved(world, pos, rail, participants)) return null;
-            vacated.add(pos);
+            if (step <= distance) vacated.add(pos);
             previous = pos;
         }
         if (offset(previous, toward) != anchor.pos() || !RailGrade.joins(world, previous, toward, anchor.pos())) return null;

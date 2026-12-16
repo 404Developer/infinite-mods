@@ -1,0 +1,57 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Standard_Long_Bogie.name",
+    "Description": "kinetic.items.Kinetic_Standard_Long_Bogie.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Standard_Long_Bogie.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Standard_Long_Bogie_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Standard_Long_Bogie_Held.png",
+  "Scale": 0.43464,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Standard_Train_Bogie",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 4
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "MaxStack": 16
+}

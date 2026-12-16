@@ -80,7 +80,8 @@ final class TrainAssemblyTests {
         test.step(28, this::moving);
         test.step(85, this::stopped);
         test.step(135, () -> {
-            test.expect(manifest(works(15), 1, true) && manifest(works(10), 2, false) && manifest(works(9), 4, true)
+            test.expect(wideFrame(works(15), true) && manifest(works(15), 1, true)
+                && manifest(works(10), 2, false) && manifest(works(9), 4, true)
                 && rail(works(15)).buddy() == 5 && rail(works(10)).buddy() == -5 && !rail(works(5)).occupied(),
                 "the 48-block carriage stays put while the loaded bogie rolls up to its rear pivot");
             use(works(15), null, false, RELEASED);
@@ -134,7 +135,7 @@ final class TrainAssemblyTests {
 
     private void checkDrops() {
         test.expect(Containers.stacks(sweep()).stream().noneMatch(stack ->
-            CartWorks.BOGIE.equals(stack.getItemId()) || CARGO.equals(stack.getItemId())),
+            AdjacentCouplingTests.BOGIES.contains(stack.getItemId()) || CARGO.equals(stack.getItemId())),
             "recovering a train leaves no loose duplicate bogies or consignments");
     }
 
@@ -183,7 +184,12 @@ final class TrainAssemblyTests {
     }
 
     private static ItemStack frame(int lot) {
-        return new ItemStack(CartWorks.BOGIE, 1).withMetadata("TestBogie", Codec.INTEGER, lot);
+        // The two lead pivots and both ends of the 24-block deck have room for full-length frames.
+        String id = switch (lot) {
+            case 1, 11, 51, 52 -> CartWorks.bogie(Rail.WIDE, true);
+            default -> CartWorks.bogie(Rail.WIDE);
+        };
+        return new ItemStack(id, 1).withMetadata("TestBogie", Codec.INTEGER, lot);
     }
 
     private static ItemStack cargo(int lot) {
@@ -315,11 +321,16 @@ final class TrainAssemblyTests {
         use(path[7], null, false, RELEASED);
     }
 
+    private boolean wideFrame(long p, boolean large) {
+        var models = WagonDisplays.shown(world, x(p), y(p), z(p));
+        String frame = large ? "Kinetic_Wide_Long_Bogie_Frame" : "Kinetic_Wide_Train_Bogie_Frame";
+        String wheel = large ? "Kinetic_Wide_Long_Bogie_Wheel" : "Kinetic_Wide_Bogie_Wheel";
+        return models.stream().filter(s -> frame.equals(s.getItemId())).count() == 1
+            && models.stream().filter(s -> wheel.equals(s.getItemId())).count() == 2;
+    }
+
     private void moving() {
-        var models = WagonDisplays.shown(world, x(start), y, z(start));
-        test.expect(models.stream().anyMatch(s -> "Kinetic_Wide_Long_Bogie_Frame".equals(s.getItemId()))
-            && models.stream().filter(s -> "Kinetic_Wide_Long_Bogie_Wheel".equals(s.getItemId())).count() == 2
-            && WagonDisplays.bodyEntities(world, x(start), y, z(start)).size() == 48,
+        test.expect(wideFrame(start, true) && WagonDisplays.bodyEntities(world, x(start), y, z(start)).size() == 48,
             "a paid bogie on wide track shows its full-gauge frame, both axles and the complete lifted body");
         var extra = cargo(99);
         test.expect(rail(start).phase() > 0 && extra.equals(use(start, extra, false, BUSY)) && manifest(start, 1, true),
@@ -462,6 +473,10 @@ final class TrainAssemblyTests {
                     return;
                 }
                 if (p == path[14]) {
+                    if (!wideFrame(p, lot == 11)) {
+                        fault = "wrong chassis or axles on the bend for bogie " + lot + " at phase " + phase;
+                        return;
+                    }
                     if (lot == 11 && !turningBody(p)) {
                         fault = "carriage stretched, flipped or disappeared on the bend at phase " + phase;
                         return;
@@ -500,7 +515,8 @@ final class TrainAssemblyTests {
         test.expect(fault == null, "spacing, hidden gaps and every marked load stay intact throughout both journeys"
             + (fault == null ? "" : " · " + fault));
         test.expect(Arrays.stream(phases).flatMapToInt(Arrays::stream).allMatch(bits -> bits == 4095),
-            "each of three full-size bogies crosses all twelve turn phases in both directions " + Arrays.deepToString(phases));
+            "the long and two short bogies keep their size through all twelve turn phases both ways "
+                + Arrays.deepToString(phases));
         test.expect(manifest(path[0], 13, true) && manifest(path[1], 12, true) && manifest(path[7], 11, true)
             && rail(path[0]).heading() == WEST && rail(path[0]).phase() == 0, "the original rear bogie leads the return");
         use(path[0], null, false, PARKED);
@@ -657,7 +673,8 @@ final class TrainAssemblyTests {
     }
 
     private void turnBridge() {
-        test.expect(wholeDeck(4, false, 0) && !rail(bridge(3)).occupied(),
+        test.expect(wholeDeck(4, false, 0) && !rail(bridge(3)).occupied()
+            && wideFrame(bridge(4), true) && wideFrame(bridge(27), true),
             "resumed train reaches the far end with the original cargo and spacing");
         var resumed = WagonDisplays.bodyEntities(world, x + 27, y + 6, z + CROSSING);
         test.expect(deckViews.size() == PLANKS && deckViews.stream().noneMatch(Ref::isValid)
@@ -672,7 +689,7 @@ final class TrainAssemblyTests {
     }
 
     private void unloadBridge() {
-        test.expect(wholeDeck(2, true, 0)
+        test.expect(wholeDeck(2, true, 0) && wideFrame(bridge(2), true) && wideFrame(bridge(25), true)
             && deckViews.equals(WagonDisplays.bodyEntities(world, x + 25, y + 6, z + CROSSING)),
             "the reversed deck reaches the other end on the same pivots with all the original displays");
         use(bridge(2), null, false, PARKED);

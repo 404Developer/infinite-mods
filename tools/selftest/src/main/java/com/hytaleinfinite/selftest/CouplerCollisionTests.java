@@ -24,7 +24,9 @@ import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailPlatforms;
+import com.hytaleinfinite.kinetic.rail.RailWrench;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.WagonDisplays;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -33,6 +35,7 @@ import java.util.Set;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.pack;
+import static com.hytaleinfinite.api.world.BlockPos.x;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
@@ -56,11 +59,11 @@ final class CouplerCollisionTests {
         test.step(0, this::clear);
         test.step(5, this::sweep);
         for (int gauge = Rail.COMPACT; gauge <= Rail.WIDE; gauge++) new Lane(gauge).schedule();
-        test.step(216, this::clear);
-        test.step(222, () -> test.expect(Containers.stacks(sweep()).stream().noneMatch(item ->
-                CartWorks.BOGIE.equals(item.getItemId()) || item.getItemId().contains("_Coupler_")),
+        test.step(313, this::clear);
+        test.step(319, () -> test.expect(Containers.stacks(sweep()).stream().noneMatch(item ->
+                RailWrenchTests.BOGIES.contains(item.getItemId()) || item.getItemId().contains("_Coupler_")),
             "retrieved bogies and withdrawn drawbars leave no duplicate parts"));
-        return 223;
+        return 320;
     }
 
     private void clear() {
@@ -125,7 +128,7 @@ final class CouplerCollisionTests {
         final String label;
         Set<Ref<EntityStore>> moving = Set.of(), adjacent = Set.of();
         List<Part> visuals = List.of();
-        final String lock;
+        final String prefix, lock;
         final Set<Ref<EntityStore>> reeling = new HashSet<>();
         Ref<EntityStore> movingLock;
         double lastRear = FAR + .5;
@@ -134,12 +137,13 @@ final class CouplerCollisionTests {
 
         Lane(int gauge) {
             this.gauge = gauge;
-            lock = switch (gauge) {
-                case Rail.COMPACT -> "Kinetic_Coupler_Lock";
-                case Rail.STANDARD -> "Kinetic_Standard_Coupler_Lock";
-                case Rail.WIDE -> "Kinetic_Wide_Coupler_Lock";
+            prefix = switch (gauge) {
+                case Rail.COMPACT -> "Kinetic_";
+                case Rail.STANDARD -> "Kinetic_Standard_";
+                case Rail.WIDE -> "Kinetic_Wide_";
                 default -> throw new IllegalArgumentException();
             };
+            lock = prefix + "Coupler_Lock";
             pin = y + (gauge == Rail.COMPACT ? 11.5 : 21) / 32;
             row = z + 5 + 10 * gauge;
             label = "coupler gauge " + gauge + " · ";
@@ -166,6 +170,10 @@ final class CouplerCollisionTests {
             test.step(182, this::split);
             test.step(186, () -> raised(END));
             test.step(209, this::retired);
+            if (gauge != Rail.COMPACT) {
+                broadPair(START, true, true);
+                broadPair(SHORT, gauge == Rail.STANDARD, gauge == Rail.WIDE);
+            }
         }
 
         Rail rail(int i) { return Rail.at(world, x + i, y, row); }
@@ -183,7 +191,12 @@ final class CouplerCollisionTests {
         }
 
         void stock(int i, int origin, boolean place) {
-            var frame = new ItemStack(CartWorks.BOGIE).withMetadata("CouplerFrame", Codec.INTEGER, gauge * 100 + origin);
+            stock(i, origin, place, false);
+        }
+
+        void stock(int i, int origin, boolean place, boolean large) {
+            var frame = new ItemStack(CartWorks.bogie(gauge, large))
+                .withMetadata("CouplerFrame", Codec.INTEGER, gauge * 100 + origin);
             var hand = new SimpleItemContainer((short) 1);
             if (place) hand.setItemStackForSlot((short) 0, frame);
             var actual = RailOrders.use(world, x + i, y, row, hand, (short) 0, true);
@@ -208,6 +221,8 @@ final class CouplerCollisionTests {
         }
 
         void outOfReach() {
+            test.expect(sized(START, false) && sized(FAR, false) && sized(SHORT, false) && sized(REMOTE, false),
+                label + "isolated short bogies keep their own visible frame and running surface");
             test.expect(CartWorks.couplingRange(gauge) == 5 && contacts(START).isEmpty() && contacts(FAR).isEmpty()
                     && vacant(FAR + 1, START - 1), label + "unlinked frames have no invisible hardware");
             test.expect(CartWorks.couple(world, pack(x + SHORT, y, row)) == NO_ROOM,
@@ -269,11 +284,33 @@ final class CouplerCollisionTests {
             return at == null ? Double.NaN : at.getPosition().x - x;
         }
 
+        /** The paid item, visible frame and hard walking surface must all agree, even in motion. */
+        boolean sized(int i, boolean large) {
+            var paid = rail(i).frame();
+            var shown = WagonDisplays.shown(world, x + i, y, row);
+            String frame = prefix + (large ? "Long_Bogie_Frame" : "Train_Bogie_Frame");
+            String wheel = prefix + (large ? "Long_Bogie_Wheel" : "Bogie_Wheel");
+            var deck = RailPlatforms.entities(world, x + i, y, row);
+            var box = deck.size() == 1 ? Surface.read(deck.getFirst(), true) : null;
+            int halfLength = gauge == Rail.COMPACT ? 9 : large ? 46 : 16;
+            int halfWidth = switch (gauge) {
+                case Rail.COMPACT -> 8;
+                case Rail.STANDARD -> large ? 28 : 30;
+                case Rail.WIDE -> large ? 36 : 40;
+                default -> throw new IllegalArgumentException();
+            };
+            return paid != null && CartWorks.bogie(gauge, large).equals(paid.getItemId())
+                && shown.stream().map(ItemStack::getItemId).toList().equals(List.of(frame, wheel, wheel))
+                && box != null && Math.abs(box.half.x - halfLength / 32.0) < EPS
+                && Math.abs(box.half.z - halfWidth / 32.0) < EPS;
+        }
+
         /** At several points during the roll compare the actual chassis, lock and native surfaces. */
         void approach() {
             double progress = CouplerTakeup.progress(world, pack(x + START, y, row));
             double front = chassisX(START), rear = chassisX(START - 1);
             test.expect(progress > 0 && progress < 1 && paired(START) && vacant(FAR, START - 2)
+                    && sized(START, false) && sized(START - 1, false)
                     && progress == CouplerTakeup.progress(world, pack(x + START - 1, y, row))
                     && Math.abs(front - START - .5) < EPS && rear > lastRear && rear < START - .5
                     && Math.abs(rear - (FAR + .5 + 4 * progress)) < .3,
@@ -410,6 +447,9 @@ final class CouplerCollisionTests {
                 if (!paired(i) || !same(i, moving) || !same(i - 1, moving) || !aligned(mid, false)) {
                     fault = "misaligned contacts at " + i + ", phase " + head.phase();
                 }
+                if (head.phase() == 0 && (!sized(i, false) || !sized(i - 1, false))) {
+                    fault = "short bogie changed size in motion at " + i;
+                }
                 phases |= 1 << (head.phase() + 6);
                 return;
             }
@@ -425,6 +465,8 @@ final class CouplerCollisionTests {
         }
 
         void retired() {
+            test.expect(sized(END, false) && sized(END - 1, false) && sized(SHORT, false) && sized(SHORT - 1, false),
+                label + "uncoupling leaves all short chassis intact");
             test.expect(contacts(END).isEmpty() && contacts(END - 1).isEmpty() && contacts(SHORT).isEmpty()
                     && moving.stream().noneMatch(Ref::isValid) && adjacent.stream().noneMatch(Ref::isValid)
                     && visuals.stream().noneMatch(p -> p.ref.isValid()) && hardware().isEmpty() && vacant(FAR, START - 2),
@@ -433,6 +475,81 @@ final class CouplerCollisionTests {
             stock(END - 1, FAR, false);
             stock(SHORT, SHORT, false);
             stock(SHORT - 1, REMOTE, false);
+        }
+
+        /** Reuse the two empty sidings for long pairs and both orientations of a mixed pair. */
+        void broadPair(int front, boolean longFront, boolean longRear) {
+            int from = front - 5;
+            int rear = front - 1 - (longFront ? 1 : 0) - (longRear ? 1 : 0);
+            double leftTip = rear + .5 + (longRear ? 46 : 16) / 32.0;
+            double rightTip = front + .5 - (longFront ? 46 : 16) / 32.0;
+            var center = new Vector3d(x + (leftTip + rightTip) / 2, pin, row + .5);
+            var closed = new HashSet<Ref<EntityStore>>();
+            String pair = label + (longFront && longRear ? "long pair" : "mixed pair");
+            test.step(216, () -> {
+                stock(front, front, true, longFront);
+                stock(from, from, true, longRear);
+            });
+            test.step(222, () -> {
+                test.expect(sized(front, longFront) && sized(from, longRear), pair + " starts at full size");
+                wrench(front, true, COUPLED);
+            });
+            test.step(232, () -> {
+                double progress = CouplerTakeup.progress(world, pack(x + front, y, row));
+                double expected = from + .5 + (rear - from) * progress;
+                test.expect(progress > 0 && progress < 1 && sized(front, longFront) && sized(rear, longRear)
+                        && Math.abs(chassisX(front) - front - .5) < EPS && Math.abs(chassisX(rear) - expected) < .3
+                        && vacant(from, rear - 1) && !contacts(front).isEmpty(),
+                    pair + " rolls at the original size without leaving a contact behind");
+            });
+            test.step(272, () -> {
+                closed.addAll(contacts(front));
+                test.expect(sized(front, longFront) && sized(rear, longRear)
+                        && Math.abs(chassisX(rear) - rear - .5) < EPS && flush(front, rear, center, closed),
+                    pair + " has one solid brass lock between the frame ends without rods under the wheels");
+                wrench(front, false, REVERSED);
+            });
+            test.step(279, () -> {
+                test.expect(flush(front, rear, center, closed), pair + " keeps the same lock contacts on reversal");
+                Long hit = aim(center, -1);
+                if (test.expect(reserved(hit, front, rear) && reserved(aim(center, 1), front, rear),
+                        pair + " exposes both side cheeks of the lock above the reserved rails")) {
+                    var result = RailOrders.wrench(world, x(hit), y, row, true, true);
+                    test.expect(result == UNLINKED, pair + " splits at the exposed cheek · " + result);
+                }
+            });
+            test.step(305, () -> {
+                test.expect(closed.stream().noneMatch(Ref::isValid) && vacant(rear + 1, front - 1)
+                        && hardware().isEmpty() && sized(front, longFront) && sized(rear, longRear),
+                    pair + " releases the reserved rails and keeps both original frame sizes");
+                stock(front, front, false, longFront);
+                stock(rear, from, false, longRear);
+            });
+        }
+
+        Long aim(Vector3d center, int side) {
+            return RailWrench.target(world, new Vector3d(center).add(0, 0, side * 3), new Vector3d(0, 0, -side));
+        }
+
+        boolean reserved(Long hit, int front, int rear) {
+            return hit != null && (hit == pack(x + front - 1, y, row) || hit == pack(x + rear + 1, y, row));
+        }
+
+        boolean flush(int front, int rear, Vector3d center, Set<Ref<EntityStore>> closed) {
+            if (closed.size() != 4) return false;
+            for (int i = rear; i <= front; i++) {
+                if (!same(i, closed) || !rail(i).coupled() || rail(i).spacer() != (i > rear && i < front)) return false;
+            }
+            var boxes = new ArrayList<Surface>();
+            for (var ref : closed) {
+                var box = Surface.read(ref, true);
+                if (box == null) return false;
+                boxes.add(box);
+            }
+            var parts = hardware().stream()
+                .filter(p -> (pose(p.ref).getPosition().x < x + REMOTE) == (front == START)).toList();
+            return parts.size() == 1 && lock.equals(parts.getFirst().id)
+                && pose(parts.getFirst().ref).getPosition().equals(center, EPS) && matchLock(boxes, center);
         }
     }
 }

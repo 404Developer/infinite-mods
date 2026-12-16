@@ -19,7 +19,7 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Train_Bogie_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Train_Bogie_Held.png",
-  "Scale": 0.444444,
+  "Scale": 1.344406,
   "Categories": [
     "Infinite.Logistics"
   ],

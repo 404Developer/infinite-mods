@@ -30,9 +30,9 @@ final class TrainFormation {
         return !RailDispatch.aboard(train);
     }
 
-    /** A hook may reach farther while closing, but a latched pair always occupies adjacent cells. */
+    /** Only the axle overhangs can occupy the rails between latched frames. */
     static boolean join(Train front, Train rear, boolean apply) {
-        return join(front, rear, apply, 0);
+        return join(front, rear, apply, CartWorks.pitch(front.last().wagon(), rear.head().wagon()) - 1);
     }
 
     /** Only the assembly exchange can reserve a longer span for a pair of shared pivots. */
@@ -72,6 +72,7 @@ final class TrainFormation {
             cars.add(new Car(pos, rail, gap));
             previous = pos;
         }
+        if (cars.size() - front.cars().size() < CartWorks.pitch(a.wagon(), trail) - 1) return false;
         cars.addAll(rear.cars());
         // Section reservations exclude the two trains being joined, but never a third train.
         if (cars.size() > front.cars().size() + rear.cars().size()) {
@@ -85,26 +86,42 @@ final class TrainFormation {
         return true;
     }
 
-    /** Add one newly paid end frame. A null wagon runs the same track and occupancy preflight. */
-    static boolean append(Train train, long pos, Rail rail, @Nullable Wagon wagon) {
+    /** The paid item determines how many track cells this end needs. Check the whole extension
+     * both before and after payment, without ever publishing a partial reservation. */
+    static boolean append(Train train, long pos, Rail rail, Wagon wagon, boolean ahead, boolean apply) {
         World world = train.world();
-        Car front = train.head(), rear = train.last();
-        if (train.count() >= MAX_CARS || train.cars().size() >= MAX_LENGTH || rail.occupied()
-            || rail.gauge() != train.gauge() || Railways.at(world, pos) != rail || !editable(train, true)
-            || TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, train)) return false;
-        boolean ahead = RailGrade.step(world, front.pos(), front.wagon().out) == pos;
-        Car end = ahead ? front : rear;
+        Car end = ahead ? train.head() : train.last();
+        int distance = CartWorks.pitch(end.wagon(), wagon);
         var socket = ahead ? end.wagon().out : end.wagon().in;
-        if (!RailGrade.joins(world, end.pos(), socket, pos)
-            || !TrackPath.at(world, pos).touches(rail, socket.opposite())) return false;
-        if (wagon == null) return true;
-        if (wagon == front.wagon() || wagon.spacer || ItemStack.isEmpty(wagon.frame) || wagon.link != 0
-            || wagon.buddy != 0 || wagon.schedule != null
-            || (ahead ? wagon.in : wagon.out) != socket.opposite()) return false;
+        if (train.count() >= MAX_CARS || train.cars().size() + distance > MAX_LENGTH || rail.occupied()
+            || rail.gauge() != train.gauge() || Railways.at(world, pos) != rail || !editable(train, true)
+            || wagon.spacer || ItemStack.isEmpty(wagon.frame) || wagon.link != 0 || wagon.buddy != 0
+            || wagon.schedule != null || (ahead ? wagon.in : wagon.out) != socket.opposite()
+            || !WagonClearance.fits(world, pos, rail, wagon, end.pos())) return false;
+        if (distance > 1 && (!RollingCouplers.straight(world, end)
+            || !RollingCouplers.straight(world, new Car(pos, rail, wagon)))) return false;
         var cars = new ArrayList<>(train.cars());
-        wagon.grade = RailGrade.grade(world, pos, wagon.out);
-        cars.add(ahead ? 0 : cars.size(), new Car(pos, rail, wagon));
-        park(world, cars, front.wagon().schedule, front.wagon().line, "");
+        long previous = end.pos();
+        for (int i = 1; i <= distance; i++) {
+            long next = RailGrade.step(world, previous, socket);
+            Rail track = Railways.at(world, next);
+            if (track == null || track.occupied() || !RailGrade.joins(world, previous, socket, next)
+                || TrackPath.reserved(world, next, previous) || RailSections.reserved(world, next, track, train)) return false;
+            Wagon occupant = wagon;
+            if (i == distance) {
+                if (next != pos) return false;
+            } else {
+                if (!RollingCouplers.level(world, next, track)
+                    || TrackPath.route(world, next, track, socket.opposite(), wagon.line) != socket) return false;
+                occupant = new Wagon();
+                occupant.spacer = true;
+                occupant.in = end.wagon().in;
+                occupant.out = end.wagon().out;
+            }
+            cars.add(ahead ? 0 : cars.size(), new Car(next, track, occupant));
+            previous = next;
+        }
+        if (apply) park(world, cars, train.head().wagon().schedule, train.head().wagon().line, "");
         return true;
     }
 
@@ -133,7 +150,8 @@ final class TrainFormation {
 
     /** Both pivots have just returned their shared deck. Keep only an independent drawbar. */
     static void unpair(Train train, Car a, Car b) {
-        boolean keep = Math.abs(a.wagon().index - b.wagon().index) == 1 && TrainLinks.visible(a.wagon(), b.wagon());
+        boolean keep = Math.abs(a.wagon().index - b.wagon().index) == CartWorks.pitch(a.wagon(), b.wagon())
+            && TrainLinks.visible(a.wagon(), b.wagon());
         a.wagon().clearBuddy();
         b.wagon().clearBuddy();
         if (keep) {

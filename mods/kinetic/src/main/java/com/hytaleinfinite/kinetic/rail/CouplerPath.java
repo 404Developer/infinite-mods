@@ -6,8 +6,8 @@ import java.util.Arrays;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
-/** Telescope a pair of steel sections per pitch. Each spacer carries a hinge, with one brass
- * lock on the middle hinge or the middle of the central span. All distances are along the path. */
+/** Telescope steel sections between exposed sockets. Spare spans carry hinges, with one
+ * brass lock on the middle hinge or the middle of the central span. */
 final class CouplerPath {
     static final double REACH = 8 / 32.0;
     // A lock, two catches and enough pairs of 22-pixel sections to span five blocks.
@@ -33,13 +33,15 @@ final class CouplerPath {
         return 3 * pitches + (pitches > 1 ? 2 : 0);
     }
 
-    CouplerPath(Vector3d[] centers, Vector3d[] sockets) {
-        pins = centers.clone();
+    CouplerPath(Vector3d[] centers, Vector3d[] sockets, boolean buffers) {
+        pins = buffers ? sockets : centers.clone();
         pitches = pins.length - 1;
-        // Aim the ends through the swivel sockets. Back the bars into the frames along the
-        // span to leave room to telescope, even when two bogies face across a sharp corner.
-        pins[0] = new Vector3d(centers[0]).sub(centers[1]).normalize(REACH).add(sockets[0]);
-        pins[pitches] = new Vector3d(centers[pitches]).sub(centers[pitches - 1]).normalize(REACH).add(sockets[1]);
+        if (!buffers) {
+            // Aim the ends through the swivel sockets. Back the bars into the frames along the
+            // span to leave room to telescope, even when two bogies face across a sharp corner.
+            pins[0] = new Vector3d(centers[0]).sub(centers[1]).normalize(REACH).add(sockets[0]);
+            pins[pitches] = new Vector3d(centers[pitches]).sub(centers[pitches - 1]).normalize(REACH).add(sockets[1]);
+        }
         distance = new double[pins.length];
         for (int i = 1; i <= pitches; i++) {
             distance[i] = distance[i - 1] + pins[i - 1].distance(pins[i]);
@@ -73,6 +75,43 @@ final class CouplerPath {
             boolean bar = i % 2 == 0;
             parts[slot] = s < 0 ? null : pose(bar ? Models.BAR : Models.SLEEVE, s, 0);
             parts[slot + 1] = s < 0 ? null : pose(bar ? Models.SLEEVE : Models.BAR, length - s, 0);
+        }
+        return true;
+    }
+
+    /** Long frames leave two pixels of clearance per reserved axle cell. At rest the
+     * housing alone fills the joint. Only extend rods into a gap beyond the housing. */
+    boolean buffers(Shown[] parts, int gauge, Vector3d[] centers, int occupied, double progress,
+                    double extension, double latched) {
+        if (pitches != 1 || !(length >= 0 && length <= 4 + 1e-6)) return false;
+        Arrays.fill(parts, null);
+        boolean pulling = progress < 1;
+        double tip = middle * (pulling ? smooth(progress / .2) : extension);
+        // Tuck the hooks before the midpoint on the shorter two-rail approach.
+        // Otherwise both hook tips linger inside the raised lock for a display frame.
+        double caught = pulling ? smooth((progress - .2) / .2) : latched;
+        double lift = 4 / 32.0 * (pulling ? smooth((length - occupied * 2 / 32.0) / .45) : 1 - latched);
+        // Average the two outward tangents. Across a bend the tips may overlap or
+        // nearly coincide, so taking the gap as the latch axis could turn it sideways.
+        var axis = new Vector3d(pins[0]).sub(centers[0]).normalize()
+            .add(new Vector3d(centers[1]).sub(pins[1]).normalize());
+        if (axis.lengthSquared() < 1e-8) axis.set(centers[1]).sub(centers[0]);
+        parts[2] = pose(lockModel(gauge), point(tip), axis, lift);
+        if (length <= 10 / 32.0 || new Vector3d(pins[1]).sub(pins[0]).dot(axis) <= 0) return true;
+        if (caught < 1) {
+            parts[3] = hook(tip, false, caught, false);
+            parts[4] = hook(length - tip, true, caught, false);
+        }
+        // Nest the last section at the buffer. Even when nearly closed it cannot
+        // retract far enough to leave a contact through the nearest axle.
+        for (int i = 0; i < REEL_PAIRS; i++) {
+            double run = tip - i * 19 / 32.0;
+            if (run <= (i == 0 ? 5 : 2) / 32.0) break;
+            int slot = i == 0 ? 0 : 3 + 2 * i;
+            double s = Math.max(0, run - 10 / 32.0);
+            boolean bar = i % 2 == 0;
+            parts[slot] = pose(bar ? Models.BAR : Models.SLEEVE, s, 0);
+            parts[slot + 1] = pose(bar ? Models.SLEEVE : Models.BAR, length - s, 0);
         }
         return true;
     }
@@ -142,6 +181,10 @@ final class CouplerPath {
         Vector3d center = point(s);
         // Sample either side of the pin. The hinge bisects a bend, the rods align with each span.
         Vector3d axis = point(Math.min(length, s + .125)).sub(point(Math.max(0, s - .125)));
+        return pose(model, center, axis, lift);
+    }
+
+    private static Shown pose(ItemStack model, Vector3d center, Vector3d axis, double lift) {
         double horizontal = Math.hypot(axis.x, axis.z);
         double yaw = axis.x == 0 ? (axis.z > 0 ? Math.PI : 0) : Math.atan2(-axis.x, -axis.z);
         double pitch = Math.atan2(axis.y, horizontal);

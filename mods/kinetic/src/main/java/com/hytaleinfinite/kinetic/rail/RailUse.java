@@ -75,6 +75,15 @@ public final class RailUse extends BlockInteraction {
         ItemStack actual = hand.getItemStack(slot);
         if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
         boolean crouch = crouching(entities, entity);
+        if (!ItemStack.isEmpty(actual) && !CartWorks.matches(actual.getItemId(), rail.gauge())) {
+            String key = switch (rail.gauge()) {
+                case Rail.STANDARD -> "standard";
+                case Rail.WIDE -> "wide";
+                default -> "compact";
+            };
+            player.sendMessage(Message.translation("kinetic.rail.bogie." + key));
+            return true;
+        }
         if (TrackBuilder.use(world, player, pos, actual, crouch)) {
             context.setHeldItem(hand.getItemStack(slot));
             return true;

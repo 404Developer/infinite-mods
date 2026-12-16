@@ -34,6 +34,7 @@ public final class RailOrders {
         ItemStack held = hand.getItemStack(slot);
         boolean empty = ItemStack.isEmpty(held);
         boolean wagon = !empty && CartWorks.frame(held.getItemId());
+        if (wagon && !CartWorks.matches(held.getItemId(), rail.gauge())) return Result.NO_ROOM;
         int line = !empty && Parcel.TAG.equals(held.getItemId()) ? Parcel.address(held) : 0;
 
         if (rail.kind() == ASSEMBLER && empty && !crouching && (rail.car == null || rail.car.parked)) {
@@ -191,8 +192,10 @@ public final class RailOrders {
             from = to;
             to = swap;
         }
+        var frame = chassis(world, pos, held, from, to, line, park);
+        if (!WagonClearance.fits(world, pos, rail, frame, pos)) return Result.NO_ROOM;
         if (!hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return Result.NO_HAND;
-        rail.car = chassis(world, pos, held, from, to, line, park);
+        rail.car = frame;
         changed(world, pos, rail);
         return park ? Result.PARKED : Result.PLACED;
     }
@@ -201,6 +204,7 @@ public final class RailOrders {
                                  int line, boolean park) {
         var car = new Wagon();
         car.frame = item.withQuantity(1);
+        car.extended = CartWorks.longBogie(item.getItemId());
         car.in = in;
         car.out = out;
         car.grade = RailGrade.grade(world, pos, out);
@@ -227,8 +231,11 @@ public final class RailOrders {
             toward = head.out;
             target = RailGrade.step(world, end.pos(), toward);
         }
+        int spacing = 1 + (end.wagon().extended ? 1 : 0) + (CartWorks.longBogie(item.getItemId()) ? 1 : 0);
+        if (train.cars().size() + spacing > Train.MAX_LENGTH) return Result.FULL;
+        for (int i = 1; i < spacing; i++) target = RailGrade.step(world, target, toward);
         Rail rail = at(world, target);
-        if (rail == null || !Train.canAppend(train, target, rail)) return Result.NO_ROOM;
+        if (rail == null || rail.gauge() != train.gauge() || rail.occupied()) return Result.NO_ROOM;
         Direction near = toward.opposite();
         Direction far = TrackPath.route(world, target, rail, near, head.line);
         if (far == null || !CartWorks.canCouple(train, target)) return Result.NO_ROOM;
@@ -236,8 +243,9 @@ public final class RailOrders {
         Wagon added = chassis(world, target, item, front ? near : far, front ? far : near, head.line, true);
         // The terminal exchange reverses the whole train. Install its new trailer facing the platform.
         added.reversed = terminal;
+        if (!TrainFormation.append(train, target, rail, added, front, false)) return Result.NO_ROOM;
         if (!hand.removeItemStackFromSlot(slot, item, 1, true, true).succeeded()) return Result.NO_HAND;
-        if (!Train.append(train, target, rail, added)) {
+        if (!TrainFormation.append(train, target, rail, added, front, true)) {
             returnFrame(world, selected, hand, slot, added.frame);
             return Result.BUSY;
         }

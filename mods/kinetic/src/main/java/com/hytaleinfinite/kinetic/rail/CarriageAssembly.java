@@ -54,7 +54,7 @@ final class CarriageAssembly {
     }
 
     private static boolean bogie(Car car) {
-        return BOGIE.equals(car.wagon().frame.getItemId());
+        return isBogie(car.wagon().frame.getItemId());
     }
 
     private static int pair(Train train, Car pivot, Car mate) {
@@ -96,7 +96,7 @@ final class CarriageAssembly {
             owner.buddy = second.index - owner.index;
             second.buddy = -owner.buddy;
             // Keep a drawbar fitted before the lift. A new joint only supports the shared deck.
-            owner.bodyCoupled = second.bodyCoupled = prelinked && Math.abs(owner.buddy) == 1;
+            owner.bodyCoupled = second.bodyCoupled = prelinked && Math.abs(owner.buddy) == pitch(owner, second);
             return WagonAssembly.apply(world, pivot.pos(), false);
         } finally {
             if (owner.body == null) {

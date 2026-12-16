@@ -94,12 +94,6 @@ record Train(World world, List<Car> cars) {
     static boolean canJoin(Train front, Train rear) { return TrainFormation.join(front, rear, false); }
     static boolean join(Train front, Train rear) { return TrainFormation.join(front, rear, true); }
     static Runnable snapshot(Train... trains) { return TrainFormation.snapshot(trains); }
-    static boolean canAppend(Train train, long pos, Rail rail) {
-        return TrainFormation.append(train, pos, rail, null);
-    }
-    static boolean append(Train train, long pos, Rail rail, Wagon wagon) {
-        return TrainFormation.append(train, pos, rail, wagon);
-    }
     boolean split(long pos) { return TrainFormation.cut(this, pos, false, true); }
     boolean canRemove(long pos) { return TrainFormation.cut(this, pos, true, false); }
     boolean remove(long pos) { return TrainFormation.cut(this, pos, true, true); }

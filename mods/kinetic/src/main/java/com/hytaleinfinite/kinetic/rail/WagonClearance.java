@@ -18,6 +18,20 @@ final class WagonClearance {
 
     private WagonClearance() {}
 
+    /** Check the physical frame before accepting payment, including the other car's overhang.
+     * The rail being clicked may be empty while the wheels next door still occupy it. */
+    static boolean fits(World world, long pos, Rail rail, Wagon wagon, long couplingEnd) {
+        if (!rail.broad()) return true;
+        var pose = WagonPose.at(world, pos, wagon);
+        var footprint = new LongOpenHashSet();
+        if (!RailContacts.gauge(footprint, RailPlatformShape.chassis(wagon, rail.gauge()), pose, pose)) return false;
+        followGrade(world, new Track(pos, wagon.in, wagon.out, wagon.grade), footprint, wagon.extended);
+        // On a grade two adjoining frames share a voxel at the joint. TrainFormation
+        // checks the spacing to that one partner. All other cars still block placement.
+        return (!wagon.extended || RailSpace.open(world, LongSet.of(pos), footprint))
+            && !Railways.intersects(world, pos, couplingEnd, footprint);
+    }
+
     /** A spacer has a route, but no physical footprint. Its successor still needs its route. */
     private record Track(long pos, Direction in, Direction out, int grade) {
         static Track of(Train.Car car) {

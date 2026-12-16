@@ -286,7 +286,7 @@ final class SeatCollisionTests {
     private final class Line {
         private final int gauge, start, row;
         private final boolean pair;
-        private final String id;
+        private final String id, bogie;
         private List<Ref<EntityStore>> initial = List.of();
 
         Line(int gauge, int first) {
@@ -295,6 +295,7 @@ final class SeatCollisionTests {
             row = z + 4 + gauge * 8;
             pair = first == PAIR;
             id = first == FIRST ? SEAT : PANEL;
+            bogie = CartWorks.bogie(gauge, gauge != Rail.COMPACT);
         }
 
         boolean button() { return pair && gauge == Rail.COMPACT; }
@@ -336,8 +337,9 @@ final class SeatCollisionTests {
 
         void fit() {
             var hand = new SimpleItemContainer((short) 1);
-            hand.setItemStackForSlot(SLOT, new ItemStack(CartWorks.BOGIE));
+            hand.setItemStackForSlot(SLOT, new ItemStack(bogie));
             order(hand, true, RailOrders.Result.PARKED);
+            test.expect(ItemStack.isEmpty(hand.getItemStack(SLOT)), "install one " + bogie + " on gauge " + gauge);
             if (pair) {
                 long pos = BlockPos.pack(start, y, row), panel = BlockPos.offset(pos, UP);
                 test.expect(Bonds.join(world, panel, BlockPos.offset(panel, SOUTH)) == 1
@@ -355,7 +357,8 @@ final class SeatCollisionTests {
                 var rail = Rail.at(world, i, y, row);
                 if (rail == null || !rail.occupied()) continue;
                 String where = " at " + i + ", " + row + " phase " + rail.phase() + " gauge " + gauge;
-                test.expect(rail.gauge() == gauge && rail.heading() == EAST && rail.parked() == (offset == 0)
+                test.expect(rail.gauge() == gauge && new ItemStack(bogie).equals(rail.frame())
+                    && rail.heading() == EAST && rail.parked() == (offset == 0)
                     && (offset < 0 ? rail.phase() != 0 : i == start + offset && rail.phase() == 0),
                     "chair assembly " + (offset < 0 ? "rolling" : "centred at " + (start + offset)) + where);
                 var active = RailPlatforms.entities(world, i, y, row);

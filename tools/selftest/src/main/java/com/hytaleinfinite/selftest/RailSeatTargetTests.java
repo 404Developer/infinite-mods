@@ -108,8 +108,10 @@ final class RailSeatTargetTests {
                 park(bay);
                 if (bay == MIDDLE || bay == STANDARD_MIDDLE) {
                     for (boolean front : new boolean[]{false, true}) {
-                        test.expect(RailOrders.use(world, x + bay.x, y, z + bay.z, hand(CartWorks.BOGIE), SLOT, front)
-                            == RailOrders.Result.COUPLED, "add a bogie " + (front ? "ahead of" : "behind") + " the control stand");
+                        var frame = hand(CartWorks.bogie(bay.gauge));
+                        var added = RailOrders.use(world, x + bay.x, y, z + bay.z, frame, SLOT, front);
+                        test.expect(added == RailOrders.Result.COUPLED && ItemStack.isEmpty(frame.getItemStack(SLOT)),
+                            "add a bogie " + (front ? "ahead of" : "behind") + " the control stand");
                     }
                     var rail = Rail.at(world, x + bay.x, y, z + bay.z);
                     test.expect(rail != null && rail.gauge() == bay.gauge && rail.wide() == (bay == MIDDLE)
@@ -185,8 +187,9 @@ final class RailSeatTargetTests {
     }
 
     private void park(Stand bay) {
-        test.expect(RailOrders.use(world, x + bay.x, y, z + bay.z, hand(CartWorks.BOGIE), SLOT, true)
-            == RailOrders.Result.PARKED, "park the boarding test bogie facing " + bay.facing);
+        var frame = hand(CartWorks.bogie(bay.gauge));
+        test.expect(RailOrders.use(world, x + bay.x, y, z + bay.z, frame, SLOT, true) == RailOrders.Result.PARKED
+            && ItemStack.isEmpty(frame.getItemStack(SLOT)), "park one matching bogie facing " + bay.facing);
     }
 
     private List<Ref<EntityStore>> contacts(Stand bay) {
@@ -278,10 +281,15 @@ final class RailSeatTargetTests {
                 "native Use covers the passenger cushion and backrest facing " + bay.facing);
         }
         var active = contacts(bay);
-        if (bay == MIDDLE || bay == STANDARD_MIDDLE) {
-            double width = bay == MIDDLE ? 40d / 32 : 30d / 32;
-            test.expect(active.size() == 1 + PANEL_PARTS && RailPlatformTests.hard(active.getFirst(), width, .75, .5) == null,
-                "coupled controls keep the full walking height of a short chassis on gauge " + bay.gauge);
+        if (FITTED.contains(bay)) {
+            var rail = Rail.at(world, x + bay.x, y, z + bay.z);
+            double width = bay.gauge == Rail.COMPACT ? .25 : bay.gauge == Rail.WIDE ? 40d / 32 : 30d / 32;
+            double height = bay.gauge != Rail.COMPACT && console ? .75 : .625;
+            double depth = bay.gauge == Rail.COMPACT ? 9d / 32 : .5;
+            test.expect(rail != null && new ItemStack(CartWorks.bogie(bay.gauge)).equals(rail.frame())
+                && active.size() == 1 + (console ? PANEL_PARTS : CHAIR_PARTS)
+                && RailPlatformTests.hard(active.getFirst(), width, height, depth) == null,
+                "a short frame keeps its original size under " + id + " on gauge " + bay.gauge);
         }
         SeatCollisionTests.check(test, active, id, ref);
         return ref;
@@ -361,7 +369,7 @@ final class RailSeatTargetTests {
         int coach = x + GLUED.x, other = coach - 2, row = z + GLUED.z;
         var original = pivot(actor);
         var before = contacts(GLUED);
-        var frame = hand(CartWorks.BOGIE);
+        var frame = hand(CartWorks.bogie(GLUED.gauge));
         if (!test.expect(RailOrders.use(world, other, y, row, frame, SLOT, true) == RailOrders.Result.PARKED
             && ItemStack.isEmpty(frame.getItemStack(SLOT)), "park a separate bogie within reach of the occupied coach")) return;
         test.expect(RailOrders.wrench(world, other, y, row, true) == RailOrders.Result.BUSY
@@ -375,7 +383,7 @@ final class RailSeatTargetTests {
             && original != null && original.equals(pivot(actor)) && contacts(GLUED).equals(before),
             "the parked floor and occupied seat stay on their original frame after both attempts");
         test.expect(RailOrders.use(world, other, y, row, frame, SLOT, true) == RailOrders.Result.RECOVERED
-            && new ItemStack(CartWorks.BOGIE).equals(frame.getItemStack(SLOT)),
+            && new ItemStack(CartWorks.bogie(GLUED.gauge)).equals(frame.getItemStack(SLOT)),
             "recover the independent bogie once without disturbing the passenger");
     }
 

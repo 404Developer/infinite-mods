@@ -203,7 +203,7 @@ final class RailDriverTests {
         var bench = BlockPos.offset(top, SOUTH);
         test.expect(RailDispatch.name(world, first, "Orchard") && RailDispatch.name(world, stop(18), "Harbour"),
             "name the passenger platforms");
-        test.expect(use(14, SHUTTLE, CartWorks.BOGIE, true) == PARKED
+        test.expect(use(14, SHUTTLE, CartWorks.bogie(Rail.STANDARD, true), true) == PARKED
             && Bonds.join(world, top, bench) == 1 && Bonds.join(world, top, BlockPos.offset(top, NORTH)) == 1
             && Bonds.join(world, top, BlockPos.offset(top, UP)) == 1
             && Bonds.join(world, bench, BlockPos.offset(bench, UP)) == 1
@@ -231,21 +231,23 @@ final class RailDriverTests {
             && use(6, 4, "", false) == RELEASED && !fit(6, 4, empty),
             "a released shuttle cannot be stripped");
         test.expect(use(14, LINE, "", false) == HOLD, "close the signal on the driving line");
-        test.expect(use(10, LINE, CartWorks.BOGIE, true) == PARKED
+        test.expect(use(10, LINE, CartWorks.bogie(Rail.COMPACT), true) == PARKED
             && use(10, LINE, Railways.WAGON, false) == COUPLED, "couple a passenger coach to a parked bogie");
         boolean front = fit(10, LINE, hand(CAB, 1)), rear = fit(9, LINE, hand(SEAT, 1));
         test.expect(front && rear, "independent driving stand and rear passenger seat"
             + (front ? "" : " · front" + space(10, LINE)) + (rear ? "" : " · rear" + space(9, LINE)));
         var lead = at(10, LINE);
-        test.expect(lead.contents().equals(List.of(new ItemStack(CartWorks.BOGIE, 1), new ItemStack(CAB, 1))),
+        test.expect(lead.contents().equals(List.of(new ItemStack(CartWorks.bogie(Rail.COMPACT)), new ItemStack(CAB))),
             "breaking a fitted car accounts for its exact two paid items");
         saved(lead, true);
-        test.expect(use(21, WIDE, CartWorks.BOGIE, true) == PARKED
-            && use(21, WIDE, CartWorks.BOGIE, false) == COUPLED
+        String shortWide = CartWorks.bogie(Rail.WIDE);
+        test.expect(use(21, WIDE, shortWide, true) == PARKED
+            && use(21, WIDE, shortWide, false) == COUPLED
             && use(22, WIDE, Railways.WAGON, false) == COUPLED,
-            "assemble three wide frames facing west");
+            "assemble two short Wide bogies and a wagon facing west");
         var middle = at(22, WIDE);
         test.expect(middle.wide() && middle.index() == 1 && middle.length() == 3
+            && new ItemStack(shortWide).equals(at(21, WIDE).frame()) && new ItemStack(shortWide).equals(middle.frame())
             && fit(22, WIDE, hand(CAB, 1)) && fit(23, WIDE, hand(SEAT, 1))
             && at(21, WIDE).fitting() == null && new ItemStack(CAB, 1).equals(middle.fitting())
             && new ItemStack(SEAT, 1).equals(at(23, WIDE).fitting()),
@@ -814,6 +816,7 @@ final class RailDriverTests {
         });
         test.later(arrival, () -> {
             test.expect(parked(18, SHUTTLE) && at(18, SHUTTLE).body() != null && mounted(actor)
+                && new ItemStack(CartWorks.bogie(Rail.STANDARD, true)).equals(at(18, SHUTTLE).frame())
                 && WagonBody.attach(world, stop(18), true) < 0, "a passenger prevents dismantling the parked body");
             RailRiders.leave(world, actor);
         });
@@ -925,6 +928,7 @@ final class RailDriverTests {
         test.later(51, () -> {
             int i = cab(WIDE);
             test.expect(i > 15 && at(i, WIDE).heading() == EAST && at(i, WIDE).index() == 1
+                && new ItemStack(CartWorks.bogie(Rail.WIDE)).equals(at(i, WIDE).frame())
                 && at(i + 1, WIDE).index() == 0 && lit(WIDE, "Reverse"),
                 "the wide train changes ends without moving the controls to a different car");
             if (i > 15) for (int j = i - 1; j <= i + 1; j++) saved(at(j, WIDE), true);

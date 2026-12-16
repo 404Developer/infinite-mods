@@ -57,7 +57,8 @@ final class GaugeCouplingTests {
             }
         }
         test.step(94, () -> test.expect(Containers.stacks(sweep()).stream()
-            .noneMatch(s -> CartWorks.BOGIE.equals(s.getItemId())), "gauge tests leave no loose duplicate bogies"));
+            .noneMatch(s -> AdjacentCouplingTests.BOGIES.contains(s.getItemId())),
+            "gauge tests leave no loose duplicate bogies"));
         test.step(96, this::clear);
         test.step(101, this::sweep);
         return 103;
@@ -116,16 +117,24 @@ final class GaugeCouplingTests {
     }
 
     private static ItemStack frame(int gauge, int row) {
-        return new ItemStack(CartWorks.BOGIE, 1).withMetadata("GaugeFrame", Codec.INTEGER, gauge * 100 + row);
+        return new ItemStack(CartWorks.bogie(gauge), 1).withMetadata("GaugeFrame", Codec.INTEGER, gauge * 100 + row);
     }
 
     private void park(int gauge, int row) {
-        test.expect(ItemStack.isEmpty(use(gauge, row, frame(gauge, row), true, PARKED))
-            && frame(gauge, row).equals(rail(gauge, row).frame()), "pay one marked frame at " + gauge + "/" + row);
+        park(gauge, row, frame(gauge, row));
+    }
+
+    private void park(int gauge, int row, ItemStack expected) {
+        test.expect(ItemStack.isEmpty(use(gauge, row, expected, true, PARKED))
+            && expected.equals(rail(gauge, row).frame()), "pay one marked frame at " + gauge + "/" + row);
     }
 
     private void recover(int gauge, int row, int origin) {
-        test.expect(frame(gauge, origin).equals(use(gauge, row, null, true, RECOVERED))
+        recover(gauge, row, frame(gauge, origin));
+    }
+
+    private void recover(int gauge, int row, ItemStack expected) {
+        test.expect(expected.equals(use(gauge, row, null, true, RECOVERED))
             && !rail(gauge, row).occupied(), "recover the original frame once at " + gauge + "/" + row);
     }
 
@@ -233,14 +242,19 @@ final class GaugeCouplingTests {
             && !rail(gauge, row + 2).occupied() && !rail(gauge, row).coupled() && !rail(gauge, row + 3).coupled(),
             "no drawbar spans a foreign rail from gauge " + gauge + " to " + other);
         refuseDeck(gauge, row, 3);
-        park(gauge, row + 1);
+        var wrong = frame(gauge, row + 1);
+        test.expect(wrong.equals(use(gauge, row + 1, wrong, true, NO_ROOM)) && !rail(gauge, row + 1).occupied(),
+            "a gauge " + gauge + " bogie cannot park on gauge " + other + " or take payment");
+        var foreign = frame(other, row + 1);
+        park(gauge, row + 1, foreign);
         wrench(gauge, row, true, LINE);
         test.expect(!rail(gauge, row).coupled() && !rail(gauge, row + 1).coupled()
             && frame(gauge, row).equals(rail(gauge, row).frame())
+            && foreign.equals(rail(gauge, row + 1).frame())
             && frame(gauge, row + 3).equals(rail(gauge, row + 3).frame()) && !rail(gauge, row + 2).occupied(),
             "adjacent bogies stay separate from gauge " + gauge + " to " + other);
         refuseDeck(gauge, row, 1);
-        recover(gauge, row + 1, row + 1);
+        recover(gauge, row + 1, foreign);
         recover(gauge, row + 3, row + 3);
         test.expect(ItemStack.isEmpty(use(gauge, row, returned, true, COUPLED)),
             "the rejected frame attaches at the matching end on gauge " + gauge);

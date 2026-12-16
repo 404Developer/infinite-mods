@@ -57,6 +57,8 @@ final class RailPlatformTests {
     private static final int WIDE = 20, COACH = 5, COUPLED_LINE = 11, HILL = 15, CONTROLS = 22;
     private static final int PIVOTS = 18, BRIDGE = WIDE + 3, SPAN = 4;
     private static final int REACH = 5, PULL = 22, SLIDE_TICKS = 32;
+    private static final String SHORT_BOGIE = CartWorks.bogie(Rail.WIDE);
+    private static final String LONG_BOGIE = CartWorks.bogie(Rail.WIDE, true);
     static final double LONG_WIDE = 36d / 32, LONG_DEPTH = 46d / 32;
     private static final double EPSILON = 1e-5;
     private final SelfTest test;
@@ -174,7 +176,7 @@ final class RailPlatformTests {
 
     private void assemble() {
         for (long p : new long[]{start, deck, bare}) {
-            var frame = new ItemStack(CartWorks.BOGIE, 1);
+            var frame = new ItemStack(CartWorks.bogie(Rail.COMPACT));
             test.expect(ItemStack.isEmpty(action(p, frame, true, PARKED)) && frame.equals(rail(p).frame()),
                 "one paid bogie parked on line " + z(p));
             if (p == bare) continue;
@@ -191,10 +193,12 @@ final class RailPlatformTests {
         return id == null ? -1 : id.getId();
     }
 
-    /** The same paid frames on the other gauge. Leave the original compact line and its assertions intact. */
+    /** The coupled pair uses short frames. The coach, ramp and walkable console need the long wheelbase. */
     private void wideFixtures() {
         for (int row : new int[]{COACH, COUPLED_LINE, HILL, CONTROLS}) {
-            action(pos(WIDE, row), new ItemStack(CartWorks.BOGIE), true, PARKED);
+            var frame = new ItemStack(row == COUPLED_LINE ? SHORT_BOGIE : LONG_BOGIE);
+            test.expect(ItemStack.isEmpty(action(pos(WIDE, row), frame, true, PARKED)),
+                "install one " + frame.getItemId() + " on the wide siding");
         }
         long car = pos(WIDE, COACH);
         for (int col = 0; col < 8; col++) {
@@ -221,14 +225,14 @@ final class RailPlatformTests {
     /** The far bogie carries a floor projecting sideways, clear of the fixed bogie at the joint. */
     private void prepareWideFrames() {
         long anchor = pos(WIDE, COUPLED_LINE), far = pos(WIDE + REACH + 1, COUPLED_LINE);
-        action(far, new ItemStack(CartWorks.BOGIE), true, PARKED);
+        action(far, new ItemStack(SHORT_BOGIE), true, PARKED);
         test.expect(CartWorks.couple(world, anchor) == NO_ROOM
             && RailOrders.wrench(world, x(anchor), y, z(anchor), true) == LINE
             && !rail(anchor).coupled() && rail(far).parked() && !rail(far).coupled(),
             "wide bogies six blocks apart remain independent");
         var paid = action(far, null, true, RECOVERED);
         long from = offset(far, WEST);
-        test.expect(new ItemStack(CartWorks.BOGIE).equals(paid)
+        test.expect(new ItemStack(SHORT_BOGIE).equals(paid)
             && ItemStack.isEmpty(action(from, paid, true, PARKED)), "move the same paid bogie one rail closer");
         long middle = offset(from, UP), wing = offset(middle, SOUTH);
         put(middle, PLANK);
@@ -238,8 +242,8 @@ final class RailPlatformTests {
 
         // Keep shared pivots on their own siding so an outside socket cannot catch the other pair.
         long first = pos(BRIDGE, PIVOTS), last = pos(BRIDGE + SPAN, PIVOTS);
-        action(first, new ItemStack(CartWorks.BOGIE), true, PARKED);
-        action(last, new ItemStack(CartWorks.BOGIE), true, PARKED);
+        action(first, new ItemStack(LONG_BOGIE), true, PARKED);
+        action(last, new ItemStack(LONG_BOGIE), true, PARKED);
         for (int i = 0; i <= SPAN; i++) put(offset(first, i, 1, 0), PLANK);
         test.expect(Bonds.join(world, offset(first, UP), offset(last, UP)) == SPAN
             && WagonBody.attach(world, first, false) == SPAN + 1,
@@ -249,6 +253,20 @@ final class RailPlatformTests {
             "the shared deck cannot take a drawbar across empty rails");
     }
 
+    /** Check the inventory item, rendered gear and physical size independently of spacing. */
+    private boolean wideFrame(long p, boolean large, List<Ref<EntityStore>> floor) {
+        var car = rail(p);
+        var parts = WagonDisplays.shown(world, x(p), y, z(p));
+        String chassis = large ? "Kinetic_Wide_Long_Bogie_Frame" : "Kinetic_Wide_Train_Bogie_Frame";
+        String wheel = large ? "Kinetic_Wide_Long_Bogie_Wheel" : "Kinetic_Wide_Bogie_Wheel";
+        return car != null && car.wide() && car.frame() != null
+            && (large ? LONG_BOGIE : SHORT_BOGIE).equals(car.frame().getItemId())
+            && parts.size() >= 3 && chassis.equals(parts.getFirst().getItemId())
+            && wheel.equals(parts.get(1).getItemId()) && wheel.equals(parts.get(2).getItemId())
+            && !floor.isEmpty() && floor.getFirst().isValid()
+            && hard(floor.getFirst(), large ? LONG_WIDE : 40d / 32, .75, large ? LONG_DEPTH : .5) == null;
+    }
+
     private void pullWide() {
         long anchor = pos(WIDE, COUPLED_LINE), from = pos(WIDE + REACH, COUPLED_LINE);
         fixed = surfaces(anchor);
@@ -256,8 +274,9 @@ final class RailPlatformTests {
         planks = WagonDisplays.bodyEntities(world, x(from), y, z(from));
         previousX = x(from) + .5;
         test.expect(fixed.size() == 1 && rolling.size() == 2 && planks.size() == 2
+            && wideFrame(anchor, false, fixed) && wideFrame(from, false, rolling)
             && transform(rolling.getFirst()).getPosition().equals(new Vector3d(previousX, y + .125, z(from) + .5), EPSILON),
-            "the distant walking platform has a solid chassis and one merged floor before coupling");
+            "the two short Wide bogies start apart with one merged floor on the moving frame");
         long arrival = offset(anchor, EAST);
         test.expect(RailOrders.wrench(world, x(anchor), y, z(anchor), true) == COUPLED
             && rail(anchor).length() == 2 && rail(arrival).body() != null && !rail(from).occupied(),
@@ -269,8 +288,9 @@ final class RailPlatformTests {
         long anchor = pos(WIDE, COUPLED_LINE), arrival = offset(anchor, EAST);
         if (!test.expect(fixed.size() == 1 && rolling.size() == 2 && planks.size() == 2
             && surfaces(anchor).equals(fixed) && surfaces(arrival).equals(rolling)
+            && wideFrame(anchor, false, fixed) && wideFrame(arrival, false, rolling)
             && WagonDisplays.bodyEntities(world, x(arrival), y, z(arrival)).equals(planks),
-            "the pull keeps both chassis, the walking surface and both plank identities")) return;
+            "the pull preserves both short frames, their contacts and the original planks")) return;
         var at = transform(rolling.getFirst()).getPosition();
         double row = z(arrival) + .5;
         double step = previousX - at.x;
@@ -299,9 +319,9 @@ final class RailPlatformTests {
         // Keep the original floor coverage and merging checks independent of the seat above it.
         var floor = coach.stream().filter(ref -> transform(ref).getPosition().y < y + 2 - EPSILON).toList();
         var base = new Vector3d(x + WIDE + .5, y + .125, z + COACH + .5);
-        test.expect(rail(pos(WIDE, COACH)).wide() && !rail(start).wide() && !floor.isEmpty()
+        test.expect(wideFrame(pos(WIDE, COACH), true, floor) && !rail(start).wide()
             && contact(floor.getFirst(), base, -Math.PI / 2, LONG_WIDE, .75, LONG_DEPTH) == null,
-            "only wide rails give the same bogie its full-width contact");
+            "the long Wide bogie supports the coach on its full wheelbase");
         boolean complete = floor.size() > 1 && floor.size() <= 6;
         for (int col = 0; col < 8; col++) {
             for (int side = -2; side <= 2; side++) {
@@ -326,7 +346,8 @@ final class RailPlatformTests {
         double s = Math.sqrt(.5);
         var low = new Vector3d(x + WIDE + .5 + .375 * s,
             y + 1 + .375 * (Math.sqrt(2) - 1) - .375 * s, z + HILL + .5);
-        test.expect(hill.size() == 1 && contact(hill.getFirst(), low, -Math.PI / 2, LONG_WIDE, .75, LONG_DEPTH) == null
+        test.expect(hill.size() == 1 && wideFrame(pos(WIDE, HILL), true, hill)
+            && contact(hill.getFirst(), low, -Math.PI / 2, LONG_WIDE, .75, LONG_DEPTH) == null
             && Math.abs(transform(hill.getFirst()).getRotation().pitch() - Math.PI / 4) < EPSILON,
             "a wide bogie tilts its native hard floor around the axle on a one-in-one climb");
     }
@@ -344,7 +365,7 @@ final class RailPlatformTests {
                 && floor.size() == (i == 0 ? 1 : 2) && floor.equals(i == 0 ? fixed : rolling)
                 && contact(floor.getFirst(), base, -Math.PI / 2, 40d / 32, .75, .5) == null,
                 "adjacent wide frame " + i + " keeps its centred, full-height walking surface");
-            test.expect(!WagonDisplays.shown(world, x(p), y, z(p)).isEmpty()
+            test.expect(wideFrame(p, false, floor)
                 && !RailCouplers.entities(world, x(p), y, z(p)).isEmpty(),
                 "wide frame " + i + " has a visible chassis and a solid coupling at the joint");
         }
@@ -363,6 +384,8 @@ final class RailPlatformTests {
         long first = pos(BRIDGE, PIVOTS), last = pos(BRIDGE + SPAN, PIVOTS);
         var deck = surfaces(first);
         test.expect(Math.abs(rail(first).buddy()) == SPAN && rail(last).buddy() == -rail(first).buddy()
+            && new ItemStack(LONG_BOGIE).equals(rail(first).frame())
+            && new ItemStack(LONG_BOGIE).equals(rail(last).frame())
             && deck.size() == 2 && surfaces(last).size() == 1
             && highest(deck.subList(1, deck.size()), x(first) - .5, z(first) + .5) == Double.NEGATIVE_INFINITY,
             "two wide pivots stay parked at their original spacing under one merged floor");
@@ -380,6 +403,7 @@ final class RailPlatformTests {
         long anchor = pos(WIDE, COUPLED_LINE), arrival = offset(anchor, EAST);
         test.expect(rail(anchor).parked() && !rail(anchor).coupled() && rail(arrival).parked() && !rail(arrival).coupled()
             && surfaces(anchor).equals(fixed) && surfaces(arrival).equals(rolling)
+            && wideFrame(anchor, false, fixed) && wideFrame(arrival, false, rolling)
             && RailCouplers.entities(world, x(anchor), y, z(anchor)).isEmpty()
             && RailCouplers.entities(world, x(arrival), y, z(arrival)).isEmpty()
             && Math.abs(highest(rolling, x(arrival) + .5, z(arrival) + 1.5) - y - 2) < EPSILON,
@@ -581,7 +605,7 @@ final class RailPlatformTests {
             && WagonDisplays.bodyEntities(world, x(start), y, z(start)).isEmpty(),
             "only the original chassis contact survives unloading the glued floor");
         var frame = action(start, null, true, RECOVERED);
-        test.expect(new ItemStack(CartWorks.BOGIE, 1).equals(frame), "return one paid bogie after platform removal");
+        test.expect(new ItemStack(CartWorks.bogie(Rail.COMPACT)).equals(frame), "return one paid Compact bogie after platform removal");
     }
 
     private void checkRemoved() {
@@ -665,7 +689,7 @@ final class RailPlatformTests {
         long stand = pos(WIDE, CONTROLS);
         var before = surfaces(stand);
         var base = new Vector3d(x(stand) + .5, y + .125, z(stand) + .5);
-        if (!test.expect(before.size() == 1 + SeatCollisionTests.PANEL_PARTS
+        if (!test.expect(before.size() == 1 + SeatCollisionTests.PANEL_PARTS && wideFrame(stand, true, before)
             && contact(before.getFirst(), base, -Math.PI / 2, LONG_WIDE, .75, LONG_DEPTH) == null,
             "a direct console has ten solid pieces above a full-height walking surface")) return;
         SeatCollisionTests.eastPanel(test, before, base);
@@ -708,6 +732,7 @@ final class RailPlatformTests {
                 }
                 var feet = transform(actor).getPosition();
                 if (free(actor) && !player.hasPage() && RailRiders.command(world, x(cell), y, z(cell)) == 1
+                    && wideFrame(cell, true, active)
                     && Math.abs(highest(active, feet.x, feet.z) - feet.y) < EPSILON
                     && desk.stable(new Vector3d(at.x, y + 1.5, at.z), active)
                     && SeatCollisionTests.clear(actor, active)) samples.incrementAndGet();
@@ -735,7 +760,7 @@ final class RailPlatformTests {
             var panel = RailSeatTargetTests.panel(test, world, new Vector3d(at.x, y + 1.5, at.z));
             var rail = rail(cell);
             test.expect(rail != null && rail.parked() && rail.phase() == 0 && controls.equals(panel)
-                && desk.stable(new Vector3d(at.x, y + 1.5, at.z), surfaces(cell))
+                && wideFrame(cell, true, surfaces(cell)) && desk.stable(new Vector3d(at.x, y + 1.5, at.z), surfaces(cell))
                 && RailSeatTargetTests.lit(panel, "Brake") && free(actor) && !player.hasPage(),
                 "braking centres the solid console on the same chassis without claiming the operator");
         });

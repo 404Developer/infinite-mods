@@ -93,8 +93,9 @@ public final class RailCouplers {
         Rail rail = Railways.at(world, pos);
         if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) return false;
         Wagon first = rail.car;
-        // Spaced pivots are always joined by the deck, even on an older marked carriage.
-        if (first.buddy > 1) return false;
+        // Beyond three cells only a shared deck can bridge its pivots. Shorter pairs
+        // remain addressable while an optional catch is being opened or closed.
+        if (first.buddy > 3) return false;
         Car car = new Car(pos, rail, first);
         route.add(car);
         while (route.size() < Train.MAX_LENGTH) {
@@ -102,8 +103,14 @@ public final class RailCouplers {
             if (car == null) return false;
             route.add(car);
             if (car.wagon().spacer) continue;
-            // Old independent drawbars can still have spacers. Neither pivot may claim them.
-            return route.size() == 2 || first.buddy <= 0 && car.wagon().buddy >= 0;
+            // Reservations under long frames are part of the joint. Only an old independent
+            // drawbar may span additional cells beyond the two facing buffers.
+            int spacing = CartWorks.pitch(first, car.wagon());
+            int cells = route.size() - 1;
+            if (cells > 1 && (first.buddy > 0 || car.wagon().buddy < 0)) {
+                return cells == spacing && first.buddy == cells && car.wagon().buddy == -cells;
+            }
+            return cells >= spacing;
         }
         return false;
     }
@@ -150,35 +157,54 @@ public final class RailCouplers {
         Pair pair = Pair.of(a, b);
         boolean reverse = pair.first != a.display;
         int gauge = route.getFirst().rail().gauge();
+        int occupied = CartWorks.pitch(a, b) - 1;
         Link link = yard.links.get(pair);
-        if (link == null || link.gauge != gauge || link.pitches != route.size() - 1) {
+        if (link == null || link.gauge != gauge || link.pitches != route.size() - 1 || link.occupied != occupied) {
             if (!visible) return;
             if (link != null) link.clear(world);
-            link = new Link(pair, ++yard.serial, gauge, route.size() - 1);
+            link = new Link(pair, ++yard.serial, gauge, route.size() - 1, occupied);
             yard.links.put(pair, link);
         }
+        int skip = (reverse ? b : a).extended ? 1 : 0;
         for (int i = 0; i <= link.pitches; i++) {
             Car car = route.get(reverse ? link.pitches - i : i);
             if (car.rail().gauge() != gauge) return;
+            link.rails[i] = car.pos();
+            // Skip the axle cells for geometry while keeping them addressable for the wrench.
+            int pin = i == 0 ? 0 : i == link.pitches ? link.pins.length - 1 : i - skip;
+            if (car.wagon().spacer && (pin == 0 || pin == link.pins.length - 1)) continue;
             var pose = WagonPose.at(world, car.pos(), car.wagon());
+            // Local +Z points back, towards increasing train indices.
+            int sign = (i == 0) != reverse ? 1 : -1;
+            if (car.wagon().extended) {
+                // The long chassis follows the chord of its axles, including curve inset and
+                // take-up motion. Its model pivot is eight pixels above the rail floor.
+                var frame = LongBogies.show(world, car.pos(), car.wagon(), pose.oriented(car.wagon()), gauge)[0];
+                int side = car.wagon().reversed ? -sign : sign;
+                link.update(pin, onFrame(frame, side * 38));
+                link.socket(i == 0 ? 0 : 1, onFrame(frame, side * 46));
+                continue;
+            }
             // The frame rotates around the rail cell centre, including pitch at ramp joints.
             double height = (gauge == 0 ? 11.5 : 21) / 32.0 - .5;
-            var pin = pose.center(0, height, 0, Direction.NORTH);
-            link.update(i, car.pos(), pin);
+            link.update(pin, pose.center(0, height, 0, Direction.NORTH));
             if (i == 0 || i == link.pitches) {
-                // Local +Z points back, towards increasing train indices.
-                double reach = (i == 0) != reverse ? CouplerPath.REACH : -CouplerPath.REACH;
-                link.socket(i == 0 ? 0 : 1, pose.center(0, height, reach, Direction.NORTH));
+                double reach = link.buffers() ? .5 : CouplerPath.REACH;
+                link.socket(i == 0 ? 0 : 1, pose.center(0, height, sign * reach, Direction.NORTH));
             }
         }
         link.seen = true;
         // Only the new joint reels in. Existing links on the approaching train move rigidly
         // with their own sockets, even when one of those sockets also belongs to this pull.
-        if (link.pitches == 1) link.takeUp(visible ? progress(world, pulls, a.displayPos, b.displayPos) : 1);
+        if (link.pins.length == 2) link.takeUp(visible ? progress(world, pulls, a.displayPos, b.displayPos) : 1);
         // An adjacent latch on a shared deck can open while both sockets keep moving.
         if (!visible) link.advance(link.frame - 1);
         else if (link.progress < 1 || link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
         else link.advance(link.frame + 1);
+    }
+
+    private static Vector3d onFrame(Shown frame, int z) {
+        return new Vector3d(0, 13 / 32.0, z / 32.0).rotateX(frame.pitch()).rotateY(frame.yaw()).add(frame.at());
     }
 
     private static double progress(World world, long[] pulls, long a, long b) {
@@ -195,7 +221,7 @@ public final class RailCouplers {
         private static final int LATCH = 6;
         final Pair pair;
         final long key;
-        final int gauge, pitches, slide;
+        final int gauge, pitches, occupied, slide;
         final long[] rails;
         final Vector3d[] pins;
         final Vector3d[] sockets = new Vector3d[2];
@@ -205,17 +231,21 @@ public final class RailCouplers {
         boolean seen, changed;
         int frame;
 
-        Link(Pair pair, long key, int gauge, int pitches) {
+        Link(Pair pair, long key, int gauge, int pitches, int occupied) {
             this.pair = pair;
             this.key = key;
             this.gauge = gauge;
             this.pitches = pitches;
-            slide = 8 + Math.min(8, pitches - 1);
+            this.occupied = occupied;
+            int spans = pitches - occupied;
+            slide = 8 + Math.min(8, spans - 1);
             rails = new long[pitches + 1];
-            pins = new Vector3d[pitches + 1];
-            parts = new Shown[CouplerPath.slots(pitches)];
+            pins = new Vector3d[spans + 1];
+            parts = new Shown[buffers() ? CouplerPath.REEL_SLOTS : CouplerPath.slots(spans)];
             contacts = new CouplerContacts[parts.length];
         }
+
+        boolean buffers() { return occupied > 0 && pins.length == 2; }
 
         int closed() { return slide + LATCH; }
 
@@ -230,8 +260,7 @@ public final class RailCouplers {
             changed = true;
         }
 
-        void update(int i, long pos, Vector3d point) {
-            rails[i] = pos;
+        void update(int i, Vector3d point) {
             if (pins[i] == null || !point.equals(pins[i])) {
                 pins[i] = point;
                 changed = true;
@@ -276,8 +305,11 @@ public final class RailCouplers {
         boolean draw(World world, Long2ByteOpenHashMap sections) {
             if (frame == 0) return false;
             if (changed) {
-                var path = new CouplerPath(pins, sockets);
-                if (progress < 1) {
+                var path = new CouplerPath(pins, sockets, buffers());
+                if (buffers()) {
+                    if (!path.buffers(parts, gauge, pins, occupied, progress, ease(frame, slide),
+                            ease(frame - slide, LATCH))) return false;
+                } else if (progress < 1) {
                     if (!path.reel(parts, gauge, progress)) return false;
                 } else {
                     if (!path.valid()) return false;

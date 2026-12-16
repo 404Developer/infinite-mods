@@ -39,17 +39,17 @@ def item_file(name):
     return b.KINETIC / f"Server/Item/Items/Infinite/Kinetic_{name}.json"
 
 
-def public_item(name, body, pitch, yaw, *, is_track=False):
+def public_item(name, body, pitch, yaw, *, grip=None, recipe=None):
     key = "Kinetic_" + name
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(render_icon(body, pitch=pitch, yaw=yaw), common(icon))
-    count, *ingredients = rail.recipe(RECIPES, name)
+    count, *ingredients = recipe or rail.recipe(RECIPES, name)
     return {
         "TranslationProperties": {attr: f"kinetic.items.{key}.{attr.lower()}" for attr in ("Name", "Description")},
         "Icon": icon,
         "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
         "PlayerAnimationsId": "Block",
-        **(held_track(key, body) if is_track else b.held_item(b.KINETIC, key, body, miniature=True, center_height=True)),
+        **(grip(key, body) if grip else b.held_item(b.KINETIC, key, body, miniature=True, center_height=True)),
         "Categories": ["Infinite.Logistics"],
         "Recipe": {
             "Input": [{("ResourceTypeId" if item == "Wood_Planks" else "ItemId"): item, "Quantity": n}
@@ -142,7 +142,8 @@ def block(name, states, build, hint, component=None, interaction="KineticRailUse
             variants[state] = look
         else:
             data.update(look)
-            item = public_item(name, body, pitch, yaw, is_track=bool(component and "KineticRail" in component))
+            grip = held_track if component and "KineticRail" in component else None
+            item = public_item(name, body, pitch, yaw, grip=grip)
     data["State"] = {"Definitions": variants}
     item["BlockType"] = data
     write_json(item_file(name), item)
@@ -802,15 +803,16 @@ def rolling_stock(bogie, mounted=False):
     return model(parts)
 
 
-def car(name, bogie):
-    body = rolling_stock(bogie)
+def workshop_cart():
+    name = "Workshop_Cart"
+    body = rolling_stock(False)
     roll = [{key: quat("x", a) for key in ("Leading", "Trailing")} for a in (15, 30, 45, 60, 90)]
     rail.check(name, body, roll)
     item = public_item(name, body, 24, -53)
     item["MaxStack"] = 16
     write_json(item_file(name), item)
     import compact_rail
-    display(name + "_Frame", compact_rail.frame(bogie), name)
+    display(name + "_Frame", compact_rail.frame(False), name)
 
 
 def rail_contact():
@@ -837,6 +839,7 @@ def furnishings():
 
 
 def railway():
+    import bogie_items
     import compact_rail
     import standard_bogies
     block("Rail_Signal", ("Approach", "Clear"), compact_rail.signal, "railSignal", {"KineticRail": {"Kind": 6}}, pitch=22)
@@ -850,8 +853,9 @@ def railway():
     item = public_item("Rail_Timetable", book, 19, -27)
     item["MaxStack"] = 1
     write_json(item_file("Rail_Timetable"), item)
-    car("Train_Bogie", True)
-    car("Workshop_Cart", False)
+    bogie_items.build_bogie_items()
+    display("Train_Bogie_Frame", compact_rail.frame(True), "Train_Bogie")
+    workshop_cart()
     display("Bogie_Wheel", compact_rail.wheelset(), "Train_Bogie")
     display("Bogie_Riser", compact_rail.riser(), "Train_Bogie")
     standard_bogies.build_standard_bogies()

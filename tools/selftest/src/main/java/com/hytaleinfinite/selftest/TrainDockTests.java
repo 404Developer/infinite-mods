@@ -89,10 +89,10 @@ final class TrainDockTests {
     }
 
     private final class Trip {
-        private final int lane;
+        private final int lane, gauge;
         private final Direction side;
         private final boolean loading;
-        private final ItemStack parcel;
+        private final ItemStack frame, parcel;
         private final long box, vessel;
         private String fault;
         private int paused;
@@ -102,6 +102,8 @@ final class TrainDockTests {
             this.lane = lane;
             this.side = side;
             this.loading = loading;
+            gauge = loading ? Rail.STANDARD : Rail.COMPACT;
+            frame = new ItemStack(CartWorks.bogie(gauge), 1).withMetadata("DockLane", Codec.INTEGER, lane);
             parcel = new ItemStack("Ingredient_Bar_Copper", 7).withMetadata("Shipment", Codec.INTEGER, lane);
             box = cell(DOCK, 1, 4);
             vessel = cell(DOCK, 2, 4);
@@ -126,7 +128,7 @@ final class TrainDockTests {
             var east = Arrays.stream(RotationTuple.VALUES)
                 .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
                     && Direction.of(Blocks.rotate(r, 0, 0, -1)) == EAST).findFirst().orElseThrow();
-            String track = (loading ? Railways.STANDARD_TRACK : Railways.TRACK).get(Rail.STRAIGHT);
+            String track = Railways.track(gauge).get(Rail.STRAIGHT);
             for (int i = START - 1; i <= END; i++) {
                 put(offset(rail(i), DOWN), "Rock_Stone", UP);
                 test.expect(Blocks.place(world, ox + i, oy, oz + lane, track, east), "dock track " + lane + "/" + i);
@@ -145,8 +147,8 @@ final class TrainDockTests {
 
         private void assemble() {
             long home = rail(START), chest = cell(START, 1, 0), tank = cell(START, 2, 0);
-            test.expect(ItemStack.isEmpty(use(home, new ItemStack(CartWorks.BOGIE, 1), true, PARKED)),
-                "one paid frame under the dock load");
+            test.expect(ItemStack.isEmpty(use(home, frame, true, PARKED)) && frame.equals(at(home).frame()),
+                "one marked bogie under the dock load on gauge " + gauge);
             put(chest, CHEST, UP);
             put(tank, TANK, UP);
             put(cell(START, 1, 1), ITEMS, side);
@@ -175,6 +177,10 @@ final class TrainDockTests {
                 long p = rail(i);
                 var r = at(p);
                 if (r == null || !r.occupied()) continue;
+                if (r.gauge() != gauge || !frame.equals(r.frame())) {
+                    fault = "dock bogie changed gauge or lost its mark at " + i;
+                    return;
+                }
                 var cargo = RailWorkshopCargo.aboard(r);
                 if (cargo == null || r.body() == null || cargo.holds().size() != 2) {
                     fault = "missing captured stores at " + i;
@@ -273,8 +279,8 @@ final class TrainDockTests {
                 if (hold.tank()) hold.fluidPort(null).extract("Water", MobileHold.CAPACITY, false);
                 else hold.port(null).extract(64, parcel::isStackableWith, false);
             }
-            test.expect(new ItemStack(CartWorks.BOGIE, 1).equals(use(rail(END), null, true, RECOVERED)),
-                "empty frame returns exactly once");
+            test.expect(frame.equals(use(rail(END), null, true, RECOVERED)) && !at(rail(END)).occupied(),
+                "the original marked bogie returns exactly once on gauge " + gauge);
         }
     }
 }

@@ -40,6 +40,7 @@ import com.hytaleinfinite.kinetic.rail.RailWrench;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import javax.annotation.Nonnull;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -50,6 +51,8 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
 /** Aim across neighboring compact trains and operate the exposed brass latch on every gauge. */
 final class RailWrenchTests {
+    static final Set<String> BOGIES = Set.of(CartWorks.BOGIE, CartWorks.bogie(Rail.STANDARD), CartWorks.bogie(Rail.WIDE),
+        CartWorks.bogie(Rail.STANDARD, true), CartWorks.bogie(Rail.WIDE, true));
     private static final String STONE = "Rock_Stone";
     private static final double PIN = 11.5 / 32;
     private final SelfTest test;
@@ -130,7 +133,7 @@ final class RailWrenchTests {
     }
 
     private ItemStack frame(long p) {
-        return new ItemStack(p == front || p == back ? CartWorks.CART : CartWorks.BOGIE, 1)
+        return new ItemStack(p == front || p == back ? CartWorks.CART : CartWorks.bogie(rail(p).gauge()), 1)
             .withMetadata("Frame", Codec.INTEGER, frames.indexOf(p));
     }
 
@@ -414,7 +417,7 @@ final class RailWrenchTests {
                 clear();
                 test.later(5, () -> {
                     test.expect(Containers.stacks(sweep()).stream().noneMatch(item -> CartWorks.CART.equals(item.getItemId())
-                            || CartWorks.BOGIE.equals(item.getItemId()) || WrenchInteraction.ID.equals(item.getItemId())),
+                            || BOGIES.contains(item.getItemId()) || WrenchInteraction.ID.equals(item.getItemId())),
                         "no duplicate frames or tools drop after the marked stock is recovered");
                     then.run();
                 });

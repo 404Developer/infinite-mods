@@ -58,7 +58,20 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Optional cubic rail section with two horizontal routing sockets.").add()
         .append(new KeyedCodec<>("Wagon", Wagon.CODEC), (r, v) -> r.car = v, r -> r.car)
         .documentation("The rolling stock and its freight.").add()
+        .afterDecode(Rail::restoreFrame)
         .build();
+
+    /** Old saves had just one bogie item. Preserve the last fitted size and the paid stack metadata. */
+    @SuppressWarnings("deprecation") // Legacy item metadata may include keys owned by other mods.
+    private void restoreFrame() {
+        if (car == null || car.spacer || ItemStack.isEmpty(car.frame)) return;
+        ItemStack frame = car.frame;
+        if (broad() && CartWorks.BOGIE.equals(frame.getItemId())) {
+            car.frame = new ItemStack(CartWorks.bogie(gauge, car.extended), frame.getQuantity(),
+                frame.getDurability(), frame.getMaxDurability(), frame.getQualityIndex(), frame.getMetadata());
+        }
+        car.extended = CartWorks.longBogie(car.frame.getItemId());
+    }
 
     private int kind;
     private int gauge = COMPACT;

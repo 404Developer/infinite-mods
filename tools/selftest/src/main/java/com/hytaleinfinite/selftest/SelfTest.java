@@ -90,7 +90,7 @@ final class SelfTest {
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
-        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136}));
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -561,6 +561,7 @@ final class SelfTest {
         last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
         last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
         last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
+        last = Math.max(last, new BogieSizeTests(this, world, ROLLING_STOCK, 162, OZ).schedule());
         var railWrench = new RailWrenchTests(this, world, ROUTE_TESTS, 290, OZ);
         last = Math.max(last, railWrench.schedule());
         screens.visit(railWrench::use);

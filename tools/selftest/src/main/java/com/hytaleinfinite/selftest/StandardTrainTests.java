@@ -50,8 +50,8 @@ final class StandardTrainTests {
     private final World world;
     private final long origin, yard, points, corner, detector, station, rival, lift, dock;
     private final ItemStack wagon = marked(Railways.WAGON, 1);
-    private final ItemStack trailer = new ItemStack(CartWorks.BOGIE, 1).withMetadata("RailLot", Codec.INTEGER, 24);
-    private final ItemStack bogie = marked(CartWorks.BOGIE, 1);
+    private final ItemStack trailer = new ItemStack(CartWorks.bogie(STANDARD), 1).withMetadata("RailLot", Codec.INTEGER, 24);
+    private final ItemStack bogie = marked(CartWorks.bogie(STANDARD, true), 1);
     private final ItemStack cart = marked(CartWorks.CART, 1);
     private final ItemStack cab = marked("Kinetic_Train_Controls", 1);
     private final ItemStack load = marked("Ingredient_Bar_Copper", 7);
@@ -238,10 +238,11 @@ final class StandardTrainTests {
         return shown(p).equals(List.of(PREFIX + "Workshop_Cart_Frame", wheel, wheel, PREFIX + "Bogie_Riser"));
     }
 
-    /** The trailer shares its pitch with the wagon. A lone bogie has room for the two-block axle spacing. */
-    private boolean bogieProps(long p, boolean extended) {
-        String wheel = PREFIX + (extended ? "Long_Bogie_Wheel" : "Bogie_Wheel");
-        return shown(p).equals(List.of(PREFIX + (extended ? "Long_Bogie_Frame" : "Train_Bogie_Frame"), wheel, wheel));
+    /** The paid frame determines the visible chassis and both axles throughout the trip. */
+    private boolean bogieProps(long p, boolean large) {
+        String wheel = PREFIX + (large ? "Long_Bogie_Wheel" : "Bogie_Wheel");
+        return (large ? bogie : trailer).equals(rail(p).frame())
+            && shown(p).equals(List.of(PREFIX + (large ? "Long_Bogie_Frame" : "Train_Bogie_Frame"), wheel, wheel));
     }
 
     private void prepare() {
@@ -272,7 +273,7 @@ final class StandardTrainTests {
             && "On".equals(state(lift)) && "Active".equals(state(gradeCell(19))),
             "Standard cargo and cart displays, clamp and powered track respond before departure");
         test.expect(bogieProps(offset(yard, SOUTH), false) && bogieProps(lift, true),
-            "Standard bogies choose short running gear behind the freight wagon and long gear on the single frame");
+            "the short Standard trailer and long Standard assembly bogie show their own running gear");
         test.expect("Sweep".equals(state(corner)) && state(offset(corner, WEST)).startsWith("Sweep")
             && state(offset(corner, NORTH)).startsWith("Sweep"), "Standard bend and both approaches share a sweep");
         use(yard, load, false, LOADED);
@@ -300,8 +301,7 @@ final class StandardTrainTests {
             turned = rail(points).heading() == EAST && "Turn".equals(state(points)) && cargoProps(points, true);
         }
         if (!followed && rail(points).index() == 1) {
-            followed = trailer.equals(rail(points).frame()) && rail(points).heading() == EAST
-                && "Turn".equals(state(points)) && bogieProps(points, false);
+            followed = rail(points).heading() == EAST && "Turn".equals(state(points)) && bogieProps(points, false);
         }
         if (!swept && rail(corner).occupied()) {
             swept = rail(corner).heading() == NORTH && rail(corner).phase() != 0 && "Sweep".equals(state(corner))
@@ -386,7 +386,7 @@ final class StandardTrainTests {
             "Standard head and tail took the diverging switch (" + turned + ", " + followed + ") and sweep ("
                 + swept + ") and stopped empty at the correct platform");
         var output = SignalOutputs.source(block(detector));
-        test.expect(detected && rail(detector).index() == 1 && trailer.equals(rail(detector).frame())
+        test.expect(detected && rail(detector).index() == 1 && bogieProps(detector, false)
             && output != null && output.sample(world, x(detector), y(detector), z(detector)).level() == 0
             && Blocks.DEFAULT_STATE.equals(state(detector)),
             "laden-only detector lights for the load and turns off under the empty trailer");
@@ -395,7 +395,7 @@ final class StandardTrainTests {
             && ItemStack.isEmpty(depot.extract(64, stack -> true, false)), "one exact marked shipment arrived below the stop");
 
         long bottom = offset(dock, UP), top = offset(bottom, UP);
-        test.expect(bodyMoved && body.stream().noneMatch(Ref::isValid) && bogie.equals(rail(dock).frame())
+        test.expect(bodyMoved && body.stream().noneMatch(Ref::isValid) && bogieProps(dock, true)
             && rail(dock).parked() && rail(dock).body() == null && WOOD.equals(block(bottom).getId())
             && BRICK.equals(block(top).getId()) && Bonds.linked(world, bottom, top),
             "two moving native props retire as the destination clamp restores the glued structure");

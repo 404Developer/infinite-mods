@@ -131,8 +131,9 @@ final class CouplerTests {
             "lay coupler test rail " + gauge + " at " + x(p) + ", " + y(p) + ", " + z(p));
     }
 
-    private static ItemStack frame(long pos) {
-        return new ItemStack(CartWorks.BOGIE, 1).withMetadata("CouplerOrigin", Codec.LONG, pos);
+    private ItemStack frame(long pos) {
+        int gauge = Rail.at(world, x(pos), y(pos), z(pos)).gauge();
+        return new ItemStack(CartWorks.bogie(gauge), 1).withMetadata("CouplerOrigin", Codec.LONG, pos);
     }
 
     private void use(long pos, boolean place, RailOrders.Result expected) {

@@ -17,6 +17,10 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 /** A straight track clamp transfers a paid, glued build between the world and one or two bogies. */
 public final class CartWorks {
     public static final String BOGIE = "Kinetic_Train_Bogie";
+    private static final String STANDARD = "Kinetic_Standard_Train_Bogie";
+    private static final String WIDE = "Kinetic_Wide_Train_Bogie";
+    private static final String LONG_STANDARD = "Kinetic_Standard_Long_Bogie";
+    private static final String LONG_WIDE = "Kinetic_Wide_Long_Bogie";
     public static final String CART = "Kinetic_Workshop_Cart";
     public static final String ASSEMBLY_TRACK = "Kinetic_Cart_Assembler";
 
@@ -41,14 +45,44 @@ public final class CartWorks {
         };
     }
 
+    public static String bogie(int gauge) {
+        return bogie(gauge, false);
+    }
+
+    public static String bogie(int gauge, boolean large) {
+        return switch (gauge) {
+            case Rail.COMPACT -> BOGIE;
+            case Rail.STANDARD -> large ? LONG_STANDARD : STANDARD;
+            case Rail.WIDE -> large ? LONG_WIDE : WIDE;
+            default -> throw new IllegalArgumentException("Unknown track gauge");
+        };
+    }
+
+    static boolean isBogie(String id) {
+        return BOGIE.equals(id) || STANDARD.equals(id) || WIDE.equals(id) || longBogie(id);
+    }
+
+    static boolean longBogie(String id) {
+        return LONG_STANDARD.equals(id) || LONG_WIDE.equals(id);
+    }
+
+    static boolean matches(String id, int gauge) {
+        return !isBogie(id) || bogie(gauge, longBogie(id)).equals(id);
+    }
+
+    /** A long frame occupies one additional rail on each side of its pivot. */
+    static int pitch(Wagon first, Wagon second) {
+        return 1 + (first.extended ? 1 : 0) + (second.extended ? 1 : 0);
+    }
+
     static boolean frame(String id) {
-        return WAGON.equals(id) || BOGIE.equals(id) || CART.equals(id);
+        return WAGON.equals(id) || isBogie(id) || CART.equals(id);
     }
 
     static boolean rolling(Wagon wagon) {
         if (wagon.spacer) return false;
         String id = wagon.frame.getItemId();
-        return BOGIE.equals(id) || CART.equals(id);
+        return isBogie(id) || CART.equals(id);
     }
 
     static boolean occupied(Train train) {
@@ -181,7 +215,7 @@ public final class CartWorks {
         var rail = Rail.at(world, x, y, z);
         if (rail == null) return;
         if (rail.spacer()) {
-            if (rail.parked()) lines.add("Reserved by the carriage above · Use Assembly Glue at its bogie");
+            if (rail.parked()) lines.add("Reserved by the train · Aim at a bogie or the drawbar");
             return;
         }
         if (rail.kind() == ASSEMBLER) {
@@ -209,14 +243,17 @@ public final class CartWorks {
             lines.add("Couple up to 5 blocks away · Use a glued deck to keep a gap");
         }
         if (!rolling(car)) return;
-        boolean bogie = BOGIE.equals(car.frame.getItemId());
-        lines.add((bogie ? "Train bogie" : "Workshop cart")
+        boolean bogie = isBogie(car.frame.getItemId());
+        String size = rail.wide() ? "Wide" : rail.broad() ? "Standard" : "Compact";
+        if (rail.broad()) size = (car.extended ? "Long " : "Short ") + size;
+        lines.add((bogie ? size + " Bogie" : "Workshop cart")
             + (fitted(car) || car.fitting != null ? "" : " · Up to " + WagonBody.LIMIT + " glued blocks"));
         if (!car.parked) return;
         if (bogie && !fitted(car) && car.fitting == null) {
             lines.add("Span two bogies with one glued deck on level straight track to pair them");
         }
-        if (Math.abs(car.buddy) > 1) {
+        Train.Car mate = car.buddy == 0 ? null : Train.buddy(world, pack(x, y, z), car);
+        if (mate != null && Math.abs(car.buddy) > pitch(car, mate.wagon())) {
             lines.add("Shared deck · Set the deck down with Assembly Glue to separate the bogies");
         } else if (car.buddy != 0) {
             lines.add(car.bodyCoupled ? "Drawbar fitted · Crouch-wrench to remove it before setting down the deck"

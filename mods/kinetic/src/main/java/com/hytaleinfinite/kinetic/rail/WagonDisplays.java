@@ -120,7 +120,6 @@ public final class WagonDisplays {
             var body = w.body == null ? bogie : WagonPose.loadedBody(world, pos, w);
             boolean mounted = w.buddy != 0 || w.fitting != null || w.body != null;
             boolean deck = w.body == null ? mounted : body != null && showBody(world, bodies, sections, w, body);
-            w.extended = LongBogies.fits(world, pos, rail, w);
             var models = w.extended ? LongBogies.show(world, pos, w, bogie, rail.gauge())
                 : chassis(w, bogie, mounted, rail.gauge());
             for (int i = 0; i < models.length; i++) {
@@ -189,7 +188,7 @@ public final class WagonDisplays {
         ItemStack chassis, wheel;
         ItemDisplays.Shown support = null;
         if (CartWorks.rolling(wagon)) {
-            chassis = CartWorks.BOGIE.equals(wagon.frame.getItemId()) ? models.bogie : models.cart;
+            chassis = CartWorks.isBogie(wagon.frame.getItemId()) ? models.bogie : models.cart;
             wheel = models.wheel;
             if (mounted) support = new ItemDisplays.Shown(models.riser, center, yaw, pitch, 2f);
         } else {

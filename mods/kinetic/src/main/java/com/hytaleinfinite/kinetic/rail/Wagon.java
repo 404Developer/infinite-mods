@@ -50,7 +50,7 @@ public final class Wagon {
         .documentation("Wheel angle relative to the chassis, in radians.").add()
         .append(new KeyedCodec<>("LongWheels", Codec.BOOLEAN),
             (w, v) -> w.extended = v, w -> w.extended && !w.spacer ? Boolean.TRUE : null)
-        .documentation("Wheel size for the first move after loading, until the display rechecks spacing.").add()
+        .documentation("Saved wheel size for identifying legacy bogies on first load.").add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
         .documentation("Remaining fast ticks.").add()
         .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)

@@ -25,6 +25,7 @@ import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.kinetic.rail.WagonDisplays;
 import java.util.List;
+import java.util.Set;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -34,6 +35,9 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 /** A loaded carriage closes the gap while the selected frame stays fixed. */
 record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
     private static final String STONE = "Rock_Stone", IRON = "Ingredient_Bar_Iron";
+
+    static final Set<String> BOGIES = Set.of(CartWorks.bogie(Rail.COMPACT), CartWorks.bogie(Rail.STANDARD),
+        CartWorks.bogie(Rail.WIDE), CartWorks.bogie(Rail.STANDARD, true), CartWorks.bogie(Rail.WIDE, true));
 
     int schedule() {
         test.step(0, this::clear);
@@ -49,7 +53,7 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             }
         }
         test.step(806, () -> test.expect(Containers.stacks(sweep()).stream()
-            .noneMatch(s -> CartWorks.BOGIE.equals(s.getItemId()) || IRON.equals(s.getItemId()) || STONE.equals(s.getItemId())),
+            .noneMatch(s -> BOGIES.contains(s.getItemId()) || IRON.equals(s.getItemId()) || STONE.equals(s.getItemId())),
             "joins, refusals and splits leave no extra frames, cargo or deck blocks"));
         test.step(808, this::clear);
         test.step(813, this::sweep);
@@ -76,7 +80,7 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
 
     private final class Lane {
         private final int gauge, side, column, distance, span, outer, duration, bystander;
-        private final String label;
+        private final String label, bogie;
         private List<Ref<EntityStore>> props = List.of();
         private List<Vector3d> origin = List.of();
         private List<Ref<EntityStore>> fixed = List.of();
@@ -84,6 +88,7 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
 
         Lane(int gauge, int side, int distance) {
             this.gauge = gauge;
+            bogie = CartWorks.bogie(gauge);
             this.side = side;
             this.distance = distance;
             column = x + 5 + 10 * gauge;
@@ -145,13 +150,13 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
         private boolean paid(int d, int source) {
             Rail car = rail(d);
             return car.parked() && car.phase() == 0 && car.gauge() == gauge
-                && marked(CartWorks.BOGIE, source).equals(car.frame()) && marked(IRON, source).equals(car.cargo());
+                && marked(bogie, source).equals(car.frame()) && marked(IRON, source).equals(car.cargo());
         }
 
         private boolean paid(int d) { return paid(d, d); }
 
         private void park(int d) {
-            test.expect(ItemStack.isEmpty(use(d, marked(CartWorks.BOGIE, d), true, PARKED))
+            test.expect(ItemStack.isEmpty(use(d, marked(bogie, d), true, PARKED))
                 && ItemStack.isEmpty(use(d, marked(IRON, d), false, LOADED)) && paid(d),
                 label + "park and load a marked bogie at " + d);
         }
@@ -160,12 +165,11 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
 
         private void recover(int d, int source) {
             test.expect(marked(IRON, source).equals(use(d, null, true, COLLECTED))
-                && marked(CartWorks.BOGIE, source).equals(use(d, null, true, RECOVERED)) && !rail(d).occupied(),
+                && marked(bogie, source).equals(use(d, null, true, RECOVERED)) && !rail(d).occupied(),
                 label + "recover exact freight and bogie at " + d);
         }
 
-        // A newly split pair has two independent chassis. Leaving and returning must both
-        // work across the transition from a short bogie to a full-length one.
+        // Both chassis must stay short even after one has enough room for a long bogie.
         private void departAndReturn(int start) {
             test.step(start, () -> {
                 park(0);
@@ -176,15 +180,26 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             test.step(start + 62, () -> use(-6, null, false, PARKED));
             test.step(start + 70, () -> {
                 test.expect(paid(0) && paid(-6, -1), label + "roll free of the second chassis");
+                shortFrame(0);
+                shortFrame(-6);
                 wrench(-6, false, REVERSED);
                 use(-6, null, false, RELEASED);
             });
             test.step(start + 127, () -> use(-1, null, false, PARKED));
             test.step(start + 136, () -> {
                 test.expect(paid(0) && paid(-1), label + "return alongside the parked chassis");
+                shortFrame(0);
+                shortFrame(-1);
                 recover(-1);
                 recover(0);
             });
+        }
+
+        private void shortFrame(int d) {
+            var models = WagonDisplays.shown(world, column, y + 2, row(d));
+            test.expect(models.stream().filter(s -> (bogie + "_Frame").equals(s.getItemId())).count() == 1
+                && models.stream().noneMatch(s -> s.getItemId().contains("_Long_Bogie_")),
+                label + "one short chassis at " + d);
         }
 
         private void beyondReach() {
@@ -215,7 +230,7 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i <= 1; i++) test.place(column, y + 3, row(i), STONE, UP);
             test.expect(Bonds.join(world, deck, offset(pos(1), UP)) == 1 && WagonBody.attach(world, pos(0), false) == 2,
                 label + "lift a body projecting over the adjacent empty rail");
-            var extra = marked(CartWorks.BOGIE, 1);
+            var extra = marked(bogie, 1);
             test.expect(extra.equals(use(0, extra, false, NO_ROOM)) && !rail(1).occupied(),
                 label + "a held extension cannot consume a frame under the overhang");
             park(5);
@@ -422,7 +437,7 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
             }
             wrench(0, false, BUSY);
             use(1, null, false, BUSY);
-            var extra = marked(CartWorks.BOGIE, outer + 1);
+            var extra = marked(bogie, outer + 1);
             for (int d = span + 2; d <= outer; d++) {
                 test.expect(extra.equals(use(d, extra, true, BUSY)), label + "reserve swept rail " + d);
             }
