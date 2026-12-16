@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
 import com.hytaleinfinite.circuitry.mining.MiningMachine.Status;
 import java.util.function.LongFunction;
+import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -44,6 +45,42 @@ final class MiningRay {
     /** Preserve the exact contact position once the leading edge reaches the end. */
     static Vector3d front(Vector3d from, Vector3d hit, double length) {
         return length >= 1 ? hit : new Vector3d(from).lerp(hit, length);
+    }
+
+    /** A shaft is always plumb, including its first frame and every intermediate prism position. */
+    static Vector3d shaft(Vector3dc outlet, double depth) {
+        return new Vector3d(outlet.x(), outlet.y() - depth, outlet.z());
+    }
+
+    /** Check a visual segment between arbitrary poses, including both end cells.
+     * At an exact edge or corner visit only cells with a nonzero span on the path. */
+    static boolean clearPath(Vector3dc from, Vector3dc to, LongPredicate clear) {
+        int x = (int) Math.floor(from.x()), y = (int) Math.floor(from.y()), z = (int) Math.floor(from.z());
+        int tx = (int) Math.floor(to.x()), ty = (int) Math.floor(to.y()), tz = (int) Math.floor(to.z());
+        int sx = Integer.signum(tx - x), sy = Integer.signum(ty - y), sz = Integer.signum(tz - z);
+        double dx = 1 / Math.abs(to.x() - from.x());
+        double dy = 1 / Math.abs(to.y() - from.y());
+        double dz = 1 / Math.abs(to.z() - from.z());
+        double cx = first(from.x(), x, sx, dx);
+        double cy = first(from.y(), y, sy, dy);
+        double cz = first(from.z(), z, sz, dz);
+        while (clear.test(BlockPos.pack(x, y, z))) {
+            if (x == tx && y == ty && z == tz) return true;
+            double crossing = Math.min(cx, Math.min(cy, cz)) + 1e-10;
+            if (cx <= crossing) {
+                x += sx;
+                cx = x == tx ? Double.POSITIVE_INFINITY : cx + dx;
+            }
+            if (cy <= crossing) {
+                y += sy;
+                cy = y == ty ? Double.POSITIVE_INFINITY : cy + dy;
+            }
+            if (cz <= crossing) {
+                z += sz;
+                cz = z == tz ? Double.POSITIVE_INFINITY : cz + dz;
+            }
+        }
+        return false;
     }
 
     /** Intersect the ray with the visible ore face. The node's matrix is inset from its corner clamps. */

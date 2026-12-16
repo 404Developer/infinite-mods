@@ -3,15 +3,13 @@ package com.hytaleinfinite.circuitry.mining;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
-import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
-/** A saved permit names one exact plot. A moved controller or changed perimeter cannot inherit it. */
+/** The plot can be saved. Permission to mine exists only for a run started by the owner. */
 final class QuarryPlan {
     static final int FLOOR = 2047; // Upper end of the signed Y range in BlockPos.
     private static final List<Integer> DEPTHS = List.of(3, 8, 16, 32, 64, 128, FLOOR);
@@ -33,8 +31,6 @@ final class QuarryPlan {
         .documentation("Interior length.").add()
         .append(new KeyedCodec<>("Depth", Codec.INTEGER), (p, v) -> p.depth = DEPTHS.contains(v) ? v : 3, p -> p.depth)
         .documentation("Maximum drop from the border to the floor.").add()
-        .append(new KeyedCodec<>("Filter", Codec.STRING), (p, v) -> p.filter = Deposits.METALS.contains(v) ? v : "", p -> p.filter)
-        .documentation("Optional deposit filter.").add()
         .build();
 
     @Nullable UUID owner;
@@ -43,33 +39,27 @@ final class QuarryPlan {
     private String facing = "";
     int width, length;
     int depth = 3;
-    String filter = "";
-    // Never re-arm destructive work from disk. The owner can resume with another confirmation.
-    boolean cutting;
-    record Cover(String block, long deposit, String ore) {}
-    final Long2ObjectOpenHashMap<Cover> approved = new Long2ObjectOpenHashMap<>(0);
+
+    // No codec or clone path for a live authorization. The same instance must survive each callback.
+    record Run(UUID dimension, long pos, Direction front) {}
+    @Nullable Run run;
     int searched;
-    boolean covered;
-    MiningMachine.Status skipped = MiningMachine.Status.NO_NODE;
+    MiningMachine.Status skipped = MiningMachine.Status.COMPLETE;
 
     boolean locked() { return world != null; }
     boolean permits(UUID player) { return owner == null || owner.equals(player); }
 
-    boolean contains(long pos) {
-        if (!locked()) return false;
-        Direction front = Direction.valueOf(facing);
-        int dx = BlockPos.x(pos) - BlockPos.x(first), dz = BlockPos.z(pos) - BlockPos.z(first);
-        int across = dx * front.dz - dz * front.dx, along = dx * front.dx + dz * front.dz;
-        int below = BlockPos.y(first) - BlockPos.y(pos);
-        return across >= 0 && across < width && along >= 0 && along < length && below >= 0 && below <= depth;
-    }
-
     boolean matches(UUID dimension, long pos, Direction front, WorkArea area) {
-        return owner != null && dimension.equals(world) && controller == pos && facing.equals(front.name())
+        return owner != null && world != null && world.equals(dimension) && controller == pos && facing.equals(front.name())
             && area.valid() && area.first() == first && area.front() == front && width == area.width() && length == area.depth();
     }
 
-    void lock(UUID player, UUID dimension, long pos, WorkArea area) {
+    boolean authorized(UUID dimension, long pos, Direction front, WorkArea area) {
+        return run != null && run.dimension.equals(dimension) && run.pos == pos && run.front == front
+            && (locked() ? matches(dimension, pos, front, area) : area.state() == WorkArea.State.NONE);
+    }
+
+    private void lock(UUID player, UUID dimension, long pos, WorkArea area) {
         owner = player;
         world = dimension;
         controller = pos;
@@ -79,19 +69,32 @@ final class QuarryPlan {
         facing = area.front().name();
     }
 
-    void cycleDepth() {
-        depth = DEPTHS.get((DEPTHS.indexOf(depth) + 1) % DEPTHS.size());
-    }
-
-    void cycleFilter() {
-        int next = Deposits.METALS.indexOf(filter) + 1;
-        filter = next == Deposits.METALS.size() ? "" : Deposits.METALS.get(next);
+    /** A missing marker on an existing plot must never redirect the laser into straight mode. */
+    boolean configure(QuarryWork.Action action, UUID player, UUID dimension, long pos, Direction front, WorkArea area) {
+        if (!permits(player) || run != null || dimension == null || front.dy != 0) return false;
+        if (locked()) {
+            if (!matches(dimension, pos, front, area)) return false;
+            if (action == QuarryWork.Action.DEPTH) {
+                depth = DEPTHS.get((DEPTHS.indexOf(depth) + 1) % DEPTHS.size());
+                return true;
+            }
+        } else {
+            if (action != QuarryWork.Action.START && action != QuarryWork.Action.LOCK) return false;
+            if (area.present()) {
+                if (!area.valid() || area.front() != front) return false;
+                lock(player, dimension, pos, area);
+                if (action == QuarryWork.Action.LOCK) return true;
+            }
+        }
+        if (action != QuarryWork.Action.START) return false;
+        owner = player;
+        run = new Run(dimension, pos, front);
+        return true;
     }
 
     void resetSearch() {
         searched = 0;
-        covered = false;
-        skipped = MiningMachine.Status.NO_NODE;
+        skipped = MiningMachine.Status.COMPLETE;
     }
 
     QuarryPlan copy() {
@@ -104,8 +107,6 @@ final class QuarryPlan {
         plan.width = width;
         plan.length = length;
         plan.depth = depth;
-        plan.filter = filter;
-        // Copy the plot, never the owner's live approval to change it.
         return plan;
     }
 }

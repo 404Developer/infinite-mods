@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.side.WrenchRay;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -41,6 +42,10 @@ public final class Railways {
 
     private Railways() {}
 
+    static long[] cars(World world) {
+        return traffic == null ? new long[0] : traffic.cars(world);
+    }
+
     /** Item ids in Rail kind order, indexed by the gauge of the selected track. */
     public static List<String> track(int gauge) {
         return TRACKS.get(gauge);
@@ -52,6 +57,7 @@ public final class Railways {
         RailDispatch.setup(plugin);
         CartWorks.setup(plugin);
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
+        WrenchRay.register(RailWrench::hit);
         WrenchInteraction.register(RailUse::wrench);
         Inspector.register(Railways::inspect);
         registerTrackSignals();

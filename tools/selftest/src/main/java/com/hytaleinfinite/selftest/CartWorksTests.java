@@ -212,15 +212,17 @@ final class CartWorksTests {
     private Ref<EntityStore> display(long p, String id, double height, double dz) {
         var at = new Vector3d(x(p) + .5, y + height, z(p) + .5 + dz);
         var refs = new ArrayList<Ref<EntityStore>>();
+        boolean console = CAB.equals(id);
+        var brake = console ? BlockType.getAssetMap().getAsset(CAB).getBlockForState("Brake") : null;
         Query<EntityStore> props = Query.and(TransformComponent.getComponentType(),
-            CAB.equals(id) ? BlockEntity.getComponentType() : ItemComponent.getComponentType());
+            console ? BlockEntity.getComponentType() : ItemComponent.getComponentType());
         world.getEntityStore().getStore().forEachChunk(props, (chunk, buffer) -> {
             for (int i = 0; i < chunk.size(); i++) {
                 var transform = chunk.getComponent(i, TransformComponent.getComponentType());
                 if (!transform.getPosition().equals(at, 1e-5)) continue;
-                var key = CAB.equals(id) ? chunk.getComponent(i, BlockEntity.getComponentType()).getBlockTypeKey()
+                var key = console ? chunk.getComponent(i, BlockEntity.getComponentType()).getBlockTypeKey()
                     : chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack().getItemId();
-                if (id.equals(key)) refs.add(chunk.getReferenceTo(i));
+                if (console ? brake != null && brake.getId().equals(key) : id.equals(key)) refs.add(chunk.getReferenceTo(i));
             }
         });
         test.expect(refs.size() == 1, "one live display for " + id + " at " + at + " got " + refs.size());
@@ -254,7 +256,7 @@ final class CartWorksTests {
     private void restoreEnds() {
         test.expect(facing(coach, Math.PI / 2) && facing(controls, Math.PI / 2)
                 && passengerBody.size() == 2 && passengerBody.equals(WagonDisplays.bodyEntities(world, x(lead), y, z(lead))),
-            "changing ends keeps the fitted cab, chassis and glued passenger body in place");
+            "changing ends keeps the fitted controls, chassis and glued passenger body in place");
         wrench(rear, false, REVERSED);
     }
 
@@ -355,8 +357,10 @@ final class CartWorksTests {
             "two-car train stops and returns the glued seat above the leading bogie");
         wrench(destination, true, UNLINKED);
         var hand = new SimpleItemContainer((short) 1);
-        test.expect(b.reversed() && facing(coach, Math.PI / 2) && facing(controls, Math.PI / 2),
-            "separating the backward coach preserves its fitted cab orientation");
+        // The console changes block state while running. Resolve its parked prop at the new position.
+        var parked = display(exit, CAB, 1.5, 0);
+        test.expect(b.reversed() && facing(coach, Math.PI / 2) && facing(parked, Math.PI / 2),
+            "separating the backward coach preserves the orientation of its braked controls");
         test.expect(RailRiders.fitting(world, x(exit), y, z(exit), hand, (short) 0)
                 && stock(CAB, 8).equals(hand.getItemStack((short) 0)),
             "the separated coach returns the marked controls once");

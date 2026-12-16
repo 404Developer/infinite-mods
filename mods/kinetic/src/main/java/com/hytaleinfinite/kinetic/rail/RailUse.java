@@ -39,7 +39,7 @@ public final class RailUse extends BlockInteraction {
         return motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
     }
 
-    private static void report(PlayerRef player, Rail rail, RailOrders.Result result) {
+    static void report(PlayerRef player, Rail rail, RailOrders.Result result) {
         int line = rail.occupied() ? rail.wagonLine() : rail.line();
         player.sendMessage(Message.translation("kinetic.rail." + result.name().toLowerCase(Locale.ROOT))
             .param("line", line).param("seconds", Format.number(rail.dwell() / 30f)));
@@ -60,7 +60,7 @@ public final class RailUse extends BlockInteraction {
         Rail rail = Rail.at(world, at.x, at.y, at.z);
         PlayerRef player = entity == null ? null : nearby(entities, entity, at);
         if (player == null) return false;
-        if (RailRiders.reopen(world, entity)) return true;
+        if (RailSeatTargets.intercept(entities, context, at)) return true;
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (rail == null) return RailRiders.useSeat(world, entity, pos);
         var hand = context.getHeldItemContainer();

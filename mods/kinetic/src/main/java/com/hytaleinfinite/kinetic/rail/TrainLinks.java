@@ -10,6 +10,13 @@ import javax.annotation.Nullable;
 final class TrainLinks {
     private TrainLinks() {}
 
+    /** A deck can hold two pivots together on its own. Other joints still need a drawbar. */
+    static boolean visible(Wagon a, Wagon b) {
+        if (a.spacer || b.spacer || a.index == b.index || !Train.same(a, b)) return false;
+        int distance = b.index - a.index;
+        return a.buddy != distance || b.buddy != -distance || a.bodyCoupled && b.bodyCoupled;
+    }
+
     @Nullable
     static Train read(World world, long pos, Rail rail, boolean recover) {
         Wagon seed = rail.car;
@@ -17,7 +24,7 @@ final class TrainLinks {
         Car here = new Car(pos, rail, seed);
         if (seed.link == 0 || seed.index < 0 || seed.index >= seed.length || seed.length < 2
             || seed.length > Train.MAX_LENGTH) {
-            if (!seed.spacer && seed.link == 0 && seed.length == 1 && seed.index == 0) {
+            if (!seed.spacer && seed.link == 0 && seed.length == 1 && seed.index == 0 && seed.buddy == 0) {
                 return new Train(world, List.of(here));
             }
             if (recover) repair(world, List.of(here), false);

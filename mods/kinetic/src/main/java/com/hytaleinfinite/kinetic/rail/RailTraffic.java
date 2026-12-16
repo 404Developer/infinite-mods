@@ -59,6 +59,12 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         }
     }
 
+    /** Snapshot for wrench clicks. The active index is confined to this world's tick thread. */
+    long[] cars(World world) {
+        Yard yard = yards.get(world);
+        return yard == null ? new long[0] : yard.cars.toLongArray();
+    }
+
     private Yard yard(World world) {
         return yards.computeIfAbsent(world, ignored -> new Yard());
     }

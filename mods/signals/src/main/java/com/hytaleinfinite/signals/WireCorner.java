@@ -9,7 +9,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Choose one paid face before touching inventory. Directions always point from a strip to its backing. */
-record WireCorner(Grid grid, boolean surface) {
+record WireCorner(Grid grid, boolean followLead) {
     interface Grid {
         int fitted(Vector3i cell);
         boolean backed(Vector3i cell, Direction face);
@@ -37,10 +37,11 @@ record WireCorner(Grid grid, boolean surface) {
                     // A click on the end sitting against a wall must never replace that wall.
                     return exact(from, source, toward);
                 }
-                if (has(source, side) && Integer.bitCount(source) == 1) {
+                if (has(source, side)) {
                     // A broad-face click points away from the backing. If a tread is already wired,
                     // fit the corresponding leg of the bend to the strip that the player clicked.
-                    return strip(from, source, contact, installed);
+                    Addition fold = strip(from, source, contact, installed);
+                    if (fold != null || Integer.bitCount(source) == 1) return fold;
                 }
                 Direction straight = WrenchInteraction.nearestEnd(contact, d -> d.axis() != side.axis()
                     && has(source, d) && grid.backed(at, d));
@@ -50,10 +51,11 @@ record WireCorner(Grid grid, boolean surface) {
                     if (installed == 0 && !grid.clear(at)) return null;
                     return adjacent(at, straight, contact);
                 }
-                if (has(source, side)) return strip(from, source, contact, installed);
             } else if (grid.backed(at, side)) {
                 // Aiming through clear space in an occupied cell picks the exact solid backing.
-                if (installed != 0 && !has(installed, side)) return exact(at, installed, side);
+                // A repeat on a fitted backing cannot become a third connection via the ray's
+                // offset on the strip. Only a lone strip can still complete an adjacent bend.
+                if (installed != 0 && installed != bit(side)) return exact(at, installed, side);
                 if (installed == 0 && !grid.clear(at)) return null;
                 Addition next = adjacent(at, side, contact);
                 if (next != null) return next;
@@ -65,11 +67,10 @@ record WireCorner(Grid grid, boolean surface) {
         return null;
     }
 
-    /** Ordinary wire makes a simple elbow. Deliberate Surface Wire placements also permit parallel runs and branches. */
+    /** The clicked backing selects an exact face, including one opposite an existing independent line. */
     @Nullable
     private Addition exact(Vector3i cell, int mask, Direction support) {
         if (has(mask, support) || !grid.backed(cell, support)) return null;
-        if (!surface && (Integer.bitCount(mask) != 1 || has(mask, support.opposite()))) return null;
         return new Addition(cell, support);
     }
 
@@ -81,20 +82,22 @@ record WireCorner(Grid grid, boolean surface) {
             // A click on the adjoining floor strip can complete the wall strip, and vice versa.
             Addition neighbor = adjacent(cell, touched, hit);
             if (neighbor != null) return neighbor;
-        } else if (!surface && Integer.bitCount(mask) > 1) {
-            return null;
         }
         Predicate<Direction> possible = d -> d.axis() != touched.axis() && grid.backed(cell, d)
             && (next == 0 || has(next, d));
-        // Signal Wire follows the approaching run even in a recess with multiple solid sides.
-        // Surface Wire lets the builder aim at a particular edge instead.
-        var lead = offset(cell, touched.opposite());
-        int incoming = surface ? 0 : grid.fitted(lead);
-        Direction support = incoming == 0 ? null
-            : nearest(hit, d -> has(incoming, d) && grid.backed(lead, d) && possible.test(d));
-        if (support == null) support = nearest(hit, possible);
+        // An explicit edge wins over a nearby run. A centred click may follow an incoming
+        // lead on a single strip, but must never silently bridge two parallel circuits.
+        Direction support = nearest(hit, possible);
+        if (followLead && Integer.bitCount(mask) == 1 && (support == null || !aimed(hit, support))) {
+            var lead = offset(cell, touched.opposite());
+            int incoming = grid.fitted(lead);
+            if (incoming != 0) {
+                Direction preferred = nearest(hit, d -> has(incoming, d) && grid.backed(lead, d) && possible.test(d));
+                if (preferred != null) support = preferred;
+            }
+        }
         if (support == null || has(mask, support)) return null;
-        if (Integer.bitCount(mask) > 1 && along(hit, support) <= 1.0 / 32) return null;
+        if (Integer.bitCount(mask) > 1 && !aimed(hit, support)) return null;
         return exact(cell, mask, support);
     }
 
@@ -117,7 +120,12 @@ record WireCorner(Grid grid, boolean surface) {
         return new Vector3i(cell).add(d.dx, d.dy, d.dz);
     }
 
-    static double along(BlockHit hit, Direction d) {
+    /** Beyond the middle texel, a click picks the edge explicitly. */
+    static boolean aimed(BlockHit hit, Direction side) {
+        return along(hit, side) > 1.0 / 32;
+    }
+
+    private static double along(BlockHit hit, Direction d) {
         return hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz;
     }
 

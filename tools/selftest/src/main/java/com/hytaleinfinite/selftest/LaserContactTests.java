@@ -19,7 +19,7 @@ import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.circuitry.machine.WorkArea;
+import com.hytaleinfinite.circuitry.mining.QuarryWork;
 import com.hytaleinfinite.circuitry.mining.MiningBeam;
 import com.hytaleinfinite.circuitry.mining.MiningMachine;
 import com.hytaleinfinite.circuitry.mining.MiningMachines;
@@ -29,21 +29,23 @@ import org.joml.Vector3d;
 /** Two assembled lenses, kept idle until the shared visitor finishes the other physical tests. */
 record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
     private static final int STRAIGHT = 4;
-    private static final int PLOT = 13;
+    private static final int LOWER = 13;
+
+    private static int height(int dx) { return dx == LOWER ? 2 : 3; }
 
     int schedule() {
         int ready = 3 * world.getTps() + 36;
         test.step(0, this::clear);
         test.step(6, this::place);
         test.step(14, () -> {
-            for (int dx : new int[]{STRAIGHT, PLOT}) {
-                put(dx, 3, 2, "Circuitry_Machine_Frame");
+            for (int dx : new int[]{STRAIGHT, LOWER}) {
+                put(dx, height(dx), 2, "Circuitry_Machine_Frame");
             }
         });
         test.step(ready, () -> {
-            for (int dx : new int[]{STRAIGHT, PLOT}) {
-                var machine = MiningMachines.at(world, x + dx, y + 3, z + 3);
-                test.expect(Assemblies.idleState(world, x + dx, y + 3, z + 3) != null
+            for (int dx : new int[]{STRAIGHT, LOWER}) {
+                var machine = MiningMachines.at(world, x + dx, y + height(dx), z + 3);
+                test.expect(Assemblies.idleState(world, x + dx, y + height(dx), z + 3) != null
                     && machine != null && machine.getAmount() == 0 && beam(dx) == null,
                     "the contact test lens at " + dx + " is assembled and dark without energy");
             }
@@ -57,7 +59,7 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
                 continue;
             }
             for (int dy = 5; dy >= 0; dy--) {
-                for (int dz = 2; dz <= 15; dz++) {
+                for (int dz = 2; dz <= 27; dz++) {
                     if (Blocks.type(world, x + dx, y + dy, z + dz) != BlockType.EMPTY) {
                         put(dx, dy, dz, "air");
                     }
@@ -71,34 +73,25 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void place() {
-        put(STRAIGHT, 3, 3, MiningMachines.LASER);
-        put(STRAIGHT, 3, 13, "Circuitry_Resource_Node_Iron");
-        for (int dx = 3; dx <= 5; dx++) {
-            put(dx, 2, 8, "Rock_Stone");
+        for (int dx : new int[]{STRAIGHT, LOWER}) {
+            put(dx, height(dx), 3, MiningMachines.LASER);
+            // Each hit consumes its own target. Keep both beams live throughout the walk.
+            for (int dz = 13; dz <= 26; dz++) put(dx, height(dx), dz, "Rock_Stone_Cobble");
         }
-        put(STRAIGHT, 2, 15, "Rock_Stone");
-        put(PLOT, 3, 3, MiningMachines.LASER);
-        for (int dx = 12; dx <= 20; dx++) {
-            for (int dz = 4; dz <= 13; dz++) {
-                if (dx == 12 || dx == 20 || dz == 4 || dz == 13) {
-                    put(dx, 3, dz, WorkArea.MARKER);
-                }
-            }
-        }
-        put(19, 2, 12, "Circuitry_Resource_Node_Copper");
-        put(16, 1, 7, "Rock_Stone");
-        put(16, 1, 8, "Rock_Stone");
+        for (int dx = 3; dx <= 5; dx++) put(dx, 2, 8, "Rock_Stone");
+        put(STRAIGHT, 2, 27, "Rock_Stone");
+        put(LOWER, 1, 7, "Rock_Stone");
         put(18, 1, 7, "Rock_Stone");
     }
 
     @Nullable
     private MiningBeam.Trace beam(int dx) {
-        return MiningBeam.inspect(world, x + dx, y + 3, z + 3);
+        return MiningBeam.inspect(world, x + dx, y + height(dx), z + 3);
     }
 
     private void drain(int dx) {
-        var machine = MiningMachines.at(world, x + dx, y + 3, z + 3);
-        if (test.expect(machine != null && Assemblies.idleState(world, x + dx, y + 3, z + 3) != null,
+        var machine = MiningMachines.at(world, x + dx, y + height(dx), z + 3);
+        if (test.expect(machine != null && Assemblies.idleState(world, x + dx, y + height(dx), z + 3) != null,
                 "the contact test lens at " + dx + " is still assembled")) {
             machine.setEnergy(0);
         }
@@ -110,8 +103,8 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
         var bounds = store.getComponent(ref, BoundingBox.getComponentType());
         var stats = store.getComponent(ref, EntityStatMap.getComponentType());
         var straight = MiningMachines.at(world, x + STRAIGHT, y + 3, z + 3);
-        var plot = MiningMachines.at(world, x + PLOT, y + 3, z + 3);
-        if (!test.expect(straight != null && plot != null && bounds != null && bounds.getBoundingBox() != null
+        var second = MiningMachines.at(world, x + LOWER, y + 2, z + 3);
+        if (!test.expect(straight != null && second != null && bounds != null && bounds.getBoundingBox() != null
                 && stats != null && stats.get(DefaultEntityStatTypes.getHealth()) != null,
                 "the visitor has a body and health for both Mining Laser tests")) {
             then.run();
@@ -121,8 +114,13 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
         var box = bounds.getBoundingBox();
         test.expect(box.min.x < -.1 && box.min.x > -.58 && box.max.x < .58,
             "both ends of the one-tick crossing clear the visitor's actual bounds");
+        player.stand(x + 8.5, y + 3, z + 3.5);
+        for (int dx : new int[]{STRAIGHT, LOWER}) {
+            test.expect(QuarryWork.configure(world, x + dx, y + height(dx), z + 3, player.ref(), QuarryWork.Action.START),
+                "the nearby owner starts the contact test laser at " + dx);
+        }
         straight.setEnergy(straight.getCapacity());
-        plot.setEnergy(plot.getCapacity());
+        second.setEnergy(second.getCapacity());
         visit.start(-box.min.x, then);
     }
 
@@ -182,17 +180,17 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
                 Player.setGameMode(ref, GameMode.Adventure, store);
             }
             stats().maximizeStatValue(health);
-            // Inside the plot ray's bounding rectangle, well clear of its diagonal.
+            // Off both paths until the owner has left the controls.
             player.stand(x + 18.5, y + 2, z + 7.5);
             test.later(7, () -> {
                 var direct = beam(STRAIGHT);
-                var diagonal = beam(PLOT);
+                var lower = beam(LOWER);
                 test.expect(direct != null && !direct.quarry()
                         && direct.deposit() == BlockPos.pack(x + STRAIGHT, y + 3, z + 13)
-                        && diagonal != null && diagonal.quarry()
-                        && diagonal.deposit() == BlockPos.pack(x + 19, y + 2, z + 12)
-                        && diagonal.target().y < diagonal.source().y && diagonal.target().x > diagonal.source().x + 5,
-                    "both live traces end on the intended deposits, one across and down into the plot");
+                        && lower != null && !lower.quarry()
+                        && lower.deposit() == BlockPos.pack(x + LOWER, y + 2, z + 13)
+                        && lower.source().y < direct.source().y,
+                    "both live traces end on the first physical block of the correct row");
                 test.expect(body().getGameMode() == GameMode.Adventure && !body().hasSpawnProtection()
                         && store.getComponent(ref, Invulnerable.getComponentType()) == null,
                     "the Adventure visitor is vulnerable to ordinary environmental damage");
@@ -200,7 +198,7 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
                     && store.getComponent(ref, PendingTeleport.getComponentType()) == null;
                 test.expect(arrived, "the visitor has finished teleporting before the walking checks"
                     + (arrived ? "" : state()));
-                checkLoss(0, "standing inside the plot bounds but clear of the beam is safe");
+                checkLoss(0, "standing clear of both beams is safe");
                 player.stand(x + STRAIGHT + .5, y + 4, z + 10.5);
             });
             test.later(10, () -> {
@@ -220,9 +218,9 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
             test.later(half - 2, () -> checkLoss(0, "staying in the beam does not take health every tick"));
             test.later(half + 3, () -> {
                 checkLoss(5, "continued contact costs another five after half a second");
-                var diagonal = beam(PLOT);
-                if (test.expect(diagonal != null, "the plot ray is still active")) {
-                    var middle = new Vector3d(diagonal.source()).lerp(diagonal.target(), .5);
+                var lower = beam(LOWER);
+                if (test.expect(lower != null, "the second ray is still active")) {
+                    var middle = new Vector3d(lower.source()).lerp(lower.target(), .5);
                     player.stand(middle.x, y + 2, middle.z);
                 } else {
                     beside(.6);
@@ -230,23 +228,23 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
             });
             test.later(2 * half - 2, () -> checkLoss(0, "a second lens respects the same player's cooldown"));
             test.later(2 * half + 3, () -> {
-                checkLoss(5, "the angled ray hits a visitor standing a block lower");
-                put(14, 3, 5, "Rock_Stone");
+                checkLoss(5, "the lower ray hits a visitor standing a block lower");
+                put(LOWER, 2, 5, "Circuitry_Machine_Frame");
             });
             test.later(3 * half + 6, () -> {
-                var plot = MiningMachines.at(world, x + PLOT, y + 3, z + 3);
-                test.expect(beam(PLOT) == null && beam(STRAIGHT) != null && plot != null
-                        && plot.status() == MiningMachine.Status.BLOCKED && plot.getAmount() > 0,
-                    "a stone across the plot stops only the obstructed ray");
+                var second = MiningMachines.at(world, x + LOWER, y + 2, z + 3);
+                test.expect(beam(LOWER) == null && beam(STRAIGHT) != null && second != null
+                        && (second.status() == MiningMachine.Status.BLOCKED || second.status() == MiningMachine.Status.PROTECTED) && second.getAmount() > 0,
+                    "a protected frame stops only the obstructed ray");
                 checkLoss(0, "no lingering damage beyond the cooldown after obstruction");
-                player.stand(x + STRAIGHT + .5, y + 3, z + 15.5);
+                player.stand(x + STRAIGHT + .5, y + 3, z + 27.5);
                 crossing(half, then);
             });
         }
 
         private void crossing(int half, Runnable then) {
             test.later(4, () -> {
-                checkLoss(0, "the visitor beyond the iron node is safe");
+                checkLoss(0, "the visitor beyond the solid targets is safe");
                 beside(.6);
             });
             test.later(7, () -> {
@@ -278,7 +276,7 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
                 beside(.6);
                 Player.setGameMode(ref, GameMode.Adventure, store);
                 drain(STRAIGHT);
-                drain(PLOT);
+                drain(LOWER);
                 restart(half, then);
             });
         }
@@ -290,7 +288,11 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
                     "the drained lens is dark with the visitor back in Adventure");
                 checkLoss(0, "walking through the former ray after power loss is safe");
                 var port = EnergyLookup.find(world, x + STRAIGHT, y + 3, z + 3, Direction.EAST);
-                test.expect(port != null && port.insert(1024, false) == 1024, "a fresh charge reaches the idle lens");
+                int charge = MiningMachine.laserCost("Rock_Stone_Cobble");
+                long added = port == null ? 0 : port.insert(charge, false);
+                test.expect(added > 0 && added <= 1024, "the idle lens accepts a fresh charge up to its port limit");
+                if (added < charge && port != null) test.later(1, () ->
+                    test.expect(port.insert(charge - added, false) == charge - added, "the lens finishes charging for cobble"));
             });
             test.later(half + 12, () -> {
                 test.expect(beam(STRAIGHT) != null, "the beam returns after recharging");
@@ -303,7 +305,7 @@ record LaserContactTests(SelfTest test, World world, int x, int y, int z) {
                 stats().setStatValue(health, initial);
             });
             test.later(half + 14, () -> {
-                test.expect(beam(STRAIGHT) == null && beam(PLOT) == null,
+                test.expect(beam(STRAIGHT) == null && beam(LOWER) == null,
                     "both contact test lenses are dark after the visitor leaves");
                 then.run();
             });

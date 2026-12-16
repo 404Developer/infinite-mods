@@ -112,15 +112,34 @@ final class TrainFormation {
             if ((w.index < before && mate >= before) || (w.index >= after && mate < after)) return false;
         }
         if (!apply) return true;
-        var lead = train.head().wagon();
-        var orders = lead.schedule;
         if (remove) {
             selected.rail().car = null;
             selected.save(train.world());
         }
+        divide(train, before, after);
+        return true;
+    }
+
+    /** Both pivots have just returned their shared deck. Keep only an independent drawbar. */
+    static void unpair(Train train, Car a, Car b) {
+        boolean keep = TrainLinks.visible(a.wagon(), b.wagon());
+        a.wagon().clearBuddy();
+        b.wagon().clearBuddy();
+        if (keep) {
+            a.save(train.world());
+            b.save(train.world());
+        } else {
+            // Cut in travel order, even when the rear bogie owned the deck or the train reversed.
+            int cut = Math.min(a.wagon().index, b.wagon().index) + 1;
+            divide(train, cut, cut);
+        }
+    }
+
+    private static void divide(Train train, int before, int after) {
+        var lead = train.head().wagon();
+        var orders = lead.schedule;
         park(train.world(), train.cars().subList(0, before), orders, lead.line, "");
         park(train.world(), train.cars().subList(after, train.cars().size()), before == 0 ? orders : null, lead.line, "");
-        return true;
     }
 
     static void recover(World world, List<Car> cars) {
@@ -142,7 +161,10 @@ final class TrainFormation {
             }
             var wagon = car.wagon();
             int mate = i + wagon.buddy;
-            if (mate < start || mate >= end || cars.get(mate).wagon().buddy != -wagon.buddy) wagon.buddy = 0;
+            if (wagon.spacer || wagon.buddy == 0 || mate < start || mate >= end
+                || cars.get(mate).wagon().spacer || cars.get(mate).wagon().buddy != -wagon.buddy) {
+                wagon.clearBuddy();
+            }
             wagon.order(key, i - start, end - start);
             wagon.parked = true;
             wagon.manual = false;
@@ -193,6 +215,7 @@ final class TrainFormation {
     private static void restore(Wagon wagon, Wagon state) {
         if (wagon.reversed != state.reversed) wagon.reverse();
         wagon.buddy = state.buddy;
+        wagon.bodyCoupled = state.bodyCoupled;
         wagon.index = state.index;
         wagon.length = state.length;
         wagon.link = state.link;

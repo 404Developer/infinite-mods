@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import org.joml.Vector3d;
 
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
 /** A drawbar follows the reserved rail cells between two real frames. It owns no inventory. */
 final class RailCouplers {
     private static final ItemDisplays PARTS = new ItemDisplays();
@@ -24,11 +26,60 @@ final class RailCouplers {
     private RailCouplers() {}
 
     /** A direction change or a new train number must not swap the ends of an existing mechanism. */
-    private record Pair(long first, long second) {}
+    private record Pair(long first, long second) {
+        static Pair of(Wagon front, Wagon rear) {
+            return new Pair(Math.min(front.display, rear.display), Math.max(front.display, rear.display));
+        }
+    }
 
     private static final class Yard {
         final Map<Pair, Link> links = new HashMap<>();
         long serial;
+    }
+
+    /** Hit-test only the rendered joint from this frame toward the travel tail. A cut or hidden
+     * drawbar immediately stops accepting clicks, even while its hardware is still retracting. */
+    static List<Shown> parts(World world, long pos) {
+        Yard yard = YARDS.get(world);
+        if (yard == null || !world.isInThread() || yard.links.isEmpty()) return List.of();
+        var route = new ArrayList<Car>();
+        if (!trace(world, pos, route)) return List.of();
+        Wagon front = route.getFirst().wagon(), rear = route.getLast().wagon();
+        if (!TrainLinks.visible(front, rear)) return List.of();
+        Link link = yard.links.get(Pair.of(front, rear));
+        if (link == null || !link.seen || link.gauge != route.getFirst().rail().gauge()
+                || link.pitches != route.size() - 1) return List.of();
+        boolean reverse = front.display != link.pair.first;
+        for (int i = 0; i <= link.pitches; i++) {
+            if (route.get(i).pos() != link.rails[reverse ? link.pitches - i : i]) return List.of();
+        }
+        // ItemDisplays looks up live entities by a packed key. Missing entities have null slots.
+        var live = PARTS.shown(world, x(link.key), y(link.key), z(link.key));
+        if (live.size() != link.parts.length) return List.of();
+        var result = new ArrayList<Shown>(live.size());
+        for (int i = 0; i < live.size(); i++) {
+            Shown part = link.parts[i];
+            if (part != null && live.get(i) != null) {
+                result.add(new Shown(part.item(), new Vector3d(part.at()), part.yaw(), part.pitch(), part.scale()));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    /** Walk only to the next real frame. A sleeping chunk farther down the train hides no local links. */
+    private static boolean trace(World world, long pos, List<Car> route) {
+        route.clear();
+        Rail rail = Railways.at(world, pos);
+        if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) return false;
+        Car car = new Car(pos, rail, rail.car);
+        route.add(car);
+        while (route.size() < Train.MAX_LENGTH) {
+            car = TrainLinks.adjacent(world, car, 1);
+            if (car == null) return false;
+            route.add(car);
+            if (!car.wagon().spacer) return true;
+        }
+        return false;
     }
 
     /** Called once after the chassis pass, including the last tick with no visible frames. */
@@ -41,21 +92,7 @@ final class RailCouplers {
         for (Link link : yard.links.values()) link.seen = false;
         var route = new ArrayList<Car>();
         for (long pos : cars) {
-            Rail rail = Railways.at(world, pos);
-            if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) continue;
-            // Walk only to the next frame, so a sleeping chunk farther down the train hides no local links.
-            route.clear();
-            Car car = new Car(pos, rail, rail.car);
-            route.add(car);
-            while (route.size() < Train.MAX_LENGTH) {
-                car = TrainLinks.adjacent(world, car, 1);
-                if (car == null) break;
-                route.add(car);
-                if (!car.wagon().spacer) {
-                    connect(world, yard, route);
-                    break;
-                }
-            }
+            if (trace(world, pos, route)) connect(world, yard, route);
         }
         if (yard.links.isEmpty()) return;
         var sections = new Long2ByteOpenHashMap();
@@ -77,11 +114,13 @@ final class RailCouplers {
         Wagon a = route.getFirst().wagon(), b = route.getLast().wagon();
         if (a.display == 0 || b.display == 0 || a.display == b.display
                 || a.displayPos != route.getFirst().pos() || b.displayPos != route.getLast().pos()) return;
-        boolean reverse = a.display > b.display;
-        Pair pair = reverse ? new Pair(b.display, a.display) : new Pair(a.display, b.display);
+        boolean visible = TrainLinks.visible(a, b);
+        Pair pair = Pair.of(a, b);
+        boolean reverse = pair.first != a.display;
         int gauge = route.getFirst().rail().gauge();
         Link link = yard.links.get(pair);
         if (link == null || link.gauge != gauge || link.pitches != route.size() - 1) {
+            if (!visible) return;
             link = new Link(pair, ++yard.serial, gauge, route.size() - 1);
             yard.links.put(pair, link);
         }
@@ -100,8 +139,11 @@ final class RailCouplers {
             }
         }
         link.seen = true;
-        // A moving train entering view already has its drawbars engaged.
-        link.advance(link.frame == 0 && (!a.parked || !b.parked) ? link.closed() : link.frame + 1);
+        // A shared deck retains its occupied gap while the optional drawbar slides back.
+        // Keep tracking both sockets so it can move or reverse mid-stroke.
+        if (!visible) link.advance(link.frame - 1);
+        else if (link.frame == 0 && (!a.parked || !b.parked)) link.advance(link.closed());
+        else link.advance(link.frame + 1);
     }
 
     private static final class Link {
@@ -173,6 +215,7 @@ final class RailCouplers {
         }
 
         boolean draw(World world, Long2ByteOpenHashMap sections) {
+            if (frame == 0) return false;
             if (changed) {
                 var path = new CouplerPath(pins, sockets);
                 if (!path.valid()) return false;

@@ -110,7 +110,7 @@ public final class RailDispatch {
         var aspect = RailSections.admit(train, target);
         return switch (aspect) {
             case CLEAR, APPROACH -> null;
-            case HELD -> RailRiders.driven(train) ? "Red · Exit, then wrench the signal" : "Red · Manual hold on signal";
+            case HELD -> RailRiders.driven(train) ? "Red · Wrench the signal to release it" : "Red · Manual hold on signal";
             default -> aspect.description;
         };
     }

@@ -20,6 +20,9 @@ public final class SelfTestPlugin extends JavaPlugin {
     @Override
     protected void setup() {
         TestStorage.setup(this);
+        getEntityStoreRegistry().registerSystem(new RailWrenchTests.Protection());
+        getEntityStoreRegistry().registerSystem(new RailDriverTests.ControlAccess());
+        getEntityStoreRegistry().registerSystem(new QuarryCoverTests.BreakProbe());
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, event -> {
             if (started.compareAndSet(false, true)) {
                 World world = event.getWorld();

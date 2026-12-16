@@ -1,12 +1,13 @@
 package com.hytaleinfinite.selftest;
 
+import static com.hytaleinfinite.circuitry.mining.MiningMachine.laserCost;
+
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
-import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
@@ -19,13 +20,10 @@ import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
-import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockBreaking;
-import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
 import com.hytaleinfinite.circuitry.mining.MiningBeam;
 import com.hytaleinfinite.circuitry.mining.MiningMachine;
@@ -38,6 +36,7 @@ import com.hytaleinfinite.circuitry.ui.MiningPage;
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.bson.BsonDocument;
 import org.joml.Vector3d;
@@ -45,9 +44,23 @@ import org.joml.Vector3i;
 
 /** A closed quarry and a detachable, one-cell sample of new ground. No edits outside this pad. */
 record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
-    private static final int X = 10, Y = 11, Z = 6;
+    private static final int X = 10, Y = 12, Z = 6;
+    private static final int CAP = Y - 8, IRON = Y - 9, GOLD = Y - 10;
+    private static final String COBBLE = "Rock_Stone_Cobble";
+    private static final String NODE = "Circuitry_Resource_Node_Gold";
     private static final String SEAM = "Circuitry_Seam_Iron";
     private static final String STONE = "Rock_Stone";
+    private static final String NATIVE = "Ore_Iron_Stone";
+
+    private static int shallowBudget() { return 2 * laserCost(STONE) + laserCost(SEAM); }
+
+    private static int deepBudget() { return 2 * laserCost(SEAM) + laserCost(NATIVE) + laserCost(NODE); }
+
+    private int deadline(String... cells) {
+        int steps = 0;
+        for (String id : cells) steps += Math.ceilDiv(laserCost(id), 128);
+        return Math.ceilDiv(world.getTps() * steps, 20) + Math.max(24, world.getTps());
+    }
 
     int schedule() {
         test.step(2, this::geology);
@@ -64,7 +77,7 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         var sample = new BlockSection();
         var assets = BlockType.getAssetMap();
         int rock = assets.getIndex(STONE);
-        int built = assets.getIndex("Rock_Stone_Cobble");
+        int built = assets.getIndex(COBBLE);
         for (int i = 0; i < ChunkUtil.SIZE_BLOCKS; i++) {
             sample.set(i, i % 7 == 0 ? built : rock, 0, 0);
         }
@@ -119,30 +132,38 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
                 }
             }
         }
+        // Keep even the sixteen-deep pass inside this fixture. No column can see the next yard.
         for (int dx = 9; dx <= 11; dx++) {
-            put(dx, 2, 9, SEAM);
+            for (int dz = 8; dz <= 10; dz++) put(dx, 0, dz, "Circuitry_Machine_Frame");
+            put(dx, IRON, 9, dx == 11 ? NATIVE : SEAM);
         }
-        put(10, 3, 9, STONE); // Only this one block will receive the synthetic survey.
-        put(9, 4, 8, STONE);
-        put(11, 1, 10, "Circuitry_Resource_Node_Gold");
-        put(10, 2, 12, "Circuitry_Resource_Node_Iron");
-        put(10, 10, 4, STONE);
+        put(9, 1, 9, SEAM); // An exposed fifth target must wait for more energy.
+        put(X, CAP, 9, STONE);
+        put(9, CAP + 1, 8, STONE);
+        put(11, GOLD, 10, NODE);
+        put(X, IRON, 12, "Circuitry_Resource_Node_Iron");
+        put(X, Y - 1, 4, STONE);
     }
 
     private void ready() {
+        for (String id : List.of(STONE, COBBLE, SEAM, NATIVE, NODE, "Circuitry_Resource_Node_Iron")) {
+            float hardness = BlockBreaking.hardness(BlockType.getAssetMap().getAsset(id));
+            int expected = Math.clamp((int) (1024 * Math.sqrt(hardness)), 1, 20_000);
+            test.expect(hardness >= 0 && laserCost(id) == expected, id + " has a hardness-based price of " + expected);
+        }
         var finding = Prospector.below(world, x + X, y + Y, z + 9, "Iron");
-        test.expect(finding != null && finding.x() == x + X && finding.y() == y + 2 && finding.z() == z + 9
+        test.expect(finding != null && finding.x() == x + X && finding.y() == y + IRON && finding.z() == z + 9
             && !finding.crafted(), "a Prospector sounding locates the deep iron seam through stone");
-        test.expect(Inspector.inspect(world, x + X, y + 2, z + 9).stream().anyMatch(s -> s.contains("Iron deposit")),
+        test.expect(Inspector.inspect(world, x + X, y + IRON, z + 9).stream().anyMatch(s -> s.contains("Iron deposit")),
             "the Probe and Prospector agree about a generated seam");
         test.expect(Assemblies.isReady(world, x + X, y + Y, z + Z) && machine() != null
-            && !machine().locked() && machine().getAmount() == 0 && machine().output().isEmpty(),
+            && !machine().running() && !machine().locked() && machine().getAmount() == 0 && machine().output().isEmpty(),
             "a new laser never begins excavation by itself");
     }
 
     /** Give just the test rock a fresh-terrain bit, without modifying a world generator or a neighbour. */
     private boolean sample() {
-        int bx = x + X, by = y + 3, bz = z + 9;
+        int bx = x + X, by = y + CAP, bz = z + 9;
         var ref = Blocks.sectionRef(world, bx, by, bz);
         var type = QuarryGround.getComponentType();
         var store = world.getChunkStore().getStore();
@@ -159,7 +180,7 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         var bitsTag = Codec.LONG_ARRAY.encode(bits.toLongArray(), new ExtraInfo());
         var survey = QuarryGround.CODEC.decode(new BsonDocument("Ground", bitsTag), new ExtraInfo());
         store.putComponent(ref, type, survey);
-        return QuarryGround.natural(world, pos(10, 3, 9)) && !QuarryGround.natural(world, pos(9, 4, 8));
+        return QuarryGround.natural(world, pos(X, CAP, 9)) && !QuarryGround.natural(world, pos(9, CAP + 1, 8));
     }
 
     private int count(String id) {
@@ -169,33 +190,19 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
 
     private String readings() {
         var m = machine();
-        long p = pos(10, 3, 9);
-        int bx = BlockPos.x(p), by = BlockPos.y(p), bz = BlockPos.z(p);
-        var block = Blocks.type(world, bx, by, bz);
-        var drop = block == null || block.getGathering() == null ? null : block.getGathering().getBreaking();
-        var rules = world.getGameplayConfig().getWorldConfig();
-        var neighbours = new StringBuilder();
-        for (var face : Direction.ALL) {
-            var neighbour = Blocks.type(world, bx + face.dx, by + face.dy, bz + face.dz);
-            if (neighbour != BlockType.EMPTY) {
-                neighbours.append(' ').append(face).append('=').append(neighbour == null ? "absent" : neighbour.getId());
-            }
-        }
         return " [" + m.status() + ", " + m.getAmount() + " E, " + m.target() + " " + m.progressShare()
-            + ", cutting " + m.cutting() + ", depth " + m.depth() + ", filter " + m.filter() + ", trays "
+            + ", running " + m.running() + ", depth " + m.depth() + ", trays "
             + Containers.stacks(m.output()).stream().map(s -> s.getItemId() + " x" + s.getQuantity()).toList()
-            + ", natural " + QuarryGround.natural(world, p)
-            + ", guarded " + is(9, 4, 8, STONE) + ", seam " + is(10, 2, 9, SEAM)
-            + (block == null ? ", absent" : ", cap " + block.getId() + ", cube " + block.isCubeDrawType()
-                + ", hardness " + BlockBreaking.hardness(block) + ", rules " + rules.isBlockGatheringAllowed()
-                + "/" + rules.isBlockBreakingAllowed(block) + ", entity " + (BlockModule.getBlockEntity(world, bx, by, bz) != null))
-            + (drop == null ? "" : ", drops " + drop.getItemId() + " x" + drop.getQuantity() + " list " + drop.getDropListId())
-            + ", occupied " + (BlockMotion.occupied(world, p) || BlockMotion.occupied(world, BlockPos.offset(p, Direction.UP)))
-            + ", wet " + (Fluids.fluid(world, bx, by, bz) != null) + neighbours + "]";
+            + ", natural " + QuarryGround.natural(world, pos(X, CAP, 9))
+            + ", cap " + is(X, CAP, 9, STONE) + ", seam " + is(X, IRON, 9, SEAM) + "]";
     }
 
     private static MiningMachine restored(MiningMachine machine) {
         return MiningMachine.CODEC.decode(MiningMachine.CODEC.encode(machine, new ExtraInfo()), new ExtraInfo());
+    }
+
+    private boolean command(PretendPlayer visitor, QuarryWork.Action action) {
+        return QuarryWork.configure(world, x + X, y + Y, z + Z, visitor.ref(), action);
     }
 
     void use(PretendPlayer visitor, Runnable then) {
@@ -203,92 +210,148 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         var pos = new Vector3i(x + X, y + Y, z + Z);
         var page = MiningPage.laser(visitor.ref(), world, pos);
         if (!test.expect(page != null && sample(), "quarry has a fitted screen and an isolated fresh-rock fixture")) {
+            clear();
             then.run();
             return;
         }
-        var machine = machine();
         visitor.open(page);
         test.later(4, () -> visitor.click("Perimeter"));
         test.later(8, () -> visitor.click("Reach"));
-        test.later(12, () -> {
-            var copy = restored(machine);
+        test.later(13, () -> {
+            var copy = restored(machine());
             test.expect(copy.locked() && copy.depth() == 8 && copy.width() == 3 && copy.length() == 3
-                && copy.permits(visitor.ref().getUuid()) && !copy.permits(UUID.randomUUID()) && !copy.cutting(),
-                "locking the inner 3 by 3 and selecting eight down persists the owner, dimensions and safe mode");
+                && copy.permits(visitor.ref().getUuid()) && !copy.permits(UUID.randomUUID()) && !copy.running(),
+                "locking the inner 3 by 3 and selecting eight down persists the owner and dimensions");
             test.expect(!QuarryWork.configure(world, pos.x, pos.y, pos.z, InstrumentSnapshot.viewer(),
                 QuarryWork.Action.UNLOCK), "a second viewer cannot release another player's border");
-            machine.setEnergy(2048);
+            machine().setEnergy(shallowBudget());
             visitor.click("Excavate");
+            test.when(() -> machine().progressShare() > 0, 12, () -> stopEarly(visitor, then));
         });
-        test.later(17, () -> {
-            test.expect(!machine.cutting() && machine.getAmount() == 2048 && is(10, 3, 9, STONE)
-                && QuarryGround.natural(world, pos(10, 3, 9)) && !QuarryGround.natural(world, pos(9, 4, 8))
-                && visitor.text("PerimeterLabel").contains("Confirm"), "a separate confirmation is required for excavation");
-            visitor.click("Perimeter");
+    }
+
+    private void stopEarly(PretendPlayer visitor, Runnable then) {
+        var m = machine();
+        var saved = restored(m);
+        test.expect(m.running() && m.working() && m.cost() == laserCost(STONE)
+            && Math.abs(m.progressShare() * Math.ceilDiv(laserCost(STONE), 128) - 1) < .0001
+            && STONE.equals(m.target()) && COBBLE.equals(m.product())
+            && m.getAmount() == shallowBudget() && m.output().isEmpty() && saved.locked() && !saved.running()
+            && saved.getAmount() == shallowBudget() && saved.progressShare() == 0 && saved.depth() == 8,
+            "saving during the first stroke never retains authority or unfinished work" + readings());
+        visitor.click("Stop");
+        test.later(5, () -> {
+            test.expect(!machine().running() && machine().locked() && machine().progressShare() == 0
+                && machine().getAmount() == shallowBudget() && machine().output().isEmpty()
+                && is(9, CAP + 1, 8, STONE) && is(X, CAP, 9, STONE)
+                && !command(visitor, QuarryWork.Action.STOP),
+                "Stop cancels an unfinished stroke and a delayed Stop cannot restart it" + readings());
+            visitor.click("Excavate");
+            test.when(() -> machine().status() == MiningMachine.Status.COMPLETE, deadline(STONE, STONE),
+                () -> atLimit(visitor, then));
         });
-        test.later(21, () -> test.expect(machine.cutting() && machine.getAmount() == 2048 && !restored(machine).cutting(),
-            "an unfinished cut takes no charge and a save never rearms it" + readings()));
-        test.later(46, () -> {
-            test.expect(machine.getAmount() == 1024 && count("Rock_Stone_Cobble") == 1 && is(10, 3, 9, BlockType.EMPTY_KEY)
-                && is(9, 4, 8, STONE) && is(10, 2, 9, SEAM) && !QuarryGround.natural(world, pos(10, 3, 9)),
-                "one paid cut leaves a player's identical stone and underlying rich seam intact" + readings());
-            if (machine.cutting()) {
-                visitor.click("Excavate");
-            }
+    }
+
+    private void atLimit(PretendPlayer visitor, Runnable then) {
+        var m = machine();
+        test.expect(!m.running() && m.status() == MiningMachine.Status.COMPLETE && m.getAmount() == laserCost(SEAM)
+            && count(COBBLE) == 2 && count("Ore_Iron") == 0 && is(X, CAP, 9, BlockType.EMPTY_KEY)
+            && is(9, CAP + 1, 8, BlockType.EMPTY_KEY) && !QuarryGround.natural(world, pos(X, CAP, 9)),
+            "a paid pass through depth eight mines both placed and natural stone and clears its ground bit" + readings());
+        test.expect(m.depth() == 8 && depositsIntact(),
+            "even with spare power a depth of eight cannot reach the ninth block or another column outside the border");
+        visitor.click("Reach");
+        test.later(5, () -> {
+            var copy = restored(machine());
+            test.expect(copy.depth() == 16 && copy.locked() && !copy.running() && copy.getAmount() == laserCost(SEAM)
+                && Containers.stacks(copy.output()).stream().anyMatch(s -> COBBLE.equals(s.getItemId()) && s.getQuantity() == 2),
+                "the extended depth, tray and remaining energy survive together without restarting the laser");
+            test.expect(command(visitor, QuarryWork.Action.START), "the owner starts a deeper pass");
+            test.when(() -> machine().progressShare() > 0, 12, () -> interruptBorder(visitor, then));
         });
-        test.later(51, () -> visitor.click("Mineral"));
-        test.later(55, () -> {
-            test.expect(machine.depth() == 8 && "Iron".equals(machine.filter()) && count("Circuitry_Dust_Small_Iron") == 0,
-                "a locked depth of eight cannot reach the ninth block");
-            visitor.click("Reach");
-        });
-        test.later(82, () -> {
-            test.expect(machine.getAmount() == 0 && machine.depth() == 16 && count("Circuitry_Dust_Small_Iron") == 1
-                && count("Circuitry_Dust_Small_Gold") == 0 && is(10, 2, 9, SEAM) && is(10, 2, 12, "Circuitry_Resource_Node_Iron"),
-                "a deeper pass samples the filtered seam once, preserving other deposits and excluded columns" + readings());
-            put(X, Y, Z + 1, "air");
-            machine.setEnergy(1024);
-        });
-        test.later(96, () -> {
-            test.expect(machine.getAmount() == 1024 && machine.locked() && machine.status() == MiningMachine.Status.BORDER_CHANGED,
-                "missing front marker cannot redirect a locked laser into straight mode");
+    }
+
+    private boolean depositsIntact() {
+        return is(9, IRON, 9, SEAM) && is(X, IRON, 9, SEAM) && is(11, IRON, 9, NATIVE)
+            && is(11, GOLD, 10, NODE) && is(X, IRON, 12, "Circuitry_Resource_Node_Iron");
+    }
+
+    private void interruptBorder(PretendPlayer visitor, Runnable then) {
+        test.expect(machine().working() && machine().progressShare() > 0 && depositsIntact(),
+            "the deeper beam begins on the still intact ninth layer" + readings());
+        put(X, Y, Z + 1, "air");
+        test.when(() -> !machine().running(), 15, () -> {
+            var m = machine();
+            test.expect(m.getAmount() == laserCost(SEAM) && m.locked() && !m.running()
+                && m.status() == MiningMachine.Status.BORDER_CHANGED && depositsIntact()
+                && !command(visitor, QuarryWork.Action.START),
+                "losing a marker mid-stroke cancels the run and cannot redirect it into straight mode" + readings());
             put(X, Y, Z + 1, WorkArea.MARKER);
-            machine.setEnergy(0);
-            BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
             visitor.click(BlockScreen.CLOSE);
-            if (is(10, 3, 9, STONE)) {
-                put(10, 3, 9, "air"); // Revoke the single sample bit even after an earlier failed cut.
-            }
+            test.when(this::dark, Math.max(20, world.getTps()), () -> deepPass(visitor, then));
         });
+    }
+
+    private boolean dark() {
+        return MiningBeam.inspectPrism(world, x + X, y + Y, z + Z) == null
+            && MiningBeam.inspect(world, x + X, y + Y, z + Z) == null;
+    }
+
+    private void deepPass(PretendPlayer visitor, Runnable then) {
+        visitor.stand(x + 23.5, y + Y, z + 4.5);
+        test.expect(dark() && !machine().running() && depositsIntact() && machine().getAmount() == laserCost(SEAM)
+            && !command(visitor, QuarryWork.Action.START),
+            "restoring the marker cannot rearm the laser and even the owner must be nearby to restart");
+        visitor.stand(x + X + .5, y + Y, z + 4.5);
+        machine().setEnergy(deepBudget());
+        test.expect(command(visitor, QuarryWork.Action.START), "restart one four-block run with the restored border");
         var pass = new PrismPass();
-        test.later(100, () -> {
-            for (int i = 0; i < 8 && !machine.filter().isEmpty(); i++) {
-                QuarryWork.configure(world, pos.x, pos.y, pos.z, visitor.ref(), QuarryWork.Action.FILTER);
-            }
-            test.expect(machine.filter().isEmpty(), "owner restores the full mineral survey");
-            machine.setEnergy(2048);
-        });
-        // Allow the second optical path to contract and the head to dock after the last payment.
-        int end = 100 + Math.max(48, world.getTps() + 18);
-        for (int tick = 101; tick < end; tick++) {
-            test.later(tick, pass::observe);
-        }
+        int end = deadline(SEAM, SEAM, NATIVE, NODE);
+        for (int tick = 1; tick < end; tick++) test.later(tick, pass::observe);
         test.later(end, () -> {
-            test.expect(pass.iron && pass.travel && pass.gold && pass.coherent,
-                "one animated prism moves with both beams shuttered, then meets both ports above each mineral"
-                    + " [iron " + pass.iron + ", travel " + pass.travel + ", gold " + pass.gold + "]" + readings());
-            test.expect(machine.getAmount() == 0 && count("Circuitry_Dust_Small_Iron") == 2
-                && count("Circuitry_Dust_Small_Gold") == 1 && pass.gone(),
-                "two paid samples retire the head and both network beams when the power runs out" + readings());
+            var m = machine();
+            test.expect(pass.coherent && pass.travel && pass.hits.equals(pass.sites),
+                "one continuously lit moving prism meets three iron faces and an inset gold node"
+                    + " [contacts " + pass.hits.size() + ", travel " + pass.travel + "]" + readings());
+            test.expect(m.getAmount() == 0 && m.status() == MiningMachine.Status.NO_ENERGY && m.running()
+                && SEAM.equals(m.target()) && m.cost() == laserCost(SEAM) && m.progressShare() == 0
+                && count(COBBLE) == 2 && count("Ore_Iron") == 3 && count("Ore_Gold") == 1
+                && is(9, IRON, 9, BlockType.EMPTY_KEY) && is(X, IRON, 9, BlockType.EMPTY_KEY)
+                && is(11, IRON, 9, BlockType.EMPTY_KEY) && is(11, GOLD, 10, BlockType.EMPTY_KEY)
+                && is(X, IRON, 12, "Circuitry_Resource_Node_Iron") && is(9, 1, 9, SEAM) && pass.gone(),
+                "four removals cost " + deepBudget() + " E, deliver four ores and retire all three effects" + readings());
+            test.expect(command(visitor, QuarryWork.Action.STOP), "stop a powered-down run before disassembly");
+            m.output().clear();
+            m.setEnergy(0);
+            put(X, Y, Z, "air");
         });
-        test.later(end + 5, then);
+        test.later(end + 7, () -> {
+            clear();
+            then.run();
+        });
+    }
+
+    private void clear() {
+        for (int dy = Y; dy >= 0; dy--) {
+            for (int dx = 8; dx <= 12; dx++) {
+                for (int dz = 4; dz <= 12; dz++) {
+                    var block = Blocks.type(world, x + dx, y + dy, z + dz);
+                    if (block != null && block != BlockType.EMPTY) {
+                        Blocks.place(world, x + dx, y + dy, z + dz, "air", Direction.UP);
+                    }
+                }
+            }
+        }
     }
 
     /** Observe networked entities throughout a move from a full stone face to an inset gold node. */
     private final class PrismPass {
         private final HashSet<Integer> effects = new HashSet<>();
         private int head = -1;
-        private boolean iron, travel, gold;
+        private final Set<Long> sites = Set.of(pos(9, IRON, 9), pos(X, IRON, 9),
+            pos(11, IRON, 9), pos(11, GOLD, 10));
+        private final HashSet<Long> hits = new HashSet<>();
+        private boolean travel;
         private boolean coherent = true;
 
         void observe() {
@@ -322,49 +385,46 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
             }
             var center = pose.getPosition();
             var down = optics.down();
-            if (optics.moving()) {
-                travel |= iron && center.x > x + 10.5 && center.x < x + 11.5
-                    && center.z > z + 9.5 && center.z < z + 10.5;
-                coherent &= ray == null && down == null;
-                return;
-            }
-            coherent &= scale.getScale() == 2f;
             if (ray == null) {
-                coherent &= down == null;
+                // Only the first launch and the final return are dark.
+                coherent &= down == null && (!machine().working() || hits.isEmpty());
                 return;
             }
             effects.add(ray.networkId());
-            boolean node = ray.deposit() == pos(11, 1, 10);
             var face = pose.getRotation().transform(new Vector3d(0, 0, 12.0 / 32));
             var toward = new Vector3d(ray.source()).sub(center).normalize(12.0 / 32);
-            coherent &= ray.quarry() && (node || ray.deposit() == pos(10, 2, 9))
-                && center.equals(new Vector3d(x + (node ? 11.5 : 10.5), y + Y + 22.0 / 32, z + (node ? 10.5 : 9.5)), 1e-6)
-                && face.equals(toward, 1e-6);
+            coherent &= scale.getScale() == 2f && ray.quarry() && sites.contains(ray.deposit())
+                && face.equals(toward, 1e-6) && Math.abs(center.y - (y + Y + 22.0 / 32)) < 1e-6;
             var inlet = face.add(center);
             if (down == null) {
                 double line = ray.source().distance(inlet);
-                coherent &= ray.source().distance(ray.target()) > 0
+                coherent &= (!machine().working() || hits.isEmpty()) && ray.source().distance(ray.target()) > 0
                     && Math.abs(ray.source().distance(ray.target()) + ray.target().distance(inlet) - line) < 1e-6;
                 return;
             }
             effects.add(down.networkId());
-            var hit = new Vector3d(center.x, y + (node ? 1 + 31.0 / 32 : 3), center.z);
             coherent &= down.quarry() && ray.deposit() == down.deposit() && ray.target().equals(inlet, 1e-6)
                 && down.source().equals(new Vector3d(center).sub(0, 12.0 / 32, 0), 1e-6)
-                && down.target().x == hit.x && down.target().z == hit.z
-                && down.target().y >= hit.y && down.target().y < down.source().y;
-            if (down.target().equals(hit, 1e-6)) {
-                iron |= !node;
-                gold |= node && travel;
+                && Math.abs(down.target().x - center.x) < 1e-6 && Math.abs(down.target().z - center.z) < 1e-6
+                && down.target().y < down.source().y;
+            if (optics.moving()) {
+                // An adjacent hop keeps the shaft vertical under the moving lens.
+                travel |= !hits.isEmpty() && center.x > x + 9.5 && center.x < x + 10.5
+                    && Math.abs(center.z - (z + 9.5)) < 1e-6;
+                return;
             }
+            long deposit = ray.deposit();
+            double hit = BlockPos.y(deposit) + (deposit == pos(11, GOLD, 10) ? 31.0 / 32 : 1);
+            coherent &= Math.abs(center.x - (BlockPos.x(deposit) + .5)) < 1e-6
+                && Math.abs(center.z - (BlockPos.z(deposit) + .5)) < 1e-6 && down.target().y >= hit - 1e-6;
+            if (Math.abs(down.target().y - hit) < 1e-6) hits.add(deposit);
         }
 
         boolean gone() {
-            return effects.size() >= 3 && effects.stream().noneMatch(id -> {
+            return effects.size() == 3 && effects.stream().noneMatch(id -> {
                 var ref = world.getEntityStore().getRefFromNetworkId(id);
                 return ref != null && ref.isValid();
-            }) && MiningBeam.inspectPrism(world, x + X, y + Y, z + Z) == null
-                && MiningBeam.inspect(world, x + X, y + Y, z + Z) == null;
+            }) && dark();
         }
     }
 }

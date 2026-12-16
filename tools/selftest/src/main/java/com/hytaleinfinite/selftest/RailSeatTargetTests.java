@@ -2,14 +2,19 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
-import com.hypixel.hytale.protocol.packets.interaction.Dismount;
+import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -21,6 +26,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Roo
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -39,24 +45,27 @@ import com.hytaleinfinite.kinetic.rail.WagonBody;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.selftest.SeatCollisionTests.*;
 
-/** Native Use on a train prop must not need a target block or choose a neighbouring chair. */
+/** Aim at individual switches or chairs using either a native entity target or the view ray alone. */
 final class RailSeatTargetTests {
-    private static final String SEAT = "Kinetic_Seat";
-    private static final String CAB = "Kinetic_Train_Controls";
     private static final short SLOT = 0;
-    private record Stand(int x, int z, Direction facing, String fitting, int gauge) {}
-    private static final Stand MIDDLE = new Stand(5, 5, EAST, CAB, Rail.WIDE);
-    private static final Stand STANDARD_MIDDLE = new Stand(15, 25, NORTH, CAB, Rail.STANDARD);
+    private record Stand(int x, int z, Direction facing, String fitting, int gauge) {
+        boolean slope() { return this == SLOPE || this == SLOPE_PANEL; }
+    }
+    private static final Stand MIDDLE = new Stand(5, 5, EAST, PANEL, Rail.WIDE);
+    private static final Stand STANDARD_MIDDLE = new Stand(15, 25, NORTH, PANEL, Rail.STANDARD);
     private static final Stand SLOPE = new Stand(24, 5, EAST, SEAT, Rail.WIDE);
+    private static final Stand SLOPE_PANEL = new Stand(24, 11, EAST, PANEL, Rail.STANDARD);
     private static final List<Stand> FITTED = List.of(MIDDLE, new Stand(15, 5, WEST, SEAT, Rail.COMPACT),
-        new Stand(5, 15, NORTH, SEAT, Rail.WIDE), new Stand(5, 23, SOUTH, CAB, Rail.COMPACT), SLOPE,
+        new Stand(5, 15, NORTH, SEAT, Rail.WIDE), new Stand(5, 23, SOUTH, PANEL, Rail.COMPACT), SLOPE, SLOPE_PANEL,
         STANDARD_MIDDLE, new Stand(24, 25, WEST, SEAT, Rail.STANDARD));
-    private static final Stand GLUED = new Stand(17, 17, EAST, CAB, Rail.COMPACT);
+    private static final Stand GLUED = new Stand(17, 17, EAST, PANEL, Rail.COMPACT);
     private static final int FAR_OFFSET = 7;
     private static final Stand FAR_SEAT = new Stand(GLUED.x + FAR_OFFSET, GLUED.z, EAST, SEAT, Rail.COMPACT);
 
@@ -64,7 +73,6 @@ final class RailSeatTargetTests {
     private final World world;
     private final int x, y, z;
     private final List<Ref<EntityStore>> props = new ArrayList<>();
-    @Nullable private Ref<EntityStore> driverPivot;
 
     RailSeatTargetTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -82,7 +90,10 @@ final class RailSeatTargetTests {
         test.step(4, () -> {
             for (var bay : FITTED) track(bay);
             track(GLUED);
-            test.place(x + GLUED.x, y + 1, z + GLUED.z, CAB, UP);
+            test.place(x + MIDDLE.x + 1, y, z + MIDDLE.z + 3, PANEL, UP);
+            test.place(x + GLUED.x, y + 1, z + GLUED.z, "Rock_Stone", UP);
+            test.place(x + GLUED.x, y + 1, z + GLUED.z - 1, "Rock_Stone", UP);
+            test.place(x + GLUED.x, y + 2, z + GLUED.z, PANEL, UP);
             test.place(x + GLUED.x, y + 1, z + GLUED.z + 1, SEAT, UP);
             for (int i = 1; i <= FAR_OFFSET; i++) {
                 test.place(x + GLUED.x + i, y + 1, z + GLUED.z, i == FAR_OFFSET ? SEAT : "Rock_Stone", UP);
@@ -94,27 +105,30 @@ final class RailSeatTargetTests {
                 if (bay == MIDDLE || bay == STANDARD_MIDDLE) {
                     for (boolean front : new boolean[]{false, true}) {
                         test.expect(RailOrders.use(world, x + bay.x, y, z + bay.z, hand(CartWorks.BOGIE), SLOT, front)
-                            == RailOrders.Result.COUPLED, "add a bogie " + (front ? "ahead of" : "behind") + " the cab");
+                            == RailOrders.Result.COUPLED, "add a bogie " + (front ? "ahead of" : "behind") + " the control stand");
                     }
                     var rail = Rail.at(world, x + bay.x, y, z + bay.z);
                     test.expect(rail != null && rail.gauge() == bay.gauge && rail.wide() == (bay == MIDDLE)
                         && rail.index() == 1 && rail.length() == 3,
-                        "test cab is in the middle of three coupled frames on gauge " + bay.gauge);
+                        "control stand is in the middle of three coupled frames on gauge " + bay.gauge);
                 }
                 test.expect(RailRiders.fitting(world, x + bay.x, y, z + bay.z, hand(bay.fitting), SLOT),
-                    "fit a directly selectable seat facing " + bay.facing);
+                    "fit a directly selectable " + bay.fitting + " facing " + bay.facing);
             }
             park(GLUED);
             long pos = BlockPos.pack(x + GLUED.x, y, z + GLUED.z);
-            long cab = BlockPos.offset(pos, UP);
-            long next = cab;
+            long deck = BlockPos.offset(pos, UP);
+            long next = deck;
             for (int i = 1; i <= FAR_OFFSET; i++) {
                 long previous = next;
                 next = BlockPos.offset(previous, EAST);
                 test.expect(Bonds.join(world, previous, next) == 1, "join long coach segment " + i);
             }
-            test.expect(Bonds.join(world, cab, BlockPos.offset(cab, SOUTH)) == 1
-                && WagonBody.attach(world, pos, false) == FAR_OFFSET + 2, "carry three independently selectable seats");
+            test.expect(Bonds.join(world, deck, BlockPos.offset(deck, SOUTH)) == 1
+                && Bonds.join(world, deck, BlockPos.offset(deck, NORTH)) == 1
+                && Bonds.join(world, deck, BlockPos.offset(deck, UP)) == 1
+                && WagonBody.attach(world, pos, false) == FAR_OFFSET + 4,
+                "carry a standing desk, walkway and two independently selectable seats");
         });
         test.step(15, () -> {
             for (var bay : FITTED) {
@@ -153,8 +167,8 @@ final class RailSeatTargetTests {
         var turn = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
             && Direction.of(Blocks.rotate(r, 0, 0, -1)) == bay.facing).findFirst().orElseThrow();
         for (int step = -2; step <= 2; step++) {
-            int height = bay == SLOPE && step > 0 ? y + 1 : y;
-            String id = Railways.track(bay.gauge).get(bay == SLOPE && step == 0 ? Rail.RAMP : Rail.STRAIGHT);
+            int height = bay.slope() && step > 0 ? y + 1 : y;
+            String id = Railways.track(bay.gauge).get(bay.slope() && step == 0 ? Rail.RAMP : Rail.STRAIGHT);
             test.expect(Blocks.place(world, x + bay.x + step * bay.facing.dx, height, z + bay.z + step * bay.facing.dz,
                 id, turn), "lay boarding test track facing " + bay.facing);
         }
@@ -176,32 +190,56 @@ final class RailSeatTargetTests {
         return RailPlatforms.entities(world, x + frame.x, y, z + frame.z);
     }
 
+    /** Match the underlying item even when a pressed switch changes the displayed block state. */
     @Nullable
-    private Ref<EntityStore> find(Stand bay, boolean passenger) {
-        int dx = bay.x, dz = bay.z + (passenger ? 1 : 0);
-        String id = passenger ? SEAT : bay.fitting;
-        var expected = new Vector3d(x + dx + .5, y + 1.5, z + dz + .5);
-        if (bay == SLOPE) {
-            // The chair sits one local block above a bogie halfway up the 45-degree ramp.
-            double lift = (.5 - 4 / 32d) * (Math.sqrt(2) - 1);
-            expected.set(x + dx + .5 - Math.sqrt(.5), y + 1 + lift + Math.sqrt(.5), z + dz + .5);
-        }
+    private static Ref<EntityStore> target(SelfTest test, World world, String id, Vector3d expected) {
         var matches = new ArrayList<Ref<EntityStore>>();
         var store = world.getEntityStore().getStore();
         store.forEachChunk(Interactable.getComponentType(), (chunk, entities) -> {
             for (int i = 0; i < chunk.size(); i++) {
                 var ref = chunk.getReferenceTo(i);
-                var block = entities.getComponent(ref, BlockEntity.getComponentType());
                 var pose = entities.getComponent(ref, TransformComponent.getComponentType());
-                if (block != null && id.equals(block.getBlockTypeKey()) && pose != null
-                    && pose.getPosition().distanceSquared(expected) < .0001) {
-                    matches.add(ref);
-                }
+                if (pose == null || pose.getPosition().distanceSquared(expected) >= .0001) continue;
+                var block = entities.getComponent(ref, BlockEntity.getComponentType());
+                if (block == null) continue;
+                var base = Blocks.withoutState(BlockType.getAssetMap().getAsset(block.getBlockTypeKey()));
+                if (base != null && id.equals(base.getId())) matches.add(ref);
             }
         });
-        if (!test.expect(matches.size() == 1, "one native target on " + id + " at " + dx + ", " + dz
-            + " facing " + bay.facing + " found " + matches.size())) return null;
-        var ref = matches.getFirst();
+        if (!test.expect(matches.size() == 1, "one native target on " + id + " at " + expected
+            + " found " + matches.size())) return null;
+        return matches.getFirst();
+    }
+
+    @Nullable
+    static Ref<EntityStore> panel(SelfTest test, World world, Vector3d center) {
+        return target(test, world, PANEL, center);
+    }
+
+    static boolean lit(@Nullable Ref<EntityStore> panel, String state) {
+        if (panel == null || !panel.isValid()) return false;
+        var block = panel.getStore().getComponent(panel, BlockEntity.getComponentType());
+        var active = BlockType.getAssetMap().getAsset(PANEL).getBlockForState(state);
+        return active != null && block != null && active.getId().equals(block.getBlockTypeKey());
+    }
+
+    private static boolean inside(BoundingBox bounds, Vector3d relative) {
+        return bounds.getBoundingBox().containsPosition(relative.x, relative.y, relative.z);
+    }
+
+    @Nullable
+    private Ref<EntityStore> find(Stand bay, boolean passenger) {
+        int dx = bay.x, dz = bay.z + (passenger ? 1 : 0);
+        String id = passenger ? SEAT : bay.fitting;
+        var expected = new Vector3d(x + dx + .5, y + (bay == GLUED && !passenger ? 2.5 : 1.5), z + dz + .5);
+        if (bay.slope()) {
+            // The fitting sits one local block above a bogie halfway up the 45-degree ramp.
+            double lift = (.5 - 4 / 32d) * (Math.sqrt(2) - 1);
+            expected.set(x + dx + .5 - Math.sqrt(.5), y + 1 + lift + Math.sqrt(.5), z + dz + .5);
+        }
+        var ref = target(test, world, id, expected);
+        if (ref == null) return null;
+        var store = ref.getStore();
         var actions = store.getComponent(ref, Interactions.getComponentType());
         var key = actions == null ? null : actions.getInteractionId(InteractionType.Use);
         var root = key == null ? null : RootInteraction.getAssetMap().getAsset(key);
@@ -209,43 +247,77 @@ final class RailSeatTargetTests {
         var turn = store.getComponent(ref, TransformComponent.getComponentType()).getRotation();
         if (FITTED.contains(bay)) {
             var nose = turn.transform(new Vector3d(0, 0, -1));
-            var facing = new Vector3d(bay.facing.dx, bay == SLOPE ? 1 : 0, bay.facing.dz).normalize();
+            var facing = new Vector3d(bay.facing.dx, bay.slope() ? 1 : 0, bay.facing.dz).normalize();
             test.expect(nose.distanceSquared(facing) < .0001,
-                "fitted seat faces the physical front on gauge " + bay.gauge + " track "
-                    + bay.facing + " · actual nose " + nose);
+                "fitting faces the physical front on gauge " + bay.gauge + " track " + bay.facing + " · actual nose " + nose);
         }
-        var back = turn.transform(new Vector3d(.4, .4, .35));
-        var console = turn.transform(new Vector3d(-.35, .2, -.49));
+        boolean console = PANEL.equals(id);
+        String hint = console ? "kinetic.interactionHints.controls" : "kinetic.interactionHints.board";
         test.expect(root != null && root.toPacket().requireNewClick && root.getInteractionIds().length == 1
             && Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]) instanceof RailSeatTargets.Board
-            && "kinetic.interactionHints.board".equals(actions.getInteractionHint())
-            && store.getComponent(ref, Intangible.getComponentType()) == null
-            && store.getComponent(ref, NetworkId.getComponentType()) != null && bounds != null
-            && bounds.getBoundingBox().containsPosition(0, -.125, 0)
-            && bounds.getBoundingBox().containsPosition(0, .4, 0)
-            && bounds.getBoundingBox().containsPosition(back.x, back.y, back.z)
-            && (!id.equals(CAB) || bounds.getBoundingBox().containsPosition(console.x, console.y, console.z)),
-            "native Use covers cushion and backrest on " + id + " facing " + bay.facing);
+            && hint.equals(actions.getInteractionHint()) && store.getComponent(ref, Intangible.getComponentType()) == null
+            && store.getComponent(ref, NetworkId.getComponentType()) != null && bounds != null,
+            "native Use and hint on " + id + " facing " + bay.facing);
+        if (bounds != null && console) {
+            for (var keycap : Key.values()) {
+                test.expect(inside(bounds, turn.transform(keycap.local(1))), "Use covers " + keycap + " facing " + bay.facing);
+            }
+            test.expect(inside(bounds, turn.transform(new Vector3d(.49, .2, .28)))
+                && inside(bounds, turn.transform(new Vector3d(-.49, .2, -.42))),
+                "the target spans both corners of the full-width desk");
+        } else if (bounds != null) {
+            test.expect(inside(bounds, turn.transform(new Vector3d(0, -.125, 0)))
+                && inside(bounds, turn.transform(new Vector3d(0, .4, 0)))
+                && inside(bounds, turn.transform(new Vector3d(.4, .4, .35))),
+                "native Use covers the passenger cushion and backrest facing " + bay.facing);
+        }
         var active = contacts(bay);
         if (bay == MIDDLE || bay == STANDARD_MIDDLE) {
             double width = bay == MIDDLE ? 40d / 32 : 30d / 32;
-            test.expect(active.size() == 15 && RailPlatformTests.hard(active.getFirst(), width, .625, .5) == null,
-                "the coupled middle cab has a short chassis and full control shape on gauge " + bay.gauge);
+            test.expect(active.size() == 1 + PANEL_PARTS && RailPlatformTests.hard(active.getFirst(), width, .75, .5) == null,
+                "coupled controls keep the full walking height of a short chassis on gauge " + bay.gauge);
         }
         SeatCollisionTests.check(test, active, id, ref);
         return ref;
     }
 
-    /** Supply the native entity hit only, deliberately no rail position. */
-    private boolean press(Ref<EntityStore> actor, @Nullable Ref<EntityStore> seat) {
-        if (seat == null) return false;
+    /** The model's operating side is -Z, and the native prop uses the opposite horizontal axes. */
+    enum Key {
+        REVERSE(10, 30, -2), BRAKE(0, 30, -2), AHEAD(-10, 30, -2), HORN(0, 32, 10);
+
+        final int x, y, z;
+        Key(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+
+        Vector3d local(int inset) { return new Vector3d(-x, y - 16 - inset, -z).div(32); }
+    }
+
+    private static Vector3d worldPoint(Ref<EntityStore> prop, Vector3d local) {
+        var pose = prop.getStore().getComponent(prop, TransformComponent.getComponentType());
+        return pose.getRotation().transform(local).add(pose.getPosition());
+    }
+
+    static boolean press(Ref<EntityStore> actor, @Nullable Ref<EntityStore> prop, Key key) {
+        return aim(actor, prop, key.local(0), true);
+    }
+
+    private static boolean seat(Ref<EntityStore> actor, @Nullable Ref<EntityStore> prop) {
+        return aim(actor, prop, new Vector3d(0, -.125, 0), true);
+    }
+
+    /** Exercise the same native Use with an explicit entity or only the player's view ray. */
+    private static boolean aim(Ref<EntityStore> actor, @Nullable Ref<EntityStore> prop, Vector3d local, boolean explicit) {
+        if (prop == null || !prop.isValid()) return false;
+        var eye = BlockHit.eye(actor.getStore(), actor);
+        var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
+        if (eye == null || head == null) return false;
+        head.setRotation(Rotation3f.lookAt(eye, worldPoint(prop, local)));
         boolean[] used = new boolean[1];
         actor.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
             for (int i = 0; i < chunk.size(); i++) {
                 if (!actor.equals(chunk.getReferenceTo(i))) continue;
                 var manager = chunk.getComponent(i, InteractionModule.get().getInteractionManagerComponent());
                 var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, buffer);
-                context.getMetaStore().putMetaObject(Interaction.TARGET_ENTITY, seat);
+                if (explicit) context.getMetaStore().putMetaObject(Interaction.TARGET_ENTITY, prop);
                 used[0] = RailSeatTargets.use(buffer, context);
             }
         });
@@ -260,35 +332,49 @@ final class RailSeatTargetTests {
 
     private void checkPassenger(Ref<EntityStore> actor, List<Ref<EntityStore>> before) {
         var active = contacts(GLUED);
-        test.expect(before.size() == active.size() + 9 && active.equals(before.stream().filter(Ref::isValid).toList())
+        test.expect(before.size() == active.size() + CHAIR_PARTS && active.equals(before.stream().filter(Ref::isValid).toList())
             && SeatCollisionTests.clear(actor, active),
             "boarding clears only the selected passenger's nine pieces, keeping nearby contacts stable");
     }
 
     void use(PretendPlayer player, Runnable then) {
         var actor = player.ref().getReference();
-        var bay = MIDDLE;
+        var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
+        var initialLook = new Rotation3f(head.getRotation());
+        var locked = new AtomicInteger();
+        var uuid = player.ref().getUuid();
+        var watcher = PacketAdapters.registerOutbound((PlayerPacketWatcher) (who, packet) -> {
+            if (uuid.equals(who.getUuid()) && packet instanceof SetServerCamera camera && camera.isLocked) {
+                locked.incrementAndGet();
+            }
+        });
         var full = contacts(GLUED);
         var contactsBeforeFar = new ArrayList<Ref<EntityStore>>();
         player.keepUp(true);
         player.stand(x + GLUED.x + .5, y, z + GLUED.z + 3.5);
         test.later(3, () -> {
-            test.expect(!press(actor, props.getFirst()), "cannot board a remote cab by its entity ID");
+            test.expect(!press(actor, props.getFirst(), Key.AHEAD), "a remote console cannot be operated by its entity ID");
             var passenger = find(GLUED, true);
             test.place(x + GLUED.x, y + 1, z + GLUED.z + 2, "Rock_Stone", UP);
-            test.expect(!press(actor, passenger), "a platform wall blocks the direct seat hit");
+            test.expect(!seat(actor, passenger), "a platform wall blocks the direct seat hit");
             test.place(x + GLUED.x, y + 1, z + GLUED.z + 2, "air", UP);
-            test.expect(press(actor, passenger), "request the glued chair beside the controls");
+            test.expect(seat(actor, passenger), "request the glued chair beside the controls");
         });
         test.later(8, () -> {
             var store = actor.getStore();
             var feet = store.getComponent(actor, TransformComponent.getComponentType()).getPosition();
             test.expect(RailRiders.riding(world, actor) && store.getComponent(actor, MountedComponent.getComponentType()) != null
                 && !player.hasPage() && feet.distanceSquared(x + GLUED.x + .5, y + 1, z + GLUED.z + 1.5) < .01,
-                "the hit selects the passenger chair even with a free cab beside it");
+                "the hit selects the passenger chair beside an independent console");
             checkPassenger(actor, full);
             find(GLUED, false);
             find(FAR_SEAT, false);
+            head.setRotation(new Rotation3f(.21f, -1.13f, 0));
+        });
+        test.later(12, () -> {
+            test.expect(pivot(actor) != null && Math.abs(head.getRotation().pitch() - .21) < .001
+                && Math.abs(head.getRotation().yaw() + 1.13) < .001 && !player.hasPage(),
+                "a mounted passenger can turn and tilt their head without opening train controls");
             RailRiders.leave(world, actor);
         });
         test.later(14, () -> player.stand(x + FAR_SEAT.x + .5, y, z + FAR_SEAT.z + 2.5));
@@ -296,7 +382,7 @@ final class RailSeatTargetTests {
             find(GLUED, true);
             contactsBeforeFar.addAll(contacts(GLUED));
             test.expect(contactsBeforeFar.size() == full.size(), "the vacated passenger seat is solid again");
-            test.expect(press(actor, find(FAR_SEAT, false)),
+            test.expect(seat(actor, find(FAR_SEAT, false)),
                 "a seat within reach can be selected more than six blocks from its carriage pivot");
         });
         test.later(23, () -> {
@@ -309,93 +395,133 @@ final class RailSeatTargetTests {
             find(GLUED, false);
             RailRiders.leave(world, actor);
         });
-        test.later(28, () -> player.stand(x + bay.x + .5, y, z + bay.z + 2.5));
-        test.later(32, () -> test.expect(press(actor, find(bay, false)), "use the reversed middle cab directly"));
-        test.later(37, () -> {
-            driverPivot = pivot(actor);
-            test.expect(driverPivot != null && player.hasPage(), "a direct cab hit opens the driver panel");
-            test.expect(contacts(bay).size() == 1 && SeatCollisionTests.clear(actor, contacts(bay)),
-                "the occupied cab retains only a recessed chassis under the driver");
-            if (player.hasPage()) player.dismiss();
+        test.later(28, () -> fittedControls(player, actor, () -> {
+            PacketAdapters.deregisterOutbound(watcher);
+            test.expect(locked.get() == 0, "passengers and standing operators retain camera control");
+            head.setRotation(initialLook);
+            then.run();
+        }));
+    }
+
+    private boolean standing(PretendPlayer player) {
+        var actor = player.ref().getReference();
+        return !player.hasPage() && !RailRiders.riding(world, actor)
+            && actor.getStore().getComponent(actor, MountedComponent.getComponentType()) == null;
+    }
+
+    private void fittedControls(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
+        var bay = MIDDLE;
+        int column = x + bay.x, row = z + bay.z;
+        var before = contacts(bay);
+        player.stand(column - 1.5, y + .875, row + .5);
+        test.later(3, () -> {
+            var panel = find(bay, false);
+            var loose = Blocks.type(world, column + 1, y, row + 3);
+            test.expect(loose != null && PANEL.equals(loose.getId())
+                && !RailRiders.board(world, actor, column + 1, y, row + 3) && standing(player),
+                "a freestanding panel is not a mount");
+            test.expect(!RailRiders.board(world, actor, column, y, row) && standing(player),
+                "a control stand cannot be claimed as a passenger mount");
+            test.place(column - 1, y + 1, row, "Rock_Stone", UP);
+            test.place(column - 1, y + 2, row, "Rock_Stone", UP);
+            test.expect(!press(actor, panel, Key.AHEAD), "an exact switch ray cannot pass through a wall");
+            test.place(column - 1, y + 2, row, "air", UP);
+            test.place(column - 1, y + 1, row, "air", UP);
+            player.stand(column - .5, y + .875, row + .5 - 5d / 32);
+            test.expect(!aim(actor, panel, new Vector3d(-5, 9, 2).div(32), true),
+                "a ray between Reverse and Brake misses both raised switches");
+            player.stand(column - .5, y + .875, row + .5);
+            test.expect(!aim(actor, panel, new Vector3d(0, 7, 10).div(32), true)
+                && RailRiders.command(world, column, y, row) == 0 && standing(player),
+                "the front of the switch housing has no action");
+            test.expect(aim(actor, panel, Key.HORN.local(0), false),
+                "F finds the horn on a reversed middle car from the reticle alone");
         });
-        test.later(42, () -> {
-            if (!test.expect(!player.hasPage() && driverPivot != null && driverPivot.equals(pivot(actor)),
-                "Escape keeps the same middle cab mount")) return;
-            var network = actor.getStore().getComponent(driverPivot, NetworkId.getComponentType());
-            if (test.expect(network != null, "the active driver's mount has a network ID")) {
-                player.ref().getPacketHandler().handle(new Dismount(network.getId()));
-            }
+        test.later(6, () -> {
+            test.expect(lit(find(bay, false), "Horn") && standing(player)
+                && RailRiders.command(world, column, y, row) == 0 && contacts(bay).equals(before),
+                "the horn lights independently without moving, mounting or removing a contact");
         });
-        test.later(48, () -> {
-            test.expect(driverPivot != null && driverPivot.equals(pivot(actor)) && player.hasPage(),
-                "native mounted F restores the controls without releasing or replacing the mount");
-            if (player.hasPage()) player.dismiss();
-        });
-        test.later(53, () -> {
-            if (!test.expect(!player.hasPage() && driverPivot != null && driverPivot.equals(pivot(actor)),
-                "the recalled panel can be dismissed again")) return;
-            player.ref().getPacketHandler().handle(new Dismount());
-        });
-        test.later(58, () -> {
-            test.expect(driverPivot != null && driverPivot.equals(pivot(actor)) && player.hasPage(),
-                "mounted Use without an explicit target returns to the same live driver's controls");
-            if (player.hasPage()) player.click("Close");
-            else RailRiders.leave(world, actor);
-        });
-        test.later(65, () -> {
+        test.later(16, () -> {
             var old = find(bay, false);
-            var restored = contacts(bay);
+            test.expect(lit(old, "Brake") && standing(player), "the horn releases to the parked brake");
             var hand = new SimpleItemContainer((short) 1);
-            test.expect(RailRiders.fitting(world, x + bay.x, y, z + bay.z, hand, SLOT)
-                && new ItemStack(CAB, 1).equals(hand.getItemStack(SLOT)) && !press(actor, old),
-                "taking back one paid cab invalidates its hit before the next render pass");
+            test.expect(RailRiders.fitting(world, column, y, row, hand, SLOT)
+                && new ItemStack(PANEL, 1).equals(hand.getItemStack(SLOT)) && !press(actor, old, Key.AHEAD),
+                "taking back one paid console invalidates its hit before the next render pass");
             test.later(3, () -> {
-                test.expect(old != null && !old.isValid() && !RailRiders.riding(world, actor),
-                    "no selectable ghost after removing a cab");
-                test.expect(restored.size() == 15 && contacts(bay).equals(List.of(restored.getFirst()))
-                    && restored.stream().skip(1).noneMatch(Ref::isValid),
+                test.expect(old != null && !old.isValid() && standing(player),
+                    "no selectable ghost after removing the controls");
+                test.expect(before.size() == 1 + PANEL_PARTS && contacts(bay).equals(List.of(before.getFirst()))
+                    && before.stream().skip(1).noneMatch(Ref::isValid),
                     "taking back the controls removes each hard detail and leaves the chassis alone");
-                driveGlued(player, actor, then);
             });
+        });
+        test.later(21, () -> {
+            var panel = find(SLOPE_PANEL, false);
+            var eye = BlockHit.eye(actor.getStore(), actor);
+            if (panel == null || eye == null) return;
+            double height = eye.y - actor.getStore().getComponent(actor, TransformComponent.getComponentType()).getPosition().y;
+            var from = worldPoint(panel, new Vector3d(0, 36, 44).div(32));
+            player.stand(from.x, from.y - height, from.z);
+            test.expect(press(actor, panel, Key.HORN), "the tilted horn accepts its physical ray on a one-in-one climb");
+        });
+        test.later(24, () -> {
+            test.expect(lit(find(SLOPE_PANEL, false), "Horn") && standing(player),
+                "the ray on a pitched console reaches the horn without touching the three direction switches");
+            driveGlued(player, actor, then);
         });
     }
 
     private void driveGlued(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
         int start = x + GLUED.x, row = z + GLUED.z;
         var full = contacts(GLUED);
-        player.stand(start + .5, y, row - 1.5);
-        test.later(3, () -> test.expect(press(actor, find(GLUED, false)), "board the glued console by its own target"));
-        test.later(8, () -> {
-            test.expect(pivot(actor) != null && player.hasPage(), "the glued controls open the driver panel");
-            if (player.hasPage()) player.click("Forward");
+        player.stand(start + .5, y + 2, row - .5);
+        test.later(3, () -> {
+            var floor = full.stream().filter(ref -> ref.getStore().getComponent(ref, TransformComponent.getComponentType())
+                .getPosition().y < y + 2 - 1e-5).toList();
+            test.expect(Math.abs(RailPlatformTests.highest(floor, start + .5, row + .5) - y - 2) < 1e-5
+                && Math.abs(RailPlatformTests.highest(floor, start + .5, row - .5) - y - 2) < 1e-5
+                && SeatCollisionTests.clear(actor, full), "solid floor continues under the console and its operator");
+            test.expect(press(actor, find(GLUED, false), Key.AHEAD), "press the green key on a sideways glued console");
         });
-        for (int tick : new int[]{14, 23, 28}) {
+        // Feed the same relative footsteps a walking client would send. No passenger pivot is involved.
+        for (int tick = 4; tick <= 53; tick++) {
+            int sample = tick;
             test.later(tick, () -> {
-                var feet = actor.getStore().getComponent(actor, TransformComponent.getComponentType()).getPosition();
-                int cell = (int) Math.floor(feet.x);
+                if (full.isEmpty() || !full.getFirst().isValid()) return;
+                var at = actor.getStore().getComponent(full.getFirst(), TransformComponent.getComponentType()).getPosition();
+                int cell = (int) Math.floor(at.x);
                 var active = RailPlatforms.entities(world, cell, y, row);
-                var rail = Rail.at(world, cell, y, row);
-                test.expect(rail != null && rail.occupied() && feet.x > start + .5
-                    && feet.equals(new Vector3d(cell + .5 + rail.phase() / 12d, y + 1, row + .5), 1e-5)
-                    && pivot(actor) != null && active.size() == full.size() - 14
-                    && active.equals(full.stream().filter(Ref::isValid).toList()) && SeatCollisionTests.clear(actor, active),
-                    "glued controls clear the mounted driver while the coach and both passenger chairs move · " + tick);
-                SeatCollisionTests.sideSeat(test, active, new Vector3d(feet).add(0, .5, 1));
+                player.stand(at.x, y + 2, row - .25);
+                if (sample == 12 || sample == 23 || sample == 45) {
+                    int sign = sample < 35 ? 1 : -1;
+                    var panel = panel(test, world, new Vector3d(at.x, y + 2.5, row + .5));
+                    test.expect(at.x > start + .5 && at.x < start + 2.5 && standing(player) && active.equals(full)
+                        && SeatCollisionTests.clear(actor, active) && RailRiders.command(world, cell, y, row) == sign
+                        && lit(panel, sign > 0 ? "Ahead" : "Reverse"),
+                        "the glued desk and both chairs follow the walking deck in direction " + sign + " tick " + sample);
+                    if (panel != null) SeatCollisionTests.check(test, active, PANEL, panel);
+                    SeatCollisionTests.sideSeat(test, active, new Vector3d(at.x, y + 1.5, row + 1.5));
+                }
+                if (sample == 35 || sample == 53) {
+                    var key = sample == 35 ? Key.REVERSE : Key.BRAKE;
+                    test.expect(press(actor, panel(test, world, new Vector3d(at.x, y + 2.5, row + .5)), key),
+                        "press the " + key + " switch on the moving coach");
+                }
             });
         }
-        test.later(30, () -> {
-            if (player.hasPage()) player.click("Close");
-            else RailRiders.leave(world, actor);
-        });
-        test.later(40, () -> {
-            var active = RailPlatforms.entities(world, start + 2, y, row);
-            test.expect(!RailRiders.riding(world, actor) && active.size() == full.size(),
-                "all contacts return on the glued coach after Exit");
+        test.later(69, () -> {
+            var active = contacts(GLUED);
+            var rail = Rail.at(world, start, y, row);
+            test.expect(rail != null && rail.occupied() && rail.parked() && rail.phase() == 0 && active.equals(full)
+                && lit(find(GLUED, false), "Brake") && standing(player),
+                "the gold brake centres the returning coach with every contact intact");
             player.stand(x + 2.5, y + 1, z + 2.5);
             for (var bay : FITTED) prepare(bay, false);
             prepare(GLUED, false);
             test.later(9, () -> {
-                test.expect(active.stream().noneMatch(Ref::isValid), "the removed coach leaves no hard surfaces");
+                test.expect(full.stream().noneMatch(Ref::isValid), "the removed coach leaves no hard surfaces");
                 DroppedItems.collect(world, new Vector3d(x + 1, y - 1, z + 1), new Vector3d(x + 29, y + 5, z + 30),
                     ContainerPort.of(new SimpleItemContainer((short) 48)));
                 then.run();

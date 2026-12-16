@@ -3,9 +3,7 @@
     "Name": "signals.items.Signals_Surface_Wire.name",
     "Description": "signals.items.Signals_Surface_Wire.description"
   },
-  "Categories": [
-    "Infinite.Signals"
-  ],
+  "Variant": true,
   "Icon": "Icons/ItemsGenerated/Signals_Surface_Wire.png",
   "Model": "Items/Infinite/Signals/Surface_Wire_Held.blockymodel",
   "Texture": "Items/Infinite/Signals/Surface_Wire_Held.png",
@@ -23,24 +21,6 @@
   },
   "PlayerAnimationsId": "Block",
   "MaxStack": 100,
-  "Recipe": {
-    "Input": [
-      {
-        "ItemId": "Signals_Wire",
-        "Quantity": 1
-      }
-    ],
-    "BenchRequirement": [
-      {
-        "Type": "Crafting",
-        "Id": "Workbench",
-        "Categories": [
-          "Workbench_Tinkering"
-        ]
-      }
-    ],
-    "OutputQuantity": 1
-  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",

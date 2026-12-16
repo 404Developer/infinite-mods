@@ -36,10 +36,11 @@ final class RailPlatformShape {
     final List<Box> built;
     final List<Box> travel;
     final int deckCount;
-    final List<Chair> chairs;
+    final List<Fixture> fixtures;
+    final boolean hasControls;
     private final boolean lowSeat;
 
-    private record Frame(Box deck, Box cab, Box loaded) {
+    private record Frame(Box deck, Box recessed, Box loaded) {
         Frame(double half) {
             this(half, .5);
         }
@@ -55,8 +56,10 @@ final class RailPlatformShape {
 
     private record Fitting(String id, boolean reversed) {}
 
-    /** Keep stable slots for every seat so boarding one never moves another chair's contacts. */
-    record Chair(WagonBody.Part part, int first, int end) {}
+    /** Boarding a chair must never move the console or its neighbours to different slots. */
+    record Fixture(WagonBody.Part part, int first, int end) {
+        boolean controls() { return RailSeat.CAB.equals(part.id()); }
+    }
 
     record Cell(int x, int y, int z) {
         static final Comparator<Cell> ORDER = Comparator.comparingInt(Cell::y)
@@ -67,20 +70,19 @@ final class RailPlatformShape {
         var boxes = new ArrayList<Box>();
         var feet = new HashSet<Cell>();
         boolean low = false;
+        var fittings = new ArrayList<WagonBody.Part>();
         for (var part : parts) {
-            if (!RailRiders.isSeat(part.id())) continue;
+            if (!RailRiders.isSeat(part.id()) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
+            fittings.add(part);
+            // The operator walks right up to the panel. Only a mounted chair needs a footwell.
+            if (!RailRiders.isChair(part.id())) continue;
             feet.add(new Cell(part.dx(), part.dy() - 1, part.dz()));
             if (part.dy() == 1 && Math.abs(part.dx()) <= 1 && Math.abs(part.dz()) <= 1) low = true;
         }
         lowSeat = low;
         var cubes = new TreeSet<>(Cell.ORDER);
-        var seats = new ArrayList<WagonBody.Part>();
         for (var part : parts) {
-            if (!WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
-            if (RailRiders.isSeat(part.id())) {
-                seats.add(part);
-                continue;
-            }
+            if (RailRiders.isSeat(part.id()) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
             BlockType block = BlockType.getAssetMap().getAsset(part.id());
             if (block == null || block.isUnknown() || block.getMaterial() == BlockMaterial.Empty) continue;
             var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
@@ -103,11 +105,11 @@ final class RailPlatformShape {
         }
         rectangles(boxes, cubes);
         deckCount = boxes.size();
-        var groups = new ArrayList<Chair>(seats.size());
-        for (var part : seats) {
+        var groups = new ArrayList<Fixture>(fittings.size());
+        for (var part : fittings) {
             int first = boxes.size();
-            // The placed block defines the cushion, back, armrests, levers and pedestal.
-            // Its open centre must not be replaced by a single enclosing cube.
+            // Preserve the openings around the console pedestal and between the seat arms.
+            // The placed block defines the solid parts in every switch position.
             var block = BlockType.getAssetMap().getAsset(part.id());
             if (block == null || block.isUnknown() || block.getMaterial() == BlockMaterial.Empty) continue;
             var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
@@ -118,9 +120,11 @@ final class RailPlatformShape {
             } else {
                 add(boxes, part, variant.getBoundingBox(), false);
             }
-            groups.add(new Chair(part, first, boxes.size()));
+            if (boxes.size() > first) groups.add(new Fixture(part, first, boxes.size()));
         }
-        chairs = List.copyOf(groups);
+        fixtures = List.copyOf(groups);
+        // Missing geometry must keep the conservative cell check for approaching players.
+        hasControls = groups.size() == fittings.size() && groups.stream().anyMatch(Fixture::controls);
         built = List.copyOf(boxes);
         travel = turns == 0 ? built : boxes.stream().map(box -> turn(box, turns)).toList();
     }
@@ -133,9 +137,12 @@ final class RailPlatformShape {
     static RailPlatformShape of(Wagon wagon) {
         if (wagon.fitting == null) return wagon.body == null ? null : of(wagon.body);
         String id = wagon.fitting.getItemId();
-        if (!RailRiders.isSeat(id)) return null;
-        // A directly fitted seat stays with the physical nose even when travel reverses.
-        return FITTINGS.computeIfAbsent(new Fitting(id, wagon.reversed), key ->
+        return RailRiders.isSeat(id) ? fitting(id, wagon.reversed) : null;
+    }
+
+    /** Direct fittings stay with the physical nose even when travel reverses. */
+    static RailPlatformShape fitting(String id, boolean reversed) {
+        return FITTINGS.computeIfAbsent(new Fitting(id, reversed), key ->
             new RailPlatformShape(List.of(RailSeat.fitting(new ItemStack(key.id, 1))), key.reversed ? 2 : 0));
     }
 
@@ -153,8 +160,9 @@ final class RailPlatformShape {
         if (wagon.extended) frame = gauge == Rail.WIDE ? WIDE_LONG : STANDARD_LONG;
         if (loaded && !CartWorks.rolling(wagon)) return frame.loaded;
         // The far bogie can also be directly under a chair on its partner's body.
-        boolean seat = wagon.fitting != null || (wagon.body == null ? wagon.buddy != 0 : of(wagon.body).lowSeat);
-        return seat ? frame.cab : frame.deck;
+        boolean seat = wagon.fitting != null ? RailRiders.isChair(wagon.fitting.getItemId())
+            : wagon.body == null ? wagon.buddy != 0 : of(wagon.body).lowSeat;
+        return seat ? frame.recessed : frame.deck;
     }
 
     private static void add(List<Box> out, WagonBody.Part part, Box box, boolean underSeat) {

@@ -72,6 +72,7 @@ public final class BlockSides implements Component<ChunkStore> {
     /** From the API plugin's setup. */
     public static void setup(@Nonnull JavaPlugin plugin) {
         componentType = plugin.getChunkStoreRegistry().registerComponent(BlockSides.class, ID, CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC).register(WrenchRay.ID, WrenchRay.class, WrenchRay.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(WrenchInteraction.ID, WrenchInteraction.class, WrenchInteraction.CODEC);
         Inspector.register(BlockSides::inspect);
     }

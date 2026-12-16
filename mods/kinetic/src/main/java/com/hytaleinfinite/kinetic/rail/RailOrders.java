@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.util.List;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.*;
@@ -81,18 +82,29 @@ public final class RailOrders {
         return Result.LOADED;
     }
 
+    /** True on either shared pivot when its drawbar will remain after setting the deck down. */
+    public static boolean bodyCoupled(@Nullable Rail rail) {
+        return rail != null && rail.coupled() && !rail.spacer() && rail.buddy() != 0 && rail.car.bodyCoupled;
+    }
+
     public static Result wrench(World world, int x, int y, int z, boolean crouching) {
+        return wrench(world, x, y, z, crouching, false);
+    }
+
+    /** A direct drawbar hit identifies its leading frame or a spacer, never a free outside socket. */
+    public static Result wrench(World world, int x, int y, int z, boolean crouching, boolean joint) {
         long pos = pack(x, y, z);
         Rail rail = at(world, pos);
         if (rail == null) return Result.NO_RAIL;
+        if (joint && !rail.occupied()) return Result.NO_WAGON;
         if (rail.kind() == ASSEMBLER && rail.car == null) return CartWorks.operate(world, pos, rail);
         if (rail.car != null) {
-            if (rail.car.spacer && !crouching) return Result.NO_WAGON;
+            if (rail.car.spacer && !crouching && !joint) return Result.NO_WAGON;
             Train train = Train.find(world, pos, rail);
             if (train == null || !centered(train) || RailDispatch.aboard(train)) return Result.BUSY;
-            // Empty-hand use on a fitted car boards it. Release the post separately, leaving the brake alone.
-            if (!crouching && rail.kind() == SIGNAL && rail.mode) return toggle(world, pos, rail);
-            if (crouching) return adjustJoint(train, pos, rail.car);
+            // A standing wrench on the post releases a manual hold, leaving the brake alone.
+            if (!joint && !crouching && rail.kind() == SIGNAL && rail.mode) return toggle(world, pos, rail);
+            if (crouching) return adjustJoint(train, pos, rail.car, joint);
             train.reverse();
             return Result.REVERSED;
         }
@@ -111,21 +123,24 @@ public final class RailOrders {
         return true;
     }
 
-    private static Result adjustJoint(Train train, long pos, Wagon selected) {
+    private static Result adjustJoint(Train train, long pos, Wagon selected, boolean joint) {
         boolean end = train.head().pos() == pos || train.last().pos() == pos;
-        if (end && selected.parked) {
+        if (!joint && end && selected.parked) {
             Result result = CartWorks.couple(train.world(), pos);
             if (result != Result.NO_ROOM) return result;
         }
         if (train.tail() == null) {
+            if (joint) return Result.NO_ROOM;
             train.line(selected.line % LINES + 1);
             return Result.LINE;
         }
         if (!selected.parked) return Result.BUSY;
-        // Selecting the last frame means the joint before it. Any rail in a gap selects that same joint.
-        Train.Car cut = selected.spacer || train.last().pos() == pos ? train.previous(pos) : train.car(pos);
+        if (!joint && selected.buddy != 0) return RollingCouplers.toggleBody(train, selected);
+        // A gap addresses the joint after the previous real frame. The tail has no joint behind it.
+        boolean before = selected.spacer || !joint && train.last().pos() == pos;
+        Train.Car cut = before ? train.previous(pos) : train.car(pos);
         if (cut == null) return Result.BUSY;
-        if (cut.wagon().buddy > 0) return Result.BODY;
+        if (cut.wagon().buddy > 0) return RollingCouplers.toggleBody(train, cut.wagon());
         if (!train.split(cut.pos())) return Result.BUSY;
         sound(train.world(), pos, "Couple");
         return Result.UNLINKED;

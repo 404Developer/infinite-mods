@@ -1,4 +1,4 @@
-"""Surface wire, with a two-texel profile that turns through a block edge.
+"""Fitted signal wire, with a two-texel profile that turns through a block edge.
 
 All masks are local to the placed block. A single occupied plane has four directed
 ports. At a shared corner the planes join at the bend. Only parallel planes
@@ -320,8 +320,8 @@ def _bends():
     A strip on either face ends at the block boundary. A single square corner
     meets both strips without extending any of the straight runs into a neighbour.
     """
-    # SurfaceRisers samples the pulse at the joint. Surface Wire always uses
-    # the bright band. Ordinary wire also uses the lower two as strength falls.
+    # SurfaceRisers samples the pulse at the joint. Fitted blocks use the
+    # bright band. Single strips also use the lower two as strength falls.
     shades = {
         band + tone: ramp(index)
         for band, ramp in zip(("Low_", "Warm_", ""), px.CABLE_PULSE)
@@ -375,7 +375,7 @@ def _reel():
 
 
 def build_surface_wire():
-    """Generate the wire, carried reel, step risers and outer bends."""
+    """Generate the fitted block, legacy reel, step risers and outer bends."""
     seed = b._made[0]
     try:
         held = _reel()
@@ -385,13 +385,11 @@ def build_surface_wire():
         write_json(b.SIGNALS / f"Server/Item/Items/Infinite/{ITEM}.json", {
             "TranslationProperties": {"Name": f"signals.items.{ITEM}.name",
                                       "Description": f"signals.items.{ITEM}.description"},
-            "Categories": ["Infinite.Signals"], "Icon": ICON, **held,
+            # Only Signal Wire is listed and crafted. Keep the old item and
+            # its placeable block for saved stacks and multi-face runs.
+            "Variant": True, "Icon": ICON, **held,
             "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
             "PlayerAnimationsId": "Block", "MaxStack": 100,
-            "Recipe": {"Input": [{"ItemId": "Signals_Wire", "Quantity": 1}],
-                       "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench",
-                                             "Categories": ["Workbench_Tinkering"]}],
-                       "OutputQuantity": 1},
             "BlockType": {
                 "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", **states["F1_0"],
                 "VariantRotation": "Pipe", "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal",

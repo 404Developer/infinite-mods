@@ -42,7 +42,8 @@ record MiningScreenTests(SelfTest test, World world, ScreenTests screens, int x,
                 && view.controls().stream().noneMatch(id -> id.startsWith("#Input"))
                 && view.controls().stream().filter(id -> id.startsWith("#Output")).count() == (drill ? 1 : 3),
             name + " shows one mechanism, six sides and only its actual output trays");
-        test.expect(text.getOrDefault("#Target", "").contains(machine.target())
+        String target = text.getOrDefault("#Target", "");
+        test.expect(("None".equals(machine.target()) ? "No target".equals(target) : target.contains(machine.target()))
                 && text.getOrDefault("#Cost", "").contains(Format.number(machine.cost()))
                 && ((int) (machine.progressShare() * 100) + "%").equals(text.get("#Percent")),
             name + " reports its deposit, full cycle cost and current progress to both viewers");

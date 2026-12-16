@@ -28,7 +28,10 @@
       "RequireNewClick": true,
       "Interactions": [
         {
-          "Type": "Infinite_Wrench"
+          "Type": "Infinite_WrenchRay",
+          "Failed": {
+            "Type": "Infinite_Wrench"
+          }
         }
       ]
     }

@@ -6,7 +6,7 @@ import numpy as np
 
 import build as b
 import railway as rail
-from infinite_art import anim, pixel as px, screen, shapes as sh
+from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 from infinite_art.render import render_icon
@@ -17,8 +17,8 @@ SIDES = ((-1, "West"), (1, "East"))
 ORIGIN = (0, 0, 0)
 RECIPES = {
     "Seat": (1, ("Wood_Planks", 2), ("Ingredient_Leather_Light", 1), ("Ingredient_Fibre", 2)),
-    "Train_Controls": (1, ("Kinetic_Seat", 1), ("Kinetic_Plate_Bronze", 1),
-                       ("Kinetic_Cogwheel", 1), ("Kinetic_Contact", 1)),
+    "Train_Controls": (1, ("Kinetic_Analog_Lever", 1), ("Kinetic_Riveted_Casing", 1),
+                       ("Kinetic_Precision_Drive", 1)),
     "Rail_Timetable": (1, ("Ingredient_Fibre", 3), ("Kinetic_Plate_Copper", 1), ("Ingredient_Leather_Light", 1)),
     "Rail_Signal": (1, ("Kinetic_Rail", 1), ("Kinetic_Contact", 1), ("Ingredient_Crystal_Red", 1),
                     ("Kinetic_Plate_Bronze", 1)),
@@ -163,17 +163,6 @@ def quilt(face, w, h, seed, colour):
 
 
 @b.painter
-def gauge(face, w, h, seed, boarded):
-    img = px.fill(w, h, GRAPHITE, 1)
-    px.raised(img, BRASS, 0, 0, w - 1, h - 1, 4, 1)
-    for x in (1, 3, 5, 7, 9):
-        px.put(img, IVORY if x < 8 else RED, 3, x, 1 + abs(5 - x) // 2)
-    for i in range(3):
-        px.put(img, TEAL if boarded else BRASS, 3, 5 + (i if boarded else -i), 5 - i)
-    return img
-
-
-@b.painter
 def nameplate(face, w, h, seed, on):
     img = px.fill(w, h, GRAPHITE, 1)
     px.raised(img, BRASS, 0, 0, w - 1, h - 1, 4, 1)
@@ -197,36 +186,11 @@ def armrest(face, w, h, seed, fabric):
     return img
 
 
-@b.painter
-def cab_nose(face, w, h, seed):
-    """The winged brass badge goes on the leading face, opposite the driver's dial."""
-    img = px.image(COBALT, 2 + px.tiles(*px.grid(w, h), seed, 3, 2, .3))
-    px.raised(img, COBALT, 0, 0, w - 1, h - 1)
-    mid = w // 2
-    for x in (1, w - 3):
-        px.rivet(img, x, 1)
-        px.rivet(img, x, h - 3)
-    for x in range(4, w - 4):
-        d = abs(x + .5 - mid)
-        if d < 3:
-            edge = int(d)
-            px.rect(img, BRASS, 3, x, 1 + edge, x, 7 - edge)
-            px.put(img, BRASS, 4, x, 1 + edge)
-            px.put(img, BRASS, 1, x, 7 - edge)
-        else:
-            y = 2 if d > 5 else 3
-            px.rect(img, IVORY, 3, x, y, x, y + 1)
-            px.put(img, IVORY, 1, x, y + 3)
-    px.rect(img, GRAPHITE, 1, mid - 1, 3, mid, 5)
-    px.rivet(img, mid - 1, 3, IVORY)
-    return img
-
-
-def chair(driver, state):
-    """Local +Z faces the controls. The padded seat meets the mount at 12/32."""
-    b._made[0] = 89400 if driver else 89000
+def chair(state):
+    """The padded seat meets the passenger mount at 12/32."""
+    b._made[0] = 89000
     occupied = state == "Occupied"
-    fabric = COBALT if driver else RED
+    fabric = RED
     pieces = [
         *sh.slab("Pedestal", sh.rounded(18, 20), 0, 2, b.metal(GRAPHITE, 2)),
         part("Stand", (0, 4, -2), (10, 4, 8), COBALT),
@@ -256,36 +220,11 @@ def chair(driver, state):
             part("Lamp", (x, 17.5, 8.5), (2, 2, 1), TEAL if occupied else IVORY, lit=True),
         ]
         hit.append(((x - 1.5, 8, -9), (x + 1.5, 20, 9)))
-    if driver:
-        pieces.extend([
-            part("DashFoot", (0, 1, 13), (22, 2, 6), GRAPHITE),
-            part("InstrumentCase", (0, 18, 13.5), (24, 9, 5), COBALT, front=cab_nose()),
-            part("InstrumentLip", (0, 23, 13.5), (24, 1, 5), BRASS),
-            part("Speedometer", (0, 18.5, 10.5), (11, 7, 1), GRAPHITE, back=gauge(occupied), lit=occupied),
-            part("Bell", (-8, 24.5, 13.5), (4, 2, 4), BRASS),
-            part("Striker", (-8, 26, 13.5), (2, 1, 2), STEEL),
-            part("Quadrant", (8, 24.5, 13.5), (6, 2, 5), GRAPHITE),
-            Node("Throttle", (8, 25.5, 12 if occupied else 15), children=[
-                part("Rod", (0, 1.5, 0), (1, 3, 1), STEEL),
-                part("Knob", (0, 4, 0), (4, 2, 2), RED),
-            ]),
-        ])
-        for s in SIGNS:
-            pieces.extend([
-                part("ConsoleLeg", (9 * s, 7.75, 13.5), (3, 12, 3), COBALT),
-                part("ConsoleBoot", (9 * s, 3, 13.5), (4, 2, 4), BRASS),
-                part("Beacon", (8.5 * s, 18, 10.5), (3, 4, 1), TEAL if occupied else RED, lit=True),
-            ])
-            hit.append(((9 * s - 2, 2, 11.5), (9 * s + 2, 14, 15.5)))
-        moves["Throttle"] = (0, 0, 3)
-        hit.extend([((-11, 0, 10), (11, 2, 16)), ((-12, 13.5, 10), (12, 23.5, 16)),
-                    ((5, 23.5, 11), (11, 30.5, 16)), ((-10, 23.5, 11.5), (-6, 26.5, 15.5))])
-    else:
-        hit.append(((-3.5, 14, -15), (3.5, 21, -13)))
-        pieces.append(Node("Ticket", (0, 16 if occupied else 19, -13.5), children=[
-            part("Tab", (0, 0, 0), (7, 4, 1), BRASS), part("TicketStub", (0, 0, -.75), (5, 2, 1), IVORY)
-        ]))
-        moves["Ticket"] = (0, 3, 0)
+    hit.append(((-3.5, 14, -15), (3.5, 21, -13)))
+    pieces.append(Node("Ticket", (0, 16 if occupied else 19, -13.5), children=[
+        part("Tab", (0, 0, 0), (7, 4, 1), BRASS), part("TicketStub", (0, 0, -.75), (5, 2, 1), IVORY)
+    ]))
+    moves["Ticket"] = (0, 3, 0)
     return model(pieces), hit, motion(moves, 12) if occupied else None
 
 
@@ -874,8 +813,9 @@ def car(name, bogie):
 
 
 def furnishings():
-    block("Seat", ("Occupied",), lambda s: chair(False, s), "seat")
-    block("Train_Controls", ("Occupied",), lambda s: chair(True, s), "seat", yaw=-39, pitch=34)
+    import train_controls
+    block("Seat", ("Occupied",), chair, "seat")
+    train_controls.build_train_controls()
     workshop_door()
     b._made[0] = 93900
     display("Seat_Pivot", [part("Pivot", ORIGIN, (4, 1, 4), BRASS, tone=1)], "Seat")
@@ -902,172 +842,11 @@ def railway():
     standard_bogies.build_standard_bogies()
 
 
-# A shallow, bottom-anchored instrument desk leaves the track visible while driving.
-PANEL = "Kinetic_Train_Controls"
-BUTTONS = ("ReverseFast", "Reverse", "Brake", "Forward", "ForwardFast", "Whistle", "Close")
-DIAL = (47, 46)
-SIZE = (386, 92)
-
-
-def desk():
-    img = screen.clear(*SIZE)
-    panel = screen.relief(screen.box(376, 80, 7), COBALT, screen.tiled(376, 80, 721, 2, 12, 4, .16),
-                          4, 1, (GRAPHITE, 0))
-    screen.paste(img, panel, 5, 6)
-    for y in (3, 83):
-        screen.paste(img, screen.relief(screen.box(352, 6, 2), BRASS, 3, 4, 1, (BRASS, 0)), 22, y)
-        for x in range(92, 374, 26):
-            px.rivet(img, x, y + 2, BRASS)
-    for x in (5, 376):
-        screen.paste(img, screen.relief(screen.box(5, 64, 1), BRASS, 2, 4, 1, (BRASS, 0)), x, 14)
-        for y in (18, 72):
-            px.screw(img, x + 1, y, STEEL)
-    # Five detents and the status glass.
-    screen.paste(img, screen.well(226, 20, GRAPHITE, 0, (COBALT, 0), (STEEL, 3), 3), 91, 12)
-    screen.paste(img, screen.well(226, 34, GRAPHITE, 1, (COBALT, 0), (COBALT, 4), 3), 91, 46)
-    screen.paste(img, screen.well(195, 5, GRAPHITE, 0, (COBALT, 0), (COBALT, 4), 2), 106, 36)
-    for x in range(116, 293, 44):
-        screen.paste(img, screen.relief(screen.disc(11), STEEL, 1, 3, 0, (GRAPHITE, 0)), x - 5, 33)
-        screen.paste(img, screen.well(7, 7, GRAPHITE, 0, (GRAPHITE, 0), (STEEL, 2), 2), x - 3, 35)
-    screen.paste(img, screen.well(54, 68, GRAPHITE, 1, (COBALT, 0), (COBALT, 4), 3), 320, 12)
-    # The dial reads signed throttle. The two live labels below it read speed and heading.
-    cx, cy = DIAL
-    for r, metal, tone in ((44, GRAPHITE, 1), (42, BRASS, 3), (37, GRAPHITE, 2), (35, IVORY, 2)):
-        bezel = screen.relief(screen.disc(2 * r + 1), metal, tone, metal.top, 1, (metal, 0))
-        screen.paste(img, bezel, cx - r, cy - r)
-    for angle in range(0, 360, 45):
-        a = math.radians(angle)
-        px.screw(img, cx + round(40 * math.sin(a)) - 1, cy + round(40 * math.cos(a)) - 1, BRASS)
-    for step in range(-10, 11):
-        a = math.radians(step * 7)
-        colour = RED if step < -7 else (TEAL if step > 7 else GRAPHITE)
-        for d in range(26 if step % 5 == 0 else 29, 33):
-            px.put(img, colour, 2, cx + round(d * math.sin(a)), cy - round(d * math.cos(a)))
-    screen.paste(img, screen.well(55, 15, GRAPHITE, 0, (GRAPHITE, 0), (STEEL, 2), 3), 20, 49)
-    screen.paste(img, screen.well(36, 11, COBALT, 1, (COBALT, 0), (STEEL, 2), 2), 29, 65)
-    return img
-
-
-def pointer(index):
-    img = screen.clear(55, 34)
-    angle = math.radians((index - 2) * 35)
-    for d in range(25):
-        x, y = 27 + round(d * math.sin(angle)), 27 - round(d * math.cos(angle))
-        px.rect(img, RED, 1, x - 1, y, x + 1, y + 1)
-        px.put(img, RED, 3, x, y)
-        img[y:y + 2, x - 1:x + 2, 3] = 1
-    screen.paste(img, screen.relief(screen.disc(9), BRASS, 3, 4, 1, (GRAPHITE, 0)), 23, 23)
-    px.rivet(img, 26, 26, STEEL)
-    return img
-
-
-def lever():
-    img = screen.clear(30, 15)
-    screen.paste(img, screen.relief(screen.box(8, 7), STEEL, 2, 4, 0, (GRAPHITE, 0)), 11, 6)
-    screen.paste(img, screen.relief(screen.box(26, 9, 3), TEAL, 2, 3, 0, (GRAPHITE, 0)), 2, 0)
-    px.rect(img, IVORY, 3, 7, 2, 22, 2)
-    px.rect(img, TEAL, 3, 2, 13, 27, 14)
-    img[13:15, 2:28, 3] = 1
-    return img
-
-
-def button_face(index, look):
-    w = 40 if index < 5 else 48
-    key = (BRASS, BRASS, RED, BRASS, BRASS, TEAL, RED)[index]
-    tone = {"": 2, "Hovered": 3, "Pressed": 1}[look]
-    img = screen.relief(screen.box(w, 28, 3), key, tone, key.top, 0, (GRAPHITE, 0))
-    dy = int(look == "Pressed")
-    screen.paste(img, screen.well(w - 4, 12, GRAPHITE, 1, (GRAPHITE, 0), (key, 3), 1), 2, 13 + dy)
-    mid = w // 2
-    # Double chevrons for full speed, brake shoes at the centre and a brass whistle on the right.
-    if index in (0, 1, 3, 4):
-        direction = -1 if index < 2 else 1
-        for offset in ((-4, 4) if index in (0, 4) else (0,)):
-            for y in range(-4, 5):
-                x = mid + offset + direction * (2 - abs(y))
-                px.rect(img, GRAPHITE, 1, x - 1, 7 + y + dy, x + 1, 7 + y + dy)
-    elif index == 2:
-        for x in (mid - 5, mid + 1):
-            px.rect(img, IVORY, 3, x, 3 + dy, x + 3, 11 + dy)
-    elif index == 5:
-        px.rect(img, GRAPHITE, 1, mid - 8, 5 + dy, mid + 2, 9 + dy)
-        px.rect(img, BRASS, 4, mid - 7, 6 + dy, mid + 1, 8 + dy)
-        for x in range(5):
-            px.rect(img, GRAPHITE, 1, mid + 2 + x, 6 - x + dy, mid + 2 + x, 8 + x + dy)
-        for y in (4, 7, 10):
-            px.rect(img, IVORY, 3, mid + 9, y + dy, mid + 11, y + dy)
-    else:
-        for x in range(-4, 5):
-            for sign in SIGNS:
-                px.rect(img, IVORY, 3, mid + x - 1, 7 + x * sign + dy, mid + x + 1, 7 + x * sign + dy)
-    return img
-
-
-def dashboard():
-    from infinite_art.control_screen import anchor, label
-
-    pages = common("UI/Custom/Pages/Infinite")
-    folder = pages / PANEL
-    screen.save(desk(), folder / "Desk@2x.png")
-    screen.save(lever(), folder / "Lever@2x.png")
-    rows = [
-        label("", 20, 49, 55, 15, 18, "#a8f5ed", " #Speed"),
-        label("", 29, 65, 36, 11, 14, "#fff1d5", " #Direction"),
-        label("", 94, 12, 220, 20, 16, "#fff1d5", " #Status"),
-    ]
-    for i in range(5):
-        screen.save(pointer(i), folder / f"Needle{i}@2x.png")
-        rows.append(f"""Group #Selected{i} {{
-          Visible: false;
-          LayoutMode: Full;
-          {anchor(0, 0, *SIZE)}
-          Group {{ {anchor(20, 19, 55, 34)} Background: "{PANEL}/Needle{i}.png"; }}
-          Group {{ {anchor(101 + 44 * i, 31, 30, 15)} Background: "{PANEL}/Lever.png"; }}
-        }}""")
-    for i, name in enumerate(BUTTONS):
-        for look in screen.LOOKS:
-            screen.save(button_face(i, look), folder / f"{name}{look}@2x.png")
-        path = f"{PANEL}/{name}"
-        x, y, w = (96 + 44 * i, 49, 40) if i < 5 else (323, 15 + 34 * (i - 5), 48)
-        text = "%kinetic.customUI.cab." + name[0].lower() + name[1:]
-        rows.append(f"""Button #{name} {{
-          {anchor(x, y, w, 28)}
-          Style: (
-            Default: (Background: "{path}.png"),
-            Hovered: (Background: "{path}Hovered.png"),
-            Pressed: (Background: "{path}Pressed.png"),
-            Sounds: $C.@{"ButtonsCancel" if name == "Close" else "ButtonSounds"}
-          );
-          {label(text, 1, 13, w - 2, 12, 14)}
-        }}""")
-    controls = "\n\n        ".join(rows)
-    layout = f"""// tools/art/rail_fittings.py
-$C = "../../Common.ui";
-
-Group {{
-  LayoutMode: Full;
-  Group {{
-    Anchor: (Left: 0, Right: 0, Bottom: 22, Height: {2 * SIZE[1]});
-    LayoutMode: Middle;
-    Group {{
-      LayoutMode: Full;
-      Anchor: (Width: {2 * SIZE[0]}, Height: {2 * SIZE[1]});
-      Background: "{PANEL}/Desk.png";
-
-      {controls}
-    }}
-  }}
-}}
-"""
-    (pages / (PANEL + ".ui")).write_text(layout, encoding="utf-8", newline="\n")
-
-
 def build_rail_fittings():
     seed = b._made[0]
     try:
         furnishings()
         railway()
-        dashboard()
     finally:
         b._made[0] = seed
 

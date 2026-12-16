@@ -9,6 +9,7 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -83,7 +84,8 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     /** A locked plot redirects the light at the top of the open shaft. Never draw through its walls. */
     void aim(World world, long controller, Vector3d aperture, MiningTargets.Site site, boolean delivered, boolean guided) {
-        if (!guided || BlockPos.y(site.pos()) >= BlockPos.y(controller)) {
+        var center = guided ? QuarryPrism.destination(world, controller, aperture, site) : null;
+        if (center == null) {
             var old = prisms.remove(controller);
             if (old != null) {
                 old.remove();
@@ -95,7 +97,6 @@ public final class MiningBeam implements Resource<EntityStore> {
             return;
         }
 
-        var center = new Vector3d(BlockPos.x(site.pos()) + .5, aperture.y, BlockPos.z(site.pos()) + .5);
         var head = prisms.get(controller);
         if (head == null || !head.ref.isValid()) {
             head = QuarryPrism.spawn(world, controller, aperture, center, site);
@@ -103,7 +104,8 @@ public final class MiningBeam implements Resource<EntityStore> {
             prisms.put(controller, head);
         }
         if (head.flight.stopping) head.started = world.getTick();
-        var cue = head.flight.aim(center, QuarryPrism.depth(center, site));
+        int steps = Math.ceilDiv(head.owner.cost(), MiningMachine.Kind.LASER.charge);
+        var cue = head.flight.aim(center, QuarryPrism.depth(center, site), steps);
         head.site = site;
         if (!project(world, controller, head, aperture, delivered, cue)) {
             head.remove();
@@ -121,6 +123,12 @@ public final class MiningBeam implements Resource<EntityStore> {
                             QuarryFlight.Cue cue) {
         if (!head.show(world, controller, aperture)) return false;
         var flight = head.flight;
+        boolean surveying = head.owner.status() == MiningMachine.Status.SCANNING;
+        if ((flight.moving() || surveying) && flight.across() > 0 && !head.upperClear(world, controller, aperture)) {
+            shutter(active.get(controller), world.getTick());
+            shutter(drops.get(controller), world.getTick());
+            return true;
+        }
         var pose = QuarryPrism.pose(aperture, flight.center);
         String particle = switch (cue) {
             case LAUNCH -> "Circuitry_Quarry_Launch";
@@ -144,17 +152,36 @@ public final class MiningBeam implements Resource<EntityStore> {
         }
         double lower = flight.down();
         if (lower == 0) {
+            // Publish the downward axis during charge, before the shaft has any visible width.
+            if (!flight.moving() && !flight.stopping) {
+                return render(world, drops, controller, pose.outlet(), MiningRay.shaft(pose.outlet(), .125),
+                    site, false, true, false, 0);
+            }
             shutter(drops.get(controller), world.getTick());
             return true;
         }
-        var hit = MiningRay.contact(pose.outlet(), site.pos(), true, site.node());
-        return render(world, drops, controller, pose.outlet(), MiningRay.front(pose.outlet(), hit, lower),
-            site, delivered, true, flight.focused(), lower);
+        double depth = flight.shaftDepth() * lower;
+        if (flight.moving() || flight.stopping || surveying) {
+            depth = head.visibleDepth(world, pose.outlet(), depth);
+            if (depth <= 0) {
+                shutter(drops.get(controller), world.getTick());
+                return true;
+            }
+        }
+        return render(world, drops, controller, pose.outlet(), MiningRay.shaft(pose.outlet(), depth),
+            site, delivered, true, flight.focused() && !surveying, lower);
     }
 
-    private boolean retract(long controller, QuarryPrism head) {
+    private boolean idle(long controller, QuarryPrism head) {
         var world = head.ref.getStore().getExternalData().getWorld();
-        if (!head.loaded(world, controller) || !head.clearReturn(world, controller)) return false;
+        if (!head.loaded(world, controller)) return false;
+        // A sparse plot can take multiple survey slices to find the next face. Keep the rig
+        // powered on its last clear path, without impact effects or a second launch.
+        if (!head.flight.stopping && head.owner.locked() && head.owner.status() == MiningMachine.Status.SCANNING) {
+            var aperture = aperture(controller, head.front, world.getTick(), Math.max(1, world.getTps()));
+            return project(world, controller, head, aperture, false, QuarryFlight.Cue.NONE);
+        }
+        if (!head.upperClear(world, controller, head.home)) return false;
         var cue = head.flight.stop(head.home);
         return project(world, controller, head, head.home, false, cue);
     }
@@ -173,9 +200,9 @@ public final class MiningBeam implements Resource<EntityStore> {
         }
     }
 
-    private static boolean render(World world, Long2ObjectOpenHashMap<Light> lights, long controller, Vector3d aperture,
-                                  Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact,
-                                  double length) {
+    private boolean render(World world, Long2ObjectOpenHashMap<Light> lights, long controller, Vector3d aperture,
+                           Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact,
+                           double length) {
         var store = world.getEntityStore().getStore();
         long tick = world.getTick();
         int index = Beam.getAssetStore() == null ? -1 : Beam.getAssetMap().getIndexOrDefault(BEAM, -1);
@@ -199,6 +226,12 @@ public final class MiningBeam implements Resource<EntityStore> {
             if (store.getComponent(ref, NetworkId.getComponentType()) == null) {
                 store.addComponent(ref, NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
             }
+            if (lights == drops) {
+                var transform = store.getComponent(ref, TransformComponent.getComponentType());
+                if (transform == null) return false;
+                transform.setRotation(new Rotation3f((float) (-Math.PI / 2), 0, 0));
+                transform.teleportPosition(aperture);
+            }
         } else {
             var transform = store.getComponent(light.ref, TransformComponent.getComponentType());
             var beam = store.getComponent(light.ref, BeamComponent.getComponentType());
@@ -207,8 +240,9 @@ public final class MiningBeam implements Resource<EntityStore> {
             }
             var rays = beam.getBeams();
             if (!transform.getPosition().equals(aperture)) {
-                if (guided && rays.isEmpty()) {
-                    // Reopening the shutter must not interpolate a live beam from the previous shaft.
+                if (lights == drops || guided && rays.isEmpty()) {
+                    // A shaft moves in pre-eased steps. Publish both ends at the same X/Z each tick
+                    // so a separately interpolated source cannot trail the absolute endpoint.
                     transform.teleportPosition(aperture);
                 } else {
                     transform.setPosition(aperture);
@@ -254,7 +288,7 @@ public final class MiningBeam implements Resource<EntityStore> {
             var entry = heads.next();
             var head = entry.getValue();
             long controller = entry.getLongKey();
-            if (!head.ref.isValid() || head.seen != tick && !retract(controller, head)) {
+            if (!head.ref.isValid() || head.seen != tick && !idle(controller, head)) {
                 head.remove();
                 remove(active.remove(controller));
                 remove(drops.remove(controller));
@@ -331,7 +365,8 @@ public final class MiningBeam implements Resource<EntityStore> {
             return null;
         }
         var ray = beam.getBeams().getFirst();
-        if (ray.targetPosition() == null || ray.beamIndex() != Beam.getAssetMap().getIndexOrDefault(BEAM, -1)) {
+        if (ray.sourceScale() <= 0 || ray.targetScale() <= 0 || ray.targetPosition() == null
+                || ray.beamIndex() != Beam.getAssetMap().getIndexOrDefault(BEAM, -1)) {
             return null;
         }
         return new Trace(new Vector3d(transform.getPosition()), new Vector3d(ray.targetPosition()),

@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -19,6 +20,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.signals.LeverInteraction;
@@ -27,6 +29,8 @@ import com.hytaleinfinite.signals.SurfaceWires;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.bson.BsonDocument;
+import org.bson.BsonInt32;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -54,7 +58,9 @@ final class SurfaceRoutingTests {
         this.y = y;
         this.z = z;
         for (Direction wall : List.of(NORTH, SOUTH, WEST, EAST)) {
-            gaps.add(new Gap(new Vector3i(x + 15 + 6 * wall.dx, y + 5, z + 15 + 6 * wall.dz), wall));
+            var centre = new Vector3i(x + 15 + 6 * wall.dx, y + 5, z + 15 + 6 * wall.dz);
+            gaps.add(new Gap(centre, wall, ITEM));
+            gaps.add(new Gap(new Vector3i(centre).add(6 * wall.dz, 0, -6 * wall.dx), wall, WIRE));
             for (Aim aim : Aim.values()) {
                 int lane = 3 * aim.ordinal() - 7;
                 int i = x + 15 + 13 * wall.dx + lane * wall.dz;
@@ -118,7 +124,7 @@ final class SurfaceRoutingTests {
 
     // Each lever feeds its own wall from above or below. The two displays sit to
     // the left and right, separated from the shared space by single-face leads.
-    private record Gap(Vector3i cell, Direction first) {
+    private record Gap(Vector3i cell, Direction first, String item) {
         Direction second() { return first.opposite(); }
         Vector3i feed(Direction wall, int n) { return offset(cell, wall == first ? UP : DOWN, n); }
         Direction out(Direction wall) { return Direction.of(-wall.dz, 0, wall.dx); }
@@ -132,6 +138,7 @@ final class SurfaceRoutingTests {
             for (Gap gap : gaps) {
                 checkGap(gap, gap.first, true, true);
                 checkGap(gap, gap.second(), false, true);
+                reload(gap);
                 toggle(gap.feed(gap.first, 2));
                 toggle(gap.feed(gap.second(), 2));
             }
@@ -154,7 +161,7 @@ final class SurfaceRoutingTests {
         test.step(64, () -> {
             for (Gap gap : gaps) {
                 bothLive(gap);
-                peel(gap.cell, gap.second(), ITEM);
+                peel(gap.cell, gap.second(), gap.item);
             }
         });
         test.step(74, () -> {
@@ -181,23 +188,40 @@ final class SurfaceRoutingTests {
                     var exit = gap.exit(wall, n);
                     put(offset(feed, wall, 1), STONE, UP);
                     put(offset(exit, wall, 1), STONE, UP);
-                    put(feed, n == 1 ? ITEM : LEVER, wall.opposite());
-                    put(exit, n == 1 ? ITEM : DISPLAY, n == 1 ? wall.opposite() : UP);
+                    put(feed, n == 1 ? gap.item : LEVER, wall.opposite());
+                    put(exit, n == 1 ? gap.item : DISPLAY, n == 1 ? wall.opposite() : UP);
                 }
             }
-            put(p, ITEM, gap.first.opposite());
+            put(p, gap.item, gap.first.opposite());
             var stock = bag();
-            stock.insert(new ItemStack(ITEM), false);
-            fitOpposite(p, gap.second(), stock);
+            stock.insert(new ItemStack(gap.item), false);
+            fitOpposite(gap, gap.second(), stock);
             toggle(gap.feed(gap.first, 2));
         }
     }
 
-    private void fitOpposite(Vector3i p, Direction wall, ItemPort stock) {
-        String result = SurfaceWires.add(world, p.x, p.y, p.z, wall, stock, false);
+    private void fitOpposite(Gap gap, Direction wall, ItemPort stock) {
+        var p = gap.cell;
+        String result = SurfaceWires.add(world, p.x, p.y, p.z, wall, gap.item, stock, false);
         test.expect("add".equals(result) && faces(p) == (bit(wall) | bit(wall.opposite()))
                 && ItemStack.isEmpty(stock.extract(1, item -> true, true)),
             "fit one paid piece against " + wall + " at " + p + ", got " + result);
+    }
+
+    private void reload(Gap gap) {
+        var p = gap.cell;
+        var type = ChunkStore.REGISTRY.getData().getComponentType("SignalsSurfaceWire");
+        var before = SurfaceWires.at(world, p.x, p.y, p.z);
+        if (!test.expect(before != null, "parallel faces have saved data at " + p)) return;
+        // Early worlds recorded the faces only. Such a world must never refund a new wire instead.
+        var legacy = ITEM.equals(gap.item) ? new BsonDocument("Faces", new BsonInt32(before.faces())) : null;
+        boolean loaded = CabinGlueTests.reload(world, BlockPos.pack(p.x, p.y, p.z), type, legacy);
+        var after = SurfaceWires.at(world, p.x, p.y, p.z);
+        int local = bit(DOWN) | bit(UP);
+        test.expect(loaded && after != null && before != after && after.faces() == local
+                && after.ordinaryFaces() == (legacy == null ? local : 0)
+                && faces(p) == (bit(gap.first) | bit(gap.second())),
+            "reload two independent " + gap.item + " faces and their payment at " + p);
     }
 
     private void bothLive(Gap gap) {
@@ -210,13 +234,23 @@ final class SurfaceRoutingTests {
         var display = gap.exit(wall, 2);
         int middle = on && intact ? 14 : 0;
         int end = on && intact ? 13 : 0;
-        var actual = List.of(strength(gap.feed(wall, 1)), level(p, wall), strength(gap.exit(wall, 1)),
+        int mask = faces(p);
+        boolean present = (mask & bit(wall)) != 0;
+        // A single surviving ordinary strip returns to its plain block, retaining its backing.
+        boolean plain = WIRE.equals(gap.item) && Integer.bitCount(mask) == 1;
+        int measured = plain && present ? strength(p) : level(p, wall);
+        var actual = List.of(strength(gap.feed(wall, 1)), measured, strength(gap.exit(wall, 1)),
             SignalInputs.level(world, display.x, display.y, display.z),
             SignalInputs.level(world, display.x, display.y, display.z, gap.out(wall).opposite()));
         var expected = List.of(on ? 15 : 0, middle, end, end, end);
         var probe = Inspector.inspect(world, p.x, p.y, p.z);
-        String line = "Wire against " + wall.name().toLowerCase(Locale.ROOT) + " · " + middle + " / 15";
-        test.expect(actual.equals(expected) && probe.contains(line) == intact,
+        String line = plain && present ? "Wire signal: " + middle + " / 15"
+            : "Wire against " + wall.name().toLowerCase(Locale.ROOT) + " · " + middle + " / 15";
+        var fitted = SurfaceWires.at(world, p.x, p.y, p.z);
+        var block = Blocks.withoutState(Blocks.type(world, p.x, p.y, p.z));
+        boolean paid = plain ? fitted == null && block != null && WIRE.equals(block.getId())
+            : fitted != null && fitted.ordinaryFaces() == (WIRE.equals(gap.item) ? fitted.faces() : 0);
+        test.expect(present == intact && paid && actual.equals(expected) && probe.contains(line) == intact,
             "parallel " + wall + " circuit at " + p + " expected " + expected + ", got " + actual + " " + probe);
     }
 
@@ -227,10 +261,10 @@ final class SurfaceRoutingTests {
             checkGap(gap, gap.second(), true, true);
             var stock = bag();
             int found = DroppedItems.collect(world, new Vector3d(p).sub(2, 4, 2), new Vector3d(p).add(3, 3, 3), stock);
-            test.expect(faces(p) == bit(gap.second()) && found == 1 && one(stock, ITEM),
-                "the missing " + gap.first + " backing returns exactly one surface wire, got " + found);
+            test.expect(faces(p) == bit(gap.second()) && found == 1 && one(stock, gap.item),
+                "the missing " + gap.first + " backing returns exactly one " + gap.item + ", got " + found);
             put(offset(p, gap.first, 1), STONE, UP);
-            fitOpposite(p, gap.first, stock);
+            fitOpposite(gap, gap.first, stock);
         }
     }
 
@@ -357,6 +391,10 @@ final class SurfaceRoutingTests {
         var block = Blocks.withoutState(Blocks.type(world, p.x, p.y, p.z));
         boolean original = block != null && run.item.equals(block.getId());
         int mask = bit(run.first()) | (joined ? bit(run.missing()) : 0);
+        if (joined) {
+            test.expect(WireBendTests.square(Blocks.boxes(world, p.x, p.y, p.z), run.wall),
+                run.label() + " right-click forms a square elbow without a notch");
+        }
         test.expect(actual.equals(expected) && faces(p) == mask && (joined ? level(p, run.first()) == 13 : original),
             run.label() + " expected " + expected + " with faces " + mask + ", got " + actual + " with " + faces(p));
     }
@@ -398,7 +436,7 @@ final class SurfaceRoutingTests {
         }
     }
 
-    /** Compare both items on the same empty backing opposite a live wire. */
+    /** Rebuild the peeled line with the selected roll, then retry the same click. */
     private void opposite(PretendPlayer player, HeadRotation head, ItemContainer bar, short slot, Gap gap) {
         var p = gap.cell;
         var wall = gap.second();
@@ -409,17 +447,21 @@ final class SurfaceRoutingTests {
         if (!test.expect(offset(p, wall, 1).equals(seen), "sight the exposed " + wall + " backing at " + p)) {
             return;
         }
-        var ordinary = new ItemStack(WIRE);
-        bar.setItemStackForSlot(slot, ordinary, false);
-        var refused = place(player, p, ordinary);
-        test.expect(refused.isCancelled() && ordinary.equals(bar.getItemStack(slot)) && faces(p) == bit(gap.first),
-            "ordinary wire leaves the parallel route and the hand untouched at " + p);
+        var last = new ItemStack(gap.item);
+        bar.setItemStackForSlot(slot, last, false);
+        var stale = place(player, p, new ItemStack(WIRE.equals(gap.item) ? ITEM : WIRE));
+        test.expect(stale.isCancelled() && last.equals(bar.getItemStack(slot)) && faces(p) == bit(gap.first),
+            "a changed roll cannot buy the opposite face at " + p);
 
-        bar.setItemStackForSlot(slot, new ItemStack(ITEM), false);
         var fitted = place(player, p, bar.getItemStack(slot));
+        int both = bit(gap.first) | bit(wall);
         test.expect(fitted.isCancelled() && !fitted.isConsumeItem() && ItemStack.isEmpty(bar.getItemStack(slot))
-                && faces(p) == (bit(gap.first) | bit(wall)),
-            "right-click fits the opposite " + wall + " line with the last surface wire at " + p);
+                && faces(p) == both,
+            "right-click fits the opposite " + wall + " line with the last " + gap.item + " at " + p);
+        bar.setItemStackForSlot(slot, last, false);
+        var again = place(player, p, last);
+        test.expect(again.isCancelled() && last.equals(bar.getItemStack(slot)) && faces(p) == both,
+            "a replay cannot bridge the opposite lines or spend another " + gap.item + " at " + p);
     }
 
     private void rightClick(PretendPlayer player, HeadRotation head, ItemContainer bar, short slot, Run run) {

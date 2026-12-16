@@ -19,6 +19,7 @@ import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -37,6 +38,7 @@ record GlueTests(SelfTest test, World world, int x, int y, int z) {
         test.step(5, this::corners);
         test.step(10, this::persistence);
         test.step(15, this::movement);
+        test.step(18, this::grass);
         test.step(20, this::replacement);
         test.step(22, this::track);
         test.step(25, this::limits);
@@ -232,6 +234,48 @@ record GlueTests(SelfTest test, World world, int x, int y, int z) {
             }
         }
         test.expect(Bonds.release(world, c) == 2, "the restored beam releases as one");
+    }
+
+    /** Two eyes can see different parts of a single sheet. Neither view owns the graph. */
+    private void grass() {
+        long first = at(19, 15), last = at(21, 17);
+        var expected = new HashSet<Bonds.Face>();
+        for (int dx = 18; dx <= 22; dx++) {
+            for (int dz = 14; dz <= 18; dz++) {
+                long cell = at(dx, dz);
+                put(cell, "Soil_Grass");
+                if (dx < 19 || dx > 21 || dz < 15 || dz > 17) continue;
+                if (dx < 21) expected.add(new Bonds.Face(cell, BlockPos.offset(cell, EAST)));
+                if (dz < 17) expected.add(new Bonds.Face(cell, BlockPos.offset(cell, SOUTH)));
+            }
+        }
+        test.expect(Bonds.join(world, first, last) == 12 && Bonds.group(world, first).length == 9
+                && group(at(18, 15)) && group(at(22, 17)), "only the chosen grass square bonds in a larger lawn");
+        var west = Bonds.nearby(world, x + 19, y + 2.5, z + 16.5, 2);
+        var east = Bonds.nearby(world, x + 22, y + 2.5, z + 16.5, 2);
+        var all = Bonds.nearby(world, x + 20.5, y + 2.5, z + 16.5, 3);
+        var union = new HashSet<>(west);
+        union.addAll(east);
+        var westEdge = new Bonds.Face(first, BlockPos.offset(first, SOUTH));
+        var eastEdge = new Bonds.Face(BlockPos.offset(last, NORTH), last);
+        test.expect(west.size() == 8 && east.size() == 8 && west.contains(westEdge) && !west.contains(eastEdge)
+                && east.contains(eastEdge) && !east.contains(westEdge)
+                && union.equals(expected) && all.size() == 12 && Set.copyOf(all).equals(expected),
+            "opposite viewers get independent overlapping sets of real grass joins without duplicates");
+
+        put(last, "air");
+        put(last, "Soil_Grass");
+        expected.removeIf(face -> face.b() == last);
+        var current = Bonds.nearby(world, x + 20.5, y + 2.5, z + 16.5, 3);
+        test.expect(group(last) && Bonds.group(world, first).length == 8 && current.size() == 10
+                && Set.copyOf(current).equals(expected) && all.size() == 12,
+            "replacing a corner with matching grass leaves a notch and does not rewrite an earlier view");
+        test.expect(Bonds.release(world, first) == 10
+                && Bonds.nearby(world, x + 20.5, y + 2.5, z + 16.5, 3).isEmpty(),
+            "releasing the notched patch removes all visible joins");
+        for (int dx = 18; dx <= 22; dx++) {
+            for (int dz = 14; dz <= 18; dz++) put(at(dx, dz), "air");
+        }
     }
 
     private void replacement() {

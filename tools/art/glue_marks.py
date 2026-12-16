@@ -1,4 +1,4 @@
-"""Fixed, translucent edge strokes for the glue tool's existing bonds and selection."""
+"""Fixed strokes for the glue tool's saved perimeter, internal seams and pending selection."""
 
 from pathlib import Path
 
@@ -6,29 +6,44 @@ import numpy as np
 
 from infinite_art.model import save_png, write_json
 from infinite_art.particles import FOLDER, TEXTURES, span
-from infinite_art.pixel import AMBER, EMERALD
+from infinite_art.pixel import AMBER, BRASS, DEEP_TEAL, EMERALD, HONEY
 
 
 ROOT = Path(__file__).resolve().parents[2] / "mods/kinetic/src/main/resources"
-WIDTH = 1 / 32
+# GlueLines lifts exposed edges 1/32 of a block off each face. At a corner
+# both strokes must extend at least that far beyond the original block.
+CAP = .04
+WIDTHS = {"Bond": 1 / 32, "Rim": 1 / 16, "Select": 1 / 16}
 LIFE = 1.25  # Refreshed once a second while visible.
 
 
-def _stroke(ramp, selected):
-    """One block of the stroke. The bright tips meet to mark each block in a long run."""
+def _stroke(kind):
+    """A fine uninterrupted seam, or a bright edge with a dark keyline against grass and snow."""
     img = np.empty((32, 32, 4))
-    img[:] = (*ramp(0), .42)
-    img[4:28] = (*ramp(2), .74)
-    img[10:22] = (*ramp(3), .84)
-    # The double tick on a selection also distinguishes the strokes without colour.
+    if kind == "Bond":
+        # Bright terminal ticks on every internal join overwhelm small grids.
+        img[:] = (*DEEP_TEAL(1), .36)
+        img[5:27] = (*EMERALD(2), .50)
+        img[11:21] = (*EMERALD(3), .57)
+        return img
+
+    selected = kind == "Select"
     if selected:
-        img[:, 4:6] = img[:, -6:-4] = (*ramp(4), .92)
-    img[:, :2] = img[:, -2:] = (*ramp(3), .88)
-    img[5:27, :1] = img[5:27, -1:] = (*ramp(4), .94)
+        ink, edge, core, tip = BRASS(0), AMBER(2), HONEY(6), HONEY(9)
+    else:
+        ink, edge, core, tip = DEEP_TEAL(1), EMERALD(2), EMERALD(3), EMERALD(4)
+    img[:] = (*ink, .85)
+    img[4:28] = (*edge, .97)
+    img[9:23] = (*core, .98)
+    # Keep the square ends filled to the last texel. A pair of pale bands
+    # distinguishes an active selection even without the colour change.
+    img[5:27, :2] = img[5:27, -2:] = (*tip, .98)
+    if selected:
+        img[2:30, 12:14] = img[2:30, 18:20] = (*tip, .98)
     return img
 
 
-def _ribbon(texture, image, x, y):
+def _ribbon(texture, image, x, y, seam):
     return {
         "RenderMode": "BlendLinear",
         "ParticleRotationInfluence": "None",
@@ -45,17 +60,19 @@ def _ribbon(texture, image, x, y):
             "ScaleRatioConstraint": "None",
             "UVOption": "None",
             "SoftParticles": "Disable",
-            # The replacement arrives at 80% of this stroke's life. Cross-fade
-            # the overlapping quarter second so a steady joint doesn't pulse.
+            # Renewal starts at 80% of the lifetime. The translucent seams
+            # fade faster to avoid a flash as the two strokes overlap.
             "Animation": {
                 "0": {"Opacity": .2},
                 "5": {"Opacity": .62},
                 "10": {"Opacity": .8},
+                "15": {"Opacity": .94},
                 "20": {"Opacity": 1},
                 "75": {"Opacity": 1},
-                "80": {"Opacity": .96},
-                "85": {"Opacity": .78},
-                "90": {"Opacity": .52},
+                "80": {"Opacity": .90 if seam else .98},
+                "85": {"Opacity": .59 if seam else .89},
+                "90": {"Opacity": .4 if seam else .76},
+                "95": {"Opacity": .12 if seam else .45},
                 "100": {"Opacity": 0},
             },
             "InitialAnimationFrame": {
@@ -68,20 +85,19 @@ def _ribbon(texture, image, x, y):
 
 def build_glue_marks():
     folder = ROOT / FOLDER
-    for kind, ramp in (("Bond", EMERALD), ("Select", AMBER)):
-        tile = _stroke(ramp, kind == "Select")
+    for kind, width in WIDTHS.items():
+        tile = _stroke(kind)
         for blocks in (1, 4, 16):
             suffix = "" if blocks == 1 else f"_{blocks}"
-            # Reach past the 1/64-block lift off each face so corners meet.
-            length = blocks + .04
+            length = blocks + 2 * CAP
             stroke = np.tile(tile, (1, blocks, 1))
             base = f"Kinetic_Glue_{kind}_"
             horizontal, vertical = base + "H" + suffix, base + "V" + suffix
-            for key, image, x, y in ((horizontal, stroke, length, WIDTH),
-                                     (vertical, stroke.transpose(1, 0, 2), WIDTH, length)):
+            for key, image, x, y in ((horizontal, stroke, length, width),
+                                     (vertical, stroke.transpose(1, 0, 2), width, length)):
                 texture = f"{TEXTURES}{key}.png"
                 save_png(image, ROOT / "Common" / texture)
-                write_json(folder / "Spawners" / f"{key}.particlespawner", _ribbon(texture, image, x, y))
+                write_json(folder / "Spawners" / f"{key}.particlespawner", _ribbon(texture, image, x, y, kind == "Bond"))
 
             # Cross two fixed planes along the same centreline. Each orientation
             # needs at most one quarter turn from the original XY plane.

@@ -27,7 +27,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** Place supported runs and fit a second wire into an inside corner without replacing the first. */
+/** Place supported runs and fit additional faces into the same cell without replacing existing lines. */
 public final class SurfacePlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     SurfacePlacement() {
         super(PlaceBlockEvent.class);
@@ -119,7 +119,7 @@ public final class SurfacePlacement extends EntityEventSystem<EntityStore, Place
     public static Addition resolve(World world, Vector3i at, @Nullable Vector3i from, @Nullable BlockHit contact,
                                    @Nullable BlockHit onWire, String heldId) {
         if (!world.isInThread() || !wire(heldId) || Blocks.sectionRef(world, at.x, at.y, at.z) == null) return null;
-        return new WireCorner(new Board(world), SurfaceWires.ITEM.equals(heldId)).resolve(at, from, contact, onWire);
+        return new WireCorner(new Board(world), SurfaceWires.WIRE.equals(heldId)).resolve(at, from, contact, onWire);
     }
 
     private record Board(World world) implements WireCorner.Grid {
@@ -148,10 +148,10 @@ public final class SurfacePlacement extends EntityEventSystem<EntityStore, Place
         if (touched == null) {
             return null;
         }
-        // A centred click can use the only backing. Beyond one texel, keep the aimed edge
-        // even if it is occupied or its backing went away. Never charge for a different face.
+        // Centre clicks may complete a single strip. A junction always needs an explicit edge,
+        // so a replay cannot short two opposite faces. Reject stale edges instead of rerouting.
         return WireCorner.nearest(hit, d -> d.axis() != touched.axis()
-            && (WireCorner.along(hit, d) > 1.0 / 32 || SurfaceWires.canFit(world, cell, d)));
+            && (WireCorner.aimed(hit, d) || Integer.bitCount(installed) == 1 && SurfaceWires.canFit(world, cell, d)));
     }
 
     /** Fit the perpendicular face nearest a click on an existing strip. */

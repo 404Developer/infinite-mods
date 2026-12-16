@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -364,7 +365,30 @@ final class WireBendTests {
         boolean animated = block != null && block.getCustomModelAnimation() != null;
         test.expect(expected.equals(actual) && animated == lit && (!lit || test.animationRate(p.x, p.y, p.z) == 1),
             b.label() + " pulse from " + source + " expected " + expected + ", got " + actual);
+        test.expect(square(Blocks.boxes(world, p.x, p.y, p.z), b.wall),
+            b.label() + " has a continuous square six-by-two strip in state " + actual);
         flow(b, source, null, lit);
+    }
+
+    /** Sample every texel through the turn and one beyond each side. The seam must be filled exactly once. */
+    static boolean square(Box[] boxes, Direction wall) {
+        for (int across = -4; across < 4; across++) {
+            double offset = (across + .5) / 32;
+            for (int depth = 0; depth < 32; depth++) {
+                double toward = .5 - (depth + .5) / 32;
+                double x = .5 + toward * wall.dx + offset * wall.dz;
+                double z = .5 + toward * wall.dz - offset * wall.dx;
+                for (int height = 0; height < 32; height++) {
+                    boolean filled = across >= -3 && across < 3 && (height < 2 || depth < 2);
+                    int layers = 0;
+                    for (var box : boxes) {
+                        if (box.containsPosition(x, (height + .5) / 32, z)) layers++;
+                    }
+                    if (layers != (filled ? 1 : 0)) return false;
+                }
+            }
+        }
+        return true;
     }
 
     private int strength(Vector3i p) { return network.strength(p.x, p.y, p.z); }

@@ -13,12 +13,12 @@ import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** A seat is identified by the car and the original part, even when the consist changes ends. */
+/** A passenger chair or control stand stays with its original part when the train changes ends. */
 record RailSeat(String id, @Nullable WagonBody.Part part) {
     static final String CAB = "Kinetic_Train_Controls";
     static final String SEAT = "Kinetic_Seat";
     static final String OCCUPIED = "Occupied";
-    // A moving chair uses an entity's nose. A placed block's console is on model +Z.
+    // Moving props use an entity's nose. A placed block faces model +Z.
     static final Direction FRONT = Direction.NORTH;
 
     @Nullable
@@ -46,12 +46,20 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         return variant == null ? id : variant.getId();
     }
 
-    /** A directly fitted chair occupies the first block above the underframe. */
+    /** A direct fitting occupies the first block above the underframe. */
     static WagonBody.Part fitting(ItemStack item) {
         return new WagonBody.Part(0, 1, 0, item.getItemId(), RotationTuple.NONE_INDEX, item);
     }
 
     boolean cab() { return CAB.equals(id); }
+
+    /** A replacement in the same cell must never inherit the old prop's interaction. */
+    boolean installed(Wagon wagon) {
+        if (part == null) return wagon.fitting != null && id.equals(wagon.fitting.getItemId());
+        if (wagon.body == null || wagon.fitting != null) return false;
+        for (var current : wagon.body.parts()) if (part == current) return true;
+        return false;
+    }
 
     /** The avatar stays upright on a grade. Its feet and the native mount have one world anchor. */
     record Pose(Vector3d center, float yaw, double pitch) {
@@ -62,7 +70,7 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         return pose.center(0, 1, 0, Direction.SOUTH);
     }
 
-    /** The cab's Ahead button follows the mounted controls. A side console follows the chassis. */
+    /** Ahead follows the panel's orientation. A side console follows the chassis. */
     int driveSign(Wagon wagon) {
         if (part != null) {
             var front = face(RotationTuple.get(part.rotation()));
@@ -90,7 +98,7 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         return on(wagon, part == null ? WagonPose.physical(world, pos, wagon) : WagonPose.body(world, pos, wagon));
     }
 
-    /** Fittings use the physical bogie. All glued chairs share the rigid body's pivot and tangent. */
+    /** Fittings use the physical bogie. All glued parts share the rigid body's pivot and tangent. */
     Pose on(Wagon wagon, WagonPose pose) {
         if (part == null) return new Pose(fitted(pose), (float) pose.turn(Direction.NORTH), pose.pitch());
         // Glued parts are already reversed in their body's forward axis.

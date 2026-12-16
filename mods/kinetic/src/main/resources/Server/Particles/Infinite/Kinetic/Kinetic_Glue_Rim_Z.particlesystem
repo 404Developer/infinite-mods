@@ -1,0 +1,20 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Glue_Rim_H",
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Glue_Rim_V",
+      "RotationOffset": {
+        "Pitch": 90
+      }
+    }
+  ],
+  "LifeSpan": 1.5,
+  "BoundingRadius": 1,
+  "CullDistance": 48,
+  "IsImportant": true
+}

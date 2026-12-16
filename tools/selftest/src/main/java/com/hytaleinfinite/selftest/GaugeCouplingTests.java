@@ -46,6 +46,8 @@ final class GaugeCouplingTests {
             test.step(5 + i, () -> build(gauge));
             test.step(12 + i, () -> couple(gauge));
             test.step(16 + i, () -> separate(gauge));
+            test.step(28 + i, () -> sharedDeck(gauge));
+            test.step(33 + i, () -> keepDrawbar(gauge));
             for (int j = 1; j <= 2; j++) {
                 int row = j == 1 ? 14 : 23;
                 int other = (gauge + j) % 3;
@@ -83,7 +85,8 @@ final class GaugeCouplingTests {
     }
 
     private void build(int gauge) {
-        for (int row = 2; row <= 9; row++) track(gauge, row, gauge);
+        // Leave one rail ahead of the outer frame at row 2 so it starts facing north.
+        for (int row = 1; row <= 9; row++) track(gauge, row, gauge);
         for (int i = -2; i <= 3; i++) {
             track(gauge, 14 + i, i == 1 ? (gauge + 1) % 3 : gauge);
             track(gauge, 23 + i, i == 1 ? (gauge + 2) % 3 : gauge);
@@ -155,6 +158,70 @@ final class GaugeCouplingTests {
             && rail(gauge, 7).length() == 2 && rail(gauge, 8).index() == 0,
             "cut frees both gap rails and keeps the other joint on gauge " + gauge);
         for (int row : new int[] {4, 7, 8}) recover(gauge, row, row);
+    }
+
+    private long pivot(int gauge, int row) {
+        return pack(column(gauge), y, z + row);
+    }
+
+    /** The deck joins two separate trains. Each has an outside car that must remain attached. */
+    private void sharedDeck(int gauge) {
+        for (int row : new int[]{2, 3, 7, 9}) park(gauge, row);
+        wrench(gauge, 2, true, COUPLED);
+        wrench(gauge, 7, true, COUPLED);
+        for (int row = 3; row <= 7; row++) test.place(column(gauge), y + 1, z + row, "Rock_Stone", UP);
+        long a = pivot(gauge, 3), b = pivot(gauge, 7);
+        test.expect(Bonds.join(world, offset(a, UP), offset(b, UP)) == 4
+            && WagonBody.attach(world, a, false) == 5 && formation(gauge, false, false),
+            "lift a deck between two parked pairs with only their outer joints explicit on gauge " + gauge);
+        wrench(gauge, 3, false, REVERSED);
+        test.expect(formation(gauge, true, false), "reversal keeps both external cars and no middle drawbar on gauge " + gauge);
+        test.expect(WagonBody.attach(world, b, true) == 5 && divided(gauge),
+            "reversed structural release separates just the deck and keeps both original pairs on gauge " + gauge);
+    }
+
+    private boolean formation(int gauge, boolean reversed, boolean drawbar) {
+        for (int row = 2; row <= 9; row++) {
+            Rail r = rail(gauge, row);
+            boolean gap = row >= 4 && row <= 6 || row == 8;
+            boolean pivot = row == 3 || row == 7;
+            int buddy = row == 3 ? 4 : row == 7 ? -4 : 0;
+            if (r.gauge() != gauge || !r.parked() || !r.coupled() || r.length() != 8 || r.spacer() != gap
+                || r.index() != (reversed ? 9 - row : row - 2) || r.buddy() != (reversed ? -buddy : buddy)
+                || r.heading() != (reversed ? SOUTH : NORTH) || RailOrders.bodyCoupled(r) != (drawbar && pivot)
+                || !gap && !frame(gauge, row).equals(r.frame())
+                || r.contents().size() != (gap ? 0 : row == 3 ? 6 : 1)) return false;
+        }
+        return true;
+    }
+
+    private boolean divided(int gauge) {
+        for (int row = 2; row <= 9; row++) {
+            Rail r = rail(gauge, row);
+            if (row >= 4 && row <= 6) {
+                if (r.occupied() || !r.contents().isEmpty()) return false;
+            } else if (!r.coupled() || !r.parked() || r.buddy() != 0 || r.body() != null
+                || r.heading() != SOUTH || r.index() != (row <= 3 ? 3 - row : 9 - row)
+                || r.length() != (row <= 3 ? 2 : 3) || r.spacer() != (row == 8)
+                || row != 8 && !frame(gauge, row).equals(r.frame())) return false;
+        }
+        return Bonds.group(world, offset(pivot(gauge, 3), UP)).length == 5;
+    }
+
+    private void keepDrawbar(int gauge) {
+        long a = pivot(gauge, 3);
+        test.expect(divided(gauge) && WagonBody.attach(world, a, false) == 5 && formation(gauge, true, false),
+            "the reversed split trains reassemble without implicitly coupling on gauge " + gauge);
+        wrench(gauge, 7, true, COUPLED);
+        test.expect(formation(gauge, true, true) && WagonBody.attach(world, a, true) == 5
+            && rail(gauge, 3).length() == 8 && rail(gauge, 7).length() == 8 && rail(gauge, 5).spacer()
+            && rail(gauge, 3).buddy() == 0 && rail(gauge, 7).buddy() == 0,
+            "an explicit middle drawbar keeps all four frames linked after set-down on gauge " + gauge);
+        test.expect(RailOrders.wrench(world, column(gauge), y, z + 7, true, true) == UNLINKED && divided(gauge),
+            "a direct drawbar cut leaves just the two outside pairs on gauge " + gauge);
+        test.expect(Bonds.release(world, offset(a, UP)) == 4, "the five-block deck retains its four bonds on gauge " + gauge);
+        for (int row = 3; row <= 7; row++) test.place(column(gauge), y + 1, z + row, "air", UP);
+        for (int row : new int[]{2, 3, 7, 9}) recover(gauge, row, row);
     }
 
     private void reject(int gauge, int row, int other) {

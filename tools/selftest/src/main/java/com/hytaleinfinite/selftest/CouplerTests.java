@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -130,9 +131,13 @@ final class CouplerTests {
             "lay coupler test rail " + gauge + " at " + x(p) + ", " + y(p) + ", " + z(p));
     }
 
+    private static ItemStack frame(long pos) {
+        return new ItemStack(CartWorks.BOGIE, 1).withMetadata("CouplerOrigin", Codec.LONG, pos);
+    }
+
     private void use(long pos, boolean place, RailOrders.Result expected) {
         var hand = new SimpleItemContainer((short) 1);
-        if (place) hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.BOGIE, 1));
+        if (place) hand.setItemStackForSlot((short) 0, frame(pos));
         var result = RailOrders.use(world, x(pos), y(pos), z(pos), hand, (short) 0, place);
         test.expect(result == expected && ItemStack.isEmpty(hand.getItemStack((short) 0)),
             "coupler test action expected " + expected + " got " + result);
@@ -198,8 +203,18 @@ final class CouplerTests {
     }
 
     private void split() {
-        test.expect(parked.stream().allMatch(p -> p.ref.isValid()), "reversal preserves the actual drawbar entities");
+        var reversed = displays().stream().filter(p -> p.transform().getPosition().z < z + 17).toList();
+        test.expect(parked.stream().allMatch(p -> p.ref.isValid()) && reversed.size() == parked.size()
+            && reversed.containsAll(parked), "reversal preserves the actual drawbar entities without spawning copies");
         for (int i = 0; i < 3; i++) {
+            for (int n = 7; n <= 12; n++) {
+                long pos = row(i, n);
+                var r = Rail.at(world, x(pos), y, z(pos));
+                boolean gap = n > 7 && n < 11;
+                test.expect(r.coupled() && r.index() == n - 7 && r.length() == 6 && !RailOrders.bodyCoupled(r)
+                    && r.buddy() == 0 && r.spacer() == gap && (gap ? r.contents().isEmpty() : frame(pos).equals(r.frame())),
+                    "reversed ordinary drawbar keeps its exact frames and gaps at gauge " + i + " rail " + n);
+            }
             wrench(row(i, 11), true, UNLINKED);
             wrench(row(i, 9), true, UNLINKED);
         }
@@ -214,6 +229,18 @@ final class CouplerTests {
         test.expect(parked.stream().noneMatch(p -> p.ref.isValid())
                 && displays().stream().noneMatch(p -> p.transform().getPosition().z < z + 17),
             "no lingering or duplicated link on the three split sidings");
+        for (int i = 0; i < 3; i++) {
+            for (int n = 7; n <= 12; n++) {
+                long pos = row(i, n);
+                var r = Rail.at(world, x(pos), y, z(pos));
+                if (n == 7 || n >= 11) {
+                    var hand = new SimpleItemContainer((short) 1);
+                    test.expect(!r.coupled() && RailOrders.use(world, x(pos), y, z(pos), hand, (short) 0, true) == RECOVERED
+                        && frame(pos).equals(hand.getItemStack((short) 0)), "recover exactly the marked frame at " + i + "/" + n);
+                }
+                test.expect(!r.occupied() && r.contents().isEmpty(), "the cut fully frees gauge " + i + " rail " + n);
+            }
+        }
     }
 
     private void observe() {

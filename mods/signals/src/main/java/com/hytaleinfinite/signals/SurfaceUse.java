@@ -4,11 +4,13 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.system.CancellableEcsEvent;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -34,7 +36,7 @@ import org.joml.Vector3i;
 /** A wire can receive a new strip even when the client cannot place a block in its occupied cell. */
 public final class SurfaceUse extends BlockInteraction {
     public static final String ID = "Signals_SurfaceUse";
-    private static final ThreadLocal<PlaceBlockEvent> CHECK = new ThreadLocal<>();
+    private static final ThreadLocal<CancellableEcsEvent> CHECK = new ThreadLocal<>();
     public static final BuilderCodec<SurfaceUse> CODEC = BuilderCodec
         .builder(SurfaceUse.class, SurfaceUse::new, SimpleBlockInteraction.CODEC)
         .documentation("Fits the held wire to another supported face of an existing run.").build();
@@ -63,9 +65,27 @@ public final class SurfaceUse extends BlockInteraction {
         return CHECK.get() == event;
     }
 
+    /** A wrench removes just one strip. Respect break permissions without reporting the whole block gone. */
+    static boolean mayPeel(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor,
+                           Vector3i cell, ItemStack tool) {
+        if (CHECK.get() != null) return false;
+        var block = Blocks.type(world, cell.x, cell.y, cell.z);
+        if (block == null) return false;
+        var request = new BreakBlockEvent(world.getChunkStore(), tool, new Vector3i(cell), block);
+        CHECK.set(request);
+        try {
+            entities.invoke(actor, request);
+            return !request.isCancelled() && cell.equals(request.getTargetBlock()) && actor.isValid()
+                && request.getBlockType() == block && tool.equals(request.getItemInHand());
+        } finally {
+            request.setCancelled(true);
+            CHECK.remove();
+        }
+    }
+
     /** Redirected clicks must pass placement protections at the actual wire as well as the aimed block. */
-    private static boolean allowed(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor,
-                                   Vector3i cell, Direction support, ItemStack held) {
+    static boolean allowed(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor,
+                           Vector3i cell, Direction support, ItemStack held) {
         if (CHECK.get() != null) return false;
         var rotation = RotationTuple.get(Blocks.rotationFacing(support.opposite()));
         var request = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(cell), rotation);
@@ -115,9 +135,7 @@ public final class SurfaceUse extends BlockInteraction {
             support = SurfacePlacement.turn(world, cell, before, hit);
         }
         if (support == null || (before & SurfaceWires.bit(support)) != 0
-                || !SurfaceWires.canFit(world, cell, support)
-                || SurfaceWires.WIRE.equals(held.getItemId()) && (Integer.bitCount(before) != 1
-                    || (before & SurfaceWires.bit(support.opposite())) != 0)) {
+                || !SurfaceWires.canFit(world, cell, support)) {
             owner.sendMessage(Message.translation("signals.surface.support"));
             return false;
         }

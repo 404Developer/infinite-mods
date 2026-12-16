@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.elevator;
 
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
 import com.hypixel.hytale.server.core.Message;
@@ -14,6 +15,7 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -21,6 +23,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.List;
@@ -34,7 +38,6 @@ final class GlueSelection {
     private static final int REACH = 8;
     private static final int PREVIEW_RANGE = REACH + 2 * Bonds.MAX_SIDE;
     private static final int SECONDS = 120;
-    private static final int MARKERS = 32;
     private static final int CHECK_CELLS = 128;
     private static final String OUTLINE = "Kinetic_Blueprint_Outline";
     private static final String BLOCKED = "Infinite_Outline_In_The_Way";
@@ -43,6 +46,9 @@ final class GlueSelection {
 
     final long first;
     private final GlueOutline outline = GlueOutline.selection();
+    private final Vector3d focus = new Vector3d();
+    private LongSet previous;
+    private List<GlueLines.Stroke> silhouette = List.of();
     private final WeakReference<Ref<EntityStore>> session;
     private final String material;
     private final int rotation;
@@ -71,6 +77,11 @@ final class GlueSelection {
             return null;
         }
         return choice;
+    }
+
+    static List<GlueLines.Stroke> preview(World world, PlayerRef viewer) {
+        var pending = get(world, viewer);
+        return pending == null ? List.of() : pending.outline.strokes();
     }
 
     private boolean belongsTo(@Nullable Ref<EntityStore> ref) {
@@ -156,7 +167,9 @@ final class GlueSelection {
             if (now < choice.nextAim) {
                 continue;
             }
-            choice.nextAim = now + Math.max(1, world.getTps() / 5);
+            // After the initial aim, update on the same ticks as the saved layer.
+            int interval = Math.max(1, world.getTps() / 5);
+            choice.nextAim = now + interval - now % interval;
             ItemStack held = InventoryComponent.getItemInHand(store, ref);
             if (!CabinGlue.holding(held) || !choice.loaded(world)) {
                 choice.hide(viewer);
@@ -196,10 +209,11 @@ final class GlueSelection {
         boolean blocked = end != first && (Math.max(width, Math.max(height, depth)) > Bonds.MAX_SIDE
             || width * height * depth > Bonds.MAX_VOLUME || !near(transform.getPosition(), end)
             || !Bonds.selectable(world, end));
-        outline.show(world, viewer, GlueLines.selection(first, blocked ? first : end, eye));
         long obstruction = blocked ? end : first;
-        if (!blocked && end != first && width * height * depth <= CHECK_CELLS) {
-            obstruction = obstruction(world, eye, end);
+        if (blocked || first == end) {
+            outline.show(world, viewer, GlueLines.selection(first, first, eye));
+        } else {
+            obstruction = trace(world, viewer, eye, end, width * height * depth);
         }
         if (visible && (last != obstruction || obstruction == first)) clearMarker(viewer);
         if (obstruction != first && (!visible || world.getTick() >= refresh)) {
@@ -210,21 +224,71 @@ final class GlueSelection {
         }
     }
 
-    /** Retain the small-build obstruction hint without scanning a train-sized region every aim update. */
-    private long obstruction(World world, Vector3d eye, long end) {
-        int x0 = BlockPos.x(first), y0 = BlockPos.y(first), z0 = BlockPos.z(first);
-        int x1 = BlockPos.x(end), y1 = BlockPos.y(end), z1 = BlockPos.z(end);
-        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
-            for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
-                for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
-                    long cell = BlockPos.pack(x, y, z);
-                    if (cell == first || cell == end || distanceSquared(eye, cell) > Bonds.VIEW_RANGE * Bonds.VIEW_RANGE) continue;
-                    var type = Elevators.type(world, cell);
-                    if (type != null && type != BlockType.EMPTY && !Bonds.selectable(world, cell)) return cell;
-                }
+    /** Preview actual occupied cells. A sparse selection can have open corners or holes. */
+    private long trace(World world, PlayerRef viewer, Vector3d eye, long end, int volume) {
+        var cells = occupied(world, eye, first, end);
+        if (cells.size() > Bonds.MAX_BLOCKS) {
+            outline.show(world, viewer, GlueLines.selection(first, first, eye));
+            return end;
+        }
+        if (cells.size() == volume) {
+            outline.show(world, viewer, GlueLines.selection(first, end, eye));
+        } else {
+            if (!eye.equals(focus) || !cells.equals(previous)) {
+                silhouette = GlueLines.selection(cells, eye);
+                previous = cells;
+                focus.set(eye);
+            }
+            outline.show(world, viewer, silhouette);
+        }
+        // The expensive eligibility hint is only for small selections. Joining still performs
+        // its own complete validation, including every block outside the preview radius.
+        if (volume <= CHECK_CELLS) {
+            for (var it = cells.iterator(); it.hasNext();) {
+                long cell = it.nextLong();
+                if (cell != first && cell != end && distanceSquared(eye, cell) <= Bonds.VIEW_RANGE * Bonds.VIEW_RANGE
+                        && !Bonds.selectable(world, cell)) return cell;
             }
         }
         return first;
+    }
+
+    /** Read each loaded section once per aim. A two-cell margin keeps the clipping boundary
+     * outside the visible edges, including the diagonal neighbours used to classify corners. */
+    private static LongSet occupied(World world, Vector3d eye, long a, long b) {
+        int range = Bonds.VIEW_RANGE + 2;
+        int x0 = Math.max((int) Math.floor(eye.x) - range, Math.min(BlockPos.x(a), BlockPos.x(b)));
+        int y0 = Math.max((int) Math.floor(eye.y) - range, Math.min(BlockPos.y(a), BlockPos.y(b)));
+        int z0 = Math.max((int) Math.floor(eye.z) - range, Math.min(BlockPos.z(a), BlockPos.z(b)));
+        int x1 = Math.min((int) Math.floor(eye.x) + range, Math.max(BlockPos.x(a), BlockPos.x(b)));
+        int y1 = Math.min((int) Math.floor(eye.y) + range, Math.max(BlockPos.y(a), BlockPos.y(b)));
+        int z1 = Math.min((int) Math.floor(eye.z) + range, Math.max(BlockPos.z(a), BlockPos.z(b)));
+        var cells = new LongOpenHashSet();
+        int mask = ChunkUtil.SIZE_MASK;
+        for (int sx = x0; sx <= x1; sx = (sx | mask) + 1) {
+            for (int sz = z0; sz <= z1; sz = (sz | mask) + 1) {
+                for (int sy = y0; sy <= y1; sy = (sy | mask) + 1) {
+                    var section = Blocks.section(world, sx, sy, sz);
+                    if (section == null) continue;
+                    collect(section, cells, sx, sy, sz,
+                        Math.min(x1, sx | mask), Math.min(y1, sy | mask), Math.min(z1, sz | mask));
+                    if (cells.size() > Bonds.MAX_BLOCKS) return cells;
+                }
+            }
+        }
+        return cells;
+    }
+
+    private static void collect(BlockSection section, LongSet cells, int x0, int y0, int z0, int x1, int y1, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = y0; y <= y1; y++) {
+                    if (section.get(x, y, z) == BlockType.EMPTY_ID) continue;
+                    cells.add(BlockPos.pack(x, y, z));
+                    if (cells.size() > Bonds.MAX_BLOCKS) return;
+                }
+            }
+        }
     }
 
     private void hide(PlayerRef viewer) {
@@ -243,14 +307,24 @@ final class GlueSelection {
             new String[]{last == first ? OUTLINE : BLOCKED}, true));
     }
 
+    /** One confirmation marker leaves the fine joints readable while the saved outline appears. */
     static void flash(Ref<EntityStore> ref, ComponentAccessor<EntityStore> entities, long[] blocks) {
         var eye = BlockHit.eye(entities, ref);
-        if (eye == null) return;
-        int count = Math.min(blocks.length, MARKERS);
-        for (int i = 0; i < count; i++) {
-            long pos = blocks[i * blocks.length / count];
-            if (distanceSquared(eye, pos) <= Bonds.VIEW_RANGE * Bonds.VIEW_RANGE) mark(ref, entities, pos, OUTLINE);
+        if (eye == null || !eye.isFinite() || blocks.length == 0) return;
+        var center = new Vector3d();
+        for (long pos : blocks) center.add(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5);
+        center.div(blocks.length);
+        long nearest = blocks[0];
+        double best = Double.POSITIVE_INFINITY;
+        for (long pos : blocks) {
+            if (distanceSquared(eye, pos) > Bonds.VIEW_RANGE * Bonds.VIEW_RANGE) continue;
+            double distance = distanceSquared(center, pos);
+            if (distance < best) {
+                nearest = pos;
+                best = distance;
+            }
         }
+        if (Double.isFinite(best)) mark(ref, entities, nearest, OUTLINE);
     }
 
     private static void mark(Ref<EntityStore> ref, ComponentAccessor<EntityStore> entities, long pos, String effect) {

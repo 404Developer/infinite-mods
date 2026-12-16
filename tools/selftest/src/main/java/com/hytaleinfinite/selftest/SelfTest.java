@@ -375,7 +375,9 @@ final class SelfTest {
         last = Math.max(last, new SensorsTests(this, world, LAB + 2, 146, OZ + 2).schedule());
         last = Math.max(last, new CoreTests(this, world, LAB + 2, 162, OZ + 2).schedule());
         last = Math.max(last, new AdvancedUpgradeTests(this, world, LAB + 2, 178, OZ + 2).schedule());
-        last = Math.max(last, new MiningTests(this, world, LAB + 2, 194, OZ + 2).schedule());
+        var mining = new MiningTests(this, world, LAB + 2, 194, OZ + 2);
+        last = Math.max(last, mining.schedule());
+        screens.visit(mining::use);
         last = Math.max(last, new MiningScreenTests(this, world, screens, LAB + 2, 194, OZ + 2).schedule());
         last = Math.max(last, new EquipmentTests(this, world, LAB + 2, 210, OZ + 2).schedule());
         screens.equipment = new Vector3i(LAB + 2, 210, OZ + 2);
@@ -551,6 +553,14 @@ final class SelfTest {
         last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
         last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
         last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
+        last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
+        var railWrench = new RailWrenchTests(this, world, ROUTE_TESTS, 290, OZ);
+        last = Math.max(last, railWrench.schedule());
+        screens.visit(railWrench::use);
+        step(0, () -> clearStation(ROUTE_TESTS + 5, 14, OZ + 2, 7, 8, 10));
+        var laserVoid = new LaserVoidTests(this, world, ROUTE_TESTS, 10, OZ);
+        last = Math.max(last, laserVoid.schedule());
+        screens.visit(laserVoid::use);
         var quarryCover = new QuarryCoverTests(this, world, ROUTE_TESTS, 130, OZ);
         last = Math.max(last, quarryCover.schedule());
         screens.visit(quarryCover::use);

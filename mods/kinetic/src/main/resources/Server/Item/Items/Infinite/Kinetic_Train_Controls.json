@@ -19,26 +19,22 @@
   "PlayerAnimationsId": "Block",
   "Model": "Items/Infinite/Kinetic/Train_Controls_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Train_Controls_Held.png",
-  "Scale": 1.032258,
+  "Scale": 1.0,
   "Categories": [
     "Infinite.Logistics"
   ],
   "Recipe": {
     "Input": [
       {
-        "ItemId": "Kinetic_Seat",
+        "ItemId": "Kinetic_Analog_Lever",
         "Quantity": 1
       },
       {
-        "ItemId": "Kinetic_Plate_Bronze",
+        "ItemId": "Kinetic_Riveted_Casing",
         "Quantity": 1
       },
       {
-        "ItemId": "Kinetic_Cogwheel",
-        "Quantity": 1
-      },
-      {
-        "ItemId": "Kinetic_Contact",
+        "ItemId": "Kinetic_Precision_Drive",
         "Quantity": 1
       }
     ],
@@ -66,7 +62,7 @@
         "GatherType": "Benches"
       }
     },
-    "InteractionHint": "kinetic.interactionHints.seat",
+    "InteractionHint": "kinetic.interactionHints.controls",
     "Interactions": {
       "Use": {
         "RequireNewClick": true,
@@ -88,19 +84,72 @@
     "InteractionHitboxType": "Kinetic_Train_Controls",
     "State": {
       "Definitions": {
-        "Occupied": {
-          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Occupied.blockymodel",
+        "Reverse": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Reverse.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Occupied.png",
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Reverse.png",
               "Weight": 1
             }
           ],
           "HitboxType": "Kinetic_Train_Controls",
           "InteractionHitboxType": "Kinetic_Train_Controls",
-          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Occupied.blockyanim",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Reverse.blockyanim",
           "CustomModelAnimationSpeed": 1,
           "Looping": false
+        },
+        "Brake": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Brake.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Brake.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Train_Controls",
+          "InteractionHitboxType": "Kinetic_Train_Controls",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Brake.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Ahead": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Ahead.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Ahead.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Train_Controls",
+          "InteractionHitboxType": "Kinetic_Train_Controls",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Ahead.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Horn": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Horn.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Horn.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Train_Controls",
+          "InteractionHitboxType": "Kinetic_Train_Controls",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Train_Controls_Horn.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Occupied": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Train_Controls.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Train_Controls.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Train_Controls",
+          "InteractionHitboxType": "Kinetic_Train_Controls"
         }
       }
     }

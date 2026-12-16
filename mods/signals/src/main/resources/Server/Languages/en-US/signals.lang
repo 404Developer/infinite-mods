@@ -1,7 +1,7 @@
 items.Signals_Lever.name = Signal Lever
 items.Signals_Lever.description = Switches a strength 15 signal on or off. Powers nearby wire and the solid block it attaches to.
 items.Signals_Wire.name = Signal Wire
-items.Signals_Wire.description = Right-click to lay a single run on floors, walls or ceilings. Click the next surface to turn the corner. The signal loses one strength per block.
+items.Signals_Wire.description = Right-click a floor, wall or ceiling to lay wire. Click the strip or the next surface to turn a corner. Opposite faces carry separate signals until a third face joins them. Crouch and use the Infinite Wrench to peel off one strip.
 items.Signals_Insulated_White.name = White Insulated Wire
 items.Signals_Insulated_White.description = Carries white signals at full strength. Connect to matching wire or to a Bundled Wire. Other colors stay separate.
 items.Signals_Insulated_Orange.name = Orange Insulated Wire
@@ -251,14 +251,14 @@ items.Signals_Trapped_Reader.description = Place with the arrow pointing away fr
 
 surface.add = Fitted one wire to that face.
 surface.peel = Removed one wire from that face.
-surface.support = Aim at a free solid face. Use Surface Wire to fit opposite faces or add a branch.
+surface.support = Aim at a free solid face. At a junction, click the edge you want to connect.
 surface.last = Break the last wire to pick it up.
-surface.need = You need another matching wire to fit this face.
+surface.need = You need one Signal Wire to fit another face.
 surface.full = Make room for the recovered wire.
 surface.missing = The wire or its support has changed.
-surface.backing = Place Surface Wire against a solid face.
-items.Signals_Surface_Wire.name = Surface Wire
-items.Signals_Surface_Wire.description = Right-click to turn corners or fit extra faces. Opposite faces carry separate signals until a third face connects them. Crouch and right-click with the Infinite Wrench to remove one strip.
+surface.backing = Place Signal Wire against a solid face.
+items.Signals_Surface_Wire.name = Signal Wire
+items.Signals_Surface_Wire.description = Right-click to fit one wire per face. Opposite faces carry separate signals until a third face joins them. Crouch and use the Infinite Wrench to peel off one strip.
 interactionHints.autoDoor = Press [{key}] to toggle the open latch
 interactionHints.dispenser = Press [{key}] to load or collect with an empty hand
 interactionHints.targetPad = Press [{key}] to test your aim
@@ -293,4 +293,4 @@ items.Signals_Target_Pad.description = Scores projectile and item hits on the fr
 
 mount.backing = Place this on a solid face, or extend a supported run.
 
-interactionHints.surfaceUse = Right-click with wire to turn a corner. [{key}] also fits a strip.
+interactionHints.surfaceUse = Right-click with Signal Wire to add a face. [{key}] also fits a strip.

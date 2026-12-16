@@ -10,11 +10,11 @@ final class QuarryFlight {
     static final float FOLDED = .28f;
     static final float DEPLOYED = 2f;
     final Vector3d center;
-    private final int leg;
+    private int leg;
     private final int rate;
     private Vector3d origin, goal;
     private int elapsed, duration, charge;
-    private double depth, previousReach;
+    private double depth, initialDepth, previousReach;
     private float initialScale;
     float scale = FOLDED;
     boolean stopping;
@@ -26,7 +26,7 @@ final class QuarryFlight {
     }
 
     boolean moving() { return origin != null; }
-    boolean focused() { return !stopping && charge == leg * 2; }
+    boolean focused() { return !stopping && !moving() && charge == leg * 2; }
     double across() { return Math.min(charge, leg) / (double) leg; }
     double down() {
         if (charge <= leg) return 0;
@@ -34,18 +34,32 @@ final class QuarryFlight {
         return previousReach + (1 - previousReach) * (charge - leg) / leg;
     }
 
-    Cue aim(Vector3dc destination, double nextDepth) {
+    /** Interpolate length only. The moving outlet supplies both horizontal coordinates. */
+    double shaftDepth() {
+        if (!moving()) return depth;
+        return initialDepth + (depth - initialDepth) * smooth(elapsed / (double) duration);
+    }
+
+    Cue aim(Vector3dc destination, double nextDepth, int steps) {
         boolean launch = goal == null;
         stopping = false;
         if (launch || !goal.equals(destination)) {
-            // An open shutter must never sweep between unrelated columns.
-            charge = 0;
-            previousReach = 0;
+            // A paid stroke can select another shaft without switching the optics off.
+            initialDepth = launch ? nextDepth : shaftDepth();
             depth = nextDepth;
             double distance = center.distance(destination);
-            double seconds = launch ? Math.clamp(distance / 45, .16, .20) : Math.clamp(distance / 12, .10, .18);
+            double seconds = launch ? Math.clamp(distance / 45, .16, .20) : Math.clamp(distance / 14, .13, .22);
             depart(destination, seconds);
+            // The first paid step can coincide with launch. Fit the remaining motion and
+            // charge to the softer face's work time, keeping a hidden frame for the outlet.
+            int remaining = (steps - 1) * rate / 20;
+            if (launch) leg = Math.clamp((remaining - 2) / 2, 1, leg);
+            duration = Math.clamp(remaining - (2 * leg - charge), 1, duration);
             return launch ? Cue.LAUNCH : Cue.NONE;
+        }
+        if (moving()) {
+            depth = nextDepth;
+            return move() && charge == 0 ? Cue.CHARGE : Cue.NONE;
         }
         // When a layer clears, grow from its former surface. Clip immediately at newly placed cover.
         if (nextDepth != depth && charge > leg) {
@@ -53,7 +67,6 @@ final class QuarryFlight {
             charge = leg;
         }
         depth = nextDepth;
-        if (moving()) return move() ? Cue.CHARGE : Cue.NONE;
         if (charge < 2 * leg) {
             charge++;
             if (charge == leg) return Cue.FOCUS;
@@ -64,6 +77,12 @@ final class QuarryFlight {
 
     Cue stop(Vector3dc home) {
         if (charge > 0) {
+            if (moving()) {
+                // Reverse at the current column, even on a stop halfway across a row.
+                depth = shaftDepth();
+                goal = new Vector3d(center);
+                origin = null;
+            }
             stopping = true;
             charge--;
             if (charge <= leg) previousReach = 0;
@@ -95,7 +114,16 @@ final class QuarryFlight {
         }
         double t = elapsed / (double) duration;
         center.set(origin).lerp(goal, smooth(t));
-        center.y = Math.min(goal.y + .10, center.y + .10 * Math.sin(t * Math.PI));
+        // Keep the lower lens above marker-level cover as it crosses the column boundary.
+        // Climb during the first half of a hop and descend during the second.
+        if (charge > 0 && goal.y != origin.y) {
+            double lift = goal.y > origin.y ? Math.min(1, t * 2) : Math.max(0, t * 2 - 1);
+            center.y = origin.y + (goal.y - origin.y) * smooth(lift);
+        }
+        // A small arc is only for a dark departure or return to the housing.
+        if (charge == 0 && Math.abs(goal.y - origin.y) < .11) {
+            center.y = Math.min(goal.y + .10, center.y + .10 * Math.sin(t * Math.PI));
+        }
         double unfold = stopping ? 1 - smooth(Math.min(1, (1 - t) * 1.8)) : smooth(Math.min(1, t * 1.8));
         scale = (float) (initialScale + ((stopping ? FOLDED : DEPLOYED) - initialScale) * unfold);
         return false;

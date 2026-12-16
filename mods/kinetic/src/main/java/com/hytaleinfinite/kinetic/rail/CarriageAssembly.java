@@ -79,9 +79,10 @@ final class CarriageAssembly {
 
         // No frame or block goes through a hand slot. A failed exchange also undoes the provisional
         // reversal, schedule transfer and gap reservations. A retained partial body still needs its mate.
-        Runnable rollback = train == other ? null : Train.snapshot(train, other);
+        boolean prelinked = train == other;
+        Runnable rollback = prelinked ? null : Train.snapshot(train, other);
         try {
-            if (train != other) {
+            if (!prelinked) {
                 var result = join(train, pivot, other, mate);
                 if (result != Result.COUPLED) {
                     return refuse(owner, -4, result == Result.FULL ? "Shorten the train before joining"
@@ -94,10 +95,13 @@ final class CarriageAssembly {
             }
             owner.buddy = second.index - owner.index;
             second.buddy = -owner.buddy;
+            // Keep a drawbar fitted before the lift. A new joint only supports the shared deck.
+            owner.bodyCoupled = second.bodyCoupled = prelinked;
             return WagonAssembly.apply(world, pivot.pos(), false);
         } finally {
             if (owner.body == null) {
-                owner.buddy = second.buddy = 0;
+                owner.clearBuddy();
+                second.clearBuddy();
                 if (rollback != null) rollback.run();
             } else {
                 second.assembly = owner.assembly;
@@ -121,12 +125,7 @@ final class CarriageAssembly {
         var owner = car.body != null ? selected : mate;
         int result = WagonAssembly.apply(train.world(), owner.pos(), true);
         car.assembly = mate.wagon().assembly = owner.wagon().assembly;
-        if (result > 0) {
-            // The paid frames remain coupled. Only their shared body lock is gone.
-            car.buddy = mate.wagon().buddy = 0;
-            selected.save(train.world());
-            mate.save(train.world());
-        }
+        if (result > 0) TrainFormation.unpair(train, selected, mate);
         return result;
     }
 

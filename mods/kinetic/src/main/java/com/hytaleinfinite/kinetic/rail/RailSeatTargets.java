@@ -5,19 +5,18 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
-import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
-import com.hypixel.hytale.protocol.packets.interaction.Dismount;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
-import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
-import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
-import com.hypixel.hytale.server.core.io.adapter.PlayerPacketFilter;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -30,95 +29,45 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
-import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
-/** Give the visible chair itself a native Use action. Nothing else is spawned or saved. */
-public final class RailSeatTargets {
+/** Use the visible prop itself, whether the player is walking on the deck or standing beside it. */
+public final class RailSeatTargets implements Resource<EntityStore> {
     private static final String ROOT = "Kinetic_Rail_Board";
-    private static final int UNSPECIFIED_MOUNT = new Dismount().mountEntityId;
     private static ComponentType<EntityStore, Target> type;
-    private static PacketFilter input;
-    private static final Map<Ref<EntityStore>, Cab> DRIVERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static ResourceType<EntityStore, RailSeatTargets> registry;
+
+    // Only the world thread uses these. Neither index keeps a retired prop or player alive.
+    private final Set<BlockProp> props = Collections.newSetFromMap(new WeakHashMap<>());
+    private final Map<Ref<EntityStore>, Long> used = new WeakHashMap<>();
 
     private RailSeatTargets() {}
+
+    @Override public RailSeatTargets clone() { return new RailSeatTargets(); }
+
+    private enum Result { MISS, BLOCKED, USED }
 
     /** The link dies with its prop. A copied entity cannot impersonate the original. */
     private record Target(Wagon wagon, RailSeat seat, BlockProp prop, Rotation3f turn) implements Component<EntityStore> {
         @Override public Target clone() { return new Target(wagon, seat, prop, new Rotation3f(turn)); }
-
-        boolean installed() {
-            if (seat.part() == null) return wagon.fitting != null && seat.id().equals(wagon.fitting.getItemId());
-            if (wagon.body == null) return false;
-            for (var current : wagon.body.parts()) if (current == seat.part()) return true;
-            return false;
-        }
     }
 
     public static void setup(JavaPlugin plugin) {
+        registry = plugin.getEntityStoreRegistry().registerResource(RailSeatTargets.class, RailSeatTargets::new);
         type = plugin.getEntityStoreRegistry().registerComponent(Target.class,
             () -> new Target(null, null, null, new Rotation3f()));
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailBoard", Board.class, Board.CODEC);
-        input = PacketAdapters.registerInbound((PlayerPacketFilter) RailSeatTargets::mountedInput);
-    }
-
-    public static void shutdown() {
-        if (input != null) PacketAdapters.deregisterInbound(input);
-        input = null;
-        DRIVERS.clear();
-    }
-
-    // The packet thread only needs the identity of a confirmed driver and the pivot's network ID.
-    // Neither this index nor an abandoned world can keep the other alive.
-    private record Cab(WeakReference<World> world, WeakReference<RailRide> ride, int network, AtomicBoolean pending) {}
-
-    static void driving(World world, RailRide ride, int network) {
-        if (ride.driver) {
-            DRIVERS.put(ride.rider,
-                new Cab(new WeakReference<>(world), new WeakReference<>(ride), network, new AtomicBoolean()));
-        }
-    }
-
-    static void departed(RailRide ride) {
-        if (ride.driver) DRIVERS.computeIfPresent(ride.rider, (ref, cab) -> cab.ride.get() == ride ? null : cab);
-    }
-
-    /** The mounted Use key can arrive as a native Dismount without a seat or rail interaction. */
-    private static boolean mountedInput(PlayerRef player, Packet packet) {
-        if (!(packet instanceof Dismount key)) return false;
-        var actor = player.getReference();
-        var cab = actor == null ? null : DRIVERS.get(actor);
-        // An unspecified ID refers only to this player's registered ride. Never consume a foreign mount ID.
-        if (cab == null || key.mountEntityId != cab.network && key.mountEntityId != UNSPECIFIED_MOUNT) return false;
-        var world = cab.world.get();
-        var ride = cab.ride.get();
-        if (world == null || ride == null || ride.leaving || !world.isAlive()) return false;
-        if (!cab.pending.compareAndSet(false, true)) return true;
-        try {
-            world.execute(() -> {
-                try {
-                    if (DRIVERS.get(actor) == cab && player.getReference() == actor && ride.valid()) {
-                        RailRiders.reopen(world, actor);
-                    }
-                } finally {
-                    cab.pending.set(false);
-                }
-            });
-            return true;
-        } catch (RejectedExecutionException stopped) {
-            cab.pending.set(false);
-            return false;
-        }
     }
 
     static void attach(World world, Wagon wagon, @Nullable WagonBody.Part part, BlockProp prop) {
@@ -130,75 +79,139 @@ public final class RailSeatTargets {
         var turn = transform.getRotation();
         var existing = store.getComponent(ref, type);
         String id = part == null ? wagon.fitting.getItemId() : part.id();
+        boolean controls = RailSeat.CAB.equals(id);
         if (existing != null && existing.wagon == wagon && existing.prop == prop
             && existing.seat.part() == part && existing.seat.id().equals(id)) {
-            // Wait one replication tick before pointing a client's camera at a new entity.
-            if (RailSeat.CAB.equals(id)) RailRiders.displayedCab(world, wagon, part, ref);
             if (existing.turn.equals(turn)) return;
             var bounds = store.getComponent(ref, BoundingBox.getComponentType());
             if (bounds != null) {
-                bounds.setBoundingBox(RailSeatSight.bounds(turn));
+                bounds.setBoundingBox(RailSeatSight.bounds(turn, controls));
                 existing.turn.set(turn);
                 return;
             }
         }
 
-        // The entity origin is the middle of the seat block. RailPlatforms owns the walking surface.
+        // The entity origin is the middle of the block. RailPlatforms owns the walking surface.
         var interactions = new Interactions();
         interactions.setInteractionId(InteractionType.Use, ROOT);
-        interactions.setInteractionHint("kinetic.interactionHints.board");
+        interactions.setInteractionHint(controls ? "kinetic.interactionHints.controls" : "kinetic.interactionHints.board");
         if (store.getComponent(ref, NetworkId.getComponentType()) == null) {
             store.addComponent(ref, NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
         }
         store.tryRemoveComponent(ref, Intangible.getComponentType());
-        store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn)));
+        store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn, controls)));
         store.putComponent(ref, Interactions.getComponentType(), interactions);
         store.putComponent(ref, Interactable.getComponentType(), Interactable.INSTANCE);
         store.putComponent(ref, type, new Target(wagon, new RailSeat(id, part), prop, new Rotation3f(turn)));
+        store.getResource(registry).props.add(prop);
     }
 
-    /** Validate the live native target before asking the mount system to board after the command buffer flushes. */
+    private record Pick(Ref<EntityStore> ref, Target target, Vector3d center, RailSeatSight.Hit hit) {}
+
+    /** A forwarded Use may lack target metadata. Use the current poses, even on the first
+     * tick after a key changes state and the prop is replaced in the spatial index. */
+    @Nullable
+    private Pick nearest(World world, CommandBuffer<EntityStore> entities, RailSeatSight sight) {
+        Pick first = null;
+        for (var prop : props) {
+            var ref = prop.live(world);
+            if (ref == null) continue;
+            var candidate = pick(world, entities, sight, ref);
+            if (candidate != null && (first == null || candidate.hit.distance() < first.hit.distance())) {
+                first = candidate;
+            }
+        }
+        return first;
+    }
+
+    @Nullable
+    private static Pick pick(World world, CommandBuffer<EntityStore> entities, RailSeatSight sight,
+                             Ref<EntityStore> ref) {
+        if (!ref.isValid() || ref.getStore() != entities.getStore()) return null;
+        var target = entities.getComponent(ref, type);
+        if (target == null || target.prop == null || !ref.equals(target.prop.live(world))) return null;
+        var prop = entities.getComponent(ref, TransformComponent.getComponentType());
+        if (prop == null || !prop.getPosition().isFinite() || !target.turn.equals(prop.getRotation())
+            || sight.eye().distanceSquared(prop.getPosition()) > 49) return null;
+        var hit = sight.hit(prop.getPosition(), prop.getRotation(), target.seat.id());
+        return hit == null ? null : new Pick(ref, target, prop.getPosition(), hit);
+    }
+
+    /** Native entity Use. A missed switch is not a successful operation. */
     public static boolean use(CommandBuffer<EntityStore> entities, InteractionContext context) {
+        return resolve(entities, context, null) == Result.USED;
+    }
+
+    /** A block Use forwarded through a visible prop must not also operate the rail beneath it. */
+    static boolean intercept(CommandBuffer<EntityStore> entities, InteractionContext context, Vector3i block) {
+        return resolve(entities, context, block) != Result.MISS;
+    }
+
+    private static Result resolve(CommandBuffer<EntityStore> entities, InteractionContext context,
+                                  @Nullable Vector3i block) {
         var world = entities.getExternalData().getWorld();
         var actor = context.getEntity();
-        if (!world.isInThread() || actor == null || !actor.isValid() || actor.getStore() != entities.getStore()) return false;
+        if (!world.isInThread() || actor == null || !actor.isValid() || actor.getStore() != entities.getStore()) {
+            return Result.MISS;
+        }
         var player = entities.getComponent(actor, PlayerRef.getComponentType());
-        if (player == null || !actor.equals(player.getReference())) return false;
-        // A driver's own controls take precedence over the passing carriage under the reticle.
-        if (RailRiders.reopen(world, actor)) return true;
-        var ref = context.getTargetEntity();
-        // Use can be forwarded without the original entity metadata. Only accept a visible seat on the same ray.
-        if (ref == null) ref = TargetUtil.getTargetVisibleEntity(actor, 6f, type, entities);
-        if (ref == null || !ref.isValid() || ref.getStore() != entities.getStore()) return false;
-        var target = entities.getComponent(ref, type);
-        if (target == null || target.prop == null || !ref.equals(target.prop.live(world))) return false;
+        if (player == null || !actor.equals(player.getReference())) return Result.MISS;
+        var targets = entities.getStore().getResource(registry);
+        if (targets.used.getOrDefault(actor, Long.MIN_VALUE) == world.getTick()) return Result.BLOCKED;
 
-        // Reject remote hits before resolving up to 128 linked cells or the carried parts.
-        var prop = entities.getComponent(ref, TransformComponent.getComponentType());
-        var feet = entities.getComponent(actor, TransformComponent.getComponentType());
-        if (prop == null || feet == null || !prop.getPosition().isFinite() || !feet.getPosition().isFinite()
-            || feet.getPosition().distanceSquared(prop.getPosition()) > 36) return false;
+        var eye = BlockHit.eye(entities, actor);
+        var head = entities.getComponent(actor, HeadRotation.getComponentType());
+        if (eye == null || !eye.isFinite() || head == null) return Result.MISS;
+        var look = new Vector3d(head.getDirection()).normalize();
+        if (!look.isFinite()) return Result.MISS;
+        var sight = new RailSeatSight(eye, look);
 
+        var ref = context.getMetaStore().getIfPresentMetaObject(Interaction.TARGET_ENTITY);
+        var pick = ref == null ? targets.nearest(world, entities, sight) : pick(world, entities, sight, ref);
+        if (pick == null) return Result.MISS;
+        var target = pick.target;
+        var seat = target.seat;
         var car = target.wagon;
         long pos = car.displayPos;
         var rail = Railways.at(world, pos);
-        if (rail == null || rail.car != car || car.spacer || !target.installed()
-            || Train.find(world, pos, rail) == null) return false;
-        var seat = target.seat;
-        var pose = seat.at(world, pos, car);
-        var eye = BlockHit.eye(entities, actor);
-        if (eye == null || !pose.center().isFinite() || !prop.getPosition().equals(pose.center(), .001)
-            || !RailSeatSight.visible(eye, pose.center(), prop.getRotation(), seat.cab(),
-                (x, y, z) -> Blocks.type(world, x, y, z) == BlockType.EMPTY)) {
-            return false;
+        if (rail == null || rail.car != car || car.spacer || !seat.installed(car)) return Result.BLOCKED;
+        if (Train.find(world, pos, rail) == null || !pick.center.equals(seat.at(world, pos, car).center(), .001)) {
+            return Result.BLOCKED;
         }
-        return RailRiders.requestSeat(world, actor, pos, car, seat);
+        if (!sight.visible(world, pick.hit)) return Result.MISS;
+
+        var key = seat.cab() ? RailButtons.at(pick.hit.part()) : null;
+        if (seat.cab() && key == null) return Result.BLOCKED;
+        // The same physical Use can arrive via both the entity and the underlying track.
+        targets.used.put(actor, world.getTick());
+        var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        if (!at.equals(block)) {
+            var track = Blocks.type(world, at.x, at.y, at.z);
+            if (track == null) return Result.BLOCKED;
+            var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), track);
+            entities.invoke(actor, event);
+            if (event.isCancelled() || !at.equals(event.getTargetBlock()) || !actor.isValid()
+                || !pick.ref.equals(target.prop.live(world)) || car.displayPos != pos || !seat.installed(car)
+                || track != Blocks.type(world, at.x, at.y, at.z)
+                || Railways.at(world, pos) != rail || rail.car != car) return Result.BLOCKED;
+        }
+
+        boolean used;
+        if (key != null) {
+            var movement = entities.getComponent(actor, MovementStatesComponent.getComponentType());
+            boolean fast = movement != null && movement.getMovementStates() != null
+                && movement.getMovementStates().crouching;
+            used = RailRiders.press(world, actor, pos, car, seat, key.command(fast));
+        } else {
+            used = RailSeat.SEAT.equals(seat.id()) && RailRiders.requestSeat(world, actor, pos, car, seat);
+        }
+        return used ? Result.USED : Result.BLOCKED;
     }
 
     public static final class Board extends SimpleInstantInteraction {
         private static final BuilderCodec<Board> CODEC = BuilderCodec
             .builder(Board.class, Board::new, SimpleInstantInteraction.CODEC)
-            .documentation("Board the selected passenger seat or cab.").build();
+            .documentation("Sit in a passenger seat or press a switch on a train control stand.").build();
         private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
         @Override public WaitForDataFrom getWaitForDataFrom() { return WaitForDataFrom.Server; }
@@ -212,7 +225,7 @@ public final class RailSeatTargets {
             try {
                 if (use(entities, context)) context.getState().state = InteractionState.Finished;
             } catch (RuntimeException | LinkageError error) {
-                LOGGER.atSevere().withCause(error).log("Could not use a train seat");
+                LOGGER.atSevere().withCause(error).log("Could not use a train fitting");
             }
         }
     }

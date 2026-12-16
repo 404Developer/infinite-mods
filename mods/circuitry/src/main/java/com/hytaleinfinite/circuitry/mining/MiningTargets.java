@@ -1,6 +1,5 @@
 package com.hytaleinfinite.circuitry.mining;
 
-import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
@@ -12,121 +11,119 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import org.joml.Vector3dc;
 
-/** The default extraction path is always read-only. A locked plot has its own bounded survey. */
+/** Only the drill works a renewable source. A laser site always names a real, exposed block. */
 final class MiningTargets {
     static final int RANGE = 128;
     static final int BORDER = 16;
 
     record Site(long pos, String metal, boolean quarry, int index, int count, String product, boolean node) {}
-    record Search(@Nullable Site site, Status status, boolean quarry, boolean covered) {
-        Search(@Nullable Site site, Status status, boolean quarry) { this(site, status, quarry, false); }
-    }
+    record Search(@Nullable Site site, Status status, boolean quarry) {}
 
     private MiningTargets() {}
 
     static Search find(World world, long controller, Direction front, MiningMachine machine, @Nullable Vector3dc aperture) {
-        WorkArea area = machine.kind() == Kind.LASER ? WorkArea.find(world, controller, front, 1, BORDER) : null;
-        if (area != null && machine.locked()) {
-            return QuarryWork.find(world, controller, front, machine, area, aperture);
+        if (machine.kind() == Kind.DRILL) {
+            return drill(controller, front, machine, p -> Deposits.read(world, p), machine::canCollect);
         }
-        return select(controller, front, machine, area, aperture, p -> Deposits.read(world, p),
-            item -> machine.output().canAddItemStack(new ItemStack(item), false, true));
+        return QuarryWork.find(world, controller, front, machine, aperture);
     }
 
-    static Search select(long controller, Direction front, MiningMachine machine, @Nullable WorkArea area,
-                         @Nullable Vector3dc aperture, LongFunction<String> read, Predicate<String> fits) {
-        boolean drill = machine.kind() == Kind.DRILL;
-        if (!drill && (area == null || !area.present())) {
-            return straight(controller, front, read, fits);
-        }
-        if (!drill && (!area.valid() || aperture == null)) {
-            return new Search(null, area.unloaded() ? Status.UNLOADED : Status.BLOCKED, true);
-        }
-        int count = drill ? 9 : area.count();
+    /** The controller sits in the middle of the front row. Each column stops at its first solid. */
+    static Search drill(long controller, Direction front, MiningMachine machine, LongFunction<String> read, Predicate<String> fits) {
         Status stop = Status.NO_NODE;
-        boolean covered = false;
-        // Continue a partly paid stroke at the same site. Only advance the cursor on delivery.
-        for (int n = 0; n < count; n++) {
-            int index = (machine.cursor % count + n) % count;
-            long column = drill ? drillCell(controller, front, index) : area.cell(index);
-            for (int depth = drill ? 1 : 0; depth <= 3; depth++) {
+        for (int n = 0; n < 9; n++) {
+            int index = (machine.cursor % 9 + n) % 9;
+            int across = index % 3 - 1, back = index / 3;
+            long column = BlockPos.offset(controller, front.dz * across - front.dx * back, 0,
+                -front.dx * across - front.dz * back);
+            for (int depth = 1; depth <= 3; depth++) {
                 long pos = BlockPos.offset(column, 0, -depth, 0);
                 String id = read.apply(pos);
-                if (id == null) {
-                    return new Search(null, Status.UNLOADED, !drill);
-                }
-                if (id.isEmpty()) {
-                    continue;
-                }
+                if (id == null) return new Search(null, Status.UNLOADED, false);
+                if (id.isEmpty()) continue;
                 var match = Deposits.check(read, pos, id);
-                if (match == Deposits.Match.UNLOADED) {
-                    return new Search(null, Status.UNLOADED, !drill);
-                }
-                if (match != Deposits.Match.DEPOSIT) {
-                    if (!drill && !covered && QuarryWork.buried(pos, id, BlockPos.y(column) - 3, "", read) != null) {
-                        covered = true;
-                    }
-                    break; // Only the first exposed block in each column can be worked.
-                }
-                if (!drill) {
-                    Status sight = MiningRay.sight(aperture, pos, read);
-                    if (sight == Status.UNLOADED) {
-                        return new Search(null, sight, true);
-                    }
-                    if (sight == Status.BLOCKED) {
-                        if (stop != Status.FULL) {
-                            stop = sight;
-                        }
-                        break;
-                    }
-                }
+                if (match == Deposits.Match.UNLOADED) return new Search(null, Status.UNLOADED, false);
+                if (match != Deposits.Match.DEPOSIT) break;
                 String metal = Deposits.candidate(id);
-                var product = product(metal, drill);
+                String product = "Ore_" + metal;
                 if (fits.test(product)) {
-                    var site = new Site(pos, metal, !drill, index, count, product, id.startsWith(Deposits.NODE));
-                    return new Search(site, Status.WORKING, !drill);
+                    return new Search(new Site(pos, metal, false, index, 9, product, id.startsWith(Deposits.NODE)),
+                        Status.WORKING, false);
                 }
-                if (machine.paid() && machine.matches(pos, metal, !drill)) {
-                    return new Search(null, Status.FULL, !drill);
-                }
+                if (machine.paid() && machine.matches(pos, metal, false)) return new Search(null, Status.FULL, false);
                 stop = Status.FULL;
                 break;
             }
         }
-        if (covered && stop == Status.BLOCKED) stop = Status.NO_NODE;
-        return new Search(null, stop, !drill, covered);
+        return new Search(null, stop, false);
     }
 
-    /** The controller is the middle of the front row. Its own column is included. */
-    private static long drillCell(long pos, Direction front, int index) {
-        int across = index % 3 - 1, back = index / 3;
-        return BlockPos.offset(pos, front.dz * across - front.dx * back, 0, -front.dx * across - front.dz * back);
-    }
-
-    private static Search straight(long pos, Direction front, LongFunction<String> read, Predicate<String> fits) {
+    /** Never look through a non-mineable obstruction, even to reach a selected void product. */
+    static Search straight(long controller, Direction front, LongFunction<String> read,
+                           LongFunction<String> drops, Predicate<String> fits) {
+        long pos = controller;
         for (int n = 1; n <= RANGE; n++) {
             pos = BlockPos.offset(pos, front);
             String id = read.apply(pos);
-            if (id == null) {
-                return new Search(null, Status.UNLOADED, false);
-            }
-            if (id.isEmpty()) {
-                continue;
-            }
-            var match = Deposits.check(read, pos, id);
-            if (match != Deposits.Match.DEPOSIT) {
-                return new Search(null, match == Deposits.Match.UNLOADED ? Status.UNLOADED : Status.BLOCKED, false);
-            }
-            String metal = Deposits.candidate(id);
-            var product = product(metal, false);
-            return fits.test(product)
-                ? new Search(new Site(pos, metal, false, 0, 1, product, id.startsWith(Deposits.NODE)), Status.WORKING, false)
-                : new Search(null, Status.FULL, false);
+            if (id == null) return new Search(null, Status.UNLOADED, false);
+            if (id.isEmpty()) continue;
+            String product = drops.apply(pos);
+            if (product == null) return new Search(null, Status.BLOCKED, false);
+            if (!fits.test(product)) return new Search(null, Status.FULL, false);
+            return new Search(new Site(pos, id, false, 0, 1, product, id.startsWith(Deposits.NODE)), Status.WORKING, false);
         }
-        return new Search(null, Status.NO_NODE, false);
+        return new Search(null, Status.COMPLETE, false);
     }
 
-    private static String product(String metal, boolean drill) {
-        return (drill ? "Ore_" : "Circuitry_Dust_Small_") + metal;
+    /** Sweep near to far. Each pass starts after the last delivery and exposes one layer at a time. */
+    static Search survey(MiningMachine machine, WorkArea area, Vector3dc aperture, LongFunction<String> read,
+                         LongFunction<String> drops, Predicate<String> fits) {
+        var plan = machine.plan;
+        int count = area.count();
+        int drop = Math.max(0, Math.min(plan.depth, BlockPos.y(area.first()) - 1));
+        int budget = Math.max(1, Math.min(32, 768 / (drop + 1)));
+        int start = machine.cursor % count;
+        while (plan.searched < count && budget-- > 0) {
+            int index = (start + plan.searched) % count;
+            long column = area.cell(index);
+            Status sight = MiningRay.sight(aperture, column, read);
+            if (sight == Status.UNLOADED) return new Search(null, sight, true);
+            if (sight == Status.BLOCKED) {
+                skip(plan, sight);
+                continue;
+            }
+            Status reason = Status.COMPLETE;
+            for (int d = 0; d <= drop; d++) {
+                long pos = BlockPos.offset(column, 0, -d, 0);
+                String id = read.apply(pos);
+                if (id == null) return new Search(null, Status.UNLOADED, true);
+                if (id.isEmpty()) continue;
+                String product = drops.apply(pos);
+                if (product == null) {
+                    reason = Status.PROTECTED;
+                    break;
+                }
+                if (!fits.test(product)) {
+                    reason = Status.FULL;
+                    break;
+                }
+                plan.resetSearch();
+                return new Search(new Site(pos, id, true, index, count, product, id.startsWith(Deposits.NODE)),
+                    Status.WORKING, true);
+            }
+            skip(plan, reason);
+        }
+        if (plan.searched < count) return new Search(null, Status.SCANNING, true);
+        var end = plan.skipped;
+        plan.resetSearch();
+        return new Search(null, end, true);
+    }
+
+    private static void skip(QuarryPlan plan, Status reason) {
+        plan.searched++;
+        if (reason == Status.FULL || plan.skipped == Status.COMPLETE
+                || reason == Status.PROTECTED && plan.skipped == Status.BLOCKED) {
+            plan.skipped = reason;
+        }
     }
 }

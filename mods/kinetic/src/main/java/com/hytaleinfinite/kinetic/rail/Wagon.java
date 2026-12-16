@@ -67,6 +67,9 @@ public final class Wagon {
         .append(new KeyedCodec<>("Buddy", Codec.INTEGER),
             (w, v) -> w.buddy = v > -Train.MAX_LENGTH && v < Train.MAX_LENGTH ? v : 0, w -> w.buddy)
         .documentation("Signed distance to the second bogie of this carriage, positive toward the tail.").add()
+        .append(new KeyedCodec<>("BodyCoupled", Codec.BOOLEAN),
+            (w, v) -> w.bodyCoupled = v, w -> w.bodyCoupled && w.buddy != 0 ? Boolean.TRUE : null)
+        .documentation("The shared bogies also have a drawbar that stays after the deck is set down.").add()
         .build();
 
     ItemStack frame = ItemStack.EMPTY;
@@ -85,6 +88,7 @@ public final class Wagon {
     long link;
     int length = 1, index, buddy, grade;
     boolean spacer;
+    boolean bodyCoupled;
 
     // World-local display and scheduling data. No clocks elapse while unloaded.
     boolean manual;
@@ -115,6 +119,11 @@ public final class Wagon {
         link = size == 1 ? 0 : position == 0 ? key : -key;
     }
 
+    void clearBuddy() {
+        buddy = 0;
+        bodyCoupled = false;
+    }
+
     Wagon copy() {
         var copy = new Wagon();
         copy.frame = frame;
@@ -137,6 +146,7 @@ public final class Wagon {
         copy.index = index;
         copy.spacer = spacer;
         copy.buddy = buddy;
+        copy.bodyCoupled = bodyCoupled;
         copy.grade = grade;
         return copy;
     }

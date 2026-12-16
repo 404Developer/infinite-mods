@@ -1326,7 +1326,7 @@ public final class SignalNetwork {
         }
         if (part != null && part.plainWire()) {
             if (part.surface == null || part.surface.planes.length < Direction.ALL.length) {
-                lines.add("Right-click with wire to turn a corner. Surface Wire can carry separate lines on opposite faces.");
+                lines.add("Right-click with Signal Wire to turn corners. Opposite faces stay separate until a third face joins them.");
             }
             if (part.surface != null && part.surface.planes.length > 1) {
                 lines.add("Crouch and use the Infinite Wrench to peel off one wire");

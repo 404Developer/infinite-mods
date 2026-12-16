@@ -8,10 +8,12 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.WagonClearance.Frame;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -40,6 +42,10 @@ final class RailContacts {
         var wagon = car.wagon();
         var boxes = RailPlatforms.localBoxes(wagon, car.rail().gauge());
         if (boxes.isEmpty()) return false;
+        var shape = RailPlatformShape.of(wagon);
+        // A console leaves room for the operator inside its block. Keep the full cell for
+        // terrain and other trains, but distinguish it from occupied space around people.
+        var paths = shape != null && shape.hasControls ? new ArrayList<Person>() : null;
         var outside = new ArrayList<Person>();
         for (var ref : near) {
             if (RailSpace.allowed(train, null, ref)) continue;
@@ -58,19 +64,49 @@ final class RailContacts {
                 var b = deck ? frames.get(j).body() : frames.get(j).chassis();
                 double turn = WagonClearance.bend(a, b);
                 double margin = turn == 0 ? -FLUSH : turn * (2 + Math.hypot(person.x - origin.x(), person.z - origin.z()));
-                if (!person.headroom(cells, origin, a, b, margin)) return false;
+                if (!person.headroom(cells, origin, a, b, margin, paths)) return false;
                 a = b;
             }
         }
         // Reserve every walker's headroom before testing bystanders, independent of query order.
+        LongSet required = null;
         for (var person : outside) {
-            if (person.in(cells)) return false;
+            if (paths != null) {
+                for (var path : paths) if (person.overlaps(path)) return false;
+            }
+            boolean nearby = person.in(cells);
+            if (nearby) {
+                if (paths == null) return false;
+                if (required == null) {
+                    required = new LongOpenHashSet();
+                    if (!reserveBody(train, wagon, frames, required)) return false;
+                }
+                if (person.in(required)) return false;
+            }
             for (int j = 1; j < frames.size(); j++) {
                 var a = frames.get(j - 1).chassis();
                 var b = frames.get(j).chassis();
                 double turn = WagonClearance.bend(a, b);
                 if (person.intersects(boxes.getFirst(), a, b, turn == 0 ? -FLUSH : 3 * turn)) return false;
+                if (nearby && person.touchesControls(shape, frames.get(j - 1).body(), frames.get(j).body())) return false;
             }
+        }
+        return true;
+    }
+
+    /** Only needed for a bystander in the swept cells. A different part or an upright
+     * passenger can also cross the console cell, so preserve the original reservations. */
+    private static boolean reserveBody(Train train, Wagon wagon, List<Frame> frames, LongSet required) {
+        if (wagon.body == null) return true; // Just the direct panel and the chassis.
+        var sweep = RailRiders.withSeats(train.world(), wagon);
+        if (sweep == null || sweep.standing != 0) return false;
+        int passengers = sweep.parts().size() - wagon.body.parts().size();
+        var parts = sweep.parts().stream().filter(part -> !RailSeat.CAB.equals(part.id())).toList();
+        if (parts.isEmpty()) return true;
+        var rest = new WagonBody(sweep.forward(), parts, new int[0], 0);
+        for (int j = 1; j < frames.size(); j++) {
+            if (!WagonClearance.sweep(required, rest, parts.size() - passengers,
+                    frames.get(j - 1).body(), frames.get(j).body())) return false;
         }
         return true;
     }
@@ -235,11 +271,26 @@ final class RailContacts {
             return result;
         }
 
+        boolean touchesControls(RailPlatformShape shape, WagonPose a, WagonPose b) {
+            double turn = WagonClearance.bend(a, b);
+            for (var fixture : shape.fixtures) {
+                if (!fixture.controls()) continue;
+                var p = fixture.part();
+                double margin = turn == 0 ? -FLUSH
+                    : turn * (2 + Math.sqrt(p.dx() * p.dx() + p.dy() * p.dy() + p.dz() * p.dz()));
+                for (int i = fixture.first(); i < fixture.end(); i++) {
+                    if (intersects(shape.travel.get(i), a, b, margin)) return true;
+                }
+            }
+            return false;
+        }
+
         boolean intersects(Box shape, WagonPose a, WagonPose b, double margin) {
             var first = Hull.of(shape, a);
             var last = a == b ? first : Hull.of(shape, b);
-            return top > Math.min(first.bottom, last.bottom) + FLUSH
-                && bottom < Math.max(first.top, last.top) - FLUSH && horizontal(first, last, a, b, margin);
+            double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
+            return top > Math.min(first.bottom, last.bottom) - vertical
+                && bottom < Math.max(first.top, last.top) + vertical && horizontal(first, last, a, b, margin);
         }
 
         /** Separate on world X/Z and both axes of the starting pose. */
@@ -262,7 +313,8 @@ final class RailContacts {
         }
 
         /** Follow the same point of the moving floor, with the walker upright. */
-        boolean headroom(LongSet cells, WagonPose start, WagonPose a, WagonPose b, double margin) {
+        boolean headroom(LongSet cells, WagonPose start, WagonPose a, WagonPose b, double margin,
+                         @Nullable List<Person> paths) {
             if (halfX > 2 || halfZ > 2 || top - bottom > 6) return false;
             double right = (x - start.x()) * start.dz() - (z - start.z()) * start.dx();
             double along = (x - start.x()) * start.dx() + (z - start.z()) * start.dz();
@@ -272,10 +324,17 @@ final class RailContacts {
             var to = b.center(right, h, front, Direction.SOUTH);
             double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
             double feet = Math.min(from.y, to.y);
+            double head = Math.max(from.y, to.y) + top - bottom + vertical;
+            if (paths != null) {
+                // The operator and someone outside the train can share a cell without touching.
+                paths.add(new Person((from.x + to.x) * .5, (from.z + to.z) * .5,
+                    Math.abs(from.x - to.x) * .5 + halfX + margin, Math.abs(from.z - to.z) * .5 + halfZ + margin,
+                    feet - vertical, head));
+            }
             if (a.pitch() == 0 && b.pitch() == 0) feet = Math.max(a.y() + .5, feet);
             return WagonClearance.volume(cells, Math.min(from.x, to.x) - halfX - margin, feet - vertical,
                 Math.min(from.z, to.z) - halfZ - margin, Math.max(from.x, to.x) + halfX + margin,
-                Math.max(from.y, to.y) + top - bottom + vertical, Math.max(from.z, to.z) + halfZ + margin);
+                head, Math.max(from.z, to.z) + halfZ + margin);
         }
     }
 }

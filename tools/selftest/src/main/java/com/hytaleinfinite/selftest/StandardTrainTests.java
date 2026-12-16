@@ -255,7 +255,9 @@ final class StandardTrainTests {
         var hand = hand(cab);
         test.expect(RailRiders.fitting(world, x(start), y(start), z(start), hand, (short) 0)
             && ItemStack.isEmpty(hand.getItemStack((short) 0)) && cab.equals(rail(start).fitting()) && saved(rail(start)),
-            "fit and save one marked driver console on a Standard workshop cart");
+            "fit and save one marked control panel on a Standard workshop cart");
+        test.expect(!RailRiders.operate(world, x(yard), y(yard), z(yard), 1) && rail(yard).parked(),
+            "a cargo wagon without controls cannot take a driving command");
     }
 
     private void dispatch() {
@@ -275,7 +277,13 @@ final class StandardTrainTests {
         test.expect(rail(lift).body() != null && rail(lift).body().parts().size() == 2 && saved(rail(lift))
             && block(offset(lift, UP)) == BlockType.EMPTY && block(offset(lift, 0, 2, 0)) == BlockType.EMPTY,
             "clamp lifts both glued blocks into the bogie manifest");
-        use(gradeCell(17), null, false, RELEASED);
+        drive(gradeCell(17), 1);
+    }
+
+    private void drive(long p, int command) {
+        test.expect(RailRiders.operate(world, x(p), y(p), z(p), command)
+            && RailRiders.command(world, x(p), y(p), z(p)) == command && rail(p).parked() == (command == 0),
+            "Standard panel accepts command " + command + " at " + BlockPos.toString(p));
     }
 
     /** Sample several ticks per joint, allowing for changes in speed. */
@@ -326,10 +334,13 @@ final class StandardTrainTests {
     private void releaseSignal() {
         long post = gradeCell(18);
         test.expect(rail(post).mode() && rail(post).phase() == 0 && cart.equals(rail(post).frame())
-            && cab.equals(rail(post).fitting()) && Blocks.DEFAULT_STATE.equals(state(post)),
+            && cab.equals(rail(post).fitting()) && Blocks.DEFAULT_STATE.equals(state(post))
+            && RailRiders.command(world, x(post), y(post), z(post)) == 1,
             "a held Standard signal stops the fitted cart at the post");
+        drive(post, 0);
         test.expect(RailOrders.wrench(world, x(post), y(post), z(post), false) == CLEAR && !rail(post).mode(),
-            "release the signal without reversing the waiting cab");
+            "release the signal without reversing the waiting cart");
+        drive(post, 1);
     }
 
     private void reverse() {
@@ -337,8 +348,7 @@ final class StandardTrainTests {
         var here = rail(end);
         test.expect(climbed && cart.equals(here.frame()) && here.phase() == 0 && here.heading() == EAST
             && cab.equals(here.fitting()) && !crossed, "fitted cart climbs and stops before Wide track");
-        test.expect(RailOrders.wrench(world, x(end), y(end), z(end), false) == REVERSED,
-            "reverse the cart at the gauge boundary");
+        drive(end, -1);
     }
 
     private void delivery() {
@@ -367,10 +377,12 @@ final class StandardTrainTests {
         test.expect(descended && !crossed && cart.equals(rail(home).frame()) && rail(home).phase() == 0
             && rail(home).heading() == WEST && cab.equals(rail(home).fitting()),
             "Standard cart returns downhill and stops before compact track");
-        use(home, null, false, PARKED);
+        drive(home, 0);
         var hand = hand(null);
         test.expect(RailRiders.fitting(world, x(home), y(home), z(home), hand, (short) 0)
-            && cab.equals(hand.getItemStack((short) 0)) && rail(home).fitting() == null, "recover the original driver console");
+            && cab.equals(hand.getItemStack((short) 0)) && rail(home).fitting() == null
+            && !RailRiders.operate(world, x(home), y(home), z(home), 1),
+            "recover the original panel and retire its controls");
         recover(home, cart);
         recover(dock, bogie);
         recover(detector, trailer);

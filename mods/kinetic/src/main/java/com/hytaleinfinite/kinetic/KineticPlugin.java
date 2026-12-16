@@ -248,11 +248,6 @@ public final class KineticPlugin extends JavaPlugin {
     }
 
     @Override
-    protected void shutdown() {
-        RailSeatTargets.shutdown();
-    }
-
-    @Override
     protected void start() {
         // One subclass per system: the server registers systems by class.
         BlockTracker sequencers = new BlockTracker(sequencerType) {};

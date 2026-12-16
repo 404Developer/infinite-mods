@@ -230,7 +230,8 @@ final class GlueTrainTests {
 
     private boolean manifest(long p, Direction wing, Direction forward) {
         Rail r = rail(p);
-        if (r == null || r.body() == null || r.body().forward() != forward || r.body().parts().size() != BODY.size()) return false;
+        if (r == null || r.buddy() != 0 || RailOrders.bodyCoupled(r) || r.body() == null
+            || r.body().forward() != forward || r.body().parts().size() != BODY.size()) return false;
         var items = new ArrayList<>(r.contents());
         if (!items.remove(frame(1)) || !items.remove(load(1))) return false;
         for (Piece piece : BODY) {
@@ -297,10 +298,20 @@ final class GlueTrainTests {
         return models.equals(WagonDisplays.shown(world, x(p), y(p), z(p)).stream().map(ItemStack::getItemId).toList());
     }
 
+    /** Only the first chassis carries the wall. Its neighbour keeps a separate paid connection. */
+    private boolean independent(long first, long second, int index) {
+        Rail a = rail(first), b = rail(second);
+        return a != null && b != null && a.coupled() && b.coupled() && a.length() == 2 && b.length() == 2
+            && a.index() == index && b.index() == 1 - index && a.phase() == b.phase()
+            && a.buddy() == 0 && b.buddy() == 0 && !RailOrders.bodyCoupled(a) && !RailOrders.bodyCoupled(b)
+            && frame(1).equals(a.frame()) && load(1).equals(a.cargo()) && b.body() == null
+            && b.contents().equals(List.of(frame(2), load(2)));
+    }
+
     private void depart() {
         long trailer = offset(home, WEST);
         active = props(home);
-        test.expect(rail(home).coupled() && rail(trailer).coupled() && rail(trailer).body() == null
+        test.expect(independent(home, trailer, 0)
             && chassis(home) && chassis(trailer) && props(trailer).isEmpty(), "custom mount replaces the crate only on its own chassis, both keep their wheels");
         parkedPose(home, 0);
         use(home, null, false, RELEASED);
@@ -385,10 +396,10 @@ final class GlueTrainTests {
     }
 
     /** Reload just the moving train. Other live tests share this chunk. */
-    private <T extends Component<ChunkStore>> void reload(long p, ComponentType<ChunkStore, T> type) {
+    static <T extends Component<ChunkStore>> void reload(SelfTest test, World world, long p, ComponentType<ChunkStore, T> type) {
         var entity = BlockModule.getBlockEntity(world, x(p), y(p), z(p));
         if (!test.expect(type != null && entity != null && entity.isValid(), "registered rail entity for in-flight save")) return;
-        var before = rail(p);
+        var before = Rail.at(world, x(p), y(p), z(p));
         var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
         var data = codec.encode(entity.getStore().getComponent(entity, type), new ExtraInfo());
         var copy = codec.decode(data, new ExtraInfo());
@@ -396,8 +407,10 @@ final class GlueTrainTests {
                 && data.equals(Rail.CODEC.encode(before.clone(), new ExtraInfo())),
             "save and clone retain the exact rail, paid manifest, coupling, progress and rotation");
         entity.getStore().replaceComponent(entity, type, copy);
-        Rail reloaded = rail(p);
+        Rail reloaded = Rail.at(world, x(p), y(p), z(p));
         test.expect(reloaded != before && reloaded == copy && reloaded.coupled() && reloaded.phase() == before.phase()
+            && reloaded.index() == before.index() && reloaded.length() == before.length()
+            && reloaded.buddy() == before.buddy() && RailOrders.bodyCoupled(reloaded) == RailOrders.bodyCoupled(before)
             && reloaded.contents().equals(before.contents()), "reload the occupied rail in place without an extra wagon or lost freight");
     }
 
@@ -437,8 +450,10 @@ final class GlueTrainTests {
                 active = List.of();
                 reloaded = true;
                 var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
-                reload(corner, type);
-                reload(offset(corner, WEST), type);
+                reload(test, world, corner, type);
+                reload(test, world, offset(corner, WEST), type);
+                test.expect(independent(corner, offset(corner, WEST), 0),
+                    "reloading the train on a bend preserves its independent cargo wagon and link");
             }
         }
 
@@ -472,6 +487,8 @@ final class GlueTrainTests {
 
     private void restore(long p, Direction wing) {
         if (!attach(p, wing, true)) return;
+        test.expect(independent(p, p == far ? offset(far, SOUTH) : offset(home, WEST), p == far ? 0 : 1),
+            "setting down a single-pivot wall keeps the adjoining cargo wagon coupled in travel order");
         test.expect(standing(p, wing) && seams(p, wing),
             "disassembly restores the exact four materials, turned faces and three original seams with wing " + wing);
         test.expect(WagonBody.attach(world, p, true) < 0 && rail(p).body() == null

@@ -4,9 +4,11 @@ import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
@@ -18,6 +20,8 @@ import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -37,6 +41,7 @@ final class QuarryPrism {
     final Ref<EntityStore> ref;
     final QuarryFlight flight;
     final Vector3d home;
+    final Direction front;
     final MiningMachine owner;
     MiningTargets.Site site;
     long started;
@@ -47,6 +52,7 @@ final class QuarryPrism {
         this.ref = ref;
         this.owner = owner;
         this.site = site;
+        this.front = front;
         home = MiningRay.aperture(controller, front, 0, 1);
         flight = new QuarryFlight(aperture, world.getTps());
         started = seen = world.getTick();
@@ -69,6 +75,19 @@ final class QuarryPrism {
     /** The open gap beneath the lower lens, allowing for the slightly inset node face. */
     static double depth(Vector3dc center, MiningTargets.Site site) {
         return center.y() - PORT - BlockPos.y(site.pos()) - (site.node() ? 31.0 / 32 : 1);
+    }
+
+    /** A cover block can occupy the normal flight plane. Rise above it when the overhead lane
+     * is clear. A roof at that height leaves only the surveyed direct path to the face. */
+    @Nullable
+    static Vector3d destination(World world, long controller, Vector3d aperture, MiningTargets.Site site) {
+        var center = new Vector3d(BlockPos.x(site.pos()) + .5, aperture.y, BlockPos.z(site.pos()) + .5);
+        if (BlockPos.y(site.pos()) == BlockPos.y(controller)) {
+            center.y += 1;
+            if (!clear(world, controller, aperture, center)
+                    || !clear(world, controller, aperture, pose(aperture, center).inlet())) return null;
+        }
+        return center;
     }
 
     @Nullable
@@ -129,39 +148,51 @@ final class QuarryPrism {
         return true;
     }
 
-    /** Survey checks the powered route. Recheck the retiring path so new cover cannot be lit through. */
-    boolean clearReturn(World world, long controller) {
-        if (!clear(world, controller, home, flight.center)) return false;
-        if (flight.down() > 0) {
-            int x = BlockPos.x(site.pos()), z = BlockPos.z(site.pos());
-            if (Blocks.type(world, x, BlockPos.y(site.pos()), z) == null) return false;
-            for (int y = BlockPos.y(controller) - 1; y > BlockPos.y(site.pos()); y--) {
-                if (Blocks.type(world, x, y, z) != BlockType.EMPTY || Fluids.fluid(world, x, y, z) != null) return false;
-            }
-        }
-        return true;
+    /** The live survey checks the selected column, not the space between two selected columns. */
+    boolean upperClear(World world, long controller, Vector3dc aperture) {
+        return clear(world, controller, aperture, flight.center)
+            && (aperture.y() == flight.center.y
+                || clear(world, controller, aperture, pose(aperture, flight.center).inlet()));
     }
 
-    /** Test every cell pierced by the horizontal path, including short diagonal crossings.
-     * A low perimeter strip is below the lens. Only a corner touch can pass between two solids. */
-    private static boolean clear(World world, long controller, Vector3dc a, Vector3dc b) {
-        int y = BlockPos.y(controller);
-        int maxX = (int) Math.floor(Math.max(a.x(), b.x()));
-        int maxZ = (int) Math.floor(Math.max(a.z(), b.z()));
-        double dx = b.x() - a.x(), dz = b.z() - a.z();
-        double extent = .5 * (Math.abs(dx) + Math.abs(dz));
-        for (int x = (int) Math.floor(Math.min(a.x(), b.x())); x <= maxX; x++) {
-            for (int z = (int) Math.floor(Math.min(a.z(), b.z())); z <= maxZ; z++) {
-                if (BlockPos.pack(x, y, z) == controller) continue;
-                // The cell's projection on the normal must overlap the flight segment.
-                double distance = Math.abs((x + .5 - a.x()) * dz - (z + .5 - a.z()) * dx);
-                if (extent > 0 && distance >= extent) continue;
-                var block = Blocks.type(world, x, y, z);
-                if (block == null || block != BlockType.EMPTY && !WorkArea.MARKER.equals(block.getId())
-                        || Fluids.fluid(world, x, y, z) != null) return false;
+    /** Limit a moving shaft to the free space beneath its actual outlet. No work occurs in transit.
+     * Resolve each loaded section once on a long drop. Never keep the section past this call. */
+    double visibleDepth(World world, Vector3dc outlet, double requested) {
+        int x = (int) Math.floor(outlet.x()), z = (int) Math.floor(outlet.z());
+        int end = (int) Math.floor(outlet.y() - requested);
+        var store = world.getChunkStore().getStore();
+        int y = (int) Math.floor(outlet.y());
+        while (y >= end) {
+            var ref = Blocks.sectionRef(world, x, y, z);
+            if (ref == null) return 0;
+            var blocks = store.getComponent(ref, BlockSection.getComponentType());
+            if (blocks == null) return 0;
+            var fluids = store.getComponent(ref, FluidSection.getComponentType());
+            int floor = Math.max(end, y & ~ChunkUtil.SIZE_MASK);
+            for (; y >= floor; y--) {
+                if (fluids != null && fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID) return 0;
+                int id = blocks.get(x, y, z);
+                if (id == BlockType.EMPTY_ID) continue;
+                double top = y + 1;
+                if (site.node() && site.pos() == BlockPos.pack(x, y, z)
+                        && id == BlockType.getAssetMap().getIndexOrDefault(site.metal(), -1)) {
+                    top -= 1.0 / 32;
+                }
+                return Math.clamp(outlet.y() - top, 0, requested);
             }
         }
-        return true;
+        return requested;
+    }
+
+    /** A low perimeter strip is below the lens. A solid, fluid or absent cell interrupts travel. */
+    private static boolean clear(World world, long controller, Vector3dc a, Vector3dc b) {
+        return MiningRay.clearPath(a, b, cell -> {
+            if (cell == controller) return true;
+            int x = BlockPos.x(cell), y = BlockPos.y(cell), z = BlockPos.z(cell);
+            var block = Blocks.type(world, x, y, z);
+            return block != null && (block == BlockType.EMPTY || WorkArea.MARKER.equals(block.getId()))
+                && Fluids.fluid(world, x, y, z) == null;
+        });
     }
 
     void remove() {

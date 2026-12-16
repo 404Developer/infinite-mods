@@ -36,6 +36,9 @@
       "10": {
         "Opacity": 0.8
       },
+      "15": {
+        "Opacity": 0.94
+      },
       "20": {
         "Opacity": 1
       },
@@ -43,13 +46,16 @@
         "Opacity": 1
       },
       "80": {
-        "Opacity": 0.96
+        "Opacity": 0.98
       },
       "85": {
-        "Opacity": 0.78
+        "Opacity": 0.89
       },
       "90": {
-        "Opacity": 0.52
+        "Opacity": 0.76
+      },
+      "95": {
+        "Opacity": 0.45
       },
       "100": {
         "Opacity": 0
@@ -58,12 +64,12 @@
     "InitialAnimationFrame": {
       "Scale": {
         "X": {
-          "Min": 0.03125,
-          "Max": 0.03125
+          "Min": 0.0625,
+          "Max": 0.0625
         },
         "Y": {
-          "Min": 4.04,
-          "Max": 4.04
+          "Min": 4.08,
+          "Max": 4.08
         }
       },
       "Opacity": 1

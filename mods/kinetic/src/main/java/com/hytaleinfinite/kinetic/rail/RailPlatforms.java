@@ -63,6 +63,20 @@ public final class RailPlatforms {
         };
     }
 
+    /** An explicit dismount needs a live floor, never a chair, a control stand or an
+     * unloaded part. Keep the chassis slot so the same support test can be reused. */
+    static List<Box> liveFloor(World world, Wagon wagon, int gauge) {
+        var decks = WORLDS.get(world);
+        var deck = decks == null ? null : decks.get(wagon.display);
+        if (deck == null || deck.shape == null || deck.shape != RailPlatformShape.of(wagon)) return List.of();
+        var floor = new ArrayList<Box>();
+        floor.add(RailPlatformShape.chassis(wagon, gauge));
+        for (int i = 0; i < deck.shape.deckCount; i++) {
+            if (deck.parts.get(i).live(world) != null) floor.add(deck.shape.travel.get(i));
+        }
+        return floor;
+    }
+
     /** The live chassis and carried surfaces, in that order, on the world thread. */
     public static List<Ref<EntityStore>> entities(World world, int x, int y, int z) {
         var decks = WORLDS.get(world);
@@ -102,9 +116,10 @@ public final class RailPlatforms {
         var decks = WORLDS.get(world);
         var deck = decks == null ? null : decks.get(wagon.display);
         if (deck == null || deck.shape == null) return;
-        for (var chair : deck.shape.chairs) {
-            if (part == null ? wagon.fitting != null : chair.part() == part) {
-                deck.removeChair(world, chair);
+        for (var fixture : deck.shape.fixtures) {
+            if (fixture.controls()) continue;
+            if (part == null ? wagon.fitting != null : fixture.part() == part) {
+                deck.removeFixture(world, fixture);
                 return;
             }
         }
@@ -146,7 +161,7 @@ public final class RailPlatforms {
             var current = mounted && body != null ? RailPlatformShape.of(wagon) : null;
             if (current == null) {
                 if (wagon.fitting != null || wagon.body != null || world.getTick() >= restoredUntil) removeParts(world);
-                else if (shape != null) for (var chair : shape.chairs) removeChair(world, chair);
+                else if (shape != null) for (var fixture : shape.fixtures) removeFixture(world, fixture);
                 return;
             }
             restoredUntil = 0;
@@ -159,23 +174,23 @@ public final class RailPlatforms {
             for (int i = 0; i < shape.deckCount; i++) {
                 parts.get(i).move(world, pose, forward, shape.built.get(i));
             }
-            for (var chair : shape.chairs) {
-                var part = chair.part();
+            for (var fixture : shape.fixtures) {
+                var part = fixture.part();
                 // An occupied chair has a native mount. A moving hard contact there would
-                // also anchor the passenger to the floor and pull against their mount.
-                if (RailRiders.seatTaken(world, wagon, fitted ? null : part)
-                    || !WagonDisplays.loaded(world, pose.center(part.dx(), part.dy(), part.dz(), forward), null)) {
-                    removeChair(world, chair);
+                // fight it. Pressing a switch never removes the console or its footing.
+                boolean occupied = !fixture.controls() && RailRiders.seatTaken(world, wagon, fitted ? null : part);
+                if (occupied || !WagonDisplays.loaded(world, pose.center(part.dx(), part.dy(), part.dz(), forward), null)) {
+                    removeFixture(world, fixture);
                     continue;
                 }
-                for (int i = chair.first(); i < chair.end(); i++) {
+                for (int i = fixture.first(); i < fixture.end(); i++) {
                     parts.get(i).move(world, pose, forward, shape.built.get(i));
                 }
             }
         }
 
-        void removeChair(World world, RailPlatformShape.Chair chair) {
-            for (int i = chair.first(); i < chair.end(); i++) parts.get(i).remove(world);
+        void removeFixture(World world, RailPlatformShape.Fixture fixture) {
+            for (int i = fixture.first(); i < fixture.end(); i++) parts.get(i).remove(world);
         }
 
         private void resize(World world, int count) {

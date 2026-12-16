@@ -33,6 +33,27 @@ final class RollingCouplers {
         return cells != null && !cells.contains(target) && !cells.contains(offset(target, Direction.UP));
     }
 
+    /** The deck already holds the pivots together. Change only the optional drawbar. */
+    static Result toggleBody(Train train, Wagon pivot) {
+        if (!stopped(train) || occupied(train)) return Result.BUSY;
+        Car mate = train.buddy(pivot);
+        if (mate == null || (pivot.body == null) == (mate.wagon().body == null) || !complete(train)) {
+            return Result.BODY;
+        }
+        int first = Math.min(pivot.index, mate.wagon().index);
+        int last = Math.max(pivot.index, mate.wagon().index);
+        for (int i = first + 1; i < last; i++) {
+            if (!train.cars().get(i).wagon().spacer) return Result.BODY;
+        }
+        boolean attach = !TrainLinks.visible(pivot, mate.wagon());
+        pivot.bodyCoupled = mate.wagon().bodyCoupled = attach;
+        var selected = train.cars().get(pivot.index);
+        selected.save(train.world());
+        mate.save(train.world());
+        sound(train.world(), selected.pos(), "Couple");
+        return attach ? Result.COUPLED : Result.UNLINKED;
+    }
+
     /** On a single frame the trailing socket has priority. On a train only the selected end is open. */
     static Result couple(Train train, long pos) {
         var end = train.car(pos);

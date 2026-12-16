@@ -276,7 +276,9 @@ final class SurfaceWireTests {
         put(5, 4, 1, "air");
         put(16, 3, 14, "air");
         put(5, 5, 7, ROCK);
-        put(23, 6, 5, SOURCE); // Occupy one edge and light the other eleven.
+        // Occupy one edge of each wrapped block and light its other eleven.
+        put(12, 6, 5, SOURCE);
+        put(23, 6, 5, SOURCE);
         put(9, 4, 11, SOURCE);
         put(2, 3, 16, ROCK);
     }
@@ -298,6 +300,7 @@ final class SurfaceWireTests {
         test.expect(collect() == 1, "one loose wall trace falls once");
         wire(5, 4, 2, NORTH);
         put(5, 5, 7, "air");
+        put(12, 6, 5, "air");
         put(23, 6, 5, "air");
         put(3, 4, 11, "air");
         put(2, 3, 16, "air");
@@ -411,10 +414,13 @@ final class SurfaceWireTests {
     private enum Supply { TOP, OFF, BOTTOM, GAP }
 
     private void wraps() {
-        // Six thin plates on one solid cube produce twelve separate external joins.
-        put(22, 5, 5, ROCK);
-        for (Direction normal : ALL) {
-            test.place(x + 22 + normal.dx, y + 5 + normal.dy, z + 5 + normal.dz, SurfaceWires.ITEM, normal);
+        // Each cube has six physical wires and twelve separate square joins.
+        for (int i : new int[]{11, 22}) {
+            put(i, 5, 5, ROCK);
+            String item = i == 11 ? SurfaceWires.WIRE : SurfaceWires.ITEM;
+            for (Direction normal : ALL) {
+                test.place(x + i + normal.dx, y + 5 + normal.dy, z + 5 + normal.dz, item, normal);
+            }
         }
         for (Run run : RUNS) {
             put(run.source, 5, run.row, SOURCE);
@@ -443,10 +449,14 @@ final class SurfaceWireTests {
         }
         edge(wanted, 4, 4, 7, DOWN, EAST, blocked ? "Off" : "");
         for (Direction a : ALL) {
+            int expected = blocked ? (a == EAST || a == UP ? 15 : 14) : 0;
+            int level = network.strength(x + 11 + a.dx, y + 5 + a.dy, z + 5 + a.dz);
+            test.expect(level == expected, "ordinary wire around the " + a + " face expected " + expected + ", got " + level);
             for (Direction b : ALL) {
                 if (a.axis() >= b.axis() || blocked && a == EAST && b == UP) {
                     continue;
                 }
+                edge(wanted, 11, 5, 5, a, b, blocked ? "" : "Off");
                 edge(wanted, 22, 5, 5, a, b, blocked ? "" : "Off");
             }
         }

@@ -17,6 +17,8 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -273,19 +275,27 @@ public final class SurfaceWires implements Component<ChunkStore> {
     }
 
     private static boolean wrench(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i p) {
-        if (at(world, p.x, p.y, p.z) == null) {
+        if (!world.isInThread() || !player.isValid() || player.getStore().getExternalData().getWorld() != world
+                || fitted(world, p.x, p.y, p.z) == 0) {
             return false;
         }
         var owner = buffer.getComponent(player, PlayerRef.getComponentType());
         var body = buffer.getComponent(player, Player.getComponentType());
         var motion = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+        var transform = buffer.getComponent(player, TransformComponent.getComponentType());
+        var tool = InventoryComponent.getItemInHand(buffer, player);
         var hit = BlockHit.of(world, buffer, player, p);
-        if (owner == null || body == null || hit == null) {
+        if (owner == null || !player.equals(owner.getReference()) || body == null || transform == null
+                || !(transform.getPosition().distanceSquared(p.x + .5, p.y + .5, p.z + .5) <= 144)
+                || buffer.getComponent(player, DeathComponent.getComponentType()) != null
+                || ItemStack.isEmpty(tool) || !WrenchInteraction.ID.equals(tool.getItemId())
+                || !SurfacePlacement.hasContact(hit)) {
             return false;
         }
         var items = InventoryComponent.getCombined(buffer, player, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
         boolean peel = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
-        String result = adjust(world, p.x, p.y, p.z, hit, peel, ContainerPort.of(items), body.getGameMode() == GameMode.Creative);
+        String result = adjust(world, p.x, p.y, p.z, hit, peel, ContainerPort.of(items),
+            body.getGameMode() == GameMode.Creative, new Operator(buffer, player, tool));
         owner.sendMessage(Message.translation("signals.surface." + result));
         if (result.equals("add") || result.equals("peel")) {
             LeverInteraction.sound(world, p.x, p.y, p.z, "Press");
@@ -293,35 +303,58 @@ public final class SurfaceWires implements Component<ChunkStore> {
         return true;
     }
 
+    private record Operator(CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, ItemStack tool) {
+        boolean allowed(World world, Vector3i cell, Direction target, boolean peel, ItemStack item) {
+            boolean permitted = peel ? SurfaceUse.mayPeel(world, buffer, player, cell, tool)
+                : SurfaceUse.allowed(world, buffer, player, cell, target, item);
+            return permitted && player.isValid() && tool.equals(InventoryComponent.getItemInHand(buffer, player));
+        }
+    }
+
     /** The same transaction is used for the player's inventory and an isolated test inventory. */
     public static String adjust(World world, int x, int y, int z, BlockHit hit, boolean peel, ItemPort stock, boolean creative) {
-        if (!world.isInThread()) {
+        return adjust(world, x, y, z, hit, peel, stock, creative, null);
+    }
+
+    private static String adjust(World world, int x, int y, int z, BlockHit hit, boolean peel, ItemPort stock,
+                                 boolean creative, @Nullable Operator actor) {
+        if (!world.isInThread() || !SurfacePlacement.hasContact(hit)) {
             return "missing";
         }
-        SurfaceWires wire = at(world, x, y, z);
-        if (wire == null || wire.faces == 0) {
+        int installed = fitted(world, x, y, z);
+        if (installed == 0) {
             return "missing";
         }
         long pos = pack(x, y, z);
-        int before = wire.faces;
-        if (peel && Integer.bitCount(before) == 1) {
+        if (peel && Integer.bitCount(installed) == 1) {
             return "last";
         }
         var rotation = Blocks.rotation(world, x, y, z);
-        Direction target = WrenchInteraction.nearestEnd(hit, side ->
-            ((before & localBit(rotation, side)) != 0) == peel && support(world, pos, side) == Support.PRESENT);
-        if (target == null) {
+        Direction target = peel
+            ? WrenchInteraction.nearestEnd(hit, side -> (installed & bit(side)) != 0 && support(world, pos, side) == Support.PRESENT)
+            : WireCorner.nearest(hit, side -> (installed & bit(side)) == 0 && support(world, pos, side) == Support.PRESENT);
+        if (target == null || !peel && Integer.bitCount(installed) > 1 && !WireCorner.aimed(hit, target)) {
             return "support";
         }
-        if (!peel) {
-            return add(world, x, y, z, target, stock, creative);
-        }
+        SurfaceWires wire = at(world, x, y, z);
         int chosen = localBit(rotation, target);
-        int paid = wire.ordinaryFaces();
-        ItemStack one = new ItemStack((paid & chosen) != 0 ? WIRE : ITEM, 1);
-        if (!creative && stock.insert(one, true) == 0) {
-            return "full";
+        int paid = wire == null ? 0 : wire.ordinaryFaces();
+        String item = peel ? ((paid & chosen) != 0 ? WIRE : ITEM) : material(stock, creative);
+        if (item == null) return "need";
+        ItemStack one = new ItemStack(item, 1);
+        if (peel && !creative && stock.insert(one, true) == 0) return "full";
+        if (actor != null) {
+            var part = BlockEntities.get(SignalPart.type, world, x, y, z);
+            if (part == null || !actor.allowed(world, new Vector3i(x, y, z), target, peel, one)
+                    || part != BlockEntities.get(SignalPart.type, world, x, y, z) || at(world, x, y, z) != wire
+                    || wire != null && wire.ordinaryFaces() != paid
+                    || installed != fitted(world, x, y, z) || Blocks.rotation(world, x, y, z).index() != rotation.index()
+                    || support(world, pos, target) != Support.PRESENT) return "missing";
         }
+        if (!peel) {
+            return add(world, x, y, z, target, item, stock, creative);
+        }
+        if (wire == null) return "missing";
         // Remove the face before invoking inventory listeners. A simultaneous break can then
         // only scatter what remains in the block.
         wire.faces &= ~chosen;
@@ -344,7 +377,16 @@ public final class SurfaceWires implements Component<ChunkStore> {
     }
 
     public static String add(World world, int x, int y, int z, Direction support, ItemPort stock, boolean creative) {
-        return add(world, x, y, z, support, ITEM, stock, creative);
+        if (!world.isInThread()) return "missing";
+        String item = material(stock, creative);
+        return item == null ? "need" : add(world, x, y, z, support, item, stock, creative);
+    }
+
+    /** New fittings use Signal Wire first. A saved stack of the former item is still spendable. */
+    @Nullable
+    private static String material(ItemPort stock, boolean creative) {
+        if (creative || !ItemStack.isEmpty(stock.extract(1, s -> WIRE.equals(s.getItemId()), true))) return WIRE;
+        return ItemStack.isEmpty(stock.extract(1, s -> ITEM.equals(s.getItemId()), true)) ? null : ITEM;
     }
 
     /** Fit exactly the requested support. Placement must never drift to another face on a stale click. */

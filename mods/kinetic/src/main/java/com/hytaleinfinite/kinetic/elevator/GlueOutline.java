@@ -21,15 +21,14 @@ import org.joml.Vector3d;
 
 /** A private particle layer. A held tool reveals loaded joints independently of any pending selection. */
 final class GlueOutline {
-    private static final String[] JOINTS = names("Bond");
+    private static final String[] JOINTS = names("Rim", "Bond");
     private static final String[] SELECTION = names("Select");
-    private static final Map<World, Map<PlayerRef, GlueOutline>> VIEWS =
+    private static final Map<World, Map<PlayerRef, Saved>> VIEWS =
         Collections.synchronizedMap(new WeakHashMap<>());
 
     private final String[] effects;
-    private List<Bonds.Face> faces = List.of();
     private final Map<Stroke, Long> visible = new HashMap<>();
-    private final Vector3d focus = new Vector3d();
+    private List<Stroke> strokes = List.of();
     private long refresh;
 
     private GlueOutline(String[] effects) {
@@ -40,18 +39,54 @@ final class GlueOutline {
         return new GlueOutline(SELECTION);
     }
 
-    private static String[] names(String layer) {
-        String[] ids = new String[9];
-        for (int axis = 0; axis < 3; axis++) {
-            ids[axis] = "Kinetic_Glue_" + layer + "_" + "XYZ".charAt(axis);
-            ids[axis + 3] = ids[axis] + "_4";
-            ids[axis + 6] = ids[axis] + "_16";
+    private static String[] names(String... layers) {
+        String[] ids = new String[9 * layers.length];
+        for (int i = 0; i < layers.length; i++) {
+            for (int axis = 0; axis < 3; axis++) {
+                int index = i * 9 + axis;
+                ids[index] = "Kinetic_Glue_" + layers[i] + "_" + "XYZ".charAt(axis);
+                ids[index + 3] = ids[index] + "_4";
+                ids[index + 6] = ids[index] + "_16";
+            }
         }
         return ids;
     }
 
     private String effect(Stroke line) {
-        return effects[line.axis() + (line.length() == 16 ? 6 : line.length() == 4 ? 3 : 0)];
+        int layer = line.perimeter() ? 0 : 9;
+        return effects[layer + line.axis() + (line.length() == 16 ? 6 : line.length() == 4 ? 3 : 0)];
+    }
+
+    List<Stroke> strokes() {
+        return strokes;
+    }
+
+    /** Cache the unmasked edges separately. Moving the cursor can then reveal a saved line
+     * without rebuilding a large assembly, and cannot change another player's view. */
+    private static final class Saved {
+        final GlueOutline outline = new GlueOutline(JOINTS);
+        private final Vector3d focus = new Vector3d();
+        private List<Bonds.Face> faces = List.of();
+        private List<Stroke> saved = List.of();
+        private List<Stroke> gold = List.of();
+
+        void update(World world, PlayerRef player, Vector3d eye) {
+            var nearby = CabinGlue.nearby(world, eye);
+            boolean refocus = saved.size() >= GlueLines.MAX_STROKES && focus.distanceSquared(eye) >= 1;
+            boolean changed = refocus || !nearby.equals(faces);
+            if (changed) {
+                faces = nearby;
+                focus.set(eye);
+                saved = GlueLines.joints(nearby, eye);
+            }
+            var pending = GlueSelection.preview(world, player);
+            if (changed || !pending.equals(gold)) {
+                gold = pending;
+                outline.show(world, player, GlueLines.uncovered(saved, pending, eye));
+            } else {
+                outline.renew(world, player);
+            }
+        }
     }
 
     static void tick(World world) {
@@ -73,25 +108,23 @@ final class GlueOutline {
             var eye = holding ? BlockHit.eye(store, ref) : null;
             if (eye == null || !eye.isFinite()) {
                 var old = views == null ? null : views.remove(player);
-                if (old != null) old.hide(player);
+                if (old != null) old.outline.hide(player);
                 continue;
             }
             if (views == null) views = VIEWS.computeIfAbsent(world, ignored -> new WeakHashMap<>());
-            var view = views.computeIfAbsent(player, ignored -> new GlueOutline(JOINTS));
-            var nearby = CabinGlue.nearby(world, eye);
-            // In a dense field the closest strokes can change even if the set of in-range faces hasn't.
-            boolean refocus = view.visible.size() >= GlueLines.MAX_STROKES && view.focus.distanceSquared(eye) >= 1;
-            if (!refocus && nearby.equals(view.faces)) {
-                if (world.getTick() >= view.refresh) view.paint(world, player, view.visible.keySet());
-            } else {
-                view.faces = nearby;
-                view.focus.set(eye);
-                view.show(world, player, GlueLines.joints(nearby, eye));
-            }
+            views.computeIfAbsent(player, ignored -> new Saved()).update(world, player, eye);
         }
     }
 
+    private void renew(World world, PlayerRef player) {
+        if (!visible.isEmpty() && world.getTick() >= refresh) paint(world, player, visible.keySet());
+    }
+
     void show(World world, PlayerRef player, List<Stroke> lines) {
+        if (lines.equals(strokes)) {
+            renew(world, player);
+            return;
+        }
         if (lines.isEmpty()) {
             hide(player);
             return;
@@ -115,6 +148,7 @@ final class GlueOutline {
                 it.remove();
             }
         }
+        strokes = lines;
         paint(world, player, next);
     }
 
@@ -150,6 +184,7 @@ final class GlueOutline {
         player.getPacketHandler().writeNoCache(new CancelParticleSystems(
             new Position(min.x - 1, min.y - 1, min.z - 1), new Position(max.x + 1, max.y + 1, max.z + 1),
             effects, true));
+        strokes = List.of();
         visible.clear();
         refresh = 0;
     }
