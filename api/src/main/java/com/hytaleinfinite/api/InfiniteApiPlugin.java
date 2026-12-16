@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.WorldTickSystem;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockBreaks;
 import com.hytaleinfinite.api.world.BlockFrames;
 import javax.annotation.Nonnull;
 
@@ -45,6 +46,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
     @Override
     protected void start() {
         getChunkStoreRegistry().registerSystem(new WorldTickSystem());
+        getEntityStoreRegistry().registerSystem(new BlockBreaks());
         BlockScreen.start();
         SignalInputs.start();
         Kinetics.start(this);

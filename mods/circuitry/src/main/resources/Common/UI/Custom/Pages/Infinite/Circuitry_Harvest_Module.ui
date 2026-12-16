@@ -1,0 +1,438 @@
+// tools/art/infinite_art/crop_picker_screen.py
+$C = "../../Common.ui";
+$M = "Circuitry_Machine.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 632);
+    Background: "Circuitry_Harvest_Module/Front.png";
+    $M.@Title { @Text = %circuitry.customUI.harvest.title; }
+    $M.@Close #Close {}
+    Label #Filter {
+      Anchor: (Left: 76, Top: 110, Width: 108, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.harvest.selected;
+    }
+    Label #Selected {
+      Anchor: (Left: 192, Top: 110, Width: 218, Height: 38);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #8aeea8, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Button #All {
+      Anchor: (Left: 416, Top: 106, Width: 160, Height: 44);
+      Style: (
+        Default: (Background: "Circuitry_Harvest_Module/All.png"),
+        Hovered: (Background: "Circuitry_Harvest_Module/AllHovered.png"),
+        Pressed: (Background: "Circuitry_Harvest_Module/AllPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #AllText {
+        Anchor: (Left: 32, Top: 4, Width: 118, Height: 36);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.harvest.all;
+      }
+      Group #ChosenAll {
+        Anchor: (Left: 8, Top: 10, Width: 24, Height: 24);
+        Background: "Circuitry_Harvest_Module/Tick.png";
+        Visible: false;
+      }
+    }
+    TextField #Search {
+      Anchor: (Left: 30, Top: 164, Width: 382, Height: 34);
+      Padding: (Left: 42, Right: 32);
+      Decoration: (Default: (
+        Icon: (Texture: "Circuitry_Harvest_Module/Search.png", Width: 26, Height: 26, Offset: 10),
+        ClearButtonStyle: (
+          Texture: (TexturePath: "Circuitry_Battery/Close.png"),
+          HoveredTexture: (TexturePath: "Circuitry_Battery/CloseHovered.png"),
+          PressedTexture: (TexturePath: "Circuitry_Battery/ClosePressed.png"),
+          Width: 22, Height: 22, Side: Right, Offset: 6
+        )
+      ));
+      Style: (FontSize: 16, TextColor: #eef2ee);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a3c6c5);
+      PlaceholderText: %circuitry.customUI.harvest.search;
+      MaxLength: 64;
+    }
+    Label #Matches {
+      Anchor: (Left: 428, Top: 162, Width: 84, Height: 38);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #89e2dd, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.harvest.matches;
+    }
+    Label #Count {
+      Anchor: (Left: 510, Top: 162, Width: 58, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Group #Card0 {
+      LayoutMode: Full;
+      Anchor: (Left: 30, Top: 216, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon0 { @Left = 36; @Top = 8; }
+      Label #Name0 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen0 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick0 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card1 {
+      LayoutMode: Full;
+      Anchor: (Left: 166, Top: 216, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon1 { @Left = 36; @Top = 8; }
+      Label #Name1 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen1 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick1 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card2 {
+      LayoutMode: Full;
+      Anchor: (Left: 302, Top: 216, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon2 { @Left = 36; @Top = 8; }
+      Label #Name2 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen2 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick2 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card3 {
+      LayoutMode: Full;
+      Anchor: (Left: 438, Top: 216, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon3 { @Left = 36; @Top = 8; }
+      Label #Name3 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen3 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick3 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card4 {
+      LayoutMode: Full;
+      Anchor: (Left: 30, Top: 318, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon4 { @Left = 36; @Top = 8; }
+      Label #Name4 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen4 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick4 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card5 {
+      LayoutMode: Full;
+      Anchor: (Left: 166, Top: 318, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon5 { @Left = 36; @Top = 8; }
+      Label #Name5 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen5 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick5 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card6 {
+      LayoutMode: Full;
+      Anchor: (Left: 302, Top: 318, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon6 { @Left = 36; @Top = 8; }
+      Label #Name6 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen6 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick6 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card7 {
+      LayoutMode: Full;
+      Anchor: (Left: 438, Top: 318, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon7 { @Left = 36; @Top = 8; }
+      Label #Name7 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen7 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick7 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card8 {
+      LayoutMode: Full;
+      Anchor: (Left: 30, Top: 420, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon8 { @Left = 36; @Top = 8; }
+      Label #Name8 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen8 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick8 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card9 {
+      LayoutMode: Full;
+      Anchor: (Left: 166, Top: 420, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon9 { @Left = 36; @Top = 8; }
+      Label #Name9 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen9 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick9 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card10 {
+      LayoutMode: Full;
+      Anchor: (Left: 302, Top: 420, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon10 { @Left = 36; @Top = 8; }
+      Label #Name10 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen10 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick10 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #Card11 {
+      LayoutMode: Full;
+      Anchor: (Left: 438, Top: 420, Width: 132, Height: 98);
+      Background: "Circuitry_Harvest_Module/Card.png";
+      Visible: false;
+      $M.@MachineSlot #Icon11 { @Left = 36; @Top = 8; }
+      Label #Name11 {
+        Anchor: (Left: 8, Top: 70, Width: 116, Height: 22);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: "";
+      }
+      Group #Chosen11 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Background: "Circuitry_Harvest_Module/Chosen.png";
+        Visible: false;
+      }
+      Button #Pick11 {
+        Anchor: (Left: 0, Top: 0, Width: 132, Height: 98);
+        Style: (
+          Default: (Background: "Circuitry_Harvest_Module/Pick.png"),
+          Hovered: (Background: "Circuitry_Harvest_Module/PickHovered.png"),
+          Pressed: (Background: "Circuitry_Harvest_Module/PickPressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+      }
+    }
+    Group #NoResults {
+      LayoutMode: Full;
+      Anchor: (Left: 54, Top: 300, Width: 492, Height: 132);
+      Visible: false;
+      Background: "Circuitry_Harvest_Module/Empty.png";
+      Label #Empty {
+        Anchor: (Left: 10, Top: 56, Width: 472, Height: 32);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.harvest.empty;
+      }
+      Label #Retry {
+        Anchor: (Left: 10, Top: 88, Width: 472, Height: 26);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.harvest.retry;
+      }
+    }
+    Button #Previous {
+      Anchor: (Left: 24, Top: 530, Width: 160, Height: 44);
+      Visible: false;
+      Style: (
+        Default: (Background: "Circuitry_Harvest_Module/Previous.png"),
+        Hovered: (Background: "Circuitry_Harvest_Module/PreviousHovered.png"),
+        Pressed: (Background: "Circuitry_Harvest_Module/PreviousPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PreviousText {
+        Anchor: (Left: 30, Top: 4, Width: 120, Height: 36);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.harvest.previous;
+      }
+    }
+    Button #Next {
+      Anchor: (Left: 416, Top: 530, Width: 160, Height: 44);
+      Visible: false;
+      Style: (
+        Default: (Background: "Circuitry_Harvest_Module/Next.png"),
+        Hovered: (Background: "Circuitry_Harvest_Module/NextHovered.png"),
+        Pressed: (Background: "Circuitry_Harvest_Module/NextPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #NextText {
+        Anchor: (Left: 10, Top: 4, Width: 120, Height: 36);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+        Text: %circuitry.customUI.harvest.next;
+      }
+    }
+    Label #Page {
+      Anchor: (Left: 198, Top: 534, Width: 204, Height: 36);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ffcf79, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: "";
+    }
+    Label #Hint {
+      Anchor: (Left: 34, Top: 576, Width: 532, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eef2ee, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+      Text: %circuitry.customUI.harvest.hint;
+    }
+  }
+}

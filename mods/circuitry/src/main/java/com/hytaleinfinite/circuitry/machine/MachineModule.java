@@ -65,12 +65,13 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     private static final String CONTROL = "Circuitry_Control_Module";
     private static final String FLUID = "Circuitry_Fluid_Module";
     private static final String[] CONTROL_MODES = {"high", "low", "pulse", "charge", "progress", "active", "stock"};
-    private static final String[] CROPS = {"All", "Wheat", "Corn", "Carrot", "Tomato", "Potato", "Cotton"};
     private static final int FLOW = 100;
 
     public static final BuilderCodec<MachineModule> CODEC = BuilderCodec.builder(MachineModule.class, MachineModule::new)
         .append(new KeyedCodec<>("Slot", Codec.INTEGER), (m, v) -> m.slot = Math.max(0, v), m -> m.slot)
-        .documentation("Selected inventory slot, operating mode or harvest filter.").add()
+        .documentation("Selected inventory slot, operating mode or legacy harvest filter.").add()
+        .append(new KeyedCodec<>("Crop", Codec.STRING), (m, v) -> m.crop = v, m -> m.crop)
+        .documentation("Exact crop family ID or All. Missing on older modules that stored a slot.").add()
         .append(new KeyedCodec<>("High", Codec.BOOLEAN), (m, v) -> m.high = v, m -> m.high)
         .documentation("Last settled signal level, to avoid retriggering on reload.").add()
         .append(new KeyedCodec<>("Pending", Codec.BOOLEAN), (m, v) -> m.pending = v, m -> m.pending)
@@ -85,6 +86,8 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     private boolean pending;
     private Pump pump;
     int slot;
+    @Nullable
+    String crop;
 
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(MachineModule.class, "CircuitryModule", CODEC);
@@ -93,6 +96,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
         SignalOutputs.register(CONTROL, MachineModule::signal);
         FluidLookup.registerComponent(type);
         InventoryModule.setup();
+        HarvestCrops.setup(plugin);
         Inspector.register(MachineModule::inspect);
     }
 
@@ -146,6 +150,15 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     @Nullable
     Direction inventorySide(World world, int x, int y, int z) {
         return mountedAs(world, x, y, z) == Extra.INVENTORY ? fitted : null;
+    }
+
+    @Nullable
+    FieldMachine harvester(World world, int x, int y, int z) {
+        if (mountedAs(world, x, y, z) != Extra.HARVEST) {
+            return null;
+        }
+        FieldMachine machine = ModulePlacement.field(world, x, y, z, fitted);
+        return machine != null && machine.kind() == FieldMachine.Kind.BREAKER ? machine : null;
     }
 
     @Nullable
@@ -217,6 +230,12 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 if (field != null && (kind == Extra.RANGE || kind == Extra.HARVEST && field.kind() == FieldMachine.Kind.BREAKER
                         || kind == Extra.FLUID && field.kind() == FieldMachine.Kind.FERTILIZER)) {
                     module.fitted = side;
+                    if (kind == Extra.HARVEST && module.crop == null) {
+                        // Only this fitting used its saved slot as a crop number.
+                        module.crop = HarvestCrops.selected(module);
+                        module.slot = 0;
+                        BlockEntities.markChanged(world, x, y, z);
+                    }
                     working = kind == Extra.FLUID ? module.transfer(world, x, y, z, null, field)
                         : field.working() && (kind == Extra.HARVEST || field.framed());
                 }
@@ -257,15 +276,10 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 module.slot = 1 - module.slot % 2;
                 module.pump = null;
             }
-        } else if (kind == Extra.HARVEST && ModulePlacement.field(world, x, y, z, module.fitted) != null) {
-            module.slot = (module.slot % CROPS.length + 1) % CROPS.length;
         } else {
             return null;
         }
         BlockEntities.markChanged(world, x, y, z);
-        if (kind == Extra.HARVEST) {
-            return Message.translation("circuitry.module.harvest").param("crop", CROPS[module.slot]);
-        }
         if (kind == Extra.FLUID) {
             return Message.translation(module.slot % 2 == 0 ? "circuitry.module.intake" : "circuitry.module.discharge");
         }
@@ -416,13 +430,11 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 return new FieldWork.Job(at, "Lift", ordinary.cost(), ordinary.seconds(), ordinary.drops());
             }
             var mount = at(world, x + side.dx, y, z + side.dz);
-            var base = Blocks.withoutState(ordinary.at().block());
-            if (mount == null || base == null) {
+            if (mount == null) {
                 return null;
             }
-            int crop = mount.slot % CROPS.length;
             // Several heads may name different crops. Any matching head can collect this cell.
-            if (crop == 0 || base.getId().startsWith("Plant_Crop_" + CROPS[crop] + "_Block")) {
+            if (HarvestCrops.matches(HarvestCrops.selected(mount), ordinary.at().block())) {
                 return ordinary;
             }
             filtered = true;
@@ -487,7 +499,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                         lines.add("Use the Infinite Wrench to reverse the pump");
                     }
                 } else if (kind == Extra.HARVEST) {
-                    lines.add("Crops · " + CROPS[module.slot % CROPS.length] + " · use the Infinite Wrench to choose");
+                    lines.add("Crops · " + HarvestCrops.name(HarvestCrops.selected(module)) + " · press F to choose");
                     lines.add("Terrain · lift exposed blocks intact");
                 } else if (kind == Extra.RECOVERY || kind == Extra.TANDEM) {
                     lines.add(kind == Extra.RECOVERY ? "Extra batch and increased yield" : "Extra batch and improved efficiency");
@@ -502,6 +514,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
     public MachineModule clone() {
         var copy = new MachineModule();
         copy.slot = slot;
+        copy.crop = crop;
         copy.high = high;
         copy.pending = pending;
         return copy;

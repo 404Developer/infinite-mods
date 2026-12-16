@@ -72,12 +72,13 @@ final class SelfTest {
     private static final int LAB = OX + 128;
     private static final int[] LAB_HEIGHTS = {18, 40, 72, 104, 136, 168, 200, 232, 264, 296};
     private static final int WORKS = OX + 192;
+    private static final int MOVING = OX + 256;
 
     private record Yard(int x, int[] heights) {}
 
     // One entry per chunk. The lab and the works use two workshop floors in each section.
     private static final List<Yard> YARDS = List.of(new Yard(OX, TEST_HEIGHTS), new Yard(YARD, YARD_HEIGHTS),
-        new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS));
+        new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS));
 
     private final World world;
     private final HytaleLogger logger;
@@ -427,6 +428,17 @@ final class SelfTest {
         last = Math.max(last, new SurfaceWireTests(this, world, WORKS + 2, 274, OZ + 2).schedule());
         last = Math.max(last, new OutputDeviceTests(this, world, WORKS + 2, 290, OZ + 2).schedule());
         last = Math.max(last, new DeterminismTests(this, world, WORKS + 2, 306, OZ + 2).schedule());
+        var glue = new GlueTests(this, world, MOVING + 2, 34, OZ + 2);
+        last = Math.max(last, glue.schedule());
+        screens.visit(glue::use);
+        // Give the shaft and the track dry cells above any generated pools.
+        last = Math.max(last, new CustomCabinTests(this, world, MOVING + 2, 226, OZ + 2).schedule());
+        last = Math.max(last, new GlueTrainTests(this, world, MOVING + 2, 258, OZ + 2).schedule());
+        last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
+        last = Math.max(last, new GlueMotionTests(this, world, MOVING + 2, 162, OZ + 2).schedule());
+        var picker = new CropPickerTests(this, world, MOVING + 2, 194, OZ + 2);
+        last = Math.max(last, picker.schedule());
+        screens.visit(picker::use);
         scheduleOrigin = 0;
         return start + last;
     }

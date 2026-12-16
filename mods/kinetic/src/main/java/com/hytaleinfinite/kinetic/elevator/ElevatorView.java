@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.elevator;
 
+import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -7,6 +8,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3d;
 
@@ -50,7 +52,7 @@ final class ElevatorView {
         double seat = feet + 2;
         if (!anchored) {
             ItemStack sling = wideFrame(deck, drive) ? WIDE : SLING;
-            FRAMES.show(world, pulley, prop(PLATE, pulley, seat + .5), prop(sling, pulley, feet + 1));
+            FRAMES.show(world, pulley, CabinFrames.placed(PLATE, pulley, seat + .5), prop(sling, pulley, feet + 1));
             frames.add(pulley);
         }
         cables.add(pulley);
@@ -99,7 +101,12 @@ final class ElevatorView {
             drive.cableHeight = Double.NaN;
         }
         boolean animate = drive.locked != 0 || drive.step % STEPS != 0 || drive.phase != 0 || drive.velocity > 0;
-        if (animate) cabinFrames.show(deck, drive);
+        if (animate) {
+            cabinFrames.show(deck, drive, masked);
+        } else {
+            // A final substep can land without changing any physical cell.
+            ElevatorShift.dock(deck);
+        }
         // The moving mesh and rider follow the same continuous height. Only the
         // collision surface is rounded. Each tile keeps its slot across cell changes.
         var tiles = animate ? new ItemDisplays.Shown[9] : null;
@@ -111,9 +118,13 @@ final class ElevatorView {
             }
             long pos = ElevatorDeck.panel(deck.center(), bit);
             ElevatorStop stop = ElevatorStop.at(world, pos);
-            if (stop == null || !(bit == 4 ? CONTROLS : PLATFORM).equals(id(world, pos))) {
+            if (stop == null || stop.layer != 0 || !(bit == 4 ? CONTROLS : PLATFORM).equals(id(world, pos))) {
                 continue;
             }
+            boolean custom = !stop.original.isEmpty();
+            // A still-masked custom tile is either waiting to recover or belongs
+            // to another car. Never erase its payload by resetting the panel.
+            if (custom && (!animate || stop.carrier != pulley)) continue;
             // A replacement panel may be full height beside a stopped partial floor.
             // Do not change a player's newly placed collision surface under their feet.
             String current = state(world, pos);
@@ -130,8 +141,9 @@ final class ElevatorView {
                     stop.carrier = pulley;
                     dirty(world, pos);
                 }
+                if (custom && cabinFrames.tile(world, pulley, bit, pos, feet - .5, stop)) continue;
                 ItemStack cap = heading > 0 ? UP : heading < 0 ? DOWN : CABIN;
-                tiles[bit] = prop(bit == 4 ? cap : PANEL, pos, feet - .5);
+                tiles[bit] = CabinFrames.placed(bit == 4 ? cap : PANEL, pos, feet - .5);
             } else {
                 if (stop.carrier != ElevatorStop.NONE) {
                     stop.carrier = ElevatorStop.NONE;
@@ -152,22 +164,33 @@ final class ElevatorView {
 
     /** Keep a partial floor safe while someone is on it even if its pulley has gone. */
     void finish(World world, long[] parts) {
-        cabinFrames.finish(world);
         for (long pos : parts) {
-            if (masked.contains(pos) || !state(world, pos).startsWith("Sliding")) {
-                continue;
-            }
+            if (masked.contains(pos)) continue;
+            String shape = state(world, pos);
+            if (!shape.startsWith("Sliding")) continue;
             String id = id(world, pos);
             if (!CONTROLS.equals(id) && !PLATFORM.equals(id)) {
                 continue;
             }
             var stop = ElevatorStop.at(world, pos);
-            int height = ElevatorDeck.height(state(world, pos));
+            if (stop != null && !stop.original.isEmpty()) {
+                if (!ElevatorShift.restore(world, pos)) {
+                    // A sleeping pulley or occupied support still owns its original
+                    // material. Keep it visible until safe restoration is possible.
+                    double y = strandedCenter(world, pos, stop);
+                    if (!cabinFrames.tile(world, pos, -1, pos, y, stop)) {
+                        stranded.add(pos);
+                        STRANDED.show(world, pos, CabinFrames.placed(PANEL, pos, y));
+                    }
+                }
+                continue;
+            }
+            int height = ElevatorDeck.height(shape);
             boolean held = stop != null && stop.carrier != ElevatorStop.NONE && hasCabin(world, stop.carrier, pos);
             if (held || height < STEPS && BlockMotion.occupied(world, pos)) {
                 stranded.add(pos);
                 double feet = BlockPos.y(pos) + height / (double) STEPS;
-                STRANDED.show(world, pos, prop(CONTROLS.equals(id) ? CABIN : PANEL, pos, feet - .5));
+                STRANDED.show(world, pos, CabinFrames.placed(CONTROLS.equals(id) ? CABIN : PANEL, pos, feet - .5));
             } else {
                 showState(world, pos, Blocks.DEFAULT_STATE);
                 if (stop != null && stop.carrier != ElevatorStop.NONE) {
@@ -176,10 +199,22 @@ final class ElevatorView {
                 }
             }
         }
+        cabinFrames.finish(world);
         STRANDED.keep(world, stranded.toLongArray());
         FLOORS.keep(world, moving.toLongArray());
         FRAMES.keep(world, frames.toLongArray());
         CABLES.keep(world, cables.toLongArray());
+    }
+
+    private static double strandedCenter(World world, long pos, ElevatorStop stop) {
+        var lift = at(world, stop.carrier);
+        int floor = BlockPos.y(pos) - stop.layer;
+        if (lift != null && ElevatorDeck.cell(lift.step) == floor) {
+            return lift.height() + stop.layer - .5;
+        }
+        long panel = BlockPos.offset(pos, 0, -stop.layer, 0);
+        int height = ElevatorDeck.height(state(world, panel));
+        return BlockPos.y(pos) + height / (double) STEPS - .5;
     }
 
     private static boolean hasCabin(World world, long pulley, long pos) {
@@ -191,7 +226,21 @@ final class ElevatorView {
         return PULLEY.equals(drum) && (panel.isEmpty() || CONTROLS.equals(panel));
     }
 
-    static List<ItemStack> floors(World world, int x, int y, int z) {
-        return FLOORS.shown(world, x, y, z).stream().filter(stack -> stack != null).toList();
+    /** A floor slot can hold a dedicated panel mesh or a native building block. */
+    static List<String> floors(World world, int x, int y, int z) {
+        long pulley = BlockPos.pack(x, y, z);
+        var panels = FLOORS.shown(world, x, y, z);
+        var ids = new ArrayList<String>(9);
+        for (int bit = 0; bit < 9; bit++) {
+            if (bit < panels.size() && panels.get(bit) != null) {
+                ids.add(panels.get(bit).getItemId());
+            } else {
+                var ref = CabinFrames.custom(world, pulley, bit);
+                if (ref == null) continue;
+                var block = ref.getStore().getComponent(ref, BlockEntity.getComponentType());
+                if (block != null) ids.add(block.getBlockTypeKey());
+            }
+        }
+        return ids;
     }
 }

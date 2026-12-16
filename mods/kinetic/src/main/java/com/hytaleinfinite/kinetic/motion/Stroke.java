@@ -95,11 +95,15 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         return false;
     }
 
+    private boolean blockedPart(long section) {
+        return BlockMotion.occupied(world, section) || MotionGroup.glued(world, section);
+    }
+
     boolean extend(LongSet claimed, boolean preview) {
         int n = drive.length;
         long next = offset(base, face, n + 1);
         if (!loaded(world, next) || claimed.contains(next) || MotionGroup.swept(world, next) || BlockMotion.occupied(world, next)
-            || n > 0 && BlockMotion.occupied(world, offset(base, face, n))) {
+            || n > 0 && blockedPart(offset(base, face, n))) {
             return stop("Path obstructed or unloaded");
         }
         boolean rope = PULLEY.equals(name);
@@ -107,7 +111,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long[] payload = null;
         if (cargo) {
             if (rope && n > 0 && !drive.loaded) {
-                return stop("Landed · reverse to lift a chassis or adhesive");
+                return stop("Landed · reverse to lift glued loads, chassis or adhesive");
             }
             payload = rope ? MotionGroup.discover(world, next, offset(base, face, n)) : MotionGroup.push(world, next, face);
             if (payload.length == 0) {
@@ -123,21 +127,22 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             return stop("Load blocked");
         }
         String head = section(name, true), stem = section(name, false);
-        boolean fitted = LinearPart.write(world, base, face, n + 1, null, head);
-        if (!fitted || n > 0 && !LinearPart.write(world, base, face, n, head, stem)) {
-            if (fitted) {
-                LinearPart.write(world, base, face, n + 1, head, null);
+        // Fit the new head last. Removing it on rollback would notify the replacement
+        // listener at the payload's original position while the bonds are still there.
+        boolean fitted = n == 0 || LinearPart.write(world, base, face, n, head, stem);
+        if (!fitted || !LinearPart.write(world, base, face, n + 1, null, head)) {
+            if (fitted && n > 0) {
+                LinearPart.write(world, base, face, n, stem, head);
             }
-            // A missing part asset or a refused write must never strand the cargo one step ahead.
-            if (payload != null) {
-                for (int i = 0; i < payload.length; i++) {
-                    payload[i] = BlockPos.offset(payload[i], face);
-                }
-                if (!BlockMotion.translate(world, payload, face.opposite())) {
-                    drive.tripped = true;
-                }
+            if (payload != null && !MotionGroup.rollback(world, payload, face)) {
+                // The cargo landed but the arm could not follow. Persist the stop even at zero travel.
+                drive.tripped = true;
+                changed(world, base);
             }
             return stop("Head obstructed");
+        }
+        if (payload != null) {
+            MotionGroup.commit(world, payload, face);
         }
         claimed.add(next);
         drive.loaded = cargo && !PISTON.equals(name);
@@ -149,14 +154,14 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long tip = offset(base, face, n);
         long front = BlockPos.offset(tip, face);
         boolean rope = PULLEY.equals(name);
-        if (BlockMotion.occupied(world, tip) || n > 1 && BlockMotion.occupied(world, offset(base, face, n - 1))) {
+        if (blockedPart(tip) || n > 1 && blockedPart(offset(base, face, n - 1))) {
             return stop("Head obstructed");
         }
         if (!drive.release && !PISTON.equals(name) && inBounds(world, front) && !loaded(world, front)) {
             return stop("Waiting for the load to come into view");
         }
         // An empty line landing on the floor only catches a marked pickup. It cannot mine the floor.
-        boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded || pickup(id(world, front))));
+        boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded || pickup(front)));
         long[] payload = null;
         if (pickup && inBounds(world, front) && !empty(world, front)) {
             payload = MotionGroup.discover(world, front, tip);
@@ -182,12 +187,17 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             LinearPart.write(world, base, face, n, null, head);
             return stop("Load blocked");
         }
+        if (payload != null) {
+            MotionGroup.commit(world, payload, face.opposite());
+        }
         claimed.add(tip);
         drive.loaded = payload != null && n > 1;
         return true;
     }
 
-    private static boolean pickup(String name) {
-        return CHASSIS.equals(name) || RADIAL.equals(name) || ADHESIVE.equals(name);
+    private boolean pickup(long pos) {
+        String block = id(world, pos);
+        return CHASSIS.equals(block) || RADIAL.equals(block) || ADHESIVE.equals(block)
+            || inBounds(world, pos) && MotionGroup.glued(world, pos);
     }
 }

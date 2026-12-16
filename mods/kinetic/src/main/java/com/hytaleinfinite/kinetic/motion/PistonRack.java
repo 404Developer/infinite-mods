@@ -112,10 +112,15 @@ final class PistonRack extends BlockTracker {
         return true;
     }
 
+    /** Stock disappears into the arm. A pole bonded to a player's build must stay in place. */
+    private static boolean stockAvailable(World world, long pos) {
+        return !MotionGroup.glued(world, pos) && loose(world, pos);
+    }
+
     private static boolean take(World world, long pos, Direction back) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var ref = Blocks.sectionRef(world, x, y, z);
-        if (ref == null || !aligned(world, pos, back) || !loose(world, pos)) {
+        if (ref == null || !aligned(world, pos, back) || !stockAvailable(world, pos)) {
             return false;
         }
         BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, BlockType.EMPTY_ID,
@@ -183,7 +188,7 @@ final class PistonRack extends BlockTracker {
             int credit = Math.min(rear, drive.length);
             for (int i = 0; i < credit; i++) {
                 long tail = offset(base, back, rear - i);
-                if (claimed.contains(tail) || !loose(world, tail)) {
+                if (claimed.contains(tail) || !stockAvailable(world, tail)) {
                     drive.status = "Clear the original rear poles to resume";
                     return;
                 }
@@ -257,7 +262,7 @@ final class PistonRack extends BlockTracker {
             return;
         }
         long tail = offset(base, face.opposite(), outward ? rear : rear + 1);
-        if (outward && (claimed.contains(tail) || !loose(world, tail))
+        if (outward && (claimed.contains(tail) || !stockAvailable(world, tail))
             || !outward && drive.stock > 0 && (rear == LinearDrive.MAX || claimed.contains(tail) || !free(world, tail))) {
             drive.status = "Rear blocked · clear the end of the rack";
             approachRest(drive, rate);

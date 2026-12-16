@@ -26,11 +26,12 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     public enum State { RELEASED, STOPPED, PAUSED, TURNING, ALIGNED, BLOCKED, CHANGED }
 
     static final String ID = "KineticBearing";
+    private static final int DOOR = 4;
     static ComponentType<ChunkStore, Bearing> type;
     public static final BuilderCodec<Bearing> CODEC = BuilderCodec.builder(Bearing.class, Bearing::new)
         .append(new KeyedCodec<>("Kind", new EnumCodec<>(Kind.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (b, v) -> b.kind = v, b -> b.kind).documentation("Mechanical, Clockwork or Table.").add()
-        .append(new KeyedCodec<>("Mode", Codec.INTEGER), (b, v) -> b.mode = Math.clamp(v, 0, 3), b -> b.mode)
+        .append(new KeyedCodec<>("Mode", Codec.INTEGER), (b, v) -> b.mode = Math.clamp(v, 0, DOOR), b -> b.mode)
         .documentation("Indexing program, clock hand order or item display style.").add()
         .append(new KeyedCodec<>("Steps", Codec.INTEGER), (b, v) -> b.steps = Math.clamp(v, 0, 4), b -> b.steps)
         .documentation("Quarter turns remaining in the current indexed program.").add()
@@ -51,10 +52,11 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         .append(new KeyedCodec<>("Phase", Codec.DOUBLE), (b, v) -> b.phase = fraction(v), b -> b.phase)
         .documentation("Turntable angle in turns.").add().build();
 
-    private static final List<String> PROGRAMS = List.of("Continuous", "Quarter turn", "Half turn", "Full turn");
+    static final String SIGNAL_DOOR = "Signal door";
+    private static final List<String> PROGRAMS = List.of("Continuous", "Quarter turn", "Half turn", "Full turn", SIGNAL_DOOR);
     private static final List<String> CLOCKS = List.of("Hours below", "Minutes below", "24 hours below");
     private static final List<String> TABLES = List.of("Centered", "Orbit");
-    private static final int[] STEPS = {0, 1, 2, 4};
+    private static final int[] STEPS = {0, 1, 2, 4, 0};
 
     private Kind kind = Kind.MECHANICAL;
     private State state = State.RELEASED;
@@ -62,6 +64,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     private int steps;
     private final Deck lower = new Deck();
     private final Deck upper = new Deck();
+    @Nullable private BearingLoad.Turn activeTurn;
     @Nullable private ItemStack sample;
     double phase;
     long retryAt;
@@ -99,6 +102,16 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     public int size() { return lower.load.size() + upper.load.size(); }
     public boolean attached() { return lower.load.size() > 0; }
     public int index() { return lower.index; }
+    public boolean door() { return kind == Kind.MECHANICAL && mode == DOOR; }
+    /** The last committed pose, even if a closing animation is in progress. */
+    public boolean open() { return door() && attached() && lower.index != 0; }
+    /** Fraction open, independent of the hinge direction. */
+    public double swing() {
+        if (!door() || !attached()) {
+            return 0;
+        }
+        return open() ? 1 - Math.abs(lower.progress) : Math.abs(lower.progress);
+    }
     public int upperIndex() { return upper.index; }
     public boolean twoHands() { return upper.load.size() > 0; }
     public double phase() { return phase; }
@@ -115,6 +128,11 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
 
     String cycle() {
         mode = (mode + 1) % choices().size();
+        if (door()) {
+            lower.set(lower.load.rebase(lower.index));
+        }
+        activeTurn = null;
+        retryAt = 0;
         steps = STEPS[mode];
         lower.progress = upper.progress = 0;
         return mode();
@@ -144,6 +162,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     private void release(State reason) {
+        activeTurn = null;
         lower.set(BearingLoad.EMPTY);
         upper.set(BearingLoad.EMPTY);
         steps = 0;
@@ -164,12 +183,15 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     /** An index is only spent after every selected block has safely reached its new cell. */
-    boolean tick(World world, long pos, float rpm, boolean paused, LongOpenHashSet touched) {
+    boolean tick(World world, long pos, float rpm, boolean signal, LongOpenHashSet touched) {
         if (kind != Kind.TABLE && !attached()) {
             return false;
         }
-        if (paused || rpm == 0) {
-            state = paused ? State.PAUSED : State.STOPPED;
+        if (door()) {
+            return swingDoor(world, pos, rpm, signal, touched);
+        }
+        if (signal || rpm == 0) {
+            state = signal ? State.PAUSED : State.STOPPED;
             return false;
         }
         int rate = Math.max(1, world.getTps());
@@ -205,6 +227,71 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             moved |= advance(world, pos, upper, second * speed, touched);
         }
         return moved;
+    }
+
+    /** Sample the shaft sign only on departure. A signal reversal first retraces the existing arc. */
+    private boolean swingDoor(World world, long pos, float rpm, boolean signal, LongOpenHashSet touched) {
+        if (lower.index == 2) {
+            release(State.CHANGED);
+            return false;
+        }
+        boolean departing = signal != open();
+        if (!departing && lower.progress == 0) {
+            retryAt = 0;
+            state = State.ALIGNED;
+            return false;
+        }
+        if (!Float.isFinite(rpm) || rpm == 0) {
+            // The real blocks never left their last safe endpoint.
+            stopDoor(State.STOPPED);
+            return false;
+        }
+        if (world.getTick() < retryAt) {
+            state = State.BLOCKED;
+            return false;
+        }
+        int step = open() ? toward(lower.index, 0)
+            : lower.progress == 0 ? (rpm < 0 ? -1 : 1) : (lower.progress < 0 ? -1 : 1);
+        double speed = Math.min(60, Math.abs(rpm)) / (15.0 * Math.max(1, world.getTps()));
+        double next = Math.abs(lower.progress) + (departing ? speed : -speed);
+        if (next <= 1e-10) {
+            stopDoor(State.ALIGNED);
+            return false;
+        }
+        if (activeTurn == null) {
+            activeTurn = lower.load.new Turn(world, pos, lower.index, step);
+        }
+        switch (activeTurn.advance(world, touched, next + 1e-10 >= 1)) {
+            case CLEAR -> {
+                lower.progress = step * next;
+                state = State.TURNING;
+            }
+            case MOVED -> {
+                lower.index = (lower.index + step) & 3;
+                stopDoor(State.ALIGNED);
+                return true;
+            }
+            case EDITED -> release(State.CHANGED);
+            case BLOCKED -> {
+                stopDoor(State.BLOCKED);
+                retryAt = world.getTick() + Math.max(1, world.getTps() / 5);
+            }
+        }
+        return false;
+    }
+
+    private void stopDoor(State reason) {
+        lower.progress = 0;
+        activeTurn = null;
+        state = reason;
+    }
+
+    boolean showDoor(World world, long pos, BlockMasks masks) {
+        if (activeTurn == null || !activeTurn.show(world, lower.progress)) {
+            return false;
+        }
+        masks.show(world, pos, activeTurn.cells());
+        return true;
     }
 
     private boolean advance(World world, long pos, Deck deck, double change, LongOpenHashSet touched) {

@@ -18,20 +18,28 @@ pack.
 
 The latest release is 0.4. This list also covers the machines and wiring in development.
 
-- **Elevator** (Kinetic). Set the Elevator Controls in the floor below a powered Elevator Pulley.
-  Build the rest of the floor from Elevator Platforms. Place contacts just outside the car at
-  foot height, in line with its centre. Crouch and press **F** to choose a floor, then stand
-  on the controls and press **F** to ride.
+- **Assembly Glue** (Kinetic). Right-click opposite corners of a build to join blocks that
+  touch face to face. Include only the parts you want to move. Click the first corner again to
+  cancel, or crouch and right-click the finished build to release it.
+- **Elevator** (Kinetic). Set the Elevator Controls below a powered Elevator Pulley. Make a
+  floor up to 3 × 3 with Elevator Platforms or glue solid blocks around the controls.
+  Leave two blocks of headroom and centre an Elevator Anchor over the controls for a roof.
+  Place contacts just outside the car at foot height, in line with its centre. Crouch and
+  press **F** to choose a floor. Stand up, press **F** and walk around while the car moves.
 - **Chain Conveyor** and **Freight Rail** (Kinetic). Link level wheels with a Chain Spool, power
   a wheel from above and fit stations directly below the wheels. Wrench a station to receive.
   For rail freight, place storage beside each stop and set one to load and one to unload.
   Put a Cargo Wagon on the loading stop. A signal holds the wagon at a stop.
+  To give the wagon a custom body, park on straight track and glue 2 to 32 plain blocks
+  together above it. Right-click its rail with Assembly Glue to fit the body. Crouch and right-click
+  the parked wagon's rail to put those blocks back in the world.
 - **Factory Gauge** and **Sale Table** (Kinetic). Mount a gauge on the chest you want to keep
   stocked. Set the target, stock network and delivery address. Unpack deliveries back into
   the same chest. For a shop, place stock behind the table and choose the goods and payment
   from your hotbar. Open the counter when the price is ready.
 - **Work Carriage** (Kinetic). Put the wheels against a Gantry Shaft. Attach mobile tools
-  and storage to the red pads. Drive the shaft to move and apply a signal to brake.
+  and storage to the red pads. To extend the load, glue a row of blocks to the Mobile Chest
+  while the carriage is stopped. Drive the shaft to move and apply a signal to brake.
   Fit portable interfaces at the end of a run to move items and fluids.
 - **Blueprint Printer** and **Symmetry Mirror** (Kinetic). Mark two opposite corners with
   a Blueprint. Load the plan and its materials, check the preview, then print a single
@@ -39,6 +47,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
 - **Atomic Forge** (Circuitry). Surround the controller with eight Machine Frames or cores
   in one flat ring. Connect power and water. Choose a recipe with **F**, feed materials
   from above and collect the result below.
+- **Harvest Module** (Circuitry). Press **F** on the module fitted to a Block Breaker.
+  Search for a crop and click its card to harvest only that crop. Choose **All crops** to
+  harvest any ripe crop. Young plants stay in the ground.
 - **Research Station** and **Augmentation Station** (Circuitry). Follow the outlines to place
   three and ten frames respectively. Power both stations. Research a chip using the three
   ingredients shown, then stay near the second station while it fits the chip. Each player
@@ -55,6 +66,9 @@ The latest release is 0.4. This list also covers the machines and wiring in deve
 - **Mechanical Bearing** and **Clockwork Bearing** (Kinetic). Drive from below, fit a Radial
   Chassis and build out from it. Press **F** on the bearing to attach the arm. Wrench it to
   change the turn mode. The clock reads world time. Use a Turntable to spin an item.
+  For a swinging door, glue a panel above a powered Mechanical Bearing. Wrench the bearing
+  to **Signal door** and press **F** to attach the panel. Apply a signal to swing it open
+  by 90 degrees. Switch the signal off to close it.
 - **Mechanical Arm**, **Weighted Ejector** and **Item Hatch** (Kinetic). Place two depots on
   either side of an arm and drive it from below. Mark a port with a Routing Wand. Press **F**
   on the arm to add a pickup or crouch and press **F** to add a destination. Use the Item or

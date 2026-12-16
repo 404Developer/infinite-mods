@@ -6599,7 +6599,7 @@ def build_generator_towers():
     from fluid_generators import build_fluid_generators
     from oil_processing import build_oil_processing
     from industrial_lights import build_industrial_lights
-    from infinite_art import processing_screen, steam_screen, field_screen
+    from infinite_art import crop_picker_screen, processing_screen, steam_screen, field_screen
     from steam_devices import build_steam_devices
     from field_devices import build_field_devices
     from industry_parts import build_industry_parts
@@ -6625,6 +6625,7 @@ def build_generator_towers():
 
     build_fluid_generators()
     fuel_generator_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite")
+    crop_picker_screen.save_all(CIRCUITRY / "Common/UI/Custom/Pages/Infinite/Circuitry_Harvest_Module")
     build_oil_processing()
     build_steam_devices()
     build_field_devices()

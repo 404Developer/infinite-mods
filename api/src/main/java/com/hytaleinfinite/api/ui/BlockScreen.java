@@ -86,8 +86,9 @@ public abstract class BlockScreen extends CustomUIPage {
     // What's heard from its player's game, which isn't on the world's thread.
     /** Whether anything has been. */
     private volatile boolean heard;
-    /** What the player has clicked since the last tick. */
-    private final Queue<String> clicks = new ConcurrentLinkedQueue<>();
+    /** Remember which clicks arrived before acknowledgment, even if the next world tick runs after it. */
+    private record Incoming(String data, boolean current) {}
+    private final Queue<Incoming> clicks = new ConcurrentLinkedQueue<>();
     /** How much of what it was sent the player's game hasn't confirmed yet. */
     private final AtomicInteger unconfirmed = new AtomicInteger();
     /** Whether the player has closed it. */
@@ -112,6 +113,16 @@ public abstract class BlockScreen extends CustomUIPage {
 
     /** Its player clicked a button. */
     protected abstract void click(@Nonnull String button);
+
+    /** The text controls on this screen whose current values should reach the server. */
+    @Nonnull
+    protected Collection<String> textFields() { return List.of(); }
+
+    /** An edit to a declared text control, including an empty string when the player clears it. */
+    protected void input(@Nonnull String field, @Nonnull String value) {}
+
+    /** True for a button whose action depends on which results the player is seeing. */
+    protected boolean requiresCurrentView(@Nonnull String button) { return false; }
 
     /** Sets what there is to see, once a second and after every click. The block's there. */
     protected abstract void show(@Nonnull View view);
@@ -212,6 +223,10 @@ public abstract class BlockScreen extends CustomUIPage {
         for (String button : buttons()) {
             bindButton(events, button);
         }
+        for (String field : textFields()) {
+            events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#" + field,
+                EventData.of(Click.BUTTON, field).append(Click.VALUE, "#" + field + ".Value"), false);
+        }
         bindButton(events, CLOSE);
         unconfirmed.set(1);
         OPEN.add(this);
@@ -248,7 +263,7 @@ public abstract class BlockScreen extends CustomUIPage {
         } else if (event.type == CustomPageEventType.Dismiss) {
             dismissed = true;
         } else if (event.data != null) {
-            clicks.add(event.data);
+            clicks.add(new Incoming(event.data, unconfirmed.get() == 0));
         }
     }
 
@@ -256,18 +271,22 @@ public abstract class BlockScreen extends CustomUIPage {
     @Override
     public final void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store, @Nonnull String click) {
         if (!heard) {
-            clicks.add(click);
+            clicks.add(new Incoming(click, true));
         }
     }
 
-    private void click(Click click) {
+    private void click(Click click, boolean current) {
         if (CLOSE.equals(click.button)) {
             shut();
         } else if (!isThere()) {
             return;
         } else if (click.grid != null) {
             click(click.grid, click.slot, click.right ? 1 : Integer.MAX_VALUE);
-        } else if (click.button != null) {
+        } else if (click.value != null) {
+            if (click.button != null && textFields().contains(click.button)) {
+                input(click.button, click.value);
+            }
+        } else if (click.button != null && (current || !requiresCurrentView(click.button))) {
             click(click.button);
         }
     }
@@ -388,8 +407,8 @@ public abstract class BlockScreen extends CustomUIPage {
 
     private void tick() {
         boolean clicked = false;
-        for (String click = clicks.poll(); click != null && isOpen(); click = clicks.poll()) {
-            click(Click.of(click));
+        for (Incoming event = clicks.poll(); event != null && isOpen(); event = clicks.poll()) {
+            click(Click.of(event.data), event.current);
             clicked = true;
         }
         boolean second = ++ticks % UPDATE_EVERY == 0;
@@ -493,17 +512,20 @@ public abstract class BlockScreen extends CustomUIPage {
      * @param grid the grid of slots, or null
      * @param slot which of the grid's slots, from 0; or -1
      * @param right whether it was with the right mouse button
+     * @param value the edited text for a field event, or null
      */
-    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right) {
+    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right, @Nullable String value) {
         static final String BUTTON = "Button";
         static final String GRID = "Grid";
+        static final String VALUE = "@Value";
         private static final String SLOT = "SlotIndex";
         private static final String MOUSE_BUTTON = "PressedMouseButton";
         private static final int RIGHT = 3;
 
         static Click of(String data) {
             BsonDocument json = BsonDocument.parse(data);
-            return new Click(text(json, BUTTON), text(json, GRID), number(json, SLOT), number(json, MOUSE_BUTTON) == RIGHT);
+            return new Click(text(json, BUTTON), text(json, GRID), number(json, SLOT),
+                number(json, MOUSE_BUTTON) == RIGHT, text(json, VALUE));
         }
 
         @Nullable

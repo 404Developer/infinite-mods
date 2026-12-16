@@ -6,12 +6,14 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 
 /** Three layers over the deck. A bond never reaches sideways into the shaft or below the floor. */
 final class ElevatorCabin {
     static final int UNLOADED = -1;
     static final int DISCONNECTED = -2;
+    static final int OUTSIDE = -3;
     private static final int LAYER = (1 << 9) - 1;
     private static final int ROOF_CENTER = 1 << (18 + 4);
 
@@ -23,12 +25,51 @@ final class ElevatorCabin {
 
     /** Only the lowest layer can bond directly to a panel. Elsewhere one sticky face suffices. */
     static int connected(int occupied, int adhesive) {
-        int last, load = occupied & adhesive & LAYER;
+        return connected(occupied, adhesive, 0, 0);
+    }
+
+    private static int connected(int occupied, int adhesive, int glue, int joined) {
+        int last, load = joined | occupied & (adhesive | glue) & LAYER;
         do {
             last = load;
-            load |= occupied & (neighbours(load & adhesive) | neighbours(load) & adhesive);
+            load |= occupied & (neighbours(load & adhesive) | neighbours(load) & (adhesive | glue));
         } while (load != last);
         return load;
+    }
+
+    /** The four low-to-high layers of a selection, including the floor. Reject split groups. */
+    private static long group(World world, long center, long start) {
+        long[] members = Bonds.group(world, start);
+        if (members.length <= 1) return 0;
+        long bits = 0;
+        for (long member : members) {
+            int dx = BlockPos.x(member) - BlockPos.x(center);
+            int dz = BlockPos.z(member) - BlockPos.z(center);
+            int dy = BlockPos.y(member) - BlockPos.y(center);
+            if (dx < -1 || dx > 1 || dz < -1 || dz > 1 || dy < 0 || dy > 3) return OUTSIDE;
+            bits |= 1L << (dy * 9 + dx + 3 * dz + 4);
+        }
+        return bits;
+    }
+
+    /** Only explicit bonds can pick up ordinary flooring. A panel across a glued tile
+     * can in turn have its own group. Never annex adjacent landing paving. */
+    static long joined(World world, long center, int panels) {
+        long linked = 0;
+        int visited = 0;
+        while (true) {
+            int floor = ElevatorDeck.connected(panels | (int) (linked & LAYER));
+            int pending = floor & ~visited;
+            if (pending == 0) {
+                long columns = floor | (long) layers(floor) << 9;
+                return (linked & ~columns) == 0 ? linked : OUTSIDE;
+            }
+            int bit = Integer.numberOfTrailingZeros(pending);
+            long group = group(world, center, ElevatorDeck.panel(center, bit));
+            if (group < 0) return OUTSIDE;
+            linked |= group;
+            visited |= 1 << bit | (int) (group & LAYER);
+        }
     }
 
     private static int layers(int row) {
@@ -43,6 +84,7 @@ final class ElevatorCabin {
 
     /** A failed read or a loose cable anchor prevents dispatch, even on the downward trip. */
     static int scan(ElevatorDeck deck, int glue) {
+        if (deck.joined() < 0) return OUTSIDE;
         int occupied = 0, adhesive = 0;
         for (int bit = 0; bit < 9; bit++) {
             if ((deck.mask() & 1 << bit) == 0) {
@@ -60,6 +102,11 @@ final class ElevatorCabin {
                 }
                 int flag = 1 << (9 * (h - 1) + bit);
                 String name = Blocks.withoutState(type).getId();
+                // A temporary collision block still has the original block's adhesive faces.
+                if (Elevators.PLATFORM.equals(name)) {
+                    String source = ElevatorStop.original(deck.world(), pos);
+                    if (!source.isEmpty()) name = source;
+                }
                 if (bit == 4 && h < 3 || ElevatorDeck.ANCHOR.equals(name) != (flag == ROOF_CENTER)) {
                     return DISCONNECTED;
                 }
@@ -69,15 +116,38 @@ final class ElevatorCabin {
                 }
             }
         }
-        int load = connected(occupied, adhesive | glue);
+        int joined = (int) (deck.joined() >>> 9);
+        if ((joined & ~occupied) != 0) return DISCONNECTED;
+        int load = connected(occupied, adhesive, glue, joined);
+        // A quick-glued or adhesive wall may itself have a general glue joint.
+        // Follow that group too, or refuse to shear it against a shaft wall.
+        int visited = joined;
+        while ((load & ~visited) != 0) {
+            int bit = Integer.numberOfTrailingZeros(load & ~visited);
+            long at = BlockPos.offset(ElevatorDeck.panel(deck.center(), bit % 9), 0, bit / 9 + 1, 0);
+            long members = group(deck.world(), deck.center(), at);
+            int extra = (int) (members >>> 9);
+            if (members < 0 || (members & LAYER & ~deck.mask()) != 0 || (extra & ~occupied) != 0) return OUTSIDE;
+            visited |= 1 << bit | extra;
+            if ((extra & ~load) != 0) load = connected(occupied, adhesive, glue, load | extra);
+        }
         return (occupied & (ROOF_CENTER | glue) & ~load) == 0 ? load : DISCONNECTED;
+    }
+
+    /** A moving floor must have the same solid footprint as its substitute panel. */
+    static boolean full(World world, long pos) {
+        var boxes = Blocks.boxes(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        if (boxes.length != 1) return false;
+        var b = boxes[0];
+        return Math.abs(b.min.x) < 1e-7 && Math.abs(b.min.y) < 1e-7 && Math.abs(b.min.z) < 1e-7
+            && Math.abs(b.max.x - 1) < 1e-7 && Math.abs(b.max.y - 1) < 1e-7 && Math.abs(b.max.z - 1) < 1e-7;
     }
 
     /** No inventories, attachments requiring support, or devices with state to reconstruct. */
     static boolean movable(World world, long pos) {
         BlockType type = Elevators.type(world, pos);
-        return type != null && !type.hasSupport() && type.getBlockEntity() == null
-            && Blocks.withoutState(type).getBlockEntity() == null
+        return type != null && (!type.hasSupport() || type.shouldIgnoreSupportWhenPlaced())
+            && type.getBlockEntity() == null && Blocks.withoutState(type).getBlockEntity() == null
             && !KineticNetworks.of(world).isSwept(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
             && BlockMotion.movable(world, pos);
     }

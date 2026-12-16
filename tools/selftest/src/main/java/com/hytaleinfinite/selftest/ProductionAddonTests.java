@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.FieldMachine;
 import com.hytaleinfinite.circuitry.machine.FieldMachines;
 import com.hytaleinfinite.circuitry.machine.FluidProcessors;
+import com.hytaleinfinite.circuitry.machine.HarvestCrops;
 import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.machine.ModulePlacement;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
@@ -302,6 +303,12 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
         return FieldMachines.at(world, x + dx, y, z + dz);
     }
 
+    private void filter(int dx, String id) {
+        test.expect(HarvestCrops.select(world, x + dx, y, z + 16, id)
+                && id.equals(HarvestCrops.selected(world, x + dx, y, z + 16)),
+            "set the harvest filter at " + dx + " to " + id);
+    }
+
     private void harvesting() {
         test.step(120, () -> {
             fit(5, 16, HARVEST, WEST);
@@ -315,11 +322,8 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
                 breaker.output().setItemStackForSlot(i, new ItemStack("Ingredient_Bar_Iron"), false);
             }
             breaker.setEnergy(20_000);
-            for (int i = 0; i < 3; i++) {
-                cycle(9, 16);
-            }
-            cycle(11, 16);
-            cycle(11, 16);
+            filter(9, "Plant_Crop_Carrot_Block");
+            filter(11, "Plant_Crop_Corn_Block");
             field(10, 16).setEnergy(20_000);
         });
         test.step(160, () -> {
@@ -328,11 +332,12 @@ record ProductionAddonTests(SelfTest test, World world, int x, int y, int z) {
                 "an intact block waits for its own inventory slot");
             breaker.output().clear();
             var crop = field(10, 16);
-            test.expect(!crop.working() && crop.output().isEmpty() && crop.getAmount() == 20_000,
+            test.expect(!crop.working() && crop.output().isEmpty() && crop.getAmount() == 20_000
+                    && "StageFinal".equals(Blocks.state(world, x + 10, y, z + 18)),
                 "the carrot and corn filters leave ripe wheat and charge untouched");
-            for (int i = 0; i < 6; i++) {
-                cycle(11, 16);
-            }
+            filter(11, "Plant_Crop_Wheat_Block");
+            test.expect("Plant_Crop_Carrot_Block".equals(HarvestCrops.selected(world, x + 9, y, z + 16)),
+                "picking wheat leaves the other module on carrots");
         });
         test.step(205, () -> {
             test.expect(field(4, 16).working(), "the intact lift is underway before interruption");

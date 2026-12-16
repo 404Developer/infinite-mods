@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
@@ -18,7 +19,10 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.AssemblyPart;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.ObjLongConsumer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -31,8 +35,29 @@ import org.joml.Vector3i;
 public final class Blocks {
     /** The state every block starts in. */
     public static final String DEFAULT_STATE = "default";
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+    private static final List<ObjLongConsumer<World>> REPLACED = new CopyOnWriteArrayList<>();
 
     private Blocks() {}
+
+    /**
+     * Observe a player break or a replacement of an occupied cell by this class's place methods.
+     * The listener receives the world and packed position. State changes and atomic moves have
+     * separate lifecycles so a listener can retain attachments across those changes.
+     */
+    public static void onReplaced(@Nonnull ObjLongConsumer<World> listener) {
+        REPLACED.add(listener);
+    }
+
+    static void replaced(World world, long pos) {
+        for (var listener : REPLACED) {
+            try {
+                listener.accept(world, pos);
+            } catch (RuntimeException e) {
+                LOGGER.atWarning().withCause(e).log("A block replacement listener failed in world %s", world.getName());
+            }
+        }
+    }
 
     @Nullable
     public static Ref<ChunkStore> sectionRef(@Nonnull World world, int x, int y, int z) {
@@ -252,8 +277,15 @@ public final class Blocks {
             }
             blockId = BlockType.getAssetMap().getIndex(id);
         }
-        return BlockOperations.setBlock(
+        BlockSection before = REPLACED.isEmpty() ? null
+            : world.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+        boolean occupied = before != null && before.get(x, y, z) != BlockType.EMPTY_ID;
+        boolean changed = BlockOperations.setBlock(
             world.getChunkStore(), section, x, y, z, blockId, type, rotation, FillerBlockUtil.NO_FILLER, settings);
+        if (changed && occupied) {
+            replaced(world, BlockPos.pack(x, y, z));
+        }
+        return changed;
     }
 
     /**

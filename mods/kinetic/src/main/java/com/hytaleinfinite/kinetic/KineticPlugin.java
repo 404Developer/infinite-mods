@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockConfigSync;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.BeltInteraction;
@@ -41,6 +42,7 @@ import com.hytaleinfinite.kinetic.conveyor.ChainConveyors;
 import com.hytaleinfinite.kinetic.elevator.CabinFrames;
 import com.hytaleinfinite.kinetic.elevator.CabinGlue;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.StockMarketSystem;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -199,6 +201,8 @@ public final class KineticPlugin extends JavaPlugin {
         SteamPower.setup(this);
         Instruments.setup(this);
         LinearMotion.setup(this);
+        Bonds.setup(this);
+        Blocks.onReplaced(Bonds::replaced);
         Bearings.setup(this);
         Handling.setup(this);
         FreightSystem.setup(this);
@@ -208,6 +212,7 @@ public final class KineticPlugin extends JavaPlugin {
         Elevators.setup(this);
         CabinFrames.setup();
         getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
+        CabinGlue.setup();
         MobileWorkshop.setup(this);
         WorkshopKit.setup(this);
         Blueprints.setup(this);
@@ -308,6 +313,7 @@ public final class KineticPlugin extends JavaPlugin {
         FreightSystem.start(this);
         StockMarketSystem.start(this);
         ChainConveyors.start(this);
+        Bonds.start();
         Railways.start(this);
         FillingStations.start(this);
         // After the presses, which say what they have to do on the depots; before the chutes, which take what's left.

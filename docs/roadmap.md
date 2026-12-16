@@ -177,8 +177,10 @@ Mechanical power.
 - [x] Mechanical and clockwork bearings, adhesive blocks, chassis, stickers and contacts
 - [x] Item Turntable with reversible spin and orbit
 - [x] Elevator platforms, selectable floors, call contacts, gates and indicators
+- [x] Assembly Glue for connected blocks, walkable custom elevator cabins and swinging doors
 - [x] Work Carriage with mobile drills, saws, harvesters, deployers, storage and tanks
 - [x] Coupled freight wagons, station stops, switch rails, powered rails and occupancy detectors
+- [x] Custom block bodies on freight wagons with removable mounts
 - [ ] Cart assembly and continuous passenger travel on rail vehicles built from blocks
 - [ ] Train timetables, signals protecting occupied sections and route planning
 
@@ -245,6 +247,7 @@ Electric industry.
 - [x] Atomic Forge, water quenching, advanced alloys, wafers and processors
 - [x] Bulk storage, portable tanks and Carry Cases
 - [x] Control, Fluid, Harvest, Recovery and Tandem Modules
+- [x] Searchable crop selection and saved filters on Harvest Modules
 - [x] Four base processor slots with up to six extra slots from higher-grade cores
 - [x] Surface mounts with smaller hitboxes, face selection and removal with the support
 - [x] Interchangeable machine core tiers with a quality rating for the assembled machine

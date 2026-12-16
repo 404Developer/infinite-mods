@@ -21,11 +21,16 @@ import static com.hytaleinfinite.kinetic.elevator.ElevatorCabin.carries;
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
 
 /** The connected floor defines both the riding surface and the boundary for cabin glue. */
-record ElevatorDeck(World world, long pulley, long center, int mask) {
+record ElevatorDeck(World world, long pulley, long center, int mask, long joined) {
     static final String ANCHOR = "Kinetic_Elevator_Anchor";
     private static final int CORE = 1 << 4;
     private static final String[] SLIDING = new String[STEPS];
     private static final Map<String, Integer> HEIGHTS = new HashMap<>();
+
+    /** Display snapshots after a move need only the visible floor footprint. */
+    ElevatorDeck(World world, long pulley, long center, int mask) {
+        this(world, pulley, center, mask, 0);
+    }
 
     static {
         // Preserve the full and three fractional shapes already present in saved shafts.
@@ -72,17 +77,22 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
         int panels = 0;
         for (int bit = 0; bit < 9; bit++) {
             long pos = panel(center, bit);
+            if (BlockPos.x(pos) - BlockPos.x(center) != bit % 3 - 1
+                || BlockPos.z(pos) - BlockPos.z(center) != bit / 3 - 1) return null;
             String id = id(world, pos);
             if (id.isEmpty() || CONTROLS.equals(id) && bit != 4) {
                 return null;
             }
             if (PLATFORM.equals(id)) {
+                var stop = ElevatorStop.at(world, pos);
+                if (stop != null && stop.layer != 0) continue;
                 panels |= 1 << bit;
             }
         }
-        int mask = connected(panels);
+        long joined = ElevatorCabin.joined(world, center, panels);
+        int mask = connected(panels | (joined < 0 ? 0 : (int) (joined & 511)));
         for (int bit = 0; bit < 9; bit++) {
-            if ((mask & 1 << bit) == 0) {
+            if ((mask & (panels | CORE) & 1 << bit) == 0) {
                 continue;
             }
             long pos = panel(center, bit);
@@ -91,7 +101,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
                 return null;
             }
         }
-        return new ElevatorDeck(world, pulley, center, mask);
+        return new ElevatorDeck(world, pulley, center, mask, joined);
     }
 
     /** Check the swept floor, two blocks for passengers and every wall and roof cell before writing. */
@@ -112,6 +122,9 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
         if (load == ElevatorCabin.UNLOADED) {
             return "Waiting for the cabin to load";
         }
+        if (load == ElevatorCabin.OUTSIDE) {
+            return "Keep glued blocks over a connected floor up to three blocks wide and deep";
+        }
         if (load == ElevatorCabin.DISCONNECTED) {
             return "Glue the walls and roof to the deck and centre the anchor above the controls";
         }
@@ -121,16 +134,31 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
 
         int low = Math.min(step, next) / STEPS - 1 - y;
         int high = Math.ceilDiv(Math.max(step, next), STEPS) + 1 - y;
+        long custom = 0;
         for (int bit = 0; bit < 9; bit++) {
             if ((mask & 1 << bit) == 0) {
                 continue;
             }
             long pos = panel(center, bit);
-            String expected = bit == 4 ? CONTROLS : PLATFORM;
+            String name = id(world, pos);
+            if (bit == 4 && !CONTROLS.equals(name)) return "Check the elevator controls";
+            if (bit != 4 && !PLATFORM.equals(name)) {
+                if ((joined & 1L << bit) == 0 || !ElevatorCabin.movable(world, pos) || !ElevatorCabin.full(world, pos)) {
+                    return "Use intact full building blocks for the glued floor";
+                }
+                custom |= 1L << bit;
+            } else if (PLATFORM.equals(name)) {
+                ElevatorStop panel = ElevatorStop.at(world, pos);
+                if (panel == null || panel.layer != 0) return "Check the elevator floor";
+                if (!panel.original.isEmpty()) {
+                    if (!proxy(pos, panel, 0)) return "Restore the glued floor before travelling";
+                    custom |= 1L << bit;
+                }
+            }
             if (height(state(world, pos)) != step - y * STEPS) {
                 return "Remove new panels and reset with a crouching wrench";
             }
-            if (!expected.equals(id(world, pos)) || !usable(pos, false) || attached(pos, dy)) {
+            if (!usable(pos, false) || attached(pos, dy)) {
                 return "Clear attachments or repair the platform";
             }
             for (int h = low; h <= high; h++) {
@@ -148,7 +176,17 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
                     continue;
                 }
                 long from = BlockPos.offset(pos, 0, h, 0);
-                if (!ElevatorCabin.movable(world, from) || attached(from, 0)) {
+                String block = id(world, from);
+                if (PLATFORM.equals(block)) {
+                    if (!proxy(from, ElevatorStop.at(world, from), h)) return "Check the moving wall panels";
+                    custom |= 1L << (h * 9 + bit);
+                } else if (!ElevatorCabin.movable(world, from)) {
+                    return "Use intact building blocks for the cabin and remove attachments";
+                } else if ((joined != 0 || controls.glue != 0) && !CabinFrames.parts().contains(block)
+                        && ElevatorCabin.full(world, from)) {
+                    custom |= 1L << (h * 9 + bit);
+                }
+                if (!usable(from, false) || attached(from, 0)) {
                     return "Use intact building blocks for the cabin and remove attachments";
                 }
                 if (dy == 0) {
@@ -167,14 +205,22 @@ record ElevatorDeck(World world, long pulley, long center, int mask) {
                 }
             }
         }
+        if (controls.custom != 0 && controls.custom != custom) {
+            return "Restore the original cabin blocks before travelling";
+        }
         if (commit) {
-            if (!ElevatorShift.apply(this, load, dy, next, controls.glue & load)) {
+            if (!ElevatorShift.apply(this, load, dy, next, controls.glue & load, custom)) {
                 return "Could not move the whole cabin";
             }
             // Freeze the footprint even when the first fraction of a trip stays in the same cell.
             lift.bonded = load;
         }
         return null;
+    }
+
+    private boolean proxy(long pos, @Nullable ElevatorStop stop, int layer) {
+        return stop != null && stop.carrier == pulley && stop.layer == layer
+            && state(world, pos).startsWith("Sliding") && ElevatorShift.original(stop) != null;
     }
 
     /** Only empty, loaded, undamaged cells can receive a panel. Occupants are checked as a group. */

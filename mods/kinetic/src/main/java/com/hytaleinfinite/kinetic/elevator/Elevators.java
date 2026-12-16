@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -49,6 +50,7 @@ public final class Elevators {
         Elevator.type = registry.registerComponent(Elevator.class, Elevator.ID, Elevator.CODEC);
         ElevatorStop.type = registry.registerComponent(ElevatorStop.class, ElevatorStop.ID, ElevatorStop.CODEC);
         Passengers.type = plugin.getEntityStoreRegistry().registerResource(Passengers.class, Passengers::new);
+        plugin.getEntityStoreRegistry().registerSystem(new CabinBreakGuard());
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(ElevatorInteraction.ID, ElevatorInteraction.class, ElevatorInteraction.CODEC);
         SignalInputs.register(PULLEY);
@@ -227,7 +229,7 @@ public final class Elevators {
         return ElevatorView.floors(world, x, y, z).size();
     }
 
-    /** True while the player's native passenger attachment belongs to a lift in this world. */
+    /** True while a lift is supporting this player. The player retains control of their movement. */
     public static boolean riding(Ref<EntityStore> player) {
         return Passengers.riding(player);
     }
@@ -325,8 +327,11 @@ public final class Elevators {
         lines.add(lift.status);
         if (CONTROLS.equals(name)) {
             int joined = Integer.bitCount(CabinGlue.glued(world, pos));
-            lines.add(joined == 0 ? "Use Cabin Glue here to join the walls and roof"
-                : joined + " glued parts · crouch and use Cabin Glue to release");
+            if (joined != 0) {
+                lines.add(joined + " glued parts · crouch and use Assembly Glue at a stop to release");
+            } else if (Bonds.group(world, pos).length == 1) {
+                lines.add("Use Assembly Glue here for walls and roof, or select opposite corners for a custom floor");
+            }
         }
         if (lift.connected) {
             int chosen = lift.number(lift.choice());

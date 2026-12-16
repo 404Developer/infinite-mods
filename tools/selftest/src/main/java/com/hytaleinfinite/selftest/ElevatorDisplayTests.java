@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleCompon
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
@@ -59,7 +60,7 @@ final class ElevatorDisplayTests {
     private final List<Prop> ends = new ArrayList<>(1);
     private final List<Prop> anchors = new ArrayList<>(1);
     private final List<Prop> slings = new ArrayList<>(1);
-    private final List<Prop> seats = new ArrayList<>(1);
+    private boolean footing;
 
     ElevatorDisplayTests(World world, int x, int y, int z) {
         this.x = x;
@@ -73,12 +74,12 @@ final class ElevatorDisplayTests {
                     continue;
                 }
                 String id = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack().getItemId();
+                if ("Kinetic_Elevator_Footing".equals(id)) footing = true;
                 var group = switch (id) {
                     case PLATFORM, CONTROLS, CONTROLS + "_Up", CONTROLS + "_Down" -> panels;
                     case "Kinetic_Elevator_Cable_End" -> ends;
                     case "Kinetic_Sliding_Elevator_Anchor" -> anchors;
                     case "Kinetic_Sliding_Elevator_Sling", "Kinetic_Sliding_Elevator_Sling_Wide" -> slings;
-                    case "Kinetic_Elevator_Footing" -> seats;
                     default -> null;
                 };
                 if (group != null) {
@@ -120,11 +121,43 @@ final class ElevatorDisplayTests {
         return panels.size() == 9 && mask == 511;
     }
 
-    Ref<EntityStore> seat(Vector3d feet) {
-        return seats.size() == 1 && seats.getFirst().at.equals(feet, EPS) ? seats.getFirst().ref : null;
+    boolean hasFooting() {
+        return footing;
     }
 
     boolean parked() {
-        return panels.isEmpty() && seats.isEmpty();
+        return panels.isEmpty() && !footing;
+    }
+
+    /** The visitor must see a single moving floor across cell boundaries, even through a brake. */
+    static final class Travel {
+        private Ref<EntityStore> controls;
+        private int networkId = -1;
+        private double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
+
+        boolean track(ElevatorDisplayTests view, PretendPlayer player) {
+            for (var panel : view.panels) {
+                if (panel.id.equals(PLATFORM)) continue;
+                if (controls != null && !controls.equals(panel.ref)) return false;
+                controls = panel.ref;
+                var id = controls.getStore().getComponent(controls, NetworkId.getComponentType());
+                if (id == null) return networkId == -1;
+                if (networkId != -1 && networkId != id.getId()) return false;
+                networkId = id.getId();
+                var shown = player.item(networkId);
+                var at = player.position(networkId);
+                if (shown != null && shown.item != null && panel.id.equals(shown.item.itemId) && at != null) {
+                    low = Math.min(low, at.y);
+                    high = Math.max(high, at.y);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        void check(SelfTest test) {
+            test.expect(high - low > 1 && controls != null && !controls.isValid(),
+                "viewer follows one controls panel " + networkId + " from " + low + " to " + high + " until docking");
+        }
     }
 }

@@ -16,7 +16,7 @@ public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
         THROUGH, TURN, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT,
-        NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK
+        NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
 
     private RailOrders() {}
@@ -162,6 +162,7 @@ public final class RailOrders {
     }
 
     private static Result collect(Train train, Wagon car, ItemContainer hand, short slot) {
+        if (car.cargo == null && car.body != null) return Result.BODY;
         ItemStack stack = car.cargo == null ? car.frame : car.cargo;
         var added = hand.addItemStackToSlot(slot, stack);
         if (!added.succeeded()) return Result.NO_HAND;

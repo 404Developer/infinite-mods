@@ -21,6 +21,9 @@ public final class Wagon {
         .documentation("The original wagon item.").add()
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (w, v) -> w.cargo = ItemStack.isEmpty(v) ? null : v, w -> w.cargo)
         .documentation("A single stack, retaining all its metadata.").add()
+        .append(new KeyedCodec<>("Body", WagonBody.Saved.CODEC),
+            (w, v) -> w.body = v == null ? null : v.read(), w -> w.body == null ? null : new WagonBody.Saved(w.body))
+        .documentation("Building blocks and glue carried by this chassis, independent of its freight.").add()
         .append(new KeyedCodec<>("Line", Codec.INTEGER), (w, v) -> w.line = Math.clamp(v, 1, Rail.LINES), w -> w.line)
         .documentation("Stops served on the repeating route.").add()
         .append(new KeyedCodec<>("Entry", Codec.INTEGER), (w, v) -> w.in = face(v, Direction.SOUTH), w -> w.in.ordinal())
@@ -41,6 +44,7 @@ public final class Wagon {
 
     ItemStack frame = ItemStack.EMPTY;
     @Nullable ItemStack cargo;
+    @Nullable WagonBody body;
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
     int phase, boost;
@@ -54,6 +58,7 @@ public final class Wagon {
     int retry;
     double wheel;
     String status = "";
+    String assembly = "";
 
     private static Direction face(int ordinal, Direction fallback) {
         return ordinal >= 0 && ordinal < Direction.ALL.length && Direction.ALL[ordinal].dy == 0
@@ -64,6 +69,7 @@ public final class Wagon {
         var copy = new Wagon();
         copy.frame = frame;
         copy.cargo = cargo;
+        copy.body = body;
         copy.line = line;
         copy.in = in;
         copy.out = out;
@@ -95,6 +101,7 @@ public final class Wagon {
         Direction previous = in;
         in = out;
         out = previous;
+        if (body != null) body = body.reversed();
         link = -link;
         wheel = -wheel;
         retry = boost = 0;

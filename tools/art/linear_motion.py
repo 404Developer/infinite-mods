@@ -486,6 +486,20 @@ def shell(name, body, hit, poses=()):
             "HitboxType": key}
 
 
+def _check_sliding_pose(mesh, direction, path):
+    """Keep the exported mesh in block space. GantryDisplays handles the item entity's facing."""
+    # Check the named face and the twist separately. A half-turn around the tool
+    # axis can leave the bit pointing correctly while flipping the harvester comb.
+    face = {"Down": (0, -1, 0), "Up": (0, 1, 0), "North": (0, 0, -1),
+            "South": (0, 0, 1), "West": (-1, 0, 0), "East": (1, 0, 0)}[direction]
+    right = (0, -face[0], 0) if face[0] else (1, 0, 0)
+    root, = mesh["nodes"]
+    basis = qmatrix(tuple(root["orientation"][k] for k in "xyzw"))
+    origin = np.array([root["position"][k] for k in "xyz"])
+    assert np.allclose(basis[:, :2].T, (right, face), atol=2e-6, rtol=0), f"{path} has the wrong facing or twist"
+    assert np.allclose(origin + 16 * basis[:, 1], 0, atol=5e-5), f"{path} is off centre"
+
+
 def sliding_items(name, body, item, *, loaded=None):
     """Mask just the block's rendering and centre its full-size mesh on each display."""
     states = item["BlockType"].setdefault("State", {"Definitions": {}})["Definitions"]
@@ -510,7 +524,9 @@ def sliding_items(name, body, item, *, loaded=None):
         prop = copy(body)
         prop.nodes = [Node(pivot, origin, turn, body.nodes)]
         path = f"{folder}/{name}_{direction}.blockymodel"
-        b.write_small_json(COMMON / path, prop.to_json())
+        mesh = prop.to_json()
+        _check_sliding_pose(mesh, direction, path)
+        b.write_small_json(COMMON / path, mesh)
         for suffix, texture in textures.items():
             key = f"Kinetic_Sliding_{name}{suffix}_{direction}"
             write_json(ITEMS / f"Items/Infinite/{key}.json", {

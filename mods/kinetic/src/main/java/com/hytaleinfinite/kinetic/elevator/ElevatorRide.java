@@ -1,202 +1,163 @@
 package com.hytaleinfinite.kinetic.elevator;
 
-import com.hypixel.hytale.builtin.mounts.MountedByComponent;
+import com.hypixel.hytale.builtin.mounts.MountPlugin;
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.RemoveReason;
-import com.hypixel.hytale.protocol.MovementControllerType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
-import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
-import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
-import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockPos;
+import java.util.Arrays;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
-import org.joml.Vector3f;
 
-/** An individual passenger's non-persistent attachment point. Its origin travels at shoe height. */
+/** Brief contact with a moving floor. The walker always owns both horizontal axes and look direction. */
 final class ElevatorRide {
-    private static final int PASSENGER = MountedComponent.DRIVER_SEAT_INDEX == 0 ? 1 : 0;
-    private static final ItemStack FOOTING = new ItemStack("Kinetic_Elevator_Footing", 1);
-
+    static final double CONTACT = .12;
+    private static final double EPSILON = 1e-7;
     final long pulley;
     final Ref<EntityStore> rider;
-    private final Ref<EntityStore> footing;
-    final double x;
-    final double z;
-    private final double bottom;
-    private final int networkId;
+    private final int panels;
+    private final double[] recent;
+    private int oldest;
     private double feet;
+    boolean prepared;
+    boolean active;
     boolean visited;
-    boolean landed;
-    int stationary;
 
-    private ElevatorRide(long pulley, Ref<EntityStore> rider, Ref<EntityStore> footing, Vector3d at, double bottom, int id) {
-        this.pulley = pulley;
+    ElevatorRide(ElevatorDeck deck, Ref<EntityStore> rider, double feet) {
+        this.pulley = deck.pulley();
+        this.panels = deck.mask();
         this.rider = rider;
-        this.footing = footing;
-        this.x = at.x;
-        this.z = at.z;
-        this.feet = at.y;
-        this.bottom = bottom;
-        this.networkId = id;
+        this.feet = feet;
+        // Keep about an eighth of a second of actual support heights, including during a brake.
+        recent = new double[Math.clamp(Math.ceilDiv(deck.world().getTps(), 8), 3, 8)];
+        Arrays.fill(recent, feet);
     }
 
-    static boolean interrupted(Ref<EntityStore> rider) {
-        var store = rider.getStore();
-        return store.getComponent(rider, Teleport.getComponentType()) != null
-            || store.getComponent(rider, PendingTeleport.getComponentType()) != null
-            || store.getComponent(rider, DeathComponent.getComponentType()) != null;
-    }
-
-    @Nullable
-    static ElevatorRide attach(World world, long pulley, Ref<EntityStore> rider, Vector3d at, double bottom) {
-        var store = world.getEntityStore().getStore();
-        var parent = ItemDisplays.spawn(store, new ItemDisplays.Shown(FOOTING, at, 0, 1));
-        if (parent == null || !parent.isValid()) {
-            return null;
-        }
-        ElevatorRide ride = null;
-        boolean attached = false;
-        try {
-            var network = store.getComponent(parent, NetworkId.getComponentType());
-            if (network == null) {
-                network = new NetworkId(world.getEntityStore().takeNextNetworkId());
-                store.addComponent(parent, NetworkId.getComponentType(), network);
-            }
-            ride = new ElevatorRide(pulley, rider, parent, at, bottom, network.getId());
-            // The mount system records the passenger on the parent when it adds the rider.
-            // Pre-filling that list reserves the seat twice and cancels the mount.
-            var mount = MountedComponent.forEntity(parent, PASSENGER, null, new Vector3f(0, (float) -bottom, 0),
-                MovementControllerType.Passenger);
-            store.addComponent(rider, MountedComponent.getComponentType(), mount);
-            if (!ride.valid()) {
-                return null;
-            }
-            ride.settle(true);
-            attached = true;
-            return ride;
-        } finally {
-            if (!attached) {
-                if (ride != null) {
-                    ride.release(false);
-                } else if (parent.isValid()) {
-                    store.removeEntity(parent, RemoveReason.REMOVE);
+    /** Bounds relative to the current stance. Bit nine marks any part beyond the 3 by 3 footprint. */
+    record Body(double soles, double head, double bottom, int columns) {
+        static Body at(Ref<EntityStore> rider, Vector3d at, long pulley) {
+            var bounds = rider.getStore().getComponent(rider, BoundingBox.getComponentType());
+            var box = bounds == null ? null : bounds.getBoundingBox();
+            double bottom = box == null ? 0 : box.min.y;
+            double top = box == null ? 1.9 : box.max.y;
+            double x = at.x - BlockPos.x(pulley);
+            double z = at.z - BlockPos.z(pulley);
+            // Allow exact contact with a wall or seam despite rounding at large world coordinates.
+            double west = x + (box == null ? -.35 : box.min.x) + EPSILON;
+            double east = x + (box == null ? .35 : box.max.x) - EPSILON;
+            double north = z + (box == null ? -.35 : box.min.z) + EPSILON;
+            double south = z + (box == null ? .35 : box.max.z) - EPSILON;
+            int columns = west < -1 || east > 2 || north < -1 || south > 2 ? 1 << 9 : 0;
+            for (int dx = Math.max(-1, (int) Math.floor(west)); dx <= 1 && dx < east; dx++) {
+                for (int dz = Math.max(-1, (int) Math.floor(north)); dz <= 1 && dz < south; dz++) {
+                    columns |= 1 << (dx + 3 * dz + 4);
                 }
             }
+            return new Body(at.y + bottom, at.y + top, bottom, columns);
+        }
+
+        boolean fits(int panels) {
+            return columns != 0 && (columns & ~panels) == 0 && head - soles <= 2 - 1.0 / Elevator.STEPS + EPSILON;
         }
     }
 
-    private boolean ownsMount() {
-        if (!rider.isValid()) {
+    /** Wait for a walker to land. Never take over another movement controller or an intentional jump. */
+    @Nullable
+    static String blocked(Ref<EntityStore> rider, Player player, boolean supported) {
+        var store = rider.getStore();
+        var movement = store.getComponent(rider, MovementStatesComponent.getComponentType());
+        var state = movement == null ? null : movement.getMovementStates();
+        var mount = MountPlugin.getInstance() == null ? null : MountedComponent.getComponentType();
+        if (player.getMountEntityId() > 0 || mount != null && store.getComponent(rider, mount) != null
+            || state != null && (state.passenger || state.mounting)) {
+            return "Dismount before boarding";
+        }
+        if (store.getComponent(rider, Teleport.getComponentType()) != null
+            || store.getComponent(rider, PendingTeleport.getComponentType()) != null
+            || store.getComponent(rider, DeathComponent.getComponentType()) != null) {
+            return "Waiting for passengers";
+        }
+        // Allow an established walker to follow a descending car. A newcomer in free fall
+        // must land on the native surface before the lift can support them.
+        if (state != null && state.flying) {
+            return "Stop flying and stand on the platform";
+        }
+        if (state != null && (state.jumping || state.climbing || state.swimming || state.gliding
+            || state.mantling || state.sleeping || state.sitting || state.rolling
+            || !supported && !state.onGround && state.fallingFar)) {
+            return "Stand on the platform to ride";
+        }
+        return null;
+    }
+
+    /** Accept a late report from a surface we just crossed, never project ahead of the car. */
+    boolean near(double soles) {
+        // Even if the tick rate falls during a ride, never reach a whole block for a walker.
+        if (Math.abs(soles - feet) > .75 + CONTACT) {
             return false;
         }
-        var mounted = rider.getStore().getComponent(rider, MountedComponent.getComponentType());
-        return mounted != null && footing.equals(mounted.getMountedToEntity());
-    }
-
-    private boolean ourPlayer() {
-        if (!rider.isValid()) {
-            return false;
+        double low = feet, high = feet;
+        for (double earlier : recent) {
+            low = Math.min(low, earlier);
+            high = Math.max(high, earlier);
         }
-        var player = rider.getStore().getComponent(rider, Player.getComponentType());
-        return player != null && (player.getMountEntityId() <= 0 || player.getMountEntityId() == networkId);
+        return soles >= low - CONTACT && soles <= high + CONTACT;
     }
 
-    boolean valid() {
-        if (!footing.isValid() || !ownsMount() || !ourPlayer() || interrupted(rider)) {
+    /** Apply the committed height exactly once, even if a local collision already advanced the player. */
+    boolean follow(double height, int tps, boolean arrived) {
+        boolean moving = feet != height;
+        if (!rider.isValid() || (moving ? !prepared : !active)) {
             return false;
         }
         var store = rider.getStore();
-        var passengers = store.getComponent(footing, MountedByComponent.getComponentType());
-        return passengers != null && passengers.getPassengers().contains(rider)
-            && store.getComponent(footing, TransformComponent.getComponentType()) != null
-            && store.getComponent(rider, TransformComponent.getComponentType()) != null;
-    }
-
-    /** Let the native passenger controller follow one stable network entity for the trip. */
-    void follow(double height, boolean arrived) {
-        var store = rider.getStore();
-        stationary = feet == height ? stationary + 1 : 0;
-        feet = height;
-        visited = true;
-        landed = arrived;
-        store.getComponent(footing, TransformComponent.getComponentType()).setPosition(new Vector3d(x, feet, z));
-        store.getComponent(rider, TransformComponent.getComponentType()).setPosition(new Vector3d(x, feet - bottom, z));
-        store.getComponent(rider, Player.getComponentType()).setCurrentFallDistance(0);
-    }
-
-    /** A panel may be broken in the frame between docking and dismounting. */
-    boolean supported(World world) {
-        int step = Elevator.supportAt(feet);
-        int y = ElevatorDeck.cell(step);
-        long pos = BlockPos.pack((int) Math.floor(x), y, (int) Math.floor(z));
-        String name = Elevators.id(world, pos);
-        return (Elevators.PLATFORM.equals(name) || Elevators.CONTROLS.equals(name))
-            && ElevatorDeck.height(Elevators.state(world, pos)) == step - y * Elevator.STEPS;
-    }
-
-    /** Clear any residual fall at a real supporting surface. Preserve look and unrelated movement settings. */
-    private void settle(boolean aboard) {
-        var store = rider.getStore();
+        var transform = store.getComponent(rider, TransformComponent.getComponentType());
         var player = store.getComponent(rider, Player.getComponentType());
+        if (player == null || transform == null || blocked(rider, player, active) != null) {
+            return false;
+        }
+        var at = transform.getPosition();
+        Body body = Body.at(rider, at, pulley);
+        if (!body.fits(panels) || !near(body.soles())) {
+            return false;
+        }
+        // Once braked, leave normal ground contact alone. A delayed sample from the moving
+        // floor can still be above or below the stopped surface for a few frames.
+        double support = Elevator.supportAt(height) / (double) Elevator.STEPS;
+        if (moving || body.soles() < support - EPSILON || body.soles() > height + EPSILON) {
+            transform.setPosition(new Vector3d(at.x, height - body.bottom(), at.z));
+        }
+        double speed = arrived ? 0 : (height - feet) * tps;
+        recent[oldest] = feet;
+        oldest = (oldest + 1) % recent.length;
+        feet = height;
         var velocity = store.getComponent(rider, Velocity.getComponentType());
         if (velocity != null) {
-            player.resetVelocity(velocity);
-            velocity.setZero();
-            velocity.setClient(0, 0, 0);
+            // These are independent motion samples. A velocity instruction would also push the client.
+            var client = velocity.getClientVelocity();
+            velocity.setY(speed);
+            if (client != null) {
+                velocity.setClient(client.x, speed, client.z);
+            }
         }
         player.setCurrentFallDistance(0);
         var movement = store.getComponent(rider, MovementStatesComponent.getComponentType());
-        if (movement != null && movement.getMovementStates() != null) {
-            var states = new MovementStates(movement.getMovementStates());
-            states.falling = states.fallingFar = states.jumping = false;
-            states.mounting = false;
-            states.passenger = aboard;
-            states.onGround = true;
-            movement.setMovementStates(states);
+        var state = movement == null ? null : movement.getMovementStates();
+        if (state != null && (!state.onGround || state.falling || state.fallingFar)) {
+            var grounded = new MovementStates(state);
+            grounded.falling = grounded.fallingFar = false;
+            grounded.onGround = true;
+            movement.setMovementStates(grounded);
         }
-    }
-
-    void release(boolean supported) {
-        try {
-            if (!rider.isValid()) {
-                return;
-            }
-            var store = rider.getStore();
-            boolean attached = ownsMount();
-            if (attached) {
-                store.removeComponent(rider, MountedComponent.getComponentType());
-            }
-            if (!ourPlayer() || store.getComponent(rider, MountedComponent.getComponentType()) != null) {
-                return;
-            }
-            var transform = store.getComponent(rider, TransformComponent.getComponentType());
-            if (attached && supported && transform != null && !interrupted(rider)) {
-                double floor = Elevator.supportAt(feet) / (double) Elevator.STEPS;
-                transform.setPosition(new Vector3d(x, floor - bottom, z));
-                settle(false);
-            } else {
-                var movement = store.getComponent(rider, MovementStatesComponent.getComponentType());
-                if (movement != null && movement.getMovementStates() != null && movement.getMovementStates().passenger) {
-                    var states = new MovementStates(movement.getMovementStates());
-                    states.passenger = false;
-                    movement.setMovementStates(states);
-                }
-            }
-        } finally {
-            if (footing.isValid()) {
-                footing.getStore().removeEntity(footing, RemoveReason.REMOVE);
-            }
-        }
+        return !arrived;
     }
 }

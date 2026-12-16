@@ -1,16 +1,18 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.mounts.MountPlugin;
-import com.hypixel.hytale.builtin.mounts.MountedByComponent;
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.MountedUpdate;
-import com.hypixel.hytale.protocol.MovementControllerType;
+import com.hypixel.hytale.protocol.MovementSettings;
+import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
@@ -18,6 +20,7 @@ import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.player.PlayerInput;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
@@ -36,8 +39,6 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.elevator.Elevator;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
 import java.util.Arrays;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.bson.BsonDocument;
 import org.bson.BsonDouble;
@@ -46,7 +47,7 @@ import org.joml.Vector3d;
 
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
 
-/** Dispatch, safety, an interrupted trip, glued cargo and a live passenger on independent shafts. */
+/** Dispatch, safety, an interrupted trip, glued cargo and a walking visitor on independent shafts. */
 final class ElevatorTests {
     private static final String MOTOR = "Kinetic_Creative_Motor";
     private static final String SIGNAL = "Signals_Constant";
@@ -472,11 +473,28 @@ final class ElevatorTests {
     }
 
     void use(PretendPlayer player, Runnable then) {
-        visitor.check(LOW, "passenger elevator is ready");
-        var mounts = MountPlugin.getInstance();
-        test.expect(mounts != null && MountedComponent.getComponentType() != null
-                && MountedByComponent.getComponentType() != null,
-            "native mount and passenger components are registered before boarding");
+        visitor.check(LOW, "walking visitor's elevator is ready");
+        // Check both vertical setters in isolation before the engine consumes a walking input.
+        var sample = new Velocity();
+        sample.setX(1.5);
+        sample.setZ(-.75);
+        sample.setClient(2, 0, -1);
+        var report = sample.getClientVelocity();
+        sample.setY(-.625);
+        sample.setClient(report.x, -.625, report.z);
+        test.expect(sample.getVelocity().equals(new Vector3d(1.5, -.625, -.75), 1e-6)
+                && sample.getClientVelocity().equals(new Vector3d(2, -.625, -1), 1e-6),
+            "setting vertical speed preserves separate server and client horizontal samples");
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        if (!test.expect(store.getComponent(ref, PlayerInput.getComponentType()) != null
+                && store.getComponent(ref, MovementStatesComponent.getComponentType()) != null
+                && store.getComponent(ref, MovementManager.getComponentType()) != null
+                && store.getComponent(ref, Velocity.getComponentType()) != null,
+            "visitor has walking input, movement settings and velocity")) {
+            then.run();
+            return;
+        }
         double px = visitor.cx + .5, pz = visitor.cz + .5;
         player.stand(px, y + LOW, pz + 2);
         visitor.speed(64);
@@ -488,10 +506,30 @@ final class ElevatorTests {
             test.later(15, () -> {
                 test.expect(visitor.lift().height() == y + LOW && visitor.lift().destination() == 2
                         && !Elevators.riding(player.ref().getReference()) && visitor.surface(LOW - 1, 1),
-                    "a passenger straddling the platform edge is never picked up");
-                player.stand(px, y + LOW, pz);
-                new Ride(player, MID, then).sample();
+                    "a walker straddling the platform edge prevents departure");
+                waitForFeet(player, then);
             });
+        });
+    }
+
+    /** A deliberate jump within contact tolerance must not be flattened into a boarding step. */
+    private void waitForFeet(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var motion = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
+        var before = new MovementStates(motion.getMovementStates());
+        var jump = new MovementStates();
+        jump.jumping = true;
+        var at = new Vector3d(visitor.cx + .5, y + LOW + .08, visitor.cz + .5);
+        player.stand(at.x, at.y, at.z);
+        motion.setMovementStates(jump);
+        test.later(Math.max(3, world.getTps() / 3), () -> {
+            var pos = ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition();
+            test.expect(visitor.lift().height() == y + LOW && visitor.lift().destination() == 2
+                    && !Elevators.riding(ref) && pos.equals(at, 1e-4) && motion.getMovementStates().jumping,
+                "the car waits for the visitor to land without cancelling an intentional jump");
+            motion.setMovementStates(before);
+            player.stand(at.x, y + LOW, at.z + 2);
+            new Ride(player, MID, then).sample();
         });
     }
 
@@ -501,37 +539,147 @@ final class ElevatorTests {
         var bounds = ref.getStore().getComponent(ref, BoundingBox.getComponentType());
         double top = bounds == null ? 1.9 : bounds.getBoundingBox().max.y;
         double px = visitor.cx + 1.5, pz = visitor.cz - .5;
+        // Shift selects the next destination without dispatching. Releasing Shift and using it calls the car.
+        visitor.press(0, MID - 1, true);
+        test.expect(visitor.lift().floor() == 2 && visitor.lift().calls().length == 0,
+            "Shift and use on the controls select a stop without starting the lift");
+        visitor.press(0, MID - 1, false);
+        test.expect(Arrays.equals(visitor.lift().calls(), new int[]{y + LOW}),
+            "using the controls after releasing Shift calls only the selected lower floor");
         player.stand(px, y + MID - 1 - top - .0001, pz);
         // At 30 TPS the return travels 1/48 block per tick. Some frames must move the rider
         // and the picture while the physical height remains on the same 1/32 boundary.
         visitor.speed(-8);
-        visitor.press(2, LOW, false);
         test.later(2 * world.getTps() + 5, () -> {
             test.expect(visitor.lift().height() == y + MID && visitor.lift().destination() == 1
                     && !Elevators.riding(ref) && visitor.surface(MID - 1, 1),
                 "a person underneath blocks descent and cannot be mistaken for a rider");
-            player.stand(px, y + MID, pz);
+            player.stand(visitor.cx + .5, y + MID, visitor.cz + 2.5);
             new Ride(player, LOW, then).sample();
         });
     }
 
-    /** Compare the independent server, collision, display and passenger observations on every tick. */
+    /** Simulate horizontal controls on the test player. Only the lift can supply a change in height. */
+    private static final class Walker {
+        private final Ref<EntityStore> ref;
+        private final Player user;
+        private final PlayerInput input;
+        private final MovementStatesComponent motion;
+        private final MovementManager manager;
+        private final Velocity velocity;
+        private final MovementSettings settings;
+        private final MovementStates before;
+        private final Vector3d oldVelocity, oldClient;
+        private final double fall;
+        private double x, z, vx, vz;
+        private boolean shift;
+
+        Walker(Ref<EntityStore> ref) {
+            this.ref = ref;
+            var store = ref.getStore();
+            user = store.getComponent(ref, Player.getComponentType());
+            input = store.getComponent(ref, PlayerInput.getComponentType());
+            motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+            manager = store.getComponent(ref, MovementManager.getComponentType());
+            velocity = store.getComponent(ref, Velocity.getComponentType());
+            settings = new MovementSettings(manager.getSettings());
+            before = new MovementStates(motion.getMovementStates());
+            oldVelocity = new Vector3d(velocity.getVelocity());
+            oldClient = velocity.getClientVelocity() == null ? new Vector3d() : new Vector3d(velocity.getClientVelocity());
+            fall = user.getCurrentFallDistance();
+            var pos = store.getComponent(ref, TransformComponent.getComponentType()).getPosition();
+            x = pos.x;
+            z = pos.z;
+            var ready = new MovementStates();
+            ready.idle = ready.horizontalIdle = ready.onGround = true;
+            motion.setMovementStates(ready);
+            velocity.setZero();
+            velocity.setClient(0, 0, 0);
+            user.setCurrentFallDistance(0);
+        }
+
+        void restore() {
+            motion.setMovementStates(before);
+            velocity.set(oldVelocity);
+            velocity.setClient(oldClient);
+            user.setCurrentFallDistance(fall);
+        }
+
+        void walk(double dx, double dz, int tps, boolean crouch) {
+            x += dx;
+            z += dz;
+            vx = dx * tps;
+            vz = dz * tps;
+            shift = crouch;
+            var state = new MovementStates(motion.getMovementStates());
+            state.walking = dx != 0 || dz != 0;
+            state.horizontalIdle = state.idle = !state.walking;
+            state.crouching = shift;
+            motion.setMovementStates(state);
+            velocity.setClient(vx, velocity.getClientVelocity().y, vz);
+            if (state.walking) input.queue(new PlayerInput.RelativeMovement(dx, 0, dz));
+        }
+
+        /** Server velocity reflects recent displacement and can lag the current direction of input. */
+        int activeAxes() {
+            return (Math.abs(velocity.getX()) > .001 ? 1 : 0) | (Math.abs(velocity.getZ()) > .001 ? 2 : 0);
+        }
+
+        String problem(double feet, double previous, double limit) {
+            var store = ref.getStore();
+            var state = motion.getMovementStates();
+            var at = store.getComponent(ref, TransformComponent.getComponentType()).getPosition();
+            var client = velocity.getClientVelocity();
+            if (store.getComponent(ref, Teleport.getComponentType()) != null
+                    || store.getComponent(ref, PendingTeleport.getComponentType()) != null) {
+                return "teleport in progress";
+            }
+            if (state.passenger || state.mounting || state.sitting || user.getMountEntityId() > 0 || input.getMountId() > 0
+                    || MountPlugin.getInstance() != null && store.getComponent(ref, MountedComponent.getComponentType()) != null) {
+                return "the walker was mounted";
+            }
+            if (!at.equals(new Vector3d(x, feet, z), 1e-4)) {
+                return "walker at " + at + " expected X " + x + ", Y " + feet + ", Z " + z;
+            }
+            if (!state.onGround || state.jumping || state.falling || state.fallingFar || user.getCurrentFallDistance() > .001) {
+                return "walker left the ground or accumulated fall distance";
+            }
+            if (!settings.equals(manager.getSettings())) return "movement settings changed";
+            if (state.crouching != shift || state.forcedCrouching || state.walking != (vx != 0 || vz != 0)) {
+                return "walking input changed · walking " + state.walking + ", crouching " + state.crouching
+                    + ", expected Shift " + shift;
+            }
+            if (client == null || !client.isFinite() || !velocity.getVelocity().isFinite()) return "invalid velocity";
+            if (Math.abs(client.x - vx) > 1e-5 || Math.abs(client.z - vz) > 1e-5) {
+                return "horizontal velocity changed from " + vx + ", " + vz + " to client " + client
+                    + " and server " + velocity.getVelocity();
+            }
+            double direction = Math.signum(feet - previous);
+            if (Math.abs(velocity.getY()) > limit + .001 || Math.abs(client.y) > limit + .001
+                    || direction * velocity.getY() < -.001 || direction * client.y < -.001) {
+                return "unexpected vertical speed · server " + velocity.getY() + ", client " + client.y + ", limit " + limit;
+            }
+            return null;
+        }
+    }
+
+    /** Compare the rider, solid support, visible floor and outbound movement on every frame. */
     private final class Ride {
         private final PretendPlayer player;
-        private final Ref<EntityStore> rider;
+        private final Walker walker;
         private final Runnable then;
         private final int floor;
         private final boolean up;
-        private final AtomicInteger teleports = new AtomicInteger();
-        private final Set<Integer> sentMounts = ConcurrentHashMap.newKeySet();
+        private final ElevatorDisplayTests.Travel travel = new ElevatorDisplayTests.Travel();
+        private final AtomicInteger teleports = new AtomicInteger(), mounts = new AtomicInteger();
+        private final int pushes, moves;
         private final PacketFilter watcher;
         private final long start = world.getTick();
         private long previousTick = start;
         private double previous = visitor.lift().height();
-        private Ref<EntityStore> seat;
-        private int seatId;
-        private double seenLow = Double.POSITIVE_INFINITY, seenHigh = Double.NEGATIVE_INFINITY;
-        private int moving, fine, sameStep, hold, stable;
+        private double strideX, strideZ;
+        private int settling, moving, fine, sameStep, hold, stable, visited, shifted;
+        private int referenceAxes, movingAxes;
         private String fault;
 
         Ride(PretendPlayer player, int floor, Runnable then) {
@@ -539,20 +687,23 @@ final class ElevatorTests {
             this.floor = floor;
             this.then = then;
             up = floor == MID;
-            rider = player.ref().getReference();
+            strideX = (up ? 2.1 : -2.1) / world.getTps();
+            strideZ = (up ? -1.4 : 1.4) / world.getTps();
+            walker = new Walker(player.ref().getReference());
+            pushes = player.pushes().size();
+            moves = player.moves().size();
             var id = player.ref().getUuid();
+            var rider = walker.ref;
             var network = rider.getStore().getComponent(rider, NetworkId.getComponentType());
             int riderId = network == null ? -1 : network.getId();
             watcher = PacketAdapters.registerOutbound((PlayerPacketWatcher) (who, packet) -> {
                 if (!id.equals(who.getUuid())) return;
                 if (packet instanceof ClientTeleport) teleports.incrementAndGet();
-                if (network != null && packet instanceof EntityUpdates entities && entities.updates != null) {
+                if (packet instanceof EntityUpdates entities && entities.updates != null) {
                     for (var entity : entities.updates) {
                         if (entity.networkId != riderId || entity.updates == null) continue;
                         for (var update : entity.updates) {
-                            if (update instanceof MountedUpdate mount && mount.movementControllerType == MovementControllerType.Passenger) {
-                                sentMounts.add(mount.mountedToEntity);
-                            }
+                            if (update instanceof MountedUpdate) mounts.incrementAndGet();
                         }
                     }
                 }
@@ -565,28 +716,31 @@ final class ElevatorTests {
             } catch (RuntimeException e) {
                 fault = "could not observe the ride: " + e;
             }
-            if (fault == null && stable < 6 && world.getTick() - start < 6L * world.getTps() + 30) {
+            if (fault == null && stable < 6 && world.getTick() - start < 9L * world.getTps() + 30) {
                 test.later(1, this::sample);
                 return;
             }
             PacketAdapters.deregisterOutbound(watcher);
+            walker.restore();
             var drive = visitor.lift();
-            test.expect(fault == null && stable == 6 && moving > 0 && fine >= 4
-                    && (up ? hold == -1 : world.getTps() <= 20 || sameStep >= 3)
-                    && seat != null && !seat.isValid() && teleports.get() == 0,
-                (up ? "ascending" : "descending") + " rider follows the deck and dismounts at " + (y + floor)
-                    + " · " + moving + " moving frames, " + fine + " between steps, " + sameStep + " on unchanged support, " + stable + " at rest, "
-                    + teleports.get() + " teleports · " + (fault == null ? drive.status() : fault));
+            test.expect(fault == null && stable == 6 && fine >= 4 && shifted > 0 && shifted < moving
+                    && Integer.bitCount(visited) >= 3 && (up ? hold == -1 : world.getTps() <= 20 || sameStep >= 3),
+                (up ? "ascending" : "descending") + " visitor walks across " + Integer.bitCount(visited)
+                    + " panels and out at " + (y + floor) + " · " + moving + " moving frames, " + shifted + " crouched, "
+                    + fine + " between steps, " + sameStep + " on unchanged support, " + stable + " at rest · "
+                    + (fault == null ? drive.status() : fault + " at height " + drive.height()));
+            test.expect(teleports.get() == 0 && mounts.get() == 0 && player.pushes().size() == pushes && player.moves().size() == moves,
+                "visitor keeps control · " + teleports.get() + " teleports, " + mounts.get() + " mounts, "
+                    + (player.pushes().size() - pushes) + " impulses, " + (player.moves().size() - moves) + " forced speeds");
             if (fault != null || stable != 6) {
                 visitor.speed(0);
-                // Do not carry a failed fixture's mount into the next visitor station.
-                test.when(() -> !Elevators.riding(rider), world.getTps() * 3, then);
+                then.run();
                 return;
             }
-            test.expect(seenHigh - seenLow > 1 && (sentMounts.isEmpty() || sentMounts.equals(Set.of(seatId))),
-                "the viewer tracks one moving footing " + seatId + " from " + seenLow + " to " + seenHigh
-                    + " · passenger parent updates " + sentMounts);
-            visitor.check(floor, "passenger lands safely");
+            test.expect((movingAxes & referenceAxes) == referenceAxes,
+                "server retains the horizontal axes active on stone · on foot " + referenceAxes + ", in motion " + movingAxes);
+            travel.check(test);
+            visitor.check(floor, "visitor stepped through the open gate");
             if (up) {
                 beneath(player, then);
             } else {
@@ -597,49 +751,73 @@ final class ElevatorTests {
 
         private void observe() {
             var drive = visitor.lift();
-            var store = rider.getStore();
-            var pos = store.getComponent(rider, TransformComponent.getComponentType()).getPosition();
             double feet = drive.height();
-            var expected = new Vector3d(visitor.cx + (up ? .5 : 1.5), feet, visitor.cz + (up ? .5 : -.5));
             long elapsed = world.getTick() - previousTick;
             double advance = (feet - previous) * (up ? 1 : -1);
-            if (store.getComponent(rider, Teleport.getComponentType()) != null
-                    || store.getComponent(rider, PendingTeleport.getComponentType()) != null) {
-                fault = "teleport in progress at " + feet;
-            } else if (!pos.equals(expected, 1e-4) || !visitor.supported()) {
-                fault = "rider " + pos + " at height " + feet + " above step " + drive.step();
-            } else if (advance < -1e-7 || advance > elapsed * (up ? drive.speedLimit() : 8 / 12.8) / world.getTps() + 1e-6
+            boolean landed = feet == y + floor;
+            var view = new ElevatorDisplayTests(world, visitor.cx, y, visitor.cz);
+            double limit = up ? drive.speedLimit() : 8 / 12.8;
+            fault = walker.problem(feet, previous, landed || advance == 0 ? 0 : limit);
+            if (fault != null) return;
+            if (!visitor.supported() || view.hasFooting()) {
+                fault = "missing solid support or a hidden seat on the deck";
+            } else if (advance < -1e-7 || advance > elapsed * limit / world.getTps() + 1e-6
                     || feet < y + LOW || feet > y + MID) {
                 fault = "jump from " + previous + " to " + feet + " over " + elapsed + " ticks";
-            } else if (feet == y + floor) {
-                if (!Elevators.riding(rider)) released(feet);
+            } else if (settling < 3) {
+                referenceWalk(view, advance);
+            } else if (landed) {
+                disembark(view, feet);
             } else if (feet > y + LOW && feet < y + MID) {
-                transit(feet, advance, expected);
+                transit(view, feet, advance);
             }
             previous = feet;
             previousTick = world.getTick();
         }
 
-        private void transit(double feet, double advance, Vector3d expected) {
-            var view = new ElevatorDisplayTests(world, visitor.cx, y, visitor.cz);
-            var parent = view.seat(expected);
-            if (parent == null) {
-                fault = "expected one footing at " + expected;
-            } else if (!mounted(parent)) {
-                fault = "rider lost or replaced the passenger mount at " + feet;
-            } else if (!view.floor(feet, up) || !view.openDeck(feet) || visitor.moving() != 9) {
-                fault = "moving floor or cable disconnected at " + feet;
+        /** Take two reference steps on the fixed stone landing, then walk onto the deck. */
+        private void referenceWalk(ElevatorDisplayTests view, double advance) {
+            int from = up ? LOW : MID;
+            if (!view.parked() || advance != 0 || Elevators.riding(walker.ref) || settling > 0 && !visitor.lift().braked()
+                    || !"Open".equals(visitor.state(0, from, 2))) {
+                fault = "car moved during the parked walking check";
+                return;
+            }
+            if (settling == 0) {
+                visitor.press(0, DRUM, false);
+                walker.walk(strideX, strideZ, world.getTps(), false);
+            } else if (settling == 1) {
+                referenceAxes |= walker.activeAxes();
+                test.expect((int) Math.floor(walker.z) == visitor.cz + 2 && visitor.is(0, from - 1, 2, STONE),
+                    "off-lift reference step on stone preserves position and walking speed");
+                walker.walk(-strideX, -strideZ, world.getTps(), false);
+            } else {
+                referenceAxes |= walker.activeAxes();
+                if (!reach(visitor.cx + (up ? .5 : 1.5), visitor.cz + (up ? .5 : -.5), true)) return;
+                walker.walk(0, 0, world.getTps(), false);
+                visitor.press(0, DRUM, false);
+            }
+            settling++;
+        }
+
+        private void transit(ElevatorDisplayTests view, double feet, double advance) {
+            if (!Elevators.riding(walker.ref)) {
+                fault = "lost support while walking";
+            } else if (!view.floor(feet, up) || !view.openDeck(feet) || visitor.moving() != 9 || !travel.track(view, player)) {
+                fault = "moving floor or cable disconnected";
             } else if (!Blocks.DEFAULT_STATE.equals(visitor.state(0, LOW, 2))
                     || !Blocks.DEFAULT_STATE.equals(visitor.state(0, MID, 2))) {
-                fault = "a landing opened during travel at " + feet;
+                fault = "a landing opened during travel";
             } else if (hold > 0) {
-                if (!visitor.lift().braked() || advance != 0) fault = "manual brake drift at " + feet;
+                if (!visitor.lift().braked() || advance != 0) fault = "manual brake drift";
                 if (--hold == 0) {
                     visitor.press(0, DRUM, false);
                     hold = -1;
                 }
             } else if (advance > 0) {
                 moving++;
+                movingAxes |= walker.activeAxes();
+                if (walker.shift) shifted++;
                 if (Math.abs(feet * 32 - Math.rint(feet * 32)) > 1e-5) fine++;
                 if (visitor.lift().step() == Math.floor(previous * 32 + 1e-7)) sameStep++;
                 if (up && hold == 0 && feet > y + LOW + .6) {
@@ -647,42 +825,45 @@ final class ElevatorTests {
                     hold = 6;
                 }
             } else {
-                fault = "unexpected halt at " + feet + " · " + visitor.lift().status();
+                fault = "unexpected halt · " + visitor.lift().status();
+            }
+            if (fault != null) return;
+
+            // Cross panel seams, turn at the edges and keep moving through the brake.
+            double dx = walker.x - visitor.cx - .5;
+            double dz = walker.z - visitor.cz - .5;
+            visited |= 1 << (4 + (int) Math.round(dx) + 3 * (int) Math.round(dz));
+            boolean shift = feet > y + LOW + .4 && feet < y + LOW + 1.5;
+            double pace = shift ? .5 : 1;
+            if (Math.abs(dx + strideX * pace) > 1) strideX = -strideX;
+            if (Math.abs(dz + strideZ * pace) > 1) strideZ = -strideZ;
+            walker.walk(strideX * pace, strideZ * pace, world.getTps(), shift);
+        }
+
+        private void disembark(ElevatorDisplayTests view, double feet) {
+            if (Elevators.riding(walker.ref) || !view.parked() || !view.openDeck(feet)
+                    || !"Open".equals(visitor.state(0, floor, 2))) {
+                fault = "landing left the walker attached, a sliding floor or a closed gate";
+                return;
+            }
+            if (reach(visitor.cx + .5, visitor.cz + 2.5, false)) {
+                if (stable == 0) walker.walk(0, 0, world.getTps(), false);
+                stable++;
             }
         }
 
-        private boolean mounted(Ref<EntityStore> parent) {
-            if (!Elevators.riding(rider)) return false;
-            var store = rider.getStore();
-            var mount = store.getComponent(rider, MountedComponent.getComponentType());
-            var aboard = store.getComponent(parent, MountedByComponent.getComponentType());
-            var id = store.getComponent(parent, NetworkId.getComponentType());
-            if (id == null || mount == null || !mount.isPassenger() || !parent.equals(mount.getMountedToEntity())
-                    || aboard == null || !aboard.getPassengers().contains(rider)) return false;
-            if (seat == null) {
-                seat = parent;
-                seatId = id.getId();
+        /** Enter along the center aisle. On the way out line up with the gate before crossing it. */
+        private boolean reach(double x, double z, boolean entering) {
+            double dx = x - walker.x, dz = z - walker.z;
+            if (Math.abs(dx) < 1e-6 && Math.abs(dz) < 1e-6) return true;
+            int tps = world.getTps();
+            double stride = 3.0 / tps;
+            if (entering ? Math.abs(dz) >= 1e-6 : Math.abs(dx) < 1e-6) {
+                walker.walk(0, Math.clamp(dz, -stride, stride), tps, false);
+            } else {
+                walker.walk(Math.clamp(dx, -stride, stride), 0, tps, false);
             }
-            var item = player.item(seatId);
-            var position = player.position(seatId);
-            if (position != null && item != null && item.item != null && "Kinetic_Elevator_Footing".equals(item.item.itemId)) {
-                seenLow = Math.min(seenLow, position.y);
-                seenHigh = Math.max(seenHigh, position.y);
-            }
-            return parent.equals(seat) && id.getId() == seatId;
-        }
-
-        private void released(double feet) {
-            var store = rider.getStore();
-            var state = store.getComponent(rider, MovementStatesComponent.getComponentType()).getMovementStates();
-            var velocity = store.getComponent(rider, Velocity.getComponentType());
-            var view = new ElevatorDisplayTests(world, visitor.cx, y, visitor.cz);
-            if (store.getComponent(rider, MountedComponent.getComponentType()) != null || !view.parked()
-                    || !view.openDeck(feet) || state.passenger || state.falling || state.fallingFar || !state.onGround
-                    || velocity != null && Math.abs(velocity.getY()) > .001) {
-                fault = "landing left a seat, sliding floor or falling rider at " + feet;
-            }
-            stable++;
+            return false;
         }
     }
 }

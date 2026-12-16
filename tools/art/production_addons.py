@@ -177,6 +177,10 @@ def fitting(name, factory, animation, boxes, recipe=()):
     item["BlockType"]["InteractionHitboxType"] = key
     if name == "Fluid":
         item["Tags"] = {"Infinite": ["FluidPort"]}
+    elif name == "Harvest":
+        action = {"Type": "OpenCustomUI", "Page": {"Id": key}}
+        item["BlockType"]["InteractionHint"] = "circuitry.interactionHints.harvestFilter"
+        item["BlockType"]["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
     write_json(path, item)
 
 

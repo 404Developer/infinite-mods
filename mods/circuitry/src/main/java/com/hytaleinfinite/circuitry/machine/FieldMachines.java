@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.FieldMachine.Kind;
 import com.hytaleinfinite.circuitry.machine.FieldMachine.Status;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -260,6 +261,9 @@ public final class FieldMachines {
             case PLACER -> "Feed seeds for tilled soil or raw blocks from above";
             case FERTILIZER -> "Water from the sides " + Format.number(m.inlet().amount()) + " / 4,000 mB · fertilizer above";
         });
+        if (m.kind() == Kind.BREAKER && m.crops()) {
+            inspectFilters(world, x, y, z, m, lines);
+        }
         lines.add(switch (m.status()) {
             case IDLE -> "No suitable target";
             case NO_ENERGY -> m.job == null ? "Needs power" : "Needs " + Format.number(m.job.cost()) + " E";
@@ -275,5 +279,24 @@ public final class FieldMachines {
             case WORKING -> "Working " + Math.round(m.progressShare() * 100) + "%"
                 + (m.job == null ? "" : " · " + Format.number(m.job.cost()) + " E on completion");
         });
+    }
+
+    /** Show what can actually pass when several modules share the same breaker. */
+    private static void inspectFilters(World world, int x, int y, int z, FieldMachine machine, List<String> lines) {
+        var names = new LinkedHashSet<String>();
+        for (Direction side : Direction.ALL) {
+            if (side.dy != 0) {
+                continue;
+            }
+            int mx = x + side.dx, mz = z + side.dz;
+            var module = MachineModule.at(world, mx, y, mz);
+            if (module != null && module.harvester(world, mx, y, mz) == machine) {
+                names.add(HarvestCrops.name(HarvestCrops.selected(module)));
+            }
+        }
+        if (!names.isEmpty()) {
+            String allowed = names.contains(HarvestCrops.ALL) ? HarvestCrops.ALL : String.join(" or ", names);
+            lines.add("Harvest filter · " + allowed + " · press F on a module to choose");
+        }
     }
 }

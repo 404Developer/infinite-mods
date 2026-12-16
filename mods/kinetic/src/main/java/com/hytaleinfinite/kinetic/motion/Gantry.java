@@ -164,11 +164,13 @@ final class Gantry {
                     blocked = true;
                     continue;
                 }
+                // Both kinds of carriage have now landed their entire load, including any fitted boxes.
+                long[] landed = MotionGroup.commit(world, load, way);
                 moved = true;
                 if (first.passage == null) {
                     first.passage = new Passage(axis, first.travel - step, world.getTick());
                 }
-                first.passage.add(world, load, way, side, index + step);
+                first.passage.add(world, load, landed, side, index + step);
             }
             if (moved) {
                 sound(world, pos);
@@ -196,11 +198,10 @@ final class Gantry {
             this.tick = tick;
         }
 
-        void add(World world, long[] cells, Direction way, Direction side, int section) {
-            LongOpenHashSet vacated = new LongOpenHashSet(cells);
+        void add(World world, long[] sources, long[] cells, Direction side, int section) {
+            LongOpenHashSet vacated = new LongOpenHashSet(sources);
             String[] names = new String[cells.length];
             for (int i = 0; i < cells.length; i++) {
-                cells[i] = BlockPos.offset(cells[i], way);
                 vacated.remove(cells[i]);
                 names[i] = id(world, cells[i]);
             }

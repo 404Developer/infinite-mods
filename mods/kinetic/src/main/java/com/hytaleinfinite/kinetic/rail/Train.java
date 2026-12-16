@@ -65,7 +65,11 @@ record Train(World world, Car head, @Nullable Car tail) {
 
     void brake(boolean parked) {
         head.wagon.parked = parked;
-        if (tail != null) tail.wagon.parked = parked;
+        head.wagon.assembly = "";
+        if (tail != null) {
+            tail.wagon.parked = parked;
+            tail.wagon.assembly = "";
+        }
         status("");
         save();
     }
@@ -103,6 +107,7 @@ record Train(World world, Car head, @Nullable Car tail) {
     private void travel() {
         Wagon w = head.wagon;
         if (w.phase < 0) {
+            if (!clear(null)) return;
             roll(Math.min(-w.phase, w.boost > 0 ? 2 : 1));
             save();
             return;
@@ -156,6 +161,7 @@ record Train(World world, Car head, @Nullable Car tail) {
             halt("Track occupied");
             return;
         }
+        if (!clear(to)) return;
         if (w.phase == 0) {
             if (head.rail.kind() == POWERED) {
                 w.boost = BOOST;
@@ -176,6 +182,13 @@ record Train(World world, Car head, @Nullable Car tail) {
             changed(world, target, next);
         }
         save();
+    }
+
+    private boolean clear(@Nullable Direction nextExit) {
+        if (head.wagon.body == null && (tail == null || tail.wagon.body == null)) return true;
+        if (WagonClearance.clear(this, nextExit)) return true;
+        status("Wagon body blocked · Clear the space around the track");
+        return false;
     }
 
     private void roll(int amount) {

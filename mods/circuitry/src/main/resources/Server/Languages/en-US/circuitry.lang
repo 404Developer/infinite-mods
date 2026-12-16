@@ -911,7 +911,7 @@ items.Circuitry_Control_Module.description = Fit one per processor. Run while th
 items.Circuitry_Fluid_Module.name = Fluid Module
 items.Circuitry_Fluid_Module.description = Fit to a Centrifuge or Fertilizer. Draws water from a tank against the outer face at 100 mB per tick. Connect a pipe to any free face. Wrench a Centrifuge fitting to export separated liquid instead.
 items.Circuitry_Harvest_Module.name = Harvest Module
-items.Circuitry_Harvest_Module.description = Fit to a Block Breaker base. Terrain mode lifts exposed blocks intact. In Crops mode, use the Infinite Wrench to choose all ripe crops or just wheat, corn, carrot, tomato, potato or cotton.
+items.Circuitry_Harvest_Module.description = Fit to the side of a Block Breaker base. In Crops mode, press F on the module to choose one crop or All. In Terrain mode, the breaker lifts exposed blocks intact.
 items.Circuitry_Recovery_Module.name = Recovery Module
 items.Circuitry_Recovery_Module.description = Assemble Processing and Yield Modules with tool steel. One mount adds an extra batch and recovers fines from ore or dry concentrate, or extra biomass or petals from plants.
 items.Circuitry_Tandem_Module.name = Tandem Module
@@ -933,7 +933,7 @@ module.active = Control Module · Send working state
 module.stock = Control Module · Send output fullness
 module.intake = Fluid Module · Draw water
 module.discharge = Fluid Module · Pump out separated fluid
-module.harvest = Harvest Module · Crops · {crop}
+module.harvest = Crop filter · {crop} · Press F on the Harvest Module to change it.
 
 equipment.charge = Charge
 equipment.mode = Mode
@@ -955,3 +955,16 @@ customUI.upgrades.meter = Meter
 routing.sealed = Storage is sealed. Use the Infinite Wrench on the container to reopen it.
 routing.storagePull = This end now pulls. Storage accepts input and output again, so other ends use their saved settings.
 routing.unavailable = Move closer to the storage block to change its direction.
+
+interactionHints.harvestFilter = Press [{key}] to choose crops
+
+customUI.harvest.title = Harvest Module
+customUI.harvest.selected = Active filter
+customUI.harvest.all = All crops
+customUI.harvest.search = Search by crop name or ID
+customUI.harvest.matches = Matches
+customUI.harvest.empty = No crops match your search
+customUI.harvest.retry = Try a shorter name or clear the search.
+customUI.harvest.previous = Previous
+customUI.harvest.next = Next
+customUI.harvest.hint = Choose a crop to apply it now. Select All crops to harvest any ripe crop.

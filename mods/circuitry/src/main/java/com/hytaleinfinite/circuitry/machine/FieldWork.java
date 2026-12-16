@@ -204,7 +204,8 @@ final class FieldWork {
 
     private static boolean crop(BlockType block) {
         var base = Blocks.withoutState(block);
-        return base != null && base.getId().startsWith("Plant_Crop_") && base.getFarming() != null
+        return base != null && base.getFarming() != null
+            && (base.getId().startsWith("Plant_Crop_") || HarvestCrops.matches(HarvestCrops.ALL, base))
             && Assembly.of(block) == null && Blocks.template(block, ItemContainerBlock.getComponentType()) == null;
     }
 
@@ -235,6 +236,16 @@ final class FieldWork {
         return !Creatures.touching(world, new Vector3d(x, y, z), new Vector3d(x + 1, y + height, z + 1)).isEmpty();
     }
 
+    /** A growth stage can occupy its own column at most two blocks high. */
+    static boolean cropFits(BlockType stage, int rotation) {
+        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(stage.getHitboxTypeIndex());
+        if (boxes == null) {
+            return false;
+        }
+        var box = boxes.get(rotation).getBoundingBox();
+        return box.min.x >= 0 && box.min.z >= 0 && box.min.y >= 0 && box.max.x <= 1 && box.max.z <= 1 && box.max.y <= 2;
+    }
+
     /** The only extra space a crop may use is its own stalk directly above it. */
     private static boolean cropSpace(World world, Cell at, BlockType next) {
         if (BlockEntities.get(ItemContainerBlock.getComponentType(), world, at.x(), at.y(), at.z()) != null) {
@@ -243,12 +254,7 @@ final class FieldWork {
         if (single(at.block) && single(next)) {
             return true;
         }
-        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(next.getHitboxTypeIndex());
-        if (boxes == null) {
-            return false;
-        }
-        var box = boxes.get(Blocks.rotation(world, at.x(), at.y(), at.z()).index()).getBoundingBox();
-        if (box.min.x < 0 || box.min.z < 0 || box.min.y < 0 || box.max.x > 1 || box.max.z > 1 || box.max.y > 2) {
+        if (!cropFits(next, Blocks.rotation(world, at.x(), at.y(), at.z()).index())) {
             return false;
         }
         int x = at.x(), y = at.y() + 1, z = at.z();

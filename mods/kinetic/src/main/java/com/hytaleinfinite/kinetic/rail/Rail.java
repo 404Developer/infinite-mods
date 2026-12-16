@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -62,6 +63,8 @@ public final class Rail implements Component<ChunkStore> {
     public int phase() { return car == null ? 0 : car.phase; }
     @Nullable public Direction heading() { return car == null ? null : car.out; }
     @Nullable public ItemStack cargo() { return car == null ? null : car.cargo; }
+    @Nullable public WagonBody body() { return car == null ? null : car.body; }
+    public String bodyStatus() { return car == null ? "" : car.assembly; }
 
     boolean detects() {
         return car != null && (!mode || car.cargo != null);
@@ -69,7 +72,13 @@ public final class Rail implements Component<ChunkStore> {
 
     public List<ItemStack> contents() {
         if (car == null) return List.of();
-        return car.cargo == null ? List.of(car.frame) : List.of(car.frame, car.cargo);
+        var result = new ArrayList<ItemStack>();
+        result.add(car.frame);
+        if (car.cargo != null) result.add(car.cargo);
+        if (car.body != null) {
+            for (var part : car.body.parts()) result.add(part.item());
+        }
+        return List.copyOf(result);
     }
 
     @Override

@@ -1,0 +1,107 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.kinetic.rail.Wagon.HALF;
+
+/** Continuous clearance for a body on the same curves and straight joints as its displayed wagon. */
+final class WagonClearance {
+    private WagonClearance() {}
+
+    /** Preflight the entire move from centre to centre. Recheck approaching obstacles during travel. */
+    static boolean clear(Train train, @Nullable Direction nextExit) {
+        var head = train.head();
+        var tail = train.tail();
+        var cells = new LongOpenHashSet();
+        // A freshly coupled trailer may have no boost of its own. Both move by the lead's step.
+        int step = head.wagon().boost > 0 ? 2 : 1;
+        if (!route(cells, head, nextExit, step)) return false;
+        if (tail != null && !route(cells, tail, nextExit == null ? null : head.wagon().out, step)) return false;
+        var world = train.world();
+        if (Railways.intersects(world, head.pos(), tail == null ? head.pos() : tail.pos(), cells)) return false;
+        var networks = KineticNetworks.of(world);
+        for (long cell : cells) {
+            if (networks.isSwept(x(cell), y(cell), z(cell)) || !BlockMotion.clear(world, cell)) return false;
+        }
+        return true;
+    }
+
+    private static boolean route(LongSet cells, Train.Car car, @Nullable Direction nextExit, int step) {
+        var w = car.wagon();
+        if (w.body == null) return true;
+        if (w.body.standing != 0) return false;
+        int end = w.phase < 0 ? Math.min(0, w.phase + step) : w.phase == 0 ? HALF : Math.min(HALF, w.phase + step);
+        if (!span(cells, w.body, car.pos(), w.in, w.out, w.phase, end)) return false;
+        if (end < HALF || nextExit == null) return true;
+        long next = offset(car.pos(), w.out);
+        return x(next) - x(car.pos()) == w.out.dx && z(next) - z(car.pos()) == w.out.dz
+            && span(cells, w.body, next, w.out.opposite(), nextExit, -HALF, 0);
+    }
+
+    static boolean intersects(long pos, Wagon car, LongSet cells) {
+        var occupied = new LongOpenHashSet();
+        if (!span(occupied, car.body, pos, car.in, car.out, car.phase, car.phase)) return true;
+        for (long cell : occupied) if (cells.contains(cell)) return true;
+        return false;
+    }
+
+    /** On straight track the swept volume is an axis-aligned box for each block. A bend needs
+     * shorter arcs because an outside corner can sweep through cells neither endpoint occupies. */
+    static boolean span(LongSet cells, WagonBody body, long pos, Direction in, Direction out, int start, int end) {
+        boolean rotating = in.axis() != out.axis() && start != end;
+        int steps = rotating ? 2 * (end - start) : 1;
+        WagonPose a = WagonPose.at(pos, in, out, start);
+        for (int i = 1; i <= steps; i++) {
+            WagonPose b = WagonPose.at(pos, in, out, start + (end - start) * i / (double) steps);
+            if (!sweep(cells, body, a, b, rotating)) return false;
+            a = b;
+        }
+        return true;
+    }
+
+    /** Every corner lies within 4.04 blocks of the bend centre. Over half a phase (3.75 degrees)
+     * the arc deviates from its chord by under .0022. Include that margin on all projection axes. */
+    private static boolean sweep(LongSet cells, WagonBody body, WagonPose a, WagonPose b, boolean rotating) {
+        Direction forward = body.forward();
+        double cos = a.dx() * forward.dx + a.dz() * forward.dz;
+        double sin = a.dx() * forward.dz - a.dz() * forward.dx;
+        double startRadius = (Math.abs(a.dx()) + Math.abs(a.dz())) * .5;
+        double endRadius = (Math.abs(b.dx()) + Math.abs(b.dz())) * .5;
+        double margin = rotating ? .0022 : -1e-7; // Touching an adjacent cell flush is clear.
+        double startLimit = startRadius + .5 + margin;
+        double endLimit = startRadius + margin + .5 * (Math.abs(a.dx() * b.dx() + a.dz() * b.dz())
+            + Math.abs(a.dx() * b.dz() - a.dz() * b.dx()));
+        for (var part : body.parts()) {
+            var from = a.center(part.dx(), part.dy(), part.dz(), forward);
+            var to = b.center(part.dx(), part.dy(), part.dz(), forward);
+            int lowX = (int) Math.floor(Math.min(from.x - startRadius, to.x - endRadius) - margin);
+            int lowZ = (int) Math.floor(Math.min(from.z - startRadius, to.z - endRadius) - margin);
+            int highX = (int) Math.floor(Math.max(from.x + startRadius, to.x + endRadius) + margin);
+            int highZ = (int) Math.floor(Math.max(from.z + startRadius, to.z + endRadius) + margin);
+            int y = (int) Math.floor(from.y);
+            for (int x = lowX; x <= highX; x++) {
+                for (int z = lowZ; z <= highZ; z++) {
+                    // The two body axes eliminate empty corners of the world-aligned bounds.
+                    double ux = x + .5 - from.x, uz = z + .5 - from.z;
+                    double vx = x + .5 - to.x, vz = z + .5 - to.z;
+                    if (outside(ux * cos - uz * sin, vx * cos - vz * sin, startLimit, endLimit)
+                            || outside(uz * cos + ux * sin, vz * cos + vx * sin, startLimit, endLimit)) continue;
+                    long cell = pack(x, y, z);
+                    if (x(cell) != x || y(cell) != y || z(cell) != z) return false;
+                    cells.add(cell);
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean outside(double start, double end, double startLimit, double endLimit) {
+        return start > startLimit && end > endLimit || start < -startLimit && end < -endLimit;
+    }
+}

@@ -91,7 +91,21 @@
       }
     },
     "VariantRotation": "Pipe",
-    "InteractionHitboxType": "Circuitry_Harvest_Module"
+    "InteractionHitboxType": "Circuitry_Harvest_Module",
+    "InteractionHint": "circuitry.interactionHints.harvestFilter",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Circuitry_Harvest_Module"
+            }
+          }
+        ]
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Harvest_Module_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Harvest_Module_Held.png",

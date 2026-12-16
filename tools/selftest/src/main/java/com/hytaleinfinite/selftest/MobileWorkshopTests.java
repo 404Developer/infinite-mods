@@ -2,11 +2,15 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -21,10 +25,14 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionPlacement;
+import java.util.List;
 import org.bson.BsonBoolean;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -44,9 +52,11 @@ final class MobileWorkshopTests {
     private static final String ANNUAL = "Plant_Crop_SelfTest_Block";
     private static final String SEED = "Plant_Seeds_Wheat";
     private static final String DEPOT = "Kinetic_Depot";
+    private static final String BEAM = "Wood_Hardwood_Beam";
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
+    private final GantryTravelTests.Poses poses = new GantryTravelTests.Poses();
     private ItemPort departedBox;
     private FluidPort departedTank;
     private boolean linked;
@@ -79,13 +89,154 @@ final class MobileWorkshopTests {
         test.step(290, this::returnTrip);
         test.step(520, this::home);
         test.step(529, this::recovered);
+
+        watchTools(2, 3, 10, EAST, 5, new Head(DRILL, 1, 1, 0, EAST), new Head(SAW, 0, 1, 1, SOUTH));
+        watchTools(2, 3, 16, EAST, 7, new Head(HARVESTER, 0, 1, 1, SOUTH),
+            new Head(DEPLOYER, 0, 1, -1, DOWN), new Head(DEPLOYER, 0, 1, -2, DOWN));
+        var ports = new Head[]{new Head(ITEMS, 0, 1, -1, NORTH), new Head(FLUID, 0, 2, -1, NORTH)};
+        watchTools(2, 3, 5, EAST, 10, ports);
+        watchTools(12, 3, 5, WEST, 10, ports);
+        watchTools(22, 7, 14, SOUTH, 5, crossbar(DOWN));
+        watchTools(22, 7, 19, NORTH, 5, crossbar(UP));
         return 530;
+    }
+
+    private record Head(String name, int dx, int dy, int dz, Direction face) {}
+
+    // Keep the heads abreast so their working ends stay clear of the moving cargo.
+    private static Head[] crossbar(Direction deployer) {
+        return new Head[]{new Head(ITEMS, -2, 1, 0, WEST), new Head(FLUID, 2, 1, 0, EAST),
+            new Head(SAW, -1, 1, 0, NORTH), new Head(DEPLOYER, 1, 1, 0, deployer)};
+    }
+
+    /** The committed cell leads its picture. Reversing travel changes the offset, never the mounting. */
+    private void watchTools(int startX, int h, int startZ, Direction way, int length, Head... heads) {
+        class Trip {
+            String fault;
+            int halves;
+            int step;
+            boolean moving;
+            Ref<EntityStore> beam;
+
+            void sample() {
+                if (fault != null) return;
+                while (step <= length) {
+                    int i = startX + step * way.dx, j = startZ + step * way.dz;
+                    if (!is(i, h, j, CAR)) {
+                        step++;
+                        continue;
+                    }
+                    long car = BlockPos.pack(x + i, y + h, z + j);
+                    double offset = LinearMotion.gantryOffset(world, car);
+                    double behind = -offset * way.sign();
+                    var refs = GantryDisplays.entities(world, car);
+                    moving = !refs.isEmpty();
+                    if (!(behind >= -1e-6 && behind <= 1.000001) || !moving && behind > 1e-6) {
+                        fault = "missing display or reversed travel offset " + offset;
+                        return;
+                    }
+                    if (way.dz != 0) {
+                        var scenery = GantryDisplays.scenery(world, car);
+                        if (!moving) {
+                            if (!scenery.isEmpty() || beam != null && beam.isValid() || !joined(j)) {
+                                fault = "beam still displayed or detached at " + j;
+                                return;
+                            }
+                        } else {
+                            if (scenery.size() != 1 || !beamPose(scenery.getFirst(), j, offset)) {
+                                fault = "missing or misaligned native beam at " + j + " offset " + offset;
+                                return;
+                            }
+                            beam = scenery.getFirst();
+                        }
+                    }
+                    for (Head head : heads) {
+                        int a = i + head.dx, b = h + head.dy, c = j + head.dz;
+                        if (!is(a, b, c, head.name) || Blocks.rotation(world, x + a, y + b, z + c).index() != Blocks.rotationFacing(head.face)
+                            || "Sliding".equals(state(a, b, c)) != moving) {
+                            fault = head.name + " mount or mask changed at " + a + "/" + b + "/" + c;
+                            return;
+                        }
+                        if (moving) {
+                            var center = new Vector3d(x + a + .5 - behind * way.dx, y + b + .5, z + c + .5 - behind * way.dz);
+                            fault = checkTool(refs, head, a, b, c, center);
+                            if (fault != null) return;
+                        }
+                    }
+                    // Each committed cell needs observations on both sides of its midpoint.
+                    if (step > 0 && behind > 1e-6 && behind < .999999) {
+                        halves |= (behind > .5 ? 1 : 2) << (2 * (step - 1));
+                    }
+                    return;
+                }
+                fault = "carriage left its track";
+            }
+
+            String result() {
+                if (fault != null) return fault;
+                String progress = "step " + step + ", " + Integer.bitCount(halves) + "/" + (2 * length) + " half-blocks"
+                    + (moving ? ", still moving" : "");
+                if (step == length) return progress;
+                var drive = LinearDrive.at(world, x + startX + step * way.dx, y + h - 1, z + startZ + step * way.dz);
+                return progress + ", " + (drive == null ? "missing shaft" : drive.status());
+            }
+        }
+        var trip = new Trip();
+        int first = way.sign() > 0 ? 18 : 291, last = way.sign() > 0 ? 234 : 519;
+        for (int tick = first; tick <= last; tick++) test.step(tick, trip::sample);
+        test.step(last, () -> test.expect(trip.fault == null && !trip.moving && Integer.bitCount(trip.halves) == 2 * length
+            && trip.step == length,
+            "visible tool faces through both halves of " + way + " travel from " + startX + "/" + h + "/" + startZ
+                + ", " + trip.result()));
+    }
+
+    private long beamPos(int j) {
+        return BlockPos.pack(x + 24, y + 7, z + j);
+    }
+
+    private boolean joined(int j) {
+        long beam = beamPos(j);
+        return is(24, 7, j, BEAM) && Bonds.linked(world, beam, BlockPos.offset(beam, UP));
+    }
+
+    // A native beam and an item display travel together, but only the item has a built-in half-turn.
+    private boolean beamPose(Ref<EntityStore> ref, int j, double offset) {
+        var store = world.getEntityStore().getStore();
+        if (!ref.isValid() || ref.getStore() != store || !is(24, 7, j, BEAM)) return false;
+        var model = store.getComponent(ref, BlockEntity.getComponentType());
+        var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        var mount = Blocks.rotation(world, x + 24, y + 7, z + j);
+        return model != null && BEAM.equals(model.getBlockTypeKey()) && pose != null
+            && pose.getPosition().distanceSquared(x + 24.5, y + 7.5, z + j + .5 + offset) < 1e-8
+            && mount.index() == Blocks.rotationFacing(EAST)
+            && Math.cos(pose.getRotation().yaw() - mount.yaw().getRadians()) > .999999
+            && Math.cos(pose.getRotation().pitch() - mount.pitch().getRadians()) > .999999
+            && Math.cos(pose.getRotation().roll() - mount.roll().getRadians()) > .999999;
+    }
+
+    private String checkTool(List<Ref<EntityStore>> refs, Head head, int i, int h, int j, Vector3d center) {
+        String model = GantryTravelTests.model(head.name, head.face, false);
+        Ref<EntityStore> match = null;
+        var store = world.getEntityStore().getStore();
+        for (var ref : refs) {
+            if (!ref.isValid() || ref.getStore() != store) return "invalid workshop display";
+            var item = store.getComponent(ref, ItemComponent.getComponentType());
+            if (item == null || ItemStack.isEmpty(item.getItemStack()) || !model.equals(item.getItemStack().getItemId())) continue;
+            // The paver and planter have identical items but must follow separate mounting points.
+            var transform = store.getComponent(ref, TransformComponent.getComponentType());
+            if (transform == null || !transform.getPosition().equals(center, 1e-5)) continue;
+            if (match != null) return "duplicate " + model + " at " + center;
+            match = ref;
+        }
+        return match == null ? "missing or displaced " + model + " at " + center
+            : poses.check(world, match, x + i, y + h, z + j, center);
     }
 
     private void clear() {
         for (int i = 0; i <= 26; i++) {
             for (int j = 0; j <= 24; j++) {
-                for (int h = 8; h >= 1; h--) {
+                // Leave the upward deployer a clear target above the crossbar at height eight.
+                for (int h = 9; h >= 1; h--) {
                     if (Blocks.type(world, x + i, y + h, z + j) != BlockType.EMPTY) {
                         remove(i, h, j);
                     }
@@ -218,6 +369,15 @@ final class MobileWorkshopTests {
         rail(16, 22, 21);
         put(17, 4, 21, DRILL, EAST);
         put(18, 4, 21, STONE, UP);
+
+        put(22, 6, 13, MOTOR, SOUTH);
+        for (int j = 14; j <= 19; j++) put(22, 6, j, LinearMotion.GANTRY, SOUTH);
+        put(22, 7, 14, CAR, UP);
+        put(22, 8, 14, CHEST, UP);
+        put(24, 7, 14, BEAM, EAST);
+        for (Head head : crossbar(DOWN)) {
+            put(22 + head.dx, 7 + head.dy, 14 + head.dz, head.name, head.face);
+        }
         for (int i = 0; i <= 4; i++) {
             for (int j = 3; j <= 7; j++) {
                 put(i, 1, j, DIRT, UP);
@@ -275,6 +435,10 @@ final class MobileWorkshopTests {
         drive(16, 12, 128);
         drive(16, 17, 32);
         drive(16, 21, 128);
+        long beam = beamPos(14);
+        test.expect(Bonds.join(world, beam, BlockPos.offset(beam, UP)) > 0 && joined(14),
+            "glue a native beam below the east-facing fluid socket");
+        test.expect(KineticSource.set(world, x + 22, y + 6, z + 13, 128), "start the crosswise workshop");
     }
 
     private void release() {
@@ -403,6 +567,11 @@ final class MobileWorkshopTests {
             }
         }
         test.expect(LinearMotion.adjust(world, x + 8, y + 2, z + 5, false) != null, "return to the first station");
+        test.expect(is(22, 7, 19, CAR) && MobileWorkshop.adjust(world, x + 23, y + 8, z + 19) != null
+            && Direction.of(Blocks.rotate(Blocks.rotation(world, x + 23, y + 8, z + 19), 0, 1, 0)) == UP,
+            "turn the parked deployer from down to up before reversing");
+        test.expect(LinearMotion.adjust(world, x + 22, y + 6, z + 16, false) != null,
+            "return the crosswise workshop with the new setting");
         for (int lane : new int[]{10, 16, 22}) {
             drive(2, lane, 0);
         }
@@ -415,6 +584,8 @@ final class MobileWorkshopTests {
     }
 
     private void home() {
+        test.expect(KineticSource.set(world, x + 22, y + 6, z + 13, 0), "stop the crosswise workshop");
+        test.expect(joined(14) && Bonds.release(world, beamPos(14)) > 0, "release the returned beam at the home stop");
         drive(2, 5, 0);
         test.expect(is(2, 3, 5, CAR) && count(2, 5, BAR) == 7 && count(5, 1, BAR) == 0,
             "reverse run reloads exactly the seven bars");

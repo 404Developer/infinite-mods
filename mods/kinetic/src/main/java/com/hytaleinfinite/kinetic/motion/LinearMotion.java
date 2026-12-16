@@ -340,7 +340,7 @@ public final class LinearMotion {
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));
             if (PULLEY.equals(name)) {
-                lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches chassis or adhesive");
+                lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches glued loads, chassis or adhesive");
             } else {
                 int rear = poles(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
                 lines.add("Rack · " + rear + " behind · " + drive.stock() + " in the arm");

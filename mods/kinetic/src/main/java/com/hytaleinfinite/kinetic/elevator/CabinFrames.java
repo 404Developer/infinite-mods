@@ -1,16 +1,22 @@
 package com.hytaleinfinite.kinetic.elevator;
 
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** In transit the physical frame keeps its collision while its model travels with the floor. */
@@ -21,6 +27,12 @@ public final class CabinFrames {
         "Kinetic_Elevator_Girder", new ItemStack("Kinetic_Sliding_Elevator_Girder"));
     private static final ItemDisplays FRAMES = new ItemDisplays();
     private static final Map<World, LongOpenHashSet> PREVIOUS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    // Slot indices stay fixed relative to the pulley across integral shifts. A stranded
+    // support instead owns a single slot at its physical position until it can recover.
+    private record Slot(long owner, int bit) {}
+    private static final Map<World, Map<Slot, BlockProp>> TILES = Collections.synchronizedMap(new WeakHashMap<>());
+    private final Set<Slot> shown = new HashSet<>();
     private final LongOpenHashSet hidden = new LongOpenHashSet();
     private final LongOpenHashSet moving = new LongOpenHashSet();
 
@@ -39,23 +51,70 @@ public final class CabinFrames {
         PREVIOUS.computeIfAbsent(world, ignored -> new LongOpenHashSet()).add(pos);
     }
 
-    void show(ElevatorDeck deck, Elevator lift) {
+    /** Ordinary building blocks displayed in flight, numbered by layer * 9 + floor bit. */
+    @Nullable
+    public static Ref<EntityStore> custom(World world, long pulley, int bit) {
+        var tiles = TILES.get(world);
+        if (tiles == null || bit < 0 || bit >= 36) return null;
+        var tile = tiles.get(new Slot(pulley, bit));
+        return tile == null ? null : tile.live(world);
+    }
+
+    public static int customCount(World world, long pulley) {
+        int count = 0;
+        for (int bit = 0; bit < 36; bit++) {
+            if (custom(world, pulley, bit) != null) count++;
+        }
+        return count;
+    }
+
+    /** Centred item copies share the placed mesh and UVs. Cancel the item's
+     * horizontal half-turn so the panel arrows still face the same way. */
+    static ItemDisplays.Shown placed(ItemStack model, long pos, double y) {
+        var center = new Vector3d(BlockPos.x(pos) + .5, y, BlockPos.z(pos) + .5);
+        return new ItemDisplays.Shown(model, center, (float) Math.PI, 2f);
+    }
+
+    boolean tile(World world, long owner, int bit, long pos, double centerY, ElevatorStop stop) {
+        var slot = new Slot(owner, bit);
+        var tiles = TILES.computeIfAbsent(world, ignored -> new HashMap<>());
+        var prop = tiles.computeIfAbsent(slot, ignored -> new BlockProp());
+        var center = new Vector3d(BlockPos.x(pos) + .5, centerY, BlockPos.z(pos) + .5);
+        if (!prop.move(world, stop.original, stop.rotation, center, 0)) return false;
+        shown.add(slot);
+        return true;
+    }
+
+    void show(ElevatorDeck deck, Elevator lift, LongOpenHashSet masked) {
         if (lift.bonded <= 0) return;
         World world = deck.world();
-        var pieces = new ItemDisplays.Shown[27];
+        ItemDisplays.Shown[] pieces = null;
         for (int bits = lift.bonded; bits != 0; bits &= bits - 1) {
             int bit = Integer.numberOfTrailingZeros(bits);
             int layer = bit / 9;
             long panel = ElevatorDeck.panel(deck.center(), bit % 9);
             long pos = BlockPos.offset(panel, 0, layer + 1, 0);
-            ItemStack model = MODELS.get(Elevators.id(world, pos));
+            String name = Elevators.id(world, pos);
+            double y = lift.height() + layer + .5;
+            if (Elevators.PLATFORM.equals(name)) {
+                var stop = ElevatorStop.at(world, pos);
+                if (stop != null && stop.carrier == deck.pulley() && stop.layer == layer + 1
+                    && !stop.original.isEmpty() && "Sliding".equals(Elevators.state(world, pos))
+                    && tile(world, deck.pulley(), bit + 9, pos, y, stop)) {
+                    masked.add(pos);
+                }
+                continue;
+            }
+            ItemStack model = MODELS.get(name);
             if (model == null || !Elevators.showState(world, pos, "Sliding")) continue;
             hidden.add(pos);
-            var center = new Vector3d(BlockPos.x(pos) + .5, lift.height() + layer + .5, BlockPos.z(pos) + .5);
-            pieces[bit] = new ItemDisplays.Shown(model, center, 0, 2f);
+            if (pieces == null) pieces = new ItemDisplays.Shown[27];
+            pieces[bit] = placed(model, pos, y);
         }
-        moving.add(deck.pulley());
-        FRAMES.show(world, deck.pulley(), pieces);
+        if (pieces != null) {
+            moving.add(deck.pulley());
+            FRAMES.show(world, deck.pulley(), pieces);
+        }
     }
 
     void finish(World world) {
@@ -74,5 +133,14 @@ public final class CabinFrames {
             }
         }
         FRAMES.keep(world, moving.toLongArray());
+        var tiles = TILES.get(world);
+        if (tiles != null) {
+            tiles.entrySet().removeIf(entry -> {
+                if (shown.contains(entry.getKey())) return false;
+                entry.getValue().remove(world);
+                return true;
+            });
+            if (tiles.isEmpty()) TILES.remove(world);
+        }
     }
 }

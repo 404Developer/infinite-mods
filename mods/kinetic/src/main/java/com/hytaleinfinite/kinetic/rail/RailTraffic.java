@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
@@ -26,6 +27,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
 
     private static final class Yard {
         final LongOpenHashSet cars = new LongOpenHashSet();
+        final LongOpenHashSet bodies = new LongOpenHashSet();
         final LongOpenHashSet dirty = new LongOpenHashSet();
         boolean showing;
     }
@@ -55,6 +57,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             Yard yard = yard(buffer.getExternalData().getWorld());
             long key = BlockPos.pack(pos.x, pos.y, pos.z);
             yard.cars.remove(key);
+            yard.bodies.remove(key);
             yard.dirty.remove(key);
         }
     }
@@ -63,7 +66,24 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         Yard yard = yard(world);
         if (rail.occupied()) yard.cars.add(pos);
         else yard.cars.remove(pos);
+        if (rail.body() != null) yard.bodies.add(pos);
+        else yard.bodies.remove(pos);
         if (rail.kind() >= Rail.SWITCH) yard.dirty.add(pos);
+    }
+
+    /** Props have no physical collision. Reserve the volume of other custom cars explicitly. */
+    boolean intersects(World world, long lead, long mate, LongSet cells) {
+        var yard = yards.get(world);
+        if (yard == null) return false;
+        for (long pos : yard.bodies) {
+            if (pos == lead || pos == mate || Math.abs(BlockPos.x(pos) - BlockPos.x(lead)) > 10
+                    || Math.abs(BlockPos.z(pos) - BlockPos.z(lead)) > 10
+                    || Math.abs(BlockPos.y(pos) - BlockPos.y(lead)) > 3) continue;
+            Rail other = Railways.at(world, pos);
+            if (other == null || other.body() == null) continue;
+            if (WagonClearance.intersects(pos, other.car, cells)) return true;
+        }
+        return false;
     }
 
     void tick(World world) {
@@ -76,6 +96,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                 Rail rail = Railways.at(world, pos);
                 if (rail == null || rail.car == null) {
                     yard.cars.remove(pos);
+                    yard.bodies.remove(pos);
                 } else if (rail.car.lastTick != world.getTick()) {
                     Train.tick(world, pos, rail);
                 }

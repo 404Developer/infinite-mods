@@ -6,7 +6,10 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -20,13 +23,14 @@ import javax.annotation.Nullable;
 final class BearingLoad {
     static final BearingLoad EMPTY = new BearingLoad(List.of());
     static final int RADIUS = 8;
-    static final int HEIGHT = 4;
-    static final int MAX = 96;
+    static final int HEIGHT = 16;
+    static final int MAX = 128;
     private static final String GLUE = "Kinetic_Adhesive_Block";
     private static final String LINEAR = "Kinetic_Linear_Chassis";
     private final List<Piece> pieces;
 
-    private record Piece(int x, int y, int z, String block) {
+    // A nonzero group identifies pieces bonded together at attachment. It is local to this selection.
+    private record Piece(int x, int y, int z, String block, int group) {
         long at(long pivot, int turn) {
             return switch (turn & 3) {
                 case 1 -> BlockPos.offset(pivot, z, y, -x);
@@ -46,7 +50,21 @@ final class BearingLoad {
     }
 
     String[] write() {
-        return pieces.stream().map(p -> p.x + "," + p.y + "," + p.z + "," + p.block).toArray(String[]::new);
+        return pieces.stream().map(p -> p.x + "," + p.y + "," + p.z + "," + p.block
+            + (p.group == 0 ? "" : "," + p.group)).toArray(String[]::new);
+    }
+
+    /** Switching programs with a running deck treats its current cardinal pose as the closed door. */
+    BearingLoad rebase(int turn) {
+        if (turn == 0) {
+            return this;
+        }
+        List<Piece> rotated = new ArrayList<>(size());
+        for (Piece piece : pieces) {
+            long offset = piece.at(0, turn);
+            rotated.add(new Piece(BlockPos.x(offset), piece.y, BlockPos.z(offset), piece.block, piece.group));
+        }
+        return new BearingLoad(rotated);
     }
 
     /** Keep all offsets relative. Missing or malformed data must never select a new load. */
@@ -60,18 +78,19 @@ final class BearingLoad {
             if (entry == null) {
                 return EMPTY;
             }
-            String[] values = entry.split(",", 4);
-            if (values.length != 4 || values[3].isEmpty()) {
+            String[] values = entry.split(",", 5);
+            if (values.length < 4 || values[3].isEmpty()) {
                 return EMPTY;
             }
             try {
                 int dx = Integer.parseInt(values[0]);
                 int dy = Integer.parseInt(values[1]);
                 int dz = Integer.parseInt(values[2]);
-                if (!inside(dx, dy, dz) || !seen.add(BlockPos.pack(dx, dy, dz))) {
+                int group = values.length == 5 ? Integer.parseInt(values[4]) : 0;
+                if (group < 0 || group > MAX || !inside(dx, dy, dz) || !seen.add(BlockPos.pack(dx, dy, dz))) {
                     return EMPTY;
                 }
-                pieces.add(new Piece(dx, dy, dz, values[3]));
+                pieces.add(new Piece(dx, dy, dz, values[3], group));
             } catch (NumberFormatException bad) {
                 return EMPTY;
             }
@@ -85,7 +104,7 @@ final class BearingLoad {
             && dx * dx + dz * dz <= RADIUS * RADIUS;
     }
 
-    /** A radial hub carries connected tiles in its plane. Adhesive can join decks above a mechanical hub. */
+    /** Glue chooses the exact body above the spindle. Chassis can also pick up bonded branches. */
     @Nullable
     static BearingLoad attach(World world, long pivot, int height, boolean clock) {
         long root = BlockPos.offset(pivot, 0, height, 0);
@@ -98,6 +117,8 @@ final class BearingLoad {
         }
         ArrayDeque<Long> queue = new ArrayDeque<>();
         LongOpenHashSet seen = new LongOpenHashSet();
+        Long2IntOpenHashMap groups = new Long2IntOpenHashMap();
+        int groupCount = 0;
         List<Piece> selected = new ArrayList<>();
         boolean[] radial = new boolean[HEIGHT + 1];
         for (int i = height; i <= (clock ? height : HEIGHT); i++) {
@@ -113,10 +134,29 @@ final class BearingLoad {
             int dy = BlockPos.y(pos) - BlockPos.y(pivot);
             int dz = BlockPos.z(pos) - BlockPos.z(pivot);
             String name = block(world, pos);
-            if (name == null || !inside(dx, dy, dz) || selected.size() >= MAX || !BlockMotion.movable(world, pos)) {
+            if (name == null || !inside(dx, dy, dz) || clock && dy != height || selected.size() >= MAX
+                || Bearings.swinging(world, pos) || !available(world, pos)) {
                 return null;
             }
-            selected.add(new Piece(dx, dy, dz, name));
+            if (!groups.containsKey(pos)) {
+                long[] members = Bonds.group(world, pos);
+                if (members.length == 0 || members.length > MAX) {
+                    return null;
+                }
+                if (members.length > 1) {
+                    int group = ++groupCount;
+                    for (long member : members) {
+                        groups.put(member, group);
+                        if (member != pos) {
+                            queue.addLast(member);
+                        }
+                    }
+                }
+            }
+            selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
+            if (groups.containsKey(root)) {
+                continue; // No incidental pickup of a touching frame, wall or neighbouring door.
+            }
             Direction end = LINEAR.equals(name) ? face(world, pos) : null;
             if (end != null && (!clock || end.dy == 0)) {
                 long tip = pos;
@@ -170,6 +210,12 @@ final class BearingLoad {
         return Direction.of(Blocks.rotate(rotation, 0, 1, 0));
     }
 
+    /** A moving carriage still owns its solid source cells while scenery is in flight. */
+    private static boolean available(World world, long pos) {
+        return !GantryDisplays.sceneryMoving(world, pos) && !GantryDisplays.hidden(world, pos)
+            && BlockMotion.movable(world, pos);
+    }
+
     private static boolean docked(World world, long from) {
         for (Direction d : Direction.ALL) {
             long pos = BlockPos.offset(from, d);
@@ -185,47 +231,156 @@ final class BearingLoad {
         return false;
     }
 
-    enum Result { MOVED, BLOCKED, EDITED }
+    enum Result { CLEAR, MOVED, BLOCKED, EDITED }
+
+    /** A world-free plan, used for both the drive's preview and the final atomic block write. */
+    final class Turn {
+        private final long pivot;
+        private final int step;
+        private final long[] from = new long[size()];
+        private final long[] to = new long[size()];
+        private final int[] rotations = new int[size()];
+        private final String[] ids = new String[size()];
+        private final Map<Long, Long> moves = HashMap.newHashMap(size());
+        private final LongOpenHashSet swept = new LongOpenHashSet();
+        private boolean valid;
+        private long nextCheck;
+
+        Turn(World world, long pivot, int index, int step) {
+            this.pivot = pivot;
+            this.step = step;
+            int px = BlockPos.x(pivot), py = BlockPos.y(pivot), pz = BlockPos.z(pivot);
+            for (int i = 0; i < size(); i++) {
+                Piece piece = pieces.get(i);
+                long cell = piece.at(pivot, index);
+                from[i] = cell;
+                to[i] = piece.at(pivot, index + step);
+                if (!inside(BlockPos.x(cell) - px, BlockPos.y(cell) - py, BlockPos.z(cell) - pz)
+                    || !inside(BlockPos.x(to[i]) - px, BlockPos.y(to[i]) - py, BlockPos.z(to[i]) - pz)) {
+                    return; // An offset crossed a signed packed-coordinate boundary.
+                }
+                rotations[i] = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)).index();
+                ids[i] = piece.block;
+                moves.put(cell, to[i]);
+                // A negative arc traverses the positive arc from its other end.
+                long start = piece.at(0, step > 0 ? index : index + step);
+                for (long offset : arc(BlockPos.x(start), BlockPos.z(start))) {
+                    int dx = BlockPos.x(offset), dz = BlockPos.z(offset);
+                    long at = BlockPos.offset(pivot, dx, piece.y, dz);
+                    if (BlockPos.x(at) - px != dx || BlockPos.z(at) - pz != dz) {
+                        return;
+                    }
+                    swept.add(at);
+                }
+            }
+            valid = true;
+        }
+
+        boolean show(World world, double turns) {
+            return DoorDisplays.show(world, pivot, from, ids, rotations, turns);
+        }
+
+        long[] cells() {
+            return from;
+        }
+
+        /** Check the entire connected component once per group, including formerly loose pieces. */
+        private Result bindings(World world) {
+            Long2IntOpenHashMap groups = new Long2IntOpenHashMap();
+            int[] count = new int[MAX + 1];
+            for (int i = 0; i < size(); i++) {
+                int group = pieces.get(i).group;
+                groups.put(from[i], group);
+                count[group]++;
+            }
+            for (int i = 0; i < size(); i++) {
+                int group = pieces.get(i).group;
+                if (group != 0 && count[group] == 0) {
+                    continue;
+                }
+                long[] members = Bonds.group(world, from[i]);
+                if (members.length == 0) {
+                    return Result.BLOCKED;
+                }
+                if (members.length != (group == 0 ? 1 : count[group]) || group != 0 && members.length == 1) {
+                    return Result.EDITED;
+                }
+                for (long member : members) {
+                    if (!moves.containsKey(member) || groups.get(member) != group) {
+                        return Result.EDITED;
+                    }
+                }
+                count[group] = 0;
+            }
+            return Result.CLEAR;
+        }
+
+        /** A full sweep before starting and before landing. Never remove a rider's floor. */
+        private Result check(World world) {
+            for (int i = 0; i < size(); i++) {
+                long cell = from[i];
+                long above = BlockPos.offset(cell, Direction.UP);
+                if (docked(world, cell) || !available(world, cell)
+                    || !moves.containsKey(above) && BlockMotion.occupied(world, above)
+                    || cell != to[i] && Bearing.at(world, BlockPos.x(cell), BlockPos.y(cell) - 1, BlockPos.z(cell)) != null) {
+                    return Result.BLOCKED;
+                }
+            }
+            Result bonds = bindings(world);
+            if (bonds != Result.CLEAR) {
+                return bonds;
+            }
+            var networks = KineticNetworks.of(world);
+            for (long cell : swept) {
+                if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))
+                    || (moves.containsKey(cell) ? BlockMotion.occupied(world, cell) : !BlockMotion.clear(world, cell))) {
+                    return Result.BLOCKED;
+                }
+            }
+            return Result.CLEAR;
+        }
+
+        Result advance(World world, LongOpenHashSet touched, boolean commit) {
+            if (!valid) {
+                return Result.BLOCKED;
+            }
+            for (int i = 0; i < size(); i++) {
+                long cell = from[i];
+                var section = Blocks.section(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
+                if (section == null) {
+                    return Result.BLOCKED;
+                }
+                if (!ids[i].equals(block(world, cell))
+                    || rotations[i] != section.getRotationIndex(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))) {
+                    return Result.EDITED;
+                }
+            }
+            for (long cell : swept) {
+                if (touched.contains(cell)) {
+                    return Result.BLOCKED;
+                }
+            }
+            // A large leaf can cross hundreds of cells. Bound the spatial queries during preview.
+            if (commit || world.getTick() >= nextCheck) {
+                Result ready = check(world);
+                if (ready != Result.CLEAR) {
+                    return ready;
+                }
+                nextCheck = world.getTick() + Math.max(1, world.getTps() / 5);
+            }
+            if (commit) {
+                if (!BlockMotion.move(world, moves, step)) {
+                    return Result.BLOCKED;
+                }
+                Bonds.relocate(world, from, to);
+            }
+            touched.addAll(swept);
+            return commit ? Result.MOVED : Result.CLEAR;
+        }
+    }
 
     Result rotate(World world, long pivot, int turn, int step, LongOpenHashSet touched) {
-        Map<Long, Long> moves = HashMap.newHashMap(pieces.size());
-        LongOpenHashSet swept = new LongOpenHashSet();
-        for (Piece piece : pieces) {
-            long from = piece.at(pivot, turn);
-            long to = piece.at(pivot, turn + step);
-            if (touched.contains(from) || touched.contains(to)
-                || Blocks.sectionRef(world, BlockPos.x(from), BlockPos.y(from), BlockPos.z(from)) == null) {
-                return Result.BLOCKED;
-            }
-            if (!piece.block.equals(block(world, from))) {
-                return Result.EDITED;
-            }
-            // Never carry a second bearing's deck away or remove the floor beneath a rider.
-            if (docked(world, from) || from != to && (BlockMotion.occupied(world, BlockPos.offset(from, Direction.UP))
-                || piece.y == 1 && Bearing.at(world, BlockPos.x(from), BlockPos.y(from) - 1, BlockPos.z(from)) != null)) {
-                return Result.BLOCKED;
-            }
-            moves.put(from, to);
-            // A negative arc traverses the positive arc from its other end.
-            long start = step > 0 ? from : to;
-            int x = BlockPos.x(start) - BlockPos.x(pivot);
-            int z = BlockPos.z(start) - BlockPos.z(pivot);
-            for (long offset : arc(x, z)) {
-                swept.add(BlockPos.offset(pivot, BlockPos.x(offset), piece.y, BlockPos.z(offset)));
-            }
-        }
-        var networks = KineticNetworks.of(world);
-        for (long pos : swept) {
-            if (touched.contains(pos) || networks.isSwept(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
-                || (moves.containsKey(pos) ? BlockMotion.occupied(world, pos) : !BlockMotion.clear(world, pos))) {
-                return Result.BLOCKED;
-            }
-        }
-        if (!BlockMotion.move(world, moves, step)) {
-            return Result.BLOCKED;
-        }
-        touched.addAll(swept);
-        return Result.MOVED;
+        return new Turn(world, pivot, turn, step).advance(world, touched, true);
     }
 
     // Only finite local offsets are cached. No references to a world or a block survive a tick here.

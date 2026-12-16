@@ -36,6 +36,7 @@ public final class Bearings {
     public static final String CHASSIS = "Kinetic_Radial_Chassis";
     public static final String TABLE = "Kinetic_Turntable";
     private static final ItemDisplays DISPLAYS = new ItemDisplays();
+    private static final BlockMasks MASKS = new BlockMasks();
     private static final double TOP = 28 / 32.0;
 
     private Bearings() {}
@@ -71,6 +72,17 @@ public final class Bearings {
     }
 
     private static void tick(World world, long[] positions) {
+        LongArrayList swinging = new LongArrayList();
+        try {
+            drive(world, positions, swinging);
+        } finally {
+            long[] active = swinging.toLongArray();
+            DoorDisplays.keep(world, active);
+            MASKS.keep(world, active);
+        }
+    }
+
+    private static void drive(World world, long[] positions, LongArrayList swinging) {
         if (positions.length == 0) {
             DISPLAYS.keep(world, positions);
             return;
@@ -85,9 +97,9 @@ public final class Bearings {
             if (part == null) {
                 continue;
             }
-            boolean paused = SignalInputs.level(world, x, y, z) > 0;
+            boolean signal = SignalInputs.level(world, x, y, z) > 0;
             var before = part.state();
-            boolean moved = part.tick(world, pos, drive.speed(x, y, z), paused, touched);
+            boolean moved = part.tick(world, pos, drive.speed(x, y, z), signal, touched);
             if (moved) {
                 drive.strike(x, y, z);
                 if (world.getTick() >= part.clickAt) {
@@ -95,8 +107,11 @@ public final class Bearings {
                     part.clickAt = world.getTick() + Math.max(1, world.getTps() / 5);
                 }
             }
-            if (part.kind() == Bearing.Kind.TABLE && display(world, pos, part, x, y, z, paused)) {
+            if (part.kind() == Bearing.Kind.TABLE && display(world, pos, part, x, y, z, signal)) {
                 shown.add(pos);
+            }
+            if (part.door() && part.showDoor(world, pos, MASKS)) {
+                swinging.add(pos);
             }
             boolean tracking = part.kind() != Bearing.Kind.TABLE || part.sample() != null;
             if (moved || before != part.state() || tracking && part.state() == Bearing.State.TURNING) {
@@ -126,11 +141,17 @@ public final class Bearings {
         return DISPLAYS.shown(world, x, y, z).stream().filter(Objects::nonNull).toList();
     }
 
+    /** A swinging door still owns its source cells until the atomic turn or release. */
+    public static boolean swinging(World world, long cell) {
+        return MASKS.covers(world, cell);
+    }
+
     public static boolean toggle(World world, int x, int y, int z) {
         var part = Bearing.at(world, x, y, z);
         if (part == null || !part.toggle(world, BlockPos.pack(x, y, z))) {
             return false;
         }
+        clearSwing(world, BlockPos.pack(x, y, z));
         BlockEntities.markChanged(world, x, y, z);
         click(world, x, y, z);
         return true;
@@ -143,9 +164,15 @@ public final class Bearings {
             return null;
         }
         String result = part.cycle();
+        clearSwing(world, BlockPos.pack(x, y, z));
         BlockEntities.markChanged(world, x, y, z);
         click(world, x, y, z);
         return result;
+    }
+
+    private static void clearSwing(World world, long pivot) {
+        DoorDisplays.clear(world, pivot);
+        MASKS.clear(world, pivot);
     }
 
     private static void click(World world, int x, int y, int z) {
@@ -164,22 +191,32 @@ public final class Bearings {
         if (part.kind() == Bearing.Kind.TABLE) {
             lines.add(part.sample() == null ? "Press F to display one item" : "On display · " + Format.items(part.sample()));
         } else if (part.attached()) {
-            lines.add("Attached · " + part.size() + " blocks · F to release");
-            lines.add("Angle · " + (part.index() * 90) + "°"
-                + (part.twoHands() ? " · upper " + (part.upperIndex() * 90) + "°" : ""));
+            lines.add("Attached · " + part.size() + (part.size() == 1 ? " block" : " blocks") + " · F to release");
+            if (part.door()) {
+                lines.add("Door · " + Math.round(part.swing() * 100) + "% open");
+            } else {
+                lines.add("Angle · " + (part.index() * 90) + "°"
+                    + (part.twoHands() ? " · upper " + (part.upperIndex() * 90) + "°" : ""));
+            }
         } else {
-            lines.add("Place a radial chassis on top, then press F");
+            lines.add(part.kind() == Bearing.Kind.MECHANICAL
+                ? "Glue a build above the bearing or use a radial chassis, then press F"
+                : "Place a radial chassis on top, then press F");
             if (part.kind() == Bearing.Kind.CLOCKWORK) {
                 lines.add("Build toward north · stack a second hub for both hands");
             }
+        }
+        if (part.door()) {
+            lines.add("Signal on opens 90° · off returns to the starting position");
         }
         switch (part.state()) {
             case BLOCKED -> lines.add("Blocked · clear the entire arc and step aside");
             case PAUSED -> lines.add("Paused by signal");
             case CHANGED -> lines.add("Load changed · attach again with F");
             case STOPPED -> lines.add("Drive from below or mesh a cog at the side");
-            case ALIGNED -> lines.add("Aligned with world time");
-            case TURNING -> lines.add("Turning");
+            case ALIGNED -> lines.add(part.door() ? (part.open() ? "Open" : "Closed") : "Aligned with world time");
+            case TURNING -> lines.add(part.door()
+                ? (SignalInputs.level(world, x, y, z) > 0 ? "Opening" : "Closing") : "Turning");
             case RELEASED -> { }
         }
     }

@@ -26,16 +26,32 @@ public final class InventoryModule {
             if (ref == null) {
                 return false;
             }
-            Message result = cycle(world, block.x, block.y, block.z);
-            if (result == null) {
-                result = MachineModule.cycle(world, block.x, block.y, block.z);
-            }
+            Message result = wrench(world, block.x, block.y, block.z);
             if (result == null) {
                 return false;
             }
             ref.sendMessage(result);
             return true;
         });
+    }
+
+    /** The crop picker owns filter edits. A wrench only reports the current choice. */
+    @Nullable
+    public static Message wrench(World world, int x, int y, int z) {
+        var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (block == null) {
+            return null;
+        }
+        return switch (MachineModule.kind(block.getId())) {
+            case MachineModule.Extra.HARVEST -> {
+                String crop = HarvestCrops.selected(world, x, y, z);
+                yield crop == null ? Message.translation("circuitry.placement.harvest")
+                    : Message.translation("circuitry.module.harvest").param("crop", HarvestCrops.name(crop));
+            }
+            case MachineModule.Extra.INVENTORY -> cycle(world, x, y, z);
+            case null -> null;
+            default -> MachineModule.cycle(world, x, y, z);
+        };
     }
 
     @Nullable

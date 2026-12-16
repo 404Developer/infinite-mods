@@ -7,6 +7,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -57,7 +59,10 @@ public final class MotionGroup {
             if (!group.add(pos)) {
                 return NONE;
             }
-            pos = BlockPos.offset(pos, direction);
+            // A long glued beam is one pickup. The push limit still bounds the loose row ahead.
+            do {
+                pos = BlockPos.offset(pos, direction);
+            } while (group.blocks.contains(pos));
             if (empty(world, pos)) {
                 return group.collect();
             }
@@ -74,10 +79,28 @@ public final class MotionGroup {
         return false;
     }
 
+    static boolean glued(World world, long pos) {
+        return Bonds.group(world, pos).length > 1;
+    }
+
+    /** Visit each glued component once. Every member can itself carry a chassis, pad or tool. */
     private boolean add(long pos) {
         if (blocks.contains(pos)) {
             return true;
         }
+        // Keep the actual mount first, even when glue was applied from the far end.
+        if (!include(pos)) {
+            return false;
+        }
+        for (long member : Bonds.group(world, pos)) {
+            if (member != pos && !include(member)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean include(long pos) {
         if (excluded(pos) || blocks.size() >= BlockMotion.MAX_BLOCKS) {
             return false;
         }
@@ -89,10 +112,14 @@ public final class MotionGroup {
         } else if (!BlockMotion.movable(world, pos)) {
             return false;
         }
-        // A different screw, piston or pulley must never drag another moving part's mask away.
-        if ((previous == null || !previous.contains(pos))
-            && GantryDisplays.SLIDING.equals(Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)))) {
-            return false;
+        // Another drive can tick before this carriage has renewed its claims. Ordinary scenery
+        // has a viewer mask only, so checking the hardware's Sliding state alone would miss it.
+        if (previous == null || !previous.contains(pos)) {
+            String state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (GantryDisplays.SLIDING.equals(state) || GantryDisplays.sceneryMoving(world, pos)
+                    || Bearings.swinging(world, pos)) {
+                return false;
+            }
         }
         blocks.add(pos);
         pending.enqueue(pos);
@@ -179,7 +206,7 @@ public final class MotionGroup {
         return true;
     }
 
-    /** Claim both ends for this tick so a second drive cannot pass a load along twice. */
+    /** Claim both ends for this tick. Commit the glue only once the rest of the mechanism is fitted. */
     static boolean move(World world, long[] payload, Direction way, LongSet claimed) {
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
@@ -195,6 +222,31 @@ public final class MotionGroup {
             claimed.add(BlockPos.offset(pos, way));
         }
         return true;
+    }
+
+    private static long[] shifted(long[] payload, Direction way) {
+        long[] to = new long[payload.length];
+        for (int i = 0; i < payload.length; i++) {
+            to[i] = BlockPos.offset(payload[i], way);
+        }
+        return to;
+    }
+
+    /** The display must follow the same ordered destination cells as the bonds. */
+    static long[] commit(World world, long[] payload, Direction way) {
+        long[] to = shifted(payload, way);
+        Bonds.relocate(world, payload, to);
+        return to;
+    }
+
+    /** A refused cap normally rolls back without touching glue. If the return path closed, keep the landed bonds. */
+    static boolean rollback(World world, long[] payload, Direction way) {
+        long[] to = shifted(payload, way);
+        if (BlockMotion.translate(world, to, way.opposite())) {
+            return true;
+        }
+        Bonds.relocate(world, payload, to);
+        return false;
     }
 
     static boolean swept(World world, long pos) {

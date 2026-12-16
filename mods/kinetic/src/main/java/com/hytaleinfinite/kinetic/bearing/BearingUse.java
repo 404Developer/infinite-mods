@@ -41,7 +41,8 @@ public final class BearingUse extends BlockInteraction {
         if (mode == null) {
             return false;
         }
-        player.sendMessage(Message.raw(mode));
+        player.sendMessage(Message.raw(Bearing.SIGNAL_DOOR.equals(mode)
+            ? "Signal door · on opens 90° · off closes · power from below" : mode));
         return true;
     }
 
@@ -57,10 +58,16 @@ public final class BearingUse extends BlockInteraction {
         if (part.kind() != Bearing.Kind.TABLE) {
             boolean changed = Bearings.toggle(world, at.x, at.y, at.z);
             if (!changed) {
-                player.sendMessage(Message.raw("Put a movable build on top. Keep it within 8 blocks and 96 pieces per hand."));
+                player.sendMessage(Message.raw(part.kind() == Bearing.Kind.CLOCKWORK
+                    ? "Place a movable hand on top. Keep each hand flat and within 8 blocks of the hub."
+                    : "Glue the build above the bearing. Keep it within 8 blocks of the hub, 16 high and 128 pieces."));
+            } else if (!part.attached()) {
+                player.sendMessage(Message.raw("Released"));
+            } else if (part.door() && part.size() == 1) {
+                player.sendMessage(Message.raw("Attached one block · F to release before gluing a larger door"));
             } else {
-                player.sendMessage(Message.raw(part.attached()
-                    ? "Attached " + part.size() + " blocks · " + part.mode() : "Released"));
+                player.sendMessage(Message.raw("Attached " + part.size()
+                    + (part.size() == 1 ? " block · " : " blocks · ") + part.mode()));
             }
             return true;
         }

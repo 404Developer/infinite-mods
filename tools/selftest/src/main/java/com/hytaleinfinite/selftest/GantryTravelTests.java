@@ -32,11 +32,18 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.bson.BsonArray;
+import org.bson.BsonDocument;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -54,31 +61,32 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         new Part(DRILL, 2, -1, NORTH), new Part(SAW, 2, 1, SOUTH),
         new Part(FLUID, 3, -1, NORTH), new Part(HARVESTER, 3, 1, SOUTH));
 
-    private record Part(String id, int h, int lane, Direction face) {
-        String model(boolean full) {
-            String suffix = face.name().charAt(0) + face.name().substring(1).toLowerCase(Locale.ROOT);
-            return "Kinetic_Sliding_" + id.substring("Kinetic_".length())
-                + (full && cargo(id) ? "_Full_" : "_") + suffix;
-        }
+    private record Part(String id, int h, int lane, Direction face) {}
+
+    static String model(String id, Direction face, boolean full) {
+        String suffix = face.name().charAt(0) + face.name().substring(1).toLowerCase(Locale.ROOT);
+        return "Kinetic_Sliding_" + id.substring("Kinetic_".length())
+            + (full && cargo(id) ? "_Full_" : "_") + suffix;
     }
 
     void schedule() {
+        var poses = new Poses();
         test.step(8, this::collectShell); // A previously interrupted run can return a tank during clear().
         test.step(18, this::build);
         test.step(25, this::fill);
-        watch(33, 84, 1);
+        watch(33, 84, 1, poses);
         test.step(84, () -> {
             drain(END);
             // The return step does not divide a cell evenly. Fractional travel must survive crossings.
             speed(RETURN_RPM);
         });
-        watch(94, 145, -1);
+        watch(94, 145, -1, poses);
         test.step(146, () -> {
             speed(RPM);
             fill();
             test.place(x + 3, y + 3, z, STONE, UP);
         });
-        watch(156, 305, 0);
+        watch(156, 305, 0, poses);
         test.step(184, () -> {
             test.expect(SignalInputs.level(world, x + 2, y, z) > 0, "gantry brake reaches the middle shaft");
             seated(1, true, "signal brake catches the first committed move");
@@ -238,8 +246,8 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     /** Positive travels loaded, negative returns empty, zero interrupts a second loaded run. */
-    private void watch(int start, int end, int sign) {
-        var run = new Run(sign);
+    private void watch(int start, int end, int sign, Poses poses) {
+        var run = new Run(sign, poses);
         test.step(start, () -> {
             seated(sign < 0 ? END : 0, run.full, "ready for the next trip");
             run.tick = world.getTick();
@@ -252,9 +260,107 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         test.step(end, run::finish);
     }
 
+    /**
+     * A correct item ID and a matching sideways axis still allow a reversed tool.
+     * Compare the actual visible boxes at the working end, mount and four sides.
+     * Read each model pair once. Only the entity transform is sampled every frame.
+     */
+    static final class Poses {
+        private record Models(String placed, String sliding) {}
+        private record Mark(String name, Vector3d block, Vector3d item) {}
+        private final Map<Models, List<Mark>> models = new HashMap<>();
+
+        private static Vector3d point(BsonDocument p) {
+            return new Vector3d(p.getNumber("x").doubleValue(), p.getNumber("y").doubleValue(), p.getNumber("z").doubleValue());
+        }
+
+        private static void collect(BsonArray nodes, Vector3d origin, Quaterniond parent, Map<String, Vector3d> boxes) {
+            for (var value : nodes) {
+                var node = value.asDocument();
+                var at = parent.transform(point(node.getDocument("position"))).add(origin);
+                var q = node.getDocument("orientation");
+                var turn = new Quaterniond(parent).mul(new Quaterniond(q.getNumber("x").doubleValue(),
+                    q.getNumber("y").doubleValue(), q.getNumber("z").doubleValue(), q.getNumber("w").doubleValue())).normalize();
+                var shape = node.getDocument("shape");
+                if ("box".equals(shape.getString("type").getValue()) && shape.getBoolean("visible").getValue()) {
+                    boxes.put(node.getString("name").getValue(), turn.transform(point(shape.getDocument("offset"))).add(at));
+                }
+                if (node.containsKey("children")) collect(node.getArray("children"), at, turn, boxes);
+            }
+        }
+
+        private static Map<String, Vector3d> boxes(String path) {
+            try (var stream = GantryDisplays.class.getResourceAsStream("/Common/" + path)) {
+                if (stream == null) throw new IllegalStateException("missing model " + path);
+                var body = BsonDocument.parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+                var boxes = new HashMap<String, Vector3d>();
+                collect(body.getArray("nodes"), new Vector3d(), new Quaterniond(), boxes);
+                return boxes;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        private static List<Mark> marks(String rest, String travel) {
+            var block = boxes(rest);
+            var item = boxes(travel);
+            if (block.isEmpty() || !block.keySet().equals(item.keySet())) {
+                throw new IllegalStateException("different visible parts in " + rest + " and " + travel);
+            }
+            var marks = new ArrayList<Mark>();
+            for (Direction side : Direction.ALL) {
+                var tip = block.entrySet().stream().max(Comparator.comparingDouble(
+                    p -> p.getValue().dot(side.dx, side.dy, side.dz))).orElseThrow();
+                // A placed model starts on the floor. The travelling one has a centre pivot.
+                var local = new Vector3d(tip.getValue()).sub(0, 16, 0).div(32);
+                var prop = item.get(tip.getKey());
+                // A dropped item faces the opposite horizontal direction at zero entity yaw.
+                // Apply that convention in item space, before the live entity rotation.
+                var visual = new Vector3d(-prop.x, prop.y, -prop.z).div(64);
+                marks.add(new Mark(tip.getKey(), local, visual));
+            }
+            return marks;
+        }
+
+        String check(World world, Ref<EntityStore> ref, int x, int y, int z, Vector3d center) {
+            var store = ref.getStore();
+            var transform = store.getComponent(ref, TransformComponent.getComponentType());
+            var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
+            var stack = store.getComponent(ref, ItemComponent.getComponentType()).getItemStack();
+            String model = stack.getItem().getModel();
+            if (transform == null || !transform.getPosition().equals(center, EPS)
+                || scale == null || !(Math.abs(scale.getScale() - 2) <= EPS)) {
+                return "expected full-size " + model + " at " + center;
+            }
+            var mount = Blocks.rotation(world, x, y, z);
+            var right = Blocks.rotate(mount, 1, 0, 0);
+            var work = Blocks.rotate(mount, 0, 1, 0);
+            var front = Blocks.rotate(mount, 0, 0, 1);
+            List<Mark> marks;
+            try {
+                var placed = Blocks.withoutState(Blocks.type(world, x, y, z)).getCustomModel();
+                marks = models.computeIfAbsent(new Models(placed, model), pair -> marks(pair.placed, pair.sliding));
+            } catch (RuntimeException e) {
+                return "cannot compare " + model + " (" + e + ")";
+            }
+            for (Mark m : marks) {
+                var p = m.block;
+                var expected = new Vector3d(center).add(right.x * p.x + work.x * p.y + front.x * p.z,
+                    right.y * p.x + work.y * p.y + front.y * p.z, right.z * p.x + work.z * p.y + front.z * p.z);
+                var visible = transform.getRotation().transform(new Vector3d(m.item))
+                    .mul(scale.getScale()).add(transform.getPosition());
+                if (!(visible.distanceSquared(expected) <= EPS * EPS)) {
+                    return model + " " + m.name + " expected " + expected + " but displayed at " + visible;
+                }
+            }
+            return null;
+        }
+    }
+
     private final class Run {
         final int sign;
         final boolean full;
+        final Poses poses;
         final Map<String, Ref<EntityStore>> props = new HashMap<>();
         long tick;
         double previous, furthest;
@@ -262,8 +368,9 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
         boolean braked, turned;
         String fault;
 
-        Run(int sign) {
+        Run(int sign, Poses poses) {
             this.sign = sign;
+            this.poses = poses;
             full = sign >= 0;
             previous = sign < 0 ? END : 0;
         }
@@ -330,21 +437,12 @@ record GantryTravelTests(SelfTest test, World world, int x, int y, int z) {
                 frame.put(item.getItemStack().getItemId(), ref);
             }
             for (Part p : PARTS) {
-                String model = p.model(full);
+                String model = model(p.id, p.face, full);
                 var ref = frame.get(model);
                 if (ref == null || !partAt(i, p, full, true)) return "missing prop or mask for " + model + " at " + i;
-                var transform = store.getComponent(ref, TransformComponent.getComponentType());
-                var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
                 var center = new Vector3d(x + position + .5, y + p.h + .5, z + p.lane + .5);
-                if (transform == null || !transform.getPosition().equals(center, EPS)
-                    || scale == null || Math.abs(scale.getScale() - 2) > EPS) {
-                    return "expected full-size " + model + " at " + center;
-                }
-                // The Up, North and South meshes all retain local +X before any extra model turn.
-                var right = Blocks.rotate(Blocks.rotation(world, x + i, y + p.h, z + p.lane), 1, 0, 0);
-                if (transform.getRotation().transform(new Vector3d(1, 0, 0)).distanceSquared(right.x, right.y, right.z) > EPS * EPS) {
-                    return "wrong orientation for " + model + " at " + position;
-                }
+                String error = poses.check(world, ref, x + i, y + p.h, z + p.lane, center);
+                if (error != null) return error;
                 var old = props.put(model, ref);
                 if (sign != 0 && old != null && !old.equals(ref)) return "respawned " + model + " at " + position;
             }

@@ -1,30 +1,42 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
-import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.glue.BlockProp;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** A body and two rolling axles share a stable display key across successive rail blocks. */
+/** A wagon keeps its display key and each attached block keeps its entity through rail joints. */
 public final class WagonDisplays {
     private static final class Models {
         static final ItemStack EMPTY = new ItemStack("Kinetic_Cargo_Wagon_Empty", 1);
         static final ItemStack LOADED = new ItemStack("Kinetic_Cargo_Wagon_Loaded", 1);
         static final ItemStack AXLE = new ItemStack("Kinetic_Rail_Wheel", 1);
+        static final ItemStack MOUNT = new ItemStack("Kinetic_Sliding_Piston_Head_Up", 1);
     }
 
     private static final ItemDisplays PARTS = new ItemDisplays();
     private static final AtomicLong IDS = new AtomicLong();
+    private static final Map<World, Long2ObjectOpenHashMap<BodyView>> BODIES =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private WagonDisplays() {}
 
-    /** The visible, uncollectable parts of a wagon, in body and axle order. */
+    /** The uncollectable chassis, two rolling axles and optional mounting plate. */
     public static List<ItemStack> shown(World world, int x, int y, int z) {
         Rail rail = Rail.at(world, x, y, z);
         if (rail == null || rail.car == null || rail.car.display == 0) return List.of();
@@ -32,7 +44,36 @@ public final class WagonDisplays {
         return PARTS.shown(world, x(key), y(key), z(key)).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
     }
 
+    /** Live block displays in carried-part order. The wagon owns the only recoverable items. */
+    public static List<Ref<EntityStore>> bodyEntities(World world, int x, int y, int z) {
+        var bodies = BODIES.get(world);
+        if (bodies == null) return List.of();
+        Rail rail = Rail.at(world, x, y, z);
+        if (rail == null || rail.car == null || rail.car.body == null) return List.of();
+        BodyView view = bodies.get(rail.car.display);
+        if (view == null || view.body != rail.car.body) return List.of();
+        var refs = new ArrayList<Ref<EntityStore>>(view.parts.length);
+        for (BlockProp part : view.parts) {
+            var ref = part.live(world);
+            if (ref == null) return List.of();
+            refs.add(ref);
+        }
+        return List.copyOf(refs);
+    }
+
+    /** Retire the native props as soon as disassembly restores the real blocks. */
+    @SuppressWarnings("deprecation") // An interaction during ECS processing must leave removal to the rail tick.
+    static void clearBody(World world, Wagon wagon) {
+        var bodies = BODIES.get(world);
+        if (bodies == null || world.getEntityStore().getStore().isProcessing()) return;
+        BodyView view = bodies.remove(wagon.display);
+        if (view != null) view.remove(world);
+    }
+
     static void show(World world, long[] cars) {
+        var bodies = BODIES.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+        // Reset at the start so even an interrupted pass cannot keep a retired wagon alive.
+        for (var view : bodies.values()) view.seen = false;
         int count = 0;
         for (long pos : cars) {
             Rail rail = Railways.at(world, pos);
@@ -40,33 +81,103 @@ public final class WagonDisplays {
             Wagon w = rail.car;
             if (w.display == 0) w.display = IDS.incrementAndGet();
             cars[count++] = w.display;
-            show(world, pos, w);
+            WagonPose pose = WagonPose.at(pos, w.in, w.out, w.phase);
+            boolean mounted = w.body != null && showBody(world, bodies, w.display, w.body, pose);
+            showChassis(world, w, pose, mounted);
         }
         PARTS.keep(world, count == cars.length ? cars : Arrays.copyOf(cars, count));
+        // RailTraffic runs this pass even when the last wagon leaves its loaded chunk.
+        var views = bodies.values().iterator();
+        while (views.hasNext()) {
+            var view = views.next();
+            if (!view.seen) {
+                view.remove(world);
+                views.remove();
+            }
+        }
     }
 
-    private static void show(World world, long pos, Wagon w) {
-        Direction in = w.in, out = w.out;
-        double t = (w.phase + Wagon.HALF) / (2.0 * Wagon.HALF);
-        double dx = out.dx, dz = out.dz;
-        Vector3d centre = new Vector3d(x(pos) + .5, y(pos) + .25, z(pos) + .5);
-        if (in.axis() == out.axis()) {
-            centre.add((t - .5) * dx, 0, (t - .5) * dz);
-        } else {
-            // Quarter-circle with a half-block radius, tangent to both ends at the joint.
-            double sin = Math.sin(t * Math.PI / 2), cos = Math.cos(t * Math.PI / 2);
-            centre.add(((1 - sin) * in.dx + (1 - cos) * out.dx) / 2, 0,
-                ((1 - sin) * in.dz + (1 - cos) * out.dz) / 2);
-            dx = sin * out.dx - cos * in.dx;
-            dz = sin * out.dz - cos * in.dz;
+    private static boolean showBody(World world, Long2ObjectOpenHashMap<BodyView> bodies, long key,
+                                    WagonBody body, WagonPose pose) {
+        var parts = body.parts(); // Excludes any blocks already restored during an interrupted disassembly.
+        if (parts.isEmpty() || parts.size() > WagonBody.LIMIT) return false;
+        BodyView view = bodies.get(key);
+        if (view == null || view.parts.length != parts.size()) {
+            if (view != null) view.remove(world);
+            view = new BodyView(parts.size());
+            bodies.put(key, view);
         }
+        view.seen = true;
+        boolean complete = false;
+        try {
+            complete = view.update(world, body, pose);
+            return complete;
+        } finally {
+            if (!complete) view.remove(world);
+        }
+    }
+
+    private static final class BodyView {
+        final BlockProp[] parts;
+        final Vector3d[] centers;
+        WagonBody body;
+        WagonPose pose;
+        boolean seen;
+
+        BodyView(int size) {
+            parts = new BlockProp[size];
+            Arrays.setAll(parts, i -> new BlockProp());
+            centers = new Vector3d[size];
+        }
+
+        boolean update(World world, WagonBody next, WagonPose at) {
+            var blocks = next.parts();
+            if (next != body) {
+                for (var block : blocks) {
+                    var type = BlockType.getAssetMap().getAsset(block.id());
+                    if (type == null || type == BlockType.EMPTY || type.isUnknown()) return false;
+                }
+            }
+            if (next != body || !at.equals(pose)) {
+                for (int i = 0; i < parts.length; i++) {
+                    var p = blocks.get(i);
+                    centers[i] = at.center(p.dx(), p.dy(), p.dz(), next.forward());
+                }
+                body = next;
+                pose = at;
+            }
+            // A parked car can straddle a chunk boundary. Never respawn a partial body each tick.
+            for (var p : centers) {
+                int x = (int) Math.floor(p.x), y = (int) Math.floor(p.y), z = (int) Math.floor(p.z);
+                if (Blocks.sectionRef(world, x, y, z) == null) return false;
+            }
+            double yaw = pose.turn(body.forward());
+            for (int i = 0; i < parts.length; i++) {
+                var p = blocks.get(i);
+                if (!parts[i].move(world, p.id(), p.rotation(), centers[i], yaw)) return false;
+            }
+            return true;
+        }
+
+        void remove(World world) {
+            for (var part : parts) part.remove(world);
+        }
+    }
+
+    private static void showChassis(World world, Wagon w, WagonPose pose, boolean mounted) {
+        Vector3d centre = new Vector3d(pose.x(), pose.y() - .25, pose.z());
+        double dx = pose.dx(), dz = pose.dz();
         float yaw = (float) Math.atan2(-dx, -dz);
         final double spacing = 6 / 32.0;
         var front = new Vector3d(centre).add(dx * spacing, 0, dz * spacing);
         var rear = new Vector3d(centre).add(-dx * spacing, 0, -dz * spacing);
+        // The deck is half a block below the body. The shaft and brass plate span this gap.
+        var mount = mounted ? new ItemDisplays.Shown(Models.MOUNT, new Vector3d(centre).add(0, .5, 0), yaw, 1f) : null;
+        // The mounting shaft occupies the ordinary wagon's display crate. The manifest stays on the wagon.
+        var chassis = mounted || w.cargo == null ? Models.EMPTY : Models.LOADED;
         PARTS.show(world, w.display,
-            new ItemDisplays.Shown(w.cargo == null ? Models.EMPTY : Models.LOADED, centre, yaw, 2f),
+            new ItemDisplays.Shown(chassis, centre, yaw, 2f),
             new ItemDisplays.Shown(Models.AXLE, front, yaw, (float) w.wheel, 2f),
-            new ItemDisplays.Shown(Models.AXLE, rear, yaw, (float) w.wheel, 2f));
+            new ItemDisplays.Shown(Models.AXLE, rear, yaw, (float) w.wheel, 2f), mount);
     }
 }

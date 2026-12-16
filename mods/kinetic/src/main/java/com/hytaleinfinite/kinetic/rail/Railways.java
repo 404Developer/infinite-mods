@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -58,6 +59,10 @@ public final class Railways {
 
     static boolean loaded(World world, long pos) {
         return Blocks.sectionRef(world, x(pos), y(pos), z(pos)) != null;
+    }
+
+    static boolean intersects(World world, long lead, long mate, LongSet cells) {
+        return traffic.intersects(world, lead, mate, cells);
     }
 
     /** A wall can close a platform just like open air. A missing section is never an end stop. */
@@ -160,6 +165,13 @@ public final class Railways {
         }
         lines.add((w.link > 0 ? "Lead" : w.link < 0 ? "Trailer" : "Wagon") + " · Line " + w.line + " · " + w.out
             + " · " + (w.cargo == null ? "Empty" : Format.items(w.cargo)));
+        if (w.body != null) {
+            lines.add("Wagon body · " + w.body.parts().size()
+                + " blocks · Park on straight track, then crouch and use Assembly Glue to restore");
+        } else if (w.parked) {
+            lines.add("Glue a build above the wagon, then use Assembly Glue on the rail to carry it");
+        }
+        if (w.parked && !w.assembly.isEmpty()) lines.add(w.assembly);
         if (!w.status.isEmpty()) lines.add(w.status);
         else if (w.parked) lines.add("Parked · F to release");
         else if (w.dwell > 0) lines.add("Departure in " + Format.number(w.dwell / 30f) + " s");

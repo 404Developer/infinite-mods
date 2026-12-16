@@ -2,13 +2,16 @@ package com.hytaleinfinite.kinetic.elevator;
 
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
 
@@ -26,9 +29,17 @@ final class ElevatorShift {
 
     private ElevatorShift() {}
 
-    private record Panel(long carrier, long link, int glue, boolean high) {
+    private record Panel(long carrier, long link, int glue, boolean high, String original, int rotation,
+                         int layer, long custom) {
+        static Panel read(ElevatorStop stop) {
+            return new Panel(stop.carrier, stop.link, stop.glue, stop.high, stop.original, stop.rotation,
+                stop.layer, stop.custom);
+        }
+
         boolean matches(ElevatorStop stop) {
-            return stop != null && stop.carrier == carrier && stop.link == link && stop.glue == glue && stop.high == high;
+            return stop != null && stop.carrier == carrier && stop.link == link && stop.glue == glue
+                && stop.high == high && original.equals(stop.original) && stop.rotation == rotation
+                && stop.layer == layer && stop.custom == custom;
         }
 
         boolean restore(World world, long pos) {
@@ -37,10 +48,14 @@ final class ElevatorShift {
                 return false;
             }
             stop.link = link;
-            if (stop.carrier != carrier || stop.glue != glue || stop.high != high) {
+            if (!matches(stop)) {
                 stop.carrier = carrier;
                 stop.glue = glue;
                 stop.high = high;
+                stop.original = original;
+                stop.rotation = rotation;
+                stop.layer = layer;
+                stop.custom = custom;
                 BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             }
             return true;
@@ -64,7 +79,7 @@ final class ElevatorShift {
                 if (stop == null) {
                     return null;
                 }
-                panel = new Panel(stop.carrier, stop.link, stop.glue, stop.high);
+                panel = Panel.read(stop);
             }
             int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
             return new Block(type, rotation, panel);
@@ -102,8 +117,17 @@ final class ElevatorShift {
     private record Edit(long pos, Block before, Block after) {}
 
     /** Capture all cells before changing any. Each position is written at most once per step. */
-    static boolean apply(ElevatorDeck deck, int load, int dy, int next, int glue) {
+    static boolean apply(ElevatorDeck deck, int load, int dy, int next, int glue, long custom) {
         World world = deck.world();
+        ElevatorStop center = ElevatorStop.at(world, deck.center());
+        if (center == null) return false;
+        // The first fraction can move less than one support step. Hide upper cells
+        // at the same time as the floor, then leave them alone until a cell change.
+        boolean boarding = center.custom == 0 && custom != 0;
+        boolean upper = dy != 0 || boarding && (custom >>> 9) != 0;
+        int count = Integer.bitCount(deck.mask()) + Integer.bitCount(load);
+        long[] fromCells = dy == 0 ? null : new long[count];
+        long[] toCells = dy == 0 ? null : new long[count];
         var edits = new ArrayList<Edit>();
         var clear = new ArrayList<Edit>();
         for (int bit = 0; bit < 9; bit++) {
@@ -111,7 +135,7 @@ final class ElevatorShift {
                 continue;
             }
             long floor = ElevatorDeck.panel(deck.center(), bit);
-            for (int h = 0; h <= (dy == 0 ? 0 : 3); h++) {
+            for (int h = 0; h <= (upper ? 3 : 0); h++) {
                 if (h != 0 && !carries(load, bit, h)) {
                     continue;
                 }
@@ -124,13 +148,28 @@ final class ElevatorShift {
                     return false;
                 }
                 Block after = source;
-                if (h == 0) {
+                if ((custom & 1L << (h * 9 + bit)) != 0) {
+                    BlockType base = BlockType.getAssetMap().getAsset(PLATFORM);
+                    String state = h == 0 ? ElevatorDeck.sliding(next) : "Sliding";
+                    BlockType shape = base == null ? null : base.getBlockForState(state);
+                    if (shape == null) return false;
+                    String original = source.panel == null ? source.type.getId() : source.panel.original;
+                    int rotation = source.panel == null ? source.rotation : source.panel.rotation;
+                    if (original.isEmpty()) return false;
+                    Panel panel = new Panel(deck.pulley(), deck.pulley(), 0, false, original, rotation, h, 0);
+                    after = new Block(shape, RotationTuple.NONE_INDEX, panel);
+                } else if (h == 0) {
                     BlockType shape = Blocks.withoutState(source.type).getBlockForState(ElevatorDeck.sliding(next));
                     if (shape == null || source.panel == null) {
                         return false;
                     }
-                    Panel panel = new Panel(deck.pulley(), deck.pulley(), bit == 4 ? glue : 0, source.panel.high);
+                    Panel panel = new Panel(deck.pulley(), deck.pulley(), bit == 4 ? glue : 0, source.panel.high,
+                        "", 0, 0, bit == 4 ? custom : 0);
                     after = new Block(shape, source.rotation, panel);
+                }
+                if (dy != 0) {
+                    fromCells[edits.size()] = from;
+                    toCells[edits.size()] = to;
                 }
                 edits.add(new Edit(to, previous, after));
                 if (h - dy != 0 && !carries(load, bit, h - dy)) {
@@ -139,6 +178,128 @@ final class ElevatorShift {
             }
         }
         edits.addAll(clear);
+        if (!commit(world, edits)) return false;
+        if (dy != 0) {
+            Bonds.relocate(world, fromCells, toCells);
+        } else if (boarding) {
+            rebind(world, edits);
+        }
+        return true;
+    }
+
+    /** Resolve by saved name because registry indexes can change on reload. */
+    @Nullable
+    static BlockType original(ElevatorStop stop) {
+        if (stop.original.isEmpty() || stop.rotation < 0 || stop.rotation >= RotationTuple.VALUES.length) {
+            return null;
+        }
+        BlockType block = BlockType.getAssetMap().getAsset(stop.original);
+        return block != null && block != BlockType.EMPTY && !block.isUnknown() && stop.original.equals(block.getId())
+            && block.getBlockEntity() == null && Blocks.withoutState(block).getBlockEntity() == null ? block : null;
+    }
+
+    @Nullable
+    private static Edit release(World world, long pos, ElevatorStop stop) {
+        BlockType material = original(stop);
+        Block before = Block.read(world, pos);
+        if (material == null || before == null || before.panel == null || !PLATFORM.equals(id(world, pos))
+            || !state(world, pos).startsWith("Sliding")) return null;
+        return new Edit(pos, before, new Block(material, stop.rotation, null));
+    }
+
+    /** Return every surviving custom cell as one transaction, even on a last substep
+     * where the physical support was already at the destination. */
+    static boolean dock(ElevatorDeck deck) {
+        World world = deck.world();
+        ElevatorStop center = ElevatorStop.at(world, deck.center());
+        if (center == null || center.custom == 0) return true;
+        if (center.carrier != ElevatorStop.NONE && center.carrier != deck.pulley()) return false;
+        var edits = new ArrayList<Edit>();
+        for (long left = center.custom; left != 0; left &= left - 1) {
+            int index = Long.numberOfTrailingZeros(left);
+            if (index >= 36 || index == 4) return false;
+            long floor = ElevatorDeck.panel(deck.center(), index % 9);
+            long pos = BlockPos.offset(floor, 0, index / 9, 0);
+            BlockType current = Elevators.type(world, pos);
+            if (current == null || current.isUnknown()) return false;
+            // The mask is only an index. A missing tile must never be recreated from it.
+            ElevatorStop stop = ElevatorStop.at(world, pos);
+            if (stop == null || stop.carrier != deck.pulley() || stop.original.isEmpty()) continue;
+            if (stop.layer != index / 9) return false;
+            if (occupiedPartial(world, pos, stop)) return false;
+            Edit edit = release(world, pos, stop);
+            if (edit == null) return false;
+            edits.add(edit);
+        }
+        if (!commit(world, edits)) return false;
+        rebind(world, edits);
+        center.custom = 0;
+        dirty(world, deck.center());
+        return true;
+    }
+
+    /** A sleeping pulley or an unloaded controls chunk must not dismantle a car. */
+    static boolean held(World world, long pos, ElevatorStop stop) {
+        if (stop.carrier == ElevatorStop.NONE) return false;
+        String drum = id(world, stop.carrier);
+        if (drum.isEmpty()) return true;
+        if (!PULLEY.equals(drum)) return false;
+        long center = center(pos, stop);
+        String floor = id(world, center);
+        if (floor.isEmpty()) return true;
+        if (!CONTROLS.equals(floor)) return false;
+        Elevator lift = at(world, stop.carrier);
+        return lift == null || !lift.connected || lift.locked != 0 || lift.phase != 0
+            || lift.step % Elevator.STEPS != 0;
+    }
+
+    private static long center(long pos, ElevatorStop stop) {
+        return BlockPos.pack(BlockPos.x(stop.carrier), BlockPos.y(pos) - stop.layer, BlockPos.z(stop.carrier));
+    }
+
+    private static boolean occupiedPartial(World world, long pos, ElevatorStop stop) {
+        return stop.layer == 0 && ElevatorDeck.height(state(world, pos)) < Elevator.STEPS
+            && BlockMotion.occupied(world, pos);
+    }
+
+    /** A lone support is its own recovery record if the pulley or controls disappear. */
+    static boolean restore(World world, long pos) {
+        ElevatorStop stop = ElevatorStop.at(world, pos);
+        if (stop == null || stop.original.isEmpty() || held(world, pos, stop)) return false;
+        if (occupiedPartial(world, pos, stop)) return false;
+        long center = center(pos, stop);
+        ElevatorStop controls = stop.carrier != ElevatorStop.NONE && CONTROLS.equals(id(world, center))
+            ? ElevatorStop.at(world, center) : null;
+        if (controls != null && controls.custom != 0 && PULLEY.equals(id(world, stop.carrier))) {
+            return dock(new ElevatorDeck(world, stop.carrier, center, 0));
+        }
+        Edit edit = release(world, pos, stop);
+        if (edit == null) return false;
+        var edits = new ArrayList<Edit>(1);
+        edits.add(edit);
+        if (!commit(world, edits)) return false;
+        Bonds.rebind(world, pos);
+        if (controls != null && controls.custom != 0
+            && (controls.carrier == stop.carrier || controls.carrier == ElevatorStop.NONE)) {
+            int dx = BlockPos.x(pos) - BlockPos.x(center);
+            int dz = BlockPos.z(pos) - BlockPos.z(center);
+            if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
+                controls.custom &= ~(1L << (stop.layer * 9 + dx + 3 * dz + 4));
+                dirty(world, center);
+            }
+        }
+        return true;
+    }
+
+    private static void rebind(World world, ArrayList<Edit> edits) {
+        for (Edit edit : edits) {
+            if (Blocks.withoutState(edit.before.type) != Blocks.withoutState(edit.after.type)) {
+                Bonds.rebind(world, edit.pos);
+            }
+        }
+    }
+
+    private static boolean commit(World world, ArrayList<Edit> edits) {
         int touched = 0;
         try {
             for (Edit edit : edits) {

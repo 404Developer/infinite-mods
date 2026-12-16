@@ -42,6 +42,7 @@ import com.hytaleinfinite.circuitry.transmission.Transmission;
 import com.hytaleinfinite.circuitry.machine.SteamTurbines;
 import com.hytaleinfinite.circuitry.ui.SteamTurbinePage;
 import com.hytaleinfinite.circuitry.ui.FieldPage;
+import com.hytaleinfinite.circuitry.ui.CropPickerPage;
 import com.hytaleinfinite.circuitry.ui.ProcessingPage;
 import com.hytaleinfinite.circuitry.ui.MiningPage;
 import com.hytaleinfinite.circuitry.ui.ChargeStationPage;
@@ -140,6 +141,7 @@ public final class CircuitryPlugin extends JavaPlugin {
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, ChargeStationPage.class, ChargeStationPage.ID, ChargeStationPage::placed);
         BlockScreen.register(SteamTurbinePage.ID, SteamTurbinePage::open);
         BlockScreen.register(FieldPage.BREAKER, FieldPage::breaker);
+        OpenCustomUIInteraction.registerBlockEntityCustomPage(this, CropPickerPage.class, CropPickerPage.ID, CropPickerPage::placed);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.PLACER, FieldPage::placed);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.CUTTER, FieldPage::placed);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(this, FieldPage.class, FieldPage.FERTILIZER, FieldPage::placed);
