@@ -60,6 +60,7 @@ public final class RailUse extends BlockInteraction {
         Rail rail = Rail.at(world, at.x, at.y, at.z);
         PlayerRef player = entity == null ? null : nearby(entities, entity, at);
         if (player == null) return false;
+        if (RailRiders.reopen(world, entity)) return true;
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (rail == null) return RailRiders.useSeat(world, entity, pos);
         var hand = context.getHeldItemContainer();

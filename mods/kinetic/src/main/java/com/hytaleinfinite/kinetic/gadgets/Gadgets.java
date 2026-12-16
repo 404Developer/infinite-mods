@@ -115,13 +115,29 @@ public final class Gadgets {
                 @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
             var ref = context.getEntity();
             var player = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
-            if (player == null || !ref.equals(player.getReference()) || !GadgetHand.visible(world, ref, block)
-                    || WorkshopDoor.at(world, block.x, block.y, block.z) == null) return false;
-            if (!WorkshopDoor.toggle(world, block.x, block.y, block.z)) {
-                player.sendMessage(Message.raw("This door is controlled by a signal."));
-            }
-            return true;
+            return player != null && ref.equals(player.getReference()) && useDoor(world, player, block);
         }
+    }
+
+    /** Both halves of a two-high leaf are handles, even with the leaves retracted. */
+    public static boolean useDoor(World world, PlayerRef player, Vector3i block) {
+        if (!world.isInThread() || !player.isValid()) return false;
+        var ref = player.getReference();
+        if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()
+                || ref.getStore().getComponent(ref, PlayerRef.getComponentType()) != player
+                || !visibleDoor(world, ref, block)) return false;
+        if (!WorkshopDoor.toggle(world, block.x, block.y, block.z)) {
+            player.sendMessage(Message.raw("This door is controlled by a signal."));
+        }
+        return true;
+    }
+
+    private static boolean visibleDoor(World world, Ref<EntityStore> ref, Vector3i block) {
+        if (WorkshopDoor.at(world, block.x, block.y, block.z) == null) return false;
+        if (GadgetHand.visible(world, ref, block)) return true;
+        long root = Blocks.origin(world, block.x, block.y, block.z);
+        return BlockPos.y(root) + 1 == block.y
+            && GadgetHand.visible(world, ref, new Vector3i(block.x, block.y - 1, block.z));
     }
 
     private static boolean input(World world, CommandBuffer<EntityStore> entities, InteractionContext context,
@@ -136,7 +152,7 @@ public final class Gadgets {
 
     private static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> ref, Vector3i at) {
         var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
-        if (block == null || !DOOR.equals(block.getId()) && !ToolPlan.wrenchable(block.getId())) return false;
+        if (block == null || !ToolPlan.wrenchable(block.getId()) && WorkshopDoor.at(world, at.x, at.y, at.z) == null) return false;
         var player = entities.getComponent(ref, PlayerRef.getComponentType());
         var hand = player == null ? null : GadgetHand.read(world, player);
         return hand != null && hand.ref().equals(ref) && WrenchInteraction.ID.equals(hand.tool().getItemId())
@@ -156,20 +172,19 @@ public final class Gadgets {
         World world = hand.world();
         var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
         if (session.pending != null || world.getTick() < session.next) return false;
-        var aim = hand.aim(at);
-        if (aim == null) return false;
-        var anchor = ToolPlan.block(world, aim.pos());
-        if (anchor == null || anchor.empty()) return false;
-        if (wrench && !ToolPlan.wrenchable(anchor.id())) {
-            if (WorkshopDoor.at(world, at.x, at.y, at.z) == null) return false;
+        if (wrench && visibleDoor(world, hand.ref(), at)) {
             var mode = WorkshopDoor.cycle(world, at.x, at.y, at.z);
             if (mode == null) return false;
             session.preview = null;
             session.next = world.getTick() + Math.max(1, world.getTps() / 4);
             hand.tell("Workshop door · " + mode);
-            sound(world, aim.pos(), "Shift");
+            sound(world, Blocks.origin(world, at.x, at.y, at.z), "Shift");
             return true;
         }
+        var aim = hand.aim(at);
+        if (aim == null) return false;
+        var anchor = ToolPlan.block(world, aim.pos());
+        if (anchor == null || anchor.empty() || wrench && !ToolPlan.wrenchable(anchor.id())) return false;
         session.pending = new Request(hand, aim, primary, anchor);
         session.next = world.getTick() + Math.max(1, world.getTps() / 4);
         return true;

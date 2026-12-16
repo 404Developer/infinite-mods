@@ -25,11 +25,13 @@ final class RailSections {
     private final LongSet stations = new LongOpenHashSet();
 
     enum Aspect {
-        STOPPED(Blocks.DEFAULT_STATE, "Red · Section occupied"),
-        HELD(Blocks.DEFAULT_STATE, "Red · Held by switch or power"),
-        UNKNOWN(Blocks.DEFAULT_STATE, "Red · Check route, loaded track and signal spacing"),
-        APPROACH("Approach", "Amber · Approach the next stop or signal"),
-        CLEAR("Clear", "Green · Section clear");
+        STOPPED(Blocks.DEFAULT_STATE, "Red · Wait for the train to clear"),
+        HELD(Blocks.DEFAULT_STATE, "Red · Manual hold"),
+        POWERED(Blocks.DEFAULT_STATE, "Red · Switch off power to release"),
+        DISCONNECTED(Blocks.DEFAULT_STATE, "Red · Connect track ahead of the arrow"),
+        UNKNOWN(Blocks.DEFAULT_STATE, "Red · Load the route or add a signal within 128 rails"),
+        APPROACH("Approach", "Amber · Proceed toward a stop, signal or track end"),
+        CLEAR("Clear", "Green · Proceed");
 
         final String state;
         final String description;
@@ -93,14 +95,47 @@ final class RailSections {
     }
 
     static Aspect lamp(World world, long pos, Rail rail) {
-        if (Railways.on(world, pos, rail)) return Aspect.HELD;
+        if (rail.mode) return Aspect.HELD;
+        if (Railways.high(world, pos)) return Aspect.POWERED;
         Direction front = TrackPath.at(world, pos).front();
-        if (front == null || front.dy != 0) return Aspect.UNKNOWN;
+        if (front == null || front.dy != 0) return Aspect.DISCONNECTED;
         long first = offset(pos, front);
         Rail next = Railways.at(world, first);
-        if (next == null || !TrackPath.at(world, first).touches(next, front.opposite())) return Aspect.UNKNOWN;
-        if (rail.car != null && rail.car.phase > 0 && rail.car.out == front) return Aspect.STOPPED;
-        return scan(world, first, null, true, pos);
+        if (next == null) {
+            return Railways.loaded(world, first) && Railways.endOfLine(world, first) ? Aspect.DISCONNECTED : Aspect.UNKNOWN;
+        }
+        if (!TrackPath.at(world, first).touches(next, front.opposite())) return Aspect.DISCONNECTED;
+        if (next.occupied() || rail.car != null && (rail.car.phase > 0 || rail.car.out != front || rail.car.link < 0)) {
+            return Aspect.STOPPED;
+        }
+        Aspect aspect = scan(world, first, null, true, pos);
+        if (aspect == Aspect.STOPPED && soleTrainOnLoop(world, pos, rail, front)) return Aspect.CLEAR;
+        return aspect;
+    }
+
+    /**
+     * With one post on a closed oval the approach and departure are the same section. Show the
+     * approaching train its own permission, just as admit does. Never exempt a branch, another
+     * train, a missing partner or an open end. Placement and dispatch still use the full section.
+     */
+    private static boolean soleTrainOnLoop(World world, long post, Rail signal, Direction front) {
+        Train only = signal.occupied() ? Train.find(world, post, signal) : null;
+        if (signal.occupied() && only == null) return false;
+        Direction travel = front;
+        long pos = post;
+        for (int count = 0; count < LIMIT; count++) {
+            pos = offset(pos, travel);
+            Rail rail = Railways.at(world, pos);
+            if (rail == null || boundary(rail) || rail.kind() == SWITCH) return false;
+            if (rail.occupied()) {
+                if (only == null) only = Train.find(world, pos, rail);
+                if (only == null || other(only, pos)) return false;
+            }
+            travel = TrackPath.at(world, pos).exit(rail, travel.opposite(), false);
+            if (travel == null) return false;
+            if (offset(pos, travel) == post) return travel == front && only != null;
+        }
+        return false;
     }
 
     static Aspect admit(Train train, long target) {
@@ -108,8 +143,10 @@ final class RailSections {
         if (!boundary(origin)) return Aspect.CLEAR;
         boolean signal = origin.kind() == SIGNAL;
         if (!signal && !anySignals(train.world())) return Aspect.CLEAR;
-        if (signal && train.head().wagon().out == TrackPath.at(train.world(), train.head().pos()).front()
-            && Railways.on(train.world(), train.head().pos(), origin)) return Aspect.HELD;
+        if (signal && train.head().wagon().out == TrackPath.at(train.world(), train.head().pos()).front()) {
+            if (origin.mode) return Aspect.HELD;
+            if (Railways.high(train.world(), train.head().pos())) return Aspect.POWERED;
+        }
         return scan(train.world(), target, train, signal, train.head().pos());
     }
 

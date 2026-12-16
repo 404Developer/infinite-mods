@@ -520,17 +520,7 @@ public final class IndustrialDoors {
             rows.edits.add(firstBase);
             open = true;
         }
-        boolean moved = false;
-        for (int i = 0; i < group.size(); i++) {
-            long pos = group.at(i);
-            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-            String current = Blocks.state(world, x, y, z);
-            String next = group.state(i, open, current);
-            if (!current.equals(next) && Blocks.setState(world, x, y, z, next)) {
-                moved |= current.endsWith("Open") != open;
-            }
-        }
-        if (moved) {
+        if (moveTogether(world, rows, group, open)) {
             String motor = group.upper == null ? "SFX_Circuitry_Door" : "SFX_Circuitry_Door_Tall";
             int sound = SoundEvent.getAssetMap().getIndexOrDefault(motor, -1);
             if (sound >= 0) {
@@ -538,9 +528,48 @@ public final class IndustrialDoors {
                 SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX,
                     (BlockPos.x(first) + BlockPos.x(last) + 1) * .5, (BlockPos.y(first) + BlockPos.y(last) + 2) * .5,
                     (BlockPos.z(first) + BlockPos.z(last) + 1) * .5, world.getEntityStore().getStore());
-                rows(world).motors++;
+                rows.motors++;
             }
         }
+    }
+
+    /** The two rows share a curtain. Validate the full stroke before switching either row. */
+    private static boolean moveTogether(World world, Rows rows, Group group, boolean open) {
+        int count = group.size();
+        String[] before = new String[count];
+        String[] after = new String[count];
+        boolean moved = false;
+        for (int i = 0; i < count; i++) {
+            long pos = group.at(i);
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            before[i] = Blocks.state(world, x, y, z);
+            after[i] = group.state(i, open, before[i]);
+            if (before[i].equals(after[i])) continue;
+            BlockType type = Blocks.type(world, x, y, z);
+            if (type == null || !DOOR.equals(Blocks.withoutState(type).getId()) || type.getBlockForState(after[i]) == null) {
+                rows.edits.add(pos);
+                return false;
+            }
+            moved |= before[i].endsWith("Open") != open;
+        }
+        for (int i = 0; i < count; i++) {
+            if (before[i].equals(after[i])) continue;
+            long pos = group.at(i);
+            if (Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), after[i])) continue;
+            // A panel became unavailable. Revert only our own changes and regroup on the next tick.
+            rows.edits.add(pos);
+            for (int j = i - 1; j >= 0; j--) {
+                if (before[j].equals(after[j])) continue;
+                long prior = group.at(j);
+                int x = BlockPos.x(prior), y = BlockPos.y(prior), z = BlockPos.z(prior);
+                if (east(world, prior) != null && after[j].equals(Blocks.state(world, x, y, z))) {
+                    Blocks.setState(world, x, y, z, before[j]);
+                }
+                rows.edits.add(prior);
+            }
+            return false;
+        }
+        return moved;
     }
 
     /** Both legacy doors and new placements carry the existing light marker. Defer reads until after ECS edits. */

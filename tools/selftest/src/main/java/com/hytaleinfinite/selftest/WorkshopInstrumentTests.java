@@ -36,9 +36,11 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
     private static final String STICK = "Ingredient_Stick";
     private static final int PRESS = 243;
     private static final UUID OPERATOR = new UUID(15, 9);
+    private static final UUID PARTNER = new UUID(15, 90);
 
     int schedule() {
-        int release = PRESS + (int) Math.ceil(1.5 * world.getTps());
+        int duration = (int) Math.ceil(1.5 * world.getTps());
+        int release = PRESS + duration;
         test.step(216, this::clear);
         test.step(219, this::build);
         test.step(227, this::prepare);
@@ -51,8 +53,23 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         test.step(release + 6, this::quiet);
         test.step(release + 12, this::split);
         test.step(release + 17, this::fallback);
-        test.step(release + 24, this::clear);
-        return release + 25;
+        int burst = release + 22;
+        test.step(burst, this::burst);
+        test.step(burst + 2, () -> tap(PARTNER, 15, 1));
+        test.step(burst + 4, () -> tap(OPERATOR, 15, 1));
+        test.step(burst + 6, () -> tap(PARTNER, 15, 2));
+        // Two 20 Hz wiring samples per tap, plus the receiver-to-machine handoff.
+        test.step(burst + (14 * world.getTps() + 19) / 20 + 4, this::checkBurst);
+        test.step(burst + duration + 1, () -> test.expect(at(15, 0, 2).output() == 0 && at(12, 0, 2).output() == 15,
+            "the other key releases on its own deadline during a burst"));
+        test.step(burst + duration + 5, () -> test.expect(at(12, 0, 2).output() == 15,
+            "the first player's release leaves the second player's hold intact"));
+        int flood = burst + duration + 10;
+        test.step(flood, this::flood);
+        int drained = flood + (32 * world.getTps() + 19) / 20 + 5;
+        test.step(drained, this::checkFlood);
+        test.step(drained + 2, this::clear);
+        return drained + 3;
     }
 
     private void clear() {
@@ -231,13 +248,57 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             "matching rows join again and use the general message when a dedicated source is removed");
     }
 
+    private void tap(UUID who, int channel, int presses) {
+        var remote = RemoteControl.tuned(new ItemStack(RemoteControl.ITEM, 1), channel);
+        for (int i = 0; i < presses; i++) {
+            RemoteControl.press(world, BlockPos.pack(x + 8, y, z + 14), who, remote);
+        }
+    }
+
+    private void burst() {
+        tap(OPERATOR, 15, 3);
+        tap(OPERATOR, 16, 1);
+        var remote = RemoteControl.tuned(new ItemStack(RemoteControl.ITEM, 1), 15);
+        RemoteControl.press(world, BlockPos.pack(x + 12 + 256, y, z + 2), new UUID(15, 91), remote);
+    }
+
+    private void checkBurst() {
+        test.expect(at(12, 0, 3).count() == 9 && at(2, 0, 3).count() == 8,
+            "two players' seven taps make seven distinct edges at both the bell and the display link"
+                + " (rings " + at(12, 0, 3).count() + "/9, link " + at(2, 0, 3).count() + "/8)");
+        test.expect(at(12, 0, 2).output() == 15 && at(15, 0, 3).count() == 2,
+            "the last tap holds the receiver high and rapid taps do not interrupt the neighbouring channel");
+    }
+
+    private void flood() {
+        test.expect(at(12, 0, 2).output() == 0 && at(15, 0, 2).output() == 0,
+            "the end of an overlapping burst reliably releases both channels");
+        tap(OPERATOR, 15, 40);
+        tap(PARTNER, 15, 40);
+    }
+
+    private void checkFlood() {
+        test.expect(at(12, 0, 3).count() == 25 && at(2, 0, 3).count() == 24 && at(12, 0, 2).output() == 0,
+            "a packet flood delivers eight taps per player, drains in order, and never sticks high"
+                + " (rings " + at(12, 0, 3).count() + "/25, link " + at(2, 0, 3).count() + "/24, level "
+                + at(12, 0, 2).output() + ")");
+    }
+
     private static void type(PretendPlayer visitor, String field, String value) {
         var edit = new BsonDocument("Button", new BsonString(field)).append("@Value", new BsonString(value));
         visitor.ref().getPacketHandler().handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));
     }
 
+    private void clearDesk() {
+        for (int dx : new int[]{19, 21}) {
+            for (int dz = 20; dz <= 21; dz++) {
+                Blocks.place(world, x + dx, y, z + dz, "air", UP);
+            }
+        }
+    }
+
     void use(PretendPlayer visitor, Runnable then) {
-        // These two blocks are separate from the scheduled motor test. Return the visitor's hand unaltered.
+        // This desk is separate from the scheduled motor test. Return the visitor's hand unaltered.
         var ref = visitor.ref().getReference();
         var store = ref.getStore();
         var origin = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
@@ -247,18 +308,20 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         short slot = active < 0 ? 0 : active;
         var before = inventory.getItemStack(slot);
         var link = new Vector3i(x + 19, y, z + 21);
-        for (int dz = 20; dz <= 21; dz++) {
-            Blocks.place(world, x + 19, y, z + dz, "air", UP);
-        }
+        clearDesk();
         test.later(2, () -> {
             test.place(link.x, link.y, link.z, LINK, UP);
             test.place(link.x, link.y, link.z - 1, WIRELESS, UP);
+            test.place(link.x + 2, link.y, link.z - 1, WIRELESS, UP);
+            test.place(link.x + 2, link.y, link.z, BELL, UP);
             visitor.stand(link.x + .5, y, link.z + 2.5);
         });
         test.later(7, () -> {
-            use(19, 0, 20, false, false);
-            for (int i = 0; i < 3; i++) {
-                use(19, 0, 20, false, true);
+            for (int dx : new int[]{19, 21}) {
+                use(dx, 0, 20, false, false);
+                for (int i = 0; i < (dx == 19 ? 3 : 5); i++) {
+                    use(dx, 0, 20, false, true);
+                }
             }
             test.expect(BlockScreen.open(LINK, ref, store, world, link), "open the display link at arm's length");
         });
@@ -277,6 +340,13 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
                     && s.channel() == 14 && s.caption().equals("HALL #|9!")
                     && "HALL #|9!".equals(visitor.text("Normal")) && "H".equals(visitor.text("Flap0")),
                 "the link accepts its own selectors and typed message, previews the first letter and rejects unknown keys");
+            visitor.click("Side0");
+            visitor.click("Mode9");
+        });
+        test.later(16, () -> {
+            Instrument s = at(19, 0, 21);
+            test.expect(s.port() == Port.REAR && s.mode() == Mode.PULSES && s.count() == 0,
+                "the desk counter starts at zero and samples the receiver behind it");
             visitor.click("Close");
         });
         test.later(18, () -> {
@@ -303,14 +373,38 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             visitor.click("Send0");
         });
         test.later(30, () -> {
-            test.expect(at(19, 0, 20).output() == 15 && RemoteControl.active(inventory.getItemStack(slot)) == 5,
+            test.expect(at(19, 0, 20).output() == 15 && at(19, 0, 21).count() == 1
+                    && RemoteControl.active(inventory.getItemStack(slot)) == 5,
                 "send a different command from the open handset without changing the left-click key");
+            visitor.keepUp(false);
+            visitor.click("Send0");
+            visitor.click("Send0");
+            visitor.click("Send0");
+        });
+        test.later(32, () -> visitor.click("Send0"));
+        test.later(34, () -> visitor.keepUp(true));
+        test.later(49, () -> {
+            test.expect(at(19, 0, 21).count() == 5 && visitor.text("Active").contains("×5")
+                    && RemoteControl.active(inventory.getItemStack(slot)) == 5,
+                "repeat Send taps before feedback arrives and count each one without changing the selected key"
+                    + " (counter " + at(19, 0, 21).count() + "/5, panel " + visitor.text("Active") + ")");
+            visitor.click("Key0");
+            visitor.click("Ch12");
+            visitor.click("Send0");
+        });
+        test.later(54, () -> {
+            test.expect(RemoteControl.channel(inventory.getItemStack(slot)) == 12 && at(19, 0, 21).count() == 5
+                    && at(21, 0, 20).output() == 15 && at(21, 0, 21).count() == 1,
+                "retuning a key while its previous channel is still high sends only on the new channel"
+                    + " (counter " + at(19, 0, 21).count() + "/5, bell " + at(21, 0, 21).count() + "/1)");
             inventory.setItemStackForSlot(slot, new ItemStack(STICK, 1), false);
             visitor.click("Ch8");
+            visitor.click("Send0");
         });
-        test.later(34, () -> {
-            test.expect(!visitor.hasPage() && STICK.equals(inventory.getItemStack(slot).getItemId()),
-                "a stale tuning event closes the handset and leaves the replacement item intact");
+        test.later(59, () -> {
+            test.expect(!visitor.hasPage() && STICK.equals(inventory.getItemStack(slot).getItemId())
+                    && at(21, 0, 21).count() == 1,
+                "stale tuning and send events close the handset without an extra command or a change to the replacement item");
             if (visitor.hasPage()) {
                 visitor.dismiss();
             }
@@ -323,8 +417,7 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
                 bar.setActiveSlot(active, ref, store);
             }
             visitor.stand(origin.x(), origin.y(), origin.z());
-            Blocks.place(world, link.x, link.y, link.z, "air", UP);
-            Blocks.place(world, link.x, link.y, link.z - 1, "air", UP);
+            clearDesk();
             then.run();
         });
     }

@@ -99,16 +99,18 @@ final class Gantry {
         if (previous != null && (step != 0 || !previous.advance(world, axis, track, distance, claimed))) {
             first.passage = null;
         }
-        if (!manual && step == 0 && !world.getPlayerRefs().isEmpty() && ((world.getTick() + base) & 7) == 0) {
-            // Fit the rig while the screw is still, so its very first step only changes position.
+        boolean starting = distance != 0 && previous == null && Math.abs(first.travel - distance) < 1e-9;
+        if (step == 0 && !world.getPlayerRefs().isEmpty() && (starting || ((world.getTick() + base) & 7) == 0)) {
+            // Fit either carriage while the brake is on. Starting then only changes position,
+            // even if the first thing the player does is release a paused load button.
             for (long shaft : track) {
                 for (Direction side : Direction.ALL) {
                     if (side.axis() == axis.axis()) continue;
                     long car = BlockPos.offset(shaft, side);
-                    if (!claimed.contains(car) && MobileWorkshop.CAR.equals(id(world, car))
-                        && facing(world, car) == side && !GantryDisplays.hidden(world, car)) {
-                        long[] load = MotionGroup.carriage(world, car, shaft, true, GantryDisplays.parkedLoad(world, car));
-                        if (load.length != 0 && !paused(world, load) && supported(world, load, axis, true)) {
+                    if (!claimed.contains(car) && rides(world, car, side) && !GantryDisplays.hidden(world, car)) {
+                        boolean workshop = MobileWorkshop.CAR.equals(id(world, car));
+                        long[] load = MotionGroup.carriage(world, car, shaft, workshop, GantryDisplays.parkedLoad(world, car));
+                        if (load.length != 0 && supported(world, load, axis, true) && GantryDisplays.keepRig(world, load)) {
                             GantryDisplays.fit(world, load, axis);
                         }
                     }

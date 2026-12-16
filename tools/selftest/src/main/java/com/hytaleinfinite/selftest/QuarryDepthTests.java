@@ -3,11 +3,18 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.Containers;
@@ -20,6 +27,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
+import com.hytaleinfinite.circuitry.mining.MiningBeam;
 import com.hytaleinfinite.circuitry.mining.MiningMachine;
 import com.hytaleinfinite.circuitry.mining.MiningMachines;
 import com.hytaleinfinite.circuitry.mining.OreGeneration;
@@ -32,6 +40,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import org.bson.BsonDocument;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /** A closed quarry and a detachable, one-cell sample of new ground. No edits outside this pad. */
@@ -250,6 +259,97 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
                 put(10, 3, 9, "air"); // Revoke the single sample bit even after an earlier failed cut.
             }
         });
-        test.later(100, then);
+        var pass = new PrismPass();
+        test.later(100, () -> {
+            for (int i = 0; i < 8 && !machine.filter().isEmpty(); i++) {
+                QuarryWork.configure(world, pos.x, pos.y, pos.z, visitor.ref(), QuarryWork.Action.FILTER);
+            }
+            test.expect(machine.filter().isEmpty(), "owner restores the full mineral survey");
+            machine.setEnergy(2048);
+        });
+        int end = 100 + Math.max(40, world.getTps() + 8);
+        for (int tick = 101; tick < end; tick++) {
+            test.later(tick, pass::observe);
+        }
+        test.later(end, () -> {
+            test.expect(pass.iron && pass.travel && pass.gold && pass.coherent,
+                "one animated prism moves with both beams shuttered, then meets both ports above each mineral"
+                    + " [iron " + pass.iron + ", travel " + pass.travel + ", gold " + pass.gold + "]" + readings());
+            test.expect(machine.getAmount() == 0 && count("Circuitry_Dust_Small_Iron") == 2
+                && count("Circuitry_Dust_Small_Gold") == 1 && pass.gone(),
+                "two paid samples retire the head and both network beams when the power runs out" + readings());
+        });
+        test.later(end + 5, then);
+    }
+
+    /** Observe networked entities throughout a move from a full stone face to an inset gold node. */
+    private final class PrismPass {
+        private final HashSet<Integer> effects = new HashSet<>();
+        private int head = -1;
+        private boolean iron, travel, gold;
+        private boolean coherent = true;
+
+        void observe() {
+            var optics = MiningBeam.inspectPrism(world, x + X, y + Y, z + Z);
+            var ray = MiningBeam.inspect(world, x + X, y + Y, z + Z);
+            if (optics == null) {
+                coherent &= !machine().working() && ray == null;
+                return;
+            }
+            if (head == -1) {
+                head = optics.networkId();
+            }
+            var ref = world.getEntityStore().getRefFromNetworkId(optics.networkId());
+            if (ref == null || !ref.isValid() || optics.networkId() != head) {
+                coherent = false;
+                return;
+            }
+            effects.add(head);
+            var store = ref.getStore();
+            var model = store.getComponent(ref, ModelComponent.getComponentType());
+            var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
+            var pose = store.getComponent(ref, TransformComponent.getComponentType());
+            var animation = store.getComponent(ref, ActiveAnimationComponent.getComponentType());
+            if (pose == null || model == null || !"Circuitry_Quarry_Prism".equals(model.getModel().getModelAssetId())
+                    || scale == null || scale.getScale() != 2f || animation == null
+                    || !"Working".equals(animation.getActiveAnimations()[AnimationSlot.Action.getValue()])
+                    || store.getComponent(ref, Intangible.getComponentType()) == null
+                    || store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null) {
+                coherent = false;
+                return;
+            }
+            var center = pose.getPosition();
+            var down = optics.down();
+            if (optics.moving()) {
+                travel |= iron && center.x > x + 10.5 && center.x < x + 11.5
+                    && center.z > z + 9.5 && center.z < z + 10.5;
+                coherent &= ray == null && down == null;
+                return;
+            }
+            if (ray == null || down == null) {
+                coherent = false;
+                return;
+            }
+            effects.add(ray.networkId());
+            effects.add(down.networkId());
+            boolean node = ray.deposit() == pos(11, 1, 10);
+            iron |= ray.deposit() == pos(10, 2, 9);
+            gold |= node && travel;
+            var face = pose.getRotation().transform(new Vector3d(0, 0, 12.0 / 32));
+            var toward = new Vector3d(ray.source()).sub(center).normalize(12.0 / 32);
+            coherent &= ray.quarry() && down.quarry() && ray.deposit() == down.deposit()
+                && center.equals(new Vector3d(x + (node ? 11.5 : 10.5), y + Y + 22.0 / 32, z + (node ? 10.5 : 9.5)), 1e-6)
+                && face.equals(toward, 1e-6) && ray.target().equals(face.add(center), 1e-6)
+                && down.source().equals(new Vector3d(center).sub(0, 12.0 / 32, 0), 1e-6)
+                && down.target().equals(new Vector3d(center.x, y + (node ? 1 + 31.0 / 32 : 3), center.z), 1e-6);
+        }
+
+        boolean gone() {
+            return effects.size() >= 3 && effects.stream().noneMatch(id -> {
+                var ref = world.getEntityStore().getRefFromNetworkId(id);
+                return ref != null && ref.isValid();
+            }) && MiningBeam.inspectPrism(world, x + X, y + Y, z + Z) == null
+                && MiningBeam.inspect(world, x + X, y + Y, z + Z) == null;
+        }
     }
 }

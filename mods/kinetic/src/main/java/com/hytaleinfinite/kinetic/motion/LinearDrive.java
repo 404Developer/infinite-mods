@@ -65,6 +65,8 @@ public final class LinearDrive implements Component<ChunkStore> {
     Gantry.Passage passage;
     // A snapshot of this step only. The actual passengers are the placed blocks and their bonds.
     StrokeLoad cargo;
+    // A manually dismantled drive has released its pictures as well as its physical sections.
+    boolean dismantled;
     int resumeLoad;
     boolean waitingForMasks;
 

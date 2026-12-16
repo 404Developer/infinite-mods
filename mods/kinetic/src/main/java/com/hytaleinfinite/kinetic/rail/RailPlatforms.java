@@ -1,0 +1,266 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.NonSerialized;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.CollisionType;
+import com.hypixel.hytale.server.core.asset.type.model.config.Model;
+import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollision;
+import com.hypixel.hytale.server.core.modules.entity.hitboxcollision.HitboxCollisionConfig;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import org.joml.Vector3d;
+
+/** Native hard contacts shared by everyone walking on a train. Only the wagon owns the blocks. */
+public final class RailPlatforms {
+    private static final String MODEL = "Kinetic_Elevator_Surface";
+    private static final Map<World, Long2ObjectOpenHashMap<Deck>> WORLDS =
+        Collections.synchronizedMap(new WeakHashMap<>());
+
+    private RailPlatforms() {}
+
+    /** Read-only clearance geometry. Local +Z follows travel, and Y is measured from rail base. */
+    static List<Box> localBoxes(Wagon wagon) {
+        var chassis = RailPlatformShape.chassis(wagon);
+        if (wagon.fitting != null) return List.of(chassis, RailPlatformShape.SEAT);
+        if (wagon.body == null) return List.of(chassis);
+        var boxes = new ArrayList<Box>();
+        boxes.add(chassis);
+        boxes.addAll(RailPlatformShape.of(wagon.body).travel);
+        return List.copyOf(boxes);
+    }
+
+    /** The live chassis and carried surfaces, in that order, on the world thread. */
+    public static List<Ref<EntityStore>> entities(World world, int x, int y, int z) {
+        var decks = WORLDS.get(world);
+        if (decks == null) return List.of();
+        Rail rail = Rail.at(world, x, y, z);
+        if (rail == null || rail.car == null) return List.of();
+        var deck = decks.get(rail.car.display);
+        if (deck == null) return List.of();
+        var result = new ArrayList<Ref<EntityStore>>();
+        deck.chassis.collect(world, result);
+        for (var part : deck.parts) part.collect(world, result);
+        return List.copyOf(result);
+    }
+
+    static void begin(World world) {
+        var decks = WORLDS.get(world);
+        if (decks != null) for (var deck : decks.values()) deck.seen = false;
+    }
+
+    static void show(World world, Wagon wagon, WagonPose pose, boolean mounted) {
+        var decks = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+        var deck = decks.get(wagon.display);
+        if (deck == null) {
+            deck = new Deck();
+            decks.put(wagon.display, deck);
+        }
+        deck.update(world, wagon, pose, mounted);
+    }
+
+    /** Let the replacement blocks reach clients while the previous floor still supports their feet. */
+    static void clear(World world, Wagon wagon) {
+        var decks = WORLDS.get(world);
+        if (decks == null) return;
+        var deck = decks.get(wagon.display);
+        if (deck != null) deck.restoredUntil = world.getTick() + Math.max(3, Math.ceilDiv(world.getTps(), 10));
+    }
+
+    /** RailTraffic also runs this after the last wagon leaves a chunk or is picked up. */
+    static void finish(World world) {
+        var decks = WORLDS.get(world);
+        if (decks == null) return;
+        var iterator = decks.values().iterator();
+        while (iterator.hasNext()) {
+            var deck = iterator.next();
+            if (deck.seen) continue;
+            deck.chassis.remove(world);
+            deck.removeParts(world);
+            iterator.remove();
+        }
+        if (decks.isEmpty()) WORLDS.remove(world);
+    }
+
+    private static final class Deck {
+        final Contact chassis = new Contact();
+        final List<Contact> parts = new ArrayList<>();
+        boolean seen;
+        long restoredUntil;
+
+        void update(World world, Wagon wagon, WagonPose travel, boolean mounted) {
+            seen = true;
+            var physical = travel.oriented(wagon);
+            chassis.move(world, physical, physical.turn(Direction.NORTH), RailPlatformShape.chassis(wagon));
+            if (!mounted || wagon.body == null && wagon.fitting == null) {
+                if (world.getTick() >= restoredUntil) removeParts(world);
+                return;
+            }
+            restoredUntil = 0;
+            if (wagon.fitting != null) {
+                resize(world, 1);
+                var box = RailRiders.occupied(world, wagon) ? RailPlatformShape.FEET : RailPlatformShape.SEAT;
+                parts.getFirst().move(world, physical, physical.turn(Direction.SOUTH), box);
+                return;
+            }
+            var shape = RailPlatformShape.of(wagon.body);
+            double angle = travel.turn(wagon.body.forward());
+            resize(world, shape.built.size());
+            for (int i = 0; i < parts.size(); i++) {
+                var box = shape.built.get(i);
+                var seat = shape.seats.get(i);
+                if (seat != null && !seat.part().id().equals(RailRiders.visual(world, wagon, seat.part()))) {
+                    box = seat.feet();
+                }
+                parts.get(i).move(world, travel, angle, box);
+            }
+        }
+
+        private void resize(World world, int count) {
+            while (parts.size() > count) parts.removeLast().remove(world);
+            while (parts.size() < count) parts.add(new Contact());
+        }
+
+        void removeParts(World world) {
+            for (var part : parts) part.remove(world);
+            parts.clear();
+        }
+    }
+
+    /** Weak handles avoid retaining a closed world's entity store through the world map. */
+    private static final class Contact {
+        private UUID uuid;
+        private WeakReference<Ref<EntityStore>> reference;
+        private boolean rotates;
+        private double width, height, depth;
+
+        private Ref<EntityStore> live(World world) {
+            if (uuid == null) return null;
+            var ref = reference.get();
+            if (ref == null || !ref.isValid()) {
+                ref = world.getEntityStore().getRefFromUUID(uuid);
+                if (ref == null || !ref.isValid()) return null;
+                reference = new WeakReference<>(ref);
+            }
+            return ref.getStore() == world.getEntityStore().getStore() ? ref : null;
+        }
+
+        void collect(World world, List<Ref<EntityStore>> result) {
+            var ref = live(world);
+            if (ref != null) result.add(ref);
+        }
+
+        void remove(World world) {
+            var ref = live(world);
+            if (ref != null) ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
+            uuid = null;
+            reference = null;
+        }
+
+        void move(World world, WagonPose pose, double angle, Box local) {
+            double cos = Math.cos(angle), sin = Math.sin(angle);
+            double x = (local.min.x + local.max.x) * .5, z = (local.min.z + local.max.z) * .5;
+            var at = new Vector3d(pose.x() + x * cos + z * sin, pose.y() - .5 + local.min.y,
+                pose.z() + z * cos - x * sin);
+            if (!at.isFinite() || Blocks.sectionRef(world, (int) Math.floor(at.x), (int) Math.floor(at.y),
+                    (int) Math.floor(at.z)) == null) {
+                remove(world);
+                return;
+            }
+            var ref = live(world);
+            var transform = ref == null ? null : ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            HitboxCollisionConfig profile = null;
+            if (transform == null) {
+                remove(world);
+                // Both are native Hard profiles. The ordinary elevator profile does not rotate its box.
+                profile = HitboxCollisionConfig.getAssetMap().getAsset("RotatedCollision");
+                if (!anchorable(profile) || !profile.getRotateHitbox()) {
+                    profile = HitboxCollisionConfig.getAssetMap().getAsset("HardCollision");
+                }
+                if (!anchorable(profile)) return;
+                rotates = profile.getRotateHitbox();
+            }
+            double w = (local.max.x - local.min.x) * .5;
+            double h = local.max.y - local.min.y;
+            double d = (local.max.z - local.min.z) * .5;
+            if (!rotates) {
+                // With no rotating profile, keep an axis-aligned enclosure at the same moving centre.
+                double span = Math.abs(cos) * w + Math.abs(sin) * d;
+                d = Math.abs(cos) * d + Math.abs(sin) * w;
+                w = span;
+            }
+            var rotation = new Rotation3f(0, (float) angle, 0);
+            if (transform == null || Math.abs(w - width) > 1e-7 || Math.abs(h - height) > 1e-7
+                    || Math.abs(d - depth) > 1e-7) {
+                var asset = ModelAsset.getAssetMap().getAsset(MODEL);
+                if (asset == null) return;
+                var box = new Box(-w, 0, -d, w, h, d);
+                var model = new ModelComponent(Model.createUnitScaleModel(asset, box));
+                width = w;
+                height = h;
+                depth = d;
+                if (transform == null) {
+                    spawn(world, new TransformComponent(at, rotation), model, box, profile);
+                    return;
+                }
+                // A load or deck change updates the native model and broad phase on the same identity.
+                ref.getStore().replaceComponent(ref, ModelComponent.getComponentType(), model);
+                ref.getStore().replaceComponent(ref, BoundingBox.getComponentType(), new BoundingBox(box));
+            }
+            if (!transform.getPosition().equals(at)) transform.setPosition(at);
+            if (!transform.getRotation().equals(rotation)) transform.setRotation(rotation);
+        }
+
+        private static boolean anchorable(HitboxCollisionConfig profile) {
+            if (profile == null || profile.getCollisionType() != CollisionType.Hard || !profile.getAllowEntityAnchoring()) {
+                return false;
+            }
+            var packet = profile.toPacket();
+            return packet.collisionType == CollisionType.Hard && packet.allowEntityAnchoring
+                && packet.rotateHitbox == profile.getRotateHitbox();
+        }
+
+        private void spawn(World world, TransformComponent transform, ModelComponent model, Box box,
+                           HitboxCollisionConfig profile) {
+            var store = world.getEntityStore().getStore();
+            var holder = EntityStore.REGISTRY.newHolder();
+            var identity = UUIDComponent.randomUUID();
+            holder.addComponent(UUIDComponent.getComponentType(), identity);
+            holder.addComponent(NetworkId.getComponentType(), new NetworkId(store.getExternalData().takeNextNetworkId()));
+            holder.addComponent(TransformComponent.getComponentType(), transform);
+            holder.addComponent(PropComponent.getComponentType(), PropComponent.get());
+            holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+            // Both ends need the same dimensions. Clients take their collision shape from the model.
+            holder.addComponent(ModelComponent.getComponentType(), model);
+            holder.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(1f));
+            holder.addComponent(BoundingBox.getComponentType(), new BoundingBox(box));
+            holder.addComponent(HitboxCollision.getComponentType(), new HitboxCollision(profile));
+            var ref = store.addEntity(holder, AddReason.SPAWN);
+            if (ref != null && ref.isValid()) {
+                uuid = identity.getUuid();
+                reference = new WeakReference<>(ref);
+            }
+        }
+    }
+}

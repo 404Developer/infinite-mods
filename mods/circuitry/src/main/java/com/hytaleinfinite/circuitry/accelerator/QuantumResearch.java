@@ -8,9 +8,12 @@ import java.util.List;
 /** Each station keeps its discoveries across assembly repairs, power cuts, saves and operator changes. */
 public final class QuantumResearch extends FieldDevice {
     public static final String ID = "CircuitryQuantumResearch";
+    private static final Process MAPPING = new Process("echo", "Echo mapping", EXOTIC, 2, WAFER, ECHO, 2, 64, 3, 0);
+    private static final Process BINDING = new Process("bond", "Phase binding", PHASE, 1, ECHO, CORE, 1, 96, 4, 1);
+    // Only these discoveries are ordered. The position of a recipe in the menu grants no progress.
+    private static final List<Process> DISCOVERIES = List.of(MAPPING, BINDING);
     private static final List<Process> PROJECTS = List.of(
-        new Process("echo", "Echo mapping", EXOTIC, 2, WAFER, ECHO, 2, 64, 3, 0),
-        new Process("bond", "Phase binding", PHASE, 1, ECHO, CORE, 1, 96, 4, 1),
+        MAPPING, BINDING,
         new Process("prism", "Prism weaving", CORE, 1, "Circuitry_Core_Carbon", "Circuitry_Core_Prism", 2, 160, 6, 2),
         new Process("tandem", "Twin imprint", ECHO, 2, MATRIX, "Circuitry_Tandem_Module", 1, 112, 4, 2),
         new Process("recovery", "Recovery imprint", PHASE, 1, MATRIX, "Circuitry_Recovery_Module", 1, 112, 4, 2)
@@ -37,11 +40,31 @@ public final class QuantumResearch extends FieldDevice {
     @Override public boolean locked() { return process().tier() > tier; }
     @Override public float progressShare() { return (float) (work / process().duration()); }
 
+    public String prerequisiteName() {
+        return locked() ? DISCOVERIES.get(tier).title() : "";
+    }
+
+    /** Jump to the first unfinished discovery without consuming any items or changing the Run setting. */
+    public boolean selectPrerequisite() {
+        return locked() && selectRecipe(PROJECTS.indexOf(DISCOVERIES.get(tier)));
+    }
+
+    @Override public String statusText() {
+        if (!locked()) return super.statusText();
+        String steps = prerequisiteName();
+        if (process().tier() > tier + 1) steps += ", then " + BINDING.title();
+        return "Locked · finish " + steps;
+    }
+
     public String unlockText() {
+        if (locked()) {
+            var needed = DISCOVERIES.get(tier);
+            return needed.title() + " here needs " + ingredients(needed);
+        }
         return switch (tier) {
-            case 0 -> "Map an echo to unlock Phase binding";
-            case 1 -> "Bind a phase to unlock all projects";
-            default -> "All five projects unlocked";
+            case 0 -> "Echo mapping unlocks Phase binding here";
+            case 1 -> "Phase binding unlocks all projects here";
+            default -> "All projects available here in any order";
         };
     }
 
@@ -52,12 +75,9 @@ public final class QuantumResearch extends FieldDevice {
             return changed;
         }
         double speed = 1 + Math.clamp(quality - 1, 0, 6) * .2;
-        if (advance(speed / Math.max(1, tps), process().duration())) {
-            if (recipe() == 0) {
-                tier = Math.max(1, tier);
-            } else if (recipe() == 1) {
-                tier = 2;
-            }
+        if (advance(speed / Math.max(1, tps), process().duration())
+                && tier < DISCOVERIES.size() && process() == DISCOVERIES.get(tier)) {
+            tier++;
         }
         return true;
     }

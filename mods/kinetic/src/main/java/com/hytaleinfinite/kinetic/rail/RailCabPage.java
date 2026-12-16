@@ -17,6 +17,7 @@ final class RailCabPage extends BlockScreen {
     private static final List<String> BUTTONS = List.of("ReverseFast", "Reverse", "Brake", "Forward", "ForwardFast",
         "Whistle");
     private final RailRide ride;
+    private volatile boolean hidden;
 
     RailCabPage(PlayerRef player, World world, RailRide ride) {
         super(player, world, new Vector3i(BlockPos.x(ride.pos), BlockPos.y(ride.pos), BlockPos.z(ride.pos)),
@@ -26,7 +27,7 @@ final class RailCabPage extends BlockScreen {
 
     @Override
     protected boolean isThere() {
-        if (!ride.valid() || !ride.driver || !ride.wagon.manual) return false;
+        if (hidden || ride.dashboard != this || !ride.valid() || !ride.driver || !ride.wagon.manual) return false;
         var rail = Railways.at(world, ride.pos);
         return rail != null && rail.car == ride.wagon;
     }
@@ -61,18 +62,26 @@ final class RailCabPage extends BlockScreen {
     protected void showLive(@Nonnull View view) {
         var car = ride.wagon;
         view.text("#Speed", Format.number(ride.speed) + " b/s");
-        view.text("#Direction", car.out.name());
+        var heading = ride.throttle == 0 && car.phase == 0 && ride.direction < 0 ? car.in : car.out;
+        view.text("#Direction", heading.name());
         String status;
         if (!car.status.isEmpty()) status = car.status;
-        else if (ride.throttle == 0) status = car.phase == 0 ? "Parked" : "Braking";
+        else if (ride.throttle == 0) status = car.phase == 0 ? "Parked · Esc to look around" : "Braking";
         else if (ride.direction != Integer.signum(ride.throttle)) status = "Braking to change direction";
         else status = (ride.direction > 0 ? "Forward" : "Reverse") + (Math.abs(ride.throttle) == 2 ? " · Fast" : " · Cruise");
         view.text("#Status", status.length() > 42 ? status.substring(0, 41) + "…" : status);
     }
 
+    boolean hidden() { return hidden; }
+
+    @Override
+    protected void closeButton() {
+        if (ride.dashboard == this) ride.leaving = true;
+    }
+
     @Override
     public void onDismiss(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store) {
-        ride.leaving = true;
+        hidden = true;
         super.onDismiss(ref, store);
     }
 }

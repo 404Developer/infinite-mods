@@ -263,6 +263,38 @@ public final class EnergyNetworks {
         changed.add(BlockPos.pack(x, y, z));
     }
 
+    /** A side setting belongs to one controller but can affect cables on several adjoining
+     * assemblies. Follow only the loaded layers that explicitly delegate to this controller.
+     * workOut will check every fitted cell, including arms that are currently withdrawn. */
+    public void refreshSides(int x, int y, int z) {
+        refresh(x, y, z);
+        if (EnergyLookup.resolver(Blocks.type(world, x, y, z)) == null) {
+            return;
+        }
+        long host = BlockPos.pack(x, y, z);
+        LongOpenHashSet seen = new LongOpenHashSet();
+        LongArrayFIFOQueue layers = new LongArrayFIFOQueue();
+        seen.add(host);
+        layers.enqueue(host);
+        while (!layers.isEmpty()) {
+            long root = layers.dequeueLong();
+            for (long cell : Blocks.spaces(world, BlockPos.x(root), BlockPos.y(root), BlockPos.z(root))) {
+                for (Direction face : Direction.ALL) {
+                    int nx = BlockPos.x(cell) + face.dx, ny = BlockPos.y(cell) + face.dy, nz = BlockPos.z(cell) + face.dz;
+                    long next = Blocks.base(world, nx, ny, nz);
+                    if (!seen.add(next)) continue;
+                    int bx = BlockPos.x(next), by = BlockPos.y(next), bz = BlockPos.z(next);
+                    if (EnergyLookup.resolver(Blocks.type(world, bx, by, bz)) == null) continue;
+                    var owner = EnergyLookup.sideHost(world, bx, by, bz);
+                    if (owner != null && owner.x == x && owner.y == y && owner.z == z) {
+                        changed.add(next);
+                        layers.enqueue(next);
+                    }
+                }
+            }
+        }
+    }
+
     /** Notes what a cable held that's been taken out. */
     void removed(int x, int y, int z, @Nonnull EnergyCable cable) {
         takenOut.put(BlockPos.pack(x, y, z), cable.energy());

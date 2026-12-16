@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Hatchet_Wood",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Hatchet_Wood.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Hatchet_Wood.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Hatchet_Wood_Circuitry_Tempered.png"
+}

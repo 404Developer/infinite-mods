@@ -150,7 +150,12 @@ public final class LinearMotion {
 
     /** Moving cap or hook first, then its rack or cable. Empty at rest. */
     public static List<Ref<EntityStore>> displays(World world, int x, int y, int z) {
-        return PistonDisplays.of(world).entities(world, BlockPos.pack(x, y, z));
+        return PistonDisplays.of(world).entities(world, BlockPos.pack(x, y, z), false);
+    }
+
+    /** The same cap and rack or hook and cable retained on a stopped assembly. */
+    public static List<Ref<EntityStore>> parkedDisplays(World world, int x, int y, int z) {
+        return PistonDisplays.of(world).entities(world, BlockPos.pack(x, y, z), true);
     }
 
     /** Signed distance from the placed carriage along positive X, Y or Z. Zero at rest. */

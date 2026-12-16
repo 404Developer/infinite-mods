@@ -2,10 +2,13 @@ package com.hytaleinfinite.kinetic.motion;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -82,27 +85,72 @@ final class PistonDisplays {
     }
 
     static void show(World world, long base, Direction face, LinearDrive drive, int rear, boolean sticky) {
-        show(world, base, face, drive, rear, sticky ? STICKY : PISTON);
+        show(world, base, face, drive, rear, sticky ? STICKY : PISTON, false);
     }
 
     static void cable(World world, long base, LinearDrive drive) {
-        show(world, base, Direction.DOWN, drive, 0, PULLEY);
+        show(world, base, Direction.DOWN, drive, 0, PULLEY, false);
     }
 
-    private static void show(World world, long base, Direction face, LinearDrive drive, int rear, String name) {
+    static boolean moving(World world, long base) {
+        Line line = of(world).lines.get(base);
+        return line != null && line.used && !line.parked;
+    }
+
+    @Nullable
+    static StrokeLoad previous(World world, long base) {
+        Line line = of(world).lines.get(base);
+        return line == null ? null : line.previous;
+    }
+
+    static void release(World world, long base) {
+        Line line = of(world).lines.remove(base);
+        if (line != null) line.trim(world, 0);
+    }
+
+    /** An ordinary bare rack needs no idle entities when no viewer tracks the drive. */
+    static boolean viewed(World world, long base) {
+        int x = ChunkUtil.chunkCoordinate(BlockPos.x(base));
+        int y = ChunkUtil.chunkCoordinate(BlockPos.y(base));
+        int z = ChunkUtil.chunkCoordinate(BlockPos.z(base));
+        for (var player : world.getPlayerRefs()) {
+            if (player.getChunkTracker().isLoaded(world.getChunkStore(), x, y, z)) return true;
+        }
+        return false;
+    }
+
+    static void hold(World world, long base, Direction face, LinearDrive drive, String name) {
+        int rear = PULLEY.equals(name) ? 0 : PistonRack.count(world, base, face.opposite());
+        if (!PULLEY.equals(name)) {
+            if (drive.length + rear == 0 || drive.length + rear > LinearDrive.MAX) return;
+            long end = offset(base, face.opposite(), rear + 1);
+            if (inBounds(world, end) && !loaded(world, end)) return;
+            String other = id(world, end);
+            if (rear > 0 && (PISTON.equals(other) || STICKY.equals(other)) && facing(world, end) == face.opposite()) return;
+        }
+        show(world, base, face, drive, rear, name, true);
+    }
+
+    private static void show(World world, long base, Direction face, LinearDrive drive, int rear, String name, boolean parked) {
         PistonDisplays scene = of(world);
         Line line = scene.lines.computeIfAbsent(base, ignored -> new Line());
         double head = drive.position();
         boolean cable = PULLEY.equals(name);
         // The cable winds through the housing. One extra section emerges as the hook crosses a cell.
-        int count = cable ? (int) Math.ceil(head) : drive.length + rear + 1;
+        int count = cable ? Math.max(1, (int) Math.ceil(head)) : drive.length + rear + 1;
+        // Do not send fresh transforms or rebuild all the model keys for an idle rack.
+        boolean unchanged = parked && line.parked && line.face == face && name.equals(line.name)
+            && line.length == drive.length && line.slots.size() == count;
         for (int i = 0; i < count; i++) {
+            if (unchanged && line.slots.get(i).live(world) != null) continue;
             String part = i == 0 ? section(name, true) : cable ? ROPE : i <= head ? ROD : POLE;
             String item = "Kinetic_Sliding_" + part.substring("Kinetic_".length()) + "_" + SUFFIX[face.ordinal()];
             double along = head - i;
             Vector3d center = new Vector3d(BlockPos.x(base) + .5 + face.dx * along,
                 BlockPos.y(base) + .5 + face.dy * along, BlockPos.z(base) + .5 + face.dz * along);
-            if (!line.move(world, i, item, center)) {
+            // At zero the real drive already has a flush crown or throat. Stow just the
+            // cap inside it, retaining the tracked entity for the first visible fraction.
+            if (!line.move(world, i, item, center, i == 0 && head == 0)) {
                 return;
             }
         }
@@ -113,7 +161,7 @@ final class PistonDisplays {
             }
             long pos = offset(base, face, i);
             String expected = i < 0 ? POLE : section(name, i == drive.length);
-            if (!expected.equals(id(world, pos))
+            if (scene.visibleRack.contains(pos) || !expected.equals(id(world, pos))
                 || !Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), SLIDING)) {
                 return;
             }
@@ -124,12 +172,17 @@ final class PistonDisplays {
             }
         }
         line.trim(world, count);
+        line.name = name;
+        line.face = face;
+        line.length = drive.length;
+        line.previous = drive.travel < 0 ? drive.cargo : null;
+        line.parked = parked;
         line.used = true;
     }
 
-    List<Ref<EntityStore>> entities(World world, long base) {
+    List<Ref<EntityStore>> entities(World world, long base, boolean parked) {
         Line line = lines.get(base);
-        if (line == null || !line.used) {
+        if (line == null || !line.used || line.parked != parked) {
             return List.of();
         }
         List<Ref<EntityStore>> refs = new ArrayList<>(line.slots.size());
@@ -164,6 +217,11 @@ final class PistonDisplays {
     private static final class Line {
         final List<Prop> slots = new ArrayList<>();
         boolean used;
+        boolean parked;
+        StrokeLoad previous;
+        String name;
+        Direction face;
+        int length;
 
         void trim(World world, int size) {
             while (slots.size() > size) {
@@ -171,40 +229,41 @@ final class PistonDisplays {
             }
         }
 
-        boolean move(World world, int i, String name, Vector3d center) {
+        boolean move(World world, int i, String name, Vector3d center, boolean stowed) {
             Prop slot = i < slots.size() ? slots.get(i) : null;
             var ref = slot == null ? null : slot.live(world);
-            if (ref != null && slot.item.equals(name)) {
-                var transform = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
-                if (transform != null) {
-                    if (!transform.getPosition().equals(center)) {
-                        transform.setPosition(center);
-                    }
-                    return true;
-                }
-            }
-            Item item = Item.getAssetMap().getAsset(name);
-            if (item == null || !name.equals(item.getId()) || !item.isVariant() || item.hasBlockType()
-                || item.getModel() == null || item.getTexture() == null) {
-                return false;
-            }
             var store = world.getEntityStore().getStore();
-            ref = ItemDisplays.spawn(store, new ItemDisplays.Shown(new ItemStack(name, 1), center, 0, 2f));
-            if (ref == null || !ref.isValid()) {
-                return false;
+            if (ref == null || !slot.item.equals(name)) {
+                Item item = Item.getAssetMap().getAsset(name);
+                if (item == null || !name.equals(item.getId()) || !item.isVariant() || item.hasBlockType()
+                    || item.getModel() == null || item.getTexture() == null) return false;
+                var stack = new ItemStack(name, 1);
+                if (ref == null) {
+                    ref = ItemDisplays.spawn(store, new ItemDisplays.Shown(stack, center, 0, stowed ? 0f : 2f));
+                    if (ref == null || !ref.isValid()) return false;
+                } else {
+                    // Pole and rod are the same piece with different cladding. A remove
+                    // and spawn here used to split the rack on each integer crossing.
+                    var model = store.getComponent(ref, ItemComponent.getComponentType());
+                    if (model == null) return false;
+                    stack.setOverrideDroppedItemAnimation(true);
+                    model.setItemStack(stack);
+                }
+                var uuid = store.getComponent(ref, UUIDComponent.getComponentType());
+                if (uuid == null) {
+                    store.removeEntity(ref, RemoveReason.REMOVE);
+                    return false;
+                }
+                Prop next = new Prop(name, uuid.getUuid(), new WeakReference<>(ref));
+                if (slot == null) slots.add(next);
+                else slots.set(i, next);
             }
-            var uuid = store.getComponent(ref, UUIDComponent.getComponentType());
-            if (uuid == null) {
-                store.removeEntity(ref, RemoveReason.REMOVE);
-                return false;
-            }
-            Prop next = new Prop(name, uuid.getUuid(), new WeakReference<>(ref));
-            if (slot == null) {
-                slots.add(next);
-            } else {
-                slots.set(i, next);
-                slot.remove(world);
-            }
+            var transform = store.getComponent(ref, TransformComponent.getComponentType());
+            var scale = store.getComponent(ref, EntityScaleComponent.getComponentType());
+            if (transform == null || scale == null) return false;
+            if (!transform.getPosition().equals(center)) transform.setPosition(center);
+            float size = stowed ? 0f : 2f;
+            if (scale.getScale() != size) scale.setScale(size);
             return true;
         }
     }

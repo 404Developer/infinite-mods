@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Pickaxe_Wood",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Pickaxe_Wood.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Pickaxe_Wood.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Pickaxe_Wood_Circuitry_Tempered.png"
+}

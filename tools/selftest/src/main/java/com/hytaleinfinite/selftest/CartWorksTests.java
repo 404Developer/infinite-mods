@@ -3,11 +3,14 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -21,10 +24,12 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.kinetic.rail.WagonDisplays;
 import com.hytaleinfinite.signals.LeverInteraction;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.joml.Vector3d;
@@ -36,12 +41,16 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 /** Turn a glued load at a bend, set it down, edit, and send it back. A second line tests two paid frames. */
 final class CartWorksTests {
     private static final String STONE = "Rock_Stone", WOOD = "Wood_Hardwood_Planks", BRICK = "Rock_Stone_Brick";
+    private static final String FRAME = "Kinetic_Workshop_Cart_Frame", CAB = "Kinetic_Train_Controls";
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
     private final long start, bend, end, lever, lead, rear, destination, exit;
     private List<Ref<EntityStore>> travelling = List.of();
-    private int phases;
+    private Ref<EntityStore> cart, coach, controls, frontAxle;
+    private List<Ref<EntityStore>> passengerBody = List.of();
+    private float axlePitch;
+    private int phases, returnPhases;
     private String issue;
 
     CartWorksTests(SelfTest test, World world, int x, int y, int z) {
@@ -64,13 +73,17 @@ final class CartWorksTests {
         test.step(0, this::clear);
         test.step(6, this::build);
         test.step(14, this::prepare);
+        test.step(17, this::changeEnds);
+        test.step(20, this::restoreEnds);
         test.step(21, this::launch);
         test.step(30, this::observe);
         test.step(44, this::repair);
         for (int tick = 92; tick <= 120; tick++) test.step(tick, this::curve);
         test.step(146, this::pairDelivered);
         test.step(210, this::edit);
-        test.step(219, this::reverse);
+        test.step(213, () -> wrench(end, false, REVERSED));
+        test.step(219, this::sendBack);
+        for (int tick = 290; tick <= 318; tick++) test.step(tick, this::backing);
         test.step(408, this::home);
         test.step(420, this::clear);
         test.step(430, this::sweep);
@@ -114,7 +127,7 @@ final class CartWorksTests {
         for (int i = 4; i < 11; i++) track(pos(i, 16), EAST);
         track(bend, WEST);
         for (int j = 9; j < 16; j++) track(pos(11, j), NORTH);
-        for (int i = 4; i <= 15; i++) track(pos(i, 22), EAST);
+        for (int i = 4; i <= 15; i++) track(pos(i, 22), pos(i, 22) == rear ? WEST : EAST);
         for (int i = 14; i <= 16; i++) track(pos(i, 16), EAST);
         put(offset(lever, DOWN), STONE);
         put(lever, "Signals_Lever");
@@ -162,10 +175,16 @@ final class CartWorksTests {
         use(rear, stock("Ingredient_Bar_Iron", 5), false, LOADED);
         wrench(lead, true, COUPLED);
         test.expect(rail(lead).coupled() && rail(rear).coupled(), "paid frames coupled without a third item");
+        test.expect(!rail(lead).reversed() && rail(rear).reversed() && rail(rear).heading() == EAST,
+            "the rear cart joins travelling east with its headlamps still pointing west");
         wrench(lead, true, UNLINKED);
         test.expect(!rail(lead).coupled() && !rail(rear).coupled() && rail(lead).parked() && rail(rear).parked(),
             "both brakes set after separating");
         wrench(lead, true, COUPLED);
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, stock(CAB, 8));
+        test.expect(RailRiders.fitting(world, x(rear), y, z(rear), hand, (short) 0)
+                && ItemStack.isEmpty(hand.getItemStack((short) 0)), "fit the controls to the opposite-facing rear cart");
         put(top(lead), STONE);
         put(top(top(lead)), "Kinetic_Seat");
         load(lead, "native passenger seat fitted inside a glued bogie body");
@@ -180,6 +199,56 @@ final class CartWorksTests {
         put(top(bench), WOOD);
         put(top(top(bench)), BRICK);
         load(bench, "load an independent repair siding");
+    }
+
+    /** Inspect the actual native props so a correct route with a flipped model still fails. */
+    private Ref<EntityStore> display(long p, String id, double height, double dz) {
+        var at = new Vector3d(x(p) + .5, y + height, z(p) + .5 + dz);
+        var refs = new ArrayList<Ref<EntityStore>>();
+        Query<EntityStore> props = Query.and(TransformComponent.getComponentType(),
+            CAB.equals(id) ? BlockEntity.getComponentType() : ItemComponent.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(props, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var transform = chunk.getComponent(i, TransformComponent.getComponentType());
+                if (!transform.getPosition().equals(at, 1e-5)) continue;
+                var key = CAB.equals(id) ? chunk.getComponent(i, BlockEntity.getComponentType()).getBlockTypeKey()
+                    : chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack().getItemId();
+                if (id.equals(key)) refs.add(chunk.getReferenceTo(i));
+            }
+        });
+        test.expect(refs.size() == 1, "one live display for " + id + " at " + at + " got " + refs.size());
+        return refs.size() == 1 ? refs.getFirst() : null;
+    }
+
+    private static TransformComponent pose(Ref<EntityStore> ref) {
+        return ref != null && ref.isValid() ? ref.getStore().getComponent(ref, TransformComponent.getComponentType()) : null;
+    }
+
+    private static boolean facing(Ref<EntityStore> ref, double expected) {
+        var transform = pose(ref);
+        return transform != null && Math.abs(Math.IEEEremainder(transform.getRotation().yaw() - expected, Math.TAU)) < 1e-5;
+    }
+
+    private void changeEnds() {
+        cart = display(start, FRAME, .25, 0);
+        coach = display(rear, FRAME, .25, 0);
+        controls = display(rear, CAB, 1.5, 0);
+        passengerBody = WagonDisplays.bodyEntities(world, x(lead), y, z(lead));
+        test.expect(facing(cart, -Math.PI / 2) && facing(coach, Math.PI / 2) && facing(controls, -Math.PI / 2),
+            "the rear controls face the cart headlamps opposite the route");
+        wrench(lead, false, REVERSED);
+        var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(lead), new ExtraInfo()), new ExtraInfo()).clone();
+        test.expect(saved.parked() && saved.reversed() && saved.heading() == WEST
+                && saved.body() != null && saved.body().forward() == WEST
+                && !rail(rear).reversed() && rail(rear).heading() == WEST,
+            "each parked car remembers its own nose and the glued seat on save and clone");
+    }
+
+    private void restoreEnds() {
+        test.expect(facing(coach, Math.PI / 2) && facing(controls, -Math.PI / 2)
+                && passengerBody.size() == 2 && passengerBody.equals(WagonDisplays.bodyEntities(world, x(lead), y, z(lead))),
+            "changing ends keeps the fitted cab, chassis and glued passenger body in place");
+        wrench(rear, false, REVERSED);
     }
 
     private void load(long p, String label) {
@@ -257,6 +326,7 @@ final class CartWorksTests {
         var ref = travelling.get(wing);
         var transform = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
         double angle = frame * Math.PI / 24;
+        if (!facing(cart, angle - Math.PI / 2)) issue = "chassis yaw at " + frame;
         // The outer tip follows a concentric curve, one block beyond the half-block axle radius.
         var expected = new Vector3d(x(bend) + 1.5 * Math.sin(angle), y + 1.5, z(bend) + 1.5 * Math.cos(angle));
         if (transform == null || !transform.getPosition().equals(expected, 1e-5)) issue = "tip off the arc at " + frame;
@@ -270,6 +340,12 @@ final class CartWorksTests {
                 && Blocks.type(world, x(destination), y + 2, z(destination)).getId().equals("Kinetic_Seat"),
             "two-car train stops and returns the glued seat above the leading bogie");
         wrench(destination, true, UNLINKED);
+        var hand = new SimpleItemContainer((short) 1);
+        test.expect(b.reversed() && facing(coach, Math.PI / 2) && facing(controls, -Math.PI / 2),
+            "separating the backward coach preserves its fitted cab orientation");
+        test.expect(RailRiders.fitting(world, x(exit), y, z(exit), hand, (short) 0)
+                && stock(CAB, 8).equals(hand.getItemStack((short) 0)),
+            "the separated coach returns the marked controls once");
         test.expect(stock("Ingredient_Bar_Copper", 4).equals(use(destination, null, true, COLLECTED))
                 && stock("Ingredient_Bar_Iron", 5).equals(use(exit, null, true, COLLECTED)),
             "each frame still owns its original marked freight");
@@ -285,16 +361,37 @@ final class CartWorksTests {
             "receiving clamp restores the rotated build and removes its displays");
         put(top(top(end)), STONE);
         test.expect(Bonds.join(world, top(end), top(top(end))) == 1, "add a block to the returned structure");
+        frontAxle = display(end, "Kinetic_Bogie_Wheel", .25, -6 / 32.0);
+        if (pose(frontAxle) != null) axlePitch = pose(frontAxle).getRotation().pitch();
     }
 
-    private void reverse() {
-        wrench(end, false, REVERSED);
+    private void sendBack() {
+        var axle = pose(frontAxle);
+        test.expect(rail(end).reversed() && rail(end).heading() == SOUTH && facing(cart, 0)
+                && axle != null && axle.getRotation().pitch() == axlePitch
+                && axle.getPosition().equals(new Vector3d(x(end) + .5, y + .25, z(end) + .5 - 6 / 32.0), 1e-5),
+            "braked reversal keeps the headlamps, front axle and wheel angle still");
         use(end, null, false, FITTED);
         test.expect(rail(end).body() != null && rail(end).body().parts().size() == 3 && air(top(end)),
             "one empty-hand action reassembles the edited load");
     }
 
+    private void backing() {
+        var current = rail(bend);
+        if (current == null || !current.occupied()) return;
+        int frame = current.phase() + 6;
+        if (current.reversed() && facing(cart, -frame * Math.PI / 24)) returnPhases |= 1 << frame;
+        if (frame == 6) {
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(current, new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.reversed() && saved.heading() == WEST && saved.body() != null
+                    && saved.body().forward() == SOUTH && saved.contents().equals(current.contents()),
+                "reloading a backward cart on the bend retains the edited body and heading");
+        }
+    }
+
     private void home() {
+        test.expect(returnPhases == 4095 && facing(cart, -Math.PI / 2),
+            "the chassis backs through all twelve bend poses with the same front end · " + returnPhases);
         test.expect(rail(start).parked() && rail(start).body() == null && rail(start).heading() == WEST
                 && Bonds.linked(world, top(start), offset(top(start), SOUTH))
                 && Bonds.linked(world, top(start), top(top(start))) && air(top(end)),

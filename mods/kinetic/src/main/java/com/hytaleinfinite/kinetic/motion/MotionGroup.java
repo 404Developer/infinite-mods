@@ -58,7 +58,17 @@ public final class MotionGroup {
     static long[] stroke(World world, long root, Direction direction, boolean pushing, @Nullable StrokeLoad previous) {
         MotionGroup group = new MotionGroup(world, BlockPos.offset(root, direction.opposite()));
         group.carriesHolds = true;
-        group.previous = previous == null ? null : previous.members();
+        if (previous != null) {
+            group.previous = previous.members();
+        } else {
+            // A parked arm still covers its real hardware. Only continue the rig rooted at
+            // this attachment, never a neighbouring carriage or one of its masked wings.
+            String name = id(world, root);
+            if (!CARRIAGE.equals(name) && !MobileWorkshop.CAR.equals(name)) {
+                long[] parked = GantryDisplays.parkedLoad(world, root);
+                if (parked != null) group.previous = new LongOpenHashSet(parked);
+            }
+        }
         if (!group.add(root)) return NONE;
         long[] attached = group.collect();
         // A drill bit, even directly in line with the piston, must see its target as terrain.

@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Pickaxe_Scrap",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Pickaxe_Scrap.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Pickaxe_Scrap.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Pickaxe_Scrap_Circuitry_Tempered.png"
+}

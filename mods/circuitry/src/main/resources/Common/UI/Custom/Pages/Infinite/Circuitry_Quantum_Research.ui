@@ -360,6 +360,7 @@ $C.@PageOverlay {
         Text: "";
       }
       Button #Run {
+        Visible: false;
         Anchor: (Left: 20, Top: 402, Width: 280, Height: 38);
         Style: (
           Default: (Background: "Circuitry_Quantum_Research/Key140.png"),
@@ -376,6 +377,21 @@ $C.@PageOverlay {
           Anchor: (Left: 122, Top: 28, Width: 36, Height: 8);
           Background: "Circuitry_Quantum_Research/Selected.png";
           Visible: false;
+        }
+      }
+      Button #Prerequisite {
+        Visible: false;
+        Anchor: (Left: 20, Top: 402, Width: 280, Height: 38);
+        Style: (
+          Default: (Background: "Circuitry_Quantum_Research/Key140.png"),
+          Hovered: (Background: "Circuitry_Quantum_Research/Key140Hovered.png"),
+          Pressed: (Background: "Circuitry_Quantum_Research/Key140Pressed.png"),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #PrerequisiteText {
+          Anchor: (Left: 8, Top: 6, Width: 262, Height: 24);
+          Style: (FontSize: 15, RenderBold: true, TextColor: #f0f2f4, HorizontalAlignment: Center, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 10);
+          Text: "";
         }
       }
       Button #Stop {

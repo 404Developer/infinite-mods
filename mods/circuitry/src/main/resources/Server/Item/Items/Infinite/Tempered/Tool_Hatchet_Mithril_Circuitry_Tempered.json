@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Hatchet_Mithril",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Hatchet_Mithril.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Hatchet_Mithril.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Hatchet_Mithril_Circuitry_Tempered.png"
+}

@@ -1,6 +1,8 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -190,6 +192,7 @@ record IndustrialDoorTests(SelfTest test, World world, int x, int y, int z) {
         test.step(22, () -> {
             full(0, 0, 0);
             tall(0, 0, COLUMN);
+            interiorSweep();
             test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Circuitry_Door", -1) >= 0,
                 "industrial door motor is registered");
             test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Circuitry_Door_Tall", -1) >= 0,
@@ -333,6 +336,33 @@ record IndustrialDoorTests(SelfTest test, World world, int x, int y, int z) {
     private void full(int lower, int upper, int extra) {
         tall(lower, upper, BANK[0], BANK[1], BANK[2], BANK[3], BANK[4], BANK[5]);
         tall(extra, 0, BANK[6]);
+    }
+
+    /** The inside panels formerly shrank to a one-texel edge in the open state. Check the native
+     * block footprint, separately from solid collision and the target of a player's click. */
+    private void interiorSweep() {
+        var door = BlockType.getAssetMap().getAsset(DOOR);
+        var open = door.getBlockForState("LowerMiddleOpen");
+        var closed = door.getBlockForState("LowerMiddleClosed");
+        if (!test.expect(open != null && closed != null && open.getMaterial() == BlockMaterial.Empty
+                && closed.getMaterial() == BlockMaterial.Solid && (DOOR + "_Seal").equals(open.getInteractionHitboxType()),
+                "industrial shutter interior opens without solid collision or a full-height use target")) return;
+        var boxes = BlockBoundingBoxes.getAssetMap();
+        var sweep = boxes.getAsset(open.getHitboxTypeIndex());
+        var curtain = boxes.getAsset(closed.getHitboxTypeIndex());
+        var target = boxes.getAsset(open.getInteractionHitboxTypeIndex());
+        if (!test.expect(sweep != null && curtain != null && target != null, "industrial shutter has separate seal and panel bounds")) return;
+        for (Direction facing : new Direction[]{SOUTH, WEST, NORTH, EAST}) {
+            int rotation = SignalPlacement.along(facing.dx, facing.dz).index();
+            Box raised = sweep.get(rotation).getBoundingBox();
+            Box down = curtain.get(rotation).getBoundingBox();
+            Box seal = target.get(rotation).getBoundingBox();
+            int across = facing.axis() == 0 ? 2 : 0;
+            test.expect(raised.min.equals(down.min) && raised.max.equals(down.max)
+                    && raised.min.y == 0 && raised.max.y == 2 && raised.min.get(across) == 0 && raised.max.get(across) == 1
+                    && seal.min.y == 0 && seal.max.y <= .032 && seal.max.get(across) - seal.min.get(across) == 1,
+                "industrial shutter keeps a full moving panel facing " + facing + " and leaves the opening clear");
+        }
     }
 
     private void tall(int lower, int upper, Panel... panels) {

@@ -69,7 +69,9 @@ public final class Rail implements Component<ChunkStore> {
     @Nullable public ItemStack fitting() { return car == null ? null : car.fitting; }
     public int wagonLine() { return car == null ? 0 : car.line; }
     public int phase() { return car == null ? 0 : car.phase; }
+    /** Route exit. A reversing chassis faces back along this route. */
     @Nullable public Direction heading() { return car == null ? null : car.out; }
+    public boolean reversed() { return car != null && car.reversed; }
     @Nullable public ItemStack cargo() { return car == null ? null : car.cargo; }
     @Nullable public WagonBody body() { return car == null ? null : car.body; }
     public String bodyStatus() { return car == null ? "" : car.assembly; }

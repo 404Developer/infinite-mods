@@ -159,6 +159,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
 
     private Direction fitted;
     private boolean bank;
+    private boolean braced;
     private boolean high;
     private boolean pending;
     private int queued;
@@ -251,6 +252,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
             }
             module.fitted = null;
             module.bank = false;
+            module.braced = false;
             module.pump = null;
             Direction outward = outward(world, x, y, z);
             if (outward == Direction.UP) {
@@ -258,6 +260,8 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 Direction side = ModulePlacement.support(world, x, y, z, block.getId(), null);
                 if (side != null) {
                     Blocks.place(world, x, y, z, block.getId(), ModulePlacement.rotation(side));
+                } else if (ModulePlacement.isolated(world, x, y, z)) {
+                    release(world, x, y, z, block.getId());
                 }
                 continue;
             }
@@ -267,17 +271,18 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                 continue; // The adjacent chunk has not loaded.
             }
             if (Blocks.isClear(support)) {
-                if (Blocks.place(world, x, y, z, "air", Direction.UP)) {
-                    DroppedItems.drop(world, x + .5, y + .5, z + .5, new ItemStack(block.getId(), 1));
-                }
+                release(world, x, y, z, block.getId());
                 continue;
             }
             module.bank = kind == Kind.CAPACITOR && Batteries.socket(world, x, y, z, side);
             if (module.bank) {
+                Blocks.setState(world, x, y, z, Blocks.DEFAULT_STATE);
                 continue;
             }
             PoweredMachine machine = includes(kind, Extra.RANGE) || kind == Extra.HARVEST
                 ? null : ModulePlacement.processor(world, x, y, z, side);
+            // The bracket belongs to the physical mount even when the rack has no free slots.
+            module.braced = machine != null && ModulePlacement.braced(world, x, y, z, side);
             boolean working = false;
             if (machine != null && machine.fit(kind)) {
                 module.fitted = side;
@@ -322,9 +327,17 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
                     }
                 }
             }
-            if (kind != Kind.CAPACITOR) {
-                Blocks.setState(world, x, y, z, working ? "On" : Blocks.DEFAULT_STATE);
-            }
+            Blocks.setState(world, x, y, z, module.state(working && kind != Kind.CAPACITOR));
+        }
+    }
+
+    private String state(boolean on) {
+        return braced ? (on ? "BracedOn" : "Braced") : (on ? "On" : Blocks.DEFAULT_STATE);
+    }
+
+    private static void release(World world, int x, int y, int z, String id) {
+        if (Blocks.place(world, x, y, z, "air", Direction.UP)) {
+            DroppedItems.drop(world, x + .5, y + .5, z + .5, new ItemStack(id, 1));
         }
     }
 
@@ -426,7 +439,7 @@ public final class MachineModule implements Component<ChunkStore>, FluidPorts {
             BlockEntities.markChanged(world, x, y, z);
         }
         boolean on = module.mode().meter() ? module.mode().level(machine) > 0 : !machine.gated() && !machine.pausedBySignal();
-        Blocks.setState(world, x, y, z, on ? "On" : Blocks.DEFAULT_STATE);
+        Blocks.setState(world, x, y, z, module.state(on));
     }
 
     /** The exposed end can couple a tank directly. Pipes may use the other free faces as well. */

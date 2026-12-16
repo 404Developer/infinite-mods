@@ -106,7 +106,10 @@ public final class ItemFilter implements Component<ChunkStore> {
         return end == null ? null : end.port();
     }
 
-    record End(long base, Direction side, ItemPort port) {}
+    record End(long base, Direction side, ItemPort port) {
+        // Different physical ports, including stacked reactor layers, may share one inventory.
+        long storage() { return port.storageBase(base); }
+    }
 
     /** A chain of filters can point back at itself. Walk it once and keep the real destination
      * identity so a pipe cannot feed its own source through another face or filter. */

@@ -20,8 +20,7 @@ CLEAR = HEIGHT - 3
 
 
 def rows(tier):
-    # The two-texel strip straddling a stack joint belongs half to each asset.
-    # Both halves disappear inside the head slot on the same frame.
+    # Split a two-texel slat at the stack joint. Both halves keep their source colours.
     edges = [0, *range(1, HEIGHT if tier == "Lower" else CLEAR + 1, 2)]
     if tier == "Lower":
         edges.append(HEIGHT)
@@ -38,6 +37,13 @@ def clearance(tier):
 
 def band(tier):
     return 45 if tier else 27
+
+
+def strips(tier):
+    """The upper panel receives the lower slats as they pass the joint."""
+    for source in (tier, "Lower") if tier == "Upper" else (tier,):
+        for i, (lo, hi) in enumerate(rows(source)):
+            yield ("Leaf" if source == tier else "Feed") + str(i), source, lo, hi
 
 
 @b.spatial
@@ -163,36 +169,97 @@ def section(role, tier, opened=False):
         parts.extend(jamb("West", tier, role == "Solo"))
     if right < 16:
         parts.extend(jamb("East", tier, role == "Solo"))
-    skin = enamel(role, tier)
-    paint = {"front": skin, "back": skin, "top": b.solid(PEARL, 3), "*": b.solid(FRAME, 1)}
-    for i, (lo, hi) in enumerate(rows(tier)):
-        y = lo + offset(tier)
+    if tier != "Upper":
+        # A shallow threshold stays visible at the foot of an open bay, including
+        # LowerMiddleOpen which has neither a guide nor a hood of its own.
+        for face, z in (("Near", 3), ("Far", -3)):
+            parts.append(Box(face + "Seal", ((left + right) / 2, .5, z),
+                             size=(right - left, 1, 1), paint=b.shell(FRAME, 2)))
+    paints = {}
+    for name, source, lo, hi in strips(tier):
+        if source not in paints:
+            skin = enamel(role, source)
+            paints[source] = {"front": skin, "back": skin, "top": b.solid(PEARL, 3), "*": b.solid(FRAME, 1)}
+        y = lo + offset(source)
         start = 3 if y < band(tier) else band(tier) + 8
         groove = start <= y < clearance(tier) - 2 and (y - start) % 6 == 0
         depth = 2 if groove else 4
-        parts.append(Box(f"Leaf{i}", ((left + right) / 2, (lo + hi) / 2, 0),
-                         size=(right - left, hi - lo, depth), paint=paint, hidden=opened))
+        # Feed strips are parked invisibly at their texture coordinates. During
+        # playback they are exposed only in the space the top row has vacated.
+        parts.append(Box(name, ((left + right) / 2, (lo + hi) / 2, 0), size=(right - left, hi - lo, depth),
+                         paint=paints[source], hidden=opened or source != tier, fleeting=source != tier))
     return Model(parts)
 
 
+def clipped(lo, hi, distance, height):
+    """Clip both edges into this panel before interpolation, sharing the edge with its neighbour."""
+    low = min(height, max(0, lo + distance))
+    high = min(height, max(0, hi + distance))
+    if high > low:
+        return (low + high - lo - hi) / 2, (high - low) / (hi - lo), 1
+    # Keep the hidden strip just inside the slot. Never hand a zero scale to the renderer.
+    mid = .001 if high == 0 else height - .001
+    return mid - (lo + hi) / 2, .002 / (hi - lo), .99
+
+
+def strip_track(poses):
+    # Preserve the exact piecewise-linear path with a key only where a slope changes.
+    times = [0]
+    for t in range(1, len(poses) - 1):
+        if any(abs(prev + nxt - 2 * here) > 1e-8 for prev, here, nxt in zip(poses[t - 1], poses[t], poses[t + 1])):
+            times.append(t)
+    times.append(len(poses) - 1)
+    active = [t for t, (_, _, depth) in enumerate(poses) if depth == 1]
+    # Pre-roll the visibility one frame so a subframe always shows both parts of a crossing slat.
+    start = max(0, active[0] - 1)
+    stop = active[-1] + 1
+    seen = [(0, start == 0)]
+    if start:
+        seen.append((start, True))
+    if stop < len(poses):
+        seen.append((stop, False))
+    track = anim._track(position=[anim._offset(t, (0, poses[t][0], 0)) for t in times],
+                        visible=anim._seen(seen, len(poses)))
+    track["shapeStretch"] = [
+        {"time": t, "delta": {"x": 1, "y": poses[t][1], "z": poses[t][2]}, "interpolationType": "linear"}
+        for t in times]
+    return track
+
+
+def check_roll(tier, tracks, lift, height):
+    """Sample the exported keys, including subframes. No gap or travel outside the owning row."""
+    times = np.arange(0, len(lift) - 1 + .125, .125)
+
+    def interpolate(keys):
+        return np.interp(times, [p["time"] for p in keys], [p["delta"]["y"] for p in keys])
+
+    # Start at the slot and work down the contiguous curtain, including incoming lower strips.
+    edge = np.full_like(times, height)
+    for name, source, lo, hi in sorted(strips(tier), key=lambda s: s[2] + offset(s[1]), reverse=True):
+        track = tracks[name]
+        seen = track["shapeVisible"]
+        index = np.searchsorted([p["time"] for p in seen], times, side="right") - 1
+        mid = (lo + hi) / 2 + interpolate(track["position"])
+        span = (hi - lo) * interpolate(track["shapeStretch"])
+        active = np.array([p["delta"] for p in seen])[index] & (span > .0021)
+        assert np.all(mid >= span / 2 - 1e-6) and np.all(mid + span / 2 <= height + 1e-6), (tier, name)
+        assert np.all(np.abs((mid + span / 2 - edge)[active]) < .003), (tier, name)
+        edge[active] = (mid - span / 2)[active]
+    expected = np.clip(np.array(lift) - offset(tier), 0, height)
+    assert np.allclose(edge, np.interp(times, range(len(lift)), expected), atol=.003), tier
+
+
 def roll(tier, opened):
-    """One lift curve shared by both rows. Lower slats travel all the way into the upper hood."""
+    """One lift curve, with each row drawing only the part inside its two-cell volume."""
     top = clearance(tier)
     lift = [0, .5, *range(2, top, 2), top, top, top]
-    last = len(lift) - 1
+    height = HEIGHT if tier == "Lower" else CLEAR
     tracks = {}
-    for i, (lo, _) in enumerate(rows(tier)):
-        travel = top - offset(tier) - lo
-        stop = next(t for t, distance in enumerate(lift) if distance >= travel)
-        times = sorted({0, 1, 2, stop - 1, stop, last})
-        points = [(t, lift[min(t, stop)]) for t in times]
-        visibility = [(0, True), (stop, False)]
-        if not opened:
-            points = [(last - t, v) for t, v in reversed(points)]
-            visibility = [(0, False), (last - stop, True)]
-        tracks[f"Leaf{i}"] = anim._track(
-            position=[anim._offset(t, (0, v, 0)) for t, v in points],
-            visible=anim._seen(visibility, len(lift)))
+    for name, source, lo, hi in strips(tier):
+        origin = offset(source) - offset(tier)
+        poses = [clipped(lo, hi, origin + distance, height) for distance in lift]
+        tracks[name] = strip_track(poses if opened else poses[::-1])
+    check_roll(tier, tracks, lift if opened else lift[::-1], height)
     return {"formatVersion": 1, "duration": len(lift), "holdLastKeyframe": True, "nodeAnimations": tracks}
 
 
@@ -208,9 +275,9 @@ def collision(role, tier, opened):
         bounds.append(((right, 0, -4), (16, height, 4)))
     if not opened:
         bounds.append(((left, 0, -2), (right, height, 2)))
-    # LowerMiddleOpen has no visible parts. Its Empty material allows passage,
-    # while a narrow two-cell footprint preserves the filler above its base.
-    return bounds or [((-16, 0, -.5), (-15, HEIGHT, .5))]
+    # The animated lower interior still occupies the entire panel while rising.
+    # Full width matches the closed sweep. Empty material keeps it non-colliding.
+    return bounds or [((-16, 0, -2), (16, HEIGHT, 2))]
 
 
 def roller_door():
@@ -251,9 +318,21 @@ def roller_door():
                 state["HitboxType"] = box
                 if label == "LowerMiddleOpen":
                     state["Material"] = "Empty"
+                    # Target just the low seal. The empty doorway must not steal a click through it.
+                    seal = f"{KEY}_Seal"
+                    write_json(hit / f"{seal}.json", hitbox_json([
+                        ((-16, 0, z - .5), (16, 1, z + .5)) for z in (-3, 3)]))
+                    state["InteractionHitboxType"] = seal
     return base, collision("Solo", "", False), states
 
 
 if __name__ == "__main__":
     from architecture import shutter_door
+    from industrial_ducts import item_path, operated, read
+
     shutter_door(KEY)
+    # The full build adds these later with the controls. Keep a door-only rebuild playable, too.
+    door = read("Industrial_Door")
+    operated(door["BlockType"], "industrialDoor")
+    door["BlockType"]["BlockEntity"]["Components"]["CircuitryDoorAccess"] = {}
+    write_json(item_path("Industrial_Door"), door)

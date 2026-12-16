@@ -34,6 +34,9 @@ public abstract class ArcanePage extends BlockScreen {
     private final List<String> buttons;
     private String feedback = "";
     private long until;
+    private ItemStack shownGear;
+    private Runes.Action shownAction;
+    private boolean shownResult;
 
     private ArcanePage(PlayerRef player, World world, Vector3i pos, ArcaneMachine machine, String id) {
         super(player, world, pos, "Pages/Infinite/" + id + ".ui");
@@ -185,14 +188,7 @@ public abstract class ArcanePage extends BlockScreen {
         view.text("#PipesText", words(station.pipes() ? "open" : "closed"));
         switch (station.kind()) {
             case RUNE -> {
-                String action = station.action().name().toLowerCase(Locale.ROOT);
-                var tool = station.input().getItemStack((short) 0);
-                boolean finished = ItemStack.isEmpty(tool) && !station.output().isEmpty();
-                var mark = Runes.mark(finished ? station.output().getItemStack((short) 0) : tool);
-                String current = mark == null ? words("blank")
-                    : words(mark.action().name().toLowerCase(Locale.ROOT)) + " " + "I".repeat(mark.rank());
-                view.text("#Selection", words(action) + "  ·  " + words(finished ? "result" : "item") + " " + current);
-                view.text("#Detail", words(action + "Info"));
+                shownAction = null;
                 view.text("#RepeatText", words(station.repeat() ? "looping" : "repeat"));
                 choices(view, station.action().ordinal(), 4);
             }
@@ -217,8 +213,47 @@ public abstract class ArcanePage extends BlockScreen {
         for (int i = 0; i < n; i++) view.visible("#Chosen" + i, selected == i);
     }
 
+    private static String durability(ItemStack item) {
+        return Format.number((float) item.getDurability()) + " / " + Format.number((float) item.getMaxDurability());
+    }
+
+    /** A finished tool takes precedence over the next queued input. A leftover crystal is never a tool. */
+    private void showRune(View view) {
+        var output = station.output().getItemStack((short) 0);
+        boolean finished = !ItemStack.isEmpty(output);
+        var gear = finished ? output : station.input().getItemStack((short) 0);
+        var action = station.action();
+        if (gear == shownGear && action == shownAction && finished == shownResult) return;
+        shownGear = gear;
+        shownAction = action;
+        shownResult = finished;
+        String key = action.name().toLowerCase(Locale.ROOT);
+        if (ItemStack.isEmpty(gear)) {
+            view.text("#Selection", words(key) + "  ·  " + words("gear"));
+            view.text("#Detail", words(key + "Info"));
+            return;
+        }
+        var mark = Runes.mark(gear);
+        String rune = mark == null ? words("blank")
+            : words(mark.action().name().toLowerCase(Locale.ROOT)) + " " + "I".repeat(mark.rank());
+        view.text("#Selection", words(finished ? "result" : "item") + "  ·  " + name(gear.getItemId()) + "  ·  " + rune);
+        String detail = words("durability") + " " + durability(gear);
+        var recipe = finished ? null : station.recipe();
+        if (recipe != null && (gear.getMaxDurability() != recipe.item().getMaxDurability()
+                || gear.getDurability() != recipe.item().getDurability())) {
+            detail += " → " + durability(recipe.item());
+        }
+        if (gear.getDurability() < gear.getMaxDurability() && (finished || action == Runes.Action.TEMPER)) {
+            detail += "  ·  " + words("worn");
+        } else if (!finished && (recipe == null || action != Runes.Action.TEMPER)) {
+            detail += "  ·  " + words(key + "Info");
+        }
+        view.text("#Detail", detail);
+    }
+
     @Override
     protected void showLive(@Nonnull View view) {
+        if (station.kind() == Kind.RUNE) showRune(view);
         int frame = station.working() ? (int) (world.getTick() / 2 % 16) + 1 : 0;
         view.visible("#TopIdle", frame == 0);
         for (int i = 1; i <= 16; i++) view.visible("#Top" + i, frame == i);
@@ -231,6 +266,7 @@ public abstract class ArcanePage extends BlockScreen {
         long cost = station.cost();
         String label = cost == 0 ? words("add") : Format.number(cost) + " E";
         if (station.kind() == Kind.VAULT) label = words("transfer");
+        else if (station.kind() == Kind.RUNE && !station.output().isEmpty()) label = words("done");
         else if (station.kind() == Kind.HATCH || cost > 0 && station.action() != Runes.Action.RECOVER) label += " · " + words("price");
         view.text("#Cost", label);
         String message = words(station.state().name().toLowerCase(Locale.ROOT));

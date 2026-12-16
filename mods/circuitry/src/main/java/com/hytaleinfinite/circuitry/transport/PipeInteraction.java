@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.fluid.FluidPipe;
 import com.hytaleinfinite.circuitry.fluid.FluidPipeInteraction;
 import com.hytaleinfinite.circuitry.fluid.FluidTransport;
+import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.storage.PortableTank;
 import com.hytaleinfinite.circuitry.storage.StorageUse;
 import java.util.Locale;
@@ -104,13 +105,17 @@ public final class PipeInteraction {
                 Transport.changed(world, pos);
                 return "circuitry.routing." + splitter.mode().name().toLowerCase(Locale.ROOT);
             }
+            String attached = adjustHost(world, x, y, z, face, inReach);
+            if (attached != null) {
+                return attached;
+            }
             splitter.setOutput(face, !splitter.output(face));
             Transport.changed(world, pos);
             return splitter.output(face) ? "circuitry.routing.output" : "circuitry.routing.input";
         }
         ItemPipe pipe = ItemPipe.at(world, x, y, z);
         if (pipe == null) {
-            return null;
+            return adjustHost(world, x, y, z, hit.face(), inReach);
         }
         Direction side = WrenchInteraction.nearestEnd(hit, d -> {
             long next = BlockPos.offset(pos, d);
@@ -132,24 +137,66 @@ public final class PipeInteraction {
             return toggleConnection(world, pos, pipe, side) ? "circuitry.routing.open" : "circuitry.routing.closed";
         }
 
+        return adjustEnd(world, pos, pipe, side, inventory, inReach);
+    }
+
+    /** A machine click selects only the joint on that face, even if the arm is retracted.
+     * Locate the pipe from the touched cell before resolving a multiblock's backing port. */
+    @Nullable
+    private static String adjustHost(World world, int x, int y, int z, Direction face, LongPredicate inReach) {
+        int px = x + face.dx, py = y + face.dy, pz = z + face.dz;
+        ItemPipe item = ItemPipe.at(world, px, py, pz);
+        FluidPipe fluid = item == null ? FluidPipe.at(world, px, py, pz) : null;
+        if (item == null && fluid == null) {
+            return null;
+        }
+        long base = Blocks.base(world, x, y, z);
+        var type = Blocks.withoutState(Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)));
+        // Preserve other mods' actions, module slot selection and the global storage valve.
+        if (type == null || !type.getId().startsWith("Circuitry_") || MachineModule.at(world, x, y, z) != null
+                || StorageUse.flow(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)) != null) {
+            return null;
+        }
+        if (fluid != null) {
+            return FluidPipeInteraction.adjustHost(world, x, y, z, face, fluid, inReach);
+        }
+        ItemFilter.End inventory = ItemFilter.resolve(world, BlockPos.pack(x, y, z), face);
+        if (inventory == null) {
+            return null;
+        }
+        long pos = BlockPos.pack(px, py, pz);
+        return inReach.test(pos) ? adjustEnd(world, pos, item, face.opposite(), inventory, inReach)
+            : "circuitry.routing.unavailable";
+    }
+
+    private static String adjustEnd(World world, long pos, ItemPipe pipe, Direction side,
+                                    ItemFilter.End inventory, LongPredicate inReach) {
         long base = inventory.base();
         SideMode flow = StorageUse.flow(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
-        pipe.follow(side, flow);
+        ItemSplitter other = ItemSplitter.at(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
+        boolean configurable = other != null && inventory.side().axis() != 1;
+        boolean insert = inventory.port().canInsert();
+        boolean extract = inventory.port().canExtract();
+        pipe.followPort(side, flow, extract, configurable);
         if (flow == SideMode.OFF) {
             return "circuitry.routing.sealed";
         }
-        ItemSplitter other = ItemSplitter.at(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
-        boolean configurable = other != null && inventory.side().axis() != 1;
+        if (!insert && !extract && !configurable) {
+            return "circuitry.routing.unavailable";
+        }
         SideMode current = !pipe.open(side) ? SideMode.OFF : pipe.pulls(side) ? SideMode.EXPORT : SideMode.IMPORT;
         boolean switchStorage = flow == SideMode.IMPORT && current == SideMode.IMPORT;
         if (switchStorage && (!inReach.test(base)
                 || !StorageUse.setFlow(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base), SideMode.BOTH))) {
             return "circuitry.routing.unavailable";
         }
-        SideMode next = switchStorage ? SideMode.EXPORT : current.next(configurable || inventory.port().canInsert(),
-            configurable || inventory.port().canExtract(), false);
+        SideMode next = switchStorage ? SideMode.EXPORT : current.next(configurable || insert, configurable || extract, false);
         if (configurable) {
+            if (!inReach.test(base)) {
+                return "circuitry.routing.unavailable";
+            }
             other.setOutput(inventory.side(), next.out());
+            pipe.followPort(side, flow, next.out(), true);
             Transport.changed(world, base);
         }
         pipe.setMode(side, next);

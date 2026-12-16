@@ -3,7 +3,9 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -26,7 +28,12 @@ import com.hytaleinfinite.circuitry.arcane.Runes;
 import com.hytaleinfinite.circuitry.arcane.Runes.Action;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import org.bson.BsonDocument;
+import org.bson.BsonDouble;
+import org.bson.BsonInt32;
+import org.bson.BsonString;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -38,6 +45,7 @@ import static com.hytaleinfinite.circuitry.arcane.ArcaneMachines.*;
 final class ArcaneTests {
     private static final String STONE = "Rock_Stone";
     private static final String PICK = "Tool_Pickaxe_Iron";
+    private static final String TEMPERED = PICK + "_Circuitry_Tempered";
     private static final String IRON = "Ingredient_Bar_Iron";
     private static final String CORE = "Circuitry_Core_Copper";
     private static final int L = 4, H = 11, A = 18, BENCH = 5, UI = 17;
@@ -123,27 +131,45 @@ final class ArcaneTests {
     }
 
     private void runes() {
-        var tool = new ItemStack(PICK).withDurability(150).withMetadata("TestMaker", Codec.STRING, "Ada");
+        var label = new ItemDisplayMetadata(Message.raw("Quarry pick"), Message.raw("Made for Ada"));
+        var tool = new ItemStack(PICK).withDurability(240).withMetadata("TestMaker", Codec.STRING, "Ada")
+            .withMetadata(ItemDisplayMetadata.KEYED_CODEC, label);
+        tool.setOverrideDroppedItemAnimation(true);
         test.expect(Runes.preview(Action.TEMPER, new ItemStack(IRON)) == null
-                && Runes.preview(Action.RECOVER, tool) == null, "reject ordinary materials and blank recovery");
+                && Runes.preview(Action.RECOVER, tool) == null && Runes.preview(Action.RECOVER, new ItemStack(TEMPERED)) == null,
+            "reject ordinary materials, blank recovery and uninscribed display variants");
         var item = tool;
         for (int rank = 1; rank <= 3; rank++) {
             var plan = Runes.preview(Action.TEMPER, item);
             if (!test.expect(plan != null && plan.crystals() == 1 && plan.cost() == rank * 6000L,
                     "plan paid Temper rank " + rank)) return;
             item = plan.item();
-            test.expect(Runes.mark(item).rank() == rank
-                    && item.getMaxDurability() == tool.getMaxDurability() * (1 + .25 * rank),
-                "Temper increases the real maximum on the original tool");
+            var display = item.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+            test.expect(Runes.mark(item) != null && Runes.mark(item).rank() == rank && TEMPERED.equals(item.getItemId())
+                    && item.getMaxDurability() == tool.getMaxDurability() * (1 + .25 * rank)
+                    && item.getDurability() == 240 + 125 * rank && item.getQualityIndex() == tool.getQualityIndex()
+                    && item.getOverrideDroppedItemAnimation() && display != null
+                    && occurrences(display.getName(), "circuitry.rune.temper") == 1
+                    && occurrences(display.getDescription(), "circuitry.rune.temperBonus") == 1,
+                "Temper " + rank + " keeps 260 uses lost, one model and one live label");
         }
-        test.expect(Runes.preview(Action.TEMPER, item) == null && Runes.preview(Action.RENEW, item) == null,
-            "no fourth rank or second inscription without recovery");
+        test.expect(Runes.mark(tool) == null && PICK.equals(tool.getItemId()) && tool.getDurability() == 240
+                && Runes.preview(Action.TEMPER, item) == null && Runes.preview(Action.RENEW, item) == null,
+            "previews preserve the source, no fourth rank or second inscription without recovery");
         var clean = Runes.preview(Action.RECOVER, item);
-        test.expect(clean != null && clean.recovered() == 3 && clean.item().getMaxDurability() == tool.getMaxDurability()
+        test.expect(clean != null && clean.recovered() == 3 && clean.crystals() == 0 && clean.cost() == 6_000
+                && PICK.equals(clean.item().getItemId()) && clean.item().getMaxDurability() == tool.getMaxDurability()
                 && Math.abs(clean.item().getDurability() - tool.getDurability()) < .001
+                && "Quarry pick".equals(clean.item().getDisplayName().getRawText())
+                && "Made for Ada".equals(clean.item().getDisplayDescription().getRawText())
                 && "Ada".equals(clean.item().getFromMetadataOrNull("TestMaker", Codec.STRING)),
-            "recovery preserves custom data, wear and original maximum");
+            "recovery preserves the base model, custom label, metadata, wear and original maximum");
+        temperWear(item);
         var armour = new ItemStack("Armor_Iron_Chest").withDurability(25);
+        var temper = Runes.preview(Action.TEMPER, armour);
+        test.expect(temper != null && armour.getItemId().equals(temper.item().getItemId())
+                && temper.item().getMaxDurability() - temper.item().getDurability() == armour.getMaxDurability() - 25,
+            "armour keeps its own fitted model and absolute wear");
         var renew = Runes.preview(Action.RENEW, armour);
         if (!test.expect(renew != null, "armour accepts Renewal")) return;
         var worn = new SimpleItemContainer((short) 1);
@@ -153,6 +179,51 @@ final class ArcaneTests {
         var repaired = Runes.preview(Action.REPAIR, worn.getItemStack((short) 0));
         test.expect(repaired != null && repaired.item().getDurability() == armour.getMaxDurability()
                 && Runes.mark(repaired.item()).action() == Action.RENEW, "repair retains the enchantment");
+    }
+
+    private static int occurrences(Message message, String key) {
+        if (message == null) return 0;
+        int total = key.equals(message.getMessageId()) ? 1 : 0;
+        if (message.getChildren() != null) {
+            for (var child : message.getChildren()) total += occurrences(child, key);
+        }
+        return total;
+    }
+
+    private void temperWear(ItemStack ranked) {
+        var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(ranked, new ExtraInfo()), new ExtraInfo());
+        if (!test.expect(saved.isValid() && TEMPERED.equals(saved.getItemId()) && Runes.mark(saved) != null
+                && saved.getDurability() == 615 && saved.getMaxDurability() == 875,
+            "saved Temper III keeps the real capacity and wear")) return;
+        var used = saved.withDurability(saved.getDurability() - 30);
+        var recovered = Runes.preview(Action.RECOVER, used);
+        test.expect(recovered != null && recovered.item().getDurability() == 210
+                && Runes.preview(Action.RECOVER, recovered.item()) == null,
+            "uses spent while tempered stay spent after recovery and a second refund is impossible");
+        var repaired = Runes.preview(Action.REPAIR, used);
+        test.expect(repaired != null && repaired.cost() == 3_000 && repaired.crystals() == 1
+                && TEMPERED.equals(repaired.item().getItemId()) && repaired.item().getDurability() == 875
+                && Runes.mark(repaired.item()).rank() == 3 && Runes.preview(Action.REPAIR, repaired.item()) == null,
+            "one paid repair restores every use up to the increased maximum");
+        var exhausted = Runes.preview(Action.RECOVER, saved.withDurability(10));
+        test.expect(exhausted != null && exhausted.item().getDurability() == 0
+                && Runes.preview(Action.TEMPER, exhausted.item()) == null
+                && Runes.preview(Action.REPAIR, exhausted.item()) != null,
+            "a depleted base tool cannot be refreshed by cycling Temper and Recover");
+        var tag = new BsonDocument("Type", new BsonString("TEMPER"))
+            .append("Rank", new BsonInt32(1)).append("Base", new BsonDouble(500));
+        var old = new ItemStack(PICK, 1, 600, 625, null).withMetadata("CircuitryRune", tag);
+        var legacy = Runes.preview(Action.RECOVER, old);
+        var upgrade = Runes.preview(Action.TEMPER, old);
+        test.expect(legacy != null && legacy.item().getDurability() == 475
+                && upgrade != null && TEMPERED.equals(upgrade.item().getItemId()) && upgrade.item().getDurability() == 725,
+            "existing inscriptions still recover and gain their new model on upgrade");
+        var reduced = new ItemStack(PICK, 1, 575, 600, null).withMetadata("CircuitryRune", tag);
+        var penalty = Runes.preview(Action.RECOVER, reduced);
+        test.expect(penalty != null && penalty.item().getMaxDurability() == 480 && penalty.item().getDurability() == 455,
+            "recovering a lowered maximum keeps both the permanent penalty and 25 lost uses");
+        var bad = saved.withMetadata("CircuitryRune", tag.clone().append("Original", new BsonString(IRON)));
+        test.expect(Runes.preview(Action.RECOVER, bad) == null, "a forged base ID cannot redirect recovery");
     }
 
     private void supply() {
@@ -206,6 +277,13 @@ final class ArcaneTests {
         var result = port == null ? null : port.extract(1, item -> true, false);
         if (!test.expect(Runes.mark(result) != null && loom.getAmount() == 14_000 && loom.input().isEmpty()
                 && port.extract(1, item -> true, false) == null, "one powered enchantment, one delivery below")) return;
+        var original = new ItemStack(PICK).getItem();
+        test.expect(TEMPERED.equals(result.getItemId()) && result.getQuantity() == 1
+                && result.getDurability() == 625 && result.getMaxDurability() == 625
+                && result.getItem().getTool() != null && Objects.equals(original.getPlayerAnimationsId(), result.getItem().getPlayerAnimationsId())
+                && result.getItem().getModel() != null && !result.getItem().getModel().equals(original.getModel())
+                && result.getItem().getIcon() != null && !result.getItem().getIcon().equals(original.getIcon()),
+            "a fresh pick comes out fully tempered with its own model and icon, retaining tool behavior and animations");
         loom.input().setItemStackForSlot((short) 0, result, false);
         test.expect(loom.select(owner, Action.RECOVER.ordinal()) && loom.start(owner, 1), "start crystal recovery");
     }
@@ -214,7 +292,10 @@ final class ArcaneTests {
         var loom = at(L);
         var hatch = at(H);
         var crystal = loom.output().getItemStack((short) 1);
-        test.expect(loom.getAmount() == 12_000 && Runes.mark(loom.output().getItemStack((short) 0)) == null
+        var tool = loom.output().getItemStack((short) 0);
+        test.expect(loom.getAmount() == 12_000 && !ItemStack.isEmpty(tool) && PICK.equals(tool.getItemId())
+                && tool.getQuantity() == 1 && tool.getMaxDurability() == 500 && tool.getDurability() == 500
+                && Runes.mark(tool) == null && tool.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC) == null
                 && !ItemStack.isEmpty(crystal) && CRYSTAL.equals(crystal.getItemId()) && crystal.getQuantity() == 1,
             "recovery returns the original tool and one crystal, charging only its own cost");
         test.expect(hatch.remaining() == 3 && hatch.getAmount() == 30_000

@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -23,6 +24,7 @@ public final class FluidPipe implements Component<ChunkStore> {
     // Track unknown fluids too. Unrestricted routes must keep carrying other mods' fluids.
     private static final int OTHER = 1 << 8;
     static final int ALL = (OTHER << 1) - 1;
+    private static final byte[][] LOCAL_MASKS = localMasks();
 
     public enum Filter {
         PLAIN("", ALL), ANY("Any", ALL), WATER("Water", 1), LAVA("Lava", 2),
@@ -133,14 +135,36 @@ public final class FluidPipe implements Component<ChunkStore> {
         return filter != Filter.PLAIN;
     }
 
-    String state(int mask) {
-        if (glass) {
-            if (open(front)) {
-                return open(front.opposite()) ? Blocks.DEFAULT_STATE : "BackClosed";
-            }
-            return open(front.opposite()) ? "FrontClosed" : "BothClosed";
+    String glassState() {
+        if (open(front)) {
+            return open(front.opposite()) ? Blocks.DEFAULT_STATE : "BackClosed";
         }
-        return (filter == Filter.PLAIN ? "Pipe" : filter.label) + mask;
+        return open(front.opposite()) ? "FrontClosed" : "BothClosed";
+    }
+
+    /**
+     * The engine rotates both the joint model and its hitboxes after selecting a state.
+     * Map the six world connections to model faces once for each possible block rotation.
+     */
+    private static byte[][] localMasks() {
+        byte[][] masks = new byte[RotationTuple.VALUES.length][64];
+        for (RotationTuple rotation : RotationTuple.VALUES) {
+            byte[] local = masks[rotation.index()];
+            for (Direction face : Direction.ALL) {
+                int worldBit = bit(Direction.of(Blocks.rotate(rotation, face.dx, face.dy, face.dz)));
+                byte localBit = (byte) bit(face);
+                for (int mask = 0; mask < local.length; mask++) {
+                    if ((mask & worldBit) != 0) local[mask] |= localBit;
+                }
+            }
+        }
+        return masks;
+    }
+
+    /** Routing, wrench clicks and the saved closed faces all stay in world coordinates. */
+    String jointState(RotationTuple rotation, int connections) {
+        int local = LOCAL_MASKS[rotation.index()][connections];
+        return (filter == Filter.PLAIN ? "Pipe" : filter.label) + local;
     }
 
     @Override

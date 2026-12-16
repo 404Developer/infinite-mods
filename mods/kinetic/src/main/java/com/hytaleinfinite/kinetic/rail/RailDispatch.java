@@ -103,6 +103,7 @@ public final class RailDispatch {
         var aspect = RailSections.admit(train, target);
         return switch (aspect) {
             case CLEAR, APPROACH -> null;
+            case HELD -> RailRiders.driven(train) ? "Red · Exit, then wrench the signal" : "Red · Manual hold on signal";
             default -> aspect.description;
         };
     }
@@ -229,8 +230,15 @@ public final class RailDispatch {
         Rail rail = at(world, pos);
         if (rail == null) return;
         if (rail.kind() == SIGNAL) {
-            lines.add(TrackPath.at(world, pos).front() + " · " + RailSections.lamp(world, pos, rail).description);
-            lines.add("F on empty signal to hold or release · Power holds red");
+            var aspect = RailSections.lamp(world, pos, rail);
+            lines.add(TrackPath.at(world, pos).front() + " · " + aspect.description);
+            if (rail.mode) {
+                lines.add(rail.occupied() ? "Exit the train, then wrench the signal to release the hold"
+                    : "Empty hand · F on the signal to release the hold");
+                if (high(world, pos)) lines.add("Also switch off power to release this signal");
+            } else if (aspect != RailSections.Aspect.POWERED) {
+                lines.add("Empty signal · F with an empty hand to hold red");
+            }
         }
         if (rail.kind() == STOP) {
             lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to name");

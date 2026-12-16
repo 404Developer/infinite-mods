@@ -61,6 +61,9 @@ public final class Instruments {
         for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK)) {
             SignalOutputs.register(id, (world, x, y, z) -> {
                 Instrument s = Instrument.at(world, x, y, z);
+                if (s != null && WIRELESS.equals(id)) {
+                    s.sampleBy = 0; // The wiring step has now observed this high or low.
+                }
                 var face = CLOCK.equals(id) ? Direction.DOWN : front(world, x, y, z);
                 return new SignalOutputs.Output(s == null ? 0 : s.output, face);
             });
@@ -150,14 +153,14 @@ public final class Instruments {
     }
 
     private static void tick(World world, long[] loaded) {
-        Radio.expire(world);
         if (loaded.length == 0) {
+            Radio.sample(world, null);
             return;
         }
         Arrays.sort(loaded);
         var stations = new Long2ObjectLinkedOpenHashMap<Station>(loaded.length);
-        Radio frame = new Radio();
-        frame.remotes(world);
+        Radio frame = new Radio(world.getTick(), world.getTps());
+        Radio.sample(world, frame);
         for (long pos : loaded) {
             int x = x(pos), y = y(pos), z = z(pos);
             Instrument s = Instrument.at(world, x, y, z);
@@ -187,7 +190,7 @@ public final class Instruments {
             if (LINK.equals(at.id)) {
                 link(world, at, frame);
             } else if (WIRELESS.equals(at.id) && s.receiving) {
-                s.output = frame.receive(at.pos, s.channel);
+                s.output = frame.receive(at.pos, s);
                 s.reading = Reading.signal(s.output);
                 at.show(world, s.output == 0 ? "Receive" : "ReceiveOn");
             }
@@ -244,10 +247,23 @@ public final class Instruments {
         if (s.count < Long.MAX_VALUE) {
             s.count++;
         }
+        int x = x(at.pos), y = y(at.pos), z = z(at.pos);
+        if ("Ringing".equals(Blocks.state(world, x, y, z))) {
+            // An edge can arrive before the previous swing settles. Restart the existing
+            // animation in place instead of briefly replacing the bell with an idle model.
+            var module = BlockAnimationModule.get();
+            if (module != null && (module.setBlockAnimationPhase(world.getChunkStore(), x, y, z, 0)
+                    || module.setBlockAnimationSpeed(world.getChunkStore(), x, y, z, 1, 0))
+                && BlockAnimations.afterChange(world, x, y, z)) {
+                module.setBlockAnimationPhase(world.getChunkStore(), x, y, z, 0);
+                BlockAnimations.afterChange(world, x, y, z);
+            }
+        } else {
+            at.show(world, "Ringing");
+        }
         s.holdUntil = world.getTick() + 12;
-        at.show(world, "Ringing");
         at.save(world);
-        InstrumentUse.sound(world, x(at.pos), y(at.pos), z(at.pos), s.tone.sound);
+        InstrumentUse.sound(world, x, y, z, s.tone.sound);
     }
 
     private static void link(World world, Station at, Radio frame) {

@@ -17,6 +17,7 @@ public final class RailOrders {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
         THROUGH, TURN, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT,
         HOLD, CLEAR, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
+        SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
 
@@ -86,6 +87,8 @@ public final class RailOrders {
         if (rail.car != null) {
             Train train = Train.find(world, pos, rail);
             if (train == null || rail.car.phase != 0 || RailDispatch.aboard(train)) return Result.BUSY;
+            // Empty-hand use on a fitted car boards it. Release the post separately, leaving the brake alone.
+            if (!crouching && rail.kind() == SIGNAL && rail.mode) return toggle(world, pos, rail);
             if (crouching && CartWorks.separate(train)) return Result.UNLINKED;
             if (crouching && CartWorks.join(train)) return Result.COUPLED;
             if (crouching) {
@@ -117,7 +120,17 @@ public final class RailOrders {
             case SWITCH -> rail.mode ? Result.TURN : Result.THROUGH;
             case POWERED -> rail.mode ? Result.POWER : Result.AUTO;
             case DETECTOR -> rail.mode ? Result.LADEN : Result.ALL;
-            case SIGNAL -> rail.mode ? Result.HOLD : Result.CLEAR;
+            case SIGNAL -> {
+                sound(world, pos, "Switch");
+                yield switch (RailSections.lamp(world, pos, rail)) {
+                    case HELD -> Result.HOLD;
+                    case POWERED -> Result.SIGNAL_POWERED;
+                    case STOPPED -> Result.SIGNAL_OCCUPIED;
+                    case DISCONNECTED -> Result.SIGNAL_GAP;
+                    case UNKNOWN -> Result.SIGNAL_RANGE;
+                    case CLEAR, APPROACH -> Result.CLEAR;
+                };
+            }
             default -> rail.mode ? Result.UNLOAD : Result.LOAD;
         };
     }

@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
+import com.hytaleinfinite.api.assembly.Assembly;
+import com.hytaleinfinite.api.assembly.AssemblyPart;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -259,15 +261,51 @@ public final class ModulePlacement extends EntityEventSystem<EntityStore, PlaceB
         return CompactGenerators.socketFace(world, bx, by, bz) == side.opposite() ? tower : null;
     }
 
+    /** Older upright modules have no saved face. Leave room for a missing upper part during assembly. */
+    static boolean isolated(World world, int x, int y, int z) {
+        for (Direction side : SIDES) {
+            int sx = x + side.dx, sz = z + side.dz;
+            if (!Blocks.isClear(Blocks.type(world, sx, y, sz))) {
+                return false; // Includes a neighbour in an unloaded chunk.
+            }
+            var below = Blocks.type(world, sx, y - 1, sz);
+            if (Assembly.of(below) != null || AssemblyPart.of(below) != null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** These upper walls are open over a fixed deck. The furnace has a solid casing on both rows. */
+    static boolean braced(World world, int x, int y, int z, Direction side) {
+        if (side.dy != 0) {
+            return false;
+        }
+        long base = Blocks.base(world, x + side.dx, y, z + side.dz);
+        if (BlockPos.y(base) != y - 1) {
+            return false;
+        }
+        var block = Blocks.withoutState(Blocks.type(world, BlockPos.x(base), y - 1, BlockPos.z(base)));
+        return block != null && switch (block.getId()) {
+            case "Circuitry_Assembler", "Circuitry_Foundry", "Circuitry_Grinder", PoweredMachine.CENTRIFUGE -> true;
+            default -> false;
+        };
+    }
+
     @Nullable
     static PoweredMachine processor(World world, int x, int y, int z, Direction side) {
-        if (side == Direction.DOWN || Blocks.type(world, x + side.dx, y + side.dy, z + side.dz) == null) {
+        if (side == Direction.DOWN) {
+            return null;
+        }
+        var support = Blocks.type(world, x + side.dx, y + side.dy, z + side.dz);
+        if (support == null || Blocks.isClear(support)) {
             return null;
         }
         long pos = Blocks.base(world, x + side.dx, y + side.dy, z + side.dz);
         int bx = BlockPos.x(pos), by = BlockPos.y(pos), bz = BlockPos.z(pos);
         PoweredMachine machine = PoweredMachines.at(world, bx, by, bz);
-        if (machine == null || !Assemblies.isReady(world, bx, by, bz)) {
+        if (machine == null || !Assemblies.isReady(world, bx, by, bz)
+                || Assemblies.base(world, BlockPos.pack(x, y, z)) == pos) {
             return null;
         }
         if (side == Direction.UP) {

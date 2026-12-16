@@ -112,7 +112,7 @@
             }
           ],
           "HitboxType": "Kinetic_Workshop_Door_Open",
-          "InteractionHitboxType": "Kinetic_Workshop_Door_Open"
+          "InteractionHitboxType": "Kinetic_Workshop_Door"
         },
         "Closing": {
           "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door.blockymodel",
@@ -123,8 +123,208 @@
             }
           ],
           "HitboxType": "Kinetic_Workshop_Door_Open",
-          "InteractionHitboxType": "Kinetic_Workshop_Door_Open",
+          "InteractionHitboxType": "Kinetic_Workshop_Door",
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_Closing.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "LeftClosed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_LeftClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_LeftClosed"
+        },
+        "LeftOpening": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_LeftClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_LeftClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "LeftOpen": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_LeftOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_LeftClosed"
+        },
+        "LeftClosing": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_LeftOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_LeftClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosing.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "RightClosed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_RightClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_RightClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_RightClosed"
+        },
+        "RightOpening": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_RightOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_RightClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_RightClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_RightOpening.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "RightOpen": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_RightOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_RightOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_RightClosed"
+        },
+        "RightClosing": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_RightClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_RightOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_RightClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_RightClosing.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "CrossLeftClosed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossLeftClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossLeftClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossLeftClosed"
+        },
+        "CrossLeftOpening": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossLeftOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossLeftClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossLeftClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossLeftOpening.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "CrossLeftOpen": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossLeftOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossLeftOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossLeftClosed"
+        },
+        "CrossLeftClosing": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossLeftClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossLeftOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossLeftClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossLeftClosing.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "CrossRightClosed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossRightClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossRightClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossRightClosed"
+        },
+        "CrossRightOpening": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossRightOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossRightClosed",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossRightClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossRightOpening.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "CrossRightOpen": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossRightOpening.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftOpening.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossRightOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossRightClosed"
+        },
+        "CrossRightClosing": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossRightClosed.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_LeftClosed.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Workshop_Door_CrossRightOpen",
+          "InteractionHitboxType": "Kinetic_Workshop_Door_CrossRightClosed",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Workshop_Door_CrossRightClosing.blockyanim",
           "CustomModelAnimationSpeed": 1,
           "Looping": false
         }

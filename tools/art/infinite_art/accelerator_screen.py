@@ -129,7 +129,13 @@ def instruments(body, folder, research):
     yield from progress(body, folder, 177, "panel.progress" if research else "fieldLoop.charge")
     width = 140 if research else 93
     for i, name in enumerate(("Run", "Stop")):
-        yield key(folder, name, 10+i*width, 201, width, "panel."+name.lower(), True, AMBER if i else DEEP_TEAL)
+        button = key(folder, name, 10+i*width, 201, width, "panel."+name.lower(), True, AMBER if i else DEEP_TEAL)
+        if research and name == "Run":
+            # The page shows exactly one of these controls, including on initial open and after reload.
+            for choice in (button, key(folder, "Prerequisite", 10, 201, width)):
+                yield choice.replace("{\n", "{\n      Visible: false;\n", 1)
+        else:
+            yield button
     if not research:
         yield key(folder, "Reverse", 196, 201, 94)
     # Six rows of telemetry. The diagnostics stay visible while inspecting the player's inventory.

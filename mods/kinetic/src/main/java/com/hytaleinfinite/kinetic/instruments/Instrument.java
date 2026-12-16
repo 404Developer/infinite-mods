@@ -120,6 +120,10 @@ public final class Instrument implements Component<ChunkStore> {
 
     // Rebuilt on the world thread. Probe reads these without ever stepping the circuit.
     int output;
+    // A receiver drains only contiguous live frames. No queued taps travel with a saved or moved block.
+    int pendingTaps;
+    long nextTapTick;
+    long sampleBy;
     long holdUntil;
     @Nullable Reading reading;
     @Nullable Long source;

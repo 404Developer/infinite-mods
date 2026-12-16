@@ -71,7 +71,16 @@
         "CircuitryModule": {}
       }
     },
-    "VariantRotation": "Pipe"
+    "VariantRotation": "Pipe",
+    "State": {
+      "Definitions": {
+        "Braced": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Capacitor_Braced.blockymodel",
+          "HitboxType": "Circuitry_Capacitor_Braced",
+          "InteractionHitboxType": "Circuitry_Capacitor_Braced"
+        }
+      }
+    }
   },
   "Model": "Items/Infinite/Circuitry/Capacitor_Held.blockymodel",
   "Texture": "Items/Infinite/Circuitry/Capacitor_Held.png",

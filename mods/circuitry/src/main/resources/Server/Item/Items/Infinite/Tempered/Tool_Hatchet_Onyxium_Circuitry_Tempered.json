@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Hatchet_Onyxium",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Hatchet_Onyxium.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Hatchet_Onyxium.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Hatchet_Onyxium_Circuitry_Tempered.png"
+}

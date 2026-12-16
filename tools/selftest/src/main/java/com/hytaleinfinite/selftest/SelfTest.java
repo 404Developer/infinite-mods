@@ -78,6 +78,7 @@ final class SelfTest {
     // Both rigs measure loose items, including any that would fall from a station above them.
     private static final int FREIGHT_LOOP = OX + 448;
     private static final int LIFT_TESTS = OX + 512;
+    private static final int BOARDING_TESTS = OX + 576;
 
     private record Yard(int x, int[] heights) {}
 
@@ -85,7 +86,8 @@ final class SelfTest {
     private static final List<Yard> YARDS = List.of(new Yard(OX, TEST_HEIGHTS), new Yard(YARD, YARD_HEIGHTS),
         new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS),
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
-        new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}));
+        new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
+        new Yard(BOARDING_TESTS, new int[]{136, 168, 200}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -472,6 +474,12 @@ final class SelfTest {
         var railDriver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);
         last = Math.max(last, railDriver.schedule());
         screens.visit(railDriver::use);
+        var railPlatforms = new RailPlatformTests(this, world, BOARDING_TESTS + 2, 130, OZ + 2);
+        last = Math.max(last, railPlatforms.schedule());
+        screens.visit(railPlatforms::use);
+        var seatTargets = new RailSeatTargetTests(this, world, BOARDING_TESTS + 2, 162, OZ + 2);
+        last = Math.max(last, seatTargets.schedule());
+        screens.visit(seatTargets::use);
         var railSchedule = new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2);
         last = Math.max(last, railSchedule.schedule());
         screens.visit(railSchedule::use);
@@ -521,6 +529,9 @@ final class SelfTest {
         var splice = new ModuleSpliceTests(this, world, FACTORY + 2, 114, OZ + 2);
         last = Math.max(last, splice.schedule());
         screens.visit(splice::use);
+        var machineMenus = new MachineMenuTests(this, world, BOARDING_TESTS + 2, 194, OZ + 2);
+        last = Math.max(last, machineMenus.schedule());
+        screens.visit(machineMenus::use);
         last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());
         scheduleOrigin = 0;

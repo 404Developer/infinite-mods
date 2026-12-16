@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -23,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** A two-cell sliding panel. Up to eight adjacent panels in one plane share a handle and signal. */
+/** A sliding door. Side-by-side panels share one opening, keeping their original placement rotations. */
 public final class WorkshopDoor implements Component<ChunkStore> {
     private static final int MAX_WIDTH = 8;
     private static final String OPENING = "Opening", OPEN = "Open", CLOSING = "Closing";
@@ -44,11 +45,68 @@ public final class WorkshopDoor implements Component<ChunkStore> {
     private int travel;
     private boolean obstructed;
 
+    /** In the panel's own coordinates the outer post is at one of the four edges. */
+    enum Frame {
+        SINGLE("", 0, 0), LEFT("Left", -1, 0), RIGHT("Right", 1, 0),
+        CROSS_LEFT("CrossLeft", 0, -1), CROSS_RIGHT("CrossRight", 0, 1);
+
+        final String closed, opening, open, closing;
+        private final int dx, dz;
+
+        Frame(String prefix, int dx, int dz) {
+            this.dx = dx;
+            this.dz = dz;
+            closed = prefix.isEmpty() ? Blocks.DEFAULT_STATE : prefix + "Closed";
+            opening = prefix + OPENING;
+            open = prefix + OPEN;
+            closing = prefix + CLOSING;
+        }
+
+        String state(String phase) {
+            return switch (phase) {
+                case OPENING -> opening;
+                case OPEN -> open;
+                case CLOSING -> closing;
+                default -> closed;
+            };
+        }
+
+        static Frame of(String state) {
+            if (state.startsWith("Left")) return LEFT;
+            if (state.startsWith("Right")) return RIGHT;
+            if (state.startsWith("CrossLeft")) return CROSS_LEFT;
+            if (state.startsWith("CrossRight")) return CROSS_RIGHT;
+            return SINGLE;
+        }
+
+        static Frame facing(RotationTuple rotation, Direction outer) {
+            var localX = Direction.of(Blocks.rotate(rotation, 1, 0, 0));
+            if (localX == outer) return RIGHT;
+            if (localX == outer.opposite()) return LEFT;
+            var localZ = Direction.of(Blocks.rotate(rotation, 0, 0, 1));
+            if (localZ == outer) return CROSS_RIGHT;
+            if (localZ == outer.opposite()) return CROSS_LEFT;
+            return SINGLE;
+        }
+    }
+
+    static String phase(String state) {
+        if (state.endsWith(OPEN)) return OPEN;
+        if (state.endsWith(OPENING)) return OPENING;
+        if (state.endsWith(CLOSING)) return CLOSING;
+        return Blocks.DEFAULT_STATE;
+    }
+
+    /** State with its post on a specified world edge, including panels placed across the doorway. */
+    public static String pairedState(World world, int x, int y, int z, Direction outer, String phase) {
+        return Frame.facing(Blocks.rotation(world, x, y, z), outer).state(phase);
+    }
+
     static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(WorkshopDoor.class, "KineticWorkshopDoor", CODEC);
         SignalInputs.register(Gadgets.DOOR);
         SignalReadings.register(Gadgets.DOOR, (world, x, y, z, kind) -> kind == SignalReadings.Kind.ACTIVITY
-            ? new SignalReadings.Reading(kind, OPEN.equals(Blocks.state(world, x, y, z)) ? 1 : 0, 1) : null);
+            ? new SignalReadings.Reading(kind, OPEN.equals(phase(Blocks.state(world, x, y, z))) ? 1 : 0, 1) : null);
         Inspector.register(WorkshopDoor::inspect);
     }
 
@@ -83,29 +141,71 @@ public final class WorkshopDoor implements Component<ChunkStore> {
     @Nullable
     public static WorkshopDoor at(World world, int x, int y, int z) {
         long pos = Blocks.origin(world, x, y, z);
-        return BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return root(world, pos);
+    }
+
+    /** Only a loaded lower cell is a panel. Never link to the upper filler of a lower storey. */
+    @Nullable
+    private static WorkshopDoor root(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (block == null || !Gadgets.DOOR.equals(block.getId()) || Blocks.origin(world, x, y, z) != pos) return null;
+        return BlockEntities.get(type, world, x, y, z);
+    }
+
+    /** Resolve corners by the centre panel's own track so both handles always discover the same row. */
+    @Nullable
+    private static Direction axis(World world, long pos) {
+        boolean acrossX = root(world, BlockPos.offset(pos, Direction.WEST)) != null
+            || root(world, BlockPos.offset(pos, Direction.EAST)) != null;
+        boolean acrossZ = root(world, BlockPos.offset(pos, Direction.NORTH)) != null
+            || root(world, BlockPos.offset(pos, Direction.SOUTH)) != null;
+        if (!acrossX) return acrossZ ? Direction.SOUTH : null;
+        if (!acrossZ) return Direction.EAST;
+        var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return Blocks.rotate(rotation, 1, 0, 0).x != 0 ? Direction.EAST : Direction.SOUTH;
     }
 
     private static List<Panel> row(World world, long pos) {
-        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        WorkshopDoor center = BlockEntities.get(type, world, x, y, z);
+        WorkshopDoor center = root(world, pos);
         if (center == null) return List.of();
-        var rotation = Blocks.rotation(world, x, y, z);
-        var side = Direction.of(Blocks.rotate(rotation, 1, 0, 0));
+        var side = axis(world, pos);
         Panel first = new Panel(pos, center);
-        if (side == null || side.dy != 0) return List.of(first);
+        if (side == null) return List.of(first);
         var panels = new ArrayList<Panel>();
         panels.add(first);
-        for (int sign : new int[]{-1, 1}) {
-            for (int distance = 1; distance <= MAX_WIDTH; distance++) {
-                int nx = x + sign * distance * side.dx, nz = z + sign * distance * side.dz;
-                var door = BlockEntities.get(type, world, nx, y, nz);
-                if (door == null || !rotation.equals(Blocks.rotation(world, nx, y, nz))) break;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            long next = pos;
+            while (true) {
+                next = BlockPos.offset(next, sign * side.dx, 0, sign * side.dz);
+                var door = root(world, next);
+                if (door == null || axis(world, next) != side) break;
                 if (panels.size() == MAX_WIDTH) return List.of(first);
-                panels.add(new Panel(BlockPos.pack(nx, y, nz), door));
+                panels.add(sign < 0 ? 0 : panels.size(), new Panel(next, door));
             }
         }
         return panels;
+    }
+
+    /** Pair in world order, independent of tracker order and which handle was used. */
+    private static Frame frame(World world, List<Panel> row, int index, Frame previous) {
+        Panel panel = row.get(index);
+        int other = index ^ 1;
+        if (other >= row.size() && previous == Frame.SINGLE) return Frame.SINGLE;
+        var rotation = Blocks.rotation(world, panel.x(), panel.y(), panel.z());
+        if (other < row.size()) {
+            Panel mate = row.get(other);
+            Direction outer = Direction.of(panel.x() - mate.x(), 0, panel.z() - mate.z());
+            return Frame.facing(rotation, outer);
+        }
+        // Chunk sections and their block entities can resume on different ticks. Wait for a known neighbour.
+        var edge = Blocks.rotate(rotation, previous.dx, 0, previous.dz);
+        int x = panel.x() - edge.x, y = panel.y(), z = panel.z() - edge.z;
+        var neighbour = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (neighbour == null || neighbour.isUnknown()) return previous;
+        if (Gadgets.DOOR.equals(neighbour.getId()) && Blocks.origin(world, x, y, z) == BlockPos.pack(x, y, z)
+                && BlockEntities.get(type, world, x, y, z) == null) return previous;
+        return Frame.SINGLE;
     }
 
     public int mode() { return mode; }
@@ -121,7 +221,8 @@ public final class WorkshopDoor implements Component<ChunkStore> {
 
     private static boolean powered(World world, List<Panel> row) {
         for (Panel panel : row) {
-            if (SignalInputs.level(world, panel.x(), panel.y(), panel.z()) > 0) return true;
+            if (SignalInputs.level(world, panel.x(), panel.y(), panel.z()) > 0
+                    || SignalInputs.level(world, panel.x(), panel.y() + 1, panel.z()) > 0) return true;
         }
         return false;
     }
@@ -169,7 +270,7 @@ public final class WorkshopDoor implements Component<ChunkStore> {
                 if (!d.latched || d.hold > 0) panel.save(world);
             }
             open |= d.latched;
-            String state = panel.state(world);
+            String state = phase(panel.state(world));
             closing |= OPEN.equals(state) || CLOSING.equals(state);
         }
         // Leave the doorway clear through the closing animation and check again before solidifying.
@@ -183,10 +284,16 @@ public final class WorkshopDoor implements Component<ChunkStore> {
             }
         }
         boolean sounded = false;
-        for (Panel panel : row) {
+        for (int i = 0; i < row.size(); i++) {
+            Panel panel = row.get(i);
             var d = panel.door;
             d.obstructed = blocked;
-            String state = panel.state(world);
+            String current = panel.state(world);
+            Frame previous = Frame.of(current);
+            Frame frame = frame(world, row, i, previous);
+            // Re-pairing or losing the other half can bring a post into a previously clear cell.
+            if (frame != previous && panel.occupied(world)) frame = previous;
+            String state = phase(current);
             String next = state;
             if (OPENING.equals(state)) {
                 if (--d.travel <= 0) next = OPEN;
@@ -198,10 +305,11 @@ public final class WorkshopDoor implements Component<ChunkStore> {
             } else if (open) {
                 next = OPENING;
             }
-            if (!next.equals(state) && Blocks.setState(world, panel.x(), panel.y(), panel.z(), next)) {
+            String target = frame.state(next);
+            if (!target.equals(current) && Blocks.setState(world, panel.x(), panel.y(), panel.z(), target)) {
                 if (OPENING.equals(next) || CLOSING.equals(next)) {
                     d.travel = Math.max(1, (world.getTps() * 2 + 4) / 5);
-                    if (!sounded) {
+                    if (!sounded && !next.equals(state)) {
                         Gadgets.sound(world, panel.pos, OPENING.equals(next) ? "Workshop_Door_Open" : "Workshop_Door_Close");
                         sounded = true;
                     }
@@ -216,7 +324,7 @@ public final class WorkshopDoor implements Component<ChunkStore> {
         if (panel == null) return;
         var row = row(world, Blocks.origin(world, x, y, z));
         int mode = rowMode(row);
-        lines.add("Sliding door · " + row.size() + " wide · " + MODES[mode]);
+        lines.add((row.size() == 2 ? "Double sliding door" : "Sliding door") + " · " + row.size() + " wide · " + MODES[mode]);
         lines.add(panel.obstructed ? "Waiting for a clear doorway"
             : powered(world, row) ? "Held open by signal" : mode == 2 ? "Apply a signal to open" : "F to open or close");
         lines.add("Wrench to change the return spring or require a signal");

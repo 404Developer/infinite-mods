@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Pickaxe_Onyxium",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Pickaxe_Onyxium.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Pickaxe_Onyxium.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Pickaxe_Onyxium_Circuitry_Tempered.png"
+}

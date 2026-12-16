@@ -1,0 +1,29 @@
+{
+  "Model": "Items/Infinite/Circuitry/Mining/Quarry_Prism.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Mining/Quarry_Prism.png",
+  "EyeHeight": 0,
+  "HitBox": {
+    "Min": {
+      "X": -0.225,
+      "Y": -0.225,
+      "Z": -0.225
+    },
+    "Max": {
+      "X": 0.225,
+      "Y": 0.225,
+      "Z": 0.225
+    }
+  },
+  "AnimationSets": {
+    "Working": {
+      "Animations": [
+        {
+          "Animation": "Items/Infinite/Circuitry/Mining/Quarry_Prism.blockyanim",
+          "Speed": 1,
+          "Looping": true,
+          "BlendingDuration": 0.04
+        }
+      ]
+    }
+  }
+}

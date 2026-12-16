@@ -18,12 +18,12 @@ final class PipeWindow {
     private GlassSleeve sleeve;
     private int largest;
 
-    void align(FluidPipe pipe, int mask) {
+    void align(FluidPipe pipe) {
         if (front != pipe.front()) {
             moving = null;
         }
         front = pipe.front();
-        idle = pipe.state(mask);
+        idle = pipe.glassState();
     }
 
     /** If two pumps share a line, show the largest successful transfer, using pump order for ties. */

@@ -1,5 +1,7 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -14,6 +16,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -227,6 +230,10 @@ final class TransportTests {
         test.place(x + 11, y, z + 1, FILTER, WEST);
     }
 
+    private static <T> T saved(Codec<T> codec, T value) {
+        return codec.decode(codec.encode(value, new ExtraInfo()), new ExtraInfo());
+    }
+
     private void load() {
         for (String id : new String[]{PIPE, "Circuitry_Fluid_Pipe", SPLITTER}) {
             var interactions = BlockType.getAssetMap().getAsset(id).getInteractions();
@@ -237,7 +244,7 @@ final class TransportTests {
         ItemStack copper = new ItemStack(BAR, 19);
         test.expect(f.remember(copper) && !f.remember(copper) && f.accepts(copper)
             && !f.accepts(new ItemStack(STICK, 1)), "the filter remembers one example of a stack");
-        ItemFilter saved = ItemFilter.CODEC.decode(ItemFilter.CODEC.encode(f));
+        ItemFilter saved = saved(ItemFilter.CODEC, f);
         test.expect(saved.accepts(copper) && saved.samples().getItemStack((short) 0).getQuantity() == 1,
             "filter rules survive a save");
         test.expect(port(10, 1, WEST) == null, "a pair of filters pointing into each other has no inventory");
@@ -247,7 +254,11 @@ final class TransportTests {
         chest(0, 0).addItemStack(copper);
         test.expect("circuitry.routing.pull".equals(use(1, 0, WEST)), "the pipe pulls from its west end");
         ItemPipe pipe = ItemPipe.at(world, x + 1, y, z);
-        test.expect(ItemPipe.CODEC.decode(ItemPipe.CODEC.encode(pipe)).pulls(WEST), "pipe settings survive a save");
+        test.expect(saved(ItemPipe.CODEC, pipe).pulls(WEST), "pipe settings survive a save");
+        test.expect("circuitry.routing.pull".equals(use(2, 0, WEST)) && pipe.pulls(EAST)
+            && "circuitry.routing.closed".equals(use(1, 0, EAST)) && !pipe.open(EAST)
+            && "circuitry.routing.deliver".equals(use(2, 0, WEST)) && pipe.pulls(WEST) && !pipe.pulls(EAST)
+            && f.lastPass() == 0, "a filter face selects only its attached pipe end without passing an item");
 
         chest(0, 4).addItemStack(new ItemStack(STICK, 72));
         var energy = EnergyLookup.find(world, x + 1, y, z + 5, SOUTH);
@@ -256,9 +267,24 @@ final class TransportTests {
         use(1, 4, WEST);
         test.expect("circuitry.routing.closed".equals(use(1, 14, EAST))
             && "circuitry.routing.deliver".equals(use(1, 14, EAST)), "fuel inputs cycle only between off and delivery");
+        ItemPipe fuel = ItemPipe.at(world, x + 1, y, z + 14);
+        var mode = BlockSides.energy(world, x + 2, y, z + 14, WEST);
+        test.expect(use(2, 14, NORTH) == null && fuel.open(EAST)
+            && "circuitry.routing.closed".equals(use(2, 14, WEST)) && !fuel.open(EAST)
+            && "circuitry.routing.deliver".equals(use(1, 14, EAST)) && fuel.open(EAST) && !fuel.pulls(EAST)
+            && "circuitry.routing.closed".equals(use(1, 14, EAST))
+            && "circuitry.routing.deliver".equals(use(2, 14, WEST))
+            && BlockSides.energy(world, x + 2, y, z + 14, WEST) == mode,
+            "the generator and its pipe edit one fuel input without altering a power face");
         chest(0, 14).addItemStack(new ItemStack("Ingredient_Charcoal", 2));
         use(1, 14, WEST);
 
+        ItemPipe left = ItemPipe.at(world, x + 2, y, z + 7);
+        test.expect("circuitry.routing.pull".equals(use(3, 7, WEST)) && splitter().output(WEST)
+            && left.pulls(EAST) && !splitter().output(EAST)
+            && "circuitry.routing.closed".equals(use(2, 7, EAST)) && !left.open(EAST) && !splitter().output(WEST)
+            && "circuitry.routing.deliver".equals(use(3, 7, WEST)) && left.open(EAST) && !left.pulls(EAST),
+            "a horizontal splitter face mirrors its pipe through pull, close and reconnect");
         use(2, 7, EAST);
         use(4, 7, WEST);
         test.expect(splitter().output(WEST) && splitter().output(EAST), "pipe controls also configure the adjoining splitter");
@@ -279,7 +305,7 @@ final class TransportTests {
         test.expect(a.extract(9, i -> true, true).getQuantity() == 3 && s.count() == 5 && !a.canInsert(),
             "the first odd item is reserved for the north, probes consume nothing");
         in.insert(new ItemStack(STICK, 1), false);
-        ItemSplitter copy = ItemSplitter.CODEC.decode(ItemSplitter.CODEC.encode(s));
+        ItemSplitter copy = saved(ItemSplitter.CODEC, s);
         test.expect(copy.reserved(NORTH) == 3 && copy.reserved(EAST) == 3 && copy.count() == 6,
             "remainders rotate and saved reservations balance");
         test.expect("circuitry.routing.overflow".equals(use(10, 7, UP)) && "circuitry.routing.round_robin".equals(use(10, 7, UP)),
@@ -306,7 +332,7 @@ final class TransportTests {
             "the allow list keeps the rejected stack in its chest");
         filter().configure(true, false, false);
         test.expect(port(2, 0, WEST).extract(1, i -> true, true) == null, "the block list protects extraction too");
-        test.expect(booster().getAmount() == 32 && PipeBooster.CODEC.decode(PipeBooster.CODEC.encode(booster())).getAmount() == 32
+        test.expect(booster().getAmount() == 32 && saved(PipeBooster.CODEC, booster()).getAmount() == 32
             && "Ready".equals(Blocks.state(world, x + 1, y, z + 5)), "the parked booster retains its charge");
         test.expect("circuitry.routing.closed".equals(use(1, 4, SOUTH)), "clicking the booster arm disconnects it");
         test.later(2, () -> test.expect("Retracting".equals(Blocks.state(world, x + 1, y, z + 5)),

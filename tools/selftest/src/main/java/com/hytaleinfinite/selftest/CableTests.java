@@ -148,6 +148,11 @@ final class CableTests {
         test.step(from + 37, this::checkAllLinked);
         test.step(from + 40, this::startMeasuring);
         test.step(from + 60, this::checkCharged);
+        test.step(from + 62, this::buildWrenchRuns);
+        for (int phase = 0; phase <= 8; phase++) {
+            int step = phase;
+            test.step(from + 65 + 3 * phase, () -> checkWrenchRuns(step));
+        }
         test.step(from + 100, this::checkFull);
         test.step(from + 100, this::checkEven);
         test.step(from + 135, this::checkHeld);
@@ -664,6 +669,92 @@ final class CableTests {
         test.expect(arm.face() == Direction.UP && near(arm.x(), 0.4) && arm.y() > 0.1 && arm.y() < 0.2, "on a cable, at the arm they see " + arm);
         BlockHit miss = hit(2, SIDES, new Vector3d(0, 0, 3), new Vector3d(0, 0, 1));
         test.expect(miss.face() == Direction.NORTH, "and looking past one, at the side toward them " + miss);
+    }
+
+    // Three isolated, double-ended runs. The cable, the two machines and the outside world
+    // deliberately disagree on which way is up. One more run has an export-only machine.
+    private static final Direction[] AXES = {Direction.EAST, Direction.UP, Direction.SOUTH};
+    private static final SideMode[] CYCLE = {SideMode.IMPORT, SideMode.EXPORT, SideMode.BOTH, SideMode.OFF};
+    private static final String ADVANCED = "Circuitry_Advanced_Cable";
+    // The large generator screen test occupies the lower level at the east end of this row.
+    private static final int WRENCH_Y = 3;
+
+    private void buildWrenchRuns() {
+        for (Direction axis : AXES) {
+            int z = oz + KINDS + 4 * axis.axis();
+            test.place(ox + BROKEN, oy + WRENCH_Y, z, axis == Direction.UP ? CABLE : ADVANCED, axis.opposite());
+            for (Direction end : List.of(axis, axis.opposite())) {
+                test.place(ox + BROKEN + end.dx, oy + WRENCH_Y + end.dy, z + end.dz, BATTERY, end);
+            }
+        }
+        test.place(ox + 14, oy + 1, oz + PLACED, "Kinetic_Dynamo", Direction.WEST);
+        place(15, 1, PLACED, ADVANCED);
+    }
+
+    private void checkWrenchRuns(int phase) {
+        for (Direction axis : AXES) {
+            int z = KINDS + 4 * axis.axis();
+            Vector3i cable = new Vector3i(ox + BROKEN, oy + WRENCH_Y, oz + z);
+            Direction selected = phase < 4 ? axis : axis.opposite();
+            SideMode current = CYCLE[phase % 4];
+            int signs = 0;
+            for (Direction end : List.of(selected, selected.opposite())) {
+                SideMode expected = end == selected ? current : SideMode.IMPORT;
+                int x = cable.x + end.dx, y = cable.y + end.dy, at = cable.z + end.dz;
+                Direction socket = end.opposite();
+                EnergyStorage port = EnergyLookup.find(world, x, y, at, socket);
+                boolean physical = port == null ? expected == SideMode.OFF
+                    : port.canInsert() == expected.in() && port.canExtract() == expected.out();
+                for (Direction face : Direction.ALL) {
+                    physical &= BlockSides.energy(world, x, y, at, face) == (face == socket ? expected : SideMode.IMPORT);
+                }
+                test.expect(physical, "wrench phase " + phase + " preserves every other port at " + end + ", expects " + expected);
+                signs += EnergyCable.sign(localEnd(cable, end), expected);
+            }
+            expectSigns(BROKEN, WRENCH_Y, z, signs, "rotated cable shows both independent port roles on " + axis + " at " + phase);
+            expectNetwork(BROKEN, WRENCH_Y, z, 1, current == SideMode.OFF ? 1 : 2, "disconnect only the chosen end on " + axis);
+            if (phase < 8) {
+                SideMode next = CYCLE[(phase + 1) % 4];
+                boolean direct = phase == 1 || phase == 4 || phase == 6;
+                SideMode got = wrenchEnd(cable, selected, direct, current == SideMode.OFF);
+                test.expect(got == next, "wrench " + (direct ? "machine face " : "cable end ") + selected
+                    + " from " + current + " to " + next + ", got " + got);
+            }
+        }
+        if (phase <= 4) {
+            Vector3i cable = new Vector3i(ox + 15, oy + 1, oz + PLACED);
+            boolean open = phase % 2 == 0;
+            expectSigns(15, 1, PLACED, open ? gives(Direction.WEST) : 0, "isolated output ring at step " + phase);
+            expectNetwork(15, 1, PLACED, 1, open ? 1 : 0, "output-only cable retracts and rejoins at step " + phase);
+            if (phase < 4) {
+                SideMode got = wrenchEnd(cable, Direction.WEST, phase == 1 || phase == 2, !open);
+                test.expect(got == (open ? SideMode.OFF : SideMode.EXPORT), "only off and export are possible, got " + got);
+            }
+        }
+    }
+
+    private Direction localEnd(Vector3i cable, Direction end) {
+        var rotation = Blocks.rotation(world, cable.x, cable.y, cable.z);
+        for (Direction local : Direction.ALL) {
+            if (Direction.of(Blocks.rotate(rotation, local.dx, local.dy, local.dz)) == end) return local;
+        }
+        throw new IllegalStateException("Missing cable end " + end);
+    }
+
+    private SideMode wrenchEnd(Vector3i cable, Direction end, boolean direct, boolean retracted) {
+        if (direct) {
+            return WrenchInteraction.use(world, cable.x + end.dx, cable.y + end.dy, cable.z + end.dz,
+                new BlockHit(end.opposite(), -.5 * end.dx, -.5 * end.dy, -.5 * end.dz));
+        }
+        // Look across the arm. Once it retracts, target its half of the remaining hub.
+        Direction view = end.dy == 0 ? Direction.UP : Direction.SOUTH;
+        double aim = retracted ? .0625 : .375;
+        Vector3d eye = new Vector3d(cable).add(.5, .5, .5)
+            .add(aim * end.dx + 2 * view.dx, aim * end.dy + 2 * view.dy, aim * end.dz + 2 * view.dz);
+        BlockHit hit = BlockHit.of(world, cable, eye, new Vector3d(-view.dx, -view.dy, -view.dz));
+        test.expect(hit.face() == view && near(hit.x() * end.dx + hit.y() * end.dy + hit.z() * end.dz, aim),
+            "right click reaches " + end + (retracted ? " half of hub " : " arm ") + hit);
+        return WrenchInteraction.use(world, cable.x, cable.y, cable.z, hit);
     }
 
     // --- sharing energy -------------------------------------------------------------------------

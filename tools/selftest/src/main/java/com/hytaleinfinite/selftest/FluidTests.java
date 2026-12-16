@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.Blocks;
@@ -179,6 +180,19 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
             "stacked tanks drain downwards without a pipe");
         state(3, "Lava1");
         test.expect("circuitry.fluidRouting.pull".equals(use(1, WEST)), "mark the pipe end beside the pump for extraction");
+        FluidPipe inlet = FluidPipe.at(world, x + 1, y, z);
+        FluidPipe outlet = FluidPipe.at(world, x + 2, y, z);
+        var mode = BlockSides.energy(world, x, y, z, EAST);
+        test.expect(use(0, NORTH) == null && inlet.pulls(WEST)
+            && "circuitry.routing.closed".equals(use(0, EAST)) && !inlet.open(WEST) && inlet.open(EAST)
+            && "circuitry.fluidRouting.pull".equals(use(0, EAST)) && inlet.pulls(WEST)
+            && BlockSides.energy(world, x, y, z, EAST) == mode,
+            "the pump can close and restore its extraction ring without affecting power or the next joint");
+        test.expect("circuitry.fluidRouting.pull".equals(use(3, WEST)) && outlet.pulls(EAST)
+            && "circuitry.routing.closed".equals(use(2, EAST)) && !outlet.open(EAST)
+            && "circuitry.fluidRouting.deliver".equals(use(3, WEST)) && outlet.open(EAST) && !outlet.pulls(EAST)
+            && outlet.open(WEST) && inlet.pulls(WEST),
+            "the tank and pipe share a single delivery, pull and disconnect cycle");
     }
 
     private void blocked() {
@@ -255,6 +269,8 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
         state(4, "Pipe48");
         test.expect("circuitry.routing.closed".equals(use(4, EAST))
             && "circuitry.fluidRouting.deliver".equals(use(4, EAST)), "the attachment cycles through off and delivery only");
+        test.expect("circuitry.routing.closed".equals(use(5, WEST))
+            && "circuitry.fluidRouting.deliver".equals(use(4, EAST)), "the input-only attachment also controls its joint");
         test.expect("circuitry.fluidRouting.pull".equals(use(4, WEST)), "the opposite end draws from the tank");
     }
 

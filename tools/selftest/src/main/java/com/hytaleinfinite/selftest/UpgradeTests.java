@@ -2,15 +2,25 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.machine.ControlMode;
+import com.hytaleinfinite.circuitry.machine.MachineModule;
 import com.hytaleinfinite.circuitry.machine.ModulePlacement;
 import com.hytaleinfinite.circuitry.machine.PoweredMachine;
 import com.hytaleinfinite.circuitry.machine.PoweredMachines;
+import java.util.Arrays;
+import org.joml.Vector3d;
 
 /** Compare real jobs, plug and unplug modules, then take apart and rebuild an upgraded assembler. */
 record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
@@ -19,6 +29,8 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     private static final String EFFICIENCY = "Circuitry_Efficiency_Module";
     private static final String CAPACITOR = "Circuitry_Capacitor";
     private static final String PISTON = "Circuitry_Piston";
+    private static final String CONTROL = "Circuitry_Control_Module";
+    private static final String SPLICED = "Circuitry_Spliced_Module";
     private static final int PLAIN = 2, FAST = 5, LEAN = 8, BUFFER = 12;
 
     int schedule() {
@@ -42,7 +54,10 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         test.step(225, this::makeCoils);
         test.step(235, () -> test.expect(ground(mill(LEAN), 2) && ground(mill(PLAIN), 2),
             "changing speed twice consumes the second ore once and makes exactly the second batch"));
+        test.step(235, () -> bracket(8, 10, EFFICIENCY, Direction.WEST, true));
+        test.step(260, this::upperRows);
         test.step(300, this::takeApart);
+        test.step(492, this::stacked);
         return 500;
     }
 
@@ -103,6 +118,9 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         put(4, 0, 9, MILL);
         put(12, 0, 7, "Circuitry_Powered_Furnace");
         put(12, 1, 7, "Circuitry_Heating_Coil");
+        put(2, 0, 7, PoweredMachine.CENTRIFUGE);
+        put(6, 0, 7, "Circuitry_Grinder");
+        put(9, 0, 7, "Circuitry_Foundry");
 
         // A module on the controller, one on each frame and one beside the missing piston.
         test.expect(Blocks.place(world, x + 10, y, z + 10, "Circuitry_Assembler", RotationTuple.NONE),
@@ -116,6 +134,10 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void shared() {
+        test.expect(Blocks.isClear(Blocks.type(world, x + PLAIN, y + 1, z + 3))
+                && Blocks.isClear(Blocks.type(world, x + PLAIN - 1, y, z + 2))
+                && !Blocks.isClear(Blocks.type(world, x + 10, y + 1, z + 9)),
+            "isolated upright fittings come off while a legacy socket waits for its missing piston");
         test.expect(ModulePlacement.support(world, x + 3, y, z + 9, SPEED, Direction.WEST) == Direction.WEST,
             "a module between two processors can be mounted to the western one");
         test.expect(ModulePlacement.support(world, x + 2, y, z + 8, CAPACITOR, Direction.DOWN) == Direction.SOUTH,
@@ -137,6 +159,12 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(!Assemblies.isReady(world, x + 10, y, z + 10) && modules(bench()) == 0
             && bench().getCapacity() == 50_000, "a packed assembler cannot use nearby upgrades");
         put(10, 1, 10, PISTON);
+        for (int dx : new int[]{2, 6, 9}) {
+            for (var part : Assemblies.of(world).missing(x + dx, y, z + 7)) {
+                long pos = part.pos();
+                test.place(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), part.part(), Direction.UP);
+            }
+        }
     }
 
     private void charge() {
@@ -290,6 +318,11 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void assembled() {
+        bracket(8, 10, EFFICIENCY, Direction.WEST, false);
+        bracket(10, 9, CAPACITOR, Direction.NORTH, false);
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 11, y, z + 10))
+            && ModulePlacement.support(world, x + 9, y + 1, z + 10, SPEED, Direction.EAST) == null,
+            "the lower case has a direct socket and the upper frame cannot itself be occupied");
         fit(12, -1, 7, EFFICIENCY, Direction.UP);
         var m = bench();
         test.expect(Assemblies.isReady(world, x + 10, y, z + 10) && m.speedModules() == 1 && m.efficiencyModules() == 1
@@ -319,16 +352,82 @@ record UpgradeTests(SelfTest test, World world, int x, int y, int z) {
             && port.insert(new ItemStack("Ingredient_Bar_Iron", 1), false) == 1, "load an upgraded assembler through its piston");
     }
 
+    private void bracket(int dx, int dz, String id, Direction outward, boolean active) {
+        int mx = x + dx, my = y + 1, mz = z + dz;
+        var block = Blocks.type(world, mx, my, mz);
+        String name = id.substring("Circuitry_".length());
+        String model = "/" + name + (active ? "_On" : "") + "_Braced.blockymodel";
+        if (!test.expect(block != null && (active ? "BracedOn" : "Braced").equals(Blocks.state(world, mx, my, mz))
+                && block.getCustomModel() != null && block.getCustomModel().endsWith(model) && faces(dx, 1, dz, outward)
+                && (!active || block.getCustomModelAnimation() != null
+                    && block.getCustomModelAnimation().endsWith("/" + name + "_On.blockyanim")),
+                "the deck clamp stays upright on " + model + " facing " + outward)) {
+            return;
+        }
+        double sx = .5 - outward.dx * 15 / 32., sz = .5 - outward.dz * 15 / 32.;
+        test.expect(Blocks.spaces(world, mx, my, mz).length == 1
+            && block.getHitboxTypeIndex() == block.getInteractionHitboxTypeIndex()
+            && Arrays.stream(Blocks.boxes(world, mx, my, mz)).anyMatch(box -> box.containsPosition(sx, 1 / 32., sz)),
+            "the latch is solid and selectable at the lower edge of its own cell on " + id);
+        var breaking = block.getGathering().getBreaking();
+        var drops = BlockHarvestUtils.getDrops(block, breaking.getQuantity(), breaking.getItemId(), breaking.getDropListId());
+        test.expect(drops.size() == 1 && id.equals(drops.getFirst().getItemId()) && drops.getFirst().getQuantity() == 1,
+            "harvesting a braced " + id + " returns one original module");
+    }
+
+    private void upperRows() {
+        fit(2, 1, 6, "Circuitry_Fluid_Module", Direction.SOUTH);
+        fit(6, 1, 8, "Circuitry_Mastery_Module", Direction.NORTH);
+        fit(10, 1, 7, CONTROL, Direction.WEST);
+        fit(11, 1, 7, SPEED, Direction.EAST);
+        test.later(8, () -> {
+            bracket(2, 6, "Circuitry_Fluid_Module", Direction.NORTH, false);
+            bracket(6, 8, "Circuitry_Mastery_Module", Direction.SOUTH, false);
+            bracket(10, 7, CONTROL, Direction.EAST, false);
+            test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 11, y + 1, z + 7)),
+                "the enclosed furnace upper row keeps its direct socket");
+            var module = MachineModule.at(world, x + 10, y + 1, z + 7);
+            test.expect(module != null && module.select(world, x + 10, y + 1, z + 7, ControlMode.LOW),
+                "the control on the upper foundry can change mode");
+        });
+        test.later(16, () -> bracket(10, 7, CONTROL, Direction.EAST, true));
+    }
+
+    private void stacked() {
+        bracket(8, 10, EFFICIENCY, Direction.WEST, false);
+        put(8, 1, 10, "air");
+        fit(8, 1, 10, SPLICED, Direction.EAST);
+        fit(8, 0, 10, SPEED, Direction.EAST);
+        test.later(5, () -> {
+            bracket(8, 10, SPLICED, Direction.WEST, false);
+            test.expect(bench().slotsUsed() == 4 && faces(8, 0, 10, Direction.WEST)
+                    && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 8, y, z + 10)),
+                "the upper splice clears the lower turbine even with an extra saved fitting");
+            // Leave the original rack for the visitor's live menu and removal checks.
+            put(8, 0, 10, "air");
+            put(8, 1, 10, "air");
+            fit(8, 1, 10, EFFICIENCY, Direction.EAST);
+        });
+    }
+
     private void takeApart() {
         long energy = bench().getAmount();
         test.expect(energy < 50_000 && bench().input().isEmpty() && count(bench(), "Circuitry_Heating_Coil") == 2,
             "the upgraded assembler completes one batch of coils");
+        put(10, 0, 9, "Rock_Stone");
         put(10, 1, 10, "air");
         test.later(20, () -> {
             test.expect(!Assemblies.isReady(world, x + 10, y, z + 10) && modules(bench()) == 0 && bench().getAmount() == energy,
                 "breaking the piston releases all upgrades and keeps unspent energy");
             test.expect(Blocks.isClear(Blocks.type(world, x + 10, y + 1, z + 9))
                 && faces(8, 1, 10, Direction.WEST), "only the attachment on the missing piston comes off");
+            var bag = new SimpleItemContainer((short) 2);
+            int items = DroppedItems.collect(world, new Vector3d(x + 10, y, z + 9),
+                new Vector3d(x + 11, y + 3, z + 10), ContainerPort.of(bag));
+            test.expect(items == 1 && CAPACITOR.equals(Containers.stacks(bag).getFirst().getItemId())
+                    && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 8, y + 1, z + 10)),
+                "one original capacitor drops and the loose frame sheds its deck clamp");
+            put(10, 0, 9, "air");
             put(10, 1, 10, PISTON);
         });
         test.later(180, () -> fit(10, 1, 9, CAPACITOR, Direction.SOUTH));

@@ -35,8 +35,13 @@ public final class Wagon {
         .documentation("Face the wagon arrived through.").add()
         .append(new KeyedCodec<>("Exit", Codec.INTEGER), (w, v) -> w.out = face(v, Direction.NORTH), w -> w.out.ordinal())
         .documentation("Locked route through the current track.").add()
+        .append(new KeyedCodec<>("Reversed", Codec.BOOLEAN), (w, v) -> w.reversed = v, w -> w.reversed)
+        .documentation("The rear of this chassis leads along the route.").add()
         .append(new KeyedCodec<>("Phase", Codec.INTEGER), (w, v) -> w.phase = Math.clamp(v, -HALF, HALF - 1), w -> w.phase)
         .documentation("Twelfths of a tile from the centre.").add()
+        .append(new KeyedCodec<>("Wheel", Codec.DOUBLE),
+            (w, v) -> w.wheel = Double.isFinite(v) ? v % (2 * Math.PI) : 0, w -> w.wheel)
+        .documentation("Wheel angle relative to the chassis, in radians.").add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
         .documentation("Remaining fast ticks.").add()
         .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)
@@ -54,6 +59,8 @@ public final class Wagon {
     @Nullable WagonBody body;
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
+    boolean reversed;
+    double wheel;
     int phase, boost;
     int dwell = ARRIVING;
     boolean parked;
@@ -62,9 +69,9 @@ public final class Wagon {
     // World-local display and scheduling data. No clocks elapse while unloaded.
     boolean manual;
     long display;
+    long displayPos;
     long lastTick = Long.MIN_VALUE;
     int retry;
-    double wheel;
     String status = "";
     String assembly = "";
 
@@ -83,6 +90,8 @@ public final class Wagon {
         copy.line = line;
         copy.in = in;
         copy.out = out;
+        copy.reversed = reversed;
+        copy.wheel = wheel;
         copy.phase = phase;
         copy.boost = boost;
         copy.parked = parked || manual;
@@ -91,9 +100,11 @@ public final class Wagon {
         return copy;
     }
 
+    int physicalSign() { return reversed ? -1 : 1; }
+
     void advance(int amount) {
         double arc = in.axis() == out.axis() ? 1 : Math.PI / 4;
-        wheel = (wheel - 8 * arc * amount / (2 * HALF)) % (2 * Math.PI);
+        wheel = (wheel - physicalSign() * 8 * arc * amount / (2 * HALF)) % (2 * Math.PI);
         phase += amount;
         if (boost > 0) boost--;
     }
@@ -107,13 +118,14 @@ public final class Wagon {
         status = "";
     }
 
+    /** At a rail centre change the route, keeping the chassis, wheels and attached blocks in place. */
     void reverse() {
         Direction previous = in;
         in = out;
         out = previous;
+        reversed = !reversed;
         if (body != null) body = body.reversed();
         link = -link;
-        wheel = -wheel;
         retry = boost = 0;
         dwell = SERVED;
         status = "";

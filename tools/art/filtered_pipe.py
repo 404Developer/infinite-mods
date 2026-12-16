@@ -79,7 +79,9 @@ def models(mode):
     lens = {"top": window(mode), "*": b.metal_side(COBALT, 2, 1, 1)}
     sleeve = b.metal(LIQUIDS[mode][0] if mode in LIQUIDS else MODES[mode], 2, 1, 2)
     end = {"top": pipe.socket(), "*": b.solid(GRAPHITE, 1)}
-    neck = {**b.metal(COPPER), "*": pipe.tube_wall()}
+    # The long pipe wall shadows both ends. On this two-texel neck that
+    # would leave only shadow between the coloured band and the brass union.
+    neck = b.metal(COPPER, 2, 1, 1)
     for bit, face in enumerate(pipe.FACES):
         tag = f"Joint{bit}"
         body += pipe.orient(sh.slab(tag + "Seat", sh.rounded(14, 14), 8, 9, bezel, bottom=False), face)
@@ -109,7 +111,7 @@ def models(mode):
 
 def bounds(mask):
     boxes = [((-8, 8, -8), (8, 24, 8))]
-    for bit, (axis, sign) in enumerate(b.CABLE_SIDES.values()):
+    for bit, (axis, sign) in enumerate(pipe.PORTS):
         reach = 16 if mask & (1 << bit) else 10
         lo, hi = [-6] * 3, [6] * 3
         lo[axis], hi[axis] = sorted((sign * 8, sign * reach))
@@ -143,6 +145,7 @@ def make_filter(name, modes, initial):
             mesh = f"{FOLDER}/Joint{mask}.blockymodel"
             key = f"{ITEM}_{mask}"
             if mode == "Any":
+                pipe.check_ports(model, mask)
                 assert model.seams() == ([], []), mask
                 b.write_small_json(pipe.COMMON / mesh, model.to_json())
                 write_json(pipe.HITBOXES / f"{key}.json", bounds(mask))

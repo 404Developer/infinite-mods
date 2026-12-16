@@ -62,6 +62,10 @@ public final class Accelerator extends FieldDevice {
         if (!loop.closed()) {
             return loop.problem();
         }
+        if (length() < minLength() && detectors() < minDetectors()) {
+            return "Need " + minLength() + " blocks and " + minDetectors()
+                + (minDetectors() == 1 ? " detector" : " detectors");
+        }
         if (length() < minLength()) {
             return "Extend to " + minLength() + " blocks";
         }

@@ -75,20 +75,21 @@ def case(w, h, name):
         paste(img, plate(129, 215, GRAPHITE, 2161, 2, 3), 231, 56)
         for y in (69, 91, 113, 135, 157, 179, 201, 223):
             paste(img, plate(198, 20, GRAPHITE, y*11, 1, 2), 22, y)
-        paste(img, inset(117, 25), 237, 79)
+        paste(img, inset(123, 25), 234, 79)
         paste(img, inset(61, 22), 265, 192)
         for y in (60, 218):
             paste(img, plate(109, 4, BRASS, 2160, 2, 1), 241, y)
     return img
 
 
-def key(key_id, kind, x, y, text="", extra=""):
+def key(key_id, kind, x, y, text="", extra="", *, hidden=False):
     w, h, material = KEYS[kind]
     path = PANEL + "/" + kind
     ink = "#3b2208" if material == BRASS else WHITE
     value = label(text, 0, 0, w, h, 15, ink, "" if text else f" #{key_id}Text") if not extra else extra
+    visibility = "\n      Visible: false;" if hidden else ""
     return f"""Button #{key_id} {{
-      {anchor(x, y, w, h)}
+      {anchor(x, y, w, h)}{visibility}
       Style: (
         Default: (Background: "{path}.png"),
         Hovered: (Background: "{path}Hovered.png"),
@@ -100,23 +101,31 @@ def key(key_id, kind, x, y, text="", extra=""):
 
 
 def board():
-    for title, x, w in (("stop", 38, 105), ("task", 145, 45), ("wait", 190, 28)):
-        yield label(TEXT+title, x, 55, w, 13, 14, GOLD)
+    # BlockScreen sends only visibility changes. Every conditional element starts hidden.
+    # Keep room for an 18-character stop name without borrowing space from its task.
+    columns = (("stop", "Station", 17, 123, WHITE), ("task", "Task", 140, 35, MINT),
+               ("wait", "Delay", 175, 21, GOLD))
+    for title, _, x, w, _ in columns:
+        yield label(TEXT+title, 22+x, 55, w, 13, 14, GOLD)
     for i in range(8):
-        children = [f'Group #Mark{i} {{ {anchor(2, 2, 4, 16)} Background: "{PANEL}/Mark.png"; }}',
-                    label(str(i+1), 6, 0, 11, 20, 14, GOLD),
-                    label("", 17, 0, 104, 20, 15, WHITE, f" #Station{i}"),
-                    label("", 121, 0, 46, 20, 14, MINT, f" #Task{i}"),
-                    label("", 167, 0, 29, 20, 14, GOLD, f" #Delay{i}")]
-        yield key(f"Row{i}", "Call", 22, 69+22*i, extra="\n      ".join(children))
-    yield label(TEXT+"empty", 26, 136, 190, 18, 16, MINT, " #Empty")
-    yield key("Add", "Add", 19, 250, TEXT+"add")
-    yield key("Remove", "Drop", 72, 250, TEXT+"remove")
-    yield key("Earlier", "Small", 125, 250, TEXT+"earlier")
-    yield key("Later", "Small", 175, 250, TEXT+"later")
+        children = [f'Group #Mark{i} {{ {anchor(2, 2, 4, 16)} Background: "{PANEL}/Mark.png"; Visible: false; }}',
+                    label(str(i+1), 6, 0, 11, 20, 14, GOLD)]
+        children.extend(label("", x, 0, w, 20, 14, colour, f" #{field}{i}")
+                        for _, field, x, w, colour in columns)
+        yield key(f"Row{i}", "Call", 22, 69+22*i, extra="\n      ".join(children), hidden=True)
+    yield f"""Group #Empty {{
+      {anchor(26, 136, 190, 18)}
+      Visible: false;
+      LayoutMode: Full;
+      {label(TEXT+"empty", 0, 0, 190, 18, 16, MINT)}
+    }}"""
+    yield key("Add", "Add", 19, 250, TEXT+"add", hidden=True)
+    yield key("Remove", "Drop", 72, 250, TEXT+"remove", hidden=True)
+    yield key("Earlier", "Small", 125, 250, TEXT+"earlier", hidden=True)
+    yield key("Later", "Small", 175, 250, TEXT+"later", hidden=True)
     editor = [
         label(TEXT+"destination", 236, 65, 120, 14, 14, GOLD),
-        label("", 237, 80, 117, 23, 16, WHITE, " #Destination"),
+        label("", 234, 80, 123, 23, 14, WHITE, " #Destination"),
         key("Previous", "Small", 240, 106, "<"),
         key("Next", "Small", 305, 106, ">"),
         label(TEXT+"condition", 236, 130, 120, 15, 14, GOLD),
@@ -125,7 +134,7 @@ def board():
         key("Less", "Step", 240, 192, "-"),
         label("", 265, 192, 61, 21, 17, MINT, " #Duration"),
         key("More", "Step", 329, 192, "+")]
-    yield "Group #Editor {\n      LayoutMode: Full;\n      " + "\n      ".join(editor) + "\n    }"
+    yield "Group #Editor {\n      Visible: false;\n      LayoutMode: Full;\n      " + "\n      ".join(editor) + "\n    }"
     yield key("Repeat", "Action", 240, 224)
     yield key("Save", "Commit", 240, 248)
 

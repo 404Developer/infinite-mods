@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -68,6 +69,7 @@ public final class WagonDisplays {
     /** Retire the native props as soon as disassembly restores the real blocks. */
     @SuppressWarnings("deprecation") // An interaction during ECS processing must leave removal to the rail tick.
     static void clearBody(World world, Wagon wagon) {
+        RailPlatforms.clear(world, wagon);
         var bodies = BODIES.get(world);
         if (bodies == null || world.getEntityStore().getStore().isProcessing()) return;
         BodyView view = bodies.remove(wagon.display);
@@ -76,6 +78,7 @@ public final class WagonDisplays {
 
     static void show(World world, long[] cars) {
         var bodies = BODIES.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+        RailPlatforms.begin(world);
         // Reset at the start so even an interrupted pass cannot keep a retired wagon alive.
         for (var view : bodies.values()) view.seen = false;
         int count = 0;
@@ -84,11 +87,14 @@ public final class WagonDisplays {
             if (rail == null || rail.car == null) continue;
             Wagon w = rail.car;
             if (w.display == 0) w.display = IDS.incrementAndGet();
+            w.displayPos = pos;
             cars[count++] = w.display;
             WagonPose pose = WagonPose.at(pos, w.in, w.out, w.phase);
             boolean mounted = w.fitting != null || w.body != null && showBody(world, bodies, w, pose);
-            showChassis(world, w, pose, mounted);
+            showChassis(world, w, pose.oriented(w), mounted);
+            RailPlatforms.show(world, w, pose, mounted);
         }
+        RailPlatforms.finish(world);
         PARTS.keep(world, count == cars.length ? cars : Arrays.copyOf(cars, count));
         // RailTraffic runs this pass even when the last wagon leaves its loaded chunk.
         var views = bodies.values().iterator();
@@ -160,8 +166,10 @@ public final class WagonDisplays {
             double yaw = pose.turn(body.forward());
             for (int i = 0; i < parts.length; i++) {
                 var p = blocks.get(i);
-                String id = RailRiders.isSeat(p.id()) ? RailRiders.visual(world, wagon, p) : p.id();
+                boolean seat = RailRiders.isSeat(p.id());
+                String id = seat ? RailRiders.visual(world, wagon, p) : p.id();
                 if (!parts[i].move(world, id, p.rotation(), centers[i], yaw)) return false;
+                if (seat) RailSeatTargets.attach(world, wagon, p, parts[i]);
             }
             return true;
         }
@@ -174,7 +182,7 @@ public final class WagonDisplays {
     private static void showChassis(World world, Wagon w, WagonPose pose, boolean mounted) {
         Vector3d centre = new Vector3d(pose.x(), pose.y() - .25, pose.z());
         double dx = pose.dx(), dz = pose.dz();
-        float yaw = (float) Math.atan2(-dx, -dz);
+        float yaw = (float) pose.turn(Direction.NORTH);
         final double spacing = 6 / 32.0;
         var front = new Vector3d(centre).add(dx * spacing, 0, dz * spacing);
         var rear = new Vector3d(centre).add(-dx * spacing, 0, -dz * spacing);

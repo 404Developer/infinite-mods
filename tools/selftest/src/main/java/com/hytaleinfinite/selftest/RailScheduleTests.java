@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -27,8 +28,12 @@ import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.TimetablePage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.joml.Vector3d;
@@ -63,6 +68,7 @@ final class RailScheduleTests {
         test.step(0, this::clear);
         test.step(6, this::build);
         test.step(19, this::dispatch);
+        oval();
         test.step(22, this::entry);
         test.step(29, this::reload);
         for (int i = 20; i < 325; i++) test.step(i, this::observe);
@@ -91,8 +97,9 @@ final class RailScheduleTests {
     private void place(int i, int k, String id) { test.place(x + i, y, z + k, id, UP); }
 
     private void clear() {
-        for (int i = 2; i <= 23; i++) for (int k = 1; k <= 26; k++) {
-            if (i <= 6 && k <= 13 || i >= 8 && i <= 11 || i >= 12 && i <= 22 && k <= 14) {
+        for (int i = 2; i <= 25; i++) for (int k = 1; k <= 26; k++) {
+            if (i <= 6 && k <= 13 || i >= 8 && i <= 11 || i >= 12 && i <= 22 && k <= 14
+                || i >= 19 && k >= 16 && k <= 24) {
                 if (Blocks.type(world, x + i, y, z + k) != BlockType.EMPTY) place(i, k, "air");
             }
         }
@@ -194,6 +201,84 @@ final class RailScheduleTests {
             "only one of two trains can reserve the same junction before either enters");
         use(21, 6, true, true, BUSY);
         test.expect(!RailDispatch.program(world, pos(4, 12), null), "an unparked train refuses route replacement");
+    }
+
+    /** A smaller version of the two-car driving oval. A lone post must not count its own approach twice. */
+    private void oval() {
+        test.step(7, () -> {
+            for (int i = 20; i <= 24; i++) {
+                track(i, 17, i == 22 ? SIGNAL : STRAIGHT, WEST);
+                track(i, 24, STRAIGHT, EAST);
+            }
+            for (int k = 18; k <= 23; k++) {
+                track(19, k, STRAIGHT, SOUTH);
+                track(25, k, STRAIGHT, NORTH);
+            }
+            track(19, 17, CURVE, EAST);
+            track(25, 17, CURVE, SOUTH);
+            track(19, 24, CURVE, NORTH);
+            track(25, 24, CURVE, WEST);
+        });
+        test.step(18, () -> {
+            use(23, 17, true, true, PARKED);
+            use(23, 17, true, false, COUPLED);
+        });
+        test.step(27, () -> {
+            lamp("Clear", "one coupled train can approach its own signal on a closed loop");
+            use(22, 24, true, true, BUSY);
+            use(22, 17, false, false, HOLD);
+        });
+        test.step(34, () -> {
+            lamp(Blocks.DEFAULT_STATE, "manual hold turns the oval red");
+            test.expect(probe("Manual hold"), "the probe identifies a manual hold");
+            use(23, 17, false, false, RELEASED);
+        });
+        test.step(58, () -> {
+            test.expect(present(22, 17) && rail(22, 17).phase() == 0 && !rail(22, 17).parked(),
+                "the facing signal stops the loop train without applying its brake");
+            use(23, 17, false, false, PARKED);
+            var release = RailOrders.wrench(world, x + 22, y, z + 17, false);
+            test.expect(release == CLEAR && rail(22, 17).parked() && rail(22, 17).heading() == WEST,
+                "the wrench releases a held post underneath a train without releasing or reversing it");
+        });
+        test.step(66, () -> {
+            lamp("Clear", "a trailer behind the signal does not hold its own train");
+            use(22, 17, false, false, RELEASED);
+        });
+        test.step(80, () -> lamp(Blocks.DEFAULT_STATE, "the passing train occupies the signal"));
+        test.step(113, () -> {
+            lamp("Clear", "the oval clears after its last car passes");
+            place(22, 16, CONSTANT);
+        });
+        test.step(129, () -> {
+            lamp(Blocks.DEFAULT_STATE, "external power holds the oval signal");
+            test.expect(probe("Switch off power"), "the powered signal explains what keeps it red");
+            use(22, 17, false, false, HOLD);
+            use(22, 17, false, false, SIGNAL_POWERED);
+            place(22, 16, "air");
+        });
+        test.step(146, () -> {
+            lamp("Clear", "switching power off restores automatic operation");
+            place(22, 24, "air");
+        });
+        test.step(155, () -> {
+            lamp(Blocks.DEFAULT_STATE, "an open line cannot ignore an occupied section");
+            use(22, 17, false, false, HOLD);
+            use(22, 17, false, false, SIGNAL_OCCUPIED);
+            test.expect(probe("Wait for the train"), "releasing a hold cannot clear another train's reservation");
+            track(22, 24, SIGNAL, EAST);
+        });
+        test.step(167, () -> lamp(Blocks.DEFAULT_STATE, "a second signal divides the oval into real sections"));
+        test.step(271, () -> lamp("Clear", "the divided section clears once the second post releases the tail"));
+    }
+
+    private void lamp(String expected, String reason) {
+        String actual = state(22, 17);
+        test.expect(expected.equals(actual), reason + " · " + actual);
+    }
+
+    private boolean probe(String expected) {
+        return Inspector.inspect(world, x + 22, y, z + 17).stream().anyMatch(line -> line.contains(expected));
     }
 
     private void reload() {
@@ -360,7 +445,21 @@ final class RailScheduleTests {
         test.later(15, () -> route(player, block, finish));
     }
 
+    // An initial false may be omitted from the page packet, so the client must start with this label hidden.
+    private void checkEmptyLabel() {
+        String path = "/Common/UI/Custom/Pages/Infinite/Kinetic_Rail_Timetable.ui";
+        try (var resource = TimetablePage.class.getResourceAsStream(path)) {
+            if (!test.expect(resource != null, "the timetable layout is packaged with the rail module")) return;
+            String layout = new String(resource.readAllBytes(), StandardCharsets.UTF_8);
+            var hidden = Pattern.compile("#Empty\\s*\\{[^{}]*\\bVisible\\s*:\\s*false\\s*;");
+            test.expect(hidden.matcher(layout).find(), "the empty label starts hidden when reopening a saved route");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private void route(PretendPlayer player, Vector3i block, Runnable finish) {
+        checkEmptyLabel();
         var editor = TimetablePage.open(player.ref(), world, block, false);
         if (!test.expect(editor != null, "the parked train opens its own timetable")) {
             finish.run();
@@ -368,11 +467,19 @@ final class RailScheduleTests {
         }
         player.open(editor);
         long start = pos(15, 22);
-        test.later(3, () -> player.click("Add"));
+        test.later(3, () -> {
+            test.expect(player.seen().contains("#Empty") && !player.seen().contains("#Row0"),
+                "only an empty timetable displays its empty label");
+            player.click("Add");
+        });
         test.later(7, () -> player.click("Mode"));
         test.later(11, () -> player.click("More"));
         test.later(15, () -> player.click("Add"));
-        test.later(19, () -> player.click("Repeat"));
+        test.later(19, () -> {
+            test.expect(!player.seen().contains("#Empty") && !player.seen().contains("#Mark0")
+                && player.seen().contains("#Mark1"), "adding calls removes the empty label and moves the row marker");
+            player.click("Repeat");
+        });
         test.later(23, () -> {
             test.expect("Parcel Pier".equals(player.text("Station0")) && "Load".equals(player.text("Task0"))
                 && "5 s".equals(player.text("Delay0")) && RailDispatch.order(world, start) == null,
@@ -384,10 +491,23 @@ final class RailScheduleTests {
             test.expect(order != null && !order.repeat() && order.visits().size() == 2
                 && order.next().equals(new Visit("Parcel Pier", RailSchedule.Action.LOAD, 5)) && rail(15, 22).parked(),
                 "saving installs two exact tasks without releasing the brake");
-            RailDispatch.program(world, start, null);
-            player.click("Save");
+            player.click("Add");
         });
-        test.later(35, () -> {
+        test.later(32, () -> player.click("Add"));
+        test.later(36, () -> player.click("Save"));
+        test.later(40, player::dismiss);
+        test.later(44, () -> {
+            var saved = TimetablePage.open(player.ref(), world, block, false);
+            if (test.expect(saved != null, "reopen the saved four-call timetable")) player.open(saved);
+        });
+        test.later(49, () -> {
+            test.expect(player.seen().contains("#Row3") && !player.seen().contains("#Empty")
+                && player.seen().contains("#Mark0") && !player.seen().contains("#Mark3"),
+                "the fourth call remains visible without an empty label or stale marker after reopening");
+            RailDispatch.program(world, start, null);
+            if (player.hasPage()) player.click("Save");
+        });
+        test.later(56, () -> {
             test.expect(RailDispatch.order(world, start) == null && !player.hasPage(),
                 "an older page cannot overwrite a timetable changed by someone else");
             finish.run();

@@ -89,7 +89,13 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
     public boolean enabled() { return enabled; }
     public boolean working() { return status == Status.WORKING; }
     public Status status() { return status; }
-    public String statusText() { return status.text; }
+    public String statusText() {
+        if (status == Status.INPUT || status == Status.FULL) {
+            String hint = loadingHint();
+            if (!hint.isEmpty()) return hint;
+        }
+        return status.text;
+    }
     public int recipe() { return selected; }
     public int recipeCount() { return processes.size(); }
     public String recipeName() { return process().title; }
@@ -101,21 +107,47 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
     public boolean locked() { return false; }
     Process process() { return processes.get(selected); }
 
-    private static String label(int quantity, String id) {
-        String name = switch (id) {
+    private static String name(String id) {
+        return switch (id) {
             case "Circuitry_Core_Carbon" -> "Carbon Machine Core";
             case "Circuitry_Core_Prism" -> "Prism Machine Core";
-            default -> id.substring("Circuitry_".length()).replace('_', ' ');
+            default -> (id.startsWith("Circuitry_") ? id.substring("Circuitry_".length()) : id).replace('_', ' ');
         };
-        return quantity + " " + name;
     }
 
-    public String ingredients() {
-        Process p = process();
+    private static String label(int quantity, String id) {
+        return quantity + " " + name(id);
+    }
+
+    static String ingredients(Process p) {
         return label(p.count, p.first) + (p.second.isEmpty() ? "" : " + " + label(1, p.second));
     }
 
+    public String ingredients() { return ingredients(process()); }
     public String product() { return label(process().yield, process().output); }
+
+    /** Changing programs keeps all stacks. Explain any leftovers before asking for fresh ingredients. */
+    public String loadingHint() {
+        if (locked()) return "";
+        Process p = process();
+        String missing = "";
+        for (short i = 0; i < input.getCapacity(); i++) {
+            var held = input.getItemStack(i);
+            if (!ItemStack.isEmpty(held) && !p.input(i).equals(held.getItemId())) {
+                return "Remove " + name(held.getItemId()) + " from input " + (i + 1);
+            }
+            int need = p.quantity(i) - (ItemStack.isEmpty(held) ? 0 : held.getQuantity());
+            if (need > 0) {
+                missing += (missing.isEmpty() ? "" : " + ") + label(need, p.input(i));
+            }
+        }
+        var tray = output.getItemStack((short) 0);
+        if (!ItemStack.isEmpty(tray) && (!p.output.equals(tray.getItemId())
+                || tray.getItem().getMaxStack() - tray.getQuantity() < p.yield)) {
+            return "Collect " + name(tray.getItemId()) + " from the output";
+        }
+        return missing.isEmpty() ? "" : "Add " + missing;
+    }
 
     public boolean takes(int slot, @Nullable ItemStack stack) {
         return slot >= 0 && slot < input.getCapacity() && !locked() && !ItemStack.isEmpty(stack)
@@ -143,6 +175,7 @@ public abstract class FieldDevice implements Component<ChunkStore>, EnergyStorag
             selected = index;
             result = null;
             work = 0;
+            status = !enabled ? Status.OFF : locked() ? Status.LOCKED : Status.INPUT;
             edited = true;
         }
         return true;

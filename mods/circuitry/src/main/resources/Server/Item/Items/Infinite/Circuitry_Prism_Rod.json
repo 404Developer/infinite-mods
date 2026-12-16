@@ -137,8 +137,8 @@
               ]
             }
           },
-          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0",
-          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0"
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1"
         },
         "BuiltCrystal_Reactor_443R2": {
           "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
@@ -181,8 +181,8 @@
               ]
             }
           },
-          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0",
-          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0"
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1"
         },
         "BuiltPrism_Ring_443R0": {
           "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
@@ -225,8 +225,8 @@
               ]
             }
           },
-          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0",
-          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0"
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1"
         },
         "BuiltPrism_Ring_443R2": {
           "CustomModel": "Blocks/Infinite/Circuitry/Built_Part.blockymodel",
@@ -269,8 +269,8 @@
               ]
             }
           },
-          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0",
-          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R0"
+          "HitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1",
+          "InteractionHitboxType": "Circuitry_Fitted_Crystal_Reactor_443R1"
         }
       }
     }

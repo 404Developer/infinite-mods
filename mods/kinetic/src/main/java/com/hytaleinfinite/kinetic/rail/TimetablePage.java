@@ -169,18 +169,18 @@ public final class TimetablePage extends BlockScreen {
             return;
         }
         boolean editing = !calls.isEmpty();
+        view.visible("#Empty", !editing);
         for (int i = 0; i < RailSchedule.LIMIT; i++) {
             boolean visible = i < calls.size();
             view.visible("#Row" + i, visible);
+            view.visible("#Mark" + i, visible && i == row);
             if (!visible) continue;
             Visit call = calls.get(i);
-            view.visible("#Mark" + i, i == row);
             view.text("#Station" + i, call.station());
             view.text("#Task" + i, call.action().label);
             view.text("#Delay" + i, call.seconds() + " s");
         }
         view.visible("#Add", calls.size() < RailSchedule.LIMIT);
-        view.visible("#Empty", !editing);
         view.visible("#Editor", editing);
         view.visible("#Remove", editing);
         view.visible("#Earlier", editing && row > 0);

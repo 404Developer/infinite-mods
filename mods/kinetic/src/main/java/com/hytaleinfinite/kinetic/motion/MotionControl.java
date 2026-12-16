@@ -69,6 +69,14 @@ public final class MotionControl extends BlockInteraction {
         return false;
     }
 
+    static boolean fitted(World world, long base) {
+        for (Direction side : Direction.ALL) {
+            long panel = BlockPos.offset(base, side);
+            if (CONTROL.equals(id(world, panel)) && facing(world, panel) == side) return true;
+        }
+        return false;
+    }
+
     private static long mount(World world, long panel) {
         return BlockPos.offset(panel, facing(world, panel).opposite());
     }
@@ -96,7 +104,7 @@ public final class MotionControl extends BlockInteraction {
             return Message.translation(KEYS + "panelRemoved");
         }
         // Keep the real button clickable while its picture finishes the current paid step.
-        boolean moving = GantryDisplays.hidden(world, panel);
+        boolean moving = GantryDisplays.hidden(world, panel) || GantryDisplays.mounted(world, panel);
         String next = stopped ? Blocks.DEFAULT_STATE : PAUSED;
         if (moving) next = stopped ? GantryDisplays.SLIDING : SLIDING_PAUSED;
         if (!Blocks.setState(world, BlockPos.x(panel), BlockPos.y(panel), BlockPos.z(panel), next)) return null;

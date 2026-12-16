@@ -4,10 +4,14 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -23,6 +27,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
@@ -43,6 +48,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         int span = Math.max(10, world.getTps() / 2 + 7);
         test.step(2, this::build);
+        mixedDoors(span);
         test.step(10, () -> {
             for (String id : List.of(Gadgets.TERRAIN, Gadgets.PICKUP, Gadgets.GUIDE)) {
                 var tool = Item.getAssetMap().getAsset(id);
@@ -100,6 +106,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         put(LEFT, 1, GATE, Gadgets.DOOR);
         put(LEFT + 1, 1, GATE, Gadgets.DOOR);
         put(LEFT - 1, 1, GATE, "Signals_Lever");
+        put(LEFT, 0, GATE + 2, STONE);
         for (int i = 4; i <= 6; ++i) for (int j = 12; j <= 14; ++j) put(i, 1, j, DIRT);
         put(14, 1, 13, BRICK);
         put(22, 1, 13, SHAFT);
@@ -117,7 +124,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
     private boolean paired(String state) {
         for (int i = LEFT; i <= LEFT + 1; ++i) {
             int a = x + i;
-            if (!state.equals(Blocks.state(world, a, y + 1, z + GATE))
+            String expected = (i == LEFT ? "Left" : "Right") + (Blocks.DEFAULT_STATE.equals(state) ? "Closed" : state);
+            if (!expected.equals(Blocks.state(world, a, y + 1, z + GATE))
                     || WorkshopDoor.at(world, a, y + 2, z + GATE) == null) return false;
         }
         return true;
@@ -126,6 +134,134 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
     private boolean solid() {
         for (var box : Blocks.boxes(world, x + LEFT, y + 1, z + GATE)) {
             if (box.min.x < .5 && box.max.x > .5 && box.min.y < 1.8 && box.max.y > .1) return true;
+        }
+        return false;
+    }
+
+    /** Four quarter turns on both axes, including a crosswise or opposite-facing mate. */
+    private void mixedDoors(int span) {
+        for (int turn = 0; turn < 4; turn++) {
+            int a = x + 2 + 7 * turn;
+            exercise(new Gate(a, z + 2, Direction.EAST, turn, (turn + 1) % 4), span);
+            exercise(new Gate(a, z + 8, Direction.SOUTH, turn, (turn + 2) % 4), span);
+        }
+        // Removing a mate while open should never replace or reorient the survivor.
+        var gate = new Gate(x + 17, z + 5, Direction.EAST, 1, 0);
+        test.step(2, () -> buildGate(gate));
+        test.step(10, () -> test.expect(WorkshopDoor.toggle(world, gate.x, y + 1, gate.z), "open removable pair"));
+        test.step(10 + span, () -> {
+            checkGate(gate, "Open");
+            test.expect(Blocks.place(world, gate.x + 1, y + 1, gate.z, "air", Direction.UP), "remove the right leaf");
+        });
+        test.step(14 + span, () -> {
+            test.expect("Open".equals(Blocks.state(world, gate.x, y + 1, gate.z))
+                && turn(1).equals(Blocks.rotation(world, gate.x, y + 1, gate.z))
+                && WorkshopDoor.at(world, gate.x + 1, y + 2, gate.z) == null
+                && Blocks.type(world, gate.x + 1, y + 2, gate.z) == BlockType.EMPTY,
+                "survivor reverts to its solo track, missing upper half is clear");
+            test.expect(WorkshopDoor.toggle(world, gate.x, y + 2, gate.z), "operate surviving upper handle");
+        });
+        test.step(10 + 2 * span, () -> {
+            test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, gate.x, y + 1, gate.z))
+                && solidAt(Blocks.boxes(world, gate.x, y + 1, gate.z), 2, .5, 1.7), "single door closes normally");
+            test.expect(Blocks.place(world, gate.x + 1, y + 1, gate.z, Gadgets.DOOR, turn(0)), "refit right leaf");
+        });
+        test.step(14 + 2 * span, () -> checkGate(gate, Blocks.DEFAULT_STATE));
+    }
+
+    private record Gate(int x, int z, Direction along, int first, int second) {
+        int x(int i) { return x + i * along.dx; }
+        int z(int i) { return z + i * along.dz; }
+    }
+
+    private static RotationTuple turn(int index) {
+        return RotationTuple.of(Rotation.ofDegrees(90 * index), Rotation.None, Rotation.None);
+    }
+
+    private void buildGate(Gate gate) {
+        // Vary placement order as well as facing.
+        for (int i = 0; i < 2; i++) {
+            int side = (gate.first + i) % 2;
+            int a = gate.x(side), c = gate.z(side);
+            test.place(a, y, c, STONE, Direction.UP);
+            test.expect(Blocks.place(world, a, y + 1, c, Gadgets.DOOR, turn(side == 0 ? gate.first : gate.second)),
+                "set workshop panel " + side + " in " + gate);
+        }
+    }
+
+    private void exercise(Gate gate, int span) {
+        test.step(2, () -> {
+            buildGate(gate);
+            test.place(gate.x(2), y, gate.z(2), STONE, Direction.UP);
+            test.place(gate.x(2), y + 1, gate.z(2), "Signals_Lever", Direction.UP);
+        });
+        test.step(10, () -> {
+            checkGate(gate, Blocks.DEFAULT_STATE);
+            test.expect(WorkshopDoor.toggle(world, gate.x(1), y + 2, gate.z(1)), "mixed pair upper handle " + gate);
+        });
+        test.step(13, () -> checkGate(gate, "Opening"));
+        test.step(10 + span, () -> {
+            checkGate(gate, "Open");
+            test.expect(WorkshopDoor.toggle(world, gate.x, y + 1, gate.z), "mixed pair opposite handle " + gate);
+        });
+        test.step(13 + span, () -> checkGate(gate, "Closing"));
+        test.step(10 + 2 * span, () -> {
+            checkGate(gate, Blocks.DEFAULT_STATE);
+            test.expect(LeverInteraction.use(world, gate.x(2), y + 1, gate.z(2)), "power the second leaf " + gate);
+        });
+        test.step(10 + 3 * span, () -> {
+            checkGate(gate, "Open");
+            test.expect(!WorkshopDoor.toggle(world, gate.x, y + 1, gate.z), "signal locks both handles " + gate);
+            test.expect(LeverInteraction.use(world, gate.x(2), y + 1, gate.z(2)), "release second input " + gate);
+        });
+        test.step(10 + 4 * span, () -> checkGate(gate, Blocks.DEFAULT_STATE));
+    }
+
+    private void checkGate(Gate gate, String phase) {
+        boolean clear = "Open".equals(phase) || "Closing".equals(phase);
+        boolean moving = "Opening".equals(phase) || "Closing".equals(phase);
+        int across = gate.along.axis();
+        for (int i = 0; i < 2; ++i) {
+            int a = gate.x(i), b = y + 1, c = gate.z(i);
+            var rotation = turn(i == 0 ? gate.first : gate.second);
+            var outer = i == 0 ? gate.along.opposite() : gate.along;
+            var expected = WorkshopDoor.pairedState(world, a, b, c, outer, phase);
+            var block = Blocks.type(world, a, b, c);
+            var actual = Blocks.state(world, a, b, c);
+            String label = gate + " leaf " + i + " " + expected;
+            if (!test.expect(block != null && expected.equals(actual) && rotation.equals(Blocks.rotation(world, a, b, c))
+                    && Blocks.origin(world, a, b + 1, c) == BlockPos.pack(a, b, c)
+                    && Blocks.spaces(world, a, b, c).length == 2
+                    && moving == (block.getCustomModelAnimation() != null)
+                    && (!moving || !block.isLooping() && block.getCustomModelAnimationSpeed() > 0),
+                    label + " model, animation and stable two-cell footprint (got " + actual + ")")) continue;
+            var boxes = Blocks.boxes(world, a, b, c);
+            var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getInteractionHitboxTypeIndex());
+            var variant = hit == null ? null : hit.get(rotation.index());
+            Box[] targets = variant == null ? new Box[0] : variant.hasDetailBoxes() ? variant.getDetailBoxes()
+                : new Box[]{variant.getBoundingBox()};
+            boolean correct = true;
+            for (double h : new double[]{.125, .75, 1.6, 1.92}) {
+                double edge = i == 0 ? .04 : .96;
+                correct &= solidAt(boxes, across, edge, h);
+                for (double at : new double[]{.13, .5, .87, 1 - edge}) {
+                    correct &= solidAt(boxes, across, at, h) != clear && solidAt(targets, across, at, h);
+                }
+            }
+            if (clear) for (var box : boxes) {
+                if (box.min.y < 1.96 && box.max.y > 0 && (i == 0 ? box.max.get(across) > .126 : box.min.get(across) < .874)) {
+                    correct = false;
+                }
+            }
+            test.expect(correct, label + " holds the outer post, clear centre and full-height interaction target");
+        }
+    }
+
+    private static boolean solidAt(Box[] boxes, int across, double point, double height) {
+        int depth = 2 - across;
+        for (var box : boxes) {
+            if (box.min.get(across) <= point && box.max.get(across) >= point && box.min.y <= height
+                    && box.max.y >= height && box.min.get(depth) <= .5 && box.max.get(depth) >= .5) return true;
         }
         return false;
     }
@@ -299,15 +435,31 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         test.later(3 + 13 * click, () -> {
             test.expect(count(bag, COPPER) == copper + 3 && drops.getFirst() != null && !drops.getFirst().isValid(),
                 "pickup moves exactly one loose stack into the visitor's inventory");
-            test.expect(WorkshopDoor.toggle(world, x + LEFT, y + 1, z + GATE), "open door for safety test");
+            var right = new Vector3i(x + LEFT + 1, y + 2, z + GATE);
+            test.expect(!Gadgets.useDoor(world, visitor.ref(), right), "ignore a remote door handle");
+            visitor.stand(x + LEFT + .5, y + 1, z + GATE + 2.5);
+            test.expect(Gadgets.useDoor(world, visitor.ref(), right), "open both panels from the upper right handle");
         });
         int open = 3 + 13 * click + world.getTps() / 2 + 7;
         test.later(open, () -> {
-            visitor.stand(x + LEFT + .5, y + 1, z + GATE + .5);
-            test.expect(WorkshopDoor.toggle(world, x + LEFT, y + 1, z + GATE), "try closing on an occupant");
+            test.expect(paired("Open") && Gadgets.useDoor(world, visitor.ref(), new Vector3i(x + LEFT, y + 1, z + GATE)),
+                "close through the open left half");
+            visitor.stand(x + LEFT + 1, y + 1, z + GATE + .5);
         });
         test.later(open + 4, () -> {
             test.expect(paired("Open") && panel() != null && panel().obstructed(), "both doors stay clear of the visitor");
+            visitor.stand(x + LEFT + .5, y + 1, z + GATE + 2.5);
+        });
+        test.later(open + 8, () -> {
+            test.expect(paired("Closing") && !solid(), "resume both panels after the visitor steps clear");
+            visitor.stand(x + LEFT + 1.5, y + 1, z + GATE + .5);
+        });
+        test.later(open + 11, () -> {
+            test.expect(paired("Open") && !solid(), "entering the right side cancels both closing panels");
+            visitor.stand(x + LEFT + .5, y + 1, z + GATE + 2.5);
+        });
+        test.later(open + 18 + world.getTps() / 2, () -> {
+            test.expect(paired(Blocks.DEFAULT_STATE) && solid(), "door seals after the last occupant leaves");
             restore.run();
         });
     }

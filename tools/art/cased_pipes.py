@@ -216,6 +216,7 @@ def flow_animation(core, reverse):
 
 def build_glass():
     glass_body = pack("Glass", glass())
+    pipes.check_ports(glass_body, 3, "Mouth")
     look = {**save_model("Glass", glass_body), **texture("Glass"), "VariantRotation": "DoublePipe"}
     states = {}
     for n, key in enumerate(("BackClosed", "FrontClosed", "BothClosed"), 1):

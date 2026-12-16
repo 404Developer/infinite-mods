@@ -11,7 +11,10 @@ KEY = "Kinetic_" + NAME
 BASE = "Blocks/Infinite/Kinetic/" + NAME
 REACH = 128
 FRAMES = 8
-SPAN = 8
+SPAN = 2  # blocks per rigid length
+STEP = 32 // FRAMES
+STEPS = SPAN * FRAMES
+OUTLET = 6
 
 
 @b.painter
@@ -53,8 +56,8 @@ def drum():
 
 
 def storage(i):
-    # Park hidden spans separately so their surfaces never share a plane in the resting mesh.
-    return (i % 4 * 7 - 10.5, -8 - SPAN * 16, i // 4 * 7 - 10.5)
+    # Keep the unanimated mesh compact instead of extending it 128 blocks underground.
+    return (i % 4 * 7 - 10.5, -8 - SPAN * 32 * (i // 16 + .5), i // 4 % 4 * 7 - 10.5)
 
 
 def reel(length=0, animated=True):
@@ -86,26 +89,42 @@ def reel(length=0, animated=True):
             Box("Mouth", (0, 14.5, 0), size=(8, 1, 8), paint={"top": socket(), "*": b.plain(GRAPHITE)}),
             *sh.slab("Bearing", sh.ring(14, 10), -15, -13, b.metal(BRASS)),
         ]),
-        Node("Intake", (0, -length, 0), children=[
-            *sh.slab("Plate", sh.rounded(10, 10), 0, 1, b.metal(STEEL)),
-            Box("Filter", (0, 2.5, 0), size=(8, 3, 8), paint=b.metal(GRAPHITE)),
-            *[Box("Bar", (x, 2.5, z), size=(2, 3, 2), paint=b.metal(BRASS))
-              for x in (-3.5, 3.5) for z in (-3.5, 3.5)],
-            *sh.slab("Hood", sh.rounded(10, 10), 4, 6, b.metal(BRASS)),
-        ]),
+    ]
+    intake = Node("Intake", (0, -length, 0), children=[
+        *sh.slab("Plate", sh.rounded(10, 10), 0, 1, b.metal(STEEL)),
+        Box("Filter", (0, 2.5, 0), size=(8, 3, 8), paint=b.metal(GRAPHITE)),
+        *[Box("Bar", (x, 2.5, z), size=(2, 3, 2), paint=b.metal(BRASS))
+          for x in (-3.5, 3.5) for z in (-3.5, 3.5)],
+        *sh.slab("Hood", sh.rounded(10, 10), 4, OUTLET, b.metal(BRASS)),
+    ])
+    pieces.append(intake)
+    # The crossbar rests on rails between the sills. The short feed disappears
+    # into the winding, even when the stepped rim of the drum turns past it.
+    for sign in (-1, 1):
+        pieces.append(Box("Rail", (8 * sign, 5, 0), size=(2, 2, 20), paint=b.metal(STEEL)))
+    pieces += [
+        Box("Guide", (0, OUTLET + .5, 0), size=(18, 1, 6), paint=b.metal(BRASS)),
+        Box("Feed", (0, OUTLET + 2, 0), size=(4, 2, 4), paint=hose()),
     ]
     line = hose()
     if animated:
+        # Whole lengths hang from the guide. The last partial length travels
+        # with the intake, one rigid slice per held frame. Its hidden slices
+        # can be inside the drum when retracted.
         for i in range(REACH // SPAN):
             pieces.append(Box(f"Hose{i}", storage(i), size=(4, SPAN * 32, 4), paint=line, hidden=True))
+        for i in range(STEPS - 1):
+            intake.children.append(Box(f"Tail{i}", (0, OUTLET + (i + .5) * STEP, 0),
+                                       size=(4, STEP, 4), paint=line, hidden=True, fleeting=True))
     if length:
-        pieces.append(Box("Line", (0, 6 - length / 2, 0), size=(4, length, 4), paint=line))
-    pieces.append(Box("Guide", (0, 6.5, 0), size=(6, 1, 6), paint=b.metal(STEEL)))
+        pieces.append(Box("Line", (0, OUTLET - length / 2, 0), size=(4, length, 4), paint=line))
     return Model(pieces)
 
 
 def animation():
-    # One held frame per eighth block. Each short span extends only after the previous one is taut.
+    # Use visibility alone to pay out the hose. Stretching a long box to a
+    # fraction of its height left gaps at both ends on the client.
+    assert REACH % SPAN == 0 and 32 % FRAMES == 0
     end = REACH * FRAMES
     tracks = {"Intake": anim._track(position=[anim._offset(0, (0, 0, 0)), anim._offset(end, (0, -32 * REACH, 0))])}
     turns = []
@@ -114,16 +133,16 @@ def animation():
         turns.append({"time": frame, "delta": dict(zip("xyzw", q)), "interpolationType": "linear"})
     tracks["Rotor"] = anim._track(orientation=turns)
     for i in range(REACH // SPAN):
-        start = i * SPAN * FRAMES
-        stop = start + SPAN * FRAMES
-        positions, stretch = [], []
-        for time in sorted({0, start + 1, stop, end}):
-            f = max(1, min(stop - start, time - start)) / (stop - start)
-            x, y, z = storage(i)
-            positions.append(anim._offset(time, (-x, 6 - y - f * SPAN * 16 - 32 * SPAN * i, -z)))
-            stretch.append({"time": time, "delta": {"x": 1, "y": f, "z": 1}, "interpolationType": "linear"})
-        tracks[f"Hose{i}"] = dict(anim._track(position=positions, visible=anim._seen([(0, False), (start + 1, True)], end + 1)),
-                                  shapeStretch=stretch)
+        x, y, z = storage(i)
+        offset = (-x, OUTLET - y - (i + .5) * SPAN * 32, -z)
+        tracks[f"Hose{i}"] = anim._track(
+            position=[anim._offset(0, offset), anim._offset(end, offset)],
+            visible=anim._seen([(0, False), ((i + 1) * STEPS, True)], end + 1))
+    for i in range(STEPS - 1):
+        visible = [(0, False)]
+        for start in range(0, end, STEPS):
+            visible.extend(((start + i + 1, True), (start + STEPS, False)))
+        tracks[f"Tail{i}"] = anim._track(visible=anim._seen(visible, end + 1))
     return {"formatVersion": 1, "duration": end + 1, "holdLastKeyframe": True, "nodeAnimations": tracks}
 
 

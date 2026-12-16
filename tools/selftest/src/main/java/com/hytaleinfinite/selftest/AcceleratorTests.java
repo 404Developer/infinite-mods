@@ -20,6 +20,9 @@ import com.hytaleinfinite.circuitry.accelerator.Accelerators;
 import com.hytaleinfinite.circuitry.accelerator.FieldDetector;
 import com.hytaleinfinite.circuitry.accelerator.FieldDevice;
 import com.hytaleinfinite.circuitry.accelerator.QuantumResearch;
+import com.hytaleinfinite.circuitry.ui.AcceleratorPage;
+import com.hytaleinfinite.circuitry.ui.ResearchPage;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
@@ -82,6 +85,7 @@ final class AcceleratorTests {
         test.step(ready + 2 * tps, this::echo);
         test.step(ready + 5 * tps, this::bond);
         test.step(ready + 9 * tps, this::prism);
+        test.step(ready + 10 * tps, this::chooseLastFirst);
         test.step(ready + 12 * tps, this::tandem);
         test.step(ready + 15 * tps, this::recovery);
         test.step(ready + 15 * tps + 12, this::unbuilt);
@@ -181,11 +185,23 @@ final class AcceleratorTests {
             "track socket and wrong feed reject items");
         load(5, 8, WAFER, 1);
         var big = loop(13);
+        big.toggle();
+        load(13, 8, WAFER, 1);
         big.selectRecipe(2);
+        var page = AcceleratorPage.open(InstrumentSnapshot.viewer(), world, new Vector3i(x + 13, y, z + 8));
+        test.expect(page != null && InstrumentSnapshot.read(page).labels().get("#Advice").contains("Remove Prism Wafer")
+            && big.input().getItemStack((short) 0).getQuantity() == 1,
+            "changing the stopped accelerator's recipe identifies and retains the previous feed");
+        test.expect(big.input().removeItemStackFromSlot((short) 0, 1).succeeded()
+            && !big.locked() && big.batches() == 0 && big.loadingHint().contains("1 Star Flakes"),
+            "Starlight accepts a first launch without either earlier program");
         big.setEnergy(POWER);
         big.reverse();
         load(13, 8, "Circuitry_Star_Flakes", 1);
+        big.toggle();
         loop(21).selectRecipe(1);
+        test.expect(!loop(21).locked() && loop(21).aligned() && loop(21).batches() == 0,
+            "Phase shift is independent on a fresh 12-block path");
         load(21, 8, EXOTIC, 1);
     }
 
@@ -284,6 +300,35 @@ final class AcceleratorTests {
         }
     }
 
+    private void lockedPreview(int dx, String discovery, String ingredients) {
+        var lab = station(dx);
+        lab.selectRecipe(4);
+        var page = ResearchPage.open(InstrumentSnapshot.viewer(), world, new Vector3i(x + dx, y, z + 18));
+        if (!test.expect(page != null, "the last imprint can be inspected before its discoveries")) return;
+        var view = InstrumentSnapshot.read(page);
+        test.expect(view.visible().contains("#Prerequisite") && !view.visible().contains("#Run")
+            && view.controls().contains("#Prerequisite")
+            && view.labels().get("#PrerequisiteText").contains(discovery)
+            && view.labels().get("#Status").contains(discovery) && view.labels().get("#Status").contains("Phase binding")
+            && view.labels().get("#Advice").contains(ingredients),
+            "the locked imprint names the remaining steps and the ingredients for " + discovery);
+        test.expect(lab.locked() && !lab.takes(new ItemStack(PHASE))
+            && ItemLookup.find(world, x + dx, y, z + 18, UP).insert(new ItemStack(MATRIX), false) == 0,
+            "automation respects the same station discoveries as the research page");
+        boolean enabled = lab.enabled();
+        long energy = lab.getAmount();
+        int tier = lab.tier();
+        test.expect(lab.selectPrerequisite() && lab.recipeName().equals(discovery) && !lab.locked()
+            && !lab.selectPrerequisite() && lab.enabled() == enabled && lab.tier() == tier && lab.getAmount() == energy,
+            "selecting " + discovery + " twice cannot skip, start or pay for a project");
+        var current = ResearchPage.open(InstrumentSnapshot.viewer(), world, new Vector3i(x + dx, y, z + 18));
+        if (test.expect(current != null, "a second viewer can see the selected prerequisite")) {
+            var shown = InstrumentSnapshot.read(current);
+            test.expect(shown.visible().contains("#Run") && !shown.visible().contains("#Prerequisite")
+                && shown.labels().get("#Recipe").equals(discovery), "only the available project's Run button appears");
+        }
+    }
+
     private void research() {
         for (int dx : new int[]{5, 13}) {
             var station = station(dx);
@@ -292,10 +337,20 @@ final class AcceleratorTests {
             station.selectRecipe(1);
             test.expect(station.locked() && !station.takes(0, new ItemStack(PHASE)),
                 "advanced projects are visible and reject materials until discovery");
+            test.expect(station.statusText().contains("Echo mapping") && !station.statusText().contains("Phase binding"),
+                "Phase binding requires only Echo mapping on this station");
+            if (dx == 5) {
+                station.toggle();
+                lockedPreview(dx, "Echo mapping", "2 Exotic Matter + 1 Prism Wafer");
+                station.toggle();
+            }
             station.selectRecipe(0);
             station.setEnergy(POWER);
             load(dx, 18, WAFER, 1);
-            load(dx, 18, EXOTIC, 2);
+            load(dx, 18, EXOTIC, 1);
+            test.expect(station.loadingHint().equals("Add 1 Exotic Matter"),
+                "the feed shows the exact remaining quantity after a partial deposit");
+            load(dx, 18, EXOTIC, 1);
         }
     }
 
@@ -332,7 +387,11 @@ final class AcceleratorTests {
         var lab = station(13);
         test.expect(lab.tier() == 2 && lab.batches() == 2 && station(5).tier() == 1 && lab.clone().tier() == 2,
             "phase binding unlocks all projects locally");
+        lockedPreview(5, "Phase binding", "1 Phase Crystal + 1 Echo Shard");
+        test.expect(station(5).loadingHint().contains("Collect Echo Shard"), "remaining output is named before the new batch");
         take(5, 18, ECHO, 2);
+        load(5, 18, PHASE, 1);
+        load(5, 18, ECHO, 1);
         take(13, 18, CORE, 1);
         lab.cycleRecipe();
         load(13, 18, CORE, 1);
@@ -346,6 +405,15 @@ final class AcceleratorTests {
         load(13, 18, MATRIX, 1);
     }
 
+    private void chooseLastFirst() {
+        var lab = station(5);
+        take(5, 18, CORE, 1);
+        test.expect(lab.tier() == 2 && lab.batches() == 2 && lab.selectRecipe(4) && !lab.locked()
+            && !lab.selectPrerequisite(), "Recovery imprint needs neither Prism weaving nor Twin imprint");
+        load(5, 18, MATRIX, 1);
+        load(5, 18, PHASE, 1);
+    }
+
     private void tandem() {
         take(13, 18, "Circuitry_Tandem_Module", 1);
         station(13).cycleRecipe();
@@ -354,6 +422,9 @@ final class AcceleratorTests {
     }
 
     private void recovery() {
+        take(5, 18, "Circuitry_Recovery_Module", 1);
+        test.expect(station(5).batches() == 3 && station(5).tier() == 2,
+            "the last project succeeds immediately after the two discoveries on a standard bench");
         take(13, 18, "Circuitry_Recovery_Module", 1);
         var saved = save();
         test.expect(saved.tier() == 2 && saved.batches() == 5 && saved.recipe() == 4 && saved.input().isEmpty()

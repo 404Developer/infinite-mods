@@ -5,6 +5,9 @@ import com.hypixel.hytale.builtin.mounts.MountedByComponent;
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.ClientCameraView;
+import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
@@ -13,6 +16,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
@@ -231,6 +235,26 @@ final class RailDriverTests {
         return actor.getStore().getComponent(actor, TransformComponent.getComponentType()).getPosition().x - x;
     }
 
+    private static void look(Ref<EntityStore> actor, Direction toward) {
+        var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
+        head.setRotation(new Rotation3f(.1f, (float) Math.atan2(-toward.dx, -toward.dz), 0));
+    }
+
+    private static boolean facing(Ref<EntityStore> actor, Direction toward) {
+        var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
+        var v = head.getDirection();
+        return v.x * toward.dx + v.z * toward.dz > .99;
+    }
+
+    private boolean aligned(Ref<EntityStore> actor, Direction toward) {
+        if (!mounted(actor) || !facing(actor, toward)) return false;
+        for (var ref : List.of(actor, pivot)) {
+            var rotation = ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getRotation();
+            if (-Math.sin(rotation.yaw()) * toward.dx - Math.cos(rotation.yaw()) * toward.dz < .999) return false;
+        }
+        return true;
+    }
+
     private boolean clear(Ref<EntityStore> actor) {
         boolean released = !RailRiders.riding(world, actor) && pivot != null && !pivot.isValid()
             && actor.getStore().getComponent(actor, MountedComponent.getComponentType()) == null;
@@ -243,6 +267,9 @@ final class RailDriverTests {
         player.keepUp(true);
         player.stand(x + 10.5, y, z + LINE + 1.5);
         test.later(3, () -> {
+            look(actor, WEST);
+            actor.getStore().getComponent(actor, TransformComponent.getComponentType())
+                .setRotation(new Rotation3f(0, (float) (Math.PI / 2), 0));
             boolean aboard = RailRiders.board(world, actor, x + 10, y, z + LINE);
             var store = actor.getStore();
             String details = aboard ? "" : " · cab " + cab() + space(10, LINE)
@@ -258,13 +285,24 @@ final class RailDriverTests {
 
     private void drive(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
         var teleports = new AtomicInteger();
+        var cameras = new AtomicInteger();
+        var released = new AtomicInteger();
         var uuid = player.ref().getUuid();
         var watcher = PacketAdapters.registerOutbound((PlayerPacketWatcher) (who, packet) -> {
-            if (uuid.equals(who.getUuid()) && packet instanceof ClientTeleport) teleports.incrementAndGet();
+            if (!uuid.equals(who.getUuid())) return;
+            if (packet instanceof ClientTeleport) teleports.incrementAndGet();
+            if (packet instanceof SetServerCamera view) {
+                if (view.clientCameraView == ClientCameraView.FirstPerson && !view.isLocked) released.incrementAndGet();
+                if (view.clientCameraView == ClientCameraView.Custom && view.cameraSettings != null
+                    && view.cameraSettings.rotation != null && -Math.sin(view.cameraSettings.rotation.yaw) > .999) {
+                    cameras.incrementAndGet();
+                }
+            }
         });
         test.later(4, () -> {
             test.expect(mounted(actor) && player.hasPage() && "EAST".equals(player.text("Direction")),
                 "driver gets a passenger mount and a live eastbound panel");
+            test.expect(aligned(actor, EAST), "boarding from the opposite angle aligns body, head and cab");
             test.expect(!RailRiders.board(world, actor, x + 9, y, z + LINE)
                 && use(9, LINE, "", false) == BUSY && !fit(9, LINE, hand("", 0))
                 && RailOrders.wrench(world, x + 9, y, z + LINE, true) == BUSY
@@ -284,6 +322,24 @@ final class RailDriverTests {
             if (cab() > 10) saved(at(cab(), LINE), true);
             player.click("Whistle");
         });
+        test.later(24, player::dismiss);
+        test.later(28, () -> {
+            int position = cab();
+            test.expect(!player.hasPage() && mounted(actor) && position >= 0 && !at(position, LINE).parked(),
+                "Escape hides only the driving panel during travel");
+            look(actor, SOUTH);
+        });
+        test.later(33, () -> {
+            test.expect(mounted(actor) && facing(actor, SOUTH) && position(actor) > 13,
+                "free look preserves a sideways view while the driver continues moving");
+            test.expect(RailRiders.reopen(world, actor), "the mounted driver can recall their controls");
+        });
+        test.later(40, () -> {
+            test.expect(player.hasPage() && aligned(actor, EAST), "reopening the cab restores the physical view");
+            test.expect(released.get() > 0 && cameras.get() > 0,
+                "free look releases the client camera and the reopened view points east · "
+                    + released.get() + " releases and " + cameras.get() + " eastbound views");
+        });
         test.later(43, () -> {
             test.expect(mounted(actor) && cab() == 14 && at(14, LINE).phase() == 0
                 && player.text("Status").startsWith("Red"), "a driver cannot pass a held section signal");
@@ -291,6 +347,7 @@ final class RailDriverTests {
         });
         test.later(54, () -> {
             test.expect(cab() < 14 && "WEST".equals(player.text("Direction")), "full back changes the leading car");
+            test.expect(aligned(actor, EAST), "the seated driver stays facing east while travelling west");
             player.click("Brake");
         });
         test.later(69, () -> {
@@ -318,22 +375,48 @@ final class RailDriverTests {
             player.stand(x + 5.5, y, z + LINE + 1.5);
         });
         test.later(155, () -> {
+            look(actor, WEST);
             test.expect(RailRiders.board(world, actor, x + 5, y, z + LINE)
                 && mounted(actor) && !player.hasPage() && at(5, LINE).parked(),
                 "a passenger can wait for a driver without gaining controls");
+            test.expect(aligned(actor, EAST), "the reversed passenger coach retains its physical nose");
             RailRiders.leave(world, actor);
         });
         test.later(162, () -> {
             test.expect(clear(actor), "passenger exits independently");
-            player.stand(x + 3.5, y, z + 20.5);
+            player.stand(x + 6.5, y, z + LINE + 1.5);
         });
         test.later(166, () -> {
+            look(actor, NORTH);
+            test.expect(RailRiders.board(world, actor, x + 6, y, z + LINE) && aligned(actor, EAST),
+                "a fresh driver sits facing the same way after the train exchanged ends");
+        });
+        test.later(170, () -> {
+            test.expect("EAST".equals(player.text("Direction")), "parked controls show the cab's forward heading");
+            player.click("Forward");
+        });
+        test.later(188, () -> {
+            test.expect(aligned(actor, EAST) && position(actor) > 7.3 && "EAST".equals(player.text("Direction")),
+                "Ahead follows the cab after reboarding a reversed train");
+            player.click("Close");
+        });
+        test.later(197, () -> {
+            test.expect(clear(actor), "a second driver's exit clears the session");
+            player.stand(x + 3.5, y, z + 20.5);
+        });
+        test.later(201, () -> {
+            look(actor, NORTH);
             test.expect(RailRiders.board(world, actor, x + 3, y, z + 19)
                 && mounted(actor) && "Occupied".equals(Blocks.state(world, x + 3, y, z + 19)),
                 "ordinary chair registers its own occupant");
+            test.expect(aligned(actor, SOUTH) && !player.hasPage(), "placed chair faces its front without a dashboard");
+            look(actor, WEST);
         });
-        test.later(171, () -> put(3, 0, 19, "air"));
-        test.later(177, () -> {
+        test.later(206, () -> {
+            test.expect(facing(actor, WEST) && mounted(actor), "an ordinary seated player can turn their head");
+            put(3, 0, 19, "air");
+        });
+        test.later(212, () -> {
             test.expect(clear(actor), "removing a chair releases its rider and deletes the pivot");
             player.stand(x + 14.5, y, z + SHUTTLE - .5);
             passenger(player, actor, then);
@@ -343,8 +426,10 @@ final class RailDriverTests {
     private void passenger(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
         test.expect(use(14, SHUTTLE, "", false) == RELEASED, "start the passenger clock");
         test.later(5, () -> {
+            look(actor, NORTH);
             test.expect(RailRiders.board(world, actor, x + 14, y, z + SHUTTLE)
                 && mounted(actor) && !player.hasPage(), "a passenger boards a scheduled cab during its station wait");
+            test.expect(aligned(actor, SOUTH), "a side-facing glued cab points along its own console");
         });
         test.later(world.getTps() + 25, () -> {
             double progress = position(actor) - 14.5;

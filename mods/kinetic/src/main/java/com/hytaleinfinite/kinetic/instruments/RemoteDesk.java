@@ -21,7 +21,12 @@ final class RemoteDesk extends BlockScreen {
     private final short slot;
     private ItemStack expected;
     private String draft = "";
-    private final long[] until = new long[KEYS];
+    private final long[] litUntil = new long[KEYS];
+    private long lastClick = -1;
+    private long noticeUntil;
+    private int lastKey = -1;
+    private int sends;
+    private String notice = "";
 
     private RemoteDesk(PlayerRef player, World world, Vector3i pos, short slot, ItemStack stack) {
         super(player, world, pos, "Pages/Infinite/Kinetic_Remote_Desk.ui");
@@ -71,6 +76,12 @@ final class RemoteDesk extends BlockScreen {
     @Override @Nonnull
     protected List<String> buttons() { return BUTTONS; }
 
+    @Override
+    protected boolean locksInterface(@Nonnull String button) {
+        // Send keys have fixed identities. More taps may arrive while feedback is in flight.
+        return !button.startsWith("Send");
+    }
+
     @Override @Nonnull
     protected List<String> textFields() { return List.of("NameField"); }
 
@@ -96,12 +107,13 @@ final class RemoteDesk extends BlockScreen {
         if (bar != null && slot == bar.getActiveSlot() && !next.equals(expected)
             && bar.getInventory().replaceItemStackInSlot(slot, expected, next).succeeded()) {
             expected = next;
+            noticeUntil = 0;
         }
     }
 
     private void send(int key) {
         var ref = playerRef.getReference();
-        if (ref == null || !ref.isValid() || world.getTick() < until[key]) {
+        if (ref == null || !ref.isValid()) {
             return;
         }
         var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
@@ -110,9 +122,21 @@ final class RemoteDesk extends BlockScreen {
         }
         var pos = body.getPosition();
         int px = (int) Math.floor(pos.x()), py = (int) Math.floor(pos.y()), pz = (int) Math.floor(pos.z());
-        Radio.press(world, BlockPos.pack(px, py, pz), playerRef.getUuid(), channel(expected, key));
-        InstrumentUse.click(world, px, py, pz);
-        until[key] = world.getTick() + Math.max(1, world.getTps() / 5);
+        long now = world.getTick();
+        if (RemoteControl.send(world, BlockPos.pack(px, py, pz), playerRef.getUuid(), expected, key)) {
+            // The lamp and click are feedback only. Neither gates a new command.
+            if (lastClick != now) {
+                InstrumentUse.click(world, px, py, pz);
+                lastClick = now;
+            }
+            litUntil[key] = now + Math.max(1, world.getTps() / 5);
+            sends = key == lastKey && now < noticeUntil ? sends + 1 : 1;
+            lastKey = key;
+            notice = "Sent " + keyName(key) + " ×" + sends + "   /   Channel " + channel(expected, key);
+        } else {
+            notice = "Key " + keyName(key) + " busy · Tap slower";
+        }
+        noticeUntil = now + world.getTps();
     }
 
     @Override
@@ -127,13 +151,14 @@ final class RemoteDesk extends BlockScreen {
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
             view.visible("#Tuned" + i, channel(expected) == i);
         }
-        view.text("#Active", "Key " + keyName(selected) + "   /   Channel " + channel(expected));
     }
 
     @Override
     protected void showLive(@Nonnull View view) {
+        view.text("#Active", world.getTick() < noticeUntil ? notice
+            : "Key " + keyName(active(expected)) + "   /   Channel " + channel(expected));
         for (int i = 0; i < KEYS; i++) {
-            view.visible("#Sending" + i, world.getTick() < until[i]);
+            view.visible("#Sending" + i, world.getTick() < litUntil[i]);
         }
     }
 }

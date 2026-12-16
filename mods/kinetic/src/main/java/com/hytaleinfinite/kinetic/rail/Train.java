@@ -210,8 +210,7 @@ record Train(World world, Car head, @Nullable Car tail) {
     }
 
     private boolean clear(@Nullable Direction nextExit) {
-        if (head.wagon.body == null && head.wagon.fitting == null
-            && (tail == null || tail.wagon.body == null && tail.wagon.fitting == null)) return true;
+        // Even a bare chassis is a walkable platform with a swept path through the world.
         if (WagonClearance.clear(this, nextExit)) return true;
         status("Wagon body blocked · Clear the space around the track");
         return false;

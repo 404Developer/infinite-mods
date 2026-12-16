@@ -19,7 +19,6 @@ import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.world.BlockEntities;
-import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.EnumMap;
@@ -27,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /**
  * "InfiniteSides": lets players set what each side of a block does with energy: take it in, give it
@@ -83,9 +83,20 @@ public final class BlockSides implements Component<ChunkStore> {
 
     /** Whether players can set what the sides of a block do. */
     public static boolean canSet(@Nonnull World world, int x, int y, int z) {
-        long base = Blocks.base(world, x, y, z);
-        return componentType != null
-            && Blocks.template(Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)), componentType) != null;
+        return owner(world, x, y, z) != null;
+    }
+
+    /** Checks a physical endpoint even when its cable arm has retracted. */
+    public static boolean canSet(@Nonnull World world, int x, int y, int z, @Nonnull Direction side) {
+        return canSet(world, x, y, z) && EnergyLookup.forWrench(world, x, y, z, side) != null;
+    }
+
+    @Nullable
+    private static Vector3i owner(World world, int x, int y, int z) {
+        if (componentType == null) return null;
+        Vector3i host = EnergyLookup.sideHost(world, x, y, z);
+        return host != null && Blocks.template(Blocks.type(world, host.x, host.y, host.z), componentType) != null
+            ? host : null;
     }
 
     /**
@@ -94,13 +105,11 @@ public final class BlockSides implements Component<ChunkStore> {
      */
     @Nullable
     public static SideMode energy(@Nonnull World world, int x, int y, int z, @Nonnull Direction side) {
-        if (!canSet(world, x, y, z)) {
+        Vector3i host = owner(world, x, y, z);
+        if (host == null) {
             return null;
         }
-        long base = Blocks.base(world, x, y, z);
-        int bx = BlockPos.x(base);
-        int by = BlockPos.y(base);
-        int bz = BlockPos.z(base);
+        int bx = host.x, by = host.y, bz = host.z;
         BlockSides sides = BlockEntities.get(componentType, world, bx, by, bz);
         if (sides == null) {
             // Asleep, with no player near; or placed before its type had sides to set.
@@ -115,13 +124,11 @@ public final class BlockSides implements Component<ChunkStore> {
      * block placed before its type had sides to set is given them here.
      */
     public static boolean setEnergy(@Nonnull World world, int x, int y, int z, @Nonnull Direction side, @Nonnull SideMode mode) {
-        if (!canSet(world, x, y, z)) {
+        Vector3i host = owner(world, x, y, z);
+        if (host == null) {
             return false;
         }
-        long base = Blocks.base(world, x, y, z);
-        int bx = BlockPos.x(base);
-        int by = BlockPos.y(base);
-        int bz = BlockPos.z(base);
+        int bx = host.x, by = host.y, bz = host.z;
         BlockSides sides = BlockEntities.get(componentType, world, bx, by, bz);
         if (sides == null) {
             sides = add(world, bx, by, bz);
@@ -131,7 +138,7 @@ public final class BlockSides implements Component<ChunkStore> {
         }
         if (sides.energy.put(own(world, bx, by, bz, side), mode) != mode) {
             BlockEntities.markChanged(world, bx, by, bz);
-            EnergyNetworks.of(world).refresh(bx, by, bz);
+            EnergyNetworks.of(world).refreshSides(bx, by, bz);
         }
         return true;
     }
@@ -144,7 +151,7 @@ public final class BlockSides implements Component<ChunkStore> {
     @Nullable
     public static SideMode nextEnergy(@Nonnull World world, int x, int y, int z, @Nonnull Direction side) {
         SideMode mode = energy(world, x, y, z, side);
-        EnergyStorage storage = EnergyLookup.find(world, x, y, z, null);
+        EnergyStorage storage = mode == null ? null : EnergyLookup.forWrench(world, x, y, z, side);
         if (mode == null || storage == null) {
             return null;
         }

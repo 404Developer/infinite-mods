@@ -181,8 +181,45 @@ def nameplate(face, w, h, seed, on):
     return img
 
 
+@b.painter
+def armrest(face, w, h, seed, fabric):
+    """Stitch a pair of ivory chevrons towards +Z, the open end of the seat."""
+    img = px.fill(w, h, fabric, 2)
+    px.raised(img, fabric, 0, 0, w - 1, h - 1, 3, 1)
+    for y in (h - 6, h - 3):
+        px.put(img, IVORY, 2, 0, y)
+        px.put(img, IVORY, 3, 1, y + 1)
+        px.put(img, IVORY, 2, 2, y)
+    return img
+
+
+@b.painter
+def cab_nose(face, w, h, seed):
+    """The winged brass badge goes on the leading face, opposite the driver's dial."""
+    img = px.image(COBALT, 2 + px.tiles(*px.grid(w, h), seed, 3, 2, .3))
+    px.raised(img, COBALT, 0, 0, w - 1, h - 1)
+    mid = w // 2
+    for x in (1, w - 3):
+        px.rivet(img, x, 1)
+        px.rivet(img, x, h - 3)
+    for x in range(4, w - 4):
+        d = abs(x + .5 - mid)
+        if d < 3:
+            edge = int(d)
+            px.rect(img, BRASS, 3, x, 1 + edge, x, 7 - edge)
+            px.put(img, BRASS, 4, x, 1 + edge)
+            px.put(img, BRASS, 1, x, 7 - edge)
+        else:
+            y = 2 if d > 5 else 3
+            px.rect(img, IVORY, 3, x, y, x, y + 1)
+            px.put(img, IVORY, 1, x, y + 3)
+    px.rect(img, GRAPHITE, 1, mid - 1, 3, mid, 5)
+    px.rivet(img, mid - 1, 3, IVORY)
+    return img
+
+
 def chair(driver, state):
-    """Feet rest on the wagon deck. The padded seat meets the mount at 12/32."""
+    """Local +Z faces the controls. The padded seat meets the mount at 12/32."""
     b._made[0] = 89400 if driver else 89000
     occupied = state == "Occupied"
     fabric = COBALT if driver else RED
@@ -209,16 +246,16 @@ def chair(driver, state):
             part("Post", (x, 18.5, -11), (3, 21, 4), COBALT),
             part("Brace", (x, 12.5, 5), (3, 9, 3), STEEL),
             part("Grip", (x, 18, -1), (3, 2, 16), BRASS),
-            part("GripPad", (x, 19.5, -2), (3, 1, 10), fabric),
+            part("GripPad", (x, 19.5, -2), (3, 1, 10), fabric, top=armrest(fabric)),
             part("Stud", (x, 23, -8.5), (2, 2, 1), BRASS),
             part("Catch", (x, 17.5, 7.5), (3, 3, 1), GRAPHITE),
-            part("Lamp", (x, 17.5, 8.5), (2, 2, 1), TEAL if occupied else RED, lit=True),
+            part("Lamp", (x, 17.5, 8.5), (2, 2, 1), TEAL if occupied else IVORY, lit=True),
         ]
         hit.append(((x - 1.5, 8, -9), (x + 1.5, 20, 9)))
     if driver:
         pieces.extend([
             part("DashFoot", (0, 1, 13), (22, 2, 6), GRAPHITE),
-            part("InstrumentCase", (0, 18, 13.5), (24, 9, 5), COBALT, front=rail.enamel()),
+            part("InstrumentCase", (0, 18, 13.5), (24, 9, 5), COBALT, front=cab_nose()),
             part("InstrumentLip", (0, 23, 13.5), (24, 1, 5), BRASS),
             part("Speedometer", (0, 18.5, 10.5), (11, 7, 1), GRAPHITE, back=gauge(occupied), lit=occupied),
             part("Bell", (-8, 24.5, 13.5), (4, 2, 4), BRASS),
@@ -342,11 +379,184 @@ def doorway(state):
 
 
 @b.painter
-def aspect(face, w, h, seed, colour, on):
-    lens = colour if on else GRAPHITE
-    img = px.fill(w, h, lens, 2 if on else 1)
-    px.raised(img, lens, 0, 0, w - 1, h - 1, 3, 1 if on else 0)
-    px.put(img, IVORY if on else STEEL, 3 if on else 1, 1, 1)
+def door_panel(face, w, h, seed, index):
+    """One brass chevron running across a bank of ten sliding leaves."""
+    x, y = px.grid(w, h)
+    u = index * w + (w - 1 - x if face == "front" else x)
+    img = px.image(COBALT, 2 + px.tiles(x, y, seed, 2, 4, .3))
+    px.raised(img, COBALT, 0, 0, w - 1, h - 1, 3, 0)
+    crest = 4 + np.abs(14 - u)
+    img[y == crest + 3, :3] = GRAPHITE(1)
+    img[(y >= crest) & (y <= crest + 2), :3] = BRASS(3)
+    img[(y == crest) & (x == 1), :3] = BRASS(4)
+    img[(y >= h - 9) & (y < h - 4), :3] = GRAPHITE(1)
+    img[(y >= h - 9) & (y < h - 4) & ((u + y) % 6 < 3), :3] = COPPER(3)
+    for row in (1, h - 2):
+        px.put(img, STEEL, 3, 1, row)
+    return img
+
+
+@b.painter
+def door_header(face, w, h, seed):
+    """Two brass runners and a recessed track, continuous across the middle joint."""
+    x, y = px.grid(w, h)
+    edge = np.minimum(y, h - 1 - y)
+    img = px.image(COBALT, 2 + px.tiles(x, y, seed, 4, 2, .3))
+    for depth, ramp, tone in ((0, BRASS, 4), (1, BRASS, 2), (2, GRAPHITE, 0),
+                              (3, STEEL, 3), (4, STEEL, 1), (5, GRAPHITE, 0)):
+        img[edge == depth, :3] = ramp(tone)
+    for at in (3, w - 5):
+        for row in (7, h - 9):
+            px.rivet(img, at, row, BRASS)
+    return img
+
+
+@b.painter
+def door_seal(face, w, h, seed):
+    """The leading edge becomes a recessed, bolted channel when the leaves are parked."""
+    x, y = px.grid(w, h)
+    edge = np.minimum(x, w - 1 - x)
+    img = px.image(GRAPHITE, 1 + px.tiles(x, y, seed, 2, 4, .25))
+    img[edge == 0, :3] = GRAPHITE(0)
+    img[edge == 2, :3] = STEEL(3)
+    img[edge == 3, :3] = STEEL(1)
+    img[edge == 4, :3] = GRAPHITE(0)
+    for row in (3, 21, 41, 56):
+        px.rect(img, COBALT, 2, 5, row, w - 6, row + 3)
+        px.raised(img, COBALT, 5, row, w - 6, row + 3, 3, 0)
+        for at in (6, w - 8):
+            px.rivet(img, at, row + 1, BRASS)
+    return img
+
+
+# Turn the outside post from -X to the end selected in each block's own axes.
+DOOR_TURNS = {"Left": 0, "Right": 180, "CrossLeft": -90, "CrossRight": 90}
+DOOR_PHASES = ("Closed", "Opening", "Open", "Closing")
+
+
+def paired_door(end, phase):
+    """A single bank stacks in the outer four texels, with no fixed post at the join."""
+    b._made[0] = 91300
+    opened = phase in ("Opening", "Open")
+    angle = DOOR_TURNS[end]
+    turn = quat("y", angle)
+
+    def rotate(p):
+        x, y, z = p
+        for _ in range((angle // 90) % 4):
+            x, z = z, -x
+        return x, y, z
+
+    hit = [((-16, 63, -14), (16, 64, 14)), ((-16, 0, -15), (-12, 63, 15))]
+    if phase in ("Closed", "Opening"):
+        hit.append(((-12, 0, -11), (16, 63, 11)))
+    boxes = []
+    for lower, upper in hit:
+        a, d = rotate(lower), rotate(upper)
+        boxes.append((tuple(map(min, a, d)), tuple(map(max, a, d))))
+
+    frame = [
+        part("Lintel", (0, 63.5, 0), (32, 1, 28), BRASS, top=door_header(), bottom=door_header()),
+        part("Stop", (-14.5, 31.5, 0), (3, 63, 2), GRAPHITE),
+    ]
+    for side in SIGNS:
+        frame += [
+            part("Jamb", (-14, 31.5, side * 13), (4, 63, 2), GRAPHITE),
+            part("JambEdge", (-15, 30.5, side * 14.5), (2, 49, 1), BRASS),
+            part("Lock", (-14, 58, side * 14.5), (4, 6, 1), COBALT),
+            part("Light", (-14, 58, side * 15.5), (2, 3, 1), TEAL if opened else RED, lit=True),
+            part("Foot", (-14, 3, side * 14.5), (4, 6, 1), STEEL),
+        ]
+    pieces = [sh.turned_node(p, turn) for p in frame]
+    moves = {}
+    for i in range(10):
+        # The two faces nest on either side of the stop. A .2 texel overlap
+        # between consecutive leaves keeps the shut door light-tight.
+        closed = 13.5 - i * 2.8
+        parked = -14.5
+        leaf = []
+        front, back = door_panel(i), door_panel(i)
+        upper = shutter(i, -1, True)
+        for side in SIGNS:
+            z = side * (10.5 - i)
+            leaf += [
+                part("Panel", (0, 18, z), (3, 36, 1), COBALT, front=front, back=back),
+                part("Rail", (0, 37, z), (3, 2, 1), BRASS),
+                part("Rail", (0, 54, z), (3, 2, 1), BRASS),
+                part("Brow", (0, 59, z), (3, 8, 1), COBALT, front=upper, back=upper),
+                part("Mullion", (0, 45.5, z), (2 if i in (0, 9) else 1, 15, 1), STEEL),
+            ]
+            if i == 0:
+                leaf.append(part("Pull", (0, 29, side * 11.5), (2, 10, 1), BRASS))
+        if i == 0:
+            # The seal travels with the leading leaf. It is never a fixed middle post.
+            leaf.append(part("Seal", (2, 31.5, 0), (1, 63, 22), GRAPHITE, right=door_seal()))
+        name = f"Leaf{i}"
+        moves[name] = rotate((closed - parked if opened else parked - closed, 0, 0))
+        pieces.append(Node(name, rotate((parked if opened else closed, 0, 0)),
+                           children=[sh.turned_node(p, turn) for p in leaf]))
+    assert sh.count_nodes(pieces) <= 143
+    clip = motion(moves, 24) if phase in ("Opening", "Closing") else None
+    return model(pieces), boxes, clip
+
+
+def workshop_door():
+    pairs = {end + phase: (end, phase) for end in DOOR_TURNS for phase in DOOR_PHASES}
+
+    def pose(state):
+        return paired_door(*pairs[state]) if state in pairs else doorway(state)
+
+    block("Workshop_Door", ("Opening", "Open", "Closing", *pairs), pose, "workshopDoor",
+          {"KineticWorkshopDoor": {}}, "KineticWorkshopDoorUse", pitch=11, yaw=-23)
+
+    def targets(data):
+        # Keep the F target at the door plane even after the leaves clear it.
+        variants = data["State"]["Definitions"]
+        for prefix in ("", *DOOR_TURNS):
+            closed = variants[prefix + "Closed"] if prefix else data
+            for phase in ("Open", "Closing"):
+                variants[prefix + phase]["InteractionHitboxType"] = closed["HitboxType"]
+
+    b.edit_item(b.KINETIC, "Kinetic_Workshop_Door", targets)
+
+
+ASPECTS = (RED, px.AMBER, px.EMERALD)
+LAMP_HEIGHTS = (26.5, 19.5, 12.5)
+
+
+@b.painter
+def aspect(face, w, h, seed, row):
+    """Five-texel glass. Read stop, caution and proceed by the mark as well as colour and height."""
+    assert w == h == 5
+    if row is None:
+        glass = px.fill(w, h, GRAPHITE, 0)
+        px.raised(glass, GRAPHITE, 0, 0, 4, 4, 1, 0)
+        px.put(glass, GRAPHITE, 2, 1, 1)
+        return glass
+    colour = ASPECTS[row]
+    glass = px.fill(w, h, colour, 2)
+    px.raised(glass, colour, 0, 0, 4, 4, 3, 1)
+    if row == 0:
+        px.rect(glass, IVORY, 3, 1, 2, 3, 2)
+    elif row == 1:
+        px.rect(glass, IVORY, 3, 2, 0, 2, 2)
+        px.put(glass, IVORY, 3, 2, 4)
+    else:
+        for x in range(5):
+            px.put(glass, IVORY, 3, x, 1 + abs(x - 2))
+    return glass
+
+
+@b.painter
+def slide_guide(face, w, h, seed):
+    """Two enamel edges, a dark slot and brass stops for the side repeater."""
+    img = px.fill(w, h, GRAPHITE, 0)
+    for x in (0, w - 1):
+        px.rect(img, COBALT, 2, x, 0, x, h - 1)
+        for y in (3, 10, 17):
+            px.put(img, BRASS, 3, x, y)
+    for x in (1, w - 2):
+        px.rect(img, STEEL, 1, x, 0, x, h - 1)
     return img
 
 
@@ -361,40 +571,45 @@ def direction(face, w, h, seed):
 
 
 def signal(state):
-    """Right of the approaches, aspect lamps face +Z. The repeater shoe is visible from the side."""
+    """The arrow points along -Z. Both faces, the side carriage and the cap repeat one aspect."""
     b._made[0] = 92200
     row = ("", "Approach", "Clear").index(state)
-    colours = (RED, px.AMBER, px.EMERALD)
+    active = ASPECTS[row]
+    marker = aspect(row)
     pieces = rail.sleepers(6) + rail.rails(6, False) + [
         part("Approach", (0, 3, 10), (6, 2, 10), COBALT, top=direction()),
         part("Footing", (13, 1.5, 0), (4, 3, 7), GRAPHITE),
         part("Flange", (12.5, 3.5, 0), (7, 1, 6), BRASS),
-        part("Mast", (12, 7, 0), (3, 6, 3), STEEL),
-        part("Collar", (12, 8.5, 0), (4, 1, 4), COBALT),
-        part("Backboard", (12, 20, -.5), (6, 20, 5), GRAPHITE),
-        part("Shell", (12, 20, -3.5), (4, 18, 1), COBALT),
-        part("Shield", (12, 20, -4.5), (2, 14, 1), BRASS),
-        part("Crown", (12, 30.5, 0), (6, 1, 6), BRASS),
-        part("Cap", (12, 31.5, 0), (4, 1, 4), COBALT),
-        Node("Shoe", (15.5, 26 - row * 6, 0), children=[
-            part("Repeater", ORIGIN, (1, 4, 4), colours[row], right=rail.glass(colours[row]), lit=True),
+        part("Mast", (12.5, 6, 0), (3, 4, 3), STEEL),
+        part("Collar", (12.5, 8.5, 0), (5, 1, 5), COBALT),
+        part("Backboard", (12.5, 19.5, 0), (5, 21, 6), GRAPHITE, left=slide_guide(), right=slide_guide()),
+        part("Crown", (12.5, 30.5, 0), (7, 1, 8), BRASS),
+        part("Cap", (12.5, 31.5, 0), (5, 1, 5), active, top=marker, lit=True),
+        Node("Shoe", (12.5, LAMP_HEIGHTS[row], 0), children=[
+            part("Repeater", (3 * s, 0, 0), (1, 5, 5), active, left=marker, right=marker, lit=True)
+            for s in SIGNS
         ]),
     ]
-    for i, colour in enumerate(colours):
-        y = 26 - 6 * i
-        pieces.extend([
-            part("Rim", (12, y, 2.5), (6, 6, 1), BRASS if i == row else STEEL, tone=2 if i == row else 1),
-            part("Lens", (12, y, 3.5), (4, 4, 1), colour if row == i else GRAPHITE,
-                 front=aspect(colour, row == i), lit=row == i),
-            part("Visor", (12, y + 2.5, 4.5), (6, 1, 3), GRAPHITE),
-        ])
+    for i, y in enumerate(LAMP_HEIGHTS):
+        on = row == i
+        lens = marker if on else aspect(None)
+        for s in SIGNS:
+            pieces.extend([
+                part("Rim", (12.5, y, 3.5 * s), (7, 7, 1), BRASS if on else GRAPHITE, tone=2),
+                part("Lens", (12.5, y, 4.5 * s), (5, 5, 1), active if on else GRAPHITE,
+                     front=lens, back=lens, lit=on),
+                part("Visor", (12.5, y + 3, 5 * s), (7, 1, 2), GRAPHITE),
+            ])
     body = model(pieces)
     hit = rail.surfaces(6, body) + [
         ((11, 0, -3.5), (15, 3, 3.5)), ((9, 3, -3), (16, 4, 3)),
-        ((10, 4, -2), (14, 10, 2)), ((9, 10, -5), (16, 31, 4)), ((10, 31, -2), (14, 32, 2)),
-        *[((9, y, 4), (15, y + 1, 6)) for y in (16, 22, 28)],
+        ((11, 4, -1.5), (14, 8, 1.5)), ((10, 8, -2.5), (15, 9, 2.5)),
+        ((9, 9, -4), (16, 31, 4)), ((10, 31, -2.5), (15, 32, 2.5)),
+        *[((10, y - 2.5, z), (15, y + 2.5, z + 1)) for y in LAMP_HEIGHTS for z in (-5, 4)],
+        *[((9, y + 2.5, z), (16, y + 3.5, z + 2)) for y in LAMP_HEIGHTS for z in (-6, 4)],
     ]
-    return body, hit, motion({"Shoe": (0, 6 * row, 0)}, 6) if row else None
+    travel = LAMP_HEIGHTS[0] - LAMP_HEIGHTS[row]
+    return body, hit, motion({"Shoe": (0, travel, 0)}, 6) if travel else None
 
 
 @b.painter
@@ -581,8 +796,7 @@ def car(name, bogie):
 def furnishings():
     block("Seat", ("Occupied",), lambda s: chair(False, s), "seat")
     block("Train_Controls", ("Occupied",), lambda s: chair(True, s), "seat", yaw=-39, pitch=34)
-    block("Workshop_Door", ("Opening", "Open", "Closing"), doorway, "workshopDoor",
-          {"KineticWorkshopDoor": {}}, "KineticWorkshopDoorUse", pitch=11, yaw=-23)
+    workshop_door()
     b._made[0] = 93900
     display("Seat_Pivot", [part("Pivot", ORIGIN, (4, 1, 4), BRASS, tone=1)], "Seat")
 

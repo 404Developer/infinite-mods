@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Shovel_Iron",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Shovel_Iron.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Shovel_Iron.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Shovel_Iron_Circuitry_Tempered.png"
+}

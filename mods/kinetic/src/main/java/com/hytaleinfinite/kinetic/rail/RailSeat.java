@@ -56,23 +56,46 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
     }
 
     static WagonPose track(long pos, Wagon wagon) {
-        return WagonPose.at(pos, wagon.in, wagon.out, wagon.phase);
+        return WagonPose.physical(pos, wagon);
     }
 
     static Vector3d fitted(WagonPose pose) {
         return new Vector3d(pose.x(), pose.y() + 1, pose.z());
     }
 
+    /** The cab's Ahead button follows the mounted controls. A side console follows the chassis. */
+    int driveSign(Wagon wagon) {
+        if (part != null) {
+            var front = face(RotationTuple.get(part.rotation()));
+            var forward = wagon.body.forward();
+            if (front.axis() == forward.axis()) return front == forward ? 1 : -1;
+        }
+        return wagon.physicalSign();
+    }
+
+    private static Direction face(RotationTuple rotation) {
+        return Direction.of(Blocks.rotate(rotation, 0, 0, 1));
+    }
+
+    private static float yaw(RotationTuple rotation, double turn) {
+        var front = face(rotation);
+        return (float) Math.IEEEremainder(Math.atan2(-front.dx, -front.dz) + turn, Math.TAU);
+    }
+
     Pose at(World world, long pos, @Nullable Wagon wagon) {
         if (wagon == null) {
             var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
             return new Pose(new Vector3d(x(pos) + .5, y(pos) + .5, z(pos) + .5),
-                (float) (Math.PI + rotation.yaw().getRadians()));
+                yaw(rotation, 0));
         }
-        var pose = track(pos, wagon);
-        if (part == null) return new Pose(fitted(pose), (float) pose.turn(Direction.NORTH));
+        if (part == null) {
+            var pose = track(pos, wagon);
+            return new Pose(fitted(pose), (float) pose.turn(Direction.NORTH));
+        }
+        // Glued parts are already reversed in their body's forward axis.
+        var pose = WagonPose.at(pos, wagon.in, wagon.out, wagon.phase);
         var forward = wagon.body.forward();
         return new Pose(pose.center(part.dx(), part.dy(), part.dz(), forward),
-            (float) (Math.PI + pose.turn(forward) + RotationTuple.get(part.rotation()).yaw().getRadians()));
+            yaw(RotationTuple.get(part.rotation()), pose.turn(forward)));
     }
 }

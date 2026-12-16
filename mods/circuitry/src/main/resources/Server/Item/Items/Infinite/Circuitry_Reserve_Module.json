@@ -57,6 +57,24 @@
           ],
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Reserve_Module_On.blockyanim",
           "Looping": true
+        },
+        "Braced": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Reserve_Module_Braced.blockymodel",
+          "HitboxType": "Circuitry_Reserve_Module_Braced",
+          "InteractionHitboxType": "Circuitry_Reserve_Module_Braced"
+        },
+        "BracedOn": {
+          "CustomModel": "Blocks/Infinite/Circuitry/Power/Reserve_Module_On_Braced.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Circuitry/Power/Reserve_Module_On.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Circuitry/Power/Reserve_Module_On.blockyanim",
+          "Looping": true,
+          "HitboxType": "Circuitry_Reserve_Module_Braced",
+          "InteractionHitboxType": "Circuitry_Reserve_Module_Braced"
         }
       }
     },

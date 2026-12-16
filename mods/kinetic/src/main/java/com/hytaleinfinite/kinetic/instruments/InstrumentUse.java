@@ -104,6 +104,8 @@ public final class InstrumentUse extends BlockInteraction {
                     s.receiving = !s.receiving;
                 }
                 s.output = 0;
+                s.pendingTaps = 0;
+                s.sampleBy = 0;
             }
             case OBSERVER -> {
                 if (crouch || wrench) {

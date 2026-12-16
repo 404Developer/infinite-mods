@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Pickaxe_Adamantite",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Pickaxe_Adamantite.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Pickaxe_Adamantite.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Pickaxe_Adamantite_Circuitry_Tempered.png"
+}

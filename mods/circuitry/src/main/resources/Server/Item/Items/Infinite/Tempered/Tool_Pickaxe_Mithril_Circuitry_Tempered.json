@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Pickaxe_Mithril",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Pickaxe_Mithril.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Pickaxe_Mithril.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Pickaxe_Mithril_Circuitry_Tempered.png"
+}

@@ -94,7 +94,7 @@ public final class WrenchInteraction extends BlockInteraction {
         if (EnergyCable.of(Blocks.type(world, x, y, z)) == null) {
             return null;
         }
-        Direction end = nearestEnd(hit, d -> BlockSides.canSet(world, x + d.dx, y + d.dy, z + d.dz));
+        Direction end = nearestEnd(hit, d -> BlockSides.canSet(world, x + d.dx, y + d.dy, z + d.dz, d.opposite()));
         return end == null ? null : BlockSides.nextEnergy(world, x + end.dx, y + end.dy, z + end.dz, end.opposite());
     }
 

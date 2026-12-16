@@ -6622,6 +6622,7 @@ def build_generator_towers():
     from equipment import build_equipment
     from mining import build_mining
     from mining_beam import build_mining_beam
+    from quarry_prism import build_quarry_prism
     from transmission import build_transmission
     from line_effects import build_line_effects
     from part_shapes import build_part_shapes
@@ -6634,11 +6635,13 @@ def build_generator_towers():
     from field_accelerator import build_field_accelerator
     from industrial_ducts import build_industrial_ducts
     from module_splices import build_module_splices
+    from machine_modules import build_supports
     from infinite_art.plant_screen import build_plant_screens
     from infinite_art.accelerator_screen import build_accelerator_screens
     from infinite_art.arcane_screen import build_arcane_screen
     import advanced_refining
     import arcane_devices
+    import tempered_tools
     import mining_materials
     from infinite_art.upgrade_lab_screen import build_upgrade_lab_screen
     from infinite_art.forge_screen import build_forge_screen
@@ -6659,6 +6662,7 @@ def build_generator_towers():
     build_equipment()
     build_mining()
     build_mining_beam()
+    build_quarry_prism()
     build_transmission()
     build_line_effects()
     build_augmentations()
@@ -6667,10 +6671,12 @@ def build_generator_towers():
     build_powered_suit()
     build_production_addons()
     build_module_splices()
+    build_supports()
     build_industrial_ducts()
     build_crystal_plant()
     build_field_accelerator()
     arcane_devices.save_all()
+    tempered_tools.save_all()
     mining_materials.save_all()
     build_part_shapes()
     build_upgrade_lab_screen()

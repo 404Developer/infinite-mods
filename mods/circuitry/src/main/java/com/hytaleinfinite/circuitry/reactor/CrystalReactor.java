@@ -105,6 +105,7 @@ public final class CrystalReactor implements Component<ChunkStore>, EnergyStorag
     private int coolant;
     private World world;
     private int x, y, z;
+    PrismPorts ports;
 
     void bind(World owner, int bx, int by, int bz) {
         world = owner;
@@ -132,8 +133,14 @@ public final class CrystalReactor implements Component<ChunkStore>, EnergyStorag
     public FluidPort water() { return inlet; }
     public FluidPort steam() { return outlet; }
 
-    @Override @Nonnull public ItemPort port(@Nullable Direction face) { return PrismSlots.port(face, fuel, repair, spent); }
-    @Override @Nonnull public FluidPort fluidPort(@Nullable Direction face) { return face == Direction.DOWN ? outlet : inlet; }
+    @Override @Nullable public ItemPort port(@Nullable Direction face) {
+        return ports == null ? null : ports.port(face);
+    }
+
+    @Override @Nullable public FluidPort fluidPort(@Nullable Direction face) {
+        return ports == null ? null : ports.fluidPort(face);
+    }
+
     @Override public long getAmount() { return energy; }
     @Override public long getCapacity() { return CAPACITY; }
     @Override public boolean canInsert() { return false; }

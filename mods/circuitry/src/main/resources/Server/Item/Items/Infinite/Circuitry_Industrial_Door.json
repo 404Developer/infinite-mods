@@ -214,7 +214,8 @@
             }
           ],
           "HitboxType": "Circuitry_Industrial_Door_LowerMiddle_Open",
-          "Material": "Empty"
+          "Material": "Empty",
+          "InteractionHitboxType": "Circuitry_Industrial_Door_Seal"
         },
         "LowerEastOpen": {
           "CustomModelAnimation": "Blocks/Infinite/Circuitry/Fittings/Industrial_Door_Roll_Lower_Open.blockyanim",

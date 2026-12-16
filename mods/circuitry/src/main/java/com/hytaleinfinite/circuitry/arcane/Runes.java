@@ -1,6 +1,7 @@
 package com.hytaleinfinite.circuitry.arcane;
 
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -18,6 +19,7 @@ import org.bson.BsonString;
 public final class Runes {
     private static final String KEY = "CircuitryRune";
     private static final String DISPLAY = ItemDisplayMetadata.KEY;
+    private static final String TEMPERED = "_Circuitry_Tempered";
     public static final int MAX = 3;
 
     public enum Action {
@@ -62,13 +64,34 @@ public final class Runes {
         Action action = Action.of(type);
         if (!action.name().equals(type) || action != Action.TEMPER && action != Action.RENEW
                 || rank < 1 || rank > MAX || !Double.isFinite(base) || base <= 0) return null;
+        // Never allow a stored ID to redirect recovery. Old inscriptions on the base item have no Original.
+        String id = stack.getItemId();
+        if (id.endsWith(TEMPERED)) {
+            if (action != Action.TEMPER || !tag.isString("Original")
+                    || !id.equals(tag.getString("Original").getValue() + TEMPERED)) return null;
+        } else if (tag.containsKey("Original")) return null;
         return new Mark(action, rank, base);
     }
 
-    private static ItemStack resize(ItemStack item, double max) {
-        // Rescaling the fraction prevents a free repair by repeatedly binding and removing a rune.
-        double wear = item.getDurability() / item.getMaxDurability();
-        return item.withMaxDurability(max).withDurability(Math.clamp(wear * max, 0, max));
+    private static String temperedId(Item item) {
+        String id = item.getId();
+        if (!id.startsWith("Tool_") || item.getTool() == null) return id;
+        var variant = Item.getAssetMap().getAsset(id + TEMPERED);
+        return variant != null && variant.getId().equals(id + TEMPERED)
+            && variant.getTool() != null && variant.getMaxStack() == 1 ? variant.getId() : id;
+    }
+
+    // Wear is measured in uses. On recovery the tool may have spent more than its original capacity.
+    static double remaining(double current, double oldMax, double newMax) {
+        if (oldMax == newMax) return current;
+        return Math.clamp(newMax - (oldMax - current), 0, newMax);
+    }
+
+    private static ItemStack resize(ItemStack source, String id, double max, BsonDocument data) {
+        double current = remaining(source.getDurability(), source.getMaxDurability(), max);
+        var result = new ItemStack(id, 1, current, max, source.getQualityIndex(), data.isEmpty() ? null : data);
+        result.setOverrideDroppedItemAnimation(source.getOverrideDroppedItemAnimation());
+        return result;
     }
 
     /** Returns a proposed result without changing the input, even during output checks and previews. */
@@ -76,25 +99,33 @@ public final class Runes {
     public static Result preview(Action action, @Nullable ItemStack stack) {
         if (!accepts(stack)) return null;
         var mark = mark(stack);
-        if (mark == null && data(stack).containsKey(KEY)) return null;
+        var data = data(stack);
+        boolean variant = stack.getItemId().endsWith(TEMPERED);
+        if (mark == null && (variant || data.containsKey(KEY))) return null;
+        var original = variant ? Item.getAssetMap().getAsset(data.getDocument(KEY).getString("Original").getValue())
+            : stack.getItem();
+        if (original == null || original.getId().endsWith(TEMPERED)
+                || variant && !stack.getItemId().equals(temperedId(original))) return null;
         if (action == Action.REPAIR) {
             if (stack.getDurability() >= stack.getMaxDurability()) return null;
-            return new Result(stack.withDurability(stack.getMaxDurability()), 1, 0, 3_000);
+            var repaired = stack.withDurability(stack.getMaxDurability());
+            repaired.setOverrideDroppedItemAnimation(stack.getOverrideDroppedItemAnimation());
+            return new Result(repaired, 1, 0, 3_000);
         }
-        var data = data(stack).clone();
+        data = data.clone();
         if (action == Action.RECOVER) {
             if (mark == null) return null;
             var tag = data.remove(KEY).asDocument();
             data.remove(DISPLAY);
             if (tag.isDocument("Label")) data.put(DISPLAY, tag.getDocument("Label"));
-            ItemStack clean = stack.withMetadata(data.isEmpty() ? null : data);
-            if (mark.action == Action.TEMPER) {
-                // Keep any permanent wear penalty accumulated after tempering.
-                double max = Math.min(mark.base, stack.getMaxDurability() / (1 + .25 * mark.rank));
-                clean = resize(clean, max);
-            }
+            // Keep any permanent wear penalty accumulated after tempering.
+            double max = mark.action == Action.TEMPER
+                ? Math.min(mark.base, stack.getMaxDurability() / (1 + .25 * mark.rank)) : stack.getMaxDurability();
+            var clean = resize(stack, original.getId(), max, data);
             return new Result(clean, 0, mark.rank, 2_000L * mark.rank);
         }
+        // Once wear exhausts the base item, Recover then Temper must not replace a paid repair.
+        if (action == Action.TEMPER && stack.getDurability() == 0) return null;
         if (mark != null && (mark.action != action || mark.rank >= MAX)) return null;
         int rank = mark == null ? 1 : mark.rank + 1;
         double base = mark == null ? stack.getMaxDurability()
@@ -102,20 +133,28 @@ public final class Runes {
         var label = mark == null ? data.get(DISPLAY) : data.getDocument(KEY).get("Label");
         var tag = new BsonDocument("Type", new BsonString(action.name()))
             .append("Rank", new BsonInt32(rank)).append("Base", new BsonDouble(base));
+        String id = action == Action.TEMPER ? temperedId(original) : original.getId();
+        if (!id.equals(original.getId())) tag.put("Original", new BsonString(original.getId()));
         if (label != null && label.isDocument()) tag.put("Label", label);
         data.put(KEY, tag);
         data.remove(DISPLAY);
         if (label != null && label.isDocument()) data.put(DISPLAY, label);
-        ItemStack enchanted = stack.withMetadata(data);
-        var prior = enchanted.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
-        var name = prior == null || prior.getName() == null ? stack.getItem().getTranslationMessage() : prior.getName();
+        double max = action == Action.TEMPER ? base * (1 + .25 * rank) : stack.getMaxDurability();
+        if (!Double.isFinite(max)) return null;
+        var labeled = stack.withMetadata(data);
+        var prior = labeled.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        var name = prior == null || prior.getName() == null ? original.getTranslationMessage() : prior.getName();
         var details = prior == null || prior.getDescription() == null
-            ? stack.getItem().getDescriptionTranslationMessage() : prior.getDescription();
+            ? original.getDescriptionTranslationMessage() : prior.getDescription();
         var suffix = Message.translation(action == Action.TEMPER ? "circuitry.rune.temper" : "circuitry.rune.renew")
             .param("level", "I".repeat(rank)).color("#84efdd");
         var title = Message.join(name, Message.raw(" · "), suffix);
-        enchanted = enchanted.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(title, details));
-        if (action == Action.TEMPER) enchanted = resize(enchanted, base * (1 + .25 * rank));
+        var bonus = action == Action.TEMPER
+            ? Message.translation("circuitry.rune.temperBonus").param("bonus", rank * 25)
+            : Message.translation("circuitry.rune.renewBonus").param("points", rank);
+        var description = details == null ? bonus : Message.join(bonus, Message.raw("\n"), details);
+        labeled = labeled.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(title, description));
+        var enchanted = resize(stack, id, max, data(labeled));
         return new Result(enchanted, 1, 0, 6_000L * rank);
     }
 

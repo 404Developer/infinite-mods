@@ -11,12 +11,14 @@ import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.entity.Creatures;
@@ -35,6 +37,7 @@ final class RailRide {
     final boolean driver;
     private final long coupling;
     private final Ref<EntityStore> pivot;
+    private final RailView view;
     private final int network;
     private boolean crouchReady;
     long pos;
@@ -55,6 +58,8 @@ final class RailRide {
         this.wagon = wagon;
         this.seat = seat;
         this.driver = driver;
+        view = new RailView(rider);
+        if (driver && wagon != null) direction = seat.driveSign(wagon);
         coupling = wagon == null ? 0 : Math.abs(wagon.link);
         this.pose = pose;
         this.pivot = pivot;
@@ -97,6 +102,7 @@ final class RailRide {
             store.addComponent(rider, MountedComponent.getComponentType(), mount);
             if (!ride.valid()) return null;
             ride.settle(true);
+            ride.view.face(pose.yaw());
             ride.follow(world, pos);
             attached = true;
             return ride;
@@ -131,12 +137,24 @@ final class RailRide {
             && store.getComponent(rider, TransformComponent.getComponentType()) != null;
     }
 
-    /** A fresh crouch also releases riders whose client does not bind a passenger dismount key. */
+    void open(World world) {
+        if (!driver || !valid()) return;
+        var store = rider.getStore();
+        var pages = store.getComponent(rider, Player.getComponentType()).getPageManager();
+        var player = store.getComponent(rider, PlayerRef.getComponentType());
+        if (player == null || pages.getCustomPage() != null) return;
+        dashboard = new RailCabPage(player, world, this);
+        pages.openCustomPage(rider, store, dashboard);
+        if (pages.getCustomPage() == dashboard) view.show(player, pose.yaw());
+    }
+
+    /** Dismissing the controls leaves the driver aboard. A fresh crouch releases the seat. */
     boolean dismounting() {
         if (!valid()) return true;
-        if (driver && (dashboard == null
+        if (dashboard != null && (dashboard.hidden()
             || rider.getStore().getComponent(rider, Player.getComponentType()).getPageManager().getCustomPage() != dashboard)) {
-            return true;
+            dashboard = null;
+            view.hide();
         }
         var movement = rider.getStore().getComponent(rider, MovementStatesComponent.getComponentType());
         if (movement == null || movement.getMovementStates() == null) return false;
@@ -154,7 +172,10 @@ final class RailRide {
             var parent = store.getComponent(pivot, TransformComponent.getComponentType());
             parent.setPosition(next.cushion());
             parent.setRotation(new Rotation3f(0, next.yaw(), 0));
+            var axis = store.getComponent(pivot, HeadRotation.getComponentType());
+            if (axis != null) axis.setRotation(new Rotation3f(0, next.yaw(), 0));
         }
+        view.turn(pose.yaw(), next.yaw());
         pose = next;
         var actor = store.getComponent(rider, TransformComponent.getComponentType());
         var feet = next.feet();
@@ -186,6 +207,7 @@ final class RailRide {
         leaving = true;
         dashboard = null;
         try {
+            view.hide();
             if (!rider.isValid()) return;
             var store = rider.getStore();
             if (ownMount()) store.removeComponent(rider, MountedComponent.getComponentType());

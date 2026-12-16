@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Hatchet_Thorium",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Hatchet_Thorium.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Hatchet_Thorium.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Hatchet_Thorium_Circuitry_Tempered.png"
+}

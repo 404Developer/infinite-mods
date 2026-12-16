@@ -16,9 +16,12 @@ import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /**
  * Where generators, cables and machines find each other's energy storage. A mod makes its blocks
@@ -29,8 +32,48 @@ public final class EnergyLookup {
     private static final List<ComponentType<ChunkStore, ? extends Component<ChunkStore>>> COMPONENTS =
         new CopyOnWriteArrayList<>();
     private static final List<EnergyProvider> PROVIDERS = new CopyOnWriteArrayList<>();
+    private static final Map<String, SideHost> SIDE_HOSTS = new ConcurrentHashMap<>();
 
     private EnergyLookup() {}
+
+    /** An assembly that uses another controller's settings. Return null when the link isn't ready. */
+    @FunctionalInterface
+    public interface SideHost {
+        @Nullable Vector3i controller(@Nonnull World world, int x, int y, int z);
+    }
+
+    /** Register the controllers of each joined layer, including the one that stores the settings. */
+    public static void registerSideHost(@Nonnull String id, @Nonnull SideHost resolver) {
+        if (SIDE_HOSTS.putIfAbsent(id, resolver) != null) {
+            throw new IllegalArgumentException("Energy side host already registered for " + id);
+        }
+    }
+
+    @Nullable
+    static SideHost resolver(@Nullable BlockType type) {
+        BlockType base = Blocks.withoutState(type);
+        return base == null || base.getId() == null ? null : SIDE_HOSTS.get(base.getId());
+    }
+
+    /** Resolve the physical cell through its assembly, then through any linked layers.
+     * Only settings follow the link. Transfers still have to reach a real socket at the cell. */
+    @Nullable
+    public static Vector3i sideHost(@Nonnull World world, int x, int y, int z) {
+        long base = Blocks.base(world, x, y, z);
+        int bx = BlockPos.x(base), by = BlockPos.y(base), bz = BlockPos.z(base);
+        BlockType type = Blocks.type(world, bx, by, bz);
+        if (type == null) {
+            return null;
+        }
+        SideHost linked = resolver(type);
+        if (linked == null) {
+            return new Vector3i(bx, by, bz);
+        }
+        if (Blocks.type(world, x, y, z) == null || !Assemblies.isReady(world, bx, by, bz)) {
+            return null;
+        }
+        return linked.controller(world, x, y, z);
+    }
 
     /**
      * Optional fixed sockets on a multiblock controller. A part can still open the screen and
@@ -85,9 +128,20 @@ public final class EnergyLookup {
         return storage != null && storage.canInsert() && storage.canExtract();
     }
 
+    /** A closed side can still be reached with a wrench. A blank face of a fixed-port machine cannot. */
+    @Nullable
+    public static EnergyStorage forWrench(@Nonnull World world, int x, int y, int z, @Nonnull Direction side) {
+        return findWhole(world, x, y, z, side, true);
+    }
+
     /** The block's storage, whatever its sides are set to. */
     @Nullable
     private static EnergyStorage findWhole(World world, int x, int y, int z, @Nullable Direction side) {
+        return findWhole(world, x, y, z, side, false);
+    }
+
+    @Nullable
+    private static EnergyStorage findWhole(World world, int x, int y, int z, @Nullable Direction side, boolean configuring) {
         long base = Blocks.base(world, x, y, z);
         int bx = BlockPos.x(base);
         int by = BlockPos.y(base);
@@ -101,8 +155,10 @@ public final class EnergyLookup {
                 return accessible(component, world, x, y, z, base, side) ? new Saved(storage, world, bx, by, bz) : null;
             }
         }
+        // A linked layer may filter its own sided view using its host's current setting.
+        Direction port = configuring ? null : side;
         for (EnergyProvider provider : PROVIDERS) {
-            EnergyStorage storage = provider.find(world, bx, by, bz, side);
+            EnergyStorage storage = provider.find(world, bx, by, bz, port);
             if (storage != null) {
                 return storage;
             }
@@ -123,7 +179,7 @@ public final class EnergyLookup {
     private static boolean hasEnergy(World world, int x, int y, int z, @Nullable Direction side) {
         long base = Blocks.base(world, x, y, z);
         BlockType type = Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base));
-        if (type == null) {
+        if (type == null || resolver(type) != null && sideHost(world, x, y, z) == null) {
             return false;
         }
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> component : COMPONENTS) {

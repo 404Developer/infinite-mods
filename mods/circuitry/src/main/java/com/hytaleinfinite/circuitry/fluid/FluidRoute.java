@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.circuitry.storage.PortableTank;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -57,6 +58,7 @@ record FluidRoute(long pos, int pull, List<Outlet> outlets) {
                 FluidPipe pipe = pipes.get(pos);
                 int mask = 0, pull = 0;
                 for (Direction d : Direction.ALL) {
+                    pipe.follow(d, null);
                     if (!pipe.open(d)) {
                         continue;
                     }
@@ -74,10 +76,15 @@ record FluidRoute(long pos, int pull, List<Outlet> outlets) {
                         if (block == null || Blocks.isClear(block)) {
                             continue;
                         }
+                        PortableTank tank = PortableTank.at(world, x(other), y(other), z(other));
                         FluidPort port = FluidLookup.find(world, x(other), y(other), z(other), d.opposite());
                         if (port == null) {
+                            if (tank != null) {
+                                pipe.follow(d, tank.valve());
+                            }
                             continue;
                         }
+                        pipe.followPort(d, tank == null ? null : tank.valve(), port.canExtract());
                         if (pipe.pulls(d)) {
                             pull |= FluidPipe.bit(d);
                             sources.add(Blocks.base(world, x(other), y(other), z(other)));

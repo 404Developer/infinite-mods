@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -31,6 +32,7 @@ import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionGroup;
 import com.hytaleinfinite.kinetic.motion.MotionPlacement;
+import java.util.List;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -53,6 +55,7 @@ final class LinearControlTests {
     private boolean stopped, inline, reversed, continuous, watchedHook, watchedGantry;
     private boolean reloadedDrill, watchedDrill;
     private Ref<EntityStore> hook;
+    private List<Ref<EntityStore>> rack = List.of(), bench = List.of(), bridge = List.of(), tankRig = List.of();
     private double turnaround;
 
     LinearControlTests(SelfTest test, World world, int x, int y, int z) {
@@ -83,6 +86,7 @@ final class LinearControlTests {
         test.step(225, this::toolsHome);
         test.step(305, this::home);
         test.step(370, this::finish);
+        test.step(373, this::released);
         test.step(375, this::clear);
         // Taking down even an empty mobile tank returns one shell on the following world pass.
         test.step(382, () -> DroppedItems.collect(world, new Vector3d(x + 13, y, z + 3),
@@ -334,6 +338,14 @@ final class LinearControlTests {
             "manually stopped drives stay assembled at home");
         test.expect(Inspector.inspect(world, x + 15, y + 9, z + 7).stream().anyMatch(line -> line.contains("crouch")),
             "probe gives the disassembly gesture for a paused drum");
+        rack = parkedDisplays(world, x + 5, y + 4, z + 6);
+        bench = GantryDisplays.parked(world, pos(5, 4, 7));
+        tankRig = GantryDisplays.parked(world, pos(15, 8, 6));
+        var cable = parkedDisplays(world, x + 15, y + 9, z + 6);
+        if (!cable.isEmpty()) hook = cable.getFirst();
+        test.expect(rack.size() == 5 && cable.size() == 1 && scale(rack.getFirst()) == 0 && scale(hook) == 0
+            && bench.size() == 2 && tankRig.size() == 1 && Bonds.selectable(world, pos(6, 4, 7)),
+            "the two mounted loads are ready before their first stroke with the cap and hook stowed");
         wrench(6, 4, 6, false);
         wrench(15, 9, 7, false);
         wrench(5, 2, 15, false);
@@ -364,6 +376,11 @@ final class LinearControlTests {
         return ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition();
     }
 
+    private static float scale(Ref<EntityStore> ref) {
+        var size = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
+        return size == null ? -1 : size.getScale();
+    }
+
     private void watch() {
         double slide = piston().position();
         if (!stopped && slide > .15 && slide < .95) {
@@ -372,6 +389,9 @@ final class LinearControlTests {
             var pictures = GantryDisplays.scenery(world, root);
             inline = pictures.size() == 2 && GantryDisplays.entities(world, root).size() == 2
                 && pictures.stream().allMatch(ref -> Math.abs(center(ref).z - (z + 7.5 + slide)) < 1e-5);
+            test.expect(rack.equals(displays(world, x + 5, y + 4, z + 6)) && !rack.isEmpty()
+                && scale(rack.getFirst()) == 2 && bench.equals(GantryDisplays.entities(world, root)),
+                "the original cap, poles, chest and brake leave together without respawning");
             test.expect(!Bonds.selectable(world, root) && MotionGroup.discover(world, root).length == 0
                 && GantryDisplays.hidden(world, pos(7, 4, j)), "a moving arm is unavailable to another drive or glue edit");
             wrench(7, 4, j, false);
@@ -405,6 +425,7 @@ final class LinearControlTests {
         long root = pos(15, 8 - drum().length(), 6);
         var scenes = GantryDisplays.scenery(world, root);
         test.expect(exact && scenes.size() == 1 && GantryDisplays.entities(world, root).size() == 1
+            && scale(hook) == 2 && tankRig.equals(GantryDisplays.entities(world, root))
             && Math.abs(center(scenes.getFirst()).y - (y + 8.5 - p)) < 1e-5, "cable, hook, stone and filled tank share one winding");
         var saved = LinearDrive.CODEC.decode(LinearDrive.CODEC.encode(drum(), new ExtraInfo()), new ExtraInfo());
         test.expect(saved.loaded() && Math.abs(saved.clone().position() - p) < 1e-6, "reload preserves fractional cable travel");
@@ -426,12 +447,24 @@ final class LinearControlTests {
         test.expect(stopped && inline && piston().position() == 1 && copper(6, 4, 8, 11) && original != null && !original.canInsert()
             && paused(world, new long[]{pos(7, 4, 8)}) && displays(world, x + 5, y + 4, z + 6).isEmpty()
             && Bonds.selectable(world, pos(5, 4, 8)), "the moving button stops and exposes its entire cargo for editing");
+        test.expect(!rack.isEmpty() && rack.equals(parkedDisplays(world, x + 5, y + 4, z + 6))
+            && bench.equals(GantryDisplays.parked(world, pos(5, 4, 8))) && bench.size() == 2
+            && center(rack.getFirst()).distanceSquared(x + 5.5, y + 4.5, z + 7.5) < 1e-8
+            && center(bench.getFirst()).distanceSquared(x + 6.5, y + 4.5, z + 8.5) < 1e-8
+            && "SlidingPaused".equals(Blocks.state(world, x + 7, y + 4, z + 8)),
+            "the manual stop seats the same cap and load at exact cell centres with a live red button");
         wrench(7, 4, 8, false);
     }
 
     private void out() {
-        test.expect(reversed && continuous && watchedHook && !hook.isValid() && drum().length() == 4
+        var line = parkedDisplays(world, x + 15, y + 9, z + 6);
+        test.expect(reversed && continuous && watchedHook && line.size() == 4 && hook.equals(line.getFirst())
+            && center(hook).distanceSquared(x + 15.5, y + 5.5, z + 6.5) < 1e-8 && drum().length() == 4
+            && tankRig.equals(GantryDisplays.parked(world, pos(15, 4, 6)))
             && water(4) && is(15, 5, 6, HOOK) && is(15, 6, 6, ROPE), "hook settles at the selected stop with its full cargo");
+        test.expect(rack.equals(parkedDisplays(world, x + 5, y + 4, z + 6))
+            && bench.equals(GantryDisplays.parked(world, pos(5, 4, 11))),
+            "a restart keeps all four pole identities through conversion to the extended rack");
         test.expect(piston().length() == 4 && copper(6, 4, 11, 11) && Bonds.group(world, pos(5, 4, 11)).length == 3
             && is(7, 4, 11, CONTROL), "piston resumes the same bonded load");
         test.expect(is(23, 5, 6, HOOK) && copper(23, 4, 6, 7), "a free hook lands without pushing the loose chest");
@@ -455,6 +488,7 @@ final class LinearControlTests {
             long car = pos(i, 4, 15);
             if (Math.abs(gantryOffset(world, car)) < .2) continue;
             watchedGantry = true;
+            bridge = GantryDisplays.entities(world, car);
             test.expect(GantryDisplays.entities(world, car).size() == 2 && GantryDisplays.hidden(world, pos(i, 5, 16))
                 && GantryDisplays.scenery(world, car).size() == 1, "button and upright keep pace with the travelling car");
             return;
@@ -470,6 +504,11 @@ final class LinearControlTests {
     }
 
     private void returnTrip() {
+        test.expect(rack.stream().noneMatch(Ref::isValid) && bench.stream().noneMatch(Ref::isValid),
+            "dismantling retires every original rack and chest display even on an immediate rebuild");
+        test.expect(bridge.size() == 2 && bridge.equals(GantryDisplays.parked(world, pos(9, 4, 15)))
+            && center(bridge.getFirst()).distanceSquared(x + 9.5, y + 4.5, z + 15.5) < 1e-8,
+            "the gantry and button keep their moving identities at the exact screw stop");
         test.expect(piston().length() == 4 && is(5, 4, 10, STICKY_HEAD) && copper(6, 4, 11, 11), "empty arm reassembles against the waiting load");
         test.expect(drum().position() == 4 && water(4) && is(16, 5, 6, WALL) && is(15, 5, 6, HOOK),
             "a blocked tank on return keeps its liquid, hook and bond");
@@ -483,6 +522,11 @@ final class LinearControlTests {
     }
 
     private void home() {
+        var line = parkedDisplays(world, x + 15, y + 9, z + 6);
+        test.expect(line.size() == 1 && line.getFirst().equals(hook) && scale(hook) == 0
+            && tankRig.equals(GantryDisplays.parked(world, pos(15, 8, 6)))
+            && bridge.equals(GantryDisplays.parked(world, pos(3, 4, 15))),
+            "the same hook stows at home while the tank, gantry and button stay attached");
         test.expect(drum().length() == 0 && water(8) && copper(6, 4, 7, 11) && piston().length() == 0
             && is(7, 4, 7, CONTROL) && is(3, 5, 16, CONTROL) && is(3, 3, 14, CARRIAGE),
             "reversing all drives restores loads, panels and both cars");
@@ -506,5 +550,13 @@ final class LinearControlTests {
         test.expect(tank != null && tank.extract("Water", 2750, false) == 2750
             && first != null && first.getQuantity() == 11 && second != null && second.getQuantity() == 7,
             "unload the exact original inventories");
+    }
+
+    private void released() {
+        test.expect(hook != null && !hook.isValid() && tankRig.stream().noneMatch(Ref::isValid)
+            && parkedDisplays(world, x + 15, y + 9, z + 6).isEmpty()
+            && !GantryDisplays.mounted(world, pos(16, 4, 6)) && Bonds.selectable(world, pos(16, 4, 6))
+            && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 16, y + 4, z + 6)),
+            "dismantling removes the hook and tank rig and restores the real editable tank");
     }
 }

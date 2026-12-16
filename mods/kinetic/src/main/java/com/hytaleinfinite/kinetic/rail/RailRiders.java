@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
-import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -187,6 +186,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var pose = RailSeat.track(pos, wagon);
         view.seen = view.prop.move(world, registry.taken(wagon, null) ? RailSeat.occupied(id) : id,
             RotationTuple.NONE_INDEX, RailSeat.fitted(pose), pose.turn(Direction.SOUTH));
+        if (view.seen) RailSeatTargets.attach(world, wagon, null, view.prop);
     }
 
     static void finish(World world) {
@@ -255,7 +255,7 @@ public final class RailRiders implements Resource<EntityStore> {
 
     static boolean useCar(World world, Ref<EntityStore> actor, PlayerRef player, long pos, Rail rail,
                           ItemContainer hand, short slot, @Nullable ItemStack held, boolean crouching) {
-        if (ItemStack.isEmpty(held) && leave(world, actor)) return true;
+        if (reopen(world, actor) || ItemStack.isEmpty(held) && leave(world, actor)) return true;
         var wagon = rail.car;
         if (wagon == null) return false;
         boolean empty = ItemStack.isEmpty(held);
@@ -268,13 +268,13 @@ public final class RailRiders implements Resource<EntityStore> {
         var train = Train.find(world, pos, rail);
         if (train == null || !boarding(train)) return false;
         if (!wagon.parked && train.head().wagon().schedule == null && cab(wagon) && !driven(train)) return false;
-        request(world, actor, pos, wagon);
+        request(world, actor, pos, wagon, null);
         return true;
     }
 
     static boolean useSeat(World world, Ref<EntityStore> actor, long pos) {
         if (RailSeat.stationary(world, pos) == null) return false;
-        if (!leave(world, actor)) request(world, actor, pos, null);
+        if (!reopen(world, actor) && !leave(world, actor)) request(world, actor, pos, null, null);
         return true;
     }
 
@@ -282,14 +282,34 @@ public final class RailRiders implements Resource<EntityStore> {
         player.sendMessage(Message.translation("kinetic.rail." + key));
     }
 
-    private static void request(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon expected) {
+    /** A mounted driver's Use belongs to their own cab, even while passing another car. */
+    public static boolean reopen(World world, Ref<EntityStore> actor) {
+        if (!world.isInThread()) return false;
+        var ride = of(world).people.get(actor);
+        if (ride == null || !ride.driver || ride.leaving) return false;
+        world.execute(() -> {
+            if (of(world).people.get(actor) == ride && ride.valid() && ride.wagon.manual) {
+                ride.open(world);
+            }
+        });
+        return true;
+    }
+
+    static boolean requestSeat(World world, Ref<EntityStore> actor, long pos, Wagon wagon, RailSeat seat) {
+        if (!world.isInThread() || wagon == null || seat == null) return false;
+        if (!reopen(world, actor) && !leave(world, actor)) request(world, actor, pos, wagon, seat);
+        return true;
+    }
+
+    private static void request(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon expected,
+                                @Nullable RailSeat seat) {
         // Entity components and the page are changed after interaction command buffers have flushed.
         world.execute(() -> {
             if (!actor.isValid() || actor.getStore() != world.getEntityStore().getStore()) return;
             var player = actor.getStore().getComponent(actor, PlayerRef.getComponentType());
             if (player == null) return;
             var rail = at(world, pos);
-            if ((rail == null ? null : rail.car) != expected || !board(world, actor, x(pos), y(pos), z(pos))) {
+            if ((rail == null ? null : rail.car) != expected || !boardSeat(world, actor, pos, seat)) {
                 message(player, "seatBusy");
             }
         });
@@ -322,21 +342,27 @@ public final class RailRiders implements Resource<EntityStore> {
     }
 
     /** A driver claims one unscheduled train. Scheduled cabs are additional passenger places. */
-    @SuppressWarnings("deprecation") // Guard mount creation while the entity store is iterating.
     public static boolean board(World world, Ref<EntityStore> actor, int x, int y, int z) {
+        return boardSeat(world, actor, pack(x, y, z), null);
+    }
+
+    /** A direct hit claims precisely that chair. A click on the rail can choose the first free place. */
+    @SuppressWarnings("deprecation") // Guard mount creation while the entity store is iterating.
+    public static boolean boardSeat(World world, Ref<EntityStore> actor, long pos, @Nullable RailSeat selected) {
         if (!world.isInThread() || !RailRide.available(world, actor) || actor.getStore().isProcessing()
             || riding(world, actor)) return false;
         var store = actor.getStore();
         var transform = store.getComponent(actor, TransformComponent.getComponentType());
         var player = store.getComponent(actor, PlayerRef.getComponentType());
+        int x = x(pos), y = y(pos), z = z(pos);
         if (transform == null || player == null || !actor.equals(player.getReference())
-            || transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) > 36) {
+            || selected == null && transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) > 36) {
             return false;
         }
-        long pos = pack(x, y, z);
         var seats = of(world);
         var rail = at(world, pos);
         if (rail == null) {
+            if (selected != null) return false;
             var seat = RailSeat.stationary(world, pos);
             if (seat == null || seats.stationary.containsKey(pos)
                 || !RailSpace.clear(world, offset(pos, Direction.UP), null, actor)) return false;
@@ -357,6 +383,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var options = RailSeat.in(car);
         for (boolean wantCab : new boolean[]{true, false}) {
             for (var seat : options) {
+                if (selected != null && (!selected.id().equals(seat.id()) || selected.part() != seat.part())) continue;
                 if (seat.cab() != wantCab || seat.cab() && !scheduled && !driverAvailable
                     || seats.taken(car, seat.part())) continue;
                 var pose = seat.at(world, pos, car);
@@ -370,8 +397,8 @@ public final class RailRiders implements Resource<EntityStore> {
                 seats.cars.computeIfAbsent(car, ignored -> new ArrayList<>()).add(ride);
                 if (driver) {
                     manual(train, true);
-                    ride.dashboard = new RailCabPage(player, world, ride);
-                    store.getComponent(actor, Player.getComponentType()).getPageManager().openCustomPage(actor, store, ride.dashboard);
+                    ride.open(world);
+                    message(player, "driving");
                 } else {
                     if (lead.parked && (scheduled || !cab(lead) && (train.tail() == null || !cab(train.tail().wagon())))) {
                         train.brake(false);
@@ -401,6 +428,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var driver = train == null ? null : driver(train);
         if (driver != null) {
             lines.add("Driver aboard · " + Format.number(driver.speed) + " blocks/s");
+            lines.add("Esc to look around · F on rail or seat for controls");
         } else if (cab(car) && train != null && train.head().wagon().schedule == null) {
             lines.add(car.parked ? "F empty-handed to drive · Exit to park" : "F to park before driving");
         } else {

@@ -20,7 +20,6 @@ import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.circuitry.storage.PortableTank;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -160,18 +159,6 @@ public final class FluidTransport {
         LongOpenHashSet pending = edits;
         if (!pending.isEmpty()) {
             edits = new LongOpenHashSet();
-            // Loading or replacing either neighbour also changes the owner of the direction.
-            for (var it = pending.iterator(); it.hasNext();) {
-                long pos = it.nextLong();
-                FluidPipe pipe = FluidPipe.at(world, x(pos), y(pos), z(pos));
-                if (pipe == null) {
-                    continue;
-                }
-                for (Direction face : Direction.ALL) {
-                    PortableTank tank = PortableTank.at(world, x(pos) + face.dx, y(pos) + face.dy, z(pos) + face.dz);
-                    pipe.follow(face, tank == null ? null : tank.valve());
-                }
-            }
         }
         routes = FluidRoute.build(world, pipes.toLongArray(), pending);
     }
@@ -245,7 +232,7 @@ public final class FluidTransport {
         if (!pulling.isEmpty()) {
             lines.add("Set to pull fluid from " + String.join(", ", pulling));
         } else if (controlled.isEmpty()) {
-            lines.add("Use the Infinite Wrench on a portable tank or the pipe end to draw fluid.");
+            lines.add("To draw fluid, wrench a pipe end or the connected machine face.");
         }
         if (!controlled.isEmpty()) {
             lines.add("Storage controls " + String.join(", ", controlled) + ". Wrench the tank to change flow.");

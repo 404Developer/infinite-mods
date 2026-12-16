@@ -81,6 +81,7 @@ public abstract class BlockScreen extends CustomUIPage {
     private final String layout;
     /** What the screen shows, so that only what changes is sent. */
     private final Map<String, Object> shown = new HashMap<>();
+    private final Map<String, ItemGridView> grids = new HashMap<>();
     private int ticks;
 
     // What's heard from its player's game, which isn't on the world's thread.
@@ -113,6 +114,12 @@ public abstract class BlockScreen extends CustomUIPage {
 
     /** Its player clicked a button. */
     protected abstract void click(@Nonnull String button);
+
+    /** Called on the world thread for an explicit Close, before dismissal. Escape skips this action. */
+    protected void closeButton() {}
+
+    /** Repeating controls can accept another press while the previous press is in flight. */
+    protected boolean locksInterface(@Nonnull String button) { return true; }
 
     /** The text controls on this screen whose current values should reach the server. */
     @Nonnull
@@ -209,6 +216,7 @@ public abstract class BlockScreen extends CustomUIPage {
     public final void build(@Nonnull Ref<EntityStore> ref, @Nonnull UICommandBuilder ui, @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
         ui.append(layout);
         shown.clear();
+        grids.clear();
         if (isThere()) {
             View view = new View(ui);
             show(view);
@@ -232,8 +240,9 @@ public abstract class BlockScreen extends CustomUIPage {
         OPEN.add(this);
     }
 
-    private static void bindButton(UIEventBuilder events, String button) {
-        events.addEventBinding(CustomUIEventBindingType.Activating, "#" + button, EventData.of(Click.BUTTON, button));
+    private void bindButton(UIEventBuilder events, String button) {
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#" + button, EventData.of(Click.BUTTON, button),
+            CLOSE.equals(button) || locksInterface(button));
     }
 
     private static void bindGrid(UIEventBuilder events, String grid) {
@@ -277,6 +286,7 @@ public abstract class BlockScreen extends CustomUIPage {
 
     private void click(Click click, boolean current) {
         if (CLOSE.equals(click.button)) {
+            closeButton();
             shut();
         } else if (!isThere()) {
             return;
@@ -486,21 +496,12 @@ public abstract class BlockScreen extends CustomUIPage {
 
         /** What's in each slot of a grid: {@link ItemStack#EMPTY} in an empty one. */
         public void slots(@Nonnull String element, @Nonnull List<ItemStack> stacks) {
-            String property = element + ".Slots";
-            if (!stacks.equals(shown.put(property, stacks))) {
-                ui.set(property, stacks.stream().map(View::slot).toArray(ItemGridSlot[]::new));
+            ItemGridView grid = grids.computeIfAbsent(element, key -> new ItemGridView());
+            ItemGridSlot[] slots = grid.update(stacks, playerRef.getLanguage());
+            if (slots != null) {
+                ui.set(element + ".Slots", slots);
                 changed = true;
             }
-        }
-
-        private static ItemGridSlot slot(ItemStack stack) {
-            ItemGridSlot slot = new ItemGridSlot();
-            if (!ItemStack.isEmpty(stack)) {
-                // Only what it looks like: what else is noted on it, for mods, isn't the player's to see.
-                slot.setItemStack(new ItemStack(stack.getItemId(), stack.getQuantity(), stack.getDurability(), stack.getMaxDurability(), null));
-            }
-            slot.setActivatable(true);
-            return slot;
         }
     }
 

@@ -31,9 +31,10 @@ public final class ItemPipe implements Component<ChunkStore> {
 
     private int pull;
     private int closed;
-    // Derived from attached storage, never saved over the player's own end settings.
+    // Derived from the attached port, never saved over the player's own end settings.
     private int controlled;
     private int exporting;
+    private int fixed;
     @Nullable ItemStack pending;
     long origin;
     private long next;
@@ -50,7 +51,7 @@ public final class ItemPipe implements Component<ChunkStore> {
     }
 
     public boolean pulls(Direction side) {
-        int active = (pull & ~controlled) | exporting;
+        int active = (pull & ~(controlled | fixed)) | exporting;
         return open(side) && (active & bit(side)) != 0;
     }
 
@@ -60,8 +61,20 @@ public final class ItemPipe implements Component<ChunkStore> {
 
     void follow(Direction face, @Nullable SideMode flow) {
         int bit = bit(face);
+        fixed &= ~bit;
         controlled = flow == null || flow == SideMode.BOTH ? controlled & ~bit : controlled | bit;
         exporting = flow == SideMode.EXPORT ? exporting | bit : exporting & ~bit;
+    }
+
+    /** A saved pull must not block deliveries to a replacement input-only port. */
+    void followPort(Direction face, @Nullable SideMode flow, boolean canExtract, boolean splitter) {
+        follow(face, flow);
+        if (flow == null && !canExtract) {
+            fixed |= bit(face);
+        } else if (splitter && canExtract) {
+            // The splitter owns its output selection, including through a mounted filter.
+            exporting |= bit(face);
+        }
     }
 
     public boolean open(Direction side) {
@@ -115,6 +128,7 @@ public final class ItemPipe implements Component<ChunkStore> {
         closed = previous.closed;
         controlled = previous.controlled;
         exporting = previous.exporting;
+        fixed = previous.fixed;
         pending = previous.pending;
         origin = previous.origin;
         next = previous.next;

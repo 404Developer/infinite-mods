@@ -4,7 +4,7 @@ import numpy as np
 
 import build as b
 from infinite_art import pixel as px, shapes as sh
-from infinite_art.model import Box, Model, hitbox_json, save_png, write_json
+from infinite_art.model import Box, Model, hitbox_json, qmatrix, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 
 PIPE = "Kinetic_Fluid_Pipe"
@@ -13,7 +13,10 @@ COMMON = b.KINETIC / "Common"
 SERVER = b.KINETIC / "Server/Item"
 FOLDER = "Blocks/Infinite/Kinetic/Fluids"
 HITBOXES = SERVER / "Block/Hitboxes/Infinite"
-FACES = ("-Y", "+Y", "-Z", "+Z", "-X", "+X")
+# FluidPipe state masks are local to the model. Use the same bit order for
+# meshes and hitboxes. The placed block turns them both into world space.
+PORTS = tuple(b.CABLE_SIDES[side] for side in "DUNSWE")
+FACES = tuple(("-" if sign < 0 else "+") + "XYZ"[axis] for axis, sign in PORTS)
 
 
 def skin(name):
@@ -90,7 +93,7 @@ def socket(face, w, h, seed):
 
 
 def orient(parts, face):
-    """Build every arm pointing up, then put it on one of the six world faces."""
+    """Build every arm pointing up, then put it on one of the six model faces."""
     nodes = []
     for part in parts:
         node = sh.turned_node(part, sh.FACING[face])
@@ -100,9 +103,29 @@ def orient(parts, face):
     return nodes
 
 
+def check_ports(model, mask, suffix="Gasket"):
+    """Each connected face must end flush, centred, with the socket pointing out."""
+    actual = 0
+    for box in model.nodes:
+        if not box.name.endswith(suffix):
+            continue
+        normal = qmatrix(box.rot)[:, 1]
+        axis = int(np.argmax(np.abs(normal)))
+        sign = int(round(normal[axis]))
+        bit = PORTS.index((axis, sign))
+        outward = np.zeros(3)
+        outward[axis] = sign
+        assert np.allclose(normal, outward, atol=.0001), (mask, box.name, normal)
+        end = np.array(box.pos) + normal * box.extent[1] / 2
+        assert np.allclose(end, (0, 16, 0) + 16 * outward, atol=.0001), (mask, box.name, end)
+        assert not actual & (1 << bit), (mask, box.name)
+        actual |= 1 << bit
+    assert actual == mask, (mask, actual)
+
+
 def bounds(mask, straight):
     boxes = [] if straight else [((-6, 10, -6), (6, 22, 6))]
-    for bit, (axis, sign) in enumerate(b.CABLE_SIDES.values()):
+    for bit, (axis, sign) in enumerate(PORTS):
         if mask & (1 << bit):
             for start, end, radius in ((0 if straight else 6, 12, 4), (12, 16, 6)):
                 lo, hi = [-radius] * 3, [radius] * 3
@@ -114,7 +137,7 @@ def bounds(mask, straight):
 
 
 def pipes():
-    """All 64 world-face masks share an atlas. Straight runs omit the junction box."""
+    """All 64 local face masks share an atlas. Straight runs omit the junction box."""
     b._made[0] = 21500
     hub = Box("Manifold", (0, 16, 0), size=(12, 12, 12), paint=manifold())
     copper = {**b.metal(COPPER), "*": tube_wall()}
@@ -161,6 +184,7 @@ def build_pipes():
     states = {}
     for mask, model in enumerate(models):
         name = f"Pipe{mask}"
+        check_ports(model, mask)
         assert model.seams() == ([], []), name
         path = f"{FOLDER}/{name}.blockymodel"
         b.write_small_json(COMMON / path, model.to_json())

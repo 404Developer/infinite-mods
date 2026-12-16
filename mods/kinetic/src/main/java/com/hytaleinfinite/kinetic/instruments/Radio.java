@@ -19,36 +19,84 @@ final class Radio {
     private static final int WIRELESS_RANGE = 256;
     private static final int DISPLAY_RANGE = 64;
 
+    private static final int BURST = 8;
+    private static final int SIGNAL_STEPS = 20;
+    private static final Map<World, Handsets> PRESSES = Collections.synchronizedMap(new WeakHashMap<>());
+
     private record Button(UUID player, int channel) {}
-    private record Pulse(long position, long until) {}
-    private static final Map<World, Map<Button, Pulse>> PRESSES = Collections.synchronizedMap(new WeakHashMap<>());
-
-    private record Transmission(long position, int level) {}
-    record Message(long position, Reading reading, int line, String text, boolean letteringOnly) {}
-
-    private final Map<Integer, List<Transmission>> power = new HashMap<>();
-    private final Map<Integer, List<Message>> data = new HashMap<>();
-
-    static void press(World world, long position, UUID player, int channel) {
-        long until = world.getTick() + Math.max(1, (3L * world.getTps() + 1) / 2);
-        PRESSES.computeIfAbsent(world, unused -> new HashMap<>())
-            .put(new Button(player, channel), new Pulse(position, until));
+    private static final class Pulse {
+        long position;
+        long until;
+        long next;
+        int taps;
     }
 
-    static void expire(World world) {
-        var held = PRESSES.get(world);
-        if (held != null) {
-            held.values().removeIf(pulse -> world.getTick() >= pulse.until);
-            if (held.isEmpty()) {
-                PRESSES.remove(world);
+    /** One entry per operator and frequency. Capture new clicks separately from the held level. */
+    static final class Handsets {
+        private final Map<Button, Pulse> held = new HashMap<>();
+
+        boolean press(long tick, int tps, long position, UUID player, int channel) {
+            if (channel < 1 || channel > Instrument.CHANNELS) {
+                return false;
             }
+            var pulse = held.computeIfAbsent(new Button(player, channel), unused -> new Pulse());
+            // Each tap needs a high and a low sample. Allow a short packet burst without
+            // accepting an unbounded backlog or extending the hold for rejected packets.
+            long slot = Math.max(tick, pulse.next);
+            int spacing = Math.max(2, (2 * tps + SIGNAL_STEPS - 1) / SIGNAL_STEPS);
+            if (slot - tick >= spacing * BURST) {
+                return false;
+            }
+            pulse.next = slot + spacing;
+            pulse.position = position;
+            pulse.until = tick + Math.max(2, (3L * tps + 1) / 2);
+            pulse.taps++;
+            return true;
+        }
+
+        boolean sample(long tick, @Nullable Radio frame) {
+            var iterator = held.entrySet().iterator();
+            while (iterator.hasNext()) {
+                var entry = iterator.next();
+                var pulse = entry.getValue();
+                if (tick >= pulse.until) {
+                    iterator.remove();
+                    continue;
+                }
+                if (frame != null) {
+                    frame.commands.computeIfAbsent(entry.getKey().channel, unused -> new ArrayList<>())
+                        .add(new Command(pulse.position, pulse.taps));
+                }
+                pulse.taps = 0;
+            }
+            return !held.isEmpty();
         }
     }
 
-    void remotes(World world) {
+    private record Transmission(long position, int level) {}
+    private record Command(long position, int taps) {}
+    record Message(long position, Reading reading, int line, String text, boolean letteringOnly) {}
+
+    private final Map<Integer, List<Transmission>> power = new HashMap<>();
+    private final Map<Integer, List<Command>> commands = new HashMap<>();
+    private final Map<Integer, List<Message>> data = new HashMap<>();
+    private final long tick;
+    private final int sampleWindow;
+
+    Radio(long tick, int tps) {
+        this.tick = tick;
+        sampleWindow = Math.max(1, (tps + SIGNAL_STEPS - 1) / SIGNAL_STEPS);
+    }
+
+    static boolean press(World world, long position, UUID player, int channel) {
+        return PRESSES.computeIfAbsent(world, unused -> new Handsets())
+            .press(world.getTick(), world.getTps(), position, player, channel);
+    }
+
+    static void sample(World world, @Nullable Radio frame) {
         var held = PRESSES.get(world);
-        if (held != null) {
-            held.forEach((button, pulse) -> send(pulse.position, button.channel, 15));
+        if (held != null && !held.sample(world.getTick(), frame)) {
+            PRESSES.remove(world);
         }
     }
 
@@ -58,7 +106,8 @@ final class Radio {
         }
     }
 
-    int receive(long to, int channel) {
+    int receive(long to, Instrument receiver) {
+        int channel = receiver.channel;
         int best = 0;
         var stations = power.get(channel);
         if (stations != null) {
@@ -71,7 +120,43 @@ final class Radio {
                 }
             }
         }
-        return best;
+        // Only nearby handsets contribute. Combine their clicks at this receiver so another
+        // player's overlapping hold cannot swallow a press, or silence a distant receiver.
+        var local = commands.get(channel);
+        boolean active = false;
+        if (receiver.nextTapTick != tick) {
+            receiver.pendingTaps = 0;
+            receiver.sampleBy = 0;
+        }
+        if (local != null) {
+            for (var command : local) {
+                if (distance(to, command.position) < WIRELESS_RANGE * WIRELESS_RANGE) {
+                    active = true;
+                    receiver.pendingTaps = Math.min(2 * BURST, receiver.pendingTaps + command.taps);
+                }
+            }
+        }
+        if (best > 0) {
+            // Never interrupt a physical transmitter.
+            receiver.pendingTaps = 0;
+            receiver.sampleBy = 0;
+            return active ? 15 : best;
+        }
+        receiver.nextTapTick = tick + 1;
+        // Wiring may sample less often than the world runs. Keep each transition visible
+        // until sampled, with a bounded fallback for worlds without a wiring driver.
+        if (tick < receiver.sampleBy) {
+            return receiver.output;
+        }
+        if (receiver.pendingTaps > 0) {
+            receiver.sampleBy = tick + sampleWindow;
+            if (receiver.output > 0) {
+                return 0; // One entire signal step off before the next rising edge.
+            }
+            receiver.pendingTaps--;
+            return 15;
+        }
+        return active ? 15 : 0;
     }
 
     void publish(long from, Instrument link) {

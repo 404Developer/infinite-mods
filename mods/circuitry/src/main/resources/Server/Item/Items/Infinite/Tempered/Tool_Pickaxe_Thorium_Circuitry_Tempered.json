@@ -1,0 +1,7 @@
+{
+  "Parent": "Tool_Pickaxe_Thorium",
+  "Variant": true,
+  "Model": "Items/Infinite/Circuitry/Tempered/Pickaxe_Thorium.blockymodel",
+  "Texture": "Items/Infinite/Circuitry/Tempered/Pickaxe_Thorium.png",
+  "Icon": "Icons/ItemsGenerated/Tool_Pickaxe_Thorium_Circuitry_Tempered.png"
+}

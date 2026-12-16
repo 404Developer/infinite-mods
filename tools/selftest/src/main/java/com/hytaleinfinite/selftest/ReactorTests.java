@@ -7,25 +7,35 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
+import com.hytaleinfinite.api.energy.EnergyCable;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.side.BlockSides;
 import com.hytaleinfinite.api.side.SideMode;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.circuitry.fluid.FluidPipe;
 import com.hytaleinfinite.circuitry.machine.Cores;
 import com.hytaleinfinite.circuitry.reactor.CellReclaimer;
 import com.hytaleinfinite.circuitry.reactor.CrystalReactor;
 import com.hytaleinfinite.circuitry.reactor.Reactors;
+import com.hytaleinfinite.circuitry.transport.ItemPipe;
+import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.signals.LeverInteraction;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.circuitry.reactor.Reactors.*;
@@ -40,6 +50,22 @@ final class ReactorTests {
     private int pausedCharge;
     private float pausedBatch;
     private int beforeRemoval;
+
+    private record Socket(int u, int h, int v, Direction face) {
+        Socket opposite() { return new Socket(u + face.dx, h + face.dy, v + face.dz, face.opposite()); }
+        BlockHit hit() { return new BlockHit(face, .45 * face.dx, .45 * face.dy, .45 * face.dz); }
+    }
+
+    private static final Socket LOWER = new Socket(5, 1, 13, EAST);
+    private static final Socket UPPER = new Socket(5, 3, 11, EAST);
+    private static final Socket[] POWER = {LOWER, new Socket(3, 3, 12, WEST), new Socket(4, 1, 13, SOUTH),
+        new Socket(4, 3, 11, NORTH), new Socket(4, 3, 12, UP), new Socket(4, 1, 12, DOWN)};
+    private static final Socket WATER = new Socket(3, 1, 12, WEST);
+    private static final Socket STEAM = new Socket(3, 1, 11, DOWN);
+    private static final Socket FUEL = new Socket(3, 3, 11, UP);
+    private static final Socket CASING = new Socket(5, 1, 13, DOWN);
+    private EnergyStorage lowerPower, upperPower;
+    private FluidPort lowerPort, upperPort;
 
     ReactorTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -56,16 +82,29 @@ final class ReactorTests {
         test.step(22, this::fitting);
         test.step(130, this::start);
         test.step(146, this::running);
+        test.step(150, this::wire);
+        test.step(157, () -> {
+            parts(4, 2, 13, false);
+            parts(4, 3, 13, true);
+        });
         test.step(158, this::paused);
         test.step(169, this::warning);
         test.step(188, this::firstTrip);
         test.step(216, this::detach);
         test.step(226, this::broken);
+        test.step(268, this::powerSides);
+        test.step(291, this::restoreSides);
         test.step(300, () -> restart(1));
         test.step(310, this::products);
+        test.step(318, this::separate);
+        test.step(343, this::separated);
         test.step(368, this::complete);
         test.step(465, () -> restart(2));
+        test.step(470, this::rejoined);
+        test.step(492, this::openBase);
+        test.step(510, this::baseRemoved);
         test.step(525, this::fault);
+        test.step(630, this::baseRestored);
         test.step(645, this::repair);
         test.step(660, this::restarted);
         return 661;
@@ -74,7 +113,7 @@ final class ReactorTests {
     private void clear() {
         for (int dx = 1; dx <= 25; dx++) {
             for (int dz = 1; dz <= 22; dz++) {
-                for (int h = dz < 9 ? 6 : 2; h >= 0; h--) {
+                for (int h = dz < 9 ? 6 : dz <= 16 ? 4 : 2; h >= 0; h--) {
                     int bx = x + dx, by = y + h, bz = z + dz;
                     if (!Blocks.isClear(Blocks.type(world, bx, by, bz))) Blocks.place(world, bx, by, bz, "air", UP);
                     if (Fluids.fluid(world, bx, by, bz) != null) Fluids.set(world, bx, by, bz, null, 0);
@@ -152,9 +191,12 @@ final class ReactorTests {
             var reactor = Reactors.at(world, x + dx, y + 1, z + 13);
             test.expect(reactor != null && reactor.layers() == 1 && !reactor.enabled()
                 && Assembly.BUILT.equals(Blocks.state(world, x + dx, y + 1, z + 13)), "crystal reactor assembled facing " + dx);
+            sockets(dx, 1, 13, true, true);
         }
         test.expect(at(4).layers() == 4 && Reactors.at(world, x + 4, y + 5, z + 5) == null
             && Reactors.at(world, x + 5, y + 4, z + 3) == at(4), "three extra rings share one heart and a fifth stays isolated");
+        test.expect(!BlockSides.canSet(world, x + 5, y + 5, z + 5)
+            && wrench(new Socket(5, 5, 5, EAST)) == null, "an excess ring cannot alter the working tower");
         test.expect(at(22).ratedPower() > at(4).ratedPower() / 4, "upgraded frame sockets improve the yield per spark");
         test.expect(!at(4).setPower(0) && !at(4).setPower(101) && !at(4).setPower(40), "only four rod stops are valid");
         var feed = ItemLookup.find(world, x + 5, y + 4, z + 3, UP);
@@ -339,6 +381,182 @@ final class ReactorTests {
             && r.reset() && !r.reset() && count(r.repair()) == 1 && !r.enabled() && r.strain() == 0,
             "one cool repair spends one rod and requires an explicit restart");
         test.expect(r.water().insert("Water", 3000, false) == 3000 && r.setPower(25) && r.setEnabled(true), "restore cooling");
+    }
+
+    /** Check the center of every exposed socket, including rotated cores and both rod ends. */
+    private void sockets(int u, int h, int v, boolean top, boolean bottom) {
+        int bx = x + u, by = y + h, bz = z + v;
+        var center = Blocks.rotate(Blocks.rotation(world, bx, by, bz), 0, 0, -1).add(bx, by, bz);
+        int good = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int px = center.x + dx, pz = center.z + dz;
+                var host = EnergyLookup.sideHost(world, px, by, pz);
+                if (host == null || host.x != bx || host.y != y + 1 || host.z != bz) continue;
+                for (var face : Direction.ALL) {
+                    if (face == UP ? !top : face == DOWN ? !bottom : dx * face.dx + dz * face.dz != 1) continue;
+                    var look = new Vector3d(-face.dx, -face.dy, -face.dz);
+                    var eye = new Vector3d(px + .5, by + .5, pz + .5).sub(look);
+                    var hit = BlockHit.of(world, new Vector3i(px, by, pz), eye, look);
+                    var power = EnergyLookup.find(world, px, by, pz, face);
+                    var liquid = FluidLookup.find(world, px, by, pz, face);
+                    var items = ItemLookup.find(world, px, by, pz, face);
+                    boolean drain = face == DOWN;
+                    if (hit.face() == face && hit.x() * face.dx + hit.y() * face.dy + hit.z() * face.dz > .46
+                            && power != null && power.canExtract() && !power.canInsert()
+                            && liquid != null && liquid.canExtract() == drain && liquid.canInsert() != drain
+                            && items != null && items.canExtract() == drain && items.canInsert() != drain
+                            && items.storageBase(BlockPos.pack(px, by, pz)) == BlockPos.pack(bx, y + 1, bz)) good++;
+                }
+            }
+        }
+        int expected = 12 + (top ? 9 : 0) + (bottom ? 9 : 0);
+        test.expect(good == expected, "flush, reachable crystal sockets at " + u + "/" + h + " checked " + good + "/" + expected);
+    }
+
+    private void connect(Socket port, String id) {
+        Socket cell = port.opposite();
+        test.place(x + cell.u, y + cell.h, z + cell.v, id, UP);
+    }
+
+    private void wire() {
+        for (int h = 2; h <= 3; h++) test.place(x + 4, y + h, z + 13, RING, UP);
+        for (Socket port : POWER) connect(port, "Circuitry_Advanced_Cable");
+        connect(UPPER, "Circuitry_Advanced_Cable");
+        connect(WATER, "Circuitry_Fluid_Pipe");
+        connect(STEAM, "Circuitry_Fluid_Pipe");
+        connect(FUEL, "Circuitry_Item_Pipe");
+        connect(CASING, "Circuitry_Item_Pipe");
+    }
+
+    private SideMode wrench(Socket socket) {
+        return WrenchInteraction.use(world, x + socket.u, y + socket.h, z + socket.v, socket.hit());
+    }
+
+    private SideMode side(Socket socket) {
+        return BlockSides.energy(world, x + socket.u, y + socket.h, z + socket.v, socket.face);
+    }
+
+    private EnergyStorage outlet(Socket socket) {
+        return EnergyLookup.find(world, x + socket.u, y + socket.h, z + socket.v, socket.face);
+    }
+
+    private boolean sign(Socket socket, boolean exporting) {
+        Socket end = socket.opposite();
+        float expected = exporting ? EnergyCable.frame(EnergyCable.sign(end.face, SideMode.EXPORT)) : -1;
+        return BlockFrames.of(world).frame(x + end.u, y + end.h, z + end.v) == expected;
+    }
+
+    private String pipe(Socket socket) {
+        return PipeInteraction.adjust(world, x + socket.u, y + socket.h, z + socket.v, socket.hit());
+    }
+
+    private boolean joint(Socket port, boolean fluid, boolean open, boolean pull) {
+        Socket end = port.opposite();
+        int bx = x + end.u, by = y + end.h, bz = z + end.v;
+        if (fluid) {
+            var line = FluidPipe.at(world, bx, by, bz);
+            return line != null && line.open(end.face) == open && line.pulls(end.face) == pull;
+        }
+        var line = ItemPipe.at(world, bx, by, bz);
+        return line != null && line.open(end.face) == open && line.pulls(end.face) == pull;
+    }
+
+    private void pipeEnds(Socket in, Socket out, boolean fluid) {
+        String kind = fluid ? "fluid" : "item";
+        String delivered = fluid ? "circuitry.fluidRouting.deliver" : "circuitry.routing.deliver";
+        String pulled = fluid ? "circuitry.fluidRouting.pull" : "circuitry.routing.pull";
+        test.expect("circuitry.routing.closed".equals(pipe(in)) && joint(in, fluid, false, false)
+            && delivered.equals(pipe(in.opposite())) && joint(in, fluid, true, false),
+            "the fitted " + kind + " inlet closes and the pipe restores delivery");
+        test.expect(pulled.equals(pipe(out.opposite())) && joint(out, fluid, true, true)
+            && "circuitry.routing.closed".equals(pipe(out)) && joint(out, fluid, false, false)
+            && pulled.equals(pipe(out)) && joint(out, fluid, true, true),
+            "the " + kind + " outlet and its pipe share one extraction ring");
+    }
+
+    private void powerSides() {
+        var base = Reactors.at(world, x + 4, y + 1, z + 13);
+        test.expect(base != null && base.layers() == 3, "power test tower built around pre-existing cables");
+        if (base == null) return;
+        for (int h = 1; h <= 3; h++) sockets(4, h, 13, h == 3, h == 1);
+        base.setEnergy(50_000);
+        lowerPower = outlet(LOWER);
+        upperPower = outlet(UPPER);
+        lowerPort = FluidLookup.find(world, x + 3, y + 1, z + 12, WEST);
+        upperPort = FluidLookup.find(world, x + 3, y + 3, z + 12, WEST);
+        test.expect(upperPower != null && lowerPower != null && upperPower.extract(1, true) == 1
+            && lowerPower.extract(1, true) == 1 && sign(UPPER, true), "both cable rows reach one powered store");
+        for (Socket port : POWER) {
+            Direction face = port.face;
+            test.expect(sign(port, true) && side(port) == SideMode.EXPORT && wrench(port) == SideMode.OFF
+                && BlockSides.energy(world, x + 4, y + 1, z + 13, face) == SideMode.OFF
+                && outlet(port) == null, "wrench fitted " + face + " to stop export");
+        }
+        test.expect(upperPower != null && lowerPower != null && upperPower.extract(1, false) == 0
+            && lowerPower.extract(1, false) == 0 && side(UPPER) == SideMode.OFF && base.getAmount() == 50_000,
+            "closed host rejects retained lower and upper electrical handles");
+        pipeEnds(WATER, STEAM, true);
+        pipeEnds(FUEL, CASING, false);
+        test.expect(side(UPPER) == SideMode.OFF && side(FUEL) == SideMode.OFF && side(STEAM) == SideMode.OFF,
+            "routing water and items leaves power settings alone");
+    }
+
+    private void restoreSides() {
+        test.expect(sign(UPPER, false), "changing a lower side clears the top extraction ring");
+        for (Socket port : POWER) {
+            Socket cable = (port == LOWER ? UPPER : port).opposite();
+            test.expect(sign(port, false) && wrench(cable) == SideMode.EXPORT && side(port) == SideMode.EXPORT
+                && outlet(port) != null, "retracted cable restores " + port.face + " through the machine");
+        }
+        test.expect(joint(WATER, true, true, false) && joint(FUEL, false, true, false)
+            && joint(STEAM, true, true, true) && joint(CASING, false, true, true),
+            "cable refresh does not change saved pipe ends");
+    }
+
+    private void separate() {
+        for (Socket port : POWER) test.expect(sign(port, true), "orange export sign restored on " + port.face);
+        test.expect(sign(UPPER, true) && upperPower != null && upperPower.extract(1, false) == 1,
+            "restored ring exports from the same buffer");
+        test.expect(Blocks.place(world, x + 4, y + 2, z + 12, "air", UP), "take only the middle layer rod");
+    }
+
+    private void separated() {
+        test.expect(sign(LOWER, true) && sign(UPPER, false) && side(UPPER) == null && wrench(UPPER) == null
+            && wrench(UPPER.opposite()) == null && side(LOWER) == SideMode.EXPORT,
+            "an isolated completed upper ring cannot alter the base from either end");
+        test.expect(upperPort != null && !upperPort.canInsert() && upperPort.insert("Water", 1, false) == 0
+            && upperPower != null && upperPower.extract(1, false) == 0 && outlet(UPPER) == null,
+            "breaking an intervening layer withdraws every retained upper port");
+        test.expect(wrench(LOWER) == SideMode.OFF, "save the lower side while the upper ring is offline");
+        test.place(x + 4, y + 2, z + 12, ROD, UP);
+    }
+
+    private void rejoined() {
+        test.expect(side(UPPER) == SideMode.OFF && sign(UPPER, false) && wrench(UPPER.opposite()) == SideMode.EXPORT
+            && side(LOWER) == SideMode.EXPORT && outlet(UPPER) != null, "repaired ring borrows the saved lower side");
+        test.expect(upperPort != null && !upperPort.canInsert() && upperPower != null && upperPower.extract(1, false) == 0,
+            "handles from before separation stay retired");
+    }
+
+    private void openBase() {
+        test.expect(sign(UPPER, true) && sign(LOWER, true), "cable wrench restores both signs after reassembly");
+        test.expect(Blocks.place(world, x + 4, y + 1, z + 12, "air", UP), "unseat the base rod");
+    }
+
+    private void baseRemoved() {
+        test.expect(side(LOWER) == null && outlet(LOWER) == null && outlet(UPPER) == null
+            && wrench(LOWER.opposite()) == null && lowerPort != null && !lowerPort.canInsert()
+            && lowerPower != null && lowerPower.extract(1, false) == 0 && sign(LOWER, false) && sign(UPPER, false),
+            "a missing base has no power or fluid authority");
+        test.place(x + 4, y + 1, z + 12, ROD, UP);
+    }
+
+    private void baseRestored() {
+        var water = FluidLookup.find(world, x + 3, y + 1, z + 12, WEST);
+        test.expect(sign(UPPER, true) && sign(LOWER, true) && water != null && water.insert("Water", 1, false) == 1
+            && lowerPort != null && lowerPort.insert("Water", 1, false) == 0
+            && lowerPower != null && lowerPower.extract(1, false) == 0, "refitted base issues fresh handles only");
     }
 
     private void restarted() {

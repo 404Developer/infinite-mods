@@ -44,6 +44,9 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
     }
 
     private void tick(LongSet claimed) {
+        // Even an immediate restart after dismantling is a new line. Retire the old one
+        // on the world tick, outside the interaction's entity command buffer.
+        if (drive.dismantled) PistonDisplays.release(world, base);
         if (drive.tripped) {
             drive.status = "Safety stop · wrench to reset";
             return;
@@ -63,6 +66,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             park(claimed);
             return;
         }
+        drive.dismantled = false;
         float speed = rpm(world, base);
         boolean paused = signal(world, base);
         double before = drive.position();
@@ -81,13 +85,13 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
                 PistonDisplays.cable(world, base, drive);
             }
         }
-        if (drive.cargo != null) {
-            if (drive.travel < 0 || drive.travel == 0 && drive.length > 0 && before != drive.position()) {
-                drive.cargo.show(world, face, drive.travel, claimed);
-            } else {
-                drive.cargo.reveal(world);
-                drive.cargo = null;
-            }
+        if (drive.travel == 0 && !PistonDisplays.moving(world, base)) {
+            hold(claimed);
+        } else if (drive.cargo != null && drive.travel <= 0) {
+            drive.cargo.show(world, face, drive.travel, claimed);
+        } else if (drive.cargo != null) {
+            drive.cargo.reveal(world);
+            drive.cargo = null;
         }
     }
 
@@ -106,13 +110,17 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long front = offset(base, face, drive.length + 1);
         if (drive.travel < 0 && drive.length > 0) {
             if (!loaded(world, front)) return stop("Waiting for the load to come into view");
-            long[] cells = MotionGroup.stroke(world, front, face, row, null);
+            // A drive component can reload while its line is still visible. Reuse only
+            // its own masks. The real blocks and glue still decide the full membership.
+            StrokeLoad previous = PistonDisplays.previous(world, base);
+            if (previous != null && !previous.rootedAt(front)) previous = null;
+            long[] cells = MotionGroup.stroke(world, front, face, row, previous);
             if (cells.length == 0 && !drive.waitingForMasks) {
                 // Restored hardware may still be marked Sliding until this tick's recovery pass.
                 drive.waitingForMasks = true;
                 return stop("Checking the saved load");
             }
-            if (cells.length == 0) {
+            if (cells.length == 0 || previous != null && !previous.same(cells)) {
                 settle("Load changed · checking attachments");
             } else {
                 drive.cargo = new StrokeLoad(world, cells, cells, row);
@@ -131,7 +139,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             changed(world, base);
         }
         if (drive.travel == 0) {
-            drive.cargo = null;
+            if (!drive.dismantled) hold(claimed);
             return;
         }
         if (PULLEY.equals(name)) {
@@ -141,6 +149,46 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             PistonDisplays.show(world, base, face, drive, rear, STICKY.equals(name));
         }
         if (drive.cargo != null) drive.cargo.show(world, face, drive.travel, claimed);
+    }
+
+    /**
+     * Keep the physical parts and the same pictures at their exact stop. The stationary rig
+     * is a visual attachment only. No old list of cargo can authorize the next move or job.
+     */
+    private void hold(LongSet claimed) {
+        boolean fitted = MotionControl.fitted(world, base) || PistonDisplays.viewed(world, base);
+        StrokeLoad arrival = drive.cargo;
+        drive.cargo = null;
+        if (arrival != null) {
+            // On the final return the real cells just moved into the old tip. Reuse the
+            // source mapping from that commit, including adjacent identical containers.
+            fitted |= arrival.fitted();
+            if (fitted && !drive.release) arrival.hold(world, face);
+            else arrival.reveal(world);
+        } else if (!drive.release && (!PULLEY.equals(name) || drive.length == 0 || drive.loaded)) {
+            long tip = offset(base, face, drive.length);
+            long front = BlockPos.offset(tip, face);
+            if (loaded(world, front) && !empty(world, front) && !claimed.contains(front)
+                    && (fitted || MobileWorkshop.attachment(id(world, front)) || MotionGroup.glued(world, front))) {
+                // Never pre-fit a loose push row, a neighbouring controller or another arm.
+                long[] load = MotionGroup.stroke(world, front, face, false, null);
+                if (load.length > 0 && (fitted || GantryDisplays.keepRig(world, load))
+                        && MotionGroup.singleCarrier(world, load, tip)) {
+                    boolean free = true;
+                    for (long cell : load) {
+                        if (claimed.contains(cell)) {
+                            free = false;
+                            break;
+                        }
+                    }
+                    if (free) {
+                        GantryDisplays.hold(world, load, load, face);
+                        fitted = true;
+                    }
+                }
+            }
+        }
+        if (fitted) PistonDisplays.hold(world, base, face, drive, name);
     }
 
     /** The drum winds at the same pitch as a piston. Reversing unwinds the visible fraction first. */
@@ -387,6 +435,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         drive.loaded = false;
         drive.release = false;
         drive.tripped = false;
+        drive.dismantled = true;
         drive.status = MotionControl.STOP;
         changed(world, base);
         return true;

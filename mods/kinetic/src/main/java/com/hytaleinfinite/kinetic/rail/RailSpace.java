@@ -12,6 +12,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -46,30 +48,39 @@ final class RailSpace {
         return KineticNetworks.of(world).isSwept(x(cell), y(cell), z(cell));
     }
 
-    private static boolean allowed(@Nullable Train train, @Nullable Ref<EntityStore> applicant, Ref<EntityStore> ref) {
+    static boolean allowed(@Nullable Train train, @Nullable Ref<EntityStore> applicant, Ref<EntityStore> ref) {
         return ref.equals(applicant) || train != null && (RailRiders.occupant(train.world(), train.head().wagon(), ref)
             || train.tail() != null && RailRiders.occupant(train.world(), train.tail().wagon(), ref));
     }
 
-    /** Living entities outside this train, including a recently teleported player, still stop the car. */
+    /** Seating requests must never borrow a walker's permission to travel. */
     static boolean clear(World world, long cell, @Nullable Train train, @Nullable Ref<EntityStore> applicant) {
+        return clear(world, cell, train, applicant, Set.of());
+    }
+
+    static boolean clear(World world, long cell, @Nullable Train train, @Nullable Ref<EntityStore> applicant,
+                         Set<Ref<EntityStore>> walkers) {
         if (BlockMotion.clear(world, cell)) return true;
-        if (applicant == null && (train == null || !RailDispatch.aboard(train))) return false;
+        if (walkers.isEmpty() && applicant == null && (train == null || !RailDispatch.aboard(train))) return false;
         int x = x(cell), y = y(cell), z = z(cell);
         if (Blocks.type(world, x, y, z) != BlockType.EMPTY || Fluids.fluid(world, x, y, z) != null) return false;
         var low = new Vector3d(x, y, z);
         var high = new Vector3d(x + 1, y + 1, z + 1);
-        boolean inside = false;
-        for (var ref : Creatures.touching(world, low, high)) {
-            if (!allowed(train, applicant, ref)) return false;
-            inside = true;
+        var inside = touching(world, low, high);
+        for (var ref : inside) {
+            if (!walkers.contains(ref) && !allowed(train, applicant, ref)) return false;
         }
+        return !inside.isEmpty();
+    }
+
+    /** Include players teleported since the last update of the spatial index. */
+    static Set<Ref<EntityStore>> touching(World world, Vector3d low, Vector3d high) {
+        var inside = new LinkedHashSet<>(Creatures.touching(world, low, high));
         var store = world.getEntityStore().getStore();
         for (var player : world.getPlayerRefs()) {
             var ref = player.getReference();
             if (ref != null && ref.isValid() && ref.getStore() == store && Creatures.isIn(store, ref, low, high)) {
-                if (!allowed(train, applicant, ref)) return false;
-                inside = true;
+                inside.add(ref);
             }
         }
         return inside;

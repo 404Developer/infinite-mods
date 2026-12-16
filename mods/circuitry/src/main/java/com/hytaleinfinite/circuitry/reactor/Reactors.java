@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.assembly.Assembly;
 import com.hytaleinfinite.api.energy.EnergyLookup;
+import com.hytaleinfinite.api.energy.EnergyNetworks;
 import com.hytaleinfinite.api.energy.EnergyStorage;
 import com.hytaleinfinite.api.energy.KeepEnergy;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -55,13 +56,17 @@ public final class Reactors {
         type = registry.registerComponent(CrystalReactor.class, CrystalReactor.ID, CrystalReactor.CODEC);
         ringType = registry.registerComponent(PrismRing.class, PrismRing.ID, PrismRing.CODEC);
         reclaimerType = registry.registerComponent(CellReclaimer.class, CellReclaimer.ID, CellReclaimer.CODEC);
-        EnergyLookup.registerComponent(type);
+        EnergyLookup.registerSideHost(REACTOR, Reactors::controller);
+        EnergyLookup.registerSideHost(RING, Reactors::controller);
         EnergyLookup.registerComponent(reclaimerType);
         EnergyLookup.registerProvider((world, x, y, z, side) -> {
-            // Cable joins are queried at a frame, transfers at its assembly controller.
+            // Cable joins may start at a fitted frame. Use the same live outlet for joins and transfers.
             long pos = Assemblies.base(world, BlockPos.pack(x, y, z));
-            var part = ring(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            return part == null ? null : part.energy(side);
+            int bx = BlockPos.x(pos), by = BlockPos.y(pos), bz = BlockPos.z(pos);
+            var base = direct(world, bx, by, bz);
+            var part = base == null ? ring(world, bx, by, bz) : null;
+            var ports = base != null ? base.ports : part != null ? part.ports : null;
+            return ports == null ? null : ports.energy(side);
         });
         ItemLookup.registerComponent(type);
         ItemLookup.registerComponent(ringType);
@@ -162,9 +167,11 @@ public final class Reactors {
         if (reactor == null) return;
         reactor.bind(world, x, y, z);
         if (!Assemblies.isReady(world, x, y, z)) {
+            reactor.ports = updatePorts(world, x, y, z, y, null, null, reactor.ports);
             if (reactor.tick(0, 1, false)) BlockEntities.markChanged(world, x, y, z);
             return;
         }
+        reactor.ports = updatePorts(world, x, y, z, y, reactor, null, reactor.ports);
         int height = 1;
         float quality = Cores.quality(world, x, y, z);
         int facing = Blocks.rotation(world, x, y, z).index();
@@ -225,10 +232,21 @@ public final class Reactors {
         if (part == null) return;
         var base = controller(world, x, y, z);
         var owner = base == null ? null : direct(world, base.x, base.y, base.z);
-        part.bind(world, y, base, owner);
+        part.ports = updatePorts(world, x, y, z, base == null ? y : base.y, owner, part, part.ports);
         if (Assemblies.isReady(world, x, y, z)) {
             Blocks.setState(world, x, y, z, owner == null ? Assembly.BUILT : state(owner));
         }
+    }
+
+    /** A tier can gain or lose its owner without any of its own frame blocks changing. */
+    @Nullable
+    private static PrismPorts updatePorts(World world, int x, int y, int z, int baseY,
+            @Nullable CrystalReactor owner, @Nullable PrismRing ring, @Nullable PrismPorts previous) {
+        if (owner == null && previous == null) return null;
+        if (previous != null && previous.owner() == owner && previous.world() == world && previous.baseY() == baseY
+                && previous.x() == x && previous.y() == y && previous.z() == z) return previous;
+        EnergyNetworks.of(world).refresh(x, y, z);
+        return owner == null ? null : new PrismPorts(world, x, y, z, baseY, owner, ring);
     }
 
     private static void reclaim(World world, int x, int y, int z) {

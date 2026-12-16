@@ -117,8 +117,13 @@ public class RemoteControl extends SimpleInstantInteraction {
 
     public static void press(World world, long position, UUID player, ItemStack held) {
         if (isHandset(held)) {
-            Radio.press(world, position, player, channel(held));
+            send(world, position, player, held, active(held));
         }
+    }
+
+    static boolean send(World world, long position, UUID player, ItemStack held, int key) {
+        return isHandset(held) && key >= 0 && key < KEYS
+            && Radio.press(world, position, player, channel(held, key));
     }
 
     static boolean isHandset(ItemStack stack) {
@@ -162,8 +167,8 @@ public class RemoteControl extends SimpleInstantInteraction {
             } else if (!BlockScreen.open(ITEM, entity, entities.getStore(), world, new Vector3i(x, y, z))) {
                 return;
             }
-        } else {
-            press(world, BlockPos.pack(x, y, z), player.getUuid(), held);
+        } else if (!send(world, BlockPos.pack(x, y, z), player.getUuid(), held, active(held))) {
+            return;
         }
         InstrumentUse.click(world, x, y, z);
         context.getState().state = InteractionState.Finished;

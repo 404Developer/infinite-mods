@@ -146,14 +146,41 @@ def prism_rod():
 
 # All tower nodes are relative to the rod. The controller sits one block forward.
 EDGE = (15, 15, 13, 13, 11, 11, 9, 9, 7, 7, 5, 5, 3, 3, 1)
+GRID = (-32, 0, 32)
+
+
+@b.painter
+def coupling(face, w, h, seed, trim):
+    """Four corner bolts, a bright compression ring and a dark square keyway."""
+    x, y = px.grid(w, h)
+    u, v = np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)
+    bevel = np.minimum(np.minimum(u, v), u + v - 1)
+    light = (y < h // 2).astype(int) + (x < w // 2)
+    img = px.image(FRAME, light + 1)
+    edge = (bevel == 1) | ((bevel == 0) & (u + v > 3))
+    img[edge] = px.image(trim, 1 + light)[edge]
+    img[(u == 1) & (v == 1), :3] = PEARL(4)
+    img[bevel == 2, :3] = FRAME(0)
+    img[bevel == 3, :3] = DEEP_TEAL(3)
+    img[bevel >= 4, :3] = FRAME(0)
+    img[(u >= w // 2 - 1) & (v == 3), :3] = COPPER(4)
+    return img
+
+
+def flange(face, trim):
+    return {**b.metal(FRAME), face: coupling(trim)}
 
 
 def plinth(ring):
     parts = [
-        *rounded("Foot", 0, 0, 86, 86, 0, 2, b.metal(FRAME), EDGE[2:]),
+        *rounded("Foot", 0, 0, 86, 86, .88, 2, b.metal(FRAME), EDGE[2:]),
         *rounded("Shell", 0, 0, 90, 90, 2, 6, b.metal(DEEP_TEAL) if ring else b.enamel(), EDGE),
         *rounded("Table", 0, 0, 92, 92, 6, 8, {**b.metal(FRAME), "top": etching(ring)}, EDGE),
     ]
+    sole = flange("bottom", COPPER)
+    for x in GRID:
+        for z in GRID:
+            parts.append(Box("Drain", (x, .44, z), size=(12, .88, 12), paint=sole))
     for i in range(4):
         angle = 45 + i * 90
         parts.append(Box("Clasp", sh.turned((0, 4, 51), angle), rot=quat("y", angle),
@@ -188,7 +215,7 @@ def rim(i, mode, ring):
     parts = [
         Box("RingRail", (0, y + 2, 38), size=(33, 4, 8), paint=band),
         Box("Foil", (0, y + 4.5, 38), size=(32, 1, 7), paint=b.metal(COPPER)),
-        Box("Lip", (0, y + 5.5, 38), size=(26, 1, 5), paint={**b.metal(FRAME), "top": rails(mode, ring)}),
+        Box("Lip", (0, y + 5.4, 38), size=(26, .8, 5), paint={**b.metal(FRAME), "top": rails(mode, ring)}),
         glow("Crown", (0, y + 2, 42.5), (21, 2, 1), beacon(mode), mode in (LIVE, WARN)),
     ]
     if ring:
@@ -196,24 +223,47 @@ def rim(i, mode, ring):
     return Node("Segment" + str(i), rot=quat("y", 45 * i), children=parts)
 
 
-def interfaces(mode, ring):
-    """A front readout, blue feed side, brass export side and rear service hatch."""
-    parts = [
-        Box("Console", (0, 8.5, 43), size=(26, 10, 5), paint=b.metal(DEEP_TEAL if ring else FRAME)),
-        Box("Display", (0, 9, 46.5), size=(23, 9, 2), paint={**b.metal(FRAME), "front": panel(mode, ring)},
-            shading="fullbright"),
-        Box("Brow", (0, 14, 43.5), size=(28, 1, 7), paint=b.metal(PEARL)),
-        Box("Vent", (0, 8.5, -43.5), size=(26, 10, 6), paint=b.vent_panel()),
-    ]
-    for sign in (-1, 1):
-        a = sign * 90
-        for name, y, z, size, paint in (
-            ("Back", 8, 43, (17, 9, 5), b.metal(FRAME)),
-            ("Border", 8, 46, (11, 7, 1), b.metal(TEAL if sign < 0 else COPPER)),
-            ("Port", 8, 47, (7, 5, 1), b.metal(DEEP_TEAL if sign < 0 else AMBER)),
-        ):
-            parts.append(Box(name, sh.turned((0, y, z), a), rot=quat("y", a), size=size, paint=paint))
+def interfaces(ring):
+    """Each side union sits at the connection axis with a deep foot in the deck."""
+    parts = []
+    brace = b.metal(DEEP_TEAL if ring else PEARL)
+    for i, trim in enumerate((PEARL, COPPER, PEARL, TEAL)):
+        a = i * 90
+        face = flange("front", trim)
+        for x in GRID:
+            parts += [
+                Box("Pedestal", sh.turned((x, 13.25, 41.7), a), rot=quat("y", a),
+                    size=(9, 15, 6.2), paint=brace),
+                Box("Union", sh.turned((x, 16, 46.4), a), rot=quat("y", a), size=(12, 12, 3.2), paint=face),
+            ]
     return Node("Ports", children=parts)
+
+
+def readout(mode, ring):
+    """Keep the alarm and charge readout visible below an attached line."""
+    return Node("Readout", children=[
+        Box("Console", (0, 5.5, 43.2), size=(26, 8, 6), paint=b.metal(DEEP_TEAL if ring else FRAME)),
+        Box("Display", (0, 5.5, 47.1), size=(23, 7, 1.8), paint={**b.metal(FRAME), "front": panel(mode, ring)},
+            shading="fullbright"),
+    ])
+
+
+def bridge(mode, ring):
+    """The nine upper sockets rise on the crown. A pair of rails carries the middle one."""
+    parts = []
+    plate = flange("top", TEAL)
+    seat = b.metal(COPPER)
+    for x in GRID:
+        for z in GRID:
+            paint = seat if x or z else b.metal(beacon(mode))
+            parts += [
+                Box("Collector", (x, 30.5, z), size=(12, 3, 12), paint=plate),
+                Box("Ferrule", (x, 27.375, z), size=(6, 3.25, 6), paint=paint),
+            ]
+    for x in (-16, 16):
+        parts.append(Box("Crossbar", (x, 30.5, 0), size=(20, 2, 3),
+                         paint={**b.metal(DEEP_TEAL if ring else PEARL), "top": rails(mode, ring)}))
+    return Node("Bridge", children=parts)
 
 
 def heart(mode, ring):
@@ -227,8 +277,8 @@ def heart(mode, ring):
     gem = []
     # The stepping creates two unequal crowns around a broad waist. On a failed
     # tower the top shatters sideways and the split catches a thin red glint.
-    for k, (bottom, top, width) in enumerate(((12, 14, 5), (14, 16, 10), (16, 18, 14), (18, 24, 16),
-                                               (24, 26, 12), (26, 28, 8), (28, 30, 4))):
+    for k, (bottom, top, width) in enumerate(((12, 14, 5), (14, 16, 10), (16, 18, 14), (18, 21, 16),
+                                               (21, 22, 12), (22, 23, 8), (23, 24, 4))):
         x = (k - 3) * 1.1 if mode == BROKEN and k > 3 else 0
         gem.append(Box(f"Prism{k}", (x, .5 * (bottom + top), 0), rot=quat("y", 24), size=(width, top - bottom, width),
                        paint=jewel(ramp, mode == BROKEN), shading="fullbright" if live else "standard"))
@@ -251,7 +301,7 @@ def heart(mode, ring):
 
 def tower(ring=False, mode=IDLE):
     return identify(Model([Node("Tower", AXIS, children=[
-        plinth(ring), interfaces(mode, ring),
+        plinth(ring), interfaces(ring), readout(mode, ring), bridge(mode, ring),
         *[pier(i, mode, ring) for i in range(4)],
         *[rim(i, mode, ring) for i in range(8)],
         heart(mode, ring),
@@ -341,6 +391,8 @@ def unfold(model):
                 shown[box.name].extend([(94, False), (99, True), (104, False), (111, True)])
 
     hatch("Ports", 2, 23, 3.2)
+    hatch("Readout", 18, 23, 1)
+    hatch("Bridge", 11, 55, 19.23)
     for i in range(4):
         t = 6 + (i % 2) * 5
         hatch(f"Pier{i}", t, 54, 7.85)
@@ -375,7 +427,8 @@ def jaw(sign, live):
 def reclaimer(live=False):
     mode = LIVE if live else IDLE
     parts = [
-        *rounded("Base", 0, 0, 30, 30, 0, 3, b.metal(FRAME), (5, 4, 3, 2, 1)),
+        *rounded("Base", 0, 0, 30, 30, 1, 3, b.metal(FRAME), (5, 4, 3, 2, 1)),
+        Box("Drain", (0, .5, 0), size=(12, 1, 12), paint=flange("bottom", COPPER)),
         *rounded("Skirt", 0, 0, 28, 28, 3, 8, b.enamel(), (4, 4, 2, 2)),
         *rounded("Tray", 0, 0, 30, 30, 8, 9, b.metal(DEEP_TEAL), (6, 6, 4, 4, 2, 2)),
         Box("Badge", (0, 5.3, 15), size=(17, 7, 2), paint={**b.metal(FRAME), "front": panel(mode)}, shading="fullbright"),
@@ -384,8 +437,12 @@ def reclaimer(live=False):
         glow("Platen", (0, 11.5, 0), (9, 1, 9), beacon(mode), live),
         *rounded("Cowl", 0, 0, 30, 22, 25, 29, b.enamel(), (5, 4, 3, 2, 1)),
         *rounded("Lid", 0, 0, 28, 20, 29, 30, b.metal(DEEP_TEAL), (4, 3, 2, 1)),
-        Box("Mouth", (0, 30.5, 0), size=(18, 1, 7), paint=b.metal(COPPER)),
-        Box("Feed", (0, 31.5, 0), size=(14, 1, 4), paint=b.dark_back()),
+        Box("Mouth", (0, 30.5, 0), size=(16, 1, 14), paint=b.metal(COPPER)),
+        Box("Feed", (0, 31.5, 0), size=(12, 1, 12), paint=flange("top", TEAL)),
+        Box("Union", (0, 16, 15), size=(10, 10, 2), paint=flange("front", VIOLET if live else PEARL)),
+        Box("Pedestal", (0, 14.5, 11.5), size=(5, 11, 5), paint=b.metal(DEEP_TEAL)),
+        Box("Return", (0, 16, -15), size=(12, 12, 2), paint=flange("back", TEAL)),
+        Box("Manifold", (0, 17, -11.5), size=(7, 16, 5), paint=b.metal(DEEP_TEAL)),
         Box("Intake", (0, 24, 0), size=(11, 2, 9), paint=b.metal(FRAME)),
         glow("Test", (0, 26.5, 11.5), (14, 2, 1), beacon(mode), live),
         Node("Target", (0, 17, 0), children=[
@@ -400,7 +457,8 @@ def reclaimer(live=False):
             Box("Channel", (12.75 * s, 17, 7), size=(3, 15, 2), paint=b.metal(COPPER)),
             Box("Glove", (12.75 * s, 12, 0), size=(6, 6, 15), paint=b.enamel()),
             Box("Guide", (12.75 * s, 22, 0), size=(6, 6, 15), paint=b.enamel()),
-            Box("Vent", (15.25 * s, 17, 0), size=(1, 4, 9), paint=b.vent_panel()),
+            Box("SocketSide", (15 * s, 16, 0), size=(2, 12, 12.2),
+                paint=flange("right" if s > 0 else "left", COPPER)),
             jaw(s, live),
         ])
     return identify(Model(parts))
@@ -532,6 +590,33 @@ def shape(block, key, model, bench=False):
     block.update(HitboxType=key, InteractionHitboxType=key)
 
 
+def check_connections(model, tier):
+    """Each exposed block centre must carry a flat face as wide as a pipe union."""
+    grid = GRID if tier else (0,)
+    centre = np.array([0, 16, -32 if tier else 0])
+    reach = np.array([48, 16, 48] if tier else [16, 16, 16])
+    expected = set()
+    for x in grid:
+        for z in grid:
+            for sign in (-1, 1):
+                expected.add((x, 16 * sign, z))
+                expected.add((x, 0, reach[2] * sign))
+                expected.add((reach[0] * sign, 0, z))
+
+    for box, rotation, at in model._boxes():
+        if box.hidden or not np.allclose(np.abs(rotation).sum(axis=0), 1):
+            continue
+        half = np.abs(rotation) @ np.array(box.extent) / 2
+        offset = at - centre
+        for axis in np.flatnonzero(np.isclose(np.abs(offset) + half, reach)):
+            if min(half[(axis + 1) % 3], half[(axis + 2) % 3]) >= 5 - 1e-6:
+                face = offset.copy()
+                face[axis] = np.sign(face[axis]) * reach[axis]
+                # Quarter-turn quaternions are stored to six decimals.
+                expected.discard(tuple(face.round(3)))
+    assert not expected, f"Missing flush couplings at {sorted(expected)}"
+
+
 def craft(name, ingredients):
     item = storage.template("Machine_Frame", name, 1, ingredients)
     block = item["BlockType"]
@@ -633,6 +718,8 @@ def register_reclaimer():
     idle = reclaimer()
     b._made[0] = 76800
     live = reclaimer(True)
+    check_connections(idle, False)
+    check_connections(live, False)
     save(BENCH, idle)
     save(BENCH + "_Working", live)
     motion = reclaim_motion()
@@ -679,7 +766,9 @@ def build_tier(ring):
     variants = []
     for mode in (IDLE, LIVE, WARN, BROKEN):
         b._made[0] = 78500
-        variants.append(tower(ring, mode))
+        variant = tower(ring, mode)
+        check_connections(variant, True)
+        variants.append(variant)
     idle, active, alarm, fault = variants
     b._made[0] = 78400
     folded, close = fitting(idle, ring)

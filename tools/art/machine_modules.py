@@ -1,5 +1,6 @@
 """Build the two face-mounted upgrades with python tools/art/machine_modules.py."""
 
+import json
 import math
 
 import numpy as np
@@ -231,6 +232,40 @@ def build_machine_modules():
            ({"Regulator": (0, 1 - math.cos(math.radians(a)), 0)} for a in range(0, 360, 15)),
            anim.machine({}, strokes={"Regulator": ((0, 1, 0), 1, -.25)}, frames=144),
            [frame, ("Circuitry_Heating_Coil", 1), cable, ("Ingredient_Crystal_Cyan", 2)])
+
+
+def support_states(names, brace_boxes):
+    """Fit a deck clamp to upper open frames without changing the loose item or ordinary wall plug."""
+    hitboxes = b.CIRCUITRY / "Server/Item/Block/Hitboxes/Infinite"
+    for name in names:
+        key = "Circuitry_" + name
+        item_path = power.ITEMS / f"{key}.json"
+        data = json.loads(item_path.read_text(encoding="utf-8"))
+        block = data["BlockType"]
+        shape = json.loads((hitboxes / f"{key}.json").read_text(encoding="utf-8"))
+        # Only the exposed strap and studs belong to the fitting. The recessed foot
+        # shares the deck's space and must never reserve the cell underneath.
+        strap = mounting_hitbox(brace_boxes)["Boxes"]
+        if name == "Capacitor":
+            strap[0]["Min"]["Z"] = shape["Boxes"][0]["Max"]["Z"]
+        shape["Boxes"].extend(strap)
+        write_json(hitboxes / f"{key}_Braced.json", shape)
+
+        states = block.setdefault("State", {}).setdefault("Definitions", {})
+        for suffix, state in (("", "Braced"), ("_On", "BracedOn")):
+            if suffix and "On" not in states:
+                continue
+            model = power.BASE + name + suffix + "_Braced.blockymodel"
+            states[state] = dict(states["On"] if suffix else {}, CustomModel=model,
+                                 HitboxType=key + "_Braced", InteractionHitboxType=key + "_Braced")
+        write_json(item_path, data)
+
+
+def build_supports():
+    """Run after the individual module families have written their base models and assets."""
+    import module_mounts
+    module_mounts.build_models()
+    support_states(module_mounts.names(), module_mounts.BRACE_BOXES)
 
 
 if __name__ == "__main__":

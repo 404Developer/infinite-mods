@@ -18,31 +18,40 @@ final class WagonClearance {
     static boolean clear(Train train, @Nullable Direction nextExit) {
         var head = train.head();
         var tail = train.tail();
-        var cells = new LongOpenHashSet();
         // A freshly coupled trailer may have no boost of its own. Both move by the lead's step.
         int step = train.pace();
-        var world = train.world();
-        if (!route(world, cells, head, nextExit, step)) return false;
-        if (tail != null && !route(world, cells, tail, nextExit == null ? null : head.wagon().out, step)) return false;
-        if (Railways.intersects(world, head.pos(), tail == null ? head.pos() : tail.pos(), cells)) return false;
-        var networks = KineticNetworks.of(world);
-        for (long cell : cells) {
-            if (networks.isSwept(x(cell), y(cell), z(cell)) || !RailRiders.clear(train, cell)) return false;
-        }
-        return true;
+        return route(train, head, nextExit, step)
+            && (tail == null || route(train, tail, nextExit == null ? null : head.wagon().out, step));
     }
 
-    private static boolean route(World world, LongSet cells, Train.Car car, @Nullable Direction nextExit, int step) {
+    private static boolean route(Train train, Train.Car car, @Nullable Direction nextExit, int step) {
+        var world = train.world();
         var w = car.wagon();
         var sweep = RailRiders.withSeats(world, w);
-        if (sweep == null) return true;
-        if (sweep.standing != 0) return false;
+        if (sweep != null && sweep.standing != 0) return false;
+        // A walker on the trailer must not get clearance through the leading car on a bend.
+        var contacts = new RailContacts(train, car);
+        if (sweep == null && contacts.empty()) return true;
+        var cells = new LongOpenHashSet();
         int end = w.phase < 0 ? Math.min(0, w.phase + step) : w.phase == 0 ? HALF : Math.min(HALF, w.phase + step);
-        if (!span(cells, sweep, car.pos(), w.in, w.out, w.phase, end)) return false;
-        if (end < HALF || nextExit == null) return true;
-        long next = offset(car.pos(), w.out);
-        return x(next) - x(car.pos()) == w.out.dx && z(next) - z(car.pos()) == w.out.dz
-            && span(cells, sweep, next, w.out.opposite(), nextExit, -HALF, 0);
+        if (!span(cells, sweep, car.pos(), w.in, w.out, w.phase, end, contacts)) return false;
+        if (end == HALF && nextExit != null) {
+            long next = offset(car.pos(), w.out);
+            if (x(next) - x(car.pos()) != w.out.dx || z(next) - z(car.pos()) != w.out.dz
+                || !span(cells, sweep, next, w.out.opposite(), nextExit, -HALF, 0, contacts)) return false;
+        }
+        if (cells.isEmpty()) return true;
+        long lead = train.head().pos();
+        if (Railways.intersects(world, lead, train.tail() == null ? lead : train.tail().pos(), cells)) return false;
+        var networks = KineticNetworks.of(world);
+        var walkers = contacts.walkers();
+        for (long cell : cells) {
+            if (networks.isSwept(x(cell), y(cell), z(cell))) return false;
+            boolean clear = walkers.isEmpty() ? RailRiders.clear(train, cell)
+                : RailSpace.clear(world, cell, train, null, walkers);
+            if (!clear) return false;
+        }
+        return true;
     }
 
     static boolean intersects(World world, long pos, Wagon car, LongSet cells) {
@@ -57,12 +66,18 @@ final class WagonClearance {
     /** On straight track the swept volume is an axis-aligned box for each block. A bend needs
      * shorter arcs because an outside corner can sweep through cells neither endpoint occupies. */
     static boolean span(LongSet cells, WagonBody body, long pos, Direction in, Direction out, int start, int end) {
+        return span(cells, body, pos, in, out, start, end, null);
+    }
+
+    private static boolean span(LongSet cells, @Nullable WagonBody body, long pos, Direction in, Direction out,
+                                int start, int end, @Nullable RailContacts contacts) {
         boolean rotating = in.axis() != out.axis() && start != end;
         int steps = rotating ? 2 * (end - start) : 1;
         WagonPose a = WagonPose.at(pos, in, out, start);
         for (int i = 1; i <= steps; i++) {
             WagonPose b = WagonPose.at(pos, in, out, start + (end - start) * i / (double) steps);
-            if (!sweep(cells, body, a, b, rotating)) return false;
+            if (body != null && !sweep(cells, body, a, b, rotating)) return false;
+            if (contacts != null && !contacts.sweep(cells, a, b, rotating)) return false;
             a = b;
         }
         return true;

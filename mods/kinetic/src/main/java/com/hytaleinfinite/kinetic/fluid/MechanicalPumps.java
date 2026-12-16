@@ -315,10 +315,11 @@ public final class MechanicalPumps {
                 paths.clear();
             }
             if (pipe.glass()) {
-                windows.computeIfAbsent(pos, ignored -> new PipeWindow()).align(pipe, mask);
+                windows.computeIfAbsent(pos, ignored -> new PipeWindow()).align(pipe);
                 activeWindows.add(pos);
             } else {
-                Blocks.setState(world, x(pos), y(pos), z(pos), pipe.state(mask));
+                var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
+                Blocks.setState(world, x(pos), y(pos), z(pos), pipe.jointState(rotation, mask));
             }
         }
     }

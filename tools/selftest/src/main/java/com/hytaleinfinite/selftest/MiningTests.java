@@ -483,7 +483,8 @@ record MiningTests(SelfTest test, World world, int x, int y, int z) {
                 return;
             }
             var ref = world.getEntityStore().getRefFromNetworkId(ray.networkId());
-            test.expect(ref != null && ref.isValid() && (entity == null || entity.equals(ref))
+            test.expect(MiningBeam.inspectPrism(world, x + dx, y + 1, z + dz) == null
+                && ref != null && ref.isValid() && (entity == null || entity.equals(ref))
                 && ref.getStore().getComponent(ref, BeamComponent.getComponentType()) != null
                 && ref.getStore().getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) != null,
                 "the same transient network beam follows the working lens at " + dx + ", " + dz);

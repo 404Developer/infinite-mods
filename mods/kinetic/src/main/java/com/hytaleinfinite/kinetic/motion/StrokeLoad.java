@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Arrays;
@@ -39,8 +40,19 @@ final class StrokeLoad {
         return members;
     }
 
+    boolean rootedAt(long root) {
+        return cells[0] == root;
+    }
+
     boolean same(long[] payload) {
         return Arrays.equals(cells, payload);
+    }
+
+    boolean fitted() {
+        for (String name : names) {
+            if (CONTROL.equals(name) || MobileWorkshop.attachment(name)) return true;
+        }
+        return false;
     }
 
     boolean stopped(World world) {
@@ -69,6 +81,10 @@ final class StrokeLoad {
         }
         GantryDisplays.carry(world, from, cells, face, fraction);
         from = cells;
+    }
+
+    void hold(World world, Direction face) {
+        GantryDisplays.hold(world, from, cells, face);
     }
 
     void reveal(World world) {

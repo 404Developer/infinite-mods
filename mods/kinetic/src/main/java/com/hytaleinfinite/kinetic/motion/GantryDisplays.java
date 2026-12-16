@@ -128,7 +128,7 @@ public final class GantryDisplays {
         return prop != null && !prop.scenery();
     }
 
-    /** At a work stop the blocks are interactive, but the same mounted parts still draw them. */
+    /** At a stop the blocks are interactive, but the same mounted parts still draw them. */
     public static boolean mounted(World world, long pos) {
         var scene = WORLDS.get(world);
         Prop prop = scene == null ? null : scene.landed.get(pos);
@@ -141,7 +141,7 @@ public final class GantryDisplays {
         return root != null && root.car == car ? root.payload : null;
     }
 
-    /** Hardware at a work stop, in the same order as its last travel sample. */
+    /** Attached hardware at a stop, in the same order as its last travel sample. */
     public static List<Ref<EntityStore>> parked(World world, long car) {
         long[] cells = parkedLoad(world, car);
         if (cells == null) return List.of();
@@ -218,6 +218,40 @@ public final class GantryDisplays {
         show(world, sources, load, face, offset, true, false);
     }
 
+    /** A piston or pulley renews this exact landing each tick while it still owns the load. */
+    static void hold(World world, long[] sources, long[] load, Direction face) {
+        if (load.length == 0) return;
+        GantryDisplays scene = of(world);
+        long root = load[0];
+        Prop previous = scene.landed.get(root);
+        boolean unchanged = previous != null && previous.linear && Arrays.equals(previous.payload, load)
+            && Arrays.equals(sources, load);
+        for (long pos : load) {
+            Prop part = scene.landed.get(pos);
+            // Two stationary drives can both discover a common attachment before either moves.
+            if (scene.current.containsKey(pos) || part != null && part.frame == scene.frame) return;
+            unchanged &= part != null && part.linear && part.car == root && part.matches(world, pos);
+        }
+        if (unchanged) {
+            // finishLandings still samples the live action, cargo level and control latch.
+            for (long pos : load) scene.landed.get(pos).frame = scene.frame;
+            return;
+        }
+        show(world, sources, load, face, 0, false, false);
+    }
+
+    /** No need to keep entities on an unattended screw with only plain building materials. */
+    static boolean keepRig(World world, long[] load) {
+        for (long pos : load) {
+            String part = id(world, pos);
+            if (CAR.equals(part) || CONTROL.equals(part) || MobileWorkshop.attachment(part)) return true;
+            for (var viewer : world.getPlayerRefs()) {
+                if (tracks(world, pos, viewer)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Attach new parts and release removed ones at rest without starting a trip or resetting a stroke. */
     static void fit(World world, long[] load, Direction axis) {
         var scene = of(world);
@@ -227,7 +261,7 @@ public final class GantryDisplays {
         for (long pos : load) {
             if (display(world, pos) != null) return;
             Prop part = scene.landed.get(pos);
-            if (part != null && part.car != car) return;
+            if (part != null && (part.car != car || part.frame == scene.frame)) return;
             unchanged &= part != null && part.matches(world, pos);
         }
         if (unchanged) return;
@@ -255,7 +289,9 @@ public final class GantryDisplays {
         // Use the committed source mapping even across a pause. The destination may be
         // another identical chest's old cell, or a different carriage's last stop.
         long oldCar = sources[0];
-        boolean mounted = carriage && CAR.equals(id(world, car));
+        // A visible, supported load keeps drawing the same entities at the endpoint. In
+        // particular, do not send a zero scale and wait for terrain packets on another channel.
+        boolean mounted = carriage ? keepRig(world, load) : !moving;
         boolean complete = false;
         try {
             if (!Double.isFinite(offset) || Math.abs(offset) > 1 || !loaded(world, car)) {
@@ -275,13 +311,14 @@ public final class GantryDisplays {
                 }
                 long old = sources[i];
                 Prop prop = scene.previous.get(old);
+                if (prop != null && prop.frame == scene.frame) prop = null;
                 if (prop == null) {
                     Prop resting = scene.landed.get(old);
                     if (resting != null && resting.car == oldCar && name.equals(resting.part)) {
                         prop = scene.landed.remove(old);
                     }
                 }
-                if (prop == null || prop.frame == scene.frame || prop.car != oldCar || prop.scenery() != scenery) {
+                if (prop == null || prop.car != oldCar || prop.scenery() != scenery) {
                     prop = new Prop(scenery);
                 }
                 prop.car = car;
@@ -309,7 +346,10 @@ public final class GantryDisplays {
             }
             scene.current.get(car).updateCover(world, scenery);
             if (!moving) {
-                for (long pos : load) scene.landed.put(pos, scene.current.remove(pos));
+                for (long pos : load) {
+                    Prop old = scene.landed.put(pos, scene.current.remove(pos));
+                    if (old != null) old.remove(world);
+                }
             }
             complete = true;
         } finally {
@@ -425,10 +465,10 @@ public final class GantryDisplays {
             long pos = entry.getLongKey();
             Prop prop = entry.getValue();
             if (prop.mounted) {
-                // A cut, docking dwell or end stop changes only the action on the visible rig.
-                // Restore the real block when the part or its support is actually detached.
-                if (current.containsKey(pos) || current.containsKey(prop.car) || !mounted(world, prop.car)
-                    || !prop.matches(world, pos) || !prop.atRest(world, pos)) {
+                // A stationary stroke is only valid while its actuator renews it. A carriage
+                // remains fitted through brakes, work and docking until detached from its screw.
+                if (prop.linear && prop.frame != frame || current.containsKey(pos) || current.containsKey(prop.car)
+                    || !mounted(world, prop.car) || !prop.matches(world, pos) || !prop.atRest(world, pos, frame)) {
                     entries.remove();
                     restore(world, pos);
                     prop.remove(world);
@@ -494,12 +534,16 @@ public final class GantryDisplays {
         }
     }
 
+    private static boolean tracks(World world, long pos, PlayerRef viewer) {
+        return viewer.getChunkTracker().isLoaded(world.getChunkStore(), ChunkUtil.chunkCoordinate(BlockPos.x(pos)),
+            ChunkUtil.chunkCoordinate(BlockPos.y(pos)), ChunkUtil.chunkCoordinate(BlockPos.z(pos)));
+    }
+
     @Nullable
     private static ServerSetBlock liveCell(World world, long pos, PlayerRef viewer) {
+        if (!tracks(world, pos, viewer)) return null;
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var chunks = world.getChunkStore();
-        if (!viewer.getChunkTracker().isLoaded(chunks, ChunkUtil.chunkCoordinate(x),
-            ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) return null;
         var section = Blocks.section(world, x, y, z);
         return section == null ? null : new ServerSetBlock(chunks.getNetworkId(), x, y, z,
             section.get(x, y, z), (short) section.getFiller(x, y, z), (byte) section.getRotationIndex(x, y, z));
@@ -612,8 +656,7 @@ public final class GantryDisplays {
         }
 
         boolean land(World world, long pos) {
-            // A detachable head hands off to the real block's action at rest. Only the
-            // permanent Work Carriage keeps a rig fitted between separate tool strokes.
+            // A detached tool hands its action back to the real block.
             if (!mounted && MobileWorkshop.tool(part)) return false;
             if (!matches(world, pos) || !mounted && !setParked(world, true)) {
                 return false;
@@ -644,21 +687,27 @@ public final class GantryDisplays {
             return new EntityUpdate(network.getId(), null, new ComponentUpdate[]{update});
         }
 
-        boolean atRest(World world, long pos) {
-            if (CONTROL.equals(part) && MotionControl.paused(world, pos)) return false;
+        boolean atRest(World world, long pos, long tick) {
             if (pos == car) {
-                if (payload != null && paused(world, payload)) return false;
-                Direction side = facing(world, car);
-                long socket = BlockPos.offset(car, side.opposite());
-                if (!GANTRY.equals(id(world, socket)) || facing(world, socket).axis() == side.axis()) {
-                    return false;
+                if (!linear) {
+                    if (((tick + car) & 7) == 0 && !keepRig(world, payload)) return false;
+                    Direction side = facing(world, car);
+                    long socket = BlockPos.offset(car, side.opposite());
+                    if (!GANTRY.equals(id(world, socket)) || facing(world, socket).axis() == side.axis()) {
+                        return false;
+                    }
                 }
-                if (cover != null) cover.mask.hide(world, frame == cover.refreshAt);
+                if (cover != null) cover.mask.hide(world, tick == cover.refreshAt);
             }
             if (scenery()) return true;
             if (!refreshCargo(world, pos)) return false;
             String mask = SLIDING;
-            if (MobileWorkshop.tool(part)) {
+            if (CONTROL.equals(part)) {
+                // Keep the button clickable and its latched state authoritative through a stop.
+                boolean paused = MotionControl.paused(world, pos);
+                if (paused != full && !move(world, pos, part, center(pos), false)) return false;
+                if (paused) mask = MotionControl.SLIDING_PAUSED;
+            } else if (MobileWorkshop.tool(part)) {
                 String action = MobileWorkshop.mountedAction(world, pos);
                 var ref = live(world);
                 if (ref == null || !MountedTool.pose(ref, action)) return false;

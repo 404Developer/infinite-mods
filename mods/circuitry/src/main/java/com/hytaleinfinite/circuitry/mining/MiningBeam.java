@@ -23,7 +23,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-/** One transient native beam per working lens, shared by all viewers of this world's entity store. */
+/** Transient native mining optics shared by all viewers of this world's entity store. */
 public final class MiningBeam implements Resource<EntityStore> {
     private static final String BEAM = "Circuitry_Mining_Beam";
     private static final String IMPACT = "Circuitry_Mining_Impact";
@@ -34,7 +34,7 @@ public final class MiningBeam implements Resource<EntityStore> {
     private static final class Light {
         final Ref<EntityStore> ref;
         final long started;
-        long seen;
+        long seen = Long.MIN_VALUE;
         long deposit;
         boolean quarry;
         long sparkAt;
@@ -57,6 +57,7 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     private final Long2ObjectOpenHashMap<Light> active = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Light> drops = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<QuarryPrism> prisms = new Long2ObjectOpenHashMap<>();
     private final MiningContacts contacts = new MiningContacts();
 
     static void setup(JavaPlugin plugin) {
@@ -81,30 +82,66 @@ public final class MiningBeam implements Resource<EntityStore> {
     /** A locked plot redirects the light at the top of the open shaft. Never draw through its walls. */
     void aim(World world, long controller, Vector3d aperture, MiningTargets.Site site, boolean delivered, boolean guided) {
         if (guided && BlockPos.y(site.pos()) < BlockPos.y(controller)) {
-            var bend = new Vector3d(BlockPos.x(site.pos()) + .5, BlockPos.y(controller) + .5, BlockPos.z(site.pos()) + .5);
-            render(world, active, controller, aperture, bend, site, false, true, false);
-            render(world, drops, controller, bend, MiningRay.contact(bend, site.pos(), true, site.node()),
-                site, delivered, true, true);
+            var center = new Vector3d(BlockPos.x(site.pos()) + .5, aperture.y, BlockPos.z(site.pos()) + .5);
+            var pose = QuarryPrism.pose(aperture, center);
+            var head = prisms.get(controller);
+            if (head == null || !head.ref.isValid()) {
+                head = QuarryPrism.spawn(world.getEntityStore().getStore(), center, pose);
+                if (head == null) {
+                    return;
+                }
+                prisms.put(controller, head);
+            }
+            if (!head.track(world, aperture, center, pose, delivered)) {
+                return;
+            }
+            if (head.moving()) {
+                // Keep the same entities and lens clock, but never sweep light across the intervening columns.
+                shutter(active.get(controller), world.getTick());
+                shutter(drops.get(controller), world.getTick());
+                return;
+            }
+            if (!render(world, active, controller, aperture, pose.inlet(), site, false, true, false)) {
+                return;
+            }
+            var hit = MiningRay.contact(pose.outlet(), site.pos(), true, site.node());
+            if (!render(world, drops, controller, pose.outlet(), hit, site, delivered, true, true)) {
+                shutter(active.get(controller), world.getTick());
+            }
         } else {
             render(world, active, controller, aperture, MiningRay.contact(aperture, site.pos(), site.quarry(), site.node()),
                 site, delivered, guided, true);
         }
     }
 
-    private static void render(World world, Long2ObjectOpenHashMap<Light> lights, long controller, Vector3d aperture,
-                               Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact) {
+    private static void shutter(@Nullable Light light, long tick) {
+        if (light != null && light.ref.isValid()) {
+            var beam = light.ref.getStore().getComponent(light.ref, BeamComponent.getComponentType());
+            if (beam != null) {
+                if (!beam.isEmpty()) {
+                    beam.clear();
+                }
+                light.guided = true;
+                light.continuous = false;
+                light.seen = tick;
+            }
+        }
+    }
+
+    private static boolean render(World world, Long2ObjectOpenHashMap<Light> lights, long controller, Vector3d aperture,
+                                  Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact) {
         var store = world.getEntityStore().getStore();
         long tick = world.getTick();
         int index = Beam.getAssetStore() == null ? -1 : Beam.getAssetMap().getIndexOrDefault(BEAM, -1);
         if (index < 0) {
-            return;
+            return false;
         }
 
         var light = lights.get(controller);
         if (light == null || !light.ref.isValid()) {
             var ref = BeamComponent.spawn(store, new Vector3d(aperture), BeamComponent.NO_LIFETIME, ray(index, hit));
             if (ref == null || !ref.isValid()) {
-                return;
+                return false;
             }
             light = new Light(ref, tick);
             lights.put(controller, light);
@@ -119,12 +156,17 @@ public final class MiningBeam implements Resource<EntityStore> {
             var transform = store.getComponent(light.ref, TransformComponent.getComponentType());
             var beam = store.getComponent(light.ref, BeamComponent.getComponentType());
             if (transform == null || beam == null) {
-                return; // finish() retires the incomplete entity this tick.
-            }
-            if (!transform.getPosition().equals(aperture)) {
-                transform.setPosition(aperture);
+                return false; // finish() retires the incomplete entity this tick.
             }
             var rays = beam.getBeams();
+            if (!transform.getPosition().equals(aperture)) {
+                if (guided && rays.isEmpty()) {
+                    // Reopening the shutter must not interpolate a live beam from the previous shaft.
+                    transform.teleportPosition(aperture);
+                } else {
+                    transform.setPosition(aperture);
+                }
+            }
             if (rays.size() != 1 || rays.getFirst().beamIndex() != index || !hit.equals(rays.getFirst().targetPosition())) {
                 beam.set(List.of(ray(index, hit)));
             }
@@ -150,6 +192,7 @@ public final class MiningBeam implements Resource<EntityStore> {
                 ParticleUtil.spawnParticleEffect(GLINT, at, store);
             }
         }
+        return true;
     }
 
     private static AttachedBeam ray(int index, Vector3d hit) {
@@ -158,6 +201,14 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     /** Unvisited controllers include broken machines and unloaded chunks. Keep no saved or orphaned light. */
     void finish(long tick) {
+        var heads = prisms.values().iterator();
+        while (heads.hasNext()) {
+            var head = heads.next();
+            if (head.seen != tick || !head.ref.isValid()) {
+                head.remove();
+                heads.remove();
+            }
+        }
         var lower = drops.values().iterator();
         while (lower.hasNext()) {
             Light light = lower.next();
@@ -198,11 +249,29 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     @Nullable
     public static Trace inspect(World world, int x, int y, int z) {
-        Light light = of(world).active.get(BlockPos.pack(x, y, z));
+        return trace(of(world).active.get(BlockPos.pack(x, y, z)));
+    }
+
+    public record Optics(int networkId, boolean moving, @Nullable Trace down) {}
+
+    @Nullable
+    public static Optics inspectPrism(World world, int x, int y, int z) {
+        var beams = of(world);
+        long controller = BlockPos.pack(x, y, z);
+        var head = beams.prisms.get(controller);
+        if (head == null || !head.ref.isValid()) {
+            return null;
+        }
+        var id = head.ref.getStore().getComponent(head.ref, NetworkId.getComponentType());
+        return id == null ? null : new Optics(id.getId(), head.moving(), trace(beams.drops.get(controller)));
+    }
+
+    @Nullable
+    private static Trace trace(@Nullable Light light) {
         if (light == null || !light.ref.isValid()) {
             return null;
         }
-        var store = world.getEntityStore().getStore();
+        var store = light.ref.getStore();
         var transform = store.getComponent(light.ref, TransformComponent.getComponentType());
         var beam = store.getComponent(light.ref, BeamComponent.getComponentType());
         var network = store.getComponent(light.ref, NetworkId.getComponentType());

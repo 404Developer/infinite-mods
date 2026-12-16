@@ -339,7 +339,8 @@ public final class Transport {
                         }
                         long base = resolved.base();
                         SideMode flow = StorageUse.flow(world, x(base), y(base), z(base));
-                        pipe.follow(d, flow);
+                        boolean splitter = resolved.side().axis() != 1 && ItemSplitter.at(world, x(base), y(base), z(base)) != null;
+                        pipe.followPort(d, flow, resolved.port().canExtract(), splitter);
                         End end = new End(other, d.opposite(), base);
                         if (pipe.pulls(d)) {
                             pulling |= ItemPipe.bit(d);
@@ -347,7 +348,7 @@ public final class Transport {
                             if (flow != null) {
                                 sourceStores.add(base);
                             }
-                        } else {
+                        } else if (resolved.port().canInsert()) {
                             destinations.add(end);
                         }
                     }
@@ -444,13 +445,14 @@ public final class Transport {
 
         private boolean move(World world, ItemPipe pipe, ItemFilter.End from, List<ItemFilter.End> targets, int limit) {
             int remaining = limit;
+            long source = from.storage();
             while (remaining > 0) {
                 // A rejected stack in slot zero must not hide a later stack that has a destination.
-                ItemStack offer = from.port().extract(remaining, item -> room(targets, from.base(), item.withQuantity(1)) > 0, true);
+                ItemStack offer = from.port().extract(remaining, item -> room(targets, source, item.withQuantity(1)) > 0, true);
                 if (ItemStack.isEmpty(offer)) {
                     break;
                 }
-                int count = room(targets, from.base(), offer);
+                int count = room(targets, source, offer);
                 if (count <= 0) {
                     break;
                 }
@@ -461,7 +463,7 @@ public final class Transport {
                 remaining -= taken.getQuantity();
                 // Reserve the stack before calling external ports. Keep any shortfall saved on the
                 // pipe for the next attempt, including when the source only allows extraction.
-                pipe.origin = from.base();
+                pipe.origin = source;
                 pipe.pending = taken;
                 BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
                 deliver(world, targets, pipe);
@@ -479,7 +481,7 @@ public final class Transport {
         /** Probe just one destination at a time. Two filters may expose the same free slot. */
         private static int room(List<ItemFilter.End> targets, long source, ItemStack stack) {
             for (var end : targets) {
-                if (end.base() != source) {
+                if (end.storage() != source) {
                     int n = end.port().insert(stack, true);
                     if (n > 0) {
                         return Math.min(n, stack.getQuantity());
@@ -492,7 +494,7 @@ public final class Transport {
         private boolean deliver(World world, List<ItemFilter.End> targets, ItemPipe pipe) {
             boolean moved = false;
             for (var end : targets) {
-                if (end.base() == pipe.origin) {
+                if (end.base() == pipe.origin || end.storage() == pipe.origin) {
                     continue;
                 }
                 ItemStack stack = pipe.pending;
@@ -534,7 +536,7 @@ public final class Transport {
             if (!pulling.isEmpty()) {
                 lines.add("Pulls from " + String.join(", ", pulling));
             } else if (controlled.isEmpty()) {
-                lines.add("To draw items, use the Infinite Wrench on a case, bulk store or pipe end.");
+                lines.add("To draw items, wrench a pipe end or the connected machine face.");
             }
             if (!controlled.isEmpty()) {
                 lines.add("Storage controls " + String.join(", ", controlled) + ". Wrench the container to change flow.");
